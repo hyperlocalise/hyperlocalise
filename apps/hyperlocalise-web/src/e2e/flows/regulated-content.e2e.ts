@@ -21,12 +21,12 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
-import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
@@ -41,6 +41,8 @@ import { addTeammate } from "../helpers/job-template-fixture";
 import { requestAs, trySaveTranslationAs } from "../helpers/person-task-fixture";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   changeTranslation,
   openFinding,
   provisionQaProject,
@@ -80,17 +82,15 @@ const uniqueWord = () => `${randomUUID().slice(0, 8)}0`;
 /** Turns the AI quality estimate on, as a warning, and sets its threshold. */
 async function setEstimate(page: Page, project: NativeProjectFixture, threshold: number) {
   await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+    await chooseQaLevel(
+      qaLevelField(dialog, uiText(qaCheckMessages.quality_estimate)),
+      qaSettingsDialogMessages.levelWarning,
+    );
     await dialog
-      .getByRole("group", {
-        name: uiText(qaSettingsDialogMessages.levelLabel, {
-          check: uiText(qaMessages.quality_estimate),
-        }),
+      .getByRole("textbox", {
+        name: uiText(qaSettingsDialogMessages.estimationThreshold),
         exact: true,
       })
-      .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
-      .click();
-    await dialog
-      .getByLabel(uiText(qaProjectMessages.estimationThreshold), { exact: true })
       .fill(String(threshold));
   });
 }
@@ -98,9 +98,11 @@ async function setEstimate(page: Page, project: NativeProjectFixture, threshold:
 async function setDomain(page: Page, project: NativeProjectFixture, domain: Domain) {
   await changeQaSettings(page, project, "tabScore", async (dialog) => {
     await dialog
-      .getByRole("group", { name: uiText(qaProjectMessages.qualityDomain), exact: true })
-      .getByRole("button", {
-        name: uiText(qaProjectMessages[`qualityDomain${domain}`]),
+      .getByRole("combobox", { name: uiText(qaSettingsDialogMessages.qualityDomain), exact: true })
+      .click();
+    await page
+      .getByRole("option", {
+        name: uiText(qaSettingsDialogMessages[`qualityDomain${domain}`]),
         exact: true,
       })
       .click();
@@ -309,7 +311,9 @@ describe("Regulated content", () => {
         estimationIncomplete: true,
         estimation: { threshold: 85, estimatedCount: 1 },
       });
-      const notice = page.getByText(uiText(qaMessages.qualityEstimateIncomplete), { exact: true });
+      const notice = page.getByText(uiText(qaScanMessages.qualityEstimateIncomplete), {
+        exact: true,
+      });
       await notice.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       await changeTranslation(file.keyIds["terms.refund"]!, `Remboursements ${id}`);

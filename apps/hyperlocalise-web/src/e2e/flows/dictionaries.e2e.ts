@@ -14,13 +14,15 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { dictionariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionaries-page-view.messages";
+import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
-import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
-import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
-import { dictionaryVariantsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-variants-panel.messages";
-import { dictionaryWordPopoverMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-word-popover.messages";
-import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
+import { dictionaryHeaderMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-header.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/dictionary-import.messages";
+import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
+import { dictionaryVariantsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants-panel.messages";
+import { dictionaryWordPopoverMessages } from "@/packages/dictionaries/editing-dictionaries/inspecting-words/dictionary-word-popover.messages";
+import { dictionaryWordsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -156,6 +158,33 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.names
+  it(
+    "are not needed for names that the source text has too",
+    async () => {
+      const named = `Open ${PRODUCT} with Kubrolo now.`;
+      const { page, project, string } = await provisionWorld([
+        // One name as the source writes it, one in capitals, and a word the source does not have.
+        { key: KEY, sourceText: named, text: `Ouvrez ${PRODUCT} avec KUBROLO et ${CONTROL}.` },
+        // The same name, in a string whose source does not have it.
+        {
+          key: "product.other",
+          sourceText: SOURCE_TEXT,
+          text: `Ouvrez ${PRODUCT} et ${CONTROL}.`,
+        },
+      ]);
+
+      await expectEditorFlags(page, { ...string, sourceText: named }, [CONTROL]);
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+      expect(await scanForMisspellings(page, project)).toEqual([
+        `${KEY} fr-FR ${CONTROL}`,
+        `product.other fr-FR ${CONTROL}`,
+        `product.other fr-FR ${PRODUCT}`,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey qa.dictionary.case
   it(
     "accept only the casing as written when Match case is on",
@@ -179,8 +208,7 @@ describe("Spellcheck dictionaries", () => {
       });
 
       await expectEditorFlags(page, string, ["iphone", CONTROL]);
-      // The pinned `hl` does not know case-sensitive words, so this scan falls back (HL-1897).
-      expect(await scanForMisspellings(page, project, "fallback")).toEqual([
+      expect(await scanForMisspellings(page, project)).toEqual([
         `${KEY} fr-FR ${CONTROL}`,
         `${KEY} fr-FR iphone`,
       ]);
@@ -223,14 +251,10 @@ describe("Spellcheck dictionaries", () => {
       // The last scan still holds findings for both words of the phrase.
       await expectEditorFlags(page, string, [CONTROL]);
       await expectEditorFlags(page, { ...string, sourceText: aloneText }, [PRODUCT, CONTROL]);
-      // Bug HL-1900: the pinned `hl` does not know phrases, so a scan still flags both words. When a
-      // newer one is pinned, only the first two and `${KEY} fr-FR ${CONTROL}` stay.
       expect(await scanForMisspellings(page, project)).toEqual([
         `product.close fr-FR ${CONTROL}`,
         `product.close fr-FR ${PRODUCT}`,
-        `${KEY} fr-FR Kubrolo`,
         `${KEY} fr-FR ${CONTROL}`,
-        `${KEY} fr-FR ${PRODUCT}`,
       ]);
     },
     TEST_TIMEOUT_MS,
@@ -417,26 +441,24 @@ describe("Spellcheck dictionaries", () => {
           exact: true,
         })
         .click();
-      const confirmRemove = page.getByRole("alertdialog");
-      await confirmRemove
+      await page
         .getByRole("button", {
-          name: uiText(dictionaryProjectsPanelMessages.confirm),
+          name: uiText(dictionaryProjectsPanelMessages.undoRemove, { name: project.projectName }),
           exact: true,
         })
-        .click();
-      await confirmRemove.waitFor({ state: "hidden", timeout: 30_000 });
+        .waitFor({ state: "visible", timeout: 30_000 });
       await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
 
       await openDictionary(page, slug, deleted.id);
       await chooseMenuItem(
         page,
-        page.getByRole("button", { name: uiText(dictionaryDetailMessages.moreActions) }),
-        uiText(dictionaryDetailMessages.deleteDictionary),
+        page.getByRole("button", { name: uiText(dictionaryHeaderMessages.moreActions) }),
+        uiText(dictionaryHeaderMessages.deleteDictionary),
       );
       await page
         .getByRole("alertdialog")
         .getByRole("button", {
-          name: uiText(dictionaryDetailMessages.deleteDictionary),
+          name: uiText(dictionaryHeaderMessages.deleteDictionary),
           exact: true,
         })
         .click();
@@ -484,8 +506,8 @@ describe("Spellcheck dictionaries", () => {
       await word.waitFor({ state: "visible", timeout: 30_000 });
       const button = (name: string) => page.getByRole("button", { name, exact: true });
       for (const control of [
-        page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }),
-        button(uiText(dictionaryDetailMessages.addWord)),
+        page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true }),
+        button(uiText(dictionaryWordFormMessages.addWord)),
         button(uiText(dictionaryDetailMessages.addMany)),
         button(uiText(dictionaryDetailMessages.importWords)),
         button(uiText(dictionaryWordsPanelMessages.removeWord, { word: PRODUCT })),

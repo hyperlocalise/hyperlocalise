@@ -14,19 +14,20 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCustomer } from "autumn-js/react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { resolveAiCreditMeter } from "@/lib/billing/plan-usage";
+import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
 
+import { useProjectContentSources } from "../sync/_components/use-project-content-sources";
 import {
+  projectSyncsOf,
   summarizeJobProgress,
   type JobProgressSummary,
   type QaAttention,
@@ -187,18 +188,6 @@ export function useProjectQaAttention(
   );
 }
 
-/** True when the workspace has a metered AI allowance and none of it is left. */
-export function useAiCreditsExhausted() {
-  const { data: customer } = useCustomer();
-  const meter = resolveAiCreditMeter(customer?.balances);
-  return Boolean(meter && !meter.unlimited && meter.remaining <= 0);
-}
-
-export function useAiCreditMeter() {
-  const { data: customer } = useCustomer();
-  return resolveAiCreditMeter(customer?.balances);
-}
-
 export function useProjectFiles(
   organizationSlug: string,
   projectId: string,
@@ -258,6 +247,48 @@ export function useProjectSourceChanges(
     queryFn: async () =>
       (await client.project.sourceChanges(organizationSlug, projectId, { branch: options.branch }))
         .sourceChanges,
+  });
+}
+
+/**
+ * The syncs that feed the whole project. When one of them brings content in, the numbers that the
+ * overview shows are read again.
+ */
+export function useProjectSyncs(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean },
+) {
+  const queryClient = useQueryClient();
+  const { data } = useProjectContentSources(organizationSlug, projectId, options);
+  const syncs = useMemo(() => projectSyncsOf(data?.sources ?? []), [data]);
+  const signature = data ? syncs.map((sync) => `${sync.id}:${sync.lastSyncedAt}`).join("|") : null;
+  const previousSignature = useRef<string | null>(null);
+  useEffect(() => {
+    const changed = previousSignature.current !== null && previousSignature.current !== signature;
+    previousSignature.current = signature;
+    if (!changed) return;
+    void queryClient.invalidateQueries({ queryKey: ["project-locale-progress", organizationSlug] });
+    void queryClient.invalidateQueries({ queryKey: ["project-source-changes", organizationSlug] });
+  }, [organizationSlug, queryClient, signature]);
+  return syncs;
+}
+
+/** How many strings of the branch wait for their source text to be approved. */
+export function useProjectSourceReview(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean; branch: string | null },
+) {
+  const { client } = useGoSvcClient();
+  return useQuery({
+    queryKey: [...projectSourceReviewQueryKey(organizationSlug, projectId), options.branch],
+    enabled: options.enabled,
+    // Uploads and other people's approvals change it, so read it again on every visit.
+    staleTime: 0,
+    retry: 1,
+    queryFn: async () =>
+      (await client.project.sourceReview(organizationSlug, projectId, options.branch)).sourceReview,
   });
 }
 

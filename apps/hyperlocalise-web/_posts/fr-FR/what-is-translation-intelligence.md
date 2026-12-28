@@ -196,4 +196,4 @@ Le contexte manque.
 
 L’intelligence de traduction permet aux équipes de localisation modernes de combler cet écart.
 
-Pour en savoir plus sur le passage de la traduction à une communication adaptée au marché, consultez [Hyperlocalisation : pourquoi la croissance mondiale nécessite plus qu’une traduction](/blog/hyperlocalisation-why-global-growth-needs-more-than-translation).
+Pour une vision plus large du passage de la traduction à une communication prête pour le marché, consultez [Hyperlocalisation : pourquoi la croissance mondiale exige plus qu’une traduction](/blog/hyperlocalisation-why-global-growth-needs-more-than-translation). Pour savoir comment appliquer ces idées lors de l’évaluation des plateformes, consultez [Comment choisir un flux de travail de localisation continue](/blog/how-to-choose-a-continuous-localisation-workflow).

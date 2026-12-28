@@ -5,16 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
 )
 
 const (
@@ -23,16 +20,12 @@ const (
 	deepAuditFindingsLimit     = 50
 	deepAuditFindingsMaxLimit  = 200
 	deepAuditPagesLimit        = 500
-	deepAuditStartTimeout      = 15 * time.Second
 	deepAuditStartPathTemplate = "/api/internal/deep-audits/%s/start"
 )
 
-// errDeepAuditStartUnknown is a start whose answer was lost: the workflow may be running.
-var errDeepAuditStartUnknown = errors.New("deep audit: the web app did not answer")
-
 // deepAuditStarter asks the web app to start the deep audit workflow for a
 // queued run. The workflow runtime lives in the web app. An error other than
-// errDeepAuditStartUnknown means the workflow did not start.
+// errWorkflowStartUnknown means the workflow did not start.
 type deepAuditStarter interface {
 	StartDeepAudit(ctx context.Context, runID string) error
 }
@@ -42,40 +35,7 @@ type webDeepAuditStarter struct {
 }
 
 func (s webDeepAuditStarter) StartDeepAudit(ctx context.Context, runID string) error {
-	baseURL := strings.TrimRight(tmsauth.BaseURLFromEnv(), "/")
-	if baseURL == "" {
-		return fmt.Errorf("deep audit: missing web base URL")
-	}
-	ctx, cancel := context.WithTimeout(ctx, deepAuditStartTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, baseURL+fmt.Sprintf(deepAuditStartPathTemplate, runID), nil)
-	if err != nil {
-		return err
-	}
-	req.Header.Set(serverCallTokenHeader, serverCallToken())
-	client := s.client
-	if client == nil {
-		client = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		var network *net.OpError
-		if errors.As(err, &network) && network.Op == "dial" {
-			return err // never connected, so the web app was not asked
-		}
-		return errors.Join(errDeepAuditStartUnknown, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))
-	switch resp.StatusCode {
-	case http.StatusBadGateway, http.StatusGatewayTimeout:
-		// A proxy's answer: the web app may still have started it.
-		return fmt.Errorf("%w: HTTP %d", errDeepAuditStartUnknown, resp.StatusCode)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("deep audit: start returned HTTP %d", resp.StatusCode)
-	}
-	return nil
+	return startWebWorkflow(ctx, s.client, fmt.Sprintf(deepAuditStartPathTemplate, runID))
 }
 
 func (api *linkedDomainAPI) registerDeepAudits(route func(string, func(workspaceActor) bool, func(*http.Request, workspaceActor) (any, int, error)), read, write func(workspaceActor) bool) {
@@ -159,7 +119,7 @@ func (api *linkedDomainAPI) startDeepAudit(r *http.Request, a workspaceActor) (a
 	}
 	// The run is committed: a member who hangs up does not stop its start.
 	err = api.starter().StartDeepAudit(context.WithoutCancel(r.Context()), run.ID)
-	if errors.Is(err, errDeepAuditStartUnknown) {
+	if errors.Is(err, errWorkflowStartUnknown) {
 		// The run stays queued. If nothing picks it up, the member can cancel it.
 		slog.WarnContext(r.Context(), "deep_audit_start_unknown",
 			"organization_id", a.organizationID, "run_id", run.ID, "error", err)

@@ -10,23 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
 import {
+  BookmarkIcon,
   CircleDashedIcon,
   ColumnsIcon,
   FileCodeIcon,
-  GlobeHemisphereWestIcon,
+  GlobeIcon,
   KanbanIcon,
   ListBulletsIcon,
   RobotIcon,
   SidebarSimpleIcon,
-  BookmarkSimpleIcon,
   TagIcon,
   TranslateIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@ function ContentEditorStoryDemo() {
       id: "saved-jp-plurals",
       label: "Japanese Plurals & QA",
       kind: "saved",
-      icon: <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />,
+      icon: <BookmarkIcon className="size-3.5" weight="duotone" aria-hidden />,
     },
   ]);
   const [selectedViewId, setSelectedViewId] = useState("all");
@@ -111,7 +111,7 @@ function ContentEditorStoryDemo() {
       options: [
         { value: "untranslated", label: "Untranslated" },
         { value: "needs_review", label: "Needs review" },
-        { value: "reviewed", label: "Reviewed" },
+        { value: "reviewed", label: "Approved" },
       ],
     },
     {
@@ -177,11 +177,7 @@ function ContentEditorStoryDemo() {
           views={views}
           selectedViewId={selectedViewId}
           onSelectView={setSelectedViewId}
-          onSaveView={(name) => {
-            const id = `saved-${Date.now()}`;
-            setViews((prev) => [...prev, { id, label: name, kind: "saved" }]);
-            setSelectedViewId(id);
-          }}
+          onNewView={() => {}}
           onDeleteSavedView={(id) => {
             setViews((prev) => prev.filter((v) => v.id !== id));
             if (selectedViewId === id) setSelectedViewId("all");
@@ -204,7 +200,7 @@ function ContentEditorStoryDemo() {
                 id: "ai",
                 label: "AI Agent",
                 active: (selectedFilters.origin ?? []).includes("ai"),
-                icon: <UnicornIcon className="size-3" aria-hidden />,
+                icon: <UnicornIcon className="size-3.5" aria-hidden />,
                 onToggle: () => toggleFilter("origin", "ai"),
               },
             ]}
@@ -284,16 +280,12 @@ function ContentEditorStoryDemo() {
             aria-label="Toggle TM & Glossary panel"
             aria-pressed={railOpen}
             onClick={() => setRailOpen((v) => !v)}
-            className="rounded-full"
+            shape="pill"
           >
             <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
           </Button>
           <span className="ms-1 hidden items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-2xs text-muted-foreground sm:inline-flex">
-            <GlobeHemisphereWestIcon
-              className="size-3.5 text-primary"
-              weight="duotone"
-              aria-hidden
-            />
+            <GlobeIcon className="size-3.5 text-primary" weight="duotone" aria-hidden />
             ja-JP
           </span>
         </ViewToolbarControls>
@@ -360,6 +352,76 @@ export const ContentEditor: Story = {
   render: () => <ContentEditorStoryDemo />,
 };
 
+/**
+ * People save the filters they use often as a view. **New view** opens a form for its name, icon and
+ * color, and becomes **Save view** while filters are on that no view holds. A view that was opened and
+ * then changed gets a dot and an Update button. After a few, the rest are in a menu. In a feature,
+ * `ViewToolbarSavedViews` and `SavedViewEditor` in `src/packages/workspace/saving-views` do all this.
+ */
+export const SavedViews: Story = {
+  render: () => {
+    const [selected, setSelected] = useState("mine");
+    return (
+      <ViewToolbar>
+        <ViewToolbarViews
+          views={[
+            { id: "mine", label: "Mine", kind: "system" },
+            { id: "all", label: "All open", kind: "system" },
+            { id: "s1", label: "Urgent in Japanese", kind: "saved", changed: selected !== "s1" },
+            { id: "s2", label: "Glossary violations", kind: "saved" },
+            { id: "s3", label: "Waiting for a client", kind: "saved" },
+            { id: "s4", label: "QA failures", kind: "saved" },
+            { id: "s5", label: "Checkout", kind: "saved" },
+            { id: "s6", label: "Release 2.4", kind: "saved" },
+            { id: "s7", label: "Source mistakes", kind: "saved" },
+          ]}
+          selectedViewId={selected}
+          onSelectView={setSelected}
+          onNewView={() => {}}
+          hasUnsavedState={selected !== "s1"}
+          onUpdateSavedView={() => {}}
+          onRenameSavedView={() => {}}
+          onDeleteSavedView={() => {}}
+        />
+      </ViewToolbar>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "2 more" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Release 2.4" }));
+    // A view picked from the menu joins the bar, where it has its own menu.
+    await expect(
+      await canvas.findByRole("button", { name: "Release 2.4", pressed: true }),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Options for Release 2.4" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Rename" }));
+    const field = await canvas.findByRole("textbox", { name: "Rename Release 2.4" });
+    // Focus stays in the field after the menu has closed.
+    await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+
+    await expect(canvas.getByRole("button", { name: "Update “Urgent in Japanese”" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save as new view" })).toBeVisible();
+  },
+};
+
+/** The saved views didn't load. */
+export const SavedViewsFailed: Story = {
+  render: () => (
+    <ViewToolbar>
+      <ViewToolbarViews
+        views={[{ id: "all", label: "All open", kind: "system" }]}
+        selectedViewId="all"
+        onSelectView={() => {}}
+        onRetrySavedViews={() => {}}
+      />
+    </ViewToolbar>
+  ),
+};
+
 /** `variant="page"` lines the controls up with the content of a padded page. */
 export const OnAPage: Story = {
   render: () => (
@@ -401,11 +463,15 @@ export const OnAPage: Story = {
   ),
   play: async ({ canvas }) => {
     const content = canvas.getByText("Release 2.4 is live in 12 languages.");
-    const start = Math.round(content.getBoundingClientRect().left);
+    const startOf = (element: Element) => {
+      const { left, right } = element.getBoundingClientRect();
+      return Math.round(getComputedStyle(element).direction === "rtl" ? right : left);
+    };
+    const start = startOf(content);
     const view = canvas.getByRole("button", { name: "All releases" });
-    await expect(Math.round(view.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(view)).toBe(start);
     const bar = canvas.getByRole("banner");
-    await expect(Math.round(bar.getBoundingClientRect().left)).toBe(start);
+    await expect(startOf(bar)).toBe(start);
     await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
   },
 };
@@ -431,7 +497,7 @@ export const WorstCaseStressTest: Story = {
             ]}
             selectedViewId={selectedView}
             onSelectView={setSelectedView}
-            onSaveView={() => {}}
+            onNewView={() => {}}
             onDeleteSavedView={() => {}}
           />
           <ViewToolbarControls>

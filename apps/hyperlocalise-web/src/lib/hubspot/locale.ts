@@ -81,6 +81,7 @@ export function mapProjectLocaleToHubspot(locale: string, surface: HubspotSurfac
   return null;
 }
 
+/** Whether an object is in the project's source language. Plain `en` stands for any English. */
 export function hubspotLanguageMatchesSource(input: {
   objectLanguage: string | null | undefined;
   projectSourceLocale: string;
@@ -95,7 +96,9 @@ export function hubspotLanguageMatchesSource(input: {
   if (!objectCode || !sourceCode) {
     return false;
   }
-  return objectCode === sourceCode;
+  const [language] = sourceCode.split("-");
+  const isPlain = objectCode === language || sourceCode === objectCode.split("-")[0];
+  return objectCode === sourceCode || isPlain;
 }
 
 export type HubspotLocaleAssignment = {

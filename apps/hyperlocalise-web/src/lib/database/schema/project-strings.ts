@@ -21,6 +21,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -66,6 +67,16 @@ export const projectTranslationKeys = pgTable(
      * it. Review tasks finished before it read another source: see `delivery-requirement.ts`.
      */
     sourceTextChangedAt: timestamp("source_text_changed_at", { withTimezone: true }),
+    /**
+     * When a person approved the source text for translation, which a project may ask for
+     * (`projects.sourceReviewRequired`). Null while nobody has. A database trigger clears it when
+     * the source text changes, unless the same write approves the new text.
+     */
+    sourceApprovedAt: timestamp("source_approved_at", { withTimezone: true }),
+    /** Who approved it. Null when it was already translated as the project started asking. */
+    sourceApprovedByUserId: uuid("source_approved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     /**
      * The source text as last imported from a file. Null until an import writes it; then the
      * three-way rule in `upsertKeysFromEntries` can tell a platform edit from a repository edit.
@@ -164,6 +175,9 @@ export const projectTranslationKeys = pgTable(
     ),
     index("idx_project_translation_keys_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
+    // The public API's lookups by key name, and its translation list, which reads the project's keys
+    // in this order (public-api listTranslations). The unique key above starts with the file.
+    index("idx_project_translation_keys_project_key").on(table.projectId, table.key, table.id),
     // A file's keys, and the editor queue's file order (go-svc editor-cat-queue,
     // translationKeysQueueOrderBy, OTA snapshots). It holds the whole `position, key, id` order so
     // a page reads its rows off the index: files whose format has no order keep `position` null,
@@ -182,9 +196,24 @@ export const projectTranslationKeys = pgTable(
       table.projectId,
       sql`normalize(${table.key} || chr(31) || ${table.sourceText} || chr(31) || coalesce(${table.context}, ''), NFC) gin_trgm_ops`,
     ),
+    // The strings that repeat a string, which the editor marks on each page. The expression must be
+    // GroupIdentitySQL in go-svc (internal/contenteditor), or its queries read the whole project.
+    index("idx_project_translation_keys_identity").on(
+      table.projectId,
+      sql`md5(case when (coalesce(${table.metadata}->>'contentKind', '') in ('image_url','video_url')
+        or ((trim(${table.sourceText}) like 'http://%' or trim(${table.sourceText}) like 'https://%')
+          and split_part(split_part(lower(regexp_replace(trim(${table.sourceText}), '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1) ~ '\\.(png|jpe?g|webp|mp4)$'))
+        then 'media:' || ${table.id}::text
+        else 'text:' || ${table.sourceText} || case when strpos(${table.sourceText}, chr(30) || 'HLOXPH_') > 0 and ${table.inlineTags} is not null
+          then chr(31) || ${table.inlineTags}::text else '' end end)`,
+    ),
     index("idx_project_translation_keys_source_file_version")
       .on(table.sourceFileVersionId)
       .where(sql`${table.sourceFileVersionId} is not null`),
+    // Deleting a person sets this to null.
+    index("idx_project_translation_keys_source_approved_by")
+      .on(table.sourceApprovedByUserId)
+      .where(sql`${table.sourceApprovedByUserId} is not null`),
   ],
 );
 
@@ -253,6 +282,11 @@ export const projectTranslations = pgTable(
       table.targetLocale,
       sql`normalize(${table.text}, NFC) gin_trgm_ops`,
     ),
+    // The sweep that tells people about approved strings whose source text changed
+    // (`source-change-notifications.ts`) reads the recent ones of every project.
+    index("idx_project_translations_source_changed")
+      .on(table.updatedAt)
+      .where(sql`${table.sourceOutdated} and ${table.status} = 'needs_review'`),
     index("idx_project_translations_source_job")
       .on(table.sourceJobId)
       .where(sql`${table.sourceJobId} is not null`),
@@ -369,6 +403,8 @@ export const projectTranslationComments = pgTable(
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When its author last changed the text. `updatedAt` moves on resolving too. */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()
@@ -396,5 +432,30 @@ export const projectTranslationComments = pgTable(
       foreignColumns: [table.id],
       name: "project_translation_comments_parent_id_fk",
     }).onDelete("cascade"),
+  ],
+);
+
+/**
+ * What someone chose for a string comment thread, by its root comment. Whoever writes in a thread or
+ * is mentioned in it follows it without a row here: `following` is false for those who left it.
+ */
+export const projectTranslationCommentFollowers = pgTable(
+  "project_translation_comment_followers",
+  {
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => projectTranslationComments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    following: boolean("following").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    primaryKey({ columns: [table.commentId, table.userId] }),
+    index("idx_project_translation_comment_followers_user").on(table.userId),
   ],
 );

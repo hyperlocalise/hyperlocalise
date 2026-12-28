@@ -16,8 +16,8 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import { createContentEditorLayoutPreset } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorLayoutStorageKey } from "@/components/content-editor/workspace/views/content-editor-workspace-layout-model";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 
 import { HeroFrame } from "./hero-frame";
 

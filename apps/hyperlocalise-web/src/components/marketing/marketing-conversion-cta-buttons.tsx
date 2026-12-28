@@ -20,25 +20,24 @@ import { Button } from "@/components/ui/button";
 
 type MarketingConversionCtaButtonsProps = {
   className?: string;
-  primaryButtonClassName?: string;
-  secondaryButtonClassName?: string;
+  shape?: "rounded" | "pill";
+  /** `dark` where they lie on a dark picture. */
+  surface?: "dark";
 };
 
 export function MarketingConversionCtaButtons({
   className,
-  primaryButtonClassName,
-  secondaryButtonClassName,
+  shape,
+  surface,
 }: MarketingConversionCtaButtonsProps) {
   return (
     <div className={className ?? "flex flex-col items-center justify-center gap-3 sm:flex-row"}>
-      <Button
-        className={primaryButtonClassName}
-        render={<a href="/auth/sign-in" rel="noopener noreferrer" />}
-      >
+      <Button shape={shape} render={<a href="/auth/sign-in" rel="noopener noreferrer" />}>
         <FormattedMessage {...marketingConversionCtaMessages.startForFree} />
       </Button>
       <Button
-        className={secondaryButtonClassName}
+        shape={shape}
+        surface={surface}
         render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
         variant="outline"
       >

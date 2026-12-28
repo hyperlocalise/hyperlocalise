@@ -31,6 +31,9 @@ vi.mock("@/lib/env", async (importOriginal) => {
   };
 });
 
+// These tests count the calls to Autumn, and reading the flag calls WorkOS.
+vi.mock("@/lib/billing/usage-billing-flag", () => ({ isUsageBillingEnabled: async () => false }));
+
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import {
@@ -442,12 +445,16 @@ describe("translation job workflow billing", () => {
       projectId: project.id,
       workflowRunId,
       outputFiles: [{ fileId: "file_fr", locale: "fr-FR", filename: "messages.fr.json" }],
-      tokenUsage: {
-        inputTokens: 40,
-        outputTokens: 12,
-        totalTokens: 55,
-        cacheReadTokens: 3,
-      },
+      tokenUsage: [
+        {
+          inputTokens: 40,
+          outputTokens: 12,
+          totalTokens: 55,
+          cacheReadTokens: 3,
+          modelId: "openai/gpt-6-luna",
+          credentialSource: "gateway",
+        },
+      ],
     });
 
     await expect(getUsageEvent(operationKey)).resolves.toMatchObject({
@@ -498,6 +505,137 @@ describe("translation job workflow billing", () => {
         }),
       ]),
     );
+  });
+
+  it("charges a retry of the languages left for its own tokens, and counts the job once", async () => {
+    const fetchMock = stubAutumnFetch();
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const { job, operationKey } = await insertRunningTranslationJob({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      createdByUserId: user.id,
+      workflowRunId: "run_1",
+      type: "file",
+      usageSource: "translation_job_create",
+    });
+    const finish = (workflowRunId: string, locale: string, totalTokens: number) =>
+      completeFileTranslationJobStep({
+        jobId: job.id,
+        projectId: project.id,
+        workflowRunId,
+        outputFiles: [{ fileId: `file_${locale}`, locale, filename: `${locale}.json` }],
+        tokenUsage: [
+          {
+            inputTokens: totalTokens - 1,
+            outputTokens: 1,
+            totalTokens,
+            modelId: "openai/gpt-6-luna",
+            credentialSource: "gateway",
+          },
+        ],
+      });
+    await finish("run_1", "fr-FR", 55);
+    await db.insert(schema.jobEvents).values({
+      jobId: job.id,
+      organizationId: project.organizationId,
+      type: "job_retried",
+      payload: { targetLocales: ["de-DE"], previousStatus: "succeeded" },
+    });
+    await db.update(schema.jobs).set({ workflowRunId: "run_2" }).where(eq(schema.jobs.id, job.id));
+    await finish("run_2", "de-DE", 20);
+    // The step can run again.
+    await finish("run_2", "de-DE", 20);
+
+    await expect(getUsageEvent(`${operationKey}:ai_tokens`)).resolves.toMatchObject({
+      quantity: 55,
+    });
+    await expect(getUsageEvent(`${operationKey}:ai_tokens:run:run_2`)).resolves.toMatchObject({
+      quantity: 20,
+      status: "tracking_succeeded",
+    });
+    const urls = autumnRequestBodies(fetchMock).map(({ url }) => url.split("/").at(-1));
+    expect(urls.filter((path) => path === "balances.track")).toHaveLength(1);
+    expect(urls.filter((path) => path === "balances.track_tokens")).toHaveLength(2);
+  });
+
+  it("keeps the languages a job had when a retry of the ones left fails", async () => {
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const { job } = await insertRunningTranslationJob({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      createdByUserId: user.id,
+      workflowRunId: "run_2",
+      type: "file",
+      usageSource: "translation_job_create",
+    });
+    await db
+      .update(schema.jobs)
+      .set({ inputPayload: { targetLocales: ["fr-FR", "de-DE"] } })
+      .where(eq(schema.jobs.id, job.id));
+    const fileId = `file_${randomUUID()}`;
+    const incompleteFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values(
+      [
+        { id: fileId, filename: "messages.fr-FR.json" },
+        { id: incompleteFileId, filename: "messages.de-DE.json" },
+      ].map((file) => ({
+        ...file,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        role: "output" as const,
+        sourceKind: "job_output" as const,
+        storageProvider: "vercel_blob" as const,
+        storageKey: file.id,
+        storageUrl: file.id,
+        contentType: "application/json",
+        byteSize: 2,
+        sha256: "x",
+      })),
+    );
+    const event = { jobId: job.id, organizationId: project.organizationId };
+    await db.insert(schema.jobEvents).values([
+      { ...event, type: "locale_completed", locale: "fr-FR", payload: { fileId } },
+      {
+        ...event,
+        type: "locale_failed",
+        locale: "de-DE",
+        payload: { fileId: incompleteFileId, failedCount: 1, totalCount: 20 },
+      },
+      {
+        ...event,
+        type: "job_retried",
+        payload: { targetLocales: ["de-DE"], previousStatus: "succeeded" },
+      },
+    ]);
+
+    await failTranslationJobStep({
+      jobId: job.id,
+      projectId: project.id,
+      workflowRunId: "run_2",
+      code: "file_translation_failed",
+      message: "it failed",
+    });
+
+    await expect(getJobState(job.id)).resolves.toMatchObject({
+      status: "succeeded",
+      outcomeKind: "file_result",
+      lastError: null,
+      outcomePayload: {
+        outputFiles: [{ fileId, locale: "fr-FR", filename: "messages.fr-FR.json" }],
+        incompleteFiles: [
+          {
+            fileId: incompleteFileId,
+            locale: "de-DE",
+            filename: "messages.de-DE.json",
+            failedCount: 1,
+            totalCount: 20,
+          },
+        ],
+        failedLocales: ["de-DE"],
+        code: "file_translation_failed",
+        message: "it failed",
+      },
+    });
   });
 
   it("meters email CLI token pools against ai_tokens after the job succeeds", async () => {

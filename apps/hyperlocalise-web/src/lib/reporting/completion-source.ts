@@ -17,7 +17,7 @@ import { db, schema } from "@/lib/database/client";
 import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 
 import { postEditScore } from "./memory-match-index";
-import type { CompletionSource } from "./report-units";
+import type { CompletionSource } from "@/packages/reports/measuring-work/report-units";
 
 type Provenance = (typeof schema.projectTranslationRevisions.$inferSelect)["provenance"];
 

@@ -18,10 +18,11 @@ import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import {
   ContentEditorDetailsTmSection,
+  tmFragmentsForDisplay,
   tmMatchesForDisplay,
 } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
-import { ContentEditorTmSearchBody } from "@/components/content-editor/intelligence/content-editor-tm-search";
+import { ContentEditorWorkspaceTmSearch } from "@/components/content-editor/workspace/content-editor-workspace-tm-search";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Text } from "@/components/ui/typography";
 
@@ -38,7 +39,7 @@ function ContentEditorTmWithSearch(props: ContentEditorIntelligencePanelProps) {
     <>
       {props.segmentId ? <ContentEditorPanelLocaleNote segmentId={props.segmentId} /> : null}
       <Box paddingBottom="1.5u">
-        <ContentEditorTmSearchBody
+        <ContentEditorWorkspaceTmSearch
           panel="tm"
           onInsert={canUseMatches ? props.onInsertCharacter : undefined}
         />
@@ -51,7 +52,9 @@ function ContentEditorTmWithSearch(props: ContentEditorIntelligencePanelProps) {
           title={<FormattedMessage {...contentEditorSideBySidePanelMessages.tmLookupFailed} />}
           onRetry={props.onRetryConcordance}
         />
-      ) : !props.isConcordanceLoading && tmMatchesForDisplay(props).length === 0 ? (
+      ) : !props.isConcordanceLoading &&
+        tmMatchesForDisplay(props).length === 0 &&
+        tmFragmentsForDisplay(props).length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.noTmMatches} />
         </Text>

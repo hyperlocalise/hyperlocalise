@@ -74,6 +74,8 @@ export type ContentfulFieldDefinition = {
     type?: string;
     linkType?: string;
   };
+  /** Rules for its values, such as `{ in: [...] }` for a list of allowed ones. */
+  validations?: Record<string, unknown>[];
 };
 
 export type ContentfulAssetLink = {
@@ -116,6 +118,9 @@ export type ContentfulContentType = {
   sys: {
     id: string;
   };
+  name?: string;
+  /** The id of the field that holds an entry's title. */
+  displayField?: string | null;
   fields: ContentfulFieldDefinition[];
 };
 

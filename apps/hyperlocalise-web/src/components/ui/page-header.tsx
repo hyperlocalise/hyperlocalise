@@ -12,17 +12,16 @@
  */
 import type { Icon } from "@phosphor-icons/react";
 // Server components render this file, and the package's main entry needs React context.
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
 import { Badge } from "./badge";
-import { Button } from "./button";
 import { Box } from "./layout/box";
 import { Column } from "./layout/column";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
+import { PageActions } from "./page-actions";
 import { Text, Title, TypographyP } from "./typography";
 
 /**
@@ -30,8 +29,10 @@ import { Text, Title, TypographyP } from "./typography";
  *
  * - `shell`: the app shell breadcrumb already names the page (Projects, Glossaries, …). The
  *   header keeps a screen-reader-only `h1` so the document still has one.
- * - `visible`: the shell does not name what is on screen (a HyperLab experiment, a team), or the
- *   page has a description to go with its name (settings), so the header shows the `h1`.
+ * - `visible`: the page has more to say beside its name, such as a description, a status or actions
+ *   (settings, a team, an experiment), so the header shows the `h1`.
+ *
+ * There is no way back here: the path in the app shell has one on every page.
  */
 export type PageHeaderTitleVisibility = "shell" | "visible";
 
@@ -41,6 +42,11 @@ type PageHeaderBaseProps = {
   statusLabel?: string;
   /** Page-level actions. The primary action goes last so it sits at the end of the row. */
   actions?: ReactNode;
+  /**
+   * What goes before the actions but stays at the top on a phone: search, filters, a badge, and
+   * buttons that are not the reason people came.
+   */
+  controls?: ReactNode;
   /** Toolbar content, such as search and filters, shown at the start of the controls row. */
   children?: ReactNode;
 };
@@ -48,7 +54,6 @@ type PageHeaderBaseProps = {
 type ShellTitlePageHeaderProps = PageHeaderBaseProps & {
   titleVisibility?: "shell";
   icon?: never;
-  back?: never;
   badge?: never;
   description?: never;
   meta?: never;
@@ -58,8 +63,6 @@ type VisibleTitlePageHeaderProps = PageHeaderBaseProps & {
   titleVisibility: "visible";
   /** Decorative; hidden from assistive technology so it never joins the title's name. */
   icon?: Icon;
-  /** The way back to the list a detail page belongs to. `link` is an empty link element. */
-  back?: { label: ReactNode; link: ReactElement };
   /** Beside the title: a `Badge`, or a menu that changes the resource's status. */
   badge?: ReactNode;
   description?: ReactNode;
@@ -71,10 +74,10 @@ export type PageHeaderProps = ShellTitlePageHeaderProps | VisibleTitlePageHeader
 
 /** The top of a page: its single `h1`, and what people can do with the whole page. */
 export function PageHeader(props: PageHeaderProps) {
-  const { title, statusLabel, actions, children } = props;
+  const { title, statusLabel, controls, actions, children } = props;
 
   if (props.titleVisibility !== "visible") {
-    const hasControls = Boolean(children || statusLabel || actions);
+    const hasControls = Boolean(children || statusLabel || controls || actions);
     return (
       <>
         <PageHeaderTitle visibility="shell">{title}</PageHeaderTitle>
@@ -83,6 +86,8 @@ export function PageHeader(props: PageHeaderProps) {
             data-slot="page-header"
             className={cn(
               "flex flex-col gap-3 sm:flex-row sm:items-center",
+              // On a phone the actions move to the bottom bar, which can leave nothing here.
+              "not-has-[>:not(:empty)]:hidden",
               children ? "sm:justify-between" : "sm:justify-end",
             )}
           >
@@ -91,22 +96,18 @@ export function PageHeader(props: PageHeaderProps) {
                 {children}
               </Box>
             ) : null}
-            <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+            <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+              {actions}
+            </PageHeaderActions>
           </div>
         ) : null}
       </>
     );
   }
 
-  const { back, icon, badge, description, meta } = props;
+  const { icon, badge, description, meta } = props;
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
-      {back ? (
-        <Button variant="ghost" size="sm" width="content" flushStart render={back.link}>
-          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
-          {back.label}
-        </Button>
-      ) : null}
       <Row
         spacing="1.5u"
         alignY="start"
@@ -135,20 +136,24 @@ export function PageHeader(props: PageHeaderProps) {
               )}
               {description ? <PageHeaderDescription>{description}</PageHeaderDescription> : null}
               {meta ? (
-                <Text
-                  tagName="div"
-                  data-slot="page-header-meta"
-                  size="small"
-                  tone="subtle"
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1"
-                >
-                  {meta}
+                <Text tagName="div" data-slot="page-header-meta" size="small" tone="subtle">
+                  <Row
+                    spacing="1u"
+                    spacingY="0.5u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                  >
+                    {meta}
+                  </Row>
                 </Text>
               ) : null}
             </Rows>
           </Box>
         </Column>
-        <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+        <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+          {actions}
+        </PageHeaderActions>
       </Row>
       {children ? <Box minWidth="0">{children}</Box> : null}
     </header>
@@ -169,7 +174,9 @@ export function PageHeaderTitle({
       typographyRole="page-title"
       data-slot="page-header-title"
       wrapStyle="balance"
-      className={cn(visibility === "shell" ? "sr-only" : "min-w-0 break-words")}
+      minWidth="0"
+      breakBehavior="word"
+      visuallyHidden={visibility === "shell"}
     >
       {children}
     </Title>
@@ -179,11 +186,11 @@ export function PageHeaderTitle({
 export function PageHeaderDescription({ children }: { children: ReactNode }) {
   return (
     <TypographyP
+      maxWidth="34rem"
       data-slot="page-header-description"
       size="small"
       tone="subtle"
       wrapStyle="pretty"
-      className="max-w-prose"
     >
       {children}
     </TypographyP>
@@ -198,25 +205,28 @@ export function PageHeaderStatus({ children }: { children: ReactNode }) {
   );
 }
 
-/** Status first, then actions; the primary action should be the last child. */
+/** Status first, then controls, then actions; the primary action should be the last child. */
 export function PageHeaderActions({
   statusLabel,
+  controls,
   children,
 }: {
   statusLabel?: string;
+  controls?: ReactNode;
   children?: ReactNode;
 }) {
-  if (!statusLabel && !children) {
+  if (!statusLabel && !controls && !children) {
     return null;
   }
 
   return (
     <div
       data-slot="page-header-actions"
-      className="flex max-w-full flex-wrap items-center gap-2 sm:justify-end"
+      className="flex max-w-full flex-wrap items-center gap-2 empty:hidden sm:justify-end"
     >
       {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
-      {children}
+      {controls}
+      {children ? <PageActions>{children}</PageActions> : null}
     </div>
   );
 }

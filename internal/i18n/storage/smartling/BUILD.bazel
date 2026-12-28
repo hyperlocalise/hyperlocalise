@@ -14,6 +14,7 @@ go_library(
         "source-strings.go",
         "translation_memory.go",
         "translation_memory_admin.go",
+        "translation_memory_export.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/smartling",
     visibility = ["//:__subpackages__"],

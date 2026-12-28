@@ -26,8 +26,8 @@ import {
   mqmDimensions,
   mqmSubcategoriesByDimension,
   type QeAnnotatedError,
-} from "./mqm";
-import { QA_DOMAIN_PROFILES, type QaDomain } from "./quality-domains";
+} from "@/packages/qa/setting-checks/mqm";
+import { QA_DOMAIN_PROFILES, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 
 /**
  * Per-segment quality estimation (QE): a language model reads each source and translation,

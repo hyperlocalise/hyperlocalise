@@ -70,11 +70,20 @@ func (a QueryAuthorizer) access(ctx context.Context, identity harmoniagateway.Id
 // QueryStore reads a project's queries, with their column values, and their replies.
 type QueryStore struct{ Pool contenteditor.Pool }
 
+// queryVersionSQL is the version of the query i: when it or one of its column values was last
+// written, whichever is later. A value has its own time, and leaves the query's alone.
+const queryVersionSQL = `(extract(epoch from greatest(i.updated_at, (
+                select max(v.updated_at) from issue_sheet_row_values v where v.issue_id = i.id))) * 1000000)::bigint`
+
+// recentQueries is how long a closed query without changes stays in a scope of recent queries.
+const recentQueries = 30 * 24 * time.Hour
+
 // queryReads read each kind of row in a project: $1 organization, $2 project. Changes are looked up
-// by the id column.
+// by the id column, a query's own rows by queryMatch, and recent narrows the rows to the queries that
+// are open or changed since $3.
 var queryReads = []struct {
-	kind                harmoniafeed.EntityKind
-	sql, order, idMatch string
+	kind                                    harmoniafeed.EntityKind
+	sql, order, idMatch, queryMatch, recent string
 }{
 	{
 		harmoniafeed.KindQuery,
@@ -88,13 +97,14 @@ var queryReads = []struct {
             coalesce(k.key, ''), coalesce(k.source_text, ''), coalesce(i.metadata #>> '{qaFinding,checkType}', ''),
             (select jsonb_object_agg(c.key, v.value) from issue_sheet_row_values v
                 join issue_sheet_columns c on c.id = v.column_id where v.issue_id = i.id),
-            i.created_at, i.updated_at, i.resolved_at
+            i.created_at, i.updated_at, i.resolved_at, ` + queryVersionSQL + `
         from issue_sheet_issues i
         left join users reporter on reporter.id = i.reporter_user_id
         left join users assignee on assignee.id = i.assignee_user_id
         left join project_translation_keys k on k.id = i.translation_key_id
         where i.organization_id = $1::uuid and i.project_id = $2`,
-		` order by i.number`, ` and i.id = any($3::uuid[])`,
+		` order by i.number`, ` and i.id = any($3::uuid[])`, ` and i.id = any($3::uuid[])`,
+		` and (i.resolved_at is null or i.updated_at >= $3)`,
 	},
 	{
 		harmoniafeed.KindQueryReply,
@@ -106,7 +116,9 @@ var queryReads = []struct {
         left join users u on u.id = c.author_user_id
         left join issue_comment_agent_replies a on a.request_comment_id = c.id
         where c.organization_id = $1::uuid and c.project_id = $2`,
-		` order by c.created_at, c.id`, ` and c.id = any($3::uuid[])`,
+		` order by c.created_at, c.id`, ` and c.id = any($3::uuid[])`, ` and c.issue_id = any($3::uuid[])`,
+		` and exists (select 1 from issue_sheet_issues i where i.id = c.issue_id
+            and (i.resolved_at is null or i.updated_at >= $3))`,
 	},
 }
 
@@ -117,8 +129,13 @@ func (s QueryStore) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageS
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	page := make([]*harmoniav1.Record, 0, pageSize)
+	since := time.Now().Add(-recentQueries)
 	for _, read := range queryReads {
-		err := scanQueryRecords(ctx, tx, read.kind, read.sql+read.order, []any{scope.GetOrganizationId(), scope.GetProjectId()},
+		sql, args := read.sql, []any{scope.GetOrganizationId(), scope.GetProjectId()}
+		if scope.GetRecentQueries() {
+			sql, args = sql+read.recent, append(args, since)
+		}
+		err := scanQueryRecords(ctx, tx, read.kind, sql+read.order, args,
 			func(record *harmoniav1.Record) error {
 				page = append(page, record)
 				if len(page) < pageSize {
@@ -168,6 +185,19 @@ func (s QueryStore) Changes(ctx context.Context, scope *harmoniav1.Scope, change
 		}
 	}
 	out := make([]*harmoniav1.Change, 0, len(changes))
+	if scope.GetRecentQueries() {
+		var touched []*harmoniav1.Record
+		for _, record := range rows {
+			touched = append(touched, record)
+		}
+		whole, err := s.oldQueries(ctx, scope, touched)
+		if err != nil {
+			return nil, err
+		}
+		for _, record := range whole {
+			out = append(out, &harmoniav1.Change{Change: &harmoniav1.Change_Upsert{Upsert: record}})
+		}
+	}
 	for _, c := range changes {
 		change := &harmoniav1.Change{MutationId: c.OperationID, Attribution: attribution(c.Actor)}
 		if record := rows[key{c.Kind, c.EntityID}]; record != nil && !c.Deleted {
@@ -178,6 +208,58 @@ func (s QueryStore) Changes(ctx context.Context, scope *harmoniav1.Scope, change
 		out = append(out, change)
 	}
 	return out, nil
+}
+
+// oldQueries reads the queries that the records belong to, with all their replies, when a client's
+// snapshot can have left them out.
+//
+// A query that itself changed may have been closed until now, so its age decides. A reply leaves its
+// query as it was: if that is open or changed recently, every client has it, or gets it with the
+// change that made it so.
+func (s QueryStore) oldQueries(ctx context.Context, scope *harmoniav1.Scope, records []*harmoniav1.Record) ([]*harmoniav1.Record, error) {
+	since := time.Now().Add(-recentQueries)
+	var old, changed, replied []string
+	for _, record := range records {
+		if query := record.GetQuery(); query != nil {
+			changed = append(changed, query.GetId())
+			if query.GetCreatedAt().AsTime().Before(since) {
+				old = append(old, query.GetId())
+			}
+		}
+	}
+	for _, record := range records {
+		id := record.GetQueryReply().GetQueryId()
+		if id != "" && !slices.Contains(changed, id) && !slices.Contains(replied, id) {
+			replied = append(replied, id)
+		}
+	}
+	if len(replied) > 0 {
+		rows, err := s.Pool.Query(ctx, `select id::text from issue_sheet_issues
+            where id = any($1::uuid[]) and resolved_at is not null and updated_at < $2`, replied, since)
+		if err != nil {
+			return nil, fmt.Errorf("find old queries: %w", err)
+		}
+		closed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, fmt.Errorf("find old queries: %w", err)
+		}
+		old = append(old, closed...)
+	}
+	if len(old) == 0 {
+		return nil, nil
+	}
+	var whole []*harmoniav1.Record
+	for _, read := range queryReads {
+		err := scanQueryRecords(ctx, s.Pool, read.kind, read.sql+read.queryMatch+read.order,
+			[]any{scope.GetOrganizationId(), scope.GetProjectId(), old}, func(record *harmoniav1.Record) error {
+				whole = append(whole, record)
+				return nil
+			})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return whole, nil
 }
 
 func scanQueryRecords(ctx context.Context, db contenteditor.DB, kind harmoniafeed.EntityKind, sql string, args []any, each func(*harmoniav1.Record) error) error {
@@ -212,7 +294,7 @@ func scanQueryRecord(kind harmoniafeed.EntityKind, row pgx.Row) (*harmoniav1.Rec
 		&q.LinkKind, &q.LinkLabel, &q.LinkUrl, &q.ExternalRef, &q.TemplateKey,
 		&q.ReporterUserId, &reporterFirst, &reporterLast, &reporterEmail,
 		&q.AssigneeUserId, &assigneeFirst, &assigneeLast, &assigneeEmail,
-		&q.KeyName, &q.SourceText, &q.QaCheckType, &values, &createdAt, &updatedAt, &resolvedAt); err != nil {
+		&q.KeyName, &q.SourceText, &q.QaCheckType, &values, &createdAt, &updatedAt, &resolvedAt, &q.Version); err != nil {
 		return nil, err
 	}
 	var err error
@@ -223,7 +305,6 @@ func scanQueryRecord(kind harmoniafeed.EntityKind, row pgx.Row) (*harmoniav1.Rec
 	q.AssigneeName = memberName(assigneeFirst, assigneeLast, assigneeEmail)
 	q.CreatedAt, q.UpdatedAt = timestamppb.New(createdAt), timestamppb.New(updatedAt)
 	q.ResolvedAt = optionalTimestamp(resolvedAt)
-	q.Version = updatedAt.UnixMicro()
 	return &harmoniav1.Record{Entity: &harmoniav1.Record_Query{Query: q}}, nil
 }
 

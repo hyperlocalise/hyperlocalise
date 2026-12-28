@@ -66,6 +66,7 @@ func (h *visualContextMatchHandler) Handle(ctx context.Context, event events.SQS
 		return batchResponse{}, err
 	}
 	worker := &matchWorker{repo: pgMatchRepository{pool: pool}, objects: h.objects, detector: h.detector}
+	videoWorker := &videoScanWorker{repo: pgVideoScanRepository{pool: pool}, objects: h.objects, detector: h.detector}
 	failed := make([]batchItemFailure, 0)
 	for _, record := range event.Records {
 		retry := lambdalog.Message(ctx, h.logger, record, func(ctx context.Context) lambdalog.Result {
@@ -76,6 +77,9 @@ func (h *visualContextMatchHandler) Handle(ctx context.Context, event events.SQS
 			servicelog.Identify(ctx, "process_id", message.ProcessID)
 			runCtx, cancel := context.WithTimeout(ctx, matchTimeout)
 			defer cancel()
+			if message.Kind == messageKindVideoScan {
+				return videoWorker.Process(runCtx, message.ProcessID)
+			}
 			result, _ := worker.Process(runCtx, message.ProcessID)
 			return result
 		})

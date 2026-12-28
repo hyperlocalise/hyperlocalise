@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ChatTurnControls } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/chat-turn-controls";
+import type { ChatTurnControls } from "@/packages/inbox/following-conversations/chat-turn-controls";
 
 import type { ChatDockStore } from "./store/chat-dock-store";
 import type { ChatStreamController } from "./store/chat-stream-controller";

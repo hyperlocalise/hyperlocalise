@@ -253,7 +253,8 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
             "hubspot": {
                 "enabled": true,
                 "workosUserId": "user_other_member"
-            }
+            },
+            "notion": {"enabled": true}
         }
     }`)
 	require.Equal(t, http.StatusCreated, create.Code, create.Body.String())
@@ -264,6 +265,7 @@ func TestWorkspaceAutomationOverwritesClientPipesWorkosUserID(t *testing.T) {
 	require.NoError(t, json.Unmarshal(create.Body.Bytes(), &created))
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "mailchimp", f.scope.WorkOSUserID)
 	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "hubspot", f.scope.WorkOSUserID)
+	assertToolConfigWorkosUserID(t, created.Automation.ToolConfig, "notion", f.scope.WorkOSUserID)
 	require.Equal(t, []any{"campaign_1"}, toolConfigField(t, created.Automation.ToolConfig, "mailchimp", "campaignIds"))
 
 	patch := f.request(http.MethodPatch, path+"/"+created.Automation.ID, `{
@@ -457,7 +459,7 @@ func TestWorkspaceAutomationRejectsOversizedAndInvalidFields(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, tooLongInstructions.Code, tooLongInstructions.Body.String())
 
 	tooManySkills := `{"name":"Skills","skillIds":[`
-	for i := 0; i < automationSkillMaxCount+1; i++ {
+	for i := range automationSkillMaxCount + 1 {
 		if i > 0 {
 			tooManySkills += ","
 		}
@@ -969,7 +971,7 @@ func TestWorkspaceAutomationDetailPushSummaries(t *testing.T) {
 			gotInclude = payload["includePushArticles"]
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null}}`))
+		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null,"zendeskPush":null,"notionPush":null}}`))
 	}))
 	defer server.Close()
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)

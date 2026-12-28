@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
@@ -21,7 +22,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { VisualWorkflowTestSetup } from "@/lib/visual-workflows/editor/visual-workflow-test-data";
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
 
-import type { StepSettingsTab } from "./visual-workflow-config-panel";
+import type { StepSettingsTab } from "@/packages/workflows/changing-step-settings/step-settings";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const mocks = vi.hoisted(() => ({
@@ -34,13 +35,15 @@ vi.mock("@/lib/visual-workflows/preview/playground-run", () => ({
   runPlaygroundWorkflow: mocks.runPlaygroundWorkflow,
 }));
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
+    testNotice,
   }: {
     onSelectionChange: (params: { nodes: Array<{ id: string }>; edges: unknown[] }) => void;
     onTestWorkflow: () => void;
+    testNotice?: ReactNode;
   }) => (
     <div>
       <button
@@ -64,6 +67,7 @@ vi.mock("./visual-workflow-canvas", () => ({
       <button type="button" onClick={onTestWorkflow}>
         Test workflow
       </button>
+      {testNotice}
     </div>
   ),
 }));
@@ -232,19 +236,12 @@ describe("VisualWorkflowEditor test data", () => {
     await user.click(screen.getByRole("button", { name: "Test workflow" }));
 
     expect(mocks.runPlaygroundWorkflow).not.toHaveBeenCalled();
-    expect(mocks.toast.error).toHaveBeenCalledWith(
-      "6 test values are missing",
-      expect.objectContaining({
-        description: "Set projectId on the Test tab of Source upload.",
-        action: expect.objectContaining({ label: "Show" }),
-      }),
-    );
+    const notice = screen.getByRole("alert");
+    expect(notice).toHaveTextContent("6 test values are missing");
+    expect(notice).toHaveTextContent("Set projectId on the Test tab of Source upload.");
 
-    const [, options] = mocks.toast.error.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    await user.click(within(notice).getByRole("button", { name: "Show" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(await screen.findByText("Settings of trigger")).toBeInTheDocument();
     expect(screen.getByText("Requested tab: test")).toBeInTheDocument();
     expect(screen.getByText("Missing: projectId, sourceFileId")).toBeInTheDocument();
@@ -262,7 +259,7 @@ describe("VisualWorkflowEditor test data", () => {
 
     await user.click(screen.getByRole("button", { name: "Test workflow" }));
 
-    expect(mocks.toast.error).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mocks.runPlaygroundWorkflow).toHaveBeenCalledWith(
       expect.objectContaining({
         triggerInput: { projectId: "p1", sourceFileId: "f1" },
@@ -322,7 +319,7 @@ describe("VisualWorkflowEditor test data", () => {
     await user.click(screen.getByRole("button", { name: "Set to fail" }));
     await user.click(screen.getByRole("button", { name: "Test workflow" }));
 
-    expect(mocks.toast.error).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(api.createVisualWorkflowRun).toHaveBeenCalledWith(
       "acme",
       "wf-1",

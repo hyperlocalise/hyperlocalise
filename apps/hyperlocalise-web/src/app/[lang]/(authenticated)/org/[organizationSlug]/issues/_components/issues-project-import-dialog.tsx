@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,35 +10,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { OptionRow } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import type { IssueSheetImportFormat } from "@/packages/queries/creating-queries/issue-sheet-import-format";
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
-import { IssueSheetImportDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog";
-import { issuesProjectImportDialogMessages } from "./issues-project-import-dialog.messages";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { WorkspaceImportIssuesDialog } from "../../projects/[projectId]/issue-sheet/_components/workspace-import-issues-dialog";
+import { issuesProjectImportDialogMessages as messages } from "./issues-project-import-dialog.messages";
 
+type ImportProject = { id: string; name: string; icon?: ProjectIcon | null };
+
+const projectIconTile = ({ id, icon }: ImportProject) => (
+  <ProjectIconTile icon={resolveProjectIcon(icon, id)} size="2xs" />
+);
+
+/** Imports queries from outside a project, so it asks for the project first. */
 export function IssuesProjectImportDialog({
   open,
   onOpenChange,
@@ -52,125 +47,71 @@ export function IssuesProjectImportDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
-  projects: { id: string; name: string }[];
+  projects: readonly ImportProject[];
   onImported: () => Promise<void>;
   format?: IssueSheetImportFormat;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [selectedProjectId, setSelectedProjectId] = useState("");
-  const [importOpen, setImportOpen] = useState(false);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const project = projects.length === 1 ? projects[0] : projects.find(({ id }) => id === pickedId);
+  const projectId = project?.id ?? "";
+  const label = intl.formatMessage(messages.projectPlaceholder);
 
-  useEffect(() => {
-    if (!open) {
-      setSelectedProjectId("");
-      setImportOpen(false);
-      return;
-    }
-    if (projects.length === 1) {
-      setSelectedProjectId(projects[0].id);
-    }
-  }, [open, projects]);
-
-  const issueSheetQuery = useQuery({
-    queryKey: ["issue-sheet", organizationSlug, selectedProjectId, "import-columns"],
-    enabled: Boolean(selectedProjectId),
+  const columnsQuery = useQuery({
+    queryKey: ["issue-sheet", organizationSlug, projectId, "import-columns"],
+    enabled: open && Boolean(projectId),
     queryFn: async () => {
       try {
-        return await goSvcClient.issueSheet.columns.list(organizationSlug, selectedProjectId);
+        return await goSvcClient.issueSheet.columns.list(organizationSlug, projectId);
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, "Request failed"), { cause: error });
       }
     },
   });
 
-  function closePicker() {
-    onOpenChange(false);
-    setSelectedProjectId("");
-    setImportOpen(false);
-  }
-
-  function startImport() {
-    if (!selectedProjectId) {
-      return;
-    }
-    setImportOpen(true);
-  }
-
-  const projectItems = projects.map((project) => ({ value: project.id, label: project.name }));
-
   return (
-    <>
-      <Dialog open={open && !importOpen} onOpenChange={(next) => !next && closePicker()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...issuesProjectImportDialogMessages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...issuesProjectImportDialogMessages.description} />
-            </DialogDescription>
-          </DialogHeader>
-          {projects.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...issuesProjectImportDialogMessages.emptyProjects} />
-            </Text>
-          ) : (
-            <Select
-              value={selectedProjectId || null}
-              items={projectItems}
-              onValueChange={(value) => setSelectedProjectId(value ?? "")}
-            >
-              <SelectTrigger
-                aria-label={intl.formatMessage(
-                  issuesProjectImportDialogMessages.projectPlaceholder,
-                )}
-                width="full"
-              >
-                <SelectValue
-                  placeholder={intl.formatMessage(
-                    issuesProjectImportDialogMessages.projectPlaceholder,
-                  )}
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id} label={project.name}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={closePicker}>
-              <FormattedMessage {...issuesProjectImportDialogMessages.cancel} />
-            </Button>
-            <Button type="button" onClick={startImport} disabled={!selectedProjectId}>
-              <FormattedMessage {...issuesProjectImportDialogMessages.continue} />
-              <ArrowRightIcon data-icon="inline-end" />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {selectedProjectId ? (
-        <IssueSheetImportDialog
-          open={importOpen}
-          onOpenChange={(next) => {
-            if (!next) {
-              closePicker();
-              return;
-            }
-            setImportOpen(true);
-          }}
-          organizationSlug={organizationSlug}
-          projectId={selectedProjectId}
-          columns={issueSheetQuery.data?.columns ?? []}
-          onImported={onImported}
-          format={format}
-        />
-      ) : null}
-    </>
+    <WorkspaceImportIssuesDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setPickedId(null);
+        onOpenChange(next);
+      }}
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      columns={columnsQuery.data?.columns ?? []}
+      onImported={onImported}
+      format={format}
+      fileDisabled={!projectId || !columnsQuery.isSuccess}
+      projectPicker={
+        <OptionRow
+          label={label}
+          help={projects.length === 0 ? <FormattedMessage {...messages.emptyProjects} /> : null}
+          error={columnsQuery.isError ? intl.formatMessage(messages.columnsFailed) : null}
+        >
+          <PropertyMenu
+            name={label}
+            value={project?.name ?? intl.formatMessage(messages.chooseProject)}
+            icon={project ? projectIconTile(project) : <ProjectsIcon />}
+            empty={!project}
+            showCaret
+            disabled={projects.length === 0}
+            searchPlaceholder={intl.formatMessage(messages.searchProject)}
+            groups={[
+              {
+                id: "projects",
+                options: projects.map((option) => ({
+                  value: option.id,
+                  label: option.name,
+                  icon: projectIconTile(option),
+                  checked: option.id === projectId,
+                  onSelect: () => setPickedId(option.id),
+                })),
+              },
+            ]}
+          />
+        </OptionRow>
+      }
+    />
   );
 }

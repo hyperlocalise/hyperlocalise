@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,14 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { FormattedMessage } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { canvaConnectionPanelMessages } from "@/packages/integrations/connecting-design-tools/canva-connection-panel.messages";
 
-import { CanvaConnectionPanel } from "../../_components/canva-connection-panel";
-import { canvaConnectionPanelMessages } from "../../_components/canva-connection-panel.messages";
+import { WorkspaceCanvaConnectionPanel } from "../../_components/workspace-canva-connection-panel";
 
 export function CanvaClaimPageContent({
   organizationSlug,
@@ -54,11 +54,10 @@ export function CanvaClaimPageContent({
           )}
         </Text>
       </Rows>
-      <CanvaConnectionPanel
+      <WorkspaceCanvaConnectionPanel
         organizationSlug={organizationSlug}
         disabled={!userIsAdmin}
         claimId={claimId}
-        isLast
       />
     </Box>
   );

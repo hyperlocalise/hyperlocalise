@@ -4,3 +4,5 @@ artifacts
 apps/hyperlocalise-web
 apps/cli
 bazel-*
+# No image runs Go tests, so changing one keeps the images.
+**/*_test.go

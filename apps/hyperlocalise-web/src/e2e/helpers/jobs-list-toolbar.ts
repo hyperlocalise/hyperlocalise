@@ -14,49 +14,42 @@
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
-import { getJobsStatusFilterMessage } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 
 import type { JobsListStatus } from "./jobs-list-fixture";
+import { toggleFilter } from "./filter-menu";
 import { uiText } from "./ui-text";
 
 /** Time for a filter change to reach the URL: the search waits 250 ms before it is written. */
 const URL_UPDATE = { timeout: 10_000, interval: 100 };
 
 export function searchBox(page: Page) {
-  return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
+  return page.getByRole("searchbox", { name: uiText(jobToolbarMessages.searchLabel) });
 }
 
-/** The toolbar's Filter button, with or without its count of active filters. */
-function filterButton(page: Page) {
-  return page.getByRole("button", {
-    name: new RegExp(`^${uiText(jobsListToolbarMessages.filterButton)}`),
-  });
-}
-
-export async function openFilters(page: Page) {
-  await filterButton(page).click();
-  const popover = page
-    .getByRole("dialog")
-    .filter({ hasText: uiText(jobsListToolbarMessages.filterPopoverTitle) });
-  await popover.waitFor({ state: "visible" });
-  return popover;
-}
-
-export async function chooseStatus(page: Page, status: JobsListStatus | "all") {
-  const popover = await openFilters(page);
-  await popover.getByRole("combobox").click();
-  await page
-    .getByRole("option", { name: uiText(getJobsStatusFilterMessage(status)), exact: true })
-    .click();
-  await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
+export async function chooseStatus(page: Page, status: JobsListStatus) {
+  await toggleFilter(
+    page,
+    uiText(jobToolbarMessages.statusLabel),
+    uiText(getJobStatusMessage(status)),
+  );
 }
 
 function listQuery(page: Page) {
   const params = new URL(page.url()).searchParams;
   const query: Record<string, string> = {};
-  for (const key of ["search", "status", "available", "source", "list"]) {
+  for (const key of [
+    "search",
+    "status",
+    "available",
+    "source",
+    "list",
+    "language",
+    "assignee",
+    "due",
+    "progress",
+  ]) {
     const value = params.get(key);
     if (value !== null) query[key] = value;
   }

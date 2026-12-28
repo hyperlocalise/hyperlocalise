@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
+
 export type WorkosErrorLogContext = {
   errorName: string;
   errorMessage?: string;
@@ -24,7 +26,7 @@ export function serializeWorkosErrorForLog(error: unknown): WorkosErrorLogContex
 
   const context: WorkosErrorLogContext = {
     errorName: error.name,
-    errorMessage: error.message,
+    errorMessage: safeErrorMessage(error),
   };
 
   if ("code" in error && typeof error.code === "string") {

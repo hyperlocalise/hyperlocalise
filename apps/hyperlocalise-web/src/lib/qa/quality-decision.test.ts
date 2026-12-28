@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
-import { mqmDimensions } from "./mqm";
+import { mqmDimensions } from "@/packages/qa/setting-checks/mqm";
 import {
   buildQualityDecisionQuestions,
   buildQualityDecisionState,

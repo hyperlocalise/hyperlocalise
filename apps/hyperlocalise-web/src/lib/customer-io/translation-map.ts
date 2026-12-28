@@ -150,9 +150,23 @@ export function mergeCustomerIoTranslationMap(input: {
 }): CustomerIoTranslationMap {
   return readCustomerIoTranslationMap({
     ...input.source,
-    ...input.remote,
+    ...filledCustomerIoFields(input.remote),
     ...input.approved,
   });
+}
+
+/** The fields that say something. A variant that nobody filled has empty ones. */
+export function filledCustomerIoFields(map: CustomerIoTranslationMap): CustomerIoTranslationMap {
+  return Object.fromEntries(Object.entries(map).filter(([, text]) => text.trim()));
+}
+
+export function isSameCustomerIoText(
+  left: CustomerIoTranslationMap,
+  right: CustomerIoTranslationMap,
+): boolean {
+  const hash = (map: CustomerIoTranslationMap) =>
+    hashCustomerIoTranslationMap(filledCustomerIoFields(map));
+  return hash(left) === hash(right);
 }
 
 /**

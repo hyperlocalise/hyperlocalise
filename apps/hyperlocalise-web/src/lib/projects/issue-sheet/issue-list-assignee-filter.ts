@@ -18,7 +18,7 @@ import {
   type IssueListSortField,
   type IssueListView,
   type IssuePriority,
-} from "./issue-list-constants";
+} from "@/packages/queries/tracking-queries/issue-list-state";
 
 export type IssueListAssigneeFilterQuery = {
   view?: IssueListView;

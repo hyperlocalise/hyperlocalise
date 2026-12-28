@@ -65,7 +65,7 @@ func ErrorKind(err error) string {
 
 // LeftoverLocalesMessage is the message of a job that finished without every locale and has no
 // error to explain it.
-const LeftoverLocalesMessage = "the translation could not finish every locale. This is usually temporary — a retry was started."
+const LeftoverLocalesMessage = "the translation could not finish every locale. This is usually temporary — try again."
 
 // FailInput is a run failing its job.
 type FailInput struct {
@@ -78,26 +78,41 @@ type FailInput struct {
 	Cause         string
 	FailureCounts FailureCounts
 	FailedLocales []string
-	FollowUpJobID string
 }
 
 // Fail ports failTranslationJobStep: the job fails with {code, message, cause?, failureCounts?,
-// failedLocales?, followUpJobId?}, owned by its run, then Reports hears of it and job_failed is recorded. It
-// returns the failed job, or ErrNotOwned when the run no longer holds it.
+// failedLocales?}, owned by its run, then Reports hears of it and job_failed is recorded. It
+// returns the job, or ErrNotOwned when the run no longer holds it.
+//
+// A run that retried the unfinished languages of a succeeded job does not fail it: the job is
+// succeeded again with the files it had (ResultBeforeRetry). Matches fail in jobs.ts. As for any run
+// that finishes no language, its AI tokens are not charged.
 func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	outcome := map[string]any{"code": input.Code, "message": input.Message}
-	addOutcomeDetails(outcome, input.FailedLocales, input.FollowUpJobID)
+	addOutcomeDetails(outcome, input.FailedLocales)
 	addCause(outcome, input.Cause, input.FailureCounts)
-	encoded, err := encodeJSON(outcome)
-	if err != nil {
-		return StoredJob{}, err
-	}
 	var organizationID string
-	err = s.inTx(ctx, func(tx pgx.Tx) error {
+	status, outcomeKind, lastError := "failed", "error", &input.Message
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		before, err := ResultBeforeRetry(ctx, tx, input.JobID)
+		if err != nil {
+			return err
+		}
+		if before != nil {
+			status, outcomeKind, lastError = "succeeded", "file_result", nil
+			outcome = before.Outcome(input.Code, input.Message)
+			if len(before.UnfinishedLocales) > 0 {
+				addCause(outcome, input.Cause, input.FailureCounts)
+			}
+		}
+		encoded, err := encodeJSON(outcome)
+		if err != nil {
+			return err
+		}
 		updated, err := jobwrite.UpdateTracked(ctx, tx, "",
-			`status = 'failed', outcome_payload = $4::jsonb, last_error = $5, completed_at = now(), updated_at = now()`,
+			`status = $6::job_status, outcome_payload = $4::jsonb, last_error = $5, completed_at = now(), updated_at = now()`,
 			`j.kind = 'translation' and j.id = $1 and j.project_id = $2 and j.workflow_run_id = $3`,
-			input.JobID, input.ProjectID, input.WorkflowRunID, encoded, input.Message)
+			input.JobID, input.ProjectID, input.WorkflowRunID, encoded, lastError, status)
 		if err != nil {
 			return err
 		}
@@ -105,7 +120,7 @@ func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 			return fmt.Errorf("%w: job %s, run %s", ErrNotOwned, input.JobID, input.WorkflowRunID)
 		}
 		organizationID = updated[0].OrganizationID
-		if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = 'error' where job_id = $1`, input.JobID); err != nil {
+		if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = $2 where job_id = $1`, input.JobID, outcomeKind); err != nil {
 			return fmt.Errorf("record job outcome kind: %w", err)
 		}
 		return nil
@@ -114,7 +129,7 @@ func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 		return StoredJob{}, err
 	}
 	// A job that stopped holds its unfinished strings no more, so Reports recounts its days.
-	s.captureStatus(ctx, organizationID, input.JobID, "failed")
+	s.captureStatus(ctx, organizationID, input.JobID, status)
 	failed, err := GetStored(ctx, s.Pool, input.JobID, input.ProjectID)
 	if err != nil {
 		return StoredJob{}, err
@@ -122,7 +137,7 @@ func (s *Store) Fail(ctx context.Context, input FailInput) (StoredJob, error) {
 	payload := map[string]any{
 		"code":          input.Code,
 		"failedLocales": nonNilStrings(input.FailedLocales),
-		"followUpJobId": nullableString(input.FollowUpJobID),
+		"followUpJobId": nil,
 	}
 	addCause(payload, input.Cause, input.FailureCounts)
 	_ = s.RecordEvents(ctx, RecordEventsInput{

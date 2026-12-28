@@ -224,6 +224,7 @@ export async function localizeVideoUrlTranslation(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `video-localization:url:${input.projectId}:${input.translationKeyId}:${input.targetLocale}`,
         ),

@@ -29,6 +29,7 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import {
+  grantScopeAllowsAny,
   grantScopeAllowsLocales,
   type ProjectGrantAction,
 } from "@/lib/projects/access/project-grant-policy";
@@ -143,6 +144,24 @@ export async function callerAllowsLocales(
   return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
 }
 
+/**
+ * Whether the caller may read a build. A pseudo-translation has only source text, which everyone
+ * who can read one of the project's languages can read.
+ */
+export async function callerAllowsBuild(
+  access: ApiAuthContext,
+  projectId: string,
+  build: { locales: readonly string[]; pseudo?: boolean },
+) {
+  const level = await resolveCallerProjectAccessLevel(access, projectId);
+  return (
+    level.kind === "full" ||
+    (build.pseudo
+      ? grantScopeAllowsAny(level.scope, "read")
+      : grantScopeAllowsLocales(level.scope, "read", build.locales))
+  );
+}
+
 /** The response with a file to save. */
 export function translationFileDownloadResponse(
   c: Context,
@@ -195,6 +214,14 @@ export function translationFileDownloadErrorResponse(
   }
 }
 
+export function pseudoLocaleInProjectResponse(c: JsonContext) {
+  return badRequestResponse(
+    c,
+    "pseudo_locale_in_project",
+    "This pseudo-locale is one of the project's locales. Choose another.",
+  );
+}
+
 /** The response for a build that could not be created. */
 export function createTranslationBuildErrorResponse(
   c: JsonContext,
@@ -203,6 +230,8 @@ export function createTranslationBuildErrorResponse(
   switch (error.code) {
     case "locale_not_in_project":
       return localeNotInProjectResponse(c);
+    case "pseudo_locale_in_project":
+      return pseudoLocaleInProjectResponse(c);
     case "source_file_not_found":
       return sourceFileNotFoundResponse(c);
     case "no_files_to_build":

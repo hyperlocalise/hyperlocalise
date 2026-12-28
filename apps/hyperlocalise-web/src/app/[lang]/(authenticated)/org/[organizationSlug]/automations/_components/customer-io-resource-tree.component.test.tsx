@@ -149,7 +149,7 @@ describe("CustomerIoResourceTree", () => {
     expand("Campaigns");
     await screen.findByText("Onboarding");
     expand("Onboarding");
-    expect(await screen.findByText("Could not load message actions.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load message actions.")).toBeInTheDocument();
   });
 
   it("shows loading actions", async () => {
@@ -165,7 +165,7 @@ describe("CustomerIoResourceTree", () => {
     mocks.resources.mockRejectedValue(new Error("down"));
     renderTree();
     expand("Newsletters");
-    expect(await screen.findByText("Could not load newsletters.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load newsletters.")).toBeInTheDocument();
   });
 
   it("shows neither items nor an empty list while the access token loads", async () => {

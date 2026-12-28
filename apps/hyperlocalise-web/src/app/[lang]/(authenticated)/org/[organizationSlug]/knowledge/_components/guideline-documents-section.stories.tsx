@@ -11,13 +11,16 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 
+import { expect, screen, waitFor, within } from "storybook/test";
 import { guidelineListWidthDecorator } from "./guideline-story-decorators";
 import { GuidelineDocumentsSection } from "./guideline-documents-section";
 import {
   createGuidelineAssignmentMswHandlers,
   createGuidelineDocumentsMswHandlers,
   storyGuidelineDocument,
+  storyNotionSource,
 } from "./guideline-story-fixtures";
 
 const organizationSlug = "acme";
@@ -31,6 +34,20 @@ function populatedDocuments() {
       mandatory: true,
       isGlobal: true,
       characterCount: 1204,
+    }),
+    storyGuidelineDocument({
+      id: "doc-notion",
+      title: "Tone of voice",
+      isGlobal: true,
+      characterCount: 3120,
+      source: storyNotionSource(),
+    }),
+    storyGuidelineDocument({
+      id: "doc-notion-lost",
+      title: "Words we avoid",
+      isGlobal: true,
+      characterCount: 940,
+      source: storyNotionSource({ title: "Words we avoid", errorCode: "source_not_found" }),
     }),
     storyGuidelineDocument({
       id: "doc-tone",
@@ -86,6 +103,123 @@ export const Ready: Story = {
         }),
       ],
     },
+  },
+};
+
+/** The question names the projects that stop using the guideline. */
+export const DeleteUsedGuideline: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: {
+    msw: {
+      handlers: [
+        ...createGuidelineAssignmentMswHandlers({
+          assignedDocuments: [{ documentId: "doc-tone", projectIds: ["project_1", "project_2"] }],
+        }),
+        ...createGuidelineDocumentsMswHandlers({ documents: populatedDocuments() }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText("Tone for French");
+    const row = canvas.getByText("Tone for French").closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Tone for French?" });
+    await waitFor(() => expect(dialog).toBeVisible());
+    await expect(await within(dialog).findByText("2 projects stop using it")).toBeInTheDocument();
+  },
+};
+
+function interactiveHandlers() {
+  // One list for both, so a project's guidelines include one that was just assigned.
+  const assignedDocuments = [{ documentId: "doc-tone", projectIds: ["project_1", "project_2"] }];
+  return [
+    ...createGuidelineAssignmentMswHandlers({ assignedDocuments }),
+    ...createGuidelineDocumentsMswHandlers({ documents: populatedDocuments(), assignedDocuments }),
+  ];
+}
+
+/** "Saved" takes the place of the switch's label, so nothing beside it moves. */
+export const AlwaysApplySaved: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: { msw: { handlers: interactiveHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    const row = (await canvas.findByText("Tone for French")).closest("tr")!;
+    const toggle = within(row).getByRole("switch", { name: "Always apply" });
+    const before = toggle.getBoundingClientRect().left;
+    await userEvent.click(toggle);
+    const saved = await within(row).findByText("Saved");
+    await waitFor(() => expect(saved).toBeVisible());
+    await expect(toggle.getBoundingClientRect().left).toBe(before);
+  },
+};
+
+/** The row says so where it was, and then goes. */
+export const Deleted: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: { msw: { handlers: interactiveHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    const row = (await canvas.findByText("Tone for French")).closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Tone for French?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete guideline" }));
+    const mark = await within(row).findByText("Deleted");
+    await waitFor(() => expect(mark).toBeVisible());
+    await expect(within(row).queryByRole("button")).toBeNull();
+    await waitFor(() => expect(row.isConnected).toBe(false), { timeout: 4000 });
+  },
+};
+
+/** An unassigned guideline can come back, so its row stays with Undo. */
+export const Unassigned: Story = {
+  args: { organizationSlug, projectId: "project_1", canUpdate: false, canAssignGuideline: true },
+  parameters: { msw: { handlers: interactiveHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Unassign" }));
+    const removed = await canvas.findByText("Removed");
+    await waitFor(() => expect(removed).toBeVisible());
+    await expect(
+      canvas.getByRole("button", { name: "Undo unassigning Tone for French" }),
+    ).toHaveFocus();
+  },
+};
+
+/** A guideline that was just given to the project is tinted. */
+export const Assigned: Story = {
+  args: { organizationSlug, projectId: "project_3", canUpdate: false, canAssignGuideline: true },
+  parameters: { msw: { handlers: interactiveHandlers() } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("combobox"));
+    await userEvent.click(await screen.findByRole("option", { name: "Tone for French" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Assign" }));
+    const added = await canvas.findByText("Added");
+    await expect(added.closest("tr")).toHaveTextContent("Tone for French");
+  },
+};
+
+/** What failed shows under the row of the guideline it is about. */
+export const UpdateFailed: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: {
+    msw: {
+      handlers: [
+        http.put("*/guidelines/documents/:documentId", () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Only admins can change guidelines." },
+            { status: 403 },
+          ),
+        ),
+        ...createGuidelineAssignmentMswHandlers({
+          assignedDocuments: [{ documentId: "doc-tone", projectIds: ["project_1"] }],
+        }),
+        ...createGuidelineDocumentsMswHandlers({ documents: populatedDocuments() }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const row = (await canvas.findByText("Tone for French")).closest("tr")!;
+    await userEvent.click(within(row).getByRole("switch"));
+    await waitFor(() => expect(row.nextElementSibling).toHaveTextContent("Couldn't update"));
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Only admins can change guidelines.");
   },
 };
 

@@ -13,13 +13,7 @@
  * Version 2.0 or later.
  */
 import { extractEmailStyleSettings, isHubspotJsonObject } from "@/lib/hubspot/document";
-
-/**
- * Marker attribute for the preview-only canvas stylesheet injected into
- * HubSpot email documents. `serializeDesignModeDocument` strips elements
- * carrying it so the canvas never persists into saved files.
- */
-export const HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER = "data-hl-preview-canvas";
+import { PREVIEW_STYLE_MARKER } from "@/packages/content-editor/editing-text-files/html-design-mode";
 
 /**
  * HubSpot email copy documents are the only files built with `data-hl-kind`
@@ -74,7 +68,7 @@ function previewCss(html: string): string {
     `section[data-hl-field]{max-width:${accents.width}px;margin:0 auto 12px;background:#ffffff;border-radius:8px;padding:20px 24px;font-family:${accents.font};color:#1f2937;line-height:1.6;}`,
     `section[data-hl-field="subject"]{font-size:20px;font-weight:700;}`,
     `section[data-hl-field="previewText"]{color:#6b7280;font-size:13px;}`,
-    `script[${HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER}],script[data-hl-meta]{display:none !important;}`,
+    `script[${PREVIEW_STYLE_MARKER}],script[data-hl-meta]{display:none !important;}`,
   ].join("");
 }
 
@@ -84,10 +78,10 @@ function previewCss(html: string): string {
  * stylesheet carries the preview marker so serialization strips it.
  */
 export function hubspotEmailPreviewSrcDoc(html: string): string {
-  if (!isHubspotEmailCopyHtml(html) || html.includes(HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER)) {
+  if (!isHubspotEmailCopyHtml(html) || html.includes(PREVIEW_STYLE_MARKER)) {
     return html;
   }
-  const style = `<style ${HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER}>${previewCss(html)}</style>`;
+  const style = `<style ${PREVIEW_STYLE_MARKER}>${previewCss(html)}</style>`;
   const headClose = /<\/head\s*>/i.exec(html);
   if (headClose?.index !== undefined) {
     const at = headClose.index;

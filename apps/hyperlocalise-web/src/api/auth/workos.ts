@@ -110,6 +110,11 @@ export type ApiAuthContext = {
     role: TeamMembershipRole;
   } | null;
   capabilities: OrganizationCapability[];
+  /**
+   * What this context reads goes to a model: an agent of ours, or an MCP client. The access rules
+   * then leave out projects with AI off (`team-access.ts`), whoever the person is.
+   */
+  readsForAi?: true;
 };
 
 export { enrichAuthContextWithCapabilities } from "@/api/auth/policy";
@@ -131,10 +136,6 @@ export function createWorkosAuthMiddleware() {
         c.req.header("x-hyperlocalise-team-slug") ||
         requestUrl.searchParams.get("teamSlug") ||
         undefined;
-
-      c.get("log").set({
-        auth: { organizationSlug, teamSlug },
-      });
 
       if (!c.req.raw.headers.has("cookie")) {
         throw new Error("missing_auth_context");
@@ -164,8 +165,6 @@ export function createWorkosAuthMiddleware() {
       c.set("auth", authFromSession);
       c.get("log").set({
         auth: {
-          organizationSlug,
-          teamSlug,
           localUserId: authFromSession.user.localUserId,
           localOrganizationId: authFromSession.organization.localOrganizationId,
           activeTeamId: authFromSession.activeTeam?.id,

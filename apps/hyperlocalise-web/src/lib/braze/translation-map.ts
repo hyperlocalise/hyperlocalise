@@ -58,6 +58,19 @@ export function parseBrazeTranslationMapJson(text: string): BrazeTranslationMap 
   return readBrazeTranslationMap(parsed.value);
 }
 
+/** The texts of a language that are translated. Braze shows the source for those that are not. */
+export function translatedBrazeTexts(
+  source: BrazeTranslationMap,
+  remote: BrazeTranslationMap | undefined,
+): BrazeTranslationMap {
+  return Object.fromEntries(
+    Object.entries(source).flatMap(([key, text]) => {
+      const translation = remote?.[key];
+      return translation?.trim() && translation !== text ? [[key, translation]] : [];
+    }),
+  );
+}
+
 export function hashBrazeTranslationMap(map: BrazeTranslationMap): string {
   return hashBrazeContent(serializeBrazeTranslationMap(map));
 }

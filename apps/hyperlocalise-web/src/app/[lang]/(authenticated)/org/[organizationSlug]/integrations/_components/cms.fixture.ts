@@ -19,6 +19,7 @@ import type {
 } from "@/lib/sanity/types";
 import type { StoryblokConnectionSummary, StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 import type { WebflowConnectionSummary, WebflowDiscoveryResult } from "@/lib/webflow/types";
+import type { ZendeskConnectionSummary, ZendeskHelpCenterDiscovery } from "@/lib/zendesk/types";
 
 const VALIDATED_AT = "2026-06-01T09:00:00.000Z";
 
@@ -126,3 +127,32 @@ export const sanityLocalesFixture: SanityLocaleCatalogEntry[] = [
   { tag: "en", title: "English" },
   { tag: "fr", title: "French" },
 ];
+
+export const zendeskConnectionFixture: ZendeskConnectionSummary = {
+  id: "5b0f1a52-6c1e-4c3c-9a53-0d8a3a0f1c03",
+  displayName: "Acme Help",
+  subdomain: "acme",
+  helpCenterSubdomain: "acme",
+  clientId: "hyperlocalise",
+  maskedSecretSuffix: "…wxyz",
+  lastValidatedAt: VALIDATED_AT,
+  createdAt: VALIDATED_AT,
+  updatedAt: VALIDATED_AT,
+};
+
+export const zendeskBrandConnectionFixture: ZendeskConnectionSummary = {
+  ...zendeskConnectionFixture,
+  id: "5b0f1a52-6c1e-4c3c-9a53-0d8a3a0f1c04",
+  displayName: "Acme Shop Help",
+  helpCenterSubdomain: "acme-shop",
+};
+
+export const zendeskHelpCenterFixture: ZendeskHelpCenterDiscovery = {
+  locales: ["en-us", "fr", "pt-br"],
+  defaultLocale: "en-us",
+  sections: [
+    { id: "11", name: "Orders", categoryName: "Shopping" },
+    { id: "12", name: "Refunds", categoryName: "Shopping" },
+    { id: "21", name: "Sign-in", categoryName: "Account" },
+  ],
+};

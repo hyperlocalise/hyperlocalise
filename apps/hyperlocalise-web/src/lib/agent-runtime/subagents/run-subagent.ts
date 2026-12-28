@@ -51,6 +51,7 @@ export async function runSubagent(
     (await resolveHyperlocaliseAgentLanguageModel({
       capability: subagentType === "repository" ? "coding" : "ask",
       organizationId: options.toolContext.organizationId,
+      projectId: options.toolContext.projectId,
     }));
   const result = await subagents[subagentType].generate({
     prompt: "Complete the task and return a concise summary for the end user.",
@@ -60,6 +61,7 @@ export async function runSubagent(
   await trackAiCallTokenUsage({
     organizationId: options.toolContext.organizationId,
     source: metering.usageSource,
+    lineItemId: "ai.agent.tokens",
     tokenUsage: extractGenerateResultTokenUsage(result),
     modelId: languageModel.modelId,
     credentialSource: credentialSourceForLanguageModel(languageModel),

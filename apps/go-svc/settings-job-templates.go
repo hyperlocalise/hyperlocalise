@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -643,12 +644,7 @@ func parseJobTemplateAudience(raw jobTemplateAudienceRaw) (jobTemplateAudience, 
 }
 
 func isWorkspaceRole(role string) bool {
-	for _, known := range authz.Roles {
-		if role == known {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(authz.Roles, role)
 }
 
 // checkJobTemplateSteps checks that everyone a step names is a member and every team is the
@@ -656,8 +652,7 @@ func isWorkspaceRole(role string) bool {
 func (api *settingsAPI) checkJobTemplateSteps(r *http.Request, organizationID string, steps []jobTemplateStep) error {
 	for _, step := range steps {
 		if err := api.checkJobTemplateAssignment(r, organizationID, step.Assignment); err != nil {
-			var failure *settingsError
-			if errors.As(err, &failure) {
+			if failure, ok := errors.AsType[*settingsError](err); ok {
 				failure.details = map[string]any{"stepId": step.ID}
 			}
 			return err

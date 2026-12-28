@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -60,9 +61,7 @@ func MarkdownPlaceholderLiterals(content []byte, mdx bool) map[string]string {
 	doc, _ := parseMarkdownDocument(stripBOM(content), mdx)
 	literals := map[string]string{}
 	for _, part := range doc.parts {
-		for token, literal := range part.placeholders {
-			literals[token] = literal
-		}
+		maps.Copy(literals, part.placeholders)
 	}
 	return literals
 }

@@ -1,0 +1,12 @@
+{
+  "src/app/[lang]/(public-chat)/chat/[organizationSlug]/[automationId]/web-chat-page.tsx": 3,
+  "src/app/[lang]/(public-chat)/layout.tsx": 1,
+  "src/app/auth/access-denied/page.tsx": 1,
+  "src/app/auth/select-organization/page.tsx": 1,
+  "src/app/auth/setup/[organizationSlug]/_components/setup-locale-fields.tsx": 1,
+  "src/app/auth/setup/[organizationSlug]/_components/team-step.tsx": 2,
+  "src/app/auth/setup/[organizationSlug]/_components/workspace-setup-flow.tsx": 1,
+  "src/app/auth/setup/[organizationSlug]/_components/workspace-setup-preview.tsx": 9,
+  "src/app/connect/figma/oauth/callback/figma-oauth-callback-content.tsx": 2,
+  "src/lib/providers/shared/tms-provider-brand-mark.tsx": 1
+}

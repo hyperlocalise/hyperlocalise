@@ -59,6 +59,24 @@ describe("ContentEditorOverflowMenu", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("copies the whole translation, and waits while it is being copied", async () => {
+    const user = userEvent.setup();
+    const onCopyTranslation = vi.fn();
+
+    const { unmount } = renderOverflowMenu({ onCopyTranslation });
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Copy whole translation" }));
+    expect(onCopyTranslation).toHaveBeenCalledExactlyOnceWith(0);
+    unmount();
+
+    renderOverflowMenu({ onCopyTranslation, isCopyingTranslation: true });
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.getByRole("menuitem", { name: "Copy whole translation" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
   it("offers find and replace, and its shortcut, only with find and replace handlers", async () => {
     const user = userEvent.setup();
     const findReplace = {

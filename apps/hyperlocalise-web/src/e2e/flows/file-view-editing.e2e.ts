@@ -16,17 +16,19 @@
  * edited as one document, and its changed paragraphs are saved as strings.
  */
 import JSZip from "jszip";
-import type { Dialog, Page, Response } from "playwright";
+import type { Dialog, Page, Route } from "playwright";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { officeFilesMessages } from "../../packages/content-editor/editing-office-files/office-files.messages";
+import { contentEditorFileViewMessages } from "../../components/content-editor/file-view/content-editor-file-view.messages";
+import { pdfFileViewerMessages } from "../../packages/content-editor/showing-files/pdf-file-viewer.messages";
 import {
   officeFieldText,
   officeTargetFromFieldText,
-} from "@/components/content-editor/file-view/content-editor-office-segment-fields";
+} from "@/packages/content-editor/editing-office-files/office-segment-fields";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages as workspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
@@ -113,7 +115,7 @@ const field = (page: Page, sourceText: string) =>
 const saveFields = (page: Page, count: number) =>
   page
     .getByRole("button", {
-      name: uiText(fileViewMessages.officeSaveDrafts, { count }),
+      name: uiText(officeFilesMessages.officeSaveDrafts, { count }),
       exact: true,
     })
     .click(UI);
@@ -121,18 +123,24 @@ const saveFields = (page: Page, count: number) =>
 const saysNotSaved = (page: Page, count: number) =>
   page
     .getByRole("alert")
-    .filter({ hasText: uiText(fileViewMessages.officeSaveDraftsFailed, { count }) })
+    .filter({ hasText: uiText(officeFilesMessages.officeSaveDraftsFailed, { count }) })
     .waitFor({ state: "visible", ...UI });
 
 const isMarked = async (page: Page, sourceText: string) =>
   (await field(page, sourceText).getAttribute("aria-invalid")) === "true";
 
-/** Office and PDF files open on the grid alone. The Visual layout puts File view before it. */
+/**
+ * Office and PDF files open on the grid alone. The Visual layout puts File view before it, with
+ * the original beside the fields until it is hidden: then the translated file is there.
+ */
 async function showFields(page: Page, sourceText: string) {
   await page.setViewportSize(WIDE);
   await applyLayoutPreset(page, "visual");
   await showView(page, "filePreview");
   await field(page, sourceText).waitFor({ state: "visible", ...UI });
+  await page
+    .getByRole("button", { name: uiText(contentEditorFileViewMessages.hideSource), exact: true })
+    .click(UI);
 }
 
 async function openInFields(options: UploadedDocumentOptions) {
@@ -151,14 +159,16 @@ async function previewsAfter(
   check: (file: Buffer) => Promise<void>,
 ) {
   const files: Promise<Buffer | null>[] = [];
-  const keep = (response: Response) => {
-    const { pathname, searchParams } = new URL(response.url());
-    if (pathname.endsWith("/files/translations/download") && searchParams.has("revision")) {
-      // A file that a newer one replaces while it loads has no body.
-      files.push(response.body().catch(() => null));
-    }
+  const isPreview = (url: URL) =>
+    url.pathname.endsWith("/files/translations/download") && url.searchParams.has("revision");
+  // Read on its way to the page: the browser gives no body for a file the page reads as a blob.
+  const keep = async (route: Route) => {
+    const response = await route.fetch().catch(() => null);
+    // A file that a newer one replaces while it loads has no body.
+    files.push(response ? response.body().catch(() => null) : Promise.resolve(null));
+    await (response ? route.fulfill({ response }) : route.abort()).catch(() => undefined);
   };
-  page.on("response", keep);
+  await page.route(isPreview, keep);
   try {
     await save();
     await vi.waitFor(async () => {
@@ -167,7 +177,7 @@ async function previewsAfter(
       await check(file);
     }, PREVIEW);
   } finally {
-    page.off("response", keep);
+    await page.unroute(isPreview, keep);
   }
 }
 
@@ -257,7 +267,7 @@ const expectDocumentText = (page: Page, extension: DocumentExtension, text: stri
   );
 
 const saysParagraphsNotSaved = (page: Page) =>
-  visible(page, uiPattern(workspaceMessages.documentDraftsNotSaved));
+  visible(page, uiText(workspaceMessages.documentDraftsNotSaved, { count: 2 }));
 
 /** Translates the three paragraphs before the document opens. */
 const seedParagraphs =
@@ -541,7 +551,7 @@ describe("editing Office files in File view", () => {
       await expectTranslations(uploaded, { [WELCOME]: draft(WELCOME_FR) });
       await page
         .getByRole("button", {
-          name: uiText(fileViewMessages.officeSaveDrafts, { count: 0 }),
+          name: uiText(officeFilesMessages.officeSaveDrafts, { count: 0 }),
           exact: true,
         })
         .waitFor({ state: "visible", ...UI });
@@ -811,7 +821,7 @@ describe("editing PDF files in File view", () => {
       // The server gives the reason; the message is the editor's own when it gives none.
       await page
         .getByText("The target text uses a script this PDF export does not support.")
-        .or(page.getByText(uiText(fileViewMessages.pdfScriptUnsupported)))
+        .or(page.getByText(uiText(pdfFileViewerMessages.pdfScriptUnsupported)))
         .first()
         .waitFor({ state: "visible", ...UI });
     },

@@ -41,9 +41,9 @@ describe("getGrantableApiKeyPermissions", () => {
     }
   });
 
-  it("grants memories:read but not memories:write or reports:read to job contributors", () => {
+  it("keeps memories:write, reports:read and the evals scopes from job contributors", () => {
     const expected = defaultApiKeyPermissions.filter(
-      (scope) => scope !== "memories:write" && scope !== "reports:read",
+      (scope) => !["memories:write", "reports:read", "evals:read", "evals:write"].includes(scope),
     );
     for (const role of jobContributors) {
       expect(getGrantableApiKeyPermissions(role)).toEqual(expected);

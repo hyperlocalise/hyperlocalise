@@ -15,10 +15,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
+import type { ProjectScreenshot } from "@/packages/screenshots/describing-screenshots/screenshot";
+import { announce } from "@ui-sdk/core";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import type { BulkResult } from "@/lib/primitives/run-bulk/run-bulk";
 import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { bulkSelectionResult, useSelectionResult } from "@/components/ui/selection-result";
 import {
   ContextCoverageCard,
   contextCoverageQueryKey,
@@ -32,14 +38,18 @@ import { uploadVisualContextScreenshotFile } from "@/lib/translation/upload-nati
 import {
   createUploadRows,
   runProjectScreenshotUploads,
-  type ProjectScreenshotUploadRow,
 } from "@/lib/visual-context/project-screenshot-uploads";
+import {
+  screenshotUploadProgress,
+  type ProjectScreenshotUploadRow,
+} from "@/packages/screenshots/describing-screenshots/screenshot";
+import { useFollowUpload } from "@/components/app-shell/uploads/followed-uploads";
 import {
   PROJECT_SCREENSHOT_PAGE_SIZE,
   PROJECT_SCREENSHOT_ZIP_MAX,
   type ProjectScreenshotListQuery,
-  type ProjectScreenshotMatchStatus,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMatchStatus } from "@/packages/screenshots/describing-screenshots/screenshot";
 
 import { useProjectPageQuery } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilter } from "../../files/_components/project-files-branch-filter";
@@ -49,13 +59,15 @@ import {
   matchScopeBody,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
-} from "./project-screenshots-match-dialog";
-import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
+} from "@/packages/screenshots/matching-strings/match-strings-dialog";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import {
   DEFAULT_PROJECT_SCREENSHOTS_QUERY,
-  ProjectScreenshotsPageContentView,
+  ScreenshotsPage,
+  type ProjectScreenshotMatchOutcome,
   type ProjectScreenshotsQueryState,
-} from "./project-screenshots-page-content-view";
+} from "@/packages/screenshots/managing-screenshots/screenshots-page";
+import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MATCH_POLL_MS = 3000;
@@ -66,6 +78,8 @@ const SCREENSHOT_PARAM = "screenshot";
 
 export const projectScreenshotsQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-screenshots", organizationSlug, projectId] as const;
+
+const screenshotId = (screenshot: ProjectScreenshot) => screenshot.id;
 
 type TrackedMatch = { processId: string; name: string };
 
@@ -86,6 +100,7 @@ export function ProjectScreenshotsPageContent({
   projectId: string;
 }) {
   const intl = useIntl();
+  const downloadFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const isProviderProject = Boolean(parseProviderProjectId(projectId));
@@ -105,7 +120,13 @@ export function ProjectScreenshotsPageContent({
     kind: "project",
   });
   const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
+  const followUpload = useFollowUpload();
   const bulkRun = useBulkRun<"match" | "delete">();
+  const bulkResult = useSelectionResult();
+  /** What the last match of each screenshot found, on its card until it is matched again. */
+  const [matchOutcomes, setMatchOutcomes] = useState<Record<string, ProjectScreenshotMatchOutcome>>(
+    {},
+  );
   const [downloadingCount, setDownloadingCount] = useState(0);
   const [isRenaming, setIsRenaming] = useState(false);
 
@@ -186,6 +207,7 @@ export function ProjectScreenshotsPageContent({
     () => screenshotsQuery.data?.screenshots ?? [],
     [screenshotsQuery.data],
   );
+  const cards = useRemovedRow(screenshots, screenshotId, `${branch}:${offset}`);
   const canManage = screenshotsQuery.data?.canManage ?? false;
 
   // Bindings change with the list (matching, deleting, edit mode), and coverage with them.
@@ -260,15 +282,22 @@ export function ProjectScreenshotsPageContent({
       changed = true;
       const match = tracked[screenshotId];
       if (match) {
-        if (process.status === "completed") {
-          toast.success(
-            intl.formatMessage(messages.matchFinished, {
-              count: process.boundStringsCount ?? 0,
-              name: match.name,
-            }),
-          );
+        const outcome: ProjectScreenshotMatchOutcome =
+          process.status === "completed"
+            ? { status: "matched", count: process.boundStringsCount ?? 0 }
+            : { status: "failed" };
+        setMatchOutcomes((current) => ({ ...current, [screenshotId]: outcome }));
+        const text =
+          outcome.status === "matched"
+            ? intl.formatMessage(messages.matchFinished, { count: outcome.count, name: match.name })
+            : intl.formatMessage(messages.matchFailed, { name: match.name });
+        if (screenshots.some((screenshot) => screenshot.id === screenshotId)) {
+          announce(text);
+        } else if (outcome.status === "matched") {
+          // oxlint-disable-next-line hyperlocalise/no-success-toast -- Its card is on another page or under another filter.
+          toast.success(text);
         } else {
-          toast.error(intl.formatMessage(messages.matchFailed, { name: match.name }));
+          toast.error(text);
         }
       }
     });
@@ -327,15 +356,28 @@ export function ProjectScreenshotsPageContent({
   const onUploadFiles = (files: File[]) => {
     const rows = createUploadRows(files);
     setUploads((current) => [...current, ...rows]);
+    const follower = followUpload(
+      {
+        page: "screenshots",
+        href: `/org/${organizationSlug}/projects/${projectId}/screenshots?${new URLSearchParams({ branch })}`,
+        projectName: projectQuery.data?.name,
+      },
+      // Files that were refused right away are on this page already.
+      rows
+        .filter((row) => row.status === "queued")
+        .map(({ id, name, size }) => ({ key: id, name, size })),
+    );
     const match = matchAfterUpload ? matchScopeBody(matchAfterUploadScope) : undefined;
     void runProjectScreenshotUploads({
       rows,
       files,
-      onRowChange: (row) =>
-        setUploads((current) => current.map((item) => (item.id === row.id ? row : item))),
+      onRowChange: (row) => {
+        setUploads((current) => current.map((item) => (item.id === row.id ? row : item)));
+        follower.update(row.id, screenshotUploadProgress(row), row.message);
+      },
       errorMessage: (error) =>
         goSvcErrorMessage(error, intl.formatMessage(messages.uploadGenericError)),
-      upload: async (file) => {
+      upload: async (file, onSent) => {
         const result = await uploadVisualContextScreenshotFile({
           client,
           organizationSlug,
@@ -343,6 +385,7 @@ export function ProjectScreenshotsPageContent({
           file,
           match,
           branch,
+          onSent,
         });
         if (result.process) {
           const processId = result.process.id;
@@ -351,7 +394,10 @@ export function ProjectScreenshotsPageContent({
         }
         return { screenshotId: result.screenshot.id, processId: result.process?.id };
       },
-    }).then(() => invalidateList());
+    }).then(() => {
+      follower.end();
+      return invalidateList();
+    });
   };
 
   /** Screenshots an action finished with leave the selection; the ones it could not do stay. */
@@ -362,8 +408,17 @@ export function ProjectScreenshotsPageContent({
       return next;
     });
 
+  const showBulkResult = (
+    result: BulkResult<string>,
+    texts: Parameters<typeof bulkSelectionResult<string>>[2],
+  ) => {
+    const shown = bulkSelectionResult(intl, result, texts);
+    if (shown) bulkResult.show(shown);
+  };
+
   const onMatch = async (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => {
     const body = matchScopeBody(scope);
+    bulkResult.clear();
     const result = await bulkRun.run("match", {
       items: screenshotIds,
       concurrency: BULK_CONCURRENCY,
@@ -375,11 +430,14 @@ export function ProjectScreenshotsPageContent({
           body,
         );
         const name = nameOf(screenshotId!);
+        setMatchOutcomes(({ [screenshotId!]: _last, ...others }) => others);
         setTracked((current) => ({ ...current, [screenshotId!]: { processId: process.id, name } }));
       },
     });
     deselect(result.succeeded);
-    toastBulkResult(intl, result, {
+    // One card says so itself.
+    if (screenshotIds.length === 1 && result.succeeded.length === 1) return;
+    showBulkResult(result, {
       success: (count) => intl.formatMessage(messages.matchStarted, { count }),
       partial: (counts) => intl.formatMessage(messages.matchStartPartial, counts),
       failure: (count) => intl.formatMessage(messages.matchStartFailed, { count }),
@@ -389,8 +447,11 @@ export function ProjectScreenshotsPageContent({
   };
 
   const onDownload = async (screenshotIds: string[]) => {
+    downloadFailure.clear();
+    const downloadFailed = intl.formatMessage(messages.downloadFailed);
     if (screenshotIds.length > PROJECT_SCREENSHOT_ZIP_MAX) {
-      toast.error(
+      downloadFailure.show(
+        downloadFailed,
         intl.formatMessage(messages.downloadTooMany, { max: PROJECT_SCREENSHOT_ZIP_MAX }),
       );
       return;
@@ -404,7 +465,7 @@ export function ProjectScreenshotsPageContent({
       );
       downloadBlob(download.blob, download.filename ?? "screenshots.zip");
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
+      downloadFailure.show(downloadFailed, goSvcErrorMessage(error, downloadFailed));
     } finally {
       setDownloadingCount(0);
     }
@@ -420,16 +481,17 @@ export function ProjectScreenshotsPageContent({
         name,
       );
       await invalidateList();
-      return true;
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)));
-      return false;
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)), {
+        cause: error,
+      });
     } finally {
       setIsRenaming(false);
     }
   };
 
   const onDelete = async (screenshotIds: string[]) => {
+    bulkResult.clear();
     const result = await bulkRun.run("delete", {
       items: screenshotIds,
       concurrency: BULK_CONCURRENCY,
@@ -437,7 +499,13 @@ export function ProjectScreenshotsPageContent({
         client.cat.deleteVisualContextScreenshot(organizationSlug, projectId, screenshotId!),
     });
     deselect(result.succeeded);
-    toastBulkResult(intl, result, {
+    const deleted = screenshots.find((screenshot) => screenshot.id === result.succeeded[0]);
+    if (screenshotIds.length === 1 && deleted) {
+      cards.remove(deleted, intl.formatMessage(doneMarkMessages.deleted));
+      await invalidateList();
+      return;
+    }
+    showBulkResult(result, {
       success: (count) => intl.formatMessage(messages.deleteFinished, { count }),
       partial: (counts) => intl.formatMessage(messages.deletePartial, counts),
       failure: (count) => intl.formatMessage(messages.deleteFailed, { count }),
@@ -449,7 +517,7 @@ export function ProjectScreenshotsPageContent({
 
   return (
     <>
-      <ProjectScreenshotsPageContentView
+      <ScreenshotsPage
         coverageCard={
           isProviderProject ? null : (
             <ContextCoverageCard
@@ -489,13 +557,30 @@ export function ProjectScreenshotsPageContent({
         isLoading={screenshotsQuery.isPending}
         isError={screenshotsQuery.isError}
         onRetry={() => void screenshotsQuery.refetch()}
-        screenshots={screenshots}
+        screenshots={cards.rows}
+        deletedMarkAt={cards.markAt}
+        matchOutcomes={matchOutcomes}
+        bulkResult={bulkResult}
         total={screenshotsQuery.data?.total ?? 0}
         offset={offset}
         pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
         onOffsetChange={setOffset}
         query={query}
         onQueryChange={onQueryChange}
+        savedViews={
+          isProviderProject ? null : (
+            <ProjectScreenshotsSavedViews
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              state={query}
+              onOpen={(view) => {
+                onQueryChange(view);
+                // Its search is whole, so there is no typing to wait for.
+                setDebouncedSearch(view.search);
+              }}
+            />
+          )
+        }
         files={filesQuery.data ?? []}
         matchStatusById={matchStatusById}
         selectedIds={selectedIds}
@@ -525,6 +610,7 @@ export function ProjectScreenshotsPageContent({
         }
         onDownload={(ids) => void onDownload(ids)}
         downloadingCount={downloadingCount}
+        downloadFailure={downloadFailure.notice}
         onRename={onRename}
         isRenaming={isRenaming}
         onDelete={onDelete}

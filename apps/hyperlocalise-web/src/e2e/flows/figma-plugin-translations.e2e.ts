@@ -31,6 +31,7 @@ import {
   openRow,
   pluralField,
   SAVED,
+  saveDraft,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { figmaPlugin, signInPlugin } from "../helpers/design-plugins";
@@ -44,7 +45,15 @@ import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/lib
 import { changeMemberRole, openMembersPage } from "../helpers/members";
 import { waitForImport } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { askFigma, FigmaFile, type FigmaPage, figmaPage } from "../plugins/figma-app";
+import {
+  askFigma,
+  CHARACTER_WIDTH,
+  FigmaFile,
+  type FigmaPage,
+  figmaPage,
+  FigmaVariable,
+  FigmaVariableCollection,
+} from "../plugins/figma-app";
 
 type Plugin = ReturnType<typeof openFigmaPlugin>;
 
@@ -75,7 +84,7 @@ async function uploadPage(
 }
 
 /** Translates an uploaded page with AI and waits for the result. */
-async function translatePage(plugin: Plugin, page: FigmaPage, locales = ["fr-FR"]) {
+async function translatePage(plugin: Plugin, page: Pick<FigmaPage, "id">, locales = ["fr-FR"]) {
   const jobId = await plugin.translate(page, locales);
   await vi.waitFor(async () => {
     expect((await plugin.readJob(jobId)).status).not.toMatch(/^(queued|running)$/);
@@ -130,7 +139,7 @@ describe("Translating designs with the Figma plugin", () => {
       const job = await translatePage(plugin, checkout);
       expect(job.lastError).toBeNull();
       const [checkoutStatus, profileStatus] = await plugin.statuses([checkout, profile], "fr-FR");
-      expect(checkoutStatus).toBe(job.status);
+      expect(checkoutStatus).toBe("waiting_for_review");
       expect(profileStatus).toBe("missing");
 
       await openContentEditor(page, project, checkoutPath);
@@ -223,23 +232,23 @@ describe("Translating designs with the Figma plugin", () => {
 
       home.name = "Start";
       file.root.name = "Website 2027";
-      home.layer("Sign out").characters = "Log out";
+      home.layer("Sign out").characters = "Sign out";
       const secondPath = await uploadPage(plugin, project, home);
       expect(secondPath).toMatch(/^figma\/files\/website-2027-\w{8}\/start-.+\.json$/);
       expect(secondPath).not.toBe(firstPath);
 
       // The unchanged text keeps its translation. The changed one has none yet.
       const early = await plugin.apply(home, "fr-FR", "copy");
-      expect(early.texts()).toEqual(["[fr-FR] Welcome back", "Log out"]);
+      expect(early.texts()).toEqual(["[fr-FR] Welcome back", "Sign out"]);
 
       // A person translates the new file, without a job from the plugin.
       await openContentEditor(page, project, secondPath);
-      const row = editorRow(page, "Log out");
+      const row = editorRow(page, "Sign out");
       await typeTranslation(page, row, "Se déconnecter");
       await approveTranslation(row);
       await vi.waitFor(async () => {
         const texts = await readTexts(project.projectId, secondPath);
-        expect(texts["Log out"]).toEqual({ text: "Se déconnecter", status: "approved" });
+        expect(texts["Sign out"]).toEqual({ text: "Se déconnecter", status: "approved" });
       }, SAVED);
       const copy = await plugin.apply(home, "fr-FR", "copy");
       expect(copy.name).toBe("Start — fr-FR");
@@ -414,4 +423,205 @@ describe("Translating designs with the Figma plugin", () => {
     },
     TEST_TIMEOUT_MS,
   );
+
+  // @journey connect.figma.variables
+  it(
+    "translates a collection of variables, and writes each language into a mode of its own",
+    async () => {
+      const locales = ["fr-FR", "de-DE"];
+      const { page, project, accessToken } = await provisionPlugin(locales);
+      const title = new FigmaVariable("cart/title", "Your cart", "Above the list of items");
+      const pay = new FigmaVariable("cart/pay", "Pay now");
+      const copy = new FigmaVariableCollection("Copy", "English", [
+        title,
+        pay,
+        // Nothing to translate: a number, an empty text, and one that repeats another variable.
+        new FigmaVariable("cart/columns", 2),
+        new FigmaVariable("cart/note", ""),
+        new FigmaVariable("cart/heading", { type: "VARIABLE_ALIAS", id: title.id }),
+      ]);
+      // A designer has made a mode for French, and writes the language in another way.
+      copy.addMode("fr_FR");
+      copy.modeLimit = 2;
+      const file = new FigmaFile("Mobile app", [figmaPage("Checkout", {})]);
+      file.variableCollections.push(
+        copy,
+        new FigmaVariableCollection("Spacing", "Default", [new FigmaVariable("small", 4)]),
+        new FigmaVariableCollection("Library", "Default", [new FigmaVariable("ok", "OK")], true),
+      );
+      const english = copy.valuesIn("English");
+      const plugin = openFigmaPlugin(file, { accessToken }, project.projectId);
+      expect(await plugin.listVariables()).toEqual([
+        {
+          id: copy.id,
+          name: "Copy",
+          defaultModeName: "English",
+          modeNames: ["fr_FR"],
+          stringCount: 2,
+        },
+      ]);
+
+      const { sourcePath } = await plugin.sendVariables(copy);
+      const untranslated = { text: null, status: null };
+      await vi.waitFor(async () => {
+        expect(await readStrings(project.projectId, sourcePath)).toEqual({
+          "Your cart": {
+            context: "Variable Copy / cart/title — Above the list of items",
+            ...untranslated,
+          },
+          "Pay now": { context: "Variable Copy / cart/pay", ...untranslated },
+        });
+      }, BACKGROUND_WORK);
+
+      // Without translations, no mode is added and none is changed.
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: [],
+        modesUpdated: [],
+        valuesWritten: 0,
+        skippedLocales: locales.map((locale) => ({ locale, reason: "no_translations" })),
+      });
+      expect(copy.valuesIn("fr_FR")).toEqual(english);
+
+      expect((await translatePage(plugin, copy, locales)).lastError).toBeNull();
+      await openContentEditor(page, project, sourcePath);
+      const row = editorRow(page, "Pay now");
+      await typeTranslation(page, row, "Payer");
+      await approveTranslation(row);
+      await vi.waitFor(async () => {
+        expect(await readTexts(project.projectId, sourcePath)).toMatchObject({
+          "Pay now": { text: "Payer", status: "approved" },
+        });
+      }, SAVED);
+
+      // The plan has no room for a third mode, so German has to wait.
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: [],
+        modesUpdated: ["fr-FR"],
+        valuesWritten: 2,
+        skippedLocales: [{ locale: "de-DE", reason: "mode_limit" }],
+      });
+      const french = { ...english, "cart/title": "[fr-FR] Your cart", "cart/pay": "Payer" };
+      expect(copy.valuesIn("fr_FR")).toEqual(french);
+
+      copy.modeLimit = 4;
+      expect(await plugin.syncVariables(copy, locales)).toEqual({
+        modesCreated: ["de-DE"],
+        modesUpdated: ["fr-FR"],
+        valuesWritten: 4,
+        skippedLocales: [],
+      });
+      expect(copy.modes.map(({ name }) => name)).toEqual(["English", "fr_FR", "de-DE"]);
+      expect(copy.valuesIn("de-DE")).toEqual({
+        ...english,
+        "cart/title": "[de-DE] Your cart",
+        "cart/pay": "[de-DE] Pay now",
+      });
+      // The translations never touch the source text.
+      expect(copy.valuesIn("fr_FR")).toEqual(french);
+      expect(copy.valuesIn("English")).toEqual(english);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma > connect.figma.check
+  it(
+    "says for each language how far the chosen pages are",
+    async () => {
+      const { page, project, accessToken } = await provisionPlugin(["fr-FR", "de-DE"]);
+      const checkout = figmaPage("Checkout", { Cart: { "Pay button": "Pay now" } });
+      const profile = figmaPage("Profile", { Header: { Name: "Your profile" } });
+      const pages = [checkout, profile];
+      const plugin = openFigmaPlugin(
+        new FigmaFile("Mobile app", pages),
+        { accessToken },
+        project.projectId,
+      );
+      const notStarted = { "fr-FR": "Not started", "de-DE": "Not started" };
+      expect(await plugin.languages(pages)).toEqual({ "en-US": "Not uploaded", ...notStarted });
+
+      const checkoutPath = await uploadPage(plugin, project, checkout);
+      expect(await plugin.languages(pages)).toEqual({
+        "en-US": "Uploaded on 1 of 2 pages",
+        ...notStarted,
+      });
+      expect((await translatePage(plugin, checkout)).lastError).toBeNull();
+      const profilePath = await uploadPage(plugin, project, profile);
+      expect(await plugin.languages(pages)).toEqual({
+        ...notStarted,
+        "en-US": "Uploaded",
+        "fr-FR": "Ready on 1 of 2 pages",
+      });
+
+      // A person translates the other page in the editor, without a job from the plugin.
+      await openContentEditor(page, project, profilePath);
+      const name = editorRow(page, "Your profile");
+      await saveDraft(page, name, "Votre profil");
+      const french = async (chosen: FigmaPage[]) => (await plugin.languages(chosen))["fr-FR"];
+      await vi.waitFor(async () => {
+        expect(await plugin.languages(pages)).toEqual({
+          "en-US": "Uploaded",
+          "fr-FR": "Ready · not reviewed",
+          "de-DE": "Not started",
+        });
+      }, SAVED);
+
+      // Only an approval makes a page ready, whether AI or a person wrote its text.
+      await approveTranslation(name);
+      await vi.waitFor(async () => expect(await french([profile])).toBe("Ready"), SAVED);
+      expect(await french([checkout])).toBe("Ready · not reviewed");
+      await openContentEditor(page, project, checkoutPath);
+      await approveTranslation(editorRow(page, "Pay now"));
+      await vi.waitFor(async () => expect(await french(pages)).toBe("Ready"), SAVED);
+
+      // A string the next upload adds has no translation yet.
+      const added = checkout.layer("Pay now").clone();
+      added.characters = "Cancel";
+      checkout.layer("Pay now").parent!.appendChild(added);
+      await waitForImport(project.projectId, checkoutPath, undefined, async () => {
+        await plugin.upload(checkout);
+      });
+      expect(await french([checkout])).toBe("Partly translated");
+      expect(await plugin.languages([checkout])).toMatchObject({ "de-DE": "Not started" });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma > connect.figma.check
+  it("tries longer text on a copy of a page, and names the layers it no longer fits", async () => {
+    const checkout = figmaPage("Checkout", {
+      Cart: { Title: "Your cart", Pay: "Pay now", Cancel: "Cancel", Total: "$12.00" },
+    });
+    const texts = checkout.texts();
+    // The title grows with its text. The two buttons do not: 9 letters fit in one, 12 in the other.
+    checkout.layer("Pay now").width = 9 * CHARACTER_WIDTH;
+    checkout.layer("Cancel").width = 12 * CHARACTER_WIDTH;
+    const file = new FigmaFile("Mobile app", [checkout]);
+    // It is all done in Figma, so it needs no project and no translation.
+    const plugin = openFigmaPlugin(file, { accessToken: "none" }, "none");
+
+    const longer = await plugin.pseudoLocalize(checkout);
+    expect(longer.copy.name).toBe("Checkout — Pseudo");
+    // A third longer, accented and in brackets, so that cut or untranslated text shows.
+    expect(longer.copy.texts().slice(0, 3)).toEqual([
+      "[Ýóóúúŕ çááŕţ]",
+      "[Þáááý ñóóŵ]",
+      "[Çáááñçééļ]",
+    ]);
+    expect(longer.tooLong).toEqual(["Pay"]);
+    expect(checkout.texts()).toEqual(texts);
+
+    // Trying again with other settings writes onto the same copy.
+    const longest = await plugin.pseudoLocalize(checkout, {
+      expansionPercent: 100,
+      accents: false,
+      brackets: false,
+    });
+    expect(longest.copy.id).toBe(longer.copy.id);
+    expect(longest.copy.layers()[2]!.characters).toHaveLength(12);
+    expect(longest.tooLong).toEqual(["Pay"]);
+    const twice = await plugin.pseudoLocalize(checkout, { expansionPercent: 100 });
+    expect(twice.tooLong).toEqual(["Pay", "Cancel"]);
+    expect(file.pages()).toHaveLength(2);
+    expect(checkout.texts()).toEqual(texts);
+  });
 });

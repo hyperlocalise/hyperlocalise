@@ -73,16 +73,15 @@ func (api *issueSheetAPI) agentRepliesEnabled(ctx context.Context, actor issueSh
 }
 
 // agentReplyRefusal is why the workspace cannot run the agent now, or "" when it can.
-func (api *issueSheetAPI) agentReplyRefusal(ctx context.Context, actor issueSheetActor) string {
+func (api *issueSheetAPI) agentReplyRefusal(ctx context.Context, actor issueSheetActor, projectID string) string {
 	if api.checkAIAllowed == nil {
 		return ""
 	}
-	err := api.checkAIAllowed(ctx, actor.organizationID)
+	err := api.checkAIAllowed(ctx, actor.organizationID, projectID)
 	if err == nil {
 		return ""
 	}
-	var failure *projectError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*projectError](err); ok {
 		return failure.code
 	}
 	slog.WarnContext(ctx, "agent_reply_ai_check_failed", "organization_id", actor.organizationID, "error", err)
@@ -92,7 +91,7 @@ func (api *issueSheetAPI) agentReplyRefusal(ctx context.Context, actor issueShee
 // planAgentReply decides whether a new comment gets a reply. It returns nil when the comment does
 // not ask for one, or the person or workspace may not. A workspace that may, but has no AI left,
 // gets a failed reply, so the person sees why no answer comes.
-func (api *issueSheetAPI) planAgentReply(ctx context.Context, actor issueSheetActor, body string) *agentReplyRow {
+func (api *issueSheetAPI) planAgentReply(ctx context.Context, actor issueSheetActor, projectID, body string) *agentReplyRow {
 	if !mentionsAgent(body) || !authz.HasCapability(actor.role, "ai_actions:run") {
 		return nil
 	}
@@ -105,7 +104,7 @@ func (api *issueSheetAPI) planAgentReply(ctx context.Context, actor issueSheetAc
 	if !enabled {
 		return nil
 	}
-	if code := api.agentReplyRefusal(ctx, actor); code != "" {
+	if code := api.agentReplyRefusal(ctx, actor, projectID); code != "" {
 		return &agentReplyRow{status: agentReplyFailed, code: &code}
 	}
 	return &agentReplyRow{status: agentReplyQueued}
@@ -194,9 +193,8 @@ func (api *issueSheetAPI) retryAgentReplyHandler(r *http.Request, actor issueShe
 		return nil, 0, issueSheetFailure(403, "feature_unavailable", "Agent replies are not available in this workspace")
 	}
 	if api.checkAIAllowed != nil {
-		if err := api.checkAIAllowed(ctx, actor.organizationID); err != nil {
-			var failure *projectError
-			if errors.As(err, &failure) {
+		if err := api.checkAIAllowed(ctx, actor.organizationID, project.ID); err != nil {
+			if failure, ok := errors.AsType[*projectError](err); ok {
 				return nil, 0, issueSheetFailure(failure.status, failure.code, failure.message)
 			}
 			return nil, 0, err

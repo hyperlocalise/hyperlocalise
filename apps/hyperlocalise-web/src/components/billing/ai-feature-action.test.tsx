@@ -12,11 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
 
 const useAiFeaturesAccessMock = vi.hoisted(() => vi.fn());
 
@@ -32,9 +37,11 @@ describe("AiFeatureAction", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <AiFeatureAction organizationSlug="acme">
-          <Button type="button">Translate with agent</Button>
-        </AiFeatureAction>
+        <QueryClientProvider client={new QueryClient()}>
+          <AiFeatureAction organizationSlug="acme">
+            <Button type="button">Translate with agent</Button>
+          </AiFeatureAction>
+        </QueryClientProvider>
       </IntlProvider>,
     );
 
@@ -46,14 +53,16 @@ describe("AiFeatureAction", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <AiFeatureAction organizationSlug="acme">
-          <Button type="button">Translate with agent</Button>
-        </AiFeatureAction>
+        <QueryClientProvider client={new QueryClient()}>
+          <AiFeatureAction organizationSlug="acme">
+            <Button type="button">Translate with agent</Button>
+          </AiFeatureAction>
+        </QueryClientProvider>
       </IntlProvider>,
     );
 
     expect(screen.queryByRole("button", { name: "Translate with agent" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Upgrade plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Change plan" })).toHaveAttribute(
       "href",
       "/org/acme/settings/billing#available-plans",
     );
@@ -64,9 +73,11 @@ describe("AiFeatureAction", () => {
 
     const { container } = render(
       <IntlProvider locale="en" messages={{}}>
-        <AiFeatureAction organizationSlug="acme">
-          <Button type="button">Translate with agent</Button>
-        </AiFeatureAction>
+        <QueryClientProvider client={new QueryClient()}>
+          <AiFeatureAction organizationSlug="acme">
+            <Button type="button">Translate with agent</Button>
+          </AiFeatureAction>
+        </QueryClientProvider>
       </IntlProvider>,
     );
 

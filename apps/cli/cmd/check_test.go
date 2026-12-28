@@ -121,6 +121,32 @@ func TestCheckDiffStdinMatchesConfigRelativeSourcePaths(t *testing.T) {
 	}
 }
 
+func TestCheckCommandWithoutFindingsWritesEmptyListInJSON(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "i18n.jsonc")
+	sourcePath := filepath.Join(dir, "en.json")
+	targetPath := filepath.Join(dir, "fr.json")
+	for _, path := range []string{sourcePath, targetPath} {
+		if err := os.WriteFile(path, []byte(`{"title":"Menu 1"}`), 0o600); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+	writeCheckConfig(t, configPath, sourcePath, targetPath, []string{"fr"})
+
+	cmd := newRootCmd("")
+	out := bytes.NewBuffer(nil)
+	cmd.SetOut(out)
+	cmd.SetErr(out)
+	cmd.SetArgs([]string{"check", "--config", configPath, "--check", checkNotLocalized, "--format", "json"})
+
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("check command: %v\noutput=%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), `"findings": []`) {
+		t.Fatalf("expected an empty list of findings, got %s", out.String())
+	}
+}
+
 func TestCheckCommandWithoutPrefixIDReportsPrefixedSourceMismatch(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "i18n.jsonc")

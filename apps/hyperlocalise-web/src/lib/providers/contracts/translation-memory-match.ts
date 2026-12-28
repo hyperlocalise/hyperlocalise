@@ -33,6 +33,8 @@ export type NormalizedTranslationMemoryMatch = {
   externalSegmentId: string | null;
   /** The entry is pending review (not yet approved). Only the content editor asks for these. */
   needsReview?: boolean;
+  /** Points already taken off `matchScore`: the project's penalty, and the memory's for drafts. */
+  matchPenalty?: number;
 };
 
 export type ContextTranslationMemoryMatch = {
@@ -128,6 +130,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
   externalResourceId: string | null;
   externalSegmentId: string | null;
   needsReview?: boolean;
+  matchPenalty?: number;
 }): NormalizedTranslationMemoryMatch {
   return {
     id: input.id,
@@ -146,6 +149,7 @@ export function normalizeSyncedDatabaseTranslationMemoryMatch(input: {
     externalResourceId: input.externalResourceId,
     externalSegmentId: input.externalSegmentId,
     ...(input.needsReview ? { needsReview: true } : {}),
+    ...(input.matchPenalty ? { matchPenalty: input.matchPenalty } : {}),
   };
 }
 

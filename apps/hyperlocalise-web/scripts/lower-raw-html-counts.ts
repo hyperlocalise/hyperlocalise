@@ -12,18 +12,24 @@
  */
 
 /**
- * Lowers the counts in oxlint-plugin/raw-html-counts.json to the raw tags each file has now, and
+ * Lowers the counts in oxlint-plugin/raw-html-counts to the raw tags each file has now, and
  * drops files that have none left or are gone. It never raises a count or adds a file.
  *
  *   vp run lint:lower-raw-html-counts
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  RAW_HTML_COUNTS_FOLDER,
+  readRawHtmlCounts,
+  readRawHtmlCountsLists,
+  type RawHtmlCounts,
+} from "../oxlint-plugin/raw-html-counts";
+
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const countsPath = path.join(rootDir, "oxlint-plugin/raw-html-counts.json");
 
 const result = spawnSync("vp", ["lint", "--format", "json"], {
   cwd: rootDir,
@@ -46,14 +52,20 @@ for (const { code, filename } of report.diagnostics) {
   }
 }
 
-const before = JSON.parse(readFileSync(countsPath, "utf8")) as Record<string, number>;
-const after: Record<string, number> = {};
-for (const [file, count] of Object.entries(before)) {
-  const lowered = Math.min(count, current.get(file) ?? 0);
-  if (lowered > 0) after[file] = lowered;
+const before = readRawHtmlCounts(rootDir);
+for (const [name, counts] of readRawHtmlCountsLists(rootDir)) {
+  const lowered: RawHtmlCounts = {};
+  for (const [file, count] of Object.entries(counts)) {
+    const now = Math.min(count, current.get(file) ?? 0);
+    if (now > 0) lowered[file] = now;
+  }
+  const list = path.join(rootDir, RAW_HTML_COUNTS_FOLDER, name);
+  if (Object.keys(lowered).length === 0) rmSync(list);
+  else writeFileSync(list, `${JSON.stringify(lowered, null, 2)}\n`);
 }
-writeFileSync(countsPath, `${JSON.stringify(after, null, 2)}\n`);
 
-const total = (counts: Record<string, number>) =>
+const total = (counts: RawHtmlCounts) =>
   Object.values(counts).reduce((sum, count) => sum + count, 0);
-console.log(`Raw tags allowed in older files: ${total(before)} before, ${total(after)} now.`);
+console.log(
+  `Raw tags allowed in older files: ${total(before)} before, ${total(readRawHtmlCounts(rootDir))} now.`,
+);

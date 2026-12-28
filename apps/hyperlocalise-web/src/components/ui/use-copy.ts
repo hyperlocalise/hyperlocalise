@@ -21,11 +21,38 @@ import { copyButtonMessages as messages } from "./copy-button.messages";
 const COPIED_RESET_MS = 2000;
 
 /**
+ * Copies text that is still being put together. Call it straight from the click: Safari and Firefox
+ * let a page write to the clipboard only then, and hold the place until the text is there. Resolves
+ * to false when the browser refuses, so the text can be offered for a second click. Rejects when
+ * `text` does, and leaves the clipboard as it was.
+ */
+export async function copyWhenReady(text: Promise<string>): Promise<boolean> {
+  if (typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function") {
+    const blob = text.then((value) => new Blob([value], { type: "text/plain" }));
+    // `text` itself is awaited below, so its failure is reported once.
+    blob.catch(() => undefined);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+      return true;
+    } catch {
+      // Refused, an older browser that takes no promise, or `text` failed, which the next line throws.
+    }
+  }
+  const value = await text;
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Copies text and tells people when the browser refuses. `copied` is true for a moment after a
- * copy, to show a tick. A menu closes before a tick can show, so pass `successToast` there.
+ * copy, to show a tick. A menu closes before a tick can show, so say it where the menu was opened.
  * Use `CopyButton` for a button.
  */
-export function useCopy({ successToast }: { successToast?: string } = {}) {
+export function useCopy() {
   const intl = useIntl();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<number | undefined>(undefined);
@@ -45,7 +72,6 @@ export function useCopy({ successToast }: { successToast?: string } = {}) {
     setCopied(true);
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), COPIED_RESET_MS);
-    if (successToast) toast.success(successToast);
     return true;
   }
 

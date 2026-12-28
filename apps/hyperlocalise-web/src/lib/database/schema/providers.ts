@@ -30,10 +30,9 @@ import {
   providerSyncIntentStatusEnum,
   providerSyncRunKindEnum,
   providerSyncRunStatusEnum,
-  providerWebhookEventProcessingStatusEnum,
-  providerWebhookSubscriptionStatusEnum,
   tmsAgentAutomationScopeEnum,
   llmProviderEnum,
+  machineTranslationProviderEnum,
 } from "./enums";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
@@ -83,6 +82,45 @@ export const organizationLlmProviderCredentials = pgTable(
       table.provider,
     ),
     index("idx_organization_llm_provider_credentials_updated_at").on(table.updatedAt),
+  ],
+);
+
+/**
+ * Stores a workspace's own encrypted API keys for machine translation engines. They are apart from
+ * the LLM keys, whose latest one can become a workspace's default for work an engine cannot do.
+ */
+export const organizationMachineTranslationCredentials = pgTable(
+  "organization_machine_translation_credentials",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    provider: machineTranslationProviderEnum("provider").notNull(),
+    maskedApiKeySuffix: text("masked_api_key_suffix").notNull(),
+    encryptionAlgorithm: text("encryption_algorithm").notNull(),
+    ciphertext: text("ciphertext").notNull(),
+    iv: text("iv").notNull(),
+    authTag: text("auth_tag").notNull(),
+    keyVersion: integer("key_version").notNull().default(1),
+    lastValidatedAt: timestamp("last_validated_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("organization_machine_translation_credentials_org_provider_key").on(
+      table.organizationId,
+      table.provider,
+    ),
   ],
 );
 
@@ -141,47 +179,6 @@ export const organizationExternalTmsProviderCredentials = pgTable(
     uniqueIndex("organization_external_tms_provider_credentials_provider_ext_org_key")
       .on(table.providerKind, table.externalOrganizationId)
       .where(sql`${table.externalOrganizationId} IS NOT NULL`),
-  ],
-);
-
-/**
- * @deprecated Legacy organization-level Crowdin OAuth state. Unused; user linking uses
- * {@link crowdinUserOAuthStates} and {@link crowdinUserConnections} instead. Scheduled for removal.
- */
-export const crowdinOAuthStates = pgTable(
-  "crowdin_oauth_states",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    nonce: text("nonce").notNull(),
-    codeVerifier: text("code_verifier").notNull(),
-    oauthClientId: text("oauth_client_id").notNull(),
-    oauthClientSecretEncryptionAlgorithm: text(
-      "oauth_client_secret_encryption_algorithm",
-    ).notNull(),
-    oauthClientSecretCiphertext: text("oauth_client_secret_ciphertext").notNull(),
-    oauthClientSecretIv: text("oauth_client_secret_iv").notNull(),
-    oauthClientSecretAuthTag: text("oauth_client_secret_auth_tag").notNull(),
-    oauthClientSecretKeyVersion: integer("oauth_client_secret_key_version").notNull().default(1),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    displayName: text("display_name").notNull(),
-    baseUrl: text("base_url"),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    consumedAt: timestamp("consumed_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("crowdin_oauth_states_nonce_key").on(table.nonce),
-    index("idx_crowdin_oauth_states_org_user").on(table.organizationId, table.userId),
-    index("idx_crowdin_oauth_states_expires_at").on(table.expiresAt),
   ],
 );
 
@@ -592,151 +589,5 @@ export const providerSyncIntents = pgTable(
     uniqueIndex("provider_sync_intents_lease_key_active_key")
       .on(table.leaseKey)
       .where(sql`${table.status} in ('pending', 'running', 'retryable')`),
-  ],
-);
-
-/**
- * Stores provider webhook subscription registrations, encrypted secret metadata, subscribed events, setup status, manual fallback details, and audit timestamps.
- *
- * @deprecated TMS automatic webhook setup and automatic sync have been removed.
- * This table remains only for legacy data until a future migration drops it.
- */
-export const providerWebhookSubscriptions = pgTable(
-  "provider_webhook_subscriptions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    providerCredentialId: uuid("provider_credential_id")
-      .notNull()
-      .references(() => organizationExternalTmsProviderCredentials.id, { onDelete: "cascade" }),
-    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
-    providerKind: externalTmsProviderKindEnum("provider_kind").notNull(),
-    providerWebhookId: text("provider_webhook_id").notNull(),
-    endpointUrl: text("endpoint_url").notNull(),
-    secretMetadata: jsonb("secret_metadata")
-      .$type<{
-        maskedSecretSuffix?: string;
-        encryptionAlgorithm?: string;
-        keyVersion?: number;
-      }>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    webhookSecretCiphertext: text("webhook_secret_ciphertext"),
-    webhookSecretIv: text("webhook_secret_iv"),
-    webhookSecretAuthTag: text("webhook_secret_auth_tag"),
-    webhookSecretKeyVersion: integer("webhook_secret_key_version"),
-    subscribedEvents: jsonb("subscribed_events")
-      .$type<string[]>()
-      .notNull()
-      .default(sql`'[]'::jsonb`),
-    status: providerWebhookSubscriptionStatusEnum("status").notNull().default("pending"),
-    manualFallback: jsonb("manual_fallback")
-      .$type<{
-        webhookUrl: string;
-        secretHeaderName?: string;
-        secretInstructions?: string;
-        subscribedEvents: string[];
-        lastError?: string;
-      }>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    lastError: text("last_error"),
-    lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
-    lastAuditedAt: timestamp("last_audited_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("provider_webhook_subscriptions_credential_webhook_key").on(
-      table.providerCredentialId,
-      table.providerWebhookId,
-    ),
-    index("idx_provider_webhook_subscriptions_credential_project").on(
-      table.providerCredentialId,
-      table.projectId,
-    ),
-    uniqueIndex("provider_webhook_subscriptions_credential_project_key").on(
-      table.providerCredentialId,
-      table.projectId,
-    ),
-    index("idx_provider_webhook_subscriptions_org_status").on(table.organizationId, table.status),
-  ],
-);
-
-/**
- * Stores accepted provider webhook deliveries with dedupe keys, redacted payloads, processing status, retry metadata, and links to sync intents or runs.
- *
- * @deprecated TMS automatic webhook intake and automatic sync have been removed.
- * This table remains only for legacy data until a future migration drops it.
- */
-export const providerWebhookEvents = pgTable(
-  "provider_webhook_events",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    organizationId: uuid("organization_id")
-      .notNull()
-      .references(() => organizations.id, { onDelete: "cascade" }),
-    subscriptionId: uuid("subscription_id")
-      .notNull()
-      .references(() => providerWebhookSubscriptions.id, { onDelete: "cascade" }),
-    providerKind: externalTmsProviderKindEnum("provider_kind").notNull(),
-    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
-    providerEventId: text("provider_event_id").notNull(),
-    eventType: text("event_type").notNull(),
-    resourceType: text("resource_type"),
-    resourceId: text("resource_id"),
-    externalResourceId: text("external_resource_id"),
-    redactedPayload: jsonb("redacted_payload")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    processingStatus: providerWebhookEventProcessingStatusEnum("processing_status")
-      .notNull()
-      .default("pending"),
-    dedupeKey: text("dedupe_key").notNull(),
-    // Workflow run id returned by workflow/api start(); opaque until provider_sync_intents exists.
-    providerSyncIntentId: text("provider_sync_intent_id"),
-    providerSyncRunId: uuid("provider_sync_run_id").references(() => providerSyncRuns.id, {
-      onDelete: "set null",
-    }),
-    errorMessage: text("error_message"),
-    errorDetails: jsonb("error_details")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    attemptCount: integer("attempt_count").notNull().default(0),
-    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
-    processedAt: timestamp("processed_at", { withTimezone: true }),
-    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdateFn(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("provider_webhook_events_subscription_provider_event_key").on(
-      table.subscriptionId,
-      table.providerEventId,
-    ),
-    uniqueIndex("provider_webhook_events_subscription_dedupe_key").on(
-      table.subscriptionId,
-      table.dedupeKey,
-    ),
-    index("idx_provider_webhook_events_org_received").on(table.organizationId, table.receivedAt),
-    index("idx_provider_webhook_events_subscription_received").on(
-      table.subscriptionId,
-      table.receivedAt,
-    ),
-    index("idx_provider_webhook_events_pending_retry").on(
-      table.processingStatus,
-      table.nextRetryAt,
-    ),
-    index("idx_provider_webhook_events_sync_run").on(table.providerSyncRunId),
   ],
 );

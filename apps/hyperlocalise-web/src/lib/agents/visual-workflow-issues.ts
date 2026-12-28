@@ -37,7 +37,7 @@ export const VISUAL_WORKFLOW_STEP_RULES: Partial<Record<VisualCatalogType, strin
   "logic.for_each":
     "At least one step must be connected to Each item. Those steps run once per item and connect only to each other: none of them may connect to a step outside the loop. The flow carries on after the loop from Done, which runs once at the end. A Loop cannot sit inside another Loop or a Retry, nor hold a Retry.",
   "logic.retry":
-    "At least one step must be connected to Attempt. Those steps are tried again when one of them fails, and connect only to each other. The flow carries on from Succeeded, or from Exhausted when every attempt failed. A Retry cannot sit inside another Retry or a Loop, nor hold a Loop. When the steps it repeats send or change something, the person accepts on the Retry step that a retry may do that twice.",
+    "At least one step must be connected to Attempt. Those steps are tried again when one of them fails, and connect only to each other. The flow carries on from Done, or from Exhausted when every attempt failed. A Retry cannot sit inside another Retry or a Loop, nor hold a Loop. When the steps it repeats send or change something, the person accepts on the Retry step that a retry may do that twice.",
   "logic.try_catch":
     "At least one step must be connected to Try. Those steps connect only to each other. Catch runs when one of them fails, Success when none does, and Finally after either. The Try steps of two Try / Catch steps may sit one wholly inside the other, never partly.",
   "logic.merge":
@@ -148,9 +148,9 @@ function explainIssue(definition: VisualWorkflowV3Definition, issue: Issue): str
     case "retry_foreach_nesting":
       return `${step} puts a Loop and a Retry one inside the other, which is not allowed.`;
     case "trigger_project_required":
-      return `${step} has no project, so Use translation as source would send finished tasks from every project. The person chooses the project on ${step}, or ticks Send tasks from any project on each Use translation as source step.`;
+      return `${step} has no project, so Use translation as source would send finished jobs from every project. The person chooses the project on ${step}, or ticks Send jobs from any project on each Use translation as source step.`;
     case "translation_as_source_same_project":
-      return `${setting ?? step} is the Job changed trigger's project, so every finished task would be sent to the project it is already in. The person picks another project to send to.`;
+      return `${setting ?? step} is the Job changed trigger's project, so every finished job would be sent to the project it is already in. The person picks another project to send to.`;
     case "non_idempotent_retry":
       return `${step} repeats steps that send or change something, so a retry could do it twice. The person accepts that risk on the Retry step.`;
     case "overlapping_try_catch_region":

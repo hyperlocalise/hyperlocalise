@@ -45,11 +45,6 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "aFnbiGhFOW",
     description: "Placeholder and label for the language search field",
   },
-  clearSearch: {
-    defaultMessage: "Clear search",
-    id: "iKSZBJnB4K",
-    description: "Clears the language search",
-  },
   filter: {
     defaultMessage: "Filter",
     id: "m1nFWsc8WB",
@@ -70,25 +65,10 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "ailY9Jg+lB",
     description: "Clears the language status filter",
   },
-  sortAz: {
-    defaultMessage: "Sort A–Z",
-    id: "MLT8R4HzUv",
-    description: "Sorts languages alphabetically",
-  },
-  sortZa: {
-    defaultMessage: "Sort Z–A",
-    id: "uXNlRagTEb",
-    description: "Sorts languages in reverse alphabetical order",
-  },
-  sortLeastTranslated: {
-    defaultMessage: "Least translated first",
-    id: "t+k9yDKxi2",
-    description: "Sorts languages by progress, with the most work left first",
-  },
-  sortMostTranslated: {
-    defaultMessage: "Most translated first",
-    id: "x/iAhlwRYK",
-    description: "Sorts languages by progress, with the least work left first",
+  languageDetails: {
+    defaultMessage: "Details of {language}",
+    id: "Rh9Is64Uio",
+    description: "Names the button that opens more about a language in the list",
   },
   selectAll: {
     defaultMessage: "Select all languages",
@@ -232,8 +212,8 @@ export const projectOverviewLanguagesMessages = defineMessages({
     description: "Opens project files for a language managed in another TMS",
   },
   loadErrorTitle: {
-    defaultMessage: "Couldn’t load language progress",
-    id: "Ye++jGC8St",
+    defaultMessage: "Couldn't load the language progress",
+    id: "LQ/33YGDIA",
     description: "Title when language progress fails to load",
   },
   loadErrorDescription: {
@@ -246,31 +226,11 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "VOqLLYNhrz",
     description: "Shown when a project has no target languages",
   },
-  noMatchesInFilter: {
-    defaultMessage: "No matches for “{query}” in {filter}",
-    id: "isMYF46han",
-    description: "Title when the language search and status filter together match nothing",
-  },
-  noMatches: {
-    defaultMessage: "No matches for “{query}”",
-    id: "qHVD1hyYzY",
-    description: "Title when the language search matches nothing",
-  },
-  noMatchesFilterOnly: {
-    defaultMessage: "No languages in {filter}",
-    id: "ImKGvQX9UC",
-    description: "Title when the status filter matches nothing",
-  },
   noMatchesHint: {
     defaultMessage:
       "Clear the search to see the {count, plural, one {# language} other {# languages}} in {filter}.",
     id: "dCW/ya1ON4",
     description: "Hint when the search hides languages that match the status filter",
-  },
-  noMatchesGeneric: {
-    defaultMessage: "Try another name or language code.",
-    id: "xAH5+1In5D",
-    description: "Hint when the language search matches nothing",
   },
   pagination: {
     defaultMessage: "Language pages",

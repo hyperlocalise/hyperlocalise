@@ -57,7 +57,7 @@ func (s *smartling) ListStrings(ctx context.Context, projectID string, file File
 				found = append(found, live)
 			}
 		}
-		if query.Filter != "has_issues" || len(found) == 0 {
+		if !query.withQueries() || len(found) == 0 {
 			return found, nil
 		}
 		return s.withOpenIssues(ctx, projectID, query.Locale, found)
@@ -83,7 +83,7 @@ func (s *smartling) ListStrings(ctx context.Context, projectID string, file File
 	}
 
 	params.Set("limit", strconv.Itoa(stringScanPageSize))
-	direct := blank(query.Search) && query.Filter != "has_issues"
+	direct := blank(query.Search) && !query.withQueries()
 	return scanStrings(ctx, query, direct, func(ctx context.Context, number int) ([]LiveString, bool, error) {
 		params.Set("offset", strconv.Itoa((number-1)*stringScanPageSize))
 		page, err := s.listedStrings(ctx, projectID, params)

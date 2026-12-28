@@ -50,8 +50,6 @@ func sendEval(t *testing.T, m evalDashboardModel, msgs ...tea.Msg) evalDashboard
 	return m
 }
 
-func evalScore(v float64) *float64 { return &v }
-
 func evalDashboardWithRuns(t *testing.T, baseline *evalsvc.Report) evalDashboardModel {
 	t.Helper()
 	opts := evalDashboardOptions{
@@ -72,7 +70,7 @@ func evalDashboardWithRuns(t *testing.T, baseline *evalsvc.Report) evalDashboard
 		ExperimentID:     "exp-a",
 		LatencyMS:        100,
 		Scores:           map[string]float64{"chrf": 0.8},
-		JudgeResults:     map[string]evalsvc.JudgeResult{"judge:fluency": {Score: evalScore(0.75)}},
+		JudgeResults:     map[string]evalsvc.JudgeResult{"judge:fluency": {Score: new(0.75)}},
 		AssertionResults: []evalsvc.AssertionResult{{Type: "fluency", Passed: true}},
 		Quality:          scoring.Result{WeightedAggregate: 0.9},
 		FinalScore:       0.92,
@@ -514,7 +512,7 @@ func TestEvalDashboardFinalSummaryReportsUnavailableLLMScore(t *testing.T) {
 		t.Fatalf("summary = %q", got)
 	}
 
-	m.report = &evalsvc.Report{LLMEvaluation: &evalsvc.LLMEvaluation{Enabled: true, AggregateScore: evalScore(0.88)}}
+	m.report = &evalsvc.Report{LLMEvaluation: &evalsvc.LLMEvaluation{Enabled: true, AggregateScore: new(0.88)}}
 	if got := stripEvalANSI(m.finalSummaryLine()); !strings.Contains(got, "quality_score=0.880 source=llm") {
 		t.Fatalf("summary = %q", got)
 	}
@@ -540,13 +538,13 @@ func TestEvalDashboardBaselineDeltaColumnAndDetail(t *testing.T) {
 		t.Fatalf("view missing baseline detail:\n%s", view)
 	}
 
-	if got := stripEvalANSI(m.renderDelta(evalScore(-0.2))); got != "-0.200" {
+	if got := stripEvalANSI(m.renderDelta(new(-0.2))); got != "-0.200" {
 		t.Fatalf("negative delta = %q", got)
 	}
 	if m.renderDelta(nil) != "-" {
 		t.Fatal("expected dash for nil delta")
 	}
-	if m.baselineExperimentDelta("exp-missing", evalScore(0.5)) != nil || m.baselineExperimentDelta("exp-a", nil) != nil {
+	if m.baselineExperimentDelta("exp-missing", new(0.5)) != nil || m.baselineExperimentDelta("exp-a", nil) != nil {
 		t.Fatal("expected nil delta for unknown experiment or nil score")
 	}
 }
@@ -626,7 +624,7 @@ func TestEvalDashboardHelpers(t *testing.T) {
 	if evalDashboardAssertions(nil) != "-" || evalDashboardAssertions([]string{"a", "b"}) != "a,b" {
 		t.Fatal("unexpected evalDashboardAssertions output")
 	}
-	if compareFloatPtrDesc(nil, nil) != 0 || compareFloatPtrDesc(evalScore(0.1), nil) != -1 || compareFloatPtrDesc(nil, evalScore(0.1)) != 1 {
+	if compareFloatPtrDesc(nil, nil) != 0 || compareFloatPtrDesc(new(0.1), nil) != -1 || compareFloatPtrDesc(nil, new(0.1)) != 1 {
 		t.Fatal("unexpected compareFloatPtrDesc ordering")
 	}
 	if evalDashboardAverage(1, 0) != "-" || evalDashboardAverage(1, 4) != "0.250" {
@@ -635,12 +633,12 @@ func TestEvalDashboardHelpers(t *testing.T) {
 
 	m := newEvalDashboardModel(evalDashboardOptions{}, nil, func() {})
 	for score, want := range map[float64]string{0.9: "0.900", 0.75: "0.750", 0.1: "0.100"} {
-		if got := stripEvalANSI(m.renderScore(evalScore(score))); got != want {
+		if got := stripEvalANSI(m.renderScore(new(score))); got != want {
 			t.Fatalf("renderScore(%v) = %q", score, got)
 		}
 	}
 	for rate, want := range map[float64]string{0.95: "95.0%", 0.8: "80.0%", 0.2: "20.0%"} {
-		if got := stripEvalANSI(m.renderPassRate(evalScore(rate))); got != want {
+		if got := stripEvalANSI(m.renderPassRate(new(rate))); got != want {
 			t.Fatalf("renderPassRate(%v) = %q", rate, got)
 		}
 	}

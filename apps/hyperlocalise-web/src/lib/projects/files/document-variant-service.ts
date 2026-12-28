@@ -136,6 +136,7 @@ export async function localizeAndStoreDocumentVariant(input: {
   try {
     const languageModel = await resolveHyperlocaliseAgentLanguageModel({
       organizationId: input.organizationId,
+      projectId: input.projectId,
     });
     const result = await generateText({
       model: languageModel.model,
@@ -150,6 +151,7 @@ export async function localizeAndStoreDocumentVariant(input: {
       {
         organizationId: input.organizationId,
         source: "content_editor_document_regenerate",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: extractAiSdkTokenUsage(result.usage),
         modelId: languageModel.modelId,
         credentialSource: credentialSourceForLanguageModel(languageModel),

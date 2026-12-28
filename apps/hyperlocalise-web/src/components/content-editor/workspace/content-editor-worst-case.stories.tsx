@@ -46,7 +46,7 @@ function WorstCaseWorkspace() {
   const { segments } = DATASETS[dataset];
 
   return (
-    <div className="h-svh bg-background text-foreground">
+    <div className="flex h-svh flex-col bg-background text-foreground">
       <ContentEditorWorkspaceContainer
         key={dataset}
         layoutPreset="sidebars"
@@ -62,6 +62,8 @@ function WorstCaseWorkspace() {
           onBulkUnhide: fn(),
           onSetLocked: fn(),
           onEditKeyTags: fn(),
+          onEditKeyLimits: fn(),
+          onDeleteComments: fn(),
           onCreateKeyTask: fn(),
         }}
       />
@@ -78,7 +80,7 @@ function WorstCaseWorkspace() {
             aria-checked={dataset === value}
             className={
               dataset === value
-                ? "rounded-full bg-white px-3 py-1 shadow-sm"
+                ? "rounded-full bg-white px-3 py-1 text-black shadow-sm"
                 : "rounded-full px-3 py-1 text-neutral-600"
             }
             onClick={() => {

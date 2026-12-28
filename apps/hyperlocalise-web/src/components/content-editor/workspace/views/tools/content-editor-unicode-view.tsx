@@ -12,7 +12,7 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorUnicodePanel } from "@/components/content-editor/intelligence/content-editor-unicode-panel";
+import { ContentEditorUnicodePanel } from "@/packages/content-editor/inserting-characters/unicode-panel";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 

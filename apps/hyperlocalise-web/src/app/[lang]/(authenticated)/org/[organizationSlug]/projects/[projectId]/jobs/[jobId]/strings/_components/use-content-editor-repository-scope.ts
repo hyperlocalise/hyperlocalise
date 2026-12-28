@@ -54,7 +54,7 @@ export function useContentEditorRepositoryScope({
         ":projectId"
       ].repositories.$get({ param: { organizationSlug, projectId } });
       if (response.status !== 200) {
-        throw new Error("Failed to load repositories");
+        throw new Error("Couldn't load repositories");
       }
       return (await response.json()).projectRepositories;
     },

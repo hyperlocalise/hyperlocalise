@@ -20,12 +20,12 @@ export type JobTemplateAssignmentMode = JobTemplateAssignment["mode"];
 export type JobTemplateAutoStrategy = "least_busy" | "round_robin" | "first";
 type AudienceRoles = NonNullable<JobTemplateAudienceRow["roles"]>;
 
-/** One person or team row while it is being edited; `id` is empty until one is picked. */
+/** One person or team while the step is being edited. */
 export type JobTemplateAudienceDraftRow = {
   key: string;
   kind: "user" | "team";
   id: string;
-  /** Kept from a saved row; the editor does not change them. */
+  /** Empty or left out for any role. */
   roles?: AudienceRoles;
 };
 

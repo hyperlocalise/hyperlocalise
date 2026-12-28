@@ -31,6 +31,7 @@ const badgeVariants = [
   "warning",
   "link",
   "unsaved",
+  "on-picture",
 ] as const;
 
 const APPEARANCES = ["solid", "muted", "outline"] as const;

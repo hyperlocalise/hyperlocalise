@@ -67,6 +67,7 @@ func (api *workspaceIntegrationsAPI) register(mux *http.ServeMux, verifier Sessi
 	route("GET "+orgRoutePrefix+"/github-installation", bindActor(api, (*workspaceIntegrationsAPI).getGithubInstallation))
 	route("GET "+orgRoutePrefix+"/github-installation/repositories", bindActor(api, (*workspaceIntegrationsAPI).listGithubRepositories))
 	route("GET "+orgRoutePrefix+"/agent-slack", bindActor(api, (*workspaceIntegrationsAPI).getSlackAgent))
+	route("GET "+orgRoutePrefix+"/service-connections", bindActor(api, (*workspaceIntegrationsAPI).listServiceConnections))
 }
 
 func (api *workspaceIntegrationsAPI) handle(fn func(*http.Request, workspaceIntegrationsActor) (any, int, error)) http.Handler {

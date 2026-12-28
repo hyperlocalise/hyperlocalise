@@ -16,7 +16,7 @@ import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 import type { LlmProvider } from "@/lib/database/types";
 import type { MachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import type { EmailProviderSlug } from "@/lib/email/constants";
-import type { TranslationQaCheckType } from "@/lib/qa/types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 import type { VisualAiAgentToolId } from "../catalog/ai-agent-tools";
 import type { SourcePathMatchSyntax } from "../dispatch/source-path-filter";
@@ -43,6 +43,7 @@ export type VisualCatalogType =
   | "action.create_pull_request"
   | "action.notify_slack"
   | "action.notify_email"
+  | "action.create_issue"
   | "action.machine_translate"
   | "action.create_translation_job"
   | "action.create_task"
@@ -132,6 +133,13 @@ export const JOB_CHANGED_JOB_KINDS: readonly VisualJobChangedJobKind[] = JOB_KIN
 export type VisualCrowdinTaskType = "translate" | "proofread";
 
 /** The TMSs the provider-neutral TMS steps work with. Crowdin has steps of its own. */
+/** Where a Create Linear or Jira issue step can create one. */
+export const VISUAL_ISSUE_TRACKERS = ["linear", "jira"] as const;
+export type VisualIssueTracker = (typeof VISUAL_ISSUE_TRACKERS)[number];
+
+export const VISUAL_ISSUE_PRIORITIES = ["urgent", "high", "medium", "low"] as const;
+export type VisualIssuePriority = (typeof VISUAL_ISSUE_PRIORITIES)[number];
+
 export const VISUAL_TMS_PROVIDERS = ["smartling", "phrase", "lokalise"] as const;
 export type VisualTmsProvider = (typeof VISUAL_TMS_PROVIDERS)[number];
 
@@ -458,6 +466,22 @@ export type VisualNodeConfig =
       message: string;
       /** When the email is sent; each run when unset. */
       send?: VisualNotifySend;
+      onError?: VisualNodeErrorBehavior;
+    }
+  | {
+      kind: "action.create_issue";
+      /** Empty until the person picks one; publishing asks for it. */
+      tracker: VisualIssueTracker | "";
+      /**
+       * A Linear team by its ID or key, or a Jira project as `<site ID>:<project ID>` or its key.
+       */
+      destination: string;
+      title: string;
+      description: string;
+      /** Empty leaves the priority to the tracker. */
+      priority: VisualIssuePriority | "";
+      /** Whose Linear or Jira account the step uses; set by the server when the workflow is saved. */
+      workosUserId?: string;
       onError?: VisualNodeErrorBehavior;
     }
   | {

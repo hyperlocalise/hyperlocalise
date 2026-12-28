@@ -12,11 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  createUploadRows,
-  runProjectScreenshotUploads,
-  type ProjectScreenshotUploadRow,
-} from "./project-screenshot-uploads";
+import { createUploadRows, runProjectScreenshotUploads } from "./project-screenshot-uploads";
+import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 
 function png(name: string, size = 3) {
   return new File([new Uint8Array(size)], name, { type: "image/png" });
@@ -88,5 +85,24 @@ describe("runProjectScreenshotUploads", () => {
       },
     });
     expect(uploaded).toEqual(["a.png"]);
+  });
+
+  it("says how much of a file was sent", async () => {
+    const files = [png("a.png", 1000)];
+    const changes: ProjectScreenshotUploadRow[] = [];
+    await runProjectScreenshotUploads({
+      rows: createUploadRows(files),
+      files,
+      onRowChange: (row) => changes.push(row),
+      upload: async (file, onSent) => {
+        onSent(250, 1000);
+        return { screenshotId: file.name };
+      },
+    });
+    expect(changes.map(({ status, sent }) => [status, sent])).toEqual([
+      ["uploading", undefined],
+      ["uploading", 250],
+      ["done", undefined],
+    ]);
   });
 });

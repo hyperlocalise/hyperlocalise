@@ -4,16 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Custom metadata is free-form text a caller keeps on a string, such as a ticket or a source
 // system's ID. It lives under `custom` in the key's metadata, beside what the app keeps there.
 const (
 	maxCustomMetadataEntries    = 50
-	maxCustomMetadataValueBytes = 2000
+	maxCustomMetadataValueRunes = 2000
 )
 
 var customMetadataKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
@@ -38,7 +40,7 @@ func decodeCustomMetadata(raw []byte) map[string]string {
 }
 
 func validCustomMetadataEntry(key, value string) bool {
-	return customMetadataKeyPattern.MatchString(key) && len(value) <= maxCustomMetadataValueBytes
+	return customMetadataKeyPattern.MatchString(key) && utf8.RuneCountInString(value) <= maxCustomMetadataValueRunes
 }
 
 // validCustomMetadata checks the custom metadata of a new string.
@@ -76,9 +78,7 @@ func validCustomMetadataPatch(patch map[string]*string) bool {
 // mergeCustomMetadata applies a merge patch to stored custom metadata.
 func mergeCustomMetadata(current map[string]string, patch map[string]*string) (map[string]string, error) {
 	merged := make(map[string]string, len(current)+len(patch))
-	for key, value := range current {
-		merged[key] = value
-	}
+	maps.Copy(merged, current)
 	for key, value := range patch {
 		if value == nil {
 			delete(merged, key)

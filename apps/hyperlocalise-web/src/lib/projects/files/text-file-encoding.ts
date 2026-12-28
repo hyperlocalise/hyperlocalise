@@ -63,6 +63,8 @@ export function isUnreadableTextFile(filename: string, content: Uint8Array): boo
   if (
     !format ||
     format === "lottie" ||
+    // A memoQ .mqxlz file is a zip.
+    /\.mqxlz$/i.test(filename) ||
     isBinaryTranslationFileFormat(format) ||
     isPdfTranslationFileFormat(format)
   ) {

@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ prefetch: () => {} }),
   usePathname: () => "/en/org/acme/dictionaries",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -144,7 +145,7 @@ describe("DictionariesPageContent", () => {
     );
   });
 
-  it("shows a toast and dialog error when creating a dictionary fails", async () => {
+  it("keeps the dialog open and says why when creating a dictionary fails", async () => {
     const user = userEvent.setup();
     apiMocks.createDictionary.mockRejectedValue(new Error("Insufficient permissions"));
 
@@ -153,20 +154,19 @@ describe("DictionariesPageContent", () => {
     expect(
       await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Add words by locale")).toBeInTheDocument();
+    expect(screen.getByText("Add words by language")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Product terms");
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Description (optional)" }),
+      within(dialog).getByRole("textbox", { name: "Description" }),
       "Names of our products",
     );
     await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
 
-    await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
-    });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Insufficient permissions");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
     expect(apiMocks.createDictionary).toHaveBeenCalledWith(
       expect.objectContaining({
         json: expect.objectContaining({
@@ -222,6 +222,6 @@ describe("DictionariesPageContent", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(await screen.findByPlaceholderText("Name or description…"), "product");
     expect(screen.queryByText("Brand names")).not.toBeInTheDocument();
-    expect(screen.getByText("Product terms")).toBeInTheDocument();
+    expect(screen.getByText("Product", { selector: "mark" })).toBeInTheDocument();
   });
 });

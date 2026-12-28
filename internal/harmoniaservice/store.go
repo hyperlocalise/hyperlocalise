@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -15,7 +17,7 @@ import (
 
 // Store reads a Harmonia scope, one file on one branch in one target locale, from the
 // editor's tables: the file's keys, and their translations, comments and segment locks in the
-// locale. A native project's segment lock names its key by id (external_string_id).
+// locale. A scope with key ids has only those keys of the file, and what belongs to them. A native project's segment lock names its key by id (external_string_id).
 type Store struct {
 	Pool contenteditor.Pool
 }
@@ -25,14 +27,6 @@ const scopeKeysSQL = `k.organization_id = $1 and k.project_id = $2
     and k.repository_source_file_id = $3::uuid and k.branch_name = $4`
 
 const (
-	// keyColumns also reads $5, the scope's locale.
-	keyColumns = `k.id::text, k.project_id, k.branch_name, coalesce(k.repository_source_file_id::text, ''),
-    k.key, k.source_text, coalesce(k.context, ''), coalesce(k.max_length, 0), k.tags, k.is_hidden,
-    k.version, k.updated_at, coalesce(k.design_url, ''), coalesce(k.position, 0), coalesce(k.type, ''),
-    case when k.metadata->>'contentKind' in ('image_url', 'video_url') then k.metadata->>'contentKind' else '' end,
-    k.inline_tags, coalesce(k.plural_category, ''),
-    coalesce(k.plural_target_only and not plural_category_used(k.plural_category, $5::text), false),
-    k.hidden_by_sync_at is not null or trim(k.source_text) = ':::' or trim(k.source_text) like ':::callout%'`
 	translationColumns = `t.id::text, t.translation_key_id::text, t.target_locale, t.text, t.status::text,
     t.origin::text, t.version, coalesce(t.reviewed_by_user_id::text, ''), t.reviewed_at, t.updated_at,
     coalesce(t.source_outdated, false)`
@@ -40,10 +34,20 @@ const (
     coalesce(c.author_user_id::text, ''), coalesce(c.parent_id::text, ''), c.mentioned_user_ids,
     coalesce(c.issue_type, ''), c.resolved_at, coalesce(c.resolved_by_user_id::text, ''), c.version,
     c.created_at, c.updated_at, coalesce(c.status, ''), au.first_name, au.last_name, ru.first_name, ru.last_name,
-    exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)`
+    exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id), c.edited_at`
 	lockColumns = `l.id::text, k.id::text, l.target_locale, coalesce(l.locked_by_user_id::text, ''),
     l.version, l.created_at`
 )
+
+// keyColumns also reads $5, the scope's locale.
+var keyColumns = `k.id::text, k.project_id, k.branch_name, coalesce(k.repository_source_file_id::text, ''),
+    k.key, k.source_text, coalesce(k.context, ''), coalesce(k.max_length, 0), k.tags, k.is_hidden,
+    k.version, k.updated_at, coalesce(k.design_url, ''), coalesce(k.position, 0), coalesce(k.type, ''),
+    case when k.metadata->>'contentKind' in ('image_url', 'video_url') then k.metadata->>'contentKind' else '' end,
+    k.inline_tags, coalesce(k.plural_category, ''),
+    coalesce(k.plural_target_only and not plural_category_used(k.plural_category, $5::text), false),
+    k.hidden_by_sync_at is not null or trim(k.source_text) = ':::' or trim(k.source_text) like ':::callout%',
+    ` + sourcereview.AwaitsSQL("k")
 
 // scopeQueries read each entity of a scope. $5 is the locale; the change reader adds
 // $6, the ids it wants.
@@ -83,6 +87,15 @@ func scopeArgs(scope *harmoniav1.Scope) []any {
 	return []any{scope.GetOrganizationId(), scope.GetProjectId(), scope.GetFileId(), scope.GetBranch(), scope.GetLocale()}
 }
 
+// onlyScopeKeys narrows a scope query to the scope's key ids, when it has any.
+func onlyScopeKeys(scope *harmoniav1.Scope, sql string, args []any) (string, []any) {
+	ids := scope.GetKeyIds()
+	if len(ids) == 0 {
+		return sql, args
+	}
+	return fmt.Sprintf("%s and k.id = any($%d::uuid[])", sql, len(args)+1), append(slices.Clip(args), ids)
+}
+
 // beginSnapshot starts the transaction a snapshot is read in. The rows and the cursor come from one
 // database snapshot, so the feed continues exactly where the rows end (harmoniafeed.Feed.Subscribe).
 func beginSnapshot(ctx context.Context, pool contenteditor.Pool) (pgx.Tx, string, error) {
@@ -109,9 +122,8 @@ func (s Store) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize i
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
 	page := make([]*harmoniav1.Record, 0, pageSize)
-	args := scopeArgs(scope)
 	for _, query := range scopeQueries {
-		sql := query.sql
+		sql, args := onlyScopeKeys(scope, query.sql, scopeArgs(scope))
 		if query.kind == harmoniafeed.KindTranslationKey {
 			// The editor's file order, which idx_project_translation_keys_file_position serves.
 			sql += ` order by k.position, k.key, k.id`
@@ -157,14 +169,13 @@ func (s Store) Changes(ctx context.Context, scope *harmoniav1.Scope, changes []h
 		version int64
 	}
 	rows := map[string]row{}
-	args := scopeArgs(scope)
 	for _, query := range scopeQueries {
 		wanted := ids[query.kind]
 		if len(wanted) == 0 {
 			continue
 		}
-		sql := query.sql + ` and ` + iDColumn[query.kind] + ` = any($6::uuid[])`
-		err := scanHarmoniaRecords(ctx, s.Pool, query.kind, sql, append(args, wanted), func(record *harmoniav1.Record, version int64) error {
+		sql, args := onlyScopeKeys(scope, query.sql+` and `+iDColumn[query.kind]+` = any($6::uuid[])`, append(scopeArgs(scope), wanted))
+		err := scanHarmoniaRecords(ctx, s.Pool, query.kind, sql, args, func(record *harmoniav1.Record, version int64) error {
 			rows[string(query.kind)+":"+recordID(record)] = row{record: record, version: version}
 			return nil
 		})
@@ -254,7 +265,8 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var updatedAt time.Time
 		if err := rows.Scan(&key.Id, &key.ProjectId, &key.Branch, &key.FileId, &key.Name, &key.SourceText,
 			&key.Context, &maxLength, &key.Tags, &key.Hidden, &key.Version, &updatedAt, &key.DesignUrl,
-			&key.Position, &key.Type, &key.ContentKind, &key.InlineTags, &key.PluralCategory, &key.UnusedPluralForm, &key.Unlisted); err != nil {
+			&key.Position, &key.Type, &key.ContentKind, &key.InlineTags, &key.PluralCategory, &key.UnusedPluralForm, &key.Unlisted,
+			&key.SourceReviewPending); err != nil {
 			return nil, 0, err
 		}
 		key.MaxLength = maxLength
@@ -279,13 +291,13 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var comment harmoniav1.Comment
 		var commentType string
 		var mentioned []byte
-		var resolvedAt *time.Time
+		var resolvedAt, editedAt *time.Time
 		var createdAt, updatedAt time.Time
 		var authorFirst, authorLast, resolverFirst, resolverLast *string
 		if err := rows.Scan(&comment.Id, &comment.KeyId, &comment.Locale, &commentType, &comment.Text,
 			&comment.AuthorUserId, &comment.ParentId, &mentioned, &comment.IssueType, &resolvedAt,
 			&comment.ResolvedByUserId, &comment.Version, &createdAt, &updatedAt, &comment.Status, &authorFirst,
-			&authorLast, &resolverFirst, &resolverLast, &comment.LinkedToQuery); err != nil {
+			&authorLast, &resolverFirst, &resolverLast, &comment.LinkedToQuery, &editedAt); err != nil {
 			return nil, 0, err
 		}
 		if len(mentioned) > 0 {
@@ -293,6 +305,7 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 			_ = json.Unmarshal(mentioned, &comment.MentionedUserIds)
 		}
 		comment.Type = commentTypeOf(commentType)
+		comment.EditedAt = optionalTimestamp(editedAt)
 		comment.AuthorName = personName(authorFirst, authorLast)
 		comment.ResolvedByName = personName(resolverFirst, resolverLast)
 		comment.ResolvedAt = optionalTimestamp(resolvedAt)
@@ -341,6 +354,12 @@ func recordID(record *harmoniav1.Record) string {
 		return entity.Query.GetId()
 	case *harmoniav1.Record_QueryReply:
 		return entity.QueryReply.GetId()
+	case *harmoniav1.Record_GlossaryConcept:
+		return entity.GlossaryConcept.GetId()
+	case *harmoniav1.Record_LanguageResources:
+		return entity.LanguageResources.GetId()
+	case *harmoniav1.Record_ListStatus:
+		return entity.ListStatus.GetId()
 	default:
 		return ""
 	}
@@ -373,6 +392,12 @@ func entityKind(kind harmoniafeed.EntityKind) harmoniav1.EntityKind {
 		return harmoniav1.EntityKind_ENTITY_KIND_QUERY
 	case harmoniafeed.KindQueryReply:
 		return harmoniav1.EntityKind_ENTITY_KIND_QUERY_REPLY
+	case harmoniafeed.KindGlossaryConcept:
+		return harmoniav1.EntityKind_ENTITY_KIND_GLOSSARY_CONCEPT
+	case harmoniafeed.KindDictionary:
+		return harmoniav1.EntityKind_ENTITY_KIND_LANGUAGE_RESOURCES
+	case kindList:
+		return harmoniav1.EntityKind_ENTITY_KIND_LIST_STATUS
 	default:
 		return harmoniav1.EntityKind_ENTITY_KIND_UNSPECIFIED
 	}

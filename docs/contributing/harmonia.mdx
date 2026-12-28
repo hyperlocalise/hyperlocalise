@@ -28,7 +28,7 @@ ECS starts the new tasks, then stops the old ones. An old task has 60 seconds an
 2. It closes its connections in random order over 20 seconds, so that the new tasks are not hit by all of them at once. A connection first finishes the edit it is saving and answers it.
 3. After 37 seconds it cuts what is left. Those clients send unanswered edits again, and each edit is applied once.
 
-Clients wait a random part of their backoff before they return.
+Clients wait a random part of their backoff before they return. A task reads what four of them missed at a time.
 
 ### Before the first deploy
 
@@ -91,17 +91,56 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_token_rejected` | Why a session token was not accepted |
 | `harmonia_feed_poll_failed`, `harmonia_feed_recovered` | The change log could not be read, and for how long |
 | `harmonia_feed_join_failed` | What someone missed could not be read. It is tried again, and after two timeouts the client loads the file again. |
-| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active could not be read. Pages that follow them catch up once it recovers. |
+| `harmonia_list_slow` | A list takes so long to read that it is read alone, and less often. `list` and `owner_id` name it. |
+| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active, or which lists changed, could not be read. Pages that follow them catch up once it recovers. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
-| `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
+| `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a quarter of a second slower. |
 
 An HTTP `pull` or `push` has one line instead, with the same IDs.
 
 A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `slow_client`, `token_expired`, `auth_failed`, `user_limit`, `version`, `no_hello`, `protocol_error`, `server_draining`, `feed_closed` or `internal_error`.
 
+## Large files
+
+A file with up to 50,000 strings syncs whole, and the browser keeps its rows. The content editor follows a larger file in parts:
+
+| Part | What it holds |
+| --- | --- |
+| Strings | Up to 500 strings that the client names, with their translations, comments and locks. The editor names the strings of the list's loaded pages, up to 250 at a time, and follows the eight parts of the open language that it needs most. |
+| Activity | Who is in the file, how many strings it had when it was opened, the strings added since, and a mark that changes when strings are added or removed, and another when anything changes. Edits and the person's own place in the file go with it. |
+
+The list itself comes from REST. The marks tell the editor when to read it again.
+
+Changes to strings that a client does not follow cost the task no database read for that part. To measure a change to this, run `go test ./internal/harmoniagateway -run '^$' -bench FileStringsScope`, which needs no database. `BenchmarkDatabaseHarmoniaFileStrings` in go-svc measures the queries.
+
 ## Queries
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
+
+The status, the other fields, the column values and the replies of a query sync both ways, also when they were changed offline. An edit names only the fields it changes, so two people who change different ones both keep their change. In the same field or column the last one wins, as over REST. New queries, CSV imports, deletions, links between queries and columns themselves are saved over REST.
+
+## Glossaries and dictionaries
+
+A project's approved terms and accepted words sync one language at a time, for people who may read that language in the project. Vendors, and people who only own a task, look them up over REST. A project with more than 5000 concepts syncs its accepted words but no terms; when it has fewer again, clients load the language again. An import or a change of a project's glossaries makes clients load the language again.
+
+## Lists
+
+Lists of projects, files, tasks and guidelines do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them and has a sign of its own, so that a page counts it again without reading the files. Counting takes longer than reading a list, so a page does it at most every ten seconds.
+
+| List | Counts as changed when | Who may follow it |
+| --- | --- | --- |
+| Projects | A native project, a grant, a team or the number of open jobs changes | Members who read projects, not vendors |
+| Files of a project | A file, an import or the state of an open job changes | Members who may open the project, not vendors |
+| Progress of a project's files | A string or a translation changes. This comes from the change log, not from a mark that is read every two seconds. | Members who may open the project, not vendors |
+| Tasks | An open job, one of the 100 jobs that ended last, an audience, an answer, a grant, a team, or a project's name or team changes. A running job's heartbeat does not count, nor do copies of another system's jobs. | Members who read projects, not vendors |
+| A person's tasks | An open task that the person has, can take, or manages for their vendor team changes, or their answers, teams or grants | That person only. It is the one list for vendors, and other people's work never moves it. |
+| Guidelines | A guideline, what a page shows of its source, or the projects it applies to change | Members who read projects, not vendors |
+
+What a person sees in a list is decided by REST alone: the sign that it changed has no names, numbers or IDs in it.
+
+Every open page of a workspace with Harmonia follows its projects, tasks and guidelines, and one connection for each open tab is normal. Each task reads the marks of all followed lists every two seconds, with one query for each kind of list (`internal/harmoniaservice/lists.go`), at most two at a time.
+
+A list that takes longer than two seconds to read does not hold up the others for long. The task halves the group until it finds that list, logs `harmonia_list_slow`, and from then on reads it alone, every 30 seconds, with up to ten seconds for it (`internal/harmoniaservice/list-watch.go`). It goes back to the others once it takes less than a second. During the search, which can take half a minute, the other lists of that kind can be late.
 
 ## Metrics
 
@@ -124,7 +163,8 @@ ECS scales on the CloudWatch metric `Connections` in `Hyperlocalise/Harmonia`, t
 | --- | --- |
 | `poll_age` grows on every task | The database. Clients stay connected and catch up when it returns. The health check stays green on purpose, or an outage would also disconnect everyone. |
 | `poll_age` grows on one task | Its log. After a minute without a finished read the health check fails and ECS replaces the task. |
-| `delta_lag` is near one second | Valkey. Tasks fall back to reading the log every second. |
+| `delta_lag` is near a quarter of a second | Normal for edits from the web app, jobs and the public API, which send no wake-up. If most edits are saved through go-svc, look at Valkey, and at `sync_wake_failed` in the go-svc logs. |
+| `delta_lag` is above a quarter of a second | The database, or a write that held its transaction open: the lag counts from when the change was written, and it is read after the commit. |
 | Many `slow_client` | People on slow networks, or one very busy file: compare `project_id`. |
 | Many `connection_lost` at the same age | Something between the client and the task ends connections. Check that the DNS record is DNS only. |
 | `forced` above zero after a deploy | Edits that take too long: search `harmonia_mutation_applied` for a high `duration_ms`. |

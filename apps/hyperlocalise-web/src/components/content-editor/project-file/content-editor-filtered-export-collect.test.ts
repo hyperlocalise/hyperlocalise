@@ -46,7 +46,7 @@ vi.mock("@/lib/projects/content-editor/content-editor-filtered-export", async (i
   };
 });
 
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 
 import { collectCatFilteredExportRows } from "./content-editor-filtered-export-collect";
 
@@ -214,6 +214,7 @@ describe("collectCatFilteredExportRows", () => {
     });
     expect(fetchProjectFileContentEditorQueuePageMock.mock.calls[1]?.[0]).toMatchObject({
       offset: 2,
+      afterId: "k2",
       limit: 1,
       phraseScanPage: 2,
       phraseScanSkip: 4,

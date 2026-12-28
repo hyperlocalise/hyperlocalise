@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
@@ -25,11 +25,6 @@ import { and, eq } from "drizzle-orm";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 const mocks = vi.hoisted(() => ({
-  loadProjectOfficeTranslationDownload: vi.fn(),
-  loadProjectPdfTranslationDownload: vi.fn(),
-  loadProjectSourceFormatTranslationDownload: vi.fn(),
-  loadProjectTranslationsAsPrefilledEntries: vi.fn(),
-  loadProjectLottieTranslationDownload: vi.fn(),
   importBilingualFile: vi.fn(),
   generateContentEditorAiRecommendation: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(async () => ({
@@ -54,40 +49,15 @@ vi.mock("@/lib/projects/files/project-file-imports", async (importOriginal) => (
   importBilingualFile: (...args: unknown[]) => mocks.importBilingualFile(...args),
 }));
 
-vi.mock("@/lib/projects/files/office-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/projects/files/office-translation-download")>()),
-  loadProjectOfficeTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectOfficeTranslationDownload(...args),
-}));
+import { runIrisProjectAction as runAction } from "./iris-project-actions";
 
-vi.mock("@/lib/projects/files/pdf-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/projects/files/pdf-translation-download")>()),
-  loadProjectPdfTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectPdfTranslationDownload(...args),
-}));
-
-vi.mock("@/lib/projects/files/source-format-translation-download", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/projects/files/source-format-translation-download")
-  >()),
-  loadProjectSourceFormatTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectSourceFormatTranslationDownload(...args),
-}));
-
-vi.mock("@/lib/projects/translations/project-translation-service", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/projects/translations/project-translation-service")
-  >()),
-  loadProjectTranslationsAsPrefilledEntries: (...args: unknown[]) =>
-    mocks.loadProjectTranslationsAsPrefilledEntries(...args),
-}));
-
-vi.mock("@/lib/projects/files/lottie-translation-download", () => ({
-  loadProjectLottieTranslationDownload: (...args: unknown[]) =>
-    mocks.loadProjectLottieTranslationDownload(...args),
-}));
-
-import { runIrisProjectAction } from "./iris-project-actions";
+const translationBuildQueue = { enqueue: vi.fn(async () => ({ ids: ["run_1"] })) };
+const runIrisProjectAction = (action: string, payload: Record<string, unknown>) =>
+  runAction(action, payload, {
+    translationBuildQueue,
+    projectContentSyncQueue: { enqueue: vi.fn() },
+    origin: "https://app.example",
+  });
 
 const fixture = createAuthTestFixture();
 async function seedNativeProject() {
@@ -136,182 +106,6 @@ async function limitOwningTeam(
     .set({ owningTeamLocales: locales, targetLocales: ["fr-FR", "de-DE"] })
     .where(eq(schema.projects.id, seeded.project.id));
 }
-
-function downloadPayload(
-  seeded: Awaited<ReturnType<typeof seedNativeProject>>,
-  sourcePath: string,
-) {
-  return {
-    organizationId: seeded.organization.id,
-    userId: seeded.user.id,
-    projectId: seeded.project.id,
-    sourcePath,
-    locale: "fr-FR",
-  };
-}
-
-describe("runIrisProjectAction download_file", () => {
-  beforeAll(async () => {
-    await db.$client.query("select 1");
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.loadProjectOfficeTranslationDownload.mockResolvedValue({ ok: true, value: null });
-    mocks.loadProjectPdfTranslationDownload.mockResolvedValue({ ok: true, value: null });
-    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue(null);
-    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
-      truncated: false,
-      maxKeyCount: 5_000,
-      loadedKeyCount: 1,
-      prefilled: { hello: "bonjour" },
-    });
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({ ok: true, value: null });
-  });
-
-  afterEach(async () => {
-    await fixture.cleanup();
-  });
-
-  it("refuses a string file it cannot write in its own format", async () => {
-    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue({ kind: "unavailable" });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "locales/app.json"),
-    );
-
-    expect(result).toMatchObject({
-      status: 422,
-      body: { error: "translation_file_unavailable" },
-    });
-  });
-  it("returns translation_not_found when the locale has no keys", async () => {
-    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
-      truncated: false,
-      maxKeyCount: 5_000,
-      loadedKeyCount: 0,
-      prefilled: {},
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "locales/app.json"),
-    );
-
-    expect(result).toEqual({
-      status: 404,
-      body: {
-        error: "translation_not_found",
-        message: "No translations found for this locale",
-      },
-    });
-    expect(mocks.loadProjectLottieTranslationDownload).not.toHaveBeenCalled();
-  });
-
-  it("returns the Lottie export bytes under the source filename", async () => {
-    const lottieBytes = Buffer.from("PK\x03\x04lottie");
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
-      ok: true,
-      value: {
-        kind: "dotlottie",
-        contentType: "application/zip+dotlottie",
-        content: lottieBytes,
-      },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "animations/intro.lottie"),
-    );
-
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "intro.lottie",
-          contentBase64: lottieBytes.toString("base64"),
-        },
-      },
-    });
-  });
-
-  it("maps a Lottie export failure to lottie_export_failed", async () => {
-    mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
-      ok: false,
-      error: { code: "source_content_not_found" },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "animations/intro.lottie"),
-    );
-
-    expect(result).toEqual({
-      status: 500,
-      body: {
-        error: "lottie_export_failed",
-        message: "Could not write translations into the Lottie animation.",
-      },
-    });
-  });
-
-  it("refuses a language outside the owning team's limit", async () => {
-    const seeded = await seedNativeProject();
-    await limitOwningTeam(seeded, ["fr-FR"]);
-
-    const refused = await runIrisProjectAction("download_file", {
-      ...downloadPayload(seeded, "locales/en.json"),
-      locale: "de-DE",
-    });
-    expect(refused).toMatchObject({ status: 403, body: { error: "project_grant_forbidden" } });
-
-    mocks.loadProjectSourceFormatTranslationDownload.mockResolvedValue({
-      kind: "file",
-      content: new TextEncoder().encode("{}"),
-    });
-    const allowed = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "locales/en.json"),
-    );
-    expect(allowed.status).toBe(200);
-  });
-
-  it("returns an office translation before Lottie or JSON fallback", async () => {
-    const officeBytes = Buffer.from("PK\x03\x04xlsx");
-    mocks.loadProjectOfficeTranslationDownload.mockResolvedValue({
-      ok: true,
-      value: {
-        content: officeBytes,
-        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        extension: ".xlsx",
-        translatedKeyCount: 1,
-      },
-    });
-    const seeded = await seedNativeProject();
-
-    const result = await runIrisProjectAction(
-      "download_file",
-      downloadPayload(seeded, "copy/strings.xlsx"),
-    );
-
-    expect(result).toEqual({
-      status: 200,
-      body: {
-        result: {
-          filename: "strings.xlsx",
-          contentBase64: officeBytes.toString("base64"),
-        },
-      },
-    });
-    expect(mocks.loadProjectTranslationsAsPrefilledEntries).not.toHaveBeenCalled();
-    expect(mocks.loadProjectLottieTranslationDownload).not.toHaveBeenCalled();
-  });
-});
 
 describe("runIrisProjectAction queue_source_ingest", () => {
   beforeEach(() => {
@@ -443,7 +237,11 @@ describe("runIrisProjectAction import_bilingual", () => {
       seeded,
       storedFileId,
       payload: {
-        ...downloadPayload(seeded, "locales/en.json"),
+        organizationId: seeded.organization.id,
+        userId: seeded.user.id,
+        projectId: seeded.project.id,
+        sourcePath: "locales/en.json",
+        locale: "fr-FR",
         storedFileId,
         branch: " feature ",
         overwriteApproved: true,

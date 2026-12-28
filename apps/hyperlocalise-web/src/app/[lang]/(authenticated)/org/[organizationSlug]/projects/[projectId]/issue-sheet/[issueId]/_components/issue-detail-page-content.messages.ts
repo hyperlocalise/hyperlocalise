@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const issueDetailPageContentMessages = defineMessages({
   loadingAria: {
-    defaultMessage: "Loading issue",
-    id: "IKxY25Mtmd",
+    defaultMessage: "Loading query",
+    id: "2OrUrXwdNI",
     description: "Accessible label while the full-page issue detail loads",
   },
   notFound: {
-    defaultMessage: "Issue not found or you do not have access.",
-    id: "QCQEKXAzmZ",
+    defaultMessage: "Query not found or you do not have access.",
+    id: "hmnra1n4qI",
     description: "Shown when the issue detail page cannot load the issue",
   },
 });

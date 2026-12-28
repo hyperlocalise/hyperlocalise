@@ -16,7 +16,7 @@ import {
   glossaryTermFieldsForUsageStatus,
   glossaryTermUsageStatus,
   glossaryTermUsageStatusValues,
-} from "./glossary";
+} from "./glossary-term-properties";
 
 describe("glossaryTermUsageStatus", () => {
   it("shows a forbidden term as forbidden whatever its stored status", () => {

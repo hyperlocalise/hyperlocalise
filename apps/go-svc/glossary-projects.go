@@ -125,20 +125,30 @@ func (api *glossaryAPI) attachGlossaryProject(r *http.Request, actor glossaryAct
 	if err := checkGlossaryProjectFits(g, source, sourceLocale); err != nil {
 		return nil, 0, err
 	}
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
 	added := true
 	if payload.Priority == nil {
 		// Without a priority the glossary goes last, and one the project already uses stays put.
-		added, err = appendProjectGlossary(ctx, api.pool, actor, g.ID, projectID)
+		added, err = appendProjectGlossary(ctx, tx, actor, g.ID, projectID)
 	} else {
-		_, err = api.pool.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,$4) on conflict (project_id, glossary_id) do update set priority=excluded.priority, updated_at=now()`, actor.organizationID, projectID, g.ID, *payload.Priority)
+		_, err = tx.Exec(ctx, `insert into project_glossaries (organization_id, project_id, glossary_id, priority) values ($1,$2,$3,$4) on conflict (project_id, glossary_id) do update set priority=excluded.priority, updated_at=now()`, actor.organizationID, projectID, g.ID, *payload.Priority)
 	}
 	if err != nil {
 		return nil, 0, err
 	}
 	if added {
-		if err := recordGlossaryProjectsChanged(ctx, api.pool, actor, g.ID, map[string]string{projectID: name}, []string{projectID}, nil, nil); err != nil {
+		if err := recordGlossaryProjectsChanged(ctx, tx, actor, g.ID, map[string]string{projectID: name}, []string{projectID}, nil, nil); err != nil {
 			return nil, 0, err
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
+	if added {
 		api.bumpGlossaryCache(ctx, actor, g.ID)
 	}
 	api.publishGlossaryProjectActivity(ctx, actor, g.ID, projectID, "glossary_project_attached")
@@ -158,14 +168,12 @@ func (api *glossaryAPI) detachGlossaryProject(r *http.Request, actor glossaryAct
 		return nil, 0, err
 	}
 
-	var detached bool
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
 	if g.ControlLevel == "team" {
-		tx, err := api.pool.Begin(ctx)
-		if err != nil {
-			return nil, 0, err
-		}
-		defer func() { _ = tx.Rollback(ctx) }()
-
 		var locked string
 		if err := tx.QueryRow(ctx, `select id from glossaries where id=$1 for update`, g.ID).Scan(&locked); err != nil {
 			return nil, 0, err
@@ -181,30 +189,25 @@ func (api *glossaryAPI) detachGlossaryProject(r *http.Request, actor glossaryAct
 		if detachingNative && nativeCount <= 1 {
 			return nil, 0, glossaryFailure(403, "glossary_team_project_required", "Team glossaries must attach at least one accessible project")
 		}
-		tag, err := tx.Exec(ctx, `delete from project_glossaries where glossary_id=$1 and project_id=$2 and organization_id=$3`, g.ID, projectID, actor.organizationID)
-		if err != nil {
-			return nil, 0, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return nil, 0, err
-		}
-		detached = tag.RowsAffected() > 0
-	} else {
-		tag, err := api.pool.Exec(ctx, `delete from project_glossaries where glossary_id=$1 and project_id=$2 and organization_id=$3`, g.ID, projectID, actor.organizationID)
-		if err != nil {
-			return nil, 0, err
-		}
-		detached = tag.RowsAffected() > 0
 	}
-
+	tag, err := tx.Exec(ctx, `delete from project_glossaries where glossary_id=$1 and project_id=$2 and organization_id=$3`, g.ID, projectID, actor.organizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	detached := tag.RowsAffected() > 0
 	if detached {
 		var name string
-		if err := api.pool.QueryRow(ctx, `select name from projects where id=$1`, projectID).Scan(&name); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if err := tx.QueryRow(ctx, `select name from projects where id=$1`, projectID).Scan(&name); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return nil, 0, err
 		}
-		if err := recordGlossaryProjectsChanged(ctx, api.pool, actor, g.ID, map[string]string{projectID: name}, nil, []string{projectID}, nil); err != nil {
+		if err := recordGlossaryProjectsChanged(ctx, tx, actor, g.ID, map[string]string{projectID: name}, nil, []string{projectID}, nil); err != nil {
 			return nil, 0, err
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
+	if detached {
 		api.bumpGlossaryCache(ctx, actor, g.ID)
 		api.publishGlossaryProjectActivity(ctx, actor, g.ID, projectID, "glossary_project_detached")
 	}

@@ -265,6 +265,9 @@ func TestIssueSheetListFilters(t *testing.T) {
 	add(2, "mine done", `assignee_user_id = reporter_user_id, status = 'resolved', issue_type = 'general_question'`)
 	add(3, "qa", `issue_type = 'qa_failure', target_locale = 'fr'`)
 	add(4, "source 100% wrong", `issue_type = 'source_mistake', status = 'in_progress'`)
+	// A query about a string that names no language is in the list of each language, once.
+	add(5, "all languages", `issue_type = 'general_question', status = 'resolved', translation_key_id = '`+
+		mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "home.json"), "home.cta", "Launch")+`'`)
 	list := func(query string) []string {
 		t.Helper()
 		rec := issueSheetServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, issueSheetPath(scope, "")+query, ""))
@@ -282,15 +285,17 @@ func TestIssueSheetListFilters(t *testing.T) {
 		return titles
 	}
 	for query, want := range map[string][]string{
-		"":                              {"mine", "mine done", "qa", "source 100% wrong"},
+		"":                              {"mine", "mine done", "qa", "source 100% wrong", "all languages"},
 		"?view=my_work":                 {"mine"},
 		"?view=my_work&status=resolved": {"mine done"},
 		"?view=qa_triage":               {"qa"},
 		"?view=source_context":          {"mine", "source 100% wrong"},
 		"?view=all_open":                {"mine", "qa", "source 100% wrong"},
-		"?status=resolved":              {"mine done"},
+		"?status=resolved":              {"mine done", "all languages"},
 		"?issueType=source_mistake":     {"source 100% wrong"},
-		"?locale=fr":                    {"qa"},
+		"?locale=fr":                    {"qa", "all languages"},
+		"?locale=de":                    {"all languages"},
+		"?locale=de&locale=fr":          {"qa", "all languages"},
 		"?search=100%25":                {"source 100% wrong"},
 		"?search=source_100":            {},
 		"?assignee=" + scope.UserID:     {"mine", "mine done"},

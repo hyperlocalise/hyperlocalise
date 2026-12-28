@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IssueSheetImportColumnMapping } from "@/lib/projects/issue-sheet/issue-sheet-csv-import";
+import type { IssueSheetImportColumnMapping } from "@/packages/queries/creating-queries/issue-sheet-csv-import";
 
 import type {
   GoSvcAssignableIssueMember,

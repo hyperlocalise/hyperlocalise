@@ -14,6 +14,7 @@
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { observable, runInAction } from "mobx";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,7 +22,9 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
+import { nearbyStringsFixture } from "@/packages/content-editor/browsing-strings/nearby-strings.fixture";
+import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
 
 const ROW_HEIGHT = 72;
 
@@ -249,6 +252,34 @@ describe("ContentEditorSideBySideVirtualList selection", () => {
     expect(onFocusSegment).not.toHaveBeenCalled();
   });
 
+  it("does not select a string when a string beside it is Shift-clicked", async () => {
+    const onRowSelectGesture = vi.fn();
+    const onFocusSegment = vi.fn();
+    const segments = contentEditorSegmentsFixture.slice(0, 5);
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={segments}
+        nearbyStrings={nearbyStringsFixture(segments[0]!.id, segments[1]!.id)}
+        focusedSegmentId={segments[0]!.id}
+        canEdit
+        onFocusSegment={onFocusSegment}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+        onRowSelectGesture={onRowSelectGesture}
+      />,
+    );
+
+    const user = userEvent.setup();
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByText("Your basket"));
+    expect(onRowSelectGesture).not.toHaveBeenCalled();
+    expect(onFocusSegment).not.toHaveBeenCalled();
+
+    await user.click(screen.getAllByText(segments[2]!.sourceText)[0]!);
+    expect(onRowSelectGesture).toHaveBeenCalledWith(segments[2]!.id, "range");
+    await user.keyboard("{/Shift}");
+  });
+
   it("keeps ticks on rows that scroll back into view after more strings load", () => {
     const firstPage = contentEditorSegmentsFixture.slice(0, 5);
     const nextPage = contentEditorSegmentsFixture.slice(5, 10);
@@ -308,5 +339,33 @@ describe("ContentEditorSideBySideVirtualList with the queue store", () => {
 
     expect(store.checkedSegmentIds.has(segments[1]!.id)).toBe(false);
     expect(checkbox).not.toBeChecked();
+  });
+});
+
+describe("ContentEditorSideBySideVirtualList checks", () => {
+  it("stops the spinner of a row that is not open once its check ends", () => {
+    const segments = contentEditorSegmentsFixture.slice(0, 2);
+    const checking = observable.set<string>([segments[1]!.id]);
+    virtualItems = makeVirtualItems([0, 1]);
+
+    renderWithContentEditorProviders(
+      <ContentEditorSideBySideVirtualList
+        segments={segments}
+        focusedSegmentId={segments[0]!.id}
+        formatCheckLoadingSegmentIds={checking}
+        canEdit
+        onFocusSegment={vi.fn()}
+        onVisibleRangeChange={vi.fn()}
+        onTargetChange={vi.fn()}
+      />,
+    );
+    const spinner = { name: rowChecksMessages.formatCheckLoading.defaultMessage };
+    expect(screen.getAllByRole("status", spinner)).toHaveLength(1);
+
+    act(() => {
+      runInAction(() => checking.delete(segments[1]!.id));
+    });
+
+    expect(screen.queryByRole("status", spinner)).toBeNull();
   });
 });

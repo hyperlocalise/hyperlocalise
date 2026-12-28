@@ -65,23 +65,24 @@ const shows = (page: Page, sourceText: string, text: string) =>
     .first()
     .waitFor({ state: "visible", ...LIVE });
 
-/** The kinds of message the sync service sends to a page. Call it before the page opens the file. */
-function recordMessages(page: Page) {
-  const kinds: string[] = [];
+/** The subscriptions the sync service resets on a page. Call it before the page opens the file. */
+function recordResets(page: Page) {
+  const subscriptionIds: string[] = [];
   page.on("websocket", (socket) => {
     if (!socket.url().includes("/v1/harmonia/connect")) return;
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload === "string") return;
-      kinds.push(fromBinary(ServerMessageSchema, payload).body.case ?? "unknown");
+      const { body } = fromBinary(ServerMessageSchema, payload);
+      if (body.case === "reset") subscriptionIds.push(body.value.subscriptionId);
     });
   });
-  return { count: (kind: string) => kinds.filter((received) => received === kind).length };
+  return subscriptionIds;
 }
 
 describe("a bulk change while two people have a file open", () => {
   useE2eBrowser();
 
-  // @journey editor.live
+  // @journey editor.live > editor.live.many
   it(
     "loads the file again for its own rows only, and keeps text that is not saved",
     async () => {
@@ -100,7 +101,7 @@ describe("a bulk change while two people have a file open", () => {
         await pressSave(editorRow(of, sourceText));
       };
 
-      const messages = recordMessages(page);
+      const resets = recordResets(page);
       await openContentEditor(page, project, file.sourcePath);
       const second = await openSecondEditor(page, translator.identity, project, file.sourcePath);
       const tess = second.page;
@@ -144,7 +145,7 @@ describe("a bulk change while two people have a file open", () => {
         // Changes arrive in order, so once her next save is here, so are the markers.
         await save(tess, EMPTY, "Votre panier est vide");
         await shows(page, EMPTY, "Votre panier est vide");
-        expect(messages.count("reset")).toBe(0);
+        expect(resets).toEqual([]);
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
 
         // 3. Now every translation of the file changes at once, as when a file is imported.
@@ -159,7 +160,9 @@ describe("a bulk change while two people have a file open", () => {
           await shows(of, TITLE, "Mon panier (import)");
           await shows(of, HELP, "Aide (import)");
         }
-        expect(messages.count("reset")).toBe(1);
+        // The open file and the project's progress each load again, and only once.
+        expect(resets).toHaveLength(2);
+        expect(new Set(resets).size).toBe(2);
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
 
         // 4. The editors are live again after it.
@@ -168,7 +171,9 @@ describe("a bulk change while two people have a file open", () => {
         await vi.waitFor(async () => {
           expect((await readTranslations(projectId))["cart.help"]?.text).toBe("Assistance");
         }, SAVED);
-        expect(messages.count("reset")).toBe(1);
+        // The open file and the project's progress each load again, and only once.
+        expect(resets).toHaveLength(2);
+        expect(new Set(resets).size).toBe(2);
       } finally {
         await second.context.close();
       }

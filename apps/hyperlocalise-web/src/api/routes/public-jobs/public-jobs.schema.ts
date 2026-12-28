@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 import { DIFFERENT_REVIEWER_MODES } from "@/lib/projects/jobs/different-reviewer";
 import { createHash } from "node:crypto";
 
@@ -61,7 +62,7 @@ export type PublicTaskAssignee = z.infer<ReturnType<typeof publicTaskAssigneeSch
 /** Fields every public job takes, whatever its input. Stored as the in-app job editor stores them. */
 const createPublicJobSharedFields = {
   title: z.string().trim().min(1).max(256).optional(),
-  description: z.string().trim().max(2_048).optional(),
+  description: z.string().trim().max(JOB_DESCRIPTION_MAX_LENGTH).optional(),
   dueAt: z.string().datetime({ offset: true }).optional(),
   ownerEmail: z.string().trim().email().max(320).optional(),
   /**
@@ -124,11 +125,11 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         })
         .strict()
         .refine((input) => input.after === undefined || input.step !== undefined, {
-          message: "after is for a task with a step",
+          message: "after is for a job with a step",
           path: ["after"],
         })
         .refine((input) => input.differentReviewer === undefined || input.after !== undefined, {
-          message: "differentReviewer is for a task that comes after another job",
+          message: "differentReviewer is for a job that comes after another job",
           path: ["differentReviewer"],
         }),
     })

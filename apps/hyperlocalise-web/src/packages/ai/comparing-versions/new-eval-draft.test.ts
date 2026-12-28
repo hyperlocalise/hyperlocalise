@@ -1,0 +1,128 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  earlierPrompts,
+  EMPTY_PROMPT,
+  expectedCalls,
+  isSameVersion,
+  newEvalFrom,
+  promptFrom,
+  promptProblems,
+  type EvalDraft,
+} from "./new-eval-draft";
+import { baselineVersion, candidateVersion, testSet } from "./comparing-versions.fixture";
+
+const LUNA = "openai/gpt-6-luna";
+const ASTRA = "openai/gpt-6-astra";
+const threeExamples = { ...EMPTY_PROMPT, exampleCount: "3" as const };
+const models: EvalDraft = {
+  projectId: "project_1",
+  testSetId: null,
+  targetLocale: "de-DE",
+  size: "100",
+  subject: "models",
+  models: { baseline: LUNA, candidate: ASTRA },
+  prompts: { baseline: threeExamples, candidate: { ...EMPTY_PROMPT, instructions: "Be brief" } },
+};
+const prompts: EvalDraft = { ...models, subject: "prompts" };
+const names = {
+  testSet: "Set",
+  version: ({ model }: { model: string }) => model,
+  second: (name: string) => `${name}, new`,
+};
+
+describe("a new eval", () => {
+  it("is missing something without a project or a language", () => {
+    expect(newEvalFrom({ ...models, projectId: null }, names, [])).toBeNull();
+    expect(newEvalFrom({ ...models, targetLocale: null }, names, [])).toBeNull();
+    expect(
+      newEvalFrom({ ...models, targetLocale: null, testSetId: "set_1" }, names, [])?.testSet,
+    ).toEqual({ id: "set_1" });
+  });
+
+  it("of models gives both the same prompt", () => {
+    const shared = { basePrompt: null, instructions: "", exampleCount: 3 };
+    expect(newEvalFrom(models, names, [])).toMatchObject({
+      baseline: { id: null, name: LUNA, model: LUNA, ...shared },
+      candidate: { id: null, name: ASTRA, model: ASTRA, ...shared },
+    });
+  });
+
+  it("of prompts runs both on the same model, under different names", () => {
+    expect(newEvalFrom(prompts, names, [])).toMatchObject({
+      baseline: { name: LUNA, model: LUNA, instructions: "", exampleCount: 3 },
+      candidate: { name: `${LUNA}, new`, model: LUNA, instructions: "Be brief", exampleCount: 0 },
+    });
+    const long = newEvalFrom(prompts, { ...names, version: () => "x".repeat(200) }, []);
+    expect(long?.candidate).toMatchObject({ name: `${"x".repeat(115)}, new` });
+  });
+
+  it("uses typed names only for prompts, and a prompt only while people write their own", () => {
+    const mine = { ...EMPTY_PROMPT, name: " Mine ", basePrompt: " Be brief. " };
+    const withPrompt = (draft: EvalDraft, prompt: typeof mine) =>
+      newEvalFrom({ ...draft, prompts: { ...draft.prompts, baseline: prompt } }, names, [])
+        ?.baseline;
+    expect(withPrompt(prompts, mine)).toMatchObject({ name: "Mine", basePrompt: null });
+    expect(withPrompt(models, mine)).toMatchObject({ name: LUNA });
+    expect(withPrompt(prompts, { ...mine, hasOwnPrompt: true })).toMatchObject({
+      basePrompt: "Be brief.",
+    });
+  });
+
+  it("uses a version again that exists already", () => {
+    const plain = { ...models, prompts: { ...models.prompts, baseline: EMPTY_PROMPT } };
+    const named = { ...names, version: () => baselineVersion.name };
+    expect(newEvalFrom(plain, named, [baselineVersion])?.baseline).toEqual({
+      id: baselineVersion.id,
+    });
+    expect(newEvalFrom(models, named, [baselineVersion])?.baseline.id).toBeNull();
+    expect(newEvalFrom(plain, names, [baselineVersion])?.baseline.id).toBeNull();
+  });
+
+  it("knows how many calls to expect", () => {
+    expect(expectedCalls(models, [testSet])).toBe(400);
+    expect(expectedCalls({ ...models, testSetId: testSet.id }, [testSet])).toBe(1200);
+  });
+
+  it("must change what it compares", () => {
+    expect(isSameVersion(models)).toBe(false);
+    expect(isSameVersion({ ...models, models: { baseline: LUNA, candidate: LUNA } })).toBe(true);
+    expect(isSameVersion(prompts)).toBe(false);
+    const renamed = { ...threeExamples, name: "Other" };
+    expect(
+      isSameVersion({ ...prompts, prompts: { baseline: threeExamples, candidate: renamed } }),
+    ).toBe(true);
+  });
+});
+
+describe("prompts", () => {
+  it("need a text when people write their own, and short texts", () => {
+    expect([...promptProblems({ ...EMPTY_PROMPT, hasOwnPrompt: true })]).toEqual(["noPrompt"]);
+    expect([...promptProblems({ ...EMPTY_PROMPT, name: "x".repeat(121) })]).toEqual([
+      "nameTooLong",
+    ]);
+  });
+
+  it("of earlier evals are listed once, without the plain one", () => {
+    const again = { ...candidateVersion, id: "again", model: LUNA };
+    expect(earlierPrompts([baselineVersion, candidateVersion, again])).toEqual([candidateVersion]);
+    expect(promptFrom(candidateVersion)).toEqual({
+      exampleCount: "3",
+      instructions: "Address the reader informally.",
+      hasOwnPrompt: false,
+      basePrompt: "",
+    });
+  });
+});

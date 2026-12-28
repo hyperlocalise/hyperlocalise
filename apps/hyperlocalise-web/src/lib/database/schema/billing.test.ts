@@ -199,6 +199,35 @@ describe("ensureWorkLedgerPartitions", () => {
       );
     });
   });
+
+  it("runs as an app role that writes data but owns no tables, and not as one that only reads", async () => {
+    await rolledBack(async (tx) => {
+      await ensureWorkLedgerPartitions(tx);
+      const now = new Date();
+      const lastMonth = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + WORK_LEDGER_PARTITION_MONTHS_AHEAD, 1),
+      );
+      const partition = `work_ledger_${lastMonth.toISOString().slice(0, 7).replace("-", "_")}`;
+      await tx.execute(sql`DROP TABLE ${sql.identifier(partition)}`);
+      const suffix = randomUUID().slice(0, 8);
+      const reader = sql.identifier(`test_reader_${suffix}`);
+      const writer = sql.identifier(`test_writer_${suffix}`);
+      await tx.execute(sql`CREATE ROLE ${reader} IN ROLE pg_read_all_data`);
+      await tx.execute(sql`CREATE ROLE ${writer} IN ROLE pg_read_all_data, pg_write_all_data`);
+
+      await tx.execute(sql`SET LOCAL ROLE ${reader}`);
+      expect(await errorCode(tx, (sp) => ensureWorkLedgerPartitions(sp))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+
+      await tx.execute(sql`SET LOCAL ROLE ${writer}`);
+      await expect(ensureWorkLedgerPartitions(tx)).resolves.toEqual({ created: 1 });
+      // The new partition belongs to the owner, so the app role still cannot change the table.
+      expect(await errorCode(tx, (sp) => sp.execute(sql`DROP TABLE work_ledger`))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+    });
+  });
 });
 
 describe("billing_svc role", () => {

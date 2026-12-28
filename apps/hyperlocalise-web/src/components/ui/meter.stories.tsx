@@ -63,6 +63,17 @@ export const Segments: Story = {
   ),
 };
 
+/** The bar keeps a gap until everything is done, and shows a start as soon as something is. */
+export const AlmostDoneAndJustStarted: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      <Meter label="2,499 of 2,500 words" value={2499} max={2500} />
+      <Meter label="2,500 of 2,500 words" value={2500} max={2500} />
+      <Meter label="1 of 2,500 words" value={1} max={2500} />
+    </Rows>
+  ),
+};
+
 /** Pick the tone from the value, so that colour warns before the limit. */
 export const Tones: Story = {
   render: () => (

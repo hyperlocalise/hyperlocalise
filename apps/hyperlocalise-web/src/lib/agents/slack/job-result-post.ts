@@ -18,12 +18,18 @@ import {
   type SlackOutboundFile,
 } from "@/lib/agents/slack/post-channel-message";
 import { SlackNotConnectedError } from "@/lib/agents/slack/slack-not-connected-error";
+import {
+  SLACK_DOTS,
+  slackFacts,
+  slackLanguage,
+  type SlackTone,
+} from "@/lib/agents/slack/slack-look";
 import { parseSlackThreadId } from "@/lib/agents/slack/slack-thread";
 import { addInteractionMessage } from "@/lib/conversations/interactions";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { getStoredFileContent, getStoredFileForJobScope } from "@/lib/file-storage/records";
-import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-url";
+import { storedFileAppUrl } from "@/lib/file-storage/stored-file-app-path";
 import type { JobChangeEventRecord } from "@/lib/job-change-events/job-change-events-contract";
 import { createLogger } from "@/lib/log";
 import {
@@ -71,7 +77,8 @@ const inputSchema = z.object({
     .catch(undefined),
 });
 
-type OutputFile = z.infer<typeof outcomeSchema>["outputFiles"][number];
+type Outcome = z.infer<typeof outcomeSchema>;
+type OutputFile = Outcome["outputFiles"][number];
 type Job = typeof schema.jobs.$inferSelect;
 type StoredFile = NonNullable<Awaited<ReturnType<typeof getStoredFileForJobScope>>>;
 type LoadedFile = { stored: StoredFile; content: Buffer; locale: string };
@@ -140,8 +147,14 @@ function code(value: string) {
   return `\`${value.replaceAll("`", "'")}\``;
 }
 
-function list(values: readonly string[]) {
-  return [...new Set(values)].map(code).join(", ");
+function languages(locales: readonly string[]) {
+  return slackFacts([...new Set(locales)].map((locale) => slackLanguage(locale)));
+}
+
+/** "🟢 **Translated:** `home.json`", with the languages on the next line. */
+function headline(tone: SlackTone, status: string, name: string | null, locales: string[] = []) {
+  const line = `${SLACK_DOTS[tone]} ${name ? `**${status}:** ${code(name)}` : `**${status}**`}`;
+  return locales.length > 0 ? `${line}\n${languages(locales)}` : line;
 }
 
 function jobUrl(organizationSlug: string | null, job: Job): string | null {
@@ -180,33 +193,29 @@ function describeTranslations(translations: readonly { locale: string; text: str
     const quoted = text.replaceAll("\n", "\n> ");
     length += quoted.length;
     if (length > MAX_TRANSLATIONS_LENGTH) break;
-    lines.push(`${code(locale)}\n> ${quoted}`);
+    lines.push(`${slackLanguage(locale)}\n> ${quoted}`);
   }
   return { lines, leftOut: translations.length - lines.length };
 }
 
-function failedLocalesLine(outcome: z.infer<typeof outcomeSchema>) {
-  if (outcome.failedLocales.length === 0) return null;
-  return outcome.followUpJobId
-    ? `I couldn't finish ${list(outcome.failedLocales)} yet. I'm trying again and will post here.`
-    : `I couldn't translate it into ${list(outcome.failedLocales)}.`;
+const TRYING_AGAIN = "I'm trying again and will post here.";
+
+function describeFailedLocales({ failedLocales, followUpJobId }: Outcome) {
+  if (failedLocales.length === 0) return null;
+  return followUpJobId
+    ? `${headline("amber", "Not finished yet", null, failedLocales)}\n${TRYING_AGAIN}`
+    : headline("red", "Couldn't translate", null, failedLocales);
 }
 
-async function describeFailure(job: Job, outcome: z.infer<typeof outcomeSchema>) {
+async function sourceFilename(job: Job): Promise<string | null> {
   const sourceFileId = inputSchema.safeParse(job.inputPayload).data?.sourceFileId;
-  const source =
-    sourceFileId && job.projectId
-      ? await getStoredFileForJobScope({
-          fileId: sourceFileId,
-          organizationId: job.organizationId,
-          projectId: job.projectId,
-        })
-      : null;
-  const what = source ? code(source.filename) : sourceFileId ? "the file" : "the text";
-  const into = outcome.failedLocales.length > 0 ? ` into ${list(outcome.failedLocales)}` : "";
-  return outcome.followUpJobId
-    ? `I couldn't translate ${what}${into} yet. I'm trying again and will post here.`
-    : `Sorry, I couldn't translate ${what}${into}.`;
+  if (!sourceFileId || !job.projectId) return null;
+  const source = await getStoredFileForJobScope({
+    fileId: sourceFileId,
+    organizationId: job.organizationId,
+    projectId: job.projectId,
+  });
+  return source?.filename ?? null;
 }
 
 function isPermanentSlackError(error: unknown) {
@@ -245,16 +254,22 @@ export async function postJobResultToSlackThread(
 
   const outcome = outcomeSchema.parse(job.outcomePayload ?? {});
   const url = jobUrl(interaction.organizationSlug, job);
+  const source = await sourceFilename(job);
   const lines: string[] = [];
   let files: LoadedFile[] = [];
 
   if (job.status === "failed") {
-    lines.push(await describeFailure(job, outcome));
-    if (url) lines.push(`[Open the job](${url}) to see why or to try again.`);
+    const { failedLocales, followUpJobId } = outcome;
+    lines.push(
+      followUpJobId
+        ? `${headline("amber", "Not finished yet", source, failedLocales)}\n${TRYING_AGAIN}`
+        : headline("red", "Couldn't translate", source, failedLocales),
+    );
+    if (url && !followUpJobId) lines.push("Open the job to see why or to try again.");
   } else {
     const posted = await postedFileIds(interaction.id);
     const newFiles = outcome.outputFiles.filter(({ fileId }) => !posted.has(fileId));
-    const failed = failedLocalesLine(outcome);
+    const failed = describeFailedLocales(outcome);
     if (newFiles.length === 0 && outcome.translations.length === 0 && !failed) return "skipped";
 
     const heldBack =
@@ -269,17 +284,19 @@ export async function postJobResultToSlackThread(
       const locales = [...newFiles, ...outcome.translations].map(({ locale }) => locale);
       if (locales.length > 0) {
         lines.push(
-          `The translation into ${list(locales)} is done. This project only delivers approved translations, so please review it in Hyperlocalise first.`,
+          `${headline("amber", "Waiting for approval", source, locales)}\nThis project only delivers approved translations, so please review it in Hyperlocalise first.`,
         );
       }
     } else {
       files = await loadFiles(job, newFiles);
       const translations = describeTranslations(outcome.translations);
       if (files.length > 0) {
-        lines.push(`Here's the translation into ${list(files.map(({ locale }) => locale))}.`);
+        const locales = files.map(({ locale }) => locale);
+        lines.push(headline("green", "Translated", source, locales));
       }
       if (translations.lines.length > 0) {
-        lines.push("Here's the translation:", ...translations.lines);
+        if (files.length === 0) lines.push(headline("green", "Translated", source));
+        lines.push(...translations.lines);
       }
       const leftOut = newFiles.length - files.length + translations.leftOut;
       if (leftOut > 0) {
@@ -291,7 +308,6 @@ export async function postJobResultToSlackThread(
       }
     }
     if (failed) lines.push(failed);
-    if (url) lines.push(`[Open the job](${url})`);
   }
 
   const text = lines.join("\n\n");
@@ -300,6 +316,7 @@ export async function postJobResultToSlackThread(
       organizationId: job.organizationId,
       ...thread,
       text,
+      ...(url ? { button: { text: "Open the job", url } } : {}),
       files: files.map(({ stored, content }): SlackOutboundFile => ({
         data: content,
         filename: stored.filename,
@@ -320,7 +337,7 @@ export async function postJobResultToSlackThread(
     await addInteractionMessage({
       interactionId: interaction.id,
       senderType: "agent",
-      text,
+      text: url ? `${text}\n\n[Open the job](${url})` : text,
       attachments: files.map(({ stored }) => ({
         id: stored.id,
         filename: stored.filename,

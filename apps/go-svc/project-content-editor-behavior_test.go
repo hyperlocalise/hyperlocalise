@@ -33,6 +33,7 @@ func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
 	rec := projectMutationRequest(api, scope, http.MethodPatch, path, map[string]any{
 		"pretranslation": map[string]any{
 			"memoryThreshold": 85, "confirmExactMatches": true, "lockExactMatches": true, "strictTerminology": true,
+			"memoryExamples": true,
 		},
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -40,7 +41,7 @@ func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	require.Equal(t, nativeproject.Pretranslation{
 		MemoryThreshold: 85, ConfirmExactMatches: true, LockExactMatches: true, AIFill: true,
-		StrictTerminology: true,
+		StrictTerminology: true, MemoryExamples: true,
 	}, resp.ContentEditorBehavior.Pretranslation)
 
 	// Turning confirmation off turns locking off with it.
@@ -50,7 +51,7 @@ func TestUpdateContentEditorBehaviorPretranslation(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
 	// Fields the patch leaves out keep their values.
-	require.Equal(t, nativeproject.Pretranslation{MemoryThreshold: 85, StrictTerminology: true}, resp.ContentEditorBehavior.Pretranslation)
+	require.Equal(t, nativeproject.Pretranslation{MemoryThreshold: 85, StrictTerminology: true, MemoryExamples: true}, resp.ContentEditorBehavior.Pretranslation)
 
 	for _, invalid := range []map[string]any{
 		{"memoryThreshold": 49},
@@ -224,12 +225,10 @@ func TestConcurrentContentEditorBehaviorToggle(t *testing.T) {
 	const concurrency = 12
 	var wg sync.WaitGroup
 	results := make(chan *contentEditorBehaviorResponseBody, concurrency)
-	for i := 0; i < concurrency; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range concurrency {
+		wg.Go(func() {
 			results <- patchContentEditorBehavior(api, scope, true)
-		}()
+		})
 	}
 	wg.Wait()
 	close(results)

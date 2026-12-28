@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorActivityLogMessages = defineMessages({
   openAria: {
-    defaultMessage: "Show file activity",
-    id: "7qG8V9eHbJ",
+    defaultMessage: "Show file history",
+    id: "VKSUwBYXlx",
     description: "Accessible label for the file editor activity log button",
   },
   title: {
-    defaultMessage: "Activity",
-    id: "2uw5+lQ54T",
+    defaultMessage: "History",
+    id: "GQ5xsRemOX",
     description: "Title for the file editor activity dialog",
   },
   description: {
@@ -35,11 +35,6 @@ export const contentEditorActivityLogMessages = defineMessages({
     id: "1Kqhhea0Ee",
     description: "Description for the All Files activity dialog",
   },
-  loading: {
-    defaultMessage: "Loading activity…",
-    id: "mF2ibzlVS8",
-    description: "Loading state for the file editor activity dialog",
-  },
   emptyTitle: {
     defaultMessage: "No activity yet",
     id: "CrdjVes1wn",
@@ -50,15 +45,25 @@ export const contentEditorActivityLogMessages = defineMessages({
     id: "kKTupKEcTR",
     description: "Empty state description for the file editor activity dialog",
   },
+  close: {
+    defaultMessage: "Close",
+    id: "K9YxbCh8vP",
+    description: "Closes the file editor activity dialog",
+  },
   loadError: {
-    defaultMessage: "Activity could not be loaded.",
-    id: "m3RSvNywAR",
+    defaultMessage: "Couldn't load activity.",
+    id: "bAmA5HukAY",
     description: "Error title when file editor activity fails to load",
   },
   segmentEmptyDescription: {
     defaultMessage: "Edits, approvals, and comments on this string will appear here.",
     id: "CJ7kzW0wpl",
     description: "Empty state description for the segment activity tab in the CAT details panel",
+  },
+  downloadFailed: {
+    defaultMessage: "Couldn't download this version",
+    id: "cja+6M8xsa",
+    description: "In the history of a file, below the version whose download failed",
   },
   loadMore: {
     defaultMessage: "Load more",

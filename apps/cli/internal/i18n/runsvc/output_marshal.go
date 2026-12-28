@@ -4,6 +4,7 @@ package runsvc
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -476,9 +477,7 @@ func (s *Service) marshalPlainTextTarget(path, sourcePath string, stagedEntries 
 	}
 
 	aligned := translationfileparser.AlignPlainTextTargetToSource(sourceTemplate, targetTemplate)
-	for key, text := range stagedEntries {
-		aligned[key] = text
-	}
+	maps.Copy(aligned, stagedEntries)
 	return translationfileparser.MarshalPlainText(sourceTemplate, aligned), nil, nil
 }
 

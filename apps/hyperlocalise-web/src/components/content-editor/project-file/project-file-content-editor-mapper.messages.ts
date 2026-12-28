@@ -40,11 +40,6 @@ export const projectFileCatMapperMessages = defineMessages({
     id: "OfQ4bwN572",
     description: "CAT format check label when the translation exceeds the max length",
   },
-  lengthExceededMessage: {
-    defaultMessage: "Translation exceeds {maxLength} characters.",
-    id: "2n+HKSvXeZ",
-    description: "CAT format check message when the target is longer than the allowed max length",
-  },
   fileIntent: {
     defaultMessage: "Translate {filename} into {targetLocale}.",
     id: "N3sBMgFSjL",
@@ -81,8 +76,8 @@ export const projectFileCatMapperMessages = defineMessages({
     description: "Primary CAT action label when saving translations back to a TMS provider",
   },
   missingProviderFileId: {
-    defaultMessage: "Cannot save translation because the provider file identifier is missing.",
-    id: "xMon4OObQB",
+    defaultMessage: "Couldn't save the translation. The provider's file identifier is missing.",
+    id: "45LRImI5U7",
     description: "Error when a CAT save cannot resolve the TMS provider file identifier",
   },
 });

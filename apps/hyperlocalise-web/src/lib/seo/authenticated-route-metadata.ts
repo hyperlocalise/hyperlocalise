@@ -34,6 +34,9 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "domainSearchConsole",
   "domains",
   "githubAutomation",
+  "evalDetail",
+  "evalReview",
+  "evals",
   "glossaries",
   "glossaryConcept",
   "glossaryDetail",
@@ -72,6 +75,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectFiles",
   "projectGuideline",
   "projectJobDetail",
+  "projectJobQualityCheck",
   "projectJobStrings",
   "projectJobs",
   "projectOverview",
@@ -82,8 +86,10 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectReports",
   "projectSettings",
   "projectStrings",
+  "projectSync",
   "projects",
   "qa",
+  "uxAudit",
   "reports",
   "selectOrganization",
   "settings",
@@ -91,10 +97,13 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsPreferences",
   "settingsActivityLogs",
   "settingsApiKeys",
+  "settingsSignIn",
   "settingsWebhooks",
   "settingsCdn",
   "settingsProjectTemplates",
   "settingsJobTemplates",
+  "settingsCustomFields",
+  "settingsNotificationEmails",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -103,6 +112,9 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemories",
   "translationMemoryDetail",
   "translationMemoryImport",
+  "translationMemoryAlign",
+  "translationMemorySettings",
+  "translationMemoryAnalysis",
   "visualWorkflowDetail",
   "visualWorkflows",
 ] as const;
@@ -365,6 +377,42 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Automation for this GitHub repository.",
       id: "JZ8VB1KS5d",
       description: "Document description for a GitHub repository automation page",
+    },
+  },
+  evalDetail: {
+    title: {
+      defaultMessage: "Eval",
+      id: "HvtHvwQPwf",
+      description: "Document title for the page of one eval, a comparison of two AI versions",
+    },
+    description: {
+      defaultMessage: "Which of two AI models or prompts translates better.",
+      id: "tp1OSUD0Ep",
+      description: "Document description for the page of one eval",
+    },
+  },
+  evalReview: {
+    title: {
+      defaultMessage: "Compare translations",
+      id: "B9kbJx424f",
+      description: "Document title for the page where people compare two translations",
+    },
+    description: {
+      defaultMessage: "Choose the better of two translations.",
+      id: "+RPpLCYKU5",
+      description: "Document description for the page where people compare two translations",
+    },
+  },
+  evals: {
+    title: {
+      defaultMessage: "Evals",
+      id: "0ZLf6JV43N",
+      description: "Document title for the list of evals, which compare AI models and prompts",
+    },
+    description: {
+      defaultMessage: "Compare AI models and prompts on your own approved translations.",
+      id: "eNwHCVtadY",
+      description: "Document description for the list of evals",
     },
   },
   glossaries: {
@@ -764,6 +812,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document description for the native project version branches page",
     },
   },
+  projectSync: {
+    title: {
+      defaultMessage: "Sync",
+      id: "1SkFia4H67",
+      description: "Document title for the project Sync page",
+    },
+    description: {
+      defaultMessage: "See what feeds this project, and where translations go back.",
+      id: "arEGseRPhC",
+      description: "Document description for the project Sync page",
+    },
+  },
   projectScreenshots: {
     title: {
       defaultMessage: "Screenshots",
@@ -822,6 +882,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Job details and progress.",
       id: "XN4JP7YG1r",
       description: "Document description for a project job page",
+    },
+  },
+  projectJobQualityCheck: {
+    title: {
+      defaultMessage: "Quality check",
+      id: "",
+      description: "Document title for the page where a reviewer checks a sample of a job",
+    },
+    description: {
+      defaultMessage: "Check some of a job's strings, or read the result.",
+      id: "",
+      description: "Document description for the page where a reviewer checks a sample of a job",
     },
   },
   projectJobStrings: {
@@ -968,6 +1040,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document description for the workspace QA page",
     },
   },
+  uxAudit: {
+    title: {
+      defaultMessage: "UX audit",
+      id: "UX4QW9ZN2K",
+      description: "Document title for the page that checks a website as visitors from its markets",
+    },
+    description: {
+      defaultMessage: "See what gets in the way of visitors from each market.",
+      id: "UX5RX8YM3J",
+      description: "Document description for the UX audit page",
+    },
+  },
   reports: {
     title: {
       defaultMessage: "Reports",
@@ -1052,6 +1136,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document description for workspace API keys settings",
     },
   },
+  settingsSignIn: {
+    title: {
+      defaultMessage: "Sign-in & user sync",
+      id: "R+qCTLfOdC",
+      description: "Document title for single sign-on and directory sync settings",
+    },
+    description: {
+      defaultMessage: "Company domains, single sign-on and user sync.",
+      id: "kZ0CciJajR",
+      description: "Meta description for single sign-on and directory sync settings",
+    },
+  },
   settingsWebhooks: {
     title: {
       defaultMessage: "Webhooks",
@@ -1086,6 +1182,30 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Saved starting points for new projects.",
       id: "nf3vGVeAOD",
       description: "Document description for workspace project template settings",
+    },
+  },
+  settingsNotificationEmails: {
+    title: {
+      defaultMessage: "Notification emails",
+      id: "MPeg9IO8nq",
+      description: "Document title for the settings of a workspace's own notification emails",
+    },
+    description: {
+      defaultMessage: "Your own words for the emails people get about their work.",
+      id: "Znh1jxOGRc",
+      description: "Document description for the settings of a workspace's own notification emails",
+    },
+  },
+  settingsCustomFields: {
+    title: {
+      defaultMessage: "Custom fields",
+      id: "GgYeqUgpa8",
+      description: "Document title for the settings of the workspace's own fields",
+    },
+    description: {
+      defaultMessage: "Your own fields on jobs and projects.",
+      id: "aYg+ZkrtTQ",
+      description: "Document description for the settings of the workspace's own fields",
     },
   },
   settingsJobTemplates: {
@@ -1186,14 +1306,51 @@ const AUTHENTICATED_ROUTE_COPY = {
   },
   translationMemoryImport: {
     title: {
-      defaultMessage: "Memory import",
-      id: "UK3GM6VD0o",
+      defaultMessage: "Translation memory import",
+      id: "aeR/CUJRSk",
       description: "Document title for a translation memory import page",
     },
     description: {
       defaultMessage: "A translation memory import.",
       id: "VL4HN7WE1p",
       description: "Document description for a translation memory import page",
+    },
+  },
+  translationMemoryAlign: {
+    title: {
+      defaultMessage: "Align files",
+      id: "WM5JO8XF2q",
+      description: "Document title for the page that makes memory entries from translated files",
+    },
+    description: {
+      defaultMessage: "Make translation memory entries from a file and its translation.",
+      id: "XN6KP9YG3r",
+      description:
+        "Document description for the page that makes memory entries from translated files",
+    },
+  },
+  translationMemorySettings: {
+    title: {
+      defaultMessage: "Translation memory settings",
+      id: "p2WRN+atOZ",
+      description: "Document title for the settings page of a translation memory",
+    },
+    description: {
+      defaultMessage: "Set how a translation memory makes suggestions and what projects add to it.",
+      id: "TmS41dscR8",
+      description: "Document description for the settings page of a translation memory",
+    },
+  },
+  translationMemoryAnalysis: {
+    title: {
+      defaultMessage: "Match analysis",
+      id: "TmA38ttlQ1",
+      description: "Document title for the match analysis page of a translation memory",
+    },
+    description: {
+      defaultMessage: "See how much of a file the translation memory already translates.",
+      id: "TmA38dscR2",
+      description: "Document description for the match analysis page of a translation memory",
     },
   },
   visualWorkflowDetail: {

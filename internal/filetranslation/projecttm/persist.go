@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
@@ -46,7 +47,8 @@ type PersistResult struct {
 	LockedCount int
 	// UnsavedKeys are the strings whose text the project did not take from the job, in the order
 	// they were given: the key is missing or hidden, or the project keeps someone else's text. A
-	// string an earlier delivery of the job saved is not one of them. Empty when FileFound is false.
+	// string an earlier delivery of the job saved is not one of them, nor is one that already held
+	// the job's answer. Empty when FileFound is false.
 	UnsavedKeys []string
 }
 
@@ -85,6 +87,7 @@ type segmentChange struct {
 // translations (persistFileJobTranslations). Strings for keys missing from the file, hidden
 // keys and blank texts are skipped. An approved translation keeps its text; a segment someone
 // locked keeps its text, and so does one changed after the job started (changedSinceJobStarted).
+// A translation that already reads as the job would save it is not written (alreadySaved).
 // Each batch of WriteBatchSize runs in its own transaction that tags the
 // Harmonia change log, locks the keys and records revisions; after it commits, the agent's
 // activity is recorded per string. Approved keys in LockKeys are then locked.
@@ -246,9 +249,9 @@ func plannedWrites(keys []fileKey, in PersistInput) []translationWrite {
 
 // writeBatch saves one batch inside tx (writeProjectTranslations): it tags the change log, locks
 // the keys in id order (as go-svc's editor does), snapshots the translations, skips locked
-// segments, upserts, and records revisions. It returns the strings added or changed and the
-// writes made; skipped locked keys are added to lockedKeyIDs, and keys that hold the job's text to
-// keptKeyIDs.
+// segments and unchanged translations, upserts, and records revisions. It returns the strings added
+// or changed and the writes made; skipped locked keys are added to lockedKeyIDs, and keys that hold
+// the job's text to keptKeyIDs.
 func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID string, batch []translationWrite, lockedKeyIDs, keptKeyIDs map[string]struct{}) ([]segmentChange, []translationWrite, error) {
 	if err := synctag.Tag(ctx, tx, synctag.Tags{ActorKind: synctag.Agent, OperationID: operationID}); err != nil {
 		return nil, nil, err
@@ -271,6 +274,11 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	if err != nil {
 		return nil, nil, err
 	}
+	// A string whose source text went back to review while the job ran takes no translation of it.
+	waiting, err := sourcereview.Awaiting(ctx, tx, in.ProjectID, keyIDs)
+	if err != nil {
+		return nil, nil, err
+	}
 	startedAt, err := jobStartedAt(ctx, tx, in.OrganizationID, in.JobID)
 	if err != nil {
 		return nil, nil, err
@@ -278,6 +286,10 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	current := make(map[string]translationSnapshot, len(before))
 	for _, row := range before {
 		current[strings.ToLower(row.keyID)] = row
+	}
+	undone, err := undoneTranslations(ctx, tx, in.JobID, startedAt, before)
+	if err != nil {
+		return nil, nil, err
 	}
 	written := make([]translationWrite, 0, len(batch))
 	for _, write := range batch {
@@ -289,9 +301,25 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 			lockedKeyIDs[write.keyID] = struct{}{}
 			continue
 		}
-		// A translation someone changed after the job started keeps their text.
-		if row, ok := current[strings.ToLower(write.keyID)]; ok && changedSinceJobStarted(row, in.JobID, startedAt) {
+		if waiting[strings.ToLower(write.keyID)] {
 			continue
+		}
+		// A translation someone changed after the job started keeps their text.
+		if row, ok := current[strings.ToLower(write.keyID)]; ok {
+			if madeAt, ok := undone[row.id]; ok {
+				row.updatedAt = madeAt
+			}
+			if changedSinceJobStarted(row, in.JobID, startedAt) {
+				continue
+			}
+			if row.status == "approved" {
+				// It keeps its own text and job, and writing it would still log a change.
+				continue
+			}
+			if alreadySaved(row, write) {
+				keptKeyIDs[write.keyID] = struct{}{}
+				continue
+			}
 		}
 		written = append(written, write)
 	}
@@ -310,7 +338,6 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 		texts[strings.ToLower(write.keyID)] = write.text
 	}
 	for _, row := range saved {
-		// A translation approved before the job keeps its own text and job.
 		if holdsJobText(row, in.JobID, texts[strings.ToLower(row.keyID)]) {
 			keptKeyIDs[row.keyID] = struct{}{}
 		}
@@ -323,6 +350,14 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 func holdsJobText(row translationSnapshot, jobID, text string) bool {
 	return row.provenance == "translation_job" && row.sourceJobID != nil &&
 		strings.EqualFold(*row.sourceJobID, jobID) && row.text == text
+}
+
+// alreadySaved is whether a translation reads as the job would save it, so that writing it would
+// only change its job and date. It keeps those of the job that last changed it. One whose job was
+// deleted is written, to name a job again. alreadySaved in the web app follows the same rule.
+func alreadySaved(row translationSnapshot, write translationWrite) bool {
+	return row.text == write.text && row.status == write.status && row.origin == write.origin &&
+		row.provenance == "translation_job" && row.sourceJobID != nil
 }
 
 // jobStartedAt is when the job started: its row's created_at. It is the zero time when the job
@@ -353,6 +388,51 @@ func changedSinceJobStarted(row translationSnapshot, jobID string, startedAt tim
 	writtenByJob := row.provenance == "translation_job" && row.status == "needs_review" &&
 		row.sourceJobID != nil && strings.EqualFold(*row.sourceJobID, jobID)
 	return !writtenByJob && row.updatedAt.After(startedAt)
+}
+
+// undoneTranslations are the translations that hold what an undo of this job put back, with the time
+// that version was made: the zero time when there was none before the job. The undo itself is no
+// change to keep, so that a retry of the job can translate the string again, but a person's edit
+// from between two runs of the job still is (dateUndoneTranslations in the web app).
+func undoneTranslations(ctx context.Context, tx pgx.Tx, jobID string, startedAt time.Time, before map[string]translationSnapshot) (map[string]time.Time, error) {
+	ids := []string{}
+	for _, row := range before {
+		if changedSinceJobStarted(row, jobID, startedAt) {
+			ids = append(ids, row.id)
+		}
+	}
+	undone := map[string]time.Time{}
+	if len(ids) == 0 {
+		return undone, nil
+	}
+	rows, err := tx.Query(ctx, `
+		with revisions as (
+			select translation_id, created_at, operation_id is not distinct from $2 as by_job,
+				coalesce(operation_id like 'undo:%' and lag(operation_id) over history = $2, false) as undoes_job,
+				row_number() over (partition by translation_id order by created_at desc, id desc) = 1 as latest
+			from project_translation_revisions
+			where translation_id = any($1::uuid[])
+			window history as (partition by translation_id order by created_at, id)
+		)
+		select translation_id::text, max(created_at) filter (where not by_job and not undoes_job)
+		from revisions
+		group by translation_id
+		having bool_or(latest and undoes_job)`, ids, "job:"+jobID)
+	if err != nil {
+		return nil, fmt.Errorf("read undone translations: %w", err)
+	}
+	var id string
+	var madeAt *time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&id, &madeAt}, func() error {
+		undone[id] = time.Time{}
+		if madeAt != nil {
+			undone[id] = *madeAt
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("read undone translations: %w", err)
+	}
+	return undone, nil
 }
 
 func snapshotTranslations(ctx context.Context, tx pgx.Tx, organizationID string, keyIDs []string, locale string) (map[string]translationSnapshot, error) {

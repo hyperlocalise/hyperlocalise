@@ -15,7 +15,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { RejectReason, RejectedSchema } from "./gen/harmonia/v1/mutation_pb";
 import type { HarmoniaReads } from "./harmonia-provider";
-import { sendQueryEdit } from "./query-edits";
+import { queryChange, sendQueryEdit } from "./query-edits";
 import { pendingEdit, type EditIntent, type Outcome, type Pending } from "./replica";
 
 const intent: EditIntent = {
@@ -55,6 +55,16 @@ function setup(connection: "online" | "offline" = "online") {
 
 beforeEach(() => void vi.stubGlobal("navigator", { onLine: true }));
 afterEach(() => void vi.unstubAllGlobals());
+
+it("makes an edit of what REST can change about a query, and of nothing else", () => {
+  expect(queryChange("query", { assigneeUserId: null, title: "New", status: undefined })).toEqual({
+    case: "updateQuery",
+    value: { queryId: "query", assigneeUserId: "", title: "New" },
+  });
+  expect(queryChange("query", {})).toBeUndefined();
+  expect(queryChange("query", { title: "New", isWatching: true })).toBeUndefined();
+  expect(queryChange("query", { title: 7 })).toBeUndefined();
+});
 
 it("waits for the server while there is a connection", async () => {
   const { sent, settle, listeners } = setup();

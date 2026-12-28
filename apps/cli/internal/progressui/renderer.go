@@ -629,13 +629,7 @@ func (m *model) setProgressCmd() tea.Cmd {
 	if m.total <= 0 {
 		return nil
 	}
-	completed := m.succeeded + m.failed
-	if completed < 0 {
-		completed = 0
-	}
-	if completed > m.total {
-		completed = m.total
-	}
+	completed := min(max(m.succeeded+m.failed, 0), m.total)
 	return m.bar.SetPercent(float64(completed) / float64(m.total))
 }
 
@@ -859,7 +853,7 @@ func parseBoolEnv(raw string) bool {
 	return parsed
 }
 
-func (r *Renderer) debug(message string, keyvals ...interface{}) {
+func (r *Renderer) debug(message string, keyvals ...any) {
 	if r.logger == nil {
 		return
 	}

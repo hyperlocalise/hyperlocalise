@@ -22,7 +22,7 @@ import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fix
 import { db, schema } from "@/lib/database/client";
 import { createRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 import {

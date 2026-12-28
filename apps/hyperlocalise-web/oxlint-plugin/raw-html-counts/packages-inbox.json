@@ -1,0 +1,10 @@
+{
+  "src/packages/inbox/browsing-inbox/inbox-list.tsx": 2,
+  "src/packages/inbox/browsing-inbox/listing-items/inbox-list-rows.tsx": 2,
+  "src/packages/inbox/following-conversations/conversation-message-list.tsx": 1,
+  "src/packages/inbox/following-conversations/reply-composer.tsx": 1,
+  "src/packages/inbox/reading-updates/approval-request.tsx": 1,
+  "src/packages/inbox/reading-updates/job-update-panel.tsx": 3,
+  "src/packages/inbox/reading-updates/qa-update-panel.tsx": 1,
+  "src/packages/inbox/reading-updates/string-comment-panel.tsx": 1
+}

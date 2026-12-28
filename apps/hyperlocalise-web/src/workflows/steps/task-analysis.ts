@@ -10,7 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReportStep, TaskAnalysisStatus } from "@/lib/reporting/report-units";
+import type {
+  ReportStep,
+  TaskAnalysisStatus,
+} from "@/packages/reports/measuring-work/report-units";
 import type { TaskLanguageAnalysisInput } from "@/lib/reporting/task-analysis";
 
 /**

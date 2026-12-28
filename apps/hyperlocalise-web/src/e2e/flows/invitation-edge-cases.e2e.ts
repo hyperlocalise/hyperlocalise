@@ -16,7 +16,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {

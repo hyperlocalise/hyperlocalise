@@ -132,13 +132,13 @@ describe("domains page content", () => {
     );
 
     expect(screen.getByText("hyperlocalise.com")).toBeInTheDocument();
-    expect(screen.queryByText("Could not load linked domains.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load linked domains.")).not.toBeInTheDocument();
   });
 
   it("shows the error when the first load fails", async () => {
     listLinkedDomains.mockRejectedValue(new Error("offline"));
     renderPage();
-    expect(await screen.findByText("Could not load linked domains.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load linked domains.")).toBeInTheDocument();
   });
 
   it("shows no locale badges when marketIds is an empty array", async () => {
@@ -177,7 +177,7 @@ describe("domains page content", () => {
       ],
     });
     renderPage();
-    expect(await screen.findByRole("button", { name: "Edit locales" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Edit languages" })).toBeInTheDocument();
   });
 
   it("opens the dialog on the locales of the chosen domain, and empty for a new one", async () => {
@@ -199,8 +199,8 @@ describe("domains page content", () => {
     });
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Edit locales" }));
-    const editing = await screen.findByRole("dialog", { name: "Edit locales" });
+    await user.click(await screen.findByRole("button", { name: "Edit languages" }));
+    const editing = await screen.findByRole("dialog", { name: "Edit languages" });
     expect(within(editing).getByRole("checkbox", { name: /France/ })).toBeChecked();
     await user.click(within(editing).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

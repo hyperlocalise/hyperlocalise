@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import type { ComponentType } from "react";
 import { observer } from "mobx-react-lite";
 
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { ContentEditorDetailsSectionProps } from "@/components/content-editor/intelligence/content-editor-details-section-views";
-import { ContentEditorDetailsSectionsProvider } from "@/components/content-editor/intelligence/content-editor-details-sections";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
@@ -45,11 +45,11 @@ export const ContentEditorDetailsToolView = observer(function ContentEditorDetai
       resetKeys={[segment.id, segment.targetText]}
     >
       <ScrollArea height="fill">
-        <ContentEditorDetailsSectionsProvider resetKey={segment.id} standalone>
+        <ContentEditorWorkspaceDetailsSections resetKey={segment.id} standalone>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Section {...selectDetailsPanelProps(store, segment)} />
           </Box>
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ScrollArea>
     </ContentEditorPanelErrorBoundary>
   );

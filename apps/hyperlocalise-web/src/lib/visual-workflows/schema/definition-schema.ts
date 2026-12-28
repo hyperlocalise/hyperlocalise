@@ -19,7 +19,7 @@ import {
   visualDecideInputSchema,
   visualDecideQuestionSchema,
 } from "./decide-config";
-import { VISUAL_TMS_PROVIDERS } from "./types";
+import { VISUAL_ISSUE_PRIORITIES, VISUAL_ISSUE_TRACKERS, VISUAL_TMS_PROVIDERS } from "./types";
 import { isValidTextPlaceholderName, parseTextTemplate } from "./text-template";
 import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
@@ -35,11 +35,11 @@ import {
 } from "../catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "../runtime/limits";
 
-import { contentSyncProviderSchema } from "@/lib/agents/content-sync/content-sync-types";
+import { WORKFLOW_SYNC_PROVIDERS } from "@/lib/agents/content-sync/content-sync-types";
 import { EMAIL_PROVIDER_SLUGS } from "@/lib/email/constants";
 import { isSupportedModelForProvider, llmProviderSchema } from "@/lib/providers/shared/catalog";
 import { machineTranslationChoiceSchema } from "@/lib/providers/shared/model-preferences";
-import { translationQaCheckTypes } from "@/lib/qa/types";
+import { translationQaCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import {
   JOB_CHANGE_EVENT_TYPES,
   JOB_STATUSES,
@@ -181,6 +181,7 @@ export const visualCatalogTypeSchema = z.enum([
   "action.create_pull_request",
   "action.notify_slack",
   "action.notify_email",
+  "action.create_issue",
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_task",
@@ -500,7 +501,7 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("action.content_sync"),
     projectId: z.string().trim().max(128),
-    provider: contentSyncProviderSchema,
+    provider: z.enum(WORKFLOW_SYNC_PROVIDERS),
     connectionId: z.string().trim().max(256),
     resourceKey: z.string().trim().max(512),
     providerFolder: z
@@ -552,6 +553,17 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     subject: z.string().max(1000),
     message: z.string().max(4000),
     send: visualNotifySendSchema.optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.create_issue"),
+    // Empty until the person picks a tracker; publishing asks for one.
+    tracker: z.enum(["", ...VISUAL_ISSUE_TRACKERS]),
+    destination: z.string().trim().max(256),
+    title: z.string().max(1000),
+    description: z.string().max(4000),
+    priority: z.enum(["", ...VISUAL_ISSUE_PRIORITIES]),
+    workosUserId: z.string().trim().min(1).max(128).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),
   z.object({

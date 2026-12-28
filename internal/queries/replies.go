@@ -120,13 +120,13 @@ func (r Rules) EditReply(ctx context.Context, actor Actor, projectID, queryID, r
 	mentioned := UniqueIDs(change.MentionedUserIDs)
 	users, _ := json.Marshal(mentioned)
 	queries, _ := json.Marshal(UniqueIDs(change.MentionedQueryIDs))
-	var added []string
+	var before lockedReply
 	err := pgx.BeginFunc(ctx, r.Pool, func(tx pgx.Tx) error {
-		author, kind, before, err := lockReply(ctx, tx, actor, projectID, queryID, replyID)
-		if err != nil {
+		var err error
+		if before, err = lockReply(ctx, tx, actor, projectID, queryID, replyID); err != nil {
 			return err
 		}
-		if kind == AuthorAgent || !actor.CanChangeReply(author) {
+		if before.authorKind == AuthorAgent || !actor.CanChangeReply(before.author) {
 			return replyForbidden()
 		}
 		if _, err := tx.Exec(ctx, `
@@ -138,13 +138,20 @@ func (r Rules) EditReply(ctx context.Context, actor Actor, projectID, queryID, r
 		if err := actor.changeLog(projectID).Changed(ctx, tx, querylog.Reply, replyID); err != nil {
 			return err
 		}
-		added = slices.DeleteFunc(slices.Clone(mentioned), func(id string) bool { return slices.Contains(before, id) })
 		return subscribeMembers(ctx, tx, actor.OrganizationID, projectID, queryID, mentioned)
 	})
 	if err != nil {
 		return err
 	}
 	r.after(ctx, "comment_mentions_added", func(ctx context.Context, db contenteditor.DB) error {
+		groups := contenteditor.GroupsMentionedIn(change.Body).Without(contenteditor.GroupsMentionedIn(before.body))
+		groupMembers, err := groups.Members(ctx, db, actor.OrganizationID, projectID)
+		if err != nil {
+			return err
+		}
+		added := slices.DeleteFunc(append(slices.Clone(mentioned), groupMembers...), func(id string) bool {
+			return slices.Contains(before.mentioned, id)
+		})
 		return notifyMentions(ctx, db, actor, projectID, queryID, replyID, change.Body, added)
 	})
 	return nil
@@ -153,11 +160,11 @@ func (r Rules) EditReply(ctx context.Context, actor Actor, projectID, queryID, r
 // DeleteReply removes a reply, and the replies to it.
 func (r Rules) DeleteReply(ctx context.Context, actor Actor, projectID, queryID, replyID string) error {
 	return pgx.BeginFunc(ctx, r.Pool, func(tx pgx.Tx) error {
-		author, _, _, err := lockReply(ctx, tx, actor, projectID, queryID, replyID)
+		reply, err := lockReply(ctx, tx, actor, projectID, queryID, replyID)
 		if err != nil {
 			return err
 		}
-		if !actor.CanChangeReply(author) {
+		if !actor.CanChangeReply(reply.author) {
 			return replyForbidden()
 		}
 		// The database deletes the replies under it too, and clients must hear of each.
@@ -182,17 +189,24 @@ func (r Rules) DeleteReply(ctx context.Context, actor Actor, projectID, queryID,
 	})
 }
 
-func lockReply(ctx context.Context, tx pgx.Tx, actor Actor, projectID, queryID, replyID string) (author, kind string, mentioned []string, err error) {
+// lockedReply is a reply as it was before a change to it.
+type lockedReply struct {
+	author, authorKind, body string
+	mentioned                []string
+}
+
+func lockReply(ctx context.Context, tx pgx.Tx, actor Actor, projectID, queryID, replyID string) (lockedReply, error) {
+	var reply lockedReply
 	var raw []byte
-	err = tx.QueryRow(ctx, `
-        select coalesce(author_user_id::text, ''), author_kind, mentioned_user_ids from issue_sheet_comments
+	err := tx.QueryRow(ctx, `
+        select coalesce(author_user_id::text, ''), author_kind, body, mentioned_user_ids from issue_sheet_comments
         where id = $1 and issue_id = $2 and organization_id = $3 and project_id = $4
-        for update`, replyID, queryID, actor.OrganizationID, projectID).Scan(&author, &kind, &raw)
+        for update`, replyID, queryID, actor.OrganizationID, projectID).Scan(&reply.author, &reply.authorKind, &reply.body, &raw)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", nil, contenteditor.Failure(404, "comment_not_found", "Comment not found")
+		return lockedReply{}, contenteditor.Failure(404, "comment_not_found", "Comment not found")
 	}
-	_ = json.Unmarshal(raw, &mentioned)
-	return author, kind, mentioned, err
+	_ = json.Unmarshal(raw, &reply.mentioned)
+	return reply, err
 }
 
 func invalidReply() error {

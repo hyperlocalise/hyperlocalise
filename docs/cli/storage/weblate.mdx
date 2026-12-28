@@ -1,0 +1,65 @@
+---
+title: "Weblate adapter"
+description: "Sync translations between flat JSON files and Weblate, on Hosted Weblate or on your own server, with the sync push and sync pull commands."
+---
+
+## Required config
+
+```jsonc
+{
+  "storage": {
+    "adapter": "weblate",
+    "config": {
+      "serverURL": "https://weblate.example.com",
+      "project": "shop",
+      "component": "web-app"
+    }
+  }
+}
+```
+
+- `serverURL` is the address of your server. Leave it out for Hosted Weblate (`https://hosted.weblate.org`).
+- `project` and `component` are the names in the component's address: `/projects/shop/web-app/`. For a component in a category, write `category/component`.
+
+The component needs a **monolingual base language file**, such as `en.json` or `strings.xml`. Without one, its strings have no keys to sync by.
+
+## Token resolution
+
+1. env var named by `storage.config.apiTokenEnv`
+2. fallback: `WEBLATE_API_TOKEN`
+
+Use a project token with the right to edit strings, or your personal token from your profile. `apiToken` inline in config is not supported.
+
+## Optional config fields
+
+- `targetLanguages`
+- `localeMapping`: Weblate's code for a locale, for example `{"zh-CN": "zh_Hans"}`
+- `timeoutSeconds` (defaults to `60`)
+
+You need no mapping for `pt-BR` and `pt_BR`, or for `fr-FR` when the component has only `fr`.
+
+## Push behavior
+
+- A string that Weblate has gets the new translation, in the state Translated.
+- A string that Weblate doesn't have is added with its source text, and then translated. This needs **Manage strings** and **Edit base file** in the component's settings, and a token that may add strings. Otherwise sync leaves the string out, warns with `weblate_string_not_added`, and sends the others.
+- Source texts come from the bucket's `files[].from` file, which must be flat JSON. Sync doesn't change a source text that Weblate has. It warns with `weblate_source_differs`.
+
+Weblate takes one translation in each request. By default it allows 5,000 requests an hour, so make the first upload of a large project in Weblate itself.
+
+## Pull behavior
+
+- brings each translation that is there, also those marked "Needs editing" or waiting for review
+- skips strings without a translation
+
+## Limits
+
+- Strings with Weblate's own plural forms (gettext, Android, iOS) are left out with the warning `weblate_plural`. ICU plurals inside one text work.
+- Read-only strings are left out with the warning `weblate_read_only`.
+- Weblate removes spaces at the end of a translation. Sync then reports `post_push_remote_mismatch`.
+
+## Common issues
+
+- `status 401`: the token is wrong
+- `status 404`: the project or component has another name, or the token has no access to it
+- `status 429`: the hour's requests are used up. Try again later
+- `the server sends requests on to …`: use that address as `serverURL`, for example with `https`

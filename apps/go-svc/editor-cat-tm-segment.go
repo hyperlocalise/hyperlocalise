@@ -131,7 +131,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 		if err != nil {
 			return nil, 0, err
 		}
-		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.UserID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), false, now); err != nil {
+		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.UserID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), nil, false, now); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -196,7 +196,7 @@ func (api *editorCatAPI) deleteTmSegmentRecord(r *http.Request, actor editorCatA
 	if err != nil {
 		return nil, 0, err
 	}
-	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.Pool, memoryID, []string{recordID}, actor.UserID)
+	deleted, err := deleteMemoryEntriesAudited(r.Context(), api.Pool, memoryID, []string{recordID}, nil, actor.UserID)
 	if err != nil {
 		return nil, 0, err
 	}

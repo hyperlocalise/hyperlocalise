@@ -79,7 +79,7 @@ function MultipleLocales({
               </ComboboxChip>
             ))}
           </ComboboxValue>
-          <ComboboxChipsInput aria-label="Target locales" />
+          <ComboboxChipsInput aria-label="Target languages" />
         </ComboboxChips>
         <LocaleOptions />
       </Combobox>
@@ -116,7 +116,7 @@ export const Default: Story = {
     <div className="w-96">
       <Combobox {...ITEM_PROPS} disabled={disabled} defaultValue={LOCALES[0]}>
         <ComboboxInput
-          aria-label="Source locale"
+          aria-label="Source language"
           disabled={disabled}
           showClear
           clearLabel="Clear"
@@ -127,7 +127,7 @@ export const Default: Story = {
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    const input = canvas.getByRole("combobox", { name: "Source locale" });
+    const input = canvas.getByRole("combobox", { name: "Source language" });
     await expect(input).toHaveValue("French (France)");
     await userEvent.clear(input);
     await userEvent.type(input, "ja-JP");
@@ -165,7 +165,7 @@ export const Multiple: Story = {
   render: () => <MultipleLocales />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    const input = canvas.getByRole("combobox", { name: "Target locales" });
+    const input = canvas.getByRole("combobox", { name: "Target languages" });
     await userEvent.type(input, "port");
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await canvas.findByRole("button", { name: "Remove Portuguese (Brazil)" });
@@ -199,7 +199,7 @@ const MANY_LOCALES: Locale[] = [
 export const ManyValues: Story = {
   render: () => <MultipleLocales options={MANY_LOCALES} initial={MANY_LOCALES} maxHeight="small" />,
   play: async ({ canvas }) => {
-    const input = canvas.getByRole("combobox", { name: "Target locales" });
+    const input = canvas.getByRole("combobox", { name: "Target languages" });
     const chips = input.closest('[data-slot="combobox-chips"]')!;
     await expect(chips.clientHeight).toBeLessThan(chips.scrollHeight);
   },

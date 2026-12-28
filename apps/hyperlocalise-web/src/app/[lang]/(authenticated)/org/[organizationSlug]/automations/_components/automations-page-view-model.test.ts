@@ -13,22 +13,19 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { toAutomationTemplate } from "./automation-template-icons";
 import {
   automationTemplatesFixture,
   createAutomationSummary,
   createVisualWorkflowSummary,
 } from "./automations.fixture";
 import {
-  filterAutomationListItems,
   resolveAgentAutomationSummary,
-  resolveAutomationListCounts,
   resolveAutomationListItems,
-  resolveAutomationProjectLabel,
   resolveAutomationTools,
   resolveUsableAutomationTemplates,
   resolveVisualWorkflowSummary,
   resolveSortedAutomationTemplates,
-  resolveTemplateCategoryTabs,
   resolveVisibleAutomations,
 } from "./automations-page-view-model";
 
@@ -91,20 +88,6 @@ describe("resolveAutomationListItems", () => {
     expect(items.map((item) => item.id)).toEqual(["agent"]);
   });
 
-  it("counts and filters by status, type and name", () => {
-    const paused = createAutomationSummary({ id: "paused", name: "Paused sync", status: "paused" });
-    const items = resolveAutomationListItems([agent, paused], [workflow]);
-
-    expect(resolveAutomationListCounts(items)).toEqual({ all: 3, active: 1, paused: 1, draft: 1 });
-    const filter = (filters: Partial<Parameters<typeof filterAutomationListItems>[1]>) =>
-      filterAutomationListItems(items, { status: "all", type: "all", query: "", ...filters }).map(
-        (item) => item.id,
-      );
-    expect(filter({ status: "draft" })).toEqual(["workflow"]);
-    expect(filter({ type: "agent" }).toSorted()).toEqual(["agent", "paused"]);
-    expect(filter({ query: "  RELEASE " })).toEqual(["workflow"]);
-  });
-
   it("carries each automation's project", () => {
     const items = resolveAutomationListItems([agent], [workflow]);
 
@@ -112,51 +95,6 @@ describe("resolveAutomationListItems", () => {
       ["workflow", null],
       ["agent", "project-1"],
     ]);
-  });
-
-  it("matches the search against project names too", () => {
-    const items = resolveAutomationListItems([agent], [workflow]);
-    const projectNames = new Map([["project-1", "Marketing Site"]]);
-
-    expect(
-      filterAutomationListItems(
-        items,
-        { status: "all", type: "all", query: "marketing" },
-        projectNames,
-      ).map((item) => item.id),
-    ).toEqual(["agent"]);
-    expect(
-      filterAutomationListItems(items, { status: "all", type: "all", query: "marketing" }),
-    ).toEqual([]);
-  });
-});
-
-describe("resolveAutomationProjectLabel", () => {
-  const projectNames = new Map([["project-1", "Marketing Site"]]);
-
-  it("names the project when it is known", () => {
-    expect(resolveAutomationProjectLabel({ projectId: "project-1" }, projectNames)).toEqual({
-      kind: "project",
-      name: "Marketing Site",
-    });
-  });
-
-  it("reads an automation without a project as the workspace's, even while names load", () => {
-    expect(resolveAutomationProjectLabel({ projectId: null }, projectNames)).toEqual({
-      kind: "workspace",
-    });
-    expect(resolveAutomationProjectLabel({ projectId: null }, undefined)).toEqual({
-      kind: "workspace",
-    });
-  });
-
-  it("waits for names, then marks a project it cannot find as unknown", () => {
-    expect(resolveAutomationProjectLabel({ projectId: "project-1" }, undefined)).toEqual({
-      kind: "loading",
-    });
-    expect(resolveAutomationProjectLabel({ projectId: "deleted" }, projectNames)).toEqual({
-      kind: "unknown",
-    });
   });
 });
 
@@ -325,7 +263,7 @@ describe("resolveAutomationTools", () => {
   });
 });
 
-describe("resolveTemplateCategoryTabs", () => {
+describe("toAutomationTemplate", () => {
   it("shows extra categories for dual-listed templates", () => {
     const emailTemplates = automationTemplatesFixture.find(
       (template) => template.id === "translate-braze-email-templates",
@@ -336,11 +274,11 @@ describe("resolveTemplateCategoryTabs", () => {
     expect(emailTemplates).toBeDefined();
     expect(campaigns).toBeDefined();
 
-    expect(resolveTemplateCategoryTabs([emailTemplates!]).map((tab) => tab.id)).toEqual([
+    expect(toAutomationTemplate(emailTemplates!, "/automations").categories).toEqual([
       "popular",
       "marketing",
     ]);
-    expect(resolveTemplateCategoryTabs([campaigns!]).map((tab) => tab.id)).toEqual([
+    expect(toAutomationTemplate(campaigns!, "/automations").categories).toEqual([
       "popular",
       "marketing",
     ]);

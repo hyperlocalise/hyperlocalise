@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
@@ -215,7 +216,7 @@ func buildOrgIssueListWhere(organizationID string, orgWide bool, actorUserID str
 		add("priority_values.value #>> '{}' = $%d", query.priority)
 	}
 	if query.locale != "" {
-		add("i.target_locale = $%d", query.locale)
+		add(queries.InLanguageSQL("$%d"), query.locale)
 	}
 	switch query.assignee {
 	case "":
@@ -233,13 +234,9 @@ func buildOrgIssueListWhere(organizationID string, orgWide bool, actorUserID str
 		add("i.metadata #>> '{qaFinding,checkType}' = $%d", query.qaCheckType)
 	}
 	if query.search != "" {
-		pattern := containsPattern(query.search)
-		args = append(args, pattern)
-		n := len(args)
-		parts = append(parts, fmt.Sprintf(
-			`(i.identifier ilike $%d or i.title ilike $%d or i.description ilike $%d or i.source_path ilike $%d or p.name ilike $%d)`,
-			n, n, n, n, n,
-		))
+		var clause string
+		clause, args = everyWordClause(query.search, args, "i.identifier", "i.title", "i.description", "i.source_path", "p.name")
+		parts = append(parts, clause)
 	}
 
 	return strings.Join(parts, " and "), args, needsPriorityJoin

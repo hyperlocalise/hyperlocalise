@@ -9,10 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
 
@@ -225,15 +226,21 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
-// translatesWithLara reports whether the workspace chose Lara, or Lara Think, for translation.
-func (api *editorCatAPI) translatesWithLara(ctx context.Context, organizationID string) (bool, error) {
-	var onLara bool
+// needsWebAppModel reports whether only the web app can ask the model of the target language: the
+// workspace translates with a machine translation engine (Lara on our account, or DeepL or Google
+// Translate on its own key), or it gave the language, or its base language, a model of its own.
+func (api *editorCatAPI) needsWebAppModel(ctx context.Context, organizationID, targetLocale string) (bool, error) {
+	var needsWebApp bool
 	err := api.Pool.QueryRow(ctx, `select exists (
         select 1 from organization_model_preferences
          where organization_id = $1
-           and preferences -> 'translation' ->> 'source' = 'managed'
-           and preferences -> 'translation' ->> 'provider' = 'lara')`, organizationID).Scan(&onLara)
-	return onLara, err
+           and ((preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
+               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate'))
+             or exists (
+               select 1 from jsonb_object_keys(coalesce(preferences -> 'translationByLocale', '{}'::jsonb)) as saved(locale)
+                where starts_with(lower(replace($2, '_', '-')) || '-', lower(replace(saved.locale, '_', '-')) || '-'))))`,
+		organizationID, targetLocale).Scan(&needsWebApp)
+	return needsWebApp, err
 }
 
 // recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
@@ -309,11 +316,16 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	onLara, err := api.translatesWithLara(r.Context(), actor.OrganizationID)
+	if disabledBy, err := aipolicy.Read(r.Context(), api.Pool, actor.OrganizationID, project.ID); err != nil {
+		return nil, 0, err
+	} else if disabledBy != aipolicy.On {
+		return nil, 0, editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
+	}
+	onWebApp, err := api.needsWebAppModel(r.Context(), actor.OrganizationID, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
-	if onLara {
+	if onWebApp {
 		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
 			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
 			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,
@@ -328,7 +340,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}
-	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID); !ok {
+	if status, code, message, ok := api.ai.ensureAIAllowed(r.Context(), actor.OrganizationID, project.ID); !ok {
 		return nil, 0, editorCatFailure(status, code, message)
 	}
 
@@ -392,7 +404,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !ok {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Failed to generate AI translation recommendation")
 	}
-	if body.MaxLength != nil && utf8.RuneCountInString(suggestion) > *body.MaxLength {
+	if body.MaxLength != nil && segmentvalidate.TranslationLength(suggestion, segmentvalidate.MessageFormatAuto) > *body.MaxLength {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Recommendation exceeds maxLength")
 	}
 	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{
@@ -404,6 +416,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 			OutputTokens: reply.OutputTokens,
 			Properties:   map[string]any{"feature": "content_editor_ai_suggestion", "user_id": actor.UserID, "project_id": project.ID},
 		},
+		Records: meterForProject(project.ID, "", "", irisTokenRecords(meterTranslateTokens, reply.usage())),
 	})
 	return map[string]any{"recommendation": editorCatRecommendationResult{
 		AISuggestion: suggestion,

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
@@ -32,7 +33,7 @@ const (
 	// An HTTP pull waits up to 25 s for a change. WebSockets clear both deadlines.
 	readTimeout    = 60 * time.Second
 	writeTimeout   = 60 * time.Second
-	idleTimeout    = 75 * time.Second // above the load balancer's 60 s
+	idleTimeout    = 180 * time.Second // longer than the load balancer keeps an unused connection
 	maxHeaderBytes = 16 * 1024
 
 	valkeyRetryInterval = 15 * time.Second
@@ -97,6 +98,7 @@ func run(ctx context.Context) error {
 	database := dbtrace.Wrap(pool)
 	authorizer := harmoniaservice.Authorizer{Pool: database, Membership: membership}
 	statuses := harmoniaservice.NewStatusWatcher(pool)
+	lists := harmoniaservice.NewListWatcher(pool)
 	queriesAllowed, err := queriesPlanCheck(settings)
 	if err != nil {
 		return fmt.Errorf("configure billing: %w", err)
@@ -105,7 +107,7 @@ func run(ctx context.Context) error {
 		Authenticator:                   harmoniaservice.Authenticator{Verifier: publicauth.NewAccessTokenVerifierFromEnv(), DB: database},
 		Authorizer:                      authorizer,
 		Store:                           harmoniaservice.Store{Pool: database},
-		Scopes:                          harmoniaservice.Scopes(authorizer, statuses, queriesAllowed),
+		Scopes:                          harmoniaservice.Scopes(authorizer, statuses, lists, queriesAllowed),
 		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify, QueriesAllowed: queriesAllowed},
 		Feed:                            harmoniagateway.FromFeed(feed),
 		Presence:                        presence,
@@ -113,7 +115,8 @@ func run(ctx context.Context) error {
 		Epoch:                           settings.epoch,
 		ServerVersion:                   settings.version,
 		AllowJSON:                       settings.allowJSON,
-		VersionPolicy:                   settings.versionPolicy,
+		VersionPolicy:                   harmonia.CurrentVersionPolicy(),
+		MaxSnapshots:                    max(1, settings.maxDBConns/2),
 		MaxConnections:                  settings.maxConnections,
 		MaxSubscriptionsPerOrganization: settings.maxSubscriptionsPerOrganization,
 		Metrics:                         metrics,
@@ -132,6 +135,7 @@ func run(ctx context.Context) error {
 		_ = feed.Run(background)
 	}()
 	go statuses.Run(background)
+	go lists.Run(background)
 	go metrics.reportLoad(background, gateway, feed)
 	if settings.connectionMetricNamespace != "" {
 		publisher, err := newConnectionPublisher(ctx, settings.connectionMetricNamespace, settings.connectionMetricName)

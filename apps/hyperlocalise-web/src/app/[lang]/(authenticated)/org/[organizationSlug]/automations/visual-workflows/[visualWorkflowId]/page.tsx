@@ -14,7 +14,7 @@ import { notFound } from "next/navigation";
 
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { visualWorkflowIdParamSchema } from "@/api/routes/visual-workflow/visual-workflow.schema";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { canUseWorkspaceAutomationAssistant } from "@/lib/agents/workspace-automation-assistant-access";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
@@ -28,24 +28,32 @@ import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-
 
 import { VisualWorkflowEditorPageContent } from "../../_components/visual-workflow-editor-page-content";
 
+// The workflow is read here, so the browser must not show an earlier copy.
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "visualWorkflowDetail");
 }
 
 export default function VisualWorkflowEditorPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; visualWorkflowId: string }>;
+  searchParams: Promise<{ run?: string | string[] }>;
 }) {
-  return <VisualWorkflowEditorPageLoader params={params} />;
+  return <VisualWorkflowEditorPageLoader params={params} searchParams={searchParams} />;
 }
 
 async function VisualWorkflowEditorPageLoader({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationSlug: string; visualWorkflowId: string }>;
+  searchParams: Promise<{ run?: string | string[] }>;
 }) {
   const { organizationSlug, visualWorkflowId } = await params;
+  const { run } = await searchParams;
   const auth = await requireAppAuthContext({ organizationSlug });
   const [automationsEnabled, visualWorkflowsEnabled, assistantEnabled] = await Promise.all([
     getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.automations, auth),
@@ -54,7 +62,7 @@ async function VisualWorkflowEditorPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" />;
+    return <PlanFeaturePage feature="automations" organizationSlug={organizationSlug} />;
   }
 
   if (!visualWorkflowsEnabled) {
@@ -74,7 +82,7 @@ async function VisualWorkflowEditorPageLoader({
     visualWorkflowId,
   });
 
-  if (!workflow) {
+  if (!workflow || workflow.status === "archived") {
     notFound();
   }
 
@@ -98,6 +106,7 @@ async function VisualWorkflowEditorPageLoader({
       projectName={projectName}
       workflow={workflow}
       testSetup={testSetup}
+      runId={typeof run === "string" ? run : undefined}
     />
   );
 }

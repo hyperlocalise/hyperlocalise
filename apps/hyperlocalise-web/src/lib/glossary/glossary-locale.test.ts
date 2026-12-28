@@ -12,7 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { selectGlossaryPrimaryTerm, type GlossaryConceptTerm } from "./glossary";
+import { type GlossaryConceptTerm } from "./glossary";
+import { selectGlossaryPrimaryTerm } from "./glossary-primary-term";
 import { toCrowdinConceptInput, toGlossaryConcept } from "./crowdin-glossary";
 
 describe("shared glossary locale contract", () => {

@@ -18,6 +18,11 @@ import { db, schema } from "@/lib/database/client";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { isVendorMember } from "@/lib/workos/vendor-membership";
 
+import {
+  addApprovalNotifications,
+  emailApprovalNotifications,
+  markApprovalNotificationsRead,
+} from "./human-approval-notifications";
 import { decryptWorkflowPayload, encryptWorkflowPayload } from "./workflow-credentials";
 
 export type HumanApprovalDecision = "approved" | "rejected" | "changes_requested";
@@ -25,17 +30,26 @@ export type HumanApprovalDecision = "approved" | "rejected" | "changes_requested
 type HumanApprovalRequest = typeof schema.visualWorkflowApprovalRequests.$inferSelect;
 type ApprovalTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function archiveApprovalInboxItem(
+/** Takes requests that need no answer any more out of the reviewers' way. */
+async function settleApprovalInbox(
   tx: ApprovalTransaction,
-  interactionId: string | null,
+  requests: Pick<HumanApprovalRequest, "id" | "interactionId">[],
   now: Date,
 ): Promise<void> {
-  if (!interactionId) return;
+  await markApprovalNotificationsRead(
+    requests.map(({ id }) => id),
+    now,
+    tx,
+  );
+  const interactionIds = requests.flatMap(({ interactionId }) =>
+    interactionId ? [interactionId] : [],
+  );
+  if (interactionIds.length === 0) return;
 
   await tx
     .update(schema.inboxItems)
     .set({ status: "archived", updatedAt: now })
-    .where(eq(schema.inboxItems.interactionId, interactionId));
+    .where(inArray(schema.inboxItems.interactionId, interactionIds));
 }
 
 type CreateHumanApprovalRequestInput = {
@@ -61,7 +75,10 @@ export async function createHumanApprovalRequest(
 ): Promise<
   Result<typeof schema.visualWorkflowApprovalRequests.$inferSelect, CreateHumanApprovalRequestError>
 > {
-  return db.transaction(async (tx) => {
+  let notificationIds: string[] = [];
+  const result = await db.transaction<
+    Result<HumanApprovalRequest, CreateHumanApprovalRequestError>
+  >(async (tx) => {
     const [run] = await tx
       .select({ id: schema.visualWorkflowRuns.id })
       .from(schema.visualWorkflowRuns)
@@ -185,8 +202,12 @@ export async function createHumanApprovalRequest(
       .where(eq(schema.visualWorkflowApprovalRequests.id, created.id))
       .returning();
 
-    return ok(request);
+    notificationIds = await addApprovalNotifications(request!, tx);
+
+    return ok(request!);
   });
+  await emailApprovalNotifications(notificationIds);
+  return result;
 }
 
 type DecideHumanApprovalRequestInput = {
@@ -266,7 +287,7 @@ async function decideHumanApprovalRequestInTransaction(
         .returning();
 
       if (timedOut) {
-        await archiveApprovalInboxItem(tx, timedOut.interactionId, now);
+        await settleApprovalInbox(tx, [timedOut], now);
         return err({ code: "approval_already_decided", status: "timed_out" });
       }
 
@@ -288,7 +309,7 @@ async function decideHumanApprovalRequestInTransaction(
     });
   }
 
-  await archiveApprovalInboxItem(tx, decided.interactionId, now);
+  await settleApprovalInbox(tx, [decided], now);
 
   return ok(decided);
 }
@@ -324,7 +345,7 @@ async function closePendingHumanApprovalRequest(
 
     if (!request) return null;
 
-    await archiveApprovalInboxItem(tx, request.interactionId, now);
+    await settleApprovalInbox(tx, [request], now);
     return request;
   });
 }
@@ -360,17 +381,12 @@ export async function cancelHumanApprovalRequestsForRuns(input: {
           eq(schema.visualWorkflowApprovalRequests.status, "pending"),
         ),
       )
-      .returning({ interactionId: schema.visualWorkflowApprovalRequests.interactionId });
+      .returning({
+        id: schema.visualWorkflowApprovalRequests.id,
+        interactionId: schema.visualWorkflowApprovalRequests.interactionId,
+      });
 
-    const interactionIds = cancelled.flatMap(({ interactionId }) =>
-      interactionId ? [interactionId] : [],
-    );
-    if (interactionIds.length > 0) {
-      await tx
-        .update(schema.inboxItems)
-        .set({ status: "archived", updatedAt: now })
-        .where(inArray(schema.inboxItems.interactionId, interactionIds));
-    }
+    await settleApprovalInbox(tx, cancelled, now);
 
     return cancelled.length;
   });

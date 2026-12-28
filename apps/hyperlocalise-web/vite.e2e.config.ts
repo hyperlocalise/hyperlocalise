@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 
+import { SlowestFilesReporter } from "./src/e2e/slowest-files-reporter";
+
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 // Never .env: it points at the development database. The first file to set a value wins.
 loadDotenv({ path: [path.join(rootDir, ".env.e2e"), path.join(rootDir, "e2e/e2e.env")] });
@@ -57,11 +59,18 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/team-tasks.e2e.ts",
   // Runs the global job-change-events job, and counts who it gives tasks to and tells.
   "src/e2e/flows/task-auto-assignment.e2e.ts",
+  "src/e2e/flows/task-accept-decline.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
   // The same two jobs, for tasks whose owner leaves, or that nobody claims before they are due.
   "src/e2e/flows/task-changes.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
+  // Runs the same two jobs, and counts the emails and Slack messages they send.
+  "src/e2e/flows/notification-delivery.e2e.ts",
+  // Runs them too, with the global project-content-sync job, and counts what an admin is told.
+  "src/e2e/flows/workspace-warnings.e2e.ts",
+  // Runs job-change-events to tell a person about a task by email.
+  "src/e2e/flows/own-notification-emails.e2e.ts",
   // Runs the global automation schedule, and checks that an archived workspace has no run.
   "src/e2e/flows/archive-workspace.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
@@ -96,6 +105,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/report-raw-data.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-filters-quotes.e2e.ts",
+  // Runs the same job, and the global report-emails job, which sends every report that is due.
+  "src/e2e/flows/report-emails.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/cost-estimates.e2e.ts",
   // Runs the same job, and job-change-events to open the task that waits for another.
@@ -133,6 +144,7 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 60_000,
     globalSetup: ["./src/e2e/global-setup.ts"],
+    reporters: ["default", new SlowestFilesReporter()],
     projects: [
       {
         extends: true,

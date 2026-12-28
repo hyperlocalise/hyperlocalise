@@ -13,12 +13,7 @@
  * Version 2.0 or later.
  */
 import * as SDK from "@ui-sdk/react/dialog";
-import {
-  ArrowLeftIcon,
-  XIcon,
-  MagnifyingGlassPlusIcon,
-  MagnifyingGlassMinusIcon,
-} from "@phosphor-icons/react";
+import { XIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
   useCallback,
   useEffect,
@@ -30,6 +25,7 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -99,7 +95,7 @@ function ImageLightboxViewport({
   workspace = false,
 }: ImageLightboxViewportProps) {
   const intl = useIntl();
-  const controlClass = workspace ? undefined : "text-white hover:bg-white/10 hover:text-white";
+  const surface = workspace ? undefined : "dark";
   const viewportRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [scale, setScale] = useState(MIN_LIGHTBOX_SCALE);
@@ -487,7 +483,7 @@ function ImageLightboxViewport({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={controlClass}
+                surface={surface}
                 onClick={zoomOut}
                 disabled={scale <= MIN_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomOut)}
@@ -505,15 +501,17 @@ function ImageLightboxViewport({
           type="button"
           variant="ghost"
           size="sm"
-          className={cn("min-w-16", controlClass)}
+          surface={surface}
           onClick={resetView}
           disabled={scale === MIN_LIGHTBOX_SCALE && translate.x === 0 && translate.y === 0}
         >
           <span className="sr-only">{intl.formatMessage(imageLightboxMessages.resetZoom)} </span>
-          <FormattedMessage
-            {...imageLightboxMessages.zoomLevel}
-            values={{ percent: Math.round(scale * 100) }}
-          />
+          <span className="min-w-10 text-center tabular-nums">
+            <FormattedMessage
+              {...imageLightboxMessages.zoomLevel}
+              values={{ percent: Math.round(scale * 100) }}
+            />
+          </span>
         </Button>
 
         <Tooltip>
@@ -523,7 +521,7 @@ function ImageLightboxViewport({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={controlClass}
+                surface={surface}
                 onClick={zoomIn}
                 disabled={scale >= MAX_LIGHTBOX_SCALE}
                 aria-label={intl.formatMessage(imageLightboxMessages.zoomIn)}
@@ -548,6 +546,8 @@ export type ImageLightboxProps = {
   title?: string | null;
   /** Opens the viewer on click. Leave it out and pass `open` to control the viewer. */
   trigger?: ReactNode;
+  /** What the trigger opens, for screen readers. Left out, it opens a screenshot. */
+  triggerLabel?: string;
   triggerClassName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -568,6 +568,7 @@ export function ImageLightbox({
   markers,
   title,
   trigger,
+  triggerLabel,
   triggerClassName,
   open: controlledOpen,
   onOpenChange,
@@ -617,7 +618,7 @@ export function ImageLightbox({
               )}
             />
           }
-          aria-label={intl.formatMessage(imageLightboxMessages.openPreview)}
+          aria-label={triggerLabel ?? intl.formatMessage(imageLightboxMessages.openPreview)}
         >
           {trigger}
         </DialogTrigger>
@@ -629,7 +630,7 @@ export function ImageLightbox({
         {workspace ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               {workspaceBackLabel}
             </DialogClose>
             <SDK.DialogTitle className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">
@@ -652,7 +653,7 @@ export function ImageLightbox({
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="text-white hover:bg-white/10 hover:text-white"
+                        surface="dark"
                         aria-label={intl.formatMessage(imageLightboxMessages.close)}
                       >
                         <XIcon />

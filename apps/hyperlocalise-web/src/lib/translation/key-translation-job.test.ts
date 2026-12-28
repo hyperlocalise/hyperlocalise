@@ -37,7 +37,7 @@ const mocks = vi.hoisted(() => ({
   validateSegment: vi.fn(),
   reuseFileTranslationMemoryEntries: vi.fn(),
   acceptsImages: true,
-  engine: "llm" as "llm" | "lara",
+  engine: "llm" as "llm" | "machine_translation",
   glossaryTerms: [] as Array<{
     sourceTerm: string;
     targetTerm: string;
@@ -69,9 +69,10 @@ vi.mock("@/lib/translation/context", () => ({
     async build(_projectId: string, jobInput: { targetLocales: string[] }) {
       return {
         ok: true,
-        use: {},
+        use: { guidelines: { documents: [] } },
         context: {
           glossaryTerms: mocks.glossaryTerms,
+          translationMemoryMatches: [],
           toStringTranslationInput: () => ({ jobInput }),
         },
       };
@@ -97,7 +98,7 @@ vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceTranslateVisualContextFlag: async () => false,
 }));
 vi.mock("@/lib/translation/generation-provenance-store", () => ({
-  recordJobGenerationProvenance: mocks.recordJobGenerationProvenance,
+  recordModelGenerationProvenance: mocks.recordJobGenerationProvenance,
 }));
 vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/usage-control")>()),
@@ -106,7 +107,7 @@ vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
 }));
 
 import { StringTranslationOutputError } from "@/lib/translation/generation";
-import { LaraStringTranslationError } from "@/lib/translation/lara-string-translation";
+import { MachineTranslationStringError } from "@/lib/translation/machine-translation-string-engine";
 
 import {
   countKeyJobCharacters,
@@ -699,6 +700,23 @@ describe("key jobs and the project's pre-translation settings", () => {
     });
     expect(result.translated).toEqual({ "fr-FR": 3, "de-DE": 3 });
     expect(result.memory).toEqual({ "fr-FR": 2 });
+    // The editor filters by the scores of the matches.
+    const kept = await db
+      .select()
+      .from(schema.translationJobKeyInputs)
+      .where(
+        and(
+          eq(schema.translationJobKeyInputs.jobId, job.jobId),
+          eq(schema.translationJobKeyInputs.targetLocale, "fr-FR"),
+        ),
+      );
+    expect(
+      Object.fromEntries(kept.map(({ translationKeyId, input }) => [translationKeyId, input])),
+    ).toEqual({
+      [ids.exact!]: { memoryMatchScore: 100 },
+      [ids.fuzzy!]: { memoryMatchScore: 85 },
+      [ids.none!]: expect.not.objectContaining({ memoryMatchScore: expect.anything() }),
+    });
     // Reports tells the memory's work from the model's.
     const memoryWork = mocks.recordCompletions.mock.calls
       .map(([call]) => call as { targetLocale: string; source: string; sourceEntries: object })
@@ -1153,13 +1171,13 @@ describe("translateKeyBatch when things change mid-run", () => {
   });
 
   it("never asks Lara again, and counts the characters it saved once", async () => {
-    mocks.engine = "lara";
+    mocks.engine = "machine_translation";
     const job = await createJob([{ key: "a" }, { key: "b" }], true);
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
     mocks.translateStringJob.mockImplementation(
       async ({ jobInput }: { jobInput: { translationKeyId: string } }) => {
         if (jobInput.translationKeyId === job.ids.b) {
-          throw new LaraStringTranslationError([
+          throw new MachineTranslationStringError([
             { locale: "fr-FR", cause: "model_rate_limited" },
             { locale: "de-DE", cause: "model_language_unsupported" },
           ]);
@@ -1343,6 +1361,21 @@ describe("translateKeyBatch when things change mid-run", () => {
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({
       text: "Libellé a",
     });
+    // The editor shows what the model was given, so that a person can check the term.
+    const kept = await db.select().from(schema.translationJobKeyInputs);
+    expect(kept.filter((row) => row.jobId === job.jobId)).toMatchObject([
+      {
+        translationKeyId: job.ids.a,
+        targetLocale: "fr-FR",
+        input: {
+          sourceText: "Text a",
+          engine: "llm",
+          model: { provider: "openai", model: "gpt-5" },
+          glossaryTerms: [{ sourceTerm: "Text", targetTerm: "Texte", forbidden: false }],
+          retried: true,
+        },
+      },
+    ]);
   });
 
   it("leaves the string empty when the project's terminology is strict", async () => {
@@ -1551,6 +1584,7 @@ describe("chargeFailedKeyTranslationRun", () => {
       organizationId: "org_1",
       parentOperationKey: "job:job_1:run:run_1",
       tokenUsage,
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_failed",
       modelId: "openai/gpt-5",
       credentialSource: "gateway",

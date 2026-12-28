@@ -39,6 +39,11 @@ export const organizations = pgTable(
       .default("active"),
     // Timestamp for soft-deleted workspaces. Hard delete remains unsupported.
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    /**
+     * AI is off for the whole workspace: none of its content goes to a model. The same switch is on
+     * `teams` and `projects`, and off wins. Read it with `lib/ai/ai-policy.ts`, never alone.
+     */
+    aiDisabled: boolean("ai_disabled").notNull().default(false),
     // When the organization record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When organization metadata was last changed.
@@ -146,6 +151,8 @@ export const teams = pgTable(
      * the team is made and never changed. See `api/auth/vendor-access.ts`.
      */
     isVendor: boolean("is_vendor").notNull().default(false),
+    /** AI is off for every project this team owns. See `organizations.aiDisabled`. */
+    aiDisabled: boolean("ai_disabled").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

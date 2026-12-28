@@ -123,6 +123,35 @@ describe("project asset route", () => {
     expect(Buffer.from(await response.arrayBuffer()).toString()).toBe("fake-png-bytes");
   });
 
+  it("sends the part of a video that the browser asks for", async () => {
+    const { identity, organization, user, project } = await createStoredProjectFixture();
+    const headers = await authHeadersFor(identity);
+    const file = await createStoredFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      createdByUserId: user.id,
+      role: "source",
+      sourceKind: "repository_file",
+      filename: "tour.mp4",
+      contentType: "video/mp4",
+      content: Buffer.from("0123456789"),
+      adapter: fileStorageAdapter,
+    });
+    const request = (range: string) =>
+      app.request(
+        `/api/orgs/${identity.organization.slug}/projects/${project.id}/assets/${file.id}`,
+        { headers: { ...headers, Range: range } },
+      );
+
+    const part = await request("bytes=2-5");
+    expect(part.status).toBe(206);
+    expect(part.headers.get("accept-ranges")).toBe("bytes");
+    expect(part.headers.get("content-range")).toBe("bytes 2-5/10");
+    expect(part.headers.get("content-length")).toBe("4");
+    expect(await part.text()).toBe("2345");
+    expect((await request("bytes=10-")).status).toBe(416);
+  });
+
   it("serves someone the project is shared with the source and their own languages", async () => {
     const fixture = await createStoredProjectFixture();
     const { identity, organization, project } = fixture;

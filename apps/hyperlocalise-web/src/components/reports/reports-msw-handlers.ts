@@ -12,18 +12,23 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
-import type { AiUsageReport } from "@/lib/go-svc/go-svc-reports-api";
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
+import type { AiUsageReport, ReportEmail } from "@/lib/go-svc/go-svc-reports-api";
+
+import { reportsResponseBodies, type ReportsEndpoint } from "./reports.fixture";
 import {
   createReportsSettings,
+  reportsMembers,
+} from "@/packages/reports/filtering-reports/report-settings.fixture";
+import {
   createReportsTaskWordCounts,
   createReportsWeeklyWordCounts,
   createReportsWordSeries,
   reportsBandSeries,
-  reportsResponseBodies,
   reportsWordCountSeries,
-  type ReportsEndpoint,
-} from "./reports.fixture";
+} from "@/packages/reports/reading-reports/reports.fixture";
+import { reportsEmails } from "@/packages/reports/emailing-reports/report-emails.fixture";
 
 type ReportsHandlerOptions = {
   settings?: ReturnType<typeof createReportsSettings>;
@@ -34,6 +39,7 @@ type ReportsHandlerOptions = {
   /** Task searches and lookups are refused as busy, which is not asked for again by itself. */
   tasksBusy?: boolean;
   aiUsage?: AiUsageReport;
+  savedViews?: SavedViewRecord[];
 };
 
 const GET_ENDPOINTS: ReportsEndpoint[] = [
@@ -49,6 +55,7 @@ const GET_ENDPOINTS: ReportsEndpoint[] = [
   "budgets",
   "rate-cards",
   "jobs",
+  "emails",
 ];
 
 /** Storybook handlers for the Reports page's go-svc routes, answering with `reports.fixture.ts`. */
@@ -58,12 +65,17 @@ export function createReportsMswHandlers({
   failing = [],
   tasksBusy = false,
   aiUsage,
+  savedViews = [],
 }: ReportsHandlerOptions = {}) {
   const bodies = {
     ...reportsResponseBodies(settings),
     ...(aiUsage ? { "ai-usage": { aiUsage } } : {}),
   };
   return [
+    http.get("*/v1/orgs/:organizationSlug/saved-views", () => HttpResponse.json({ savedViews })),
+    http.get("*/v1/orgs/:organizationSlug/members", () =>
+      HttpResponse.json({ members: reportsMembers }),
+    ),
     ...GET_ENDPOINTS.map((endpoint) =>
       http.get(`*/v1/orgs/:organizationSlug/reports/${endpoint}`, async ({ request }) => {
         if (wait) await delay("infinite");
@@ -132,6 +144,19 @@ export function createReportsMswHandlers({
     ),
     http.put("*/v1/orgs/:organizationSlug/reports/budgets", () =>
       HttpResponse.json({ budget: {} }),
+    ),
+    http.put("*/v1/orgs/:organizationSlug/reports/emails", async ({ request }) =>
+      HttpResponse.json({
+        reportEmail: {
+          ...reportsEmails[0],
+          ...((await request.json()) as Partial<ReportEmail>),
+          id: "email_new",
+        },
+      }),
+    ),
+    http.delete(
+      "*/v1/orgs/:organizationSlug/reports/emails/:id",
+      () => new HttpResponse(null, { status: 204 }),
     ),
     http.get("*/v1/orgs/:organizationSlug/reports/tasks/:jobId/analysis", () =>
       HttpResponse.json(bodies["task-analysis"]),

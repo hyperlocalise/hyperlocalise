@@ -599,7 +599,7 @@ describe("sandbox translation temporary config", () => {
     expect(config).toContain("Project: Marketing Site");
     expect(config).toContain("Project translation context: Use concise product-marketing copy.");
     expect(config).toContain(
-      "String description (guidance only; do not translate or use as the translation): Homepage launch banner.",
+      "Job context (guidance only; do not translate or use as the translation): Homepage launch banner.",
     );
     expect(config).toContain(
       "Never translate them, never repeat them, and never use them as the translation value.",

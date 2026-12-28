@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "weblate",
+    srcs = ["adapter.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/weblate",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/storage",
+        "//internal/i18n/storage/remote",
+    ],
+)
+
+go_test(
+    name = "weblate_test",
+    srcs = ["adapter_test.go"],
+    embed = [":weblate"],
+    deps = ["//internal/i18n/storage"],
+)

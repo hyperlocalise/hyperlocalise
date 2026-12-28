@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFileViewerId } from "@/packages/content-editor/showing-files/file-viewer-id";
 import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
@@ -18,26 +19,8 @@ import {
   inferSupportedVideoTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 
-import type { ContentEditorContentKind } from "@/components/content-editor/shared/types";
-
-export type ContentEditorFileViewFamily =
-  | "image"
-  | "video"
-  | "text"
-  | "office"
-  | "document"
-  | "office-segments"
-  | "pdf-segments";
-
-export type ContentEditorFileViewerId =
-  | "image"
-  | "video"
-  | "docx"
-  | "xlsx"
-  | "pptx"
-  | "markdown"
-  | "html"
-  | "pdf";
+import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
+import type { ContentEditorContentKind } from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorFileViewCapabilities = {
   family: ContentEditorFileViewFamily;

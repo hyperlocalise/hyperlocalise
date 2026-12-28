@@ -741,7 +741,7 @@ func assertTranslationsQuery(t *testing.T, values url.Values, locale string, lim
 func writeTranslationsItemsResponse(w http.ResponseWriter, count int, start int, locale string) {
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[`)
-	for i := 0; i < count; i++ {
+	for i := range count {
 		if i > 0 {
 			_, _ = fmt.Fprint(w, ",")
 		}

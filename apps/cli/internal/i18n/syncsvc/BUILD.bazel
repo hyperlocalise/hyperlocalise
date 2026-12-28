@@ -7,6 +7,7 @@ go_library(
         "invariants.go",
         "risk.go",
         "service.go",
+        "synced.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/syncsvc",
     visibility = ["//apps/cli:__subpackages__"],
@@ -23,6 +24,7 @@ go_race_test(
         "risk_scout_test.go",
         "risk_test.go",
         "service_test.go",
+        "synced_test.go",
     ],
     embed = [":syncsvc"],
     deps = [

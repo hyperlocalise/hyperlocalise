@@ -15,7 +15,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
 
@@ -72,22 +72,18 @@ export function LegalPage({
               Back to home
             </Link>
             <Rows spacing="2u">
-              <TypographyP
-                className="tracking-[0.22em] text-primary"
-                size="xsmall"
-                weight="bold"
-                capitalization="uppercase"
-              >
+              <TypographyP tone="primary" capitalization="label" size="xsmall" weight="bold">
                 {eyebrow}
               </TypographyP>
-              <TypographyH1
-                className="font-heading text-4xl leading-tight tracking-[-0.04em] sm:text-5xl md:text-5xl"
+              <Title
                 weight="bold"
                 wrapStyle="balance"
+                tagName="h1"
+                typographyRole="marketing-section"
               >
                 {title}
-              </TypographyH1>
-              <TypographyP className="max-w-2xl sm:text-lg" tone="subtle">
+              </Title>
+              <TypographyP size="large" maxWidth="42rem" tone="subtle">
                 {description}
               </TypographyP>
             </Rows>
@@ -104,13 +100,9 @@ export function LegalPage({
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Rows tagName="section" spacing="1.5u">
-      <TypographyH2
-        className="font-heading text-2xl tracking-[-0.03em] md:text-2xl"
-        weight="bold"
-        tone="content"
-      >
+      <Title weight="bold" tone="content" tagName="h2" typographyRole="marketing-item">
         {title}
-      </TypographyH2>
+      </Title>
       <div className="space-y-4">{children}</div>
     </Rows>
   );

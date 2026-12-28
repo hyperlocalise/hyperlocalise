@@ -1,0 +1,91 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const syncPageMessages = defineMessages({
+  title: {
+    defaultMessage: "Sync",
+    id: "DfzvKOr5wG",
+    description: "Title of the project Sync page",
+  },
+  description: {
+    defaultMessage: "Where this project's content comes from, and where translations go back.",
+    id: "PKlwsbIw0G",
+    description: "Description of the project Sync page",
+  },
+  loadFailed: {
+    defaultMessage: "Couldn't load what feeds this project",
+    id: "l0X4JEnWTh",
+    description: "Error title on the project Sync page",
+  },
+  add: {
+    defaultMessage: "Add content",
+    id: "K05ELSELh/",
+    description: "Button that opens a menu of ways to bring content into a project",
+  },
+  addRepository: {
+    defaultMessage: "Repository or connected service",
+    id: "KUcWCi2Ccf",
+    description:
+      "Menu item that sets up a new sync in a project, with a repository or a service such as Notion",
+  },
+  addRepositoryHint: {
+    defaultMessage: "GitHub, Contentful, Notion, HubSpot, Google Drive and more",
+    id: "Gm4xx8x0Lv",
+    description: "Hint under the menu item for a new sync; the names are products",
+  },
+  addAutomation: {
+    defaultMessage: "Automation with steps of your own",
+    id: "qJGyQvxED/",
+    description: "Menu item that starts a new automation, for people who need more than a sync",
+  },
+  addAutomationHint: {
+    defaultMessage: "Bring content in, then create jobs or tell a channel",
+    id: "8kQVZV4dZn",
+    description: "Hint under the menu item that starts a new automation",
+  },
+  upload: {
+    defaultMessage: "Upload files",
+    id: "LAfQCO4A/T",
+    description: "Menu item and button that open the Files page of the project",
+  },
+  uploadHint: {
+    defaultMessage: "Any supported format",
+    id: "ov896RMWys",
+    description: "Hint under the Upload files menu item",
+  },
+  emptyTitle: {
+    defaultMessage: "Nothing feeds this project yet",
+    id: "t/t8UBWbm4",
+    description: "Title of the empty project Sync page",
+  },
+  emptyDescription: {
+    defaultMessage:
+      "Connect a repository or another service, or upload files. One project can take content from many places, and you see all of them here.",
+    id: "27LjGXB6r8",
+    description: "Description of the empty project Sync page",
+  },
+  emptyDescriptionReadOnly: {
+    defaultMessage: "Repositories, other services and uploads show here once someone adds them.",
+    id: "Xw2afNpSaK",
+    description: "Description of the empty project Sync page for people who can't add anything",
+  },
+  managersOnly: {
+    defaultMessage:
+      "Admins and localization managers also see automations and repositories set up in Integrations here.",
+    id: "fTTAkMev/y",
+    description: "Note under the project Sync table for people with fewer rights",
+  },
+});

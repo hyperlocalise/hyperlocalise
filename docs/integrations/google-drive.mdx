@@ -9,7 +9,7 @@ Connect Google Drive, choose folders or files on the Integrations page, and use 
 
 ## Connect Google Drive
 
-1. Open workspace **Integrations → Guidelines** and find **Google Drive**, then choose **Connect**.
+1. Open workspace **Integrations** and find **Google Drive** under **Guidelines**, then choose **Connect**.
 2. Sign in with Google and approve access when prompted. Hyperlocalise reads files in folders you select and writes translated copies using the automation **Translation output** setting (`[vi-VN] overview.docx`, `overview [vi-VN].docx`, `overview_vi-VN.docx`, or `vi-VN/overview.docx`).
 3. After connecting, browse **My Drive** or a **Shared drive**, check folders and supported files, then choose **Add folders**. You can add or remove items anytime.
 4. Reconnect if Integrations shows that authorization expired or needs to be renewed.
@@ -20,7 +20,7 @@ Connect Google Drive, choose folders or files on the Integrations page, and use 
 2. Attach a native project and set source and target locales under [project Settings → Locales](/platform/projects/languages).
 3. Select the connected Google Drive folders and files to import from, then choose **Translation output**.
 4. Choose a trigger. **Files change in Google Drive** starts a run when a file in the chosen folders or files is added or edited. You can also import on demand or on a schedule. With **Create job** on, each new or changed file gets a translation job; with **Translate with agent** on, the AI starts it.
-5. Open an imported Drive file in the Content editor. **Ingest** and **Push to Google Drive** appear in the header for that file. **Ingest** queues the same import as Automations **Run now**. Use **Push to Google Drive** to write locale files back.
+5. Open an imported Drive file in the Content editor. **Import** and **Push to Google Drive** appear in the header for that file. **Import** queues the same import as Automations **Run now**. Use **Push to Google Drive** to write locale files back.
 
 ## Start runs when Drive files change
 
@@ -31,7 +31,7 @@ With the **Files change in Google Drive** trigger, Hyperlocalise checks the auto
 - If access to the drive is gone, one run a day fails and asks you to reconnect Google Drive in Integrations.
 - If a chosen folder or file is deleted, put in the trash or no longer shared, one run starts and names it.
 - If a run fails, it is not retried on every check. The next change to the files starts a new run, or use **Run now**.
-- A change can take up to 15 minutes to be picked up. Use **Ingest** or **Run now** when you need it sooner.
+- A change can take up to 15 minutes to be picked up. Use **Import** or **Run now** when you need it sooner.
 
 ## Moved, renamed and deleted files
 
@@ -141,7 +141,7 @@ Source files:                         Translations:
 
 ## If ingest or push does not appear
 
-- Open a file imported from Google Drive. **Ingest** and **Push to Google Drive** stay hidden on Intercom, Sanity, Braze, and other project files.
+- Open a file imported from Google Drive. **Import** and **Push to Google Drive** stay hidden on Intercom, Sanity, Braze, and other project files.
 - Confirm an active Drive automation is attached to the project and you can manage automations. Ingest stays available before any locale is push-ready.
 - If **Push to Google Drive** is still missing, approve at least one mapped locale and wait until any in-progress push finishes.
 
@@ -150,7 +150,7 @@ Source files:                         Translations:
 - If Google Drive auto-converts an upload to a Google Doc, export returns DOCX and the original format (for example `.md`) cannot be recovered.
 - Google Apps Script, Drawings, Forms, and Sites are not translated.
 - ZIP and other archive files are skipped.
-- Scanned PDFs without a selectable text layer cannot be ingested. PDF export skips locales whose script needs complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar).
+- AI reads the text of scanned PDFs, and their translations have plain pages. See [Scanned PDFs](/platform/file-formats#scanned-pdfs). PDF export skips locales whose script needs complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar).
 - Media and other files that are not Hyperlocalise source formats are skipped.
 - Push skips keyed formats that do not yet have a format-aware writer (Markdown, HTML, CSV, PO, YAML, and similar). JSON, ARB, Lottie, Office, PDF, plain text, and subtitle files are written in the original format.
 

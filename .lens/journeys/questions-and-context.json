@@ -1,6 +1,6 @@
 {
   "title": "Questions and context",
-  "order": 9,
+  "order": 10,
   "about": "How a translator finds out what a string means, and how a manager answers.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -17,12 +17,40 @@
             {
               "id": "query.comment.thread",
               "title": "Reply, resolve and find it again",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.comment.thread.told",
+                  "title": "Everyone in a comment thread hears about a reply, without being mentioned",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "query.comment.clear",
+              "title": "Delete the comments on several strings together",
               "who": "Manager"
+            },
+            {
+              "id": "query.comment.change",
+              "title": "Change or delete your own comment on a string or file",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
+              "id": "query.comment.follow",
+              "title": "Follow a comment thread without writing in it, or leave one",
+              "who": "Anyone"
             },
             {
               "id": "query.comment.failed",
               "title": "It is blank, or posting fails",
               "who": "Translator"
+            },
+            {
+              "id": "query.comment.picture",
+              "title": "Add a picture to a comment or reply",
+              "who": "Anyone"
             },
             {
               "id": "query.comment.safe",
@@ -33,6 +61,11 @@
               "id": "query.comment.outside",
               "title": "People outside the project can't be mentioned",
               "who": "Anyone"
+            },
+            {
+              "id": "query.comment.group",
+              "title": "Mention a whole team or everyone in a comment",
+              "who": "Manager"
             }
           ]
         },
@@ -52,6 +85,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "query.raise.languages",
+              "title": "Ask it for all languages, and see it beside the string in each",
+              "who": "Translator"
             },
             {
               "id": "query.raise.template",
@@ -85,12 +123,68 @@
                 }
               ]
             },
+            {
+              "id": "query.work.live",
+              "title": "See replies and changes as they happen",
+              "who": "Translator"
+            },
+            {
+              "id": "query.work.offline",
+              "title": "Reply and change the status without a connection",
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "query.work.offline.closed",
+                  "title": "Close the tab before it is sent",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "query.work.leave",
+              "title": "Leave with a reply that is not sent, and find it again",
+              "who": "Translator"
+            },
             { "id": "query.work.panel", "title": "Change it beside the list", "who": "Manager" },
             { "id": "query.work.many", "title": "Change several at once", "who": "Manager" },
             {
               "id": "query.work.find",
               "title": "Find queries across the workspace",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.work.find.save",
+                  "title": "Save the filters as a view with a name, icon and color, and open it again",
+                  "who": "Manager",
+                  "steps": [
+                    {
+                      "id": "query.work.find.save.change",
+                      "title": "Update its filters, edit its name, icon and description, delete it, and bring it back",
+                      "who": "Manager"
+                    },
+                    {
+                      "id": "query.work.find.save.project",
+                      "title": "Use it in one project's queries",
+                      "who": "Manager"
+                    },
+                    {
+                      "id": "query.work.find.save.own",
+                      "title": "Nobody else sees it",
+                      "who": "Anyone"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "query.work.linear",
+              "title": "Send it to Linear, once, and see its ticket",
+              "who": "Reviewer"
+            },
+            {
+              "id": "query.work.jira",
+              "title": "Send it to Jira, once, and see its issue",
+              "who": "Reviewer"
             },
             { "id": "query.work.columns", "title": "Add columns of your own", "who": "Manager" },
             {
@@ -157,7 +251,12 @@
           "who": "Manager",
           "steps": [
             { "id": "query.note.ai", "title": "AI reads it when it translates", "who": "System" },
-            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" }
+            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" },
+            {
+              "id": "query.note.list",
+              "title": "Read the notes on every row of the list",
+              "who": "Translator"
+            }
           ]
         },
         {
@@ -168,7 +267,14 @@
             {
               "id": "query.screenshot.manage",
               "title": "Rename, find, download and delete",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.screenshot.manage.save",
+                  "title": "Save the filters as a view, and open it in another project",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "query.screenshot.match",
@@ -191,6 +297,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "query.screenshot.list",
+              "title": "See a small screenshot on every row of the list",
+              "who": "Translator"
             },
             {
               "id": "query.screenshot.branch",
@@ -245,6 +356,11 @@
                   "who": "Developer"
                 },
                 {
+                  "id": "query.screenshot.html.fit",
+                  "title": "See if a translation fits the screen while typing it",
+                  "who": "Translator"
+                },
+                {
                   "id": "query.screenshot.html.roles",
                   "title": "Members look, and change nothing",
                   "who": "Anyone"
@@ -267,6 +383,16 @@
               "who": "Developer"
             }
           ]
+        },
+        {
+          "id": "query.screenshot.html.live",
+          "title": "See unsaved words in the real screen, and which ones are cut off",
+          "who": "Translator"
+        },
+        {
+          "id": "query.screenshot.docked",
+          "title": "Keep the screenshot in view beside the list, as you go from string to string",
+          "who": "Translator"
         }
       ]
     }

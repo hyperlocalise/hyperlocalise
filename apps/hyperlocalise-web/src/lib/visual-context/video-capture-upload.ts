@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import {
@@ -21,7 +22,7 @@ import {
 import type {
   ProjectCapture,
   ProjectCaptureProblem,
-} from "@/lib/visual-context/project-captures.types";
+} from "@/packages/screenshots/describing-screenshots/capture";
 
 /**
  * Upload of a recorded walkthrough (MP4). The browser reads its length and size and makes the
@@ -58,7 +59,8 @@ export function isVideoCaptureFile(file: File) {
   return file.type === "video/mp4" || /\.mp4$/i.test(file.name);
 }
 
-function waitForVideo(video: HTMLVideoElement, event: string): Promise<boolean> {
+/** True once `event` fires; false when the video fails or takes too long. */
+export function waitForVideo(video: HTMLVideoElement, event: string): Promise<boolean> {
   return new Promise((resolve) => {
     const settle = (loaded: boolean) => {
       clearTimeout(timer);
@@ -147,6 +149,8 @@ export async function uploadVideoCapture(input: {
   /** Version branch. Omitted is main. */
   branch?: string;
   signal?: AbortSignal;
+  /** Called as the bytes leave the browser. */
+  onSent?: SentBytes;
   readVideo?: typeof readVideoFile;
 }): Promise<Result<{ captureId: string; revisionId: string }, VideoCaptureUploadError>> {
   const { client, file, replace, signal } = input;
@@ -199,7 +203,7 @@ export async function uploadVideoCapture(input: {
   const uploaded = { captureId: registered.capture.id, revisionId: registered.revision.id };
   // The same bytes were uploaded before and are already live.
   if (registered.revision.status === "ready") return ok(uploaded);
-  if (registered.upload) await putSignedUpload(registered.upload, file, signal);
+  if (registered.upload) await putSignedUpload(registered.upload, file, input);
   try {
     await client.cat.finalizeVisualContextRevision(
       input.organizationSlug,

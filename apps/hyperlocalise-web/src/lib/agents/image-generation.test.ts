@@ -105,6 +105,7 @@ describe("image generation", () => {
       "Localize this screenshot",
       {
         organizationId: "org_123",
+        projectId: "project_1",
         operationKey: "image:test",
       },
     );
@@ -112,6 +113,7 @@ describe("image generation", () => {
     expect(withAgentRuntimeUsageMeteringMock).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: "org_123",
+        projectId: "project_1",
         operationKey: "image:test",
         aiCreditCredentialSource: "gateway",
       }),
@@ -146,6 +148,7 @@ describe("image generation", () => {
       "Localize this screenshot",
       {
         organizationId: "org_123",
+        projectId: "project_1",
         operationKey: "image:tokens",
       },
     );
@@ -177,6 +180,7 @@ describe("image generation", () => {
         "Localize this screenshot",
         {
           organizationId: "org_123",
+          projectId: "project_1",
           operationKey: "image:test",
         },
       ),

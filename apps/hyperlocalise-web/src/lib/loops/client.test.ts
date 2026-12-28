@@ -129,8 +129,50 @@ describe("createLoopsClient", () => {
     }
   });
 
+  it("keeps what Loops says about an update that it refuses", async () => {
+    const fetchImpl = async () => jsonResponse({ error: "The campaign was sent." }, 409);
+    const client = createLoopsClient({ apiKey: "key", fetchImpl });
+
+    const error = await client
+      .updateEmailMessage({ emailMessageId: "m1", expectedRevisionId: "r1", lmx: "<P>Hi</P>" })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      status: 409,
+      message: expect.stringContaining("The campaign was sent."),
+    });
+    expect(isLoopsLegacyContentError(error)).toBe(false);
+  });
+
+  it("waits when Loops is busy, and asks for a new key when it refuses this one", async () => {
+    const answers = [429, 503, 200, 401];
+    let calls = 0;
+    const fetchImpl = async () => {
+      const status = answers[calls] ?? 500;
+      calls += 1;
+      return jsonResponse({ pagination: { nextCursor: null }, data: [] }, status);
+    };
+    const client = createLoopsClient({ apiKey: "key", fetchImpl, retryDelayMs: 1 });
+
+    expect(await client.listCampaigns()).toEqual([]);
+    await expect(client.listCampaigns()).rejects.toThrow("Reconnect Loops");
+    expect(calls).toBe(4);
+  });
+
+  it("does not create an email twice when Loops fails", async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      return jsonResponse({ error: "oops" }, 500);
+    };
+    const client = createLoopsClient({ apiKey: "key", fetchImpl, retryDelayMs: 1 });
+
+    await expect(client.createCampaign("Welcome [fr-FR]")).rejects.toThrow("oops");
+    expect(calls).toBe(1);
+  });
+
   it("maps API failures to LoopsApiError with the status", async () => {
-    const fetchImpl = async () => jsonResponse({ error: "nope" }, 401);
+    const fetchImpl = async () => jsonResponse({ error: "nope" }, 403);
 
     const client = createLoopsClient({ apiKey: "key", fetchImpl });
 
@@ -139,7 +181,7 @@ describe("createLoopsClient", () => {
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(LoopsApiError);
-      expect((error as LoopsApiError).status).toBe(401);
+      expect((error as LoopsApiError).status).toBe(403);
       expect((error as LoopsApiError).message).toContain("nope");
     }
   });

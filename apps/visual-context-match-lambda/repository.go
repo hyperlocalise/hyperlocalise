@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -29,6 +30,8 @@ type claimedProcess struct {
 	ObjectLocation   string
 	ObjectKey        string
 	ContentType      string
+	// AIDisabledBy is set when AI is switched off: reading text off an image counts as AI.
+	AIDisabledBy aipolicy.DisabledBy
 }
 
 type matchRepository interface {
@@ -57,14 +60,21 @@ func (r pgMatchRepository) ClaimProcess(ctx context.Context, processID string) (
             p.repository_source_file_id::text, p.translation_key_ids::text[],
             p.override_context_older_than_days, p.relocate_bindings, p.attempts,
             s.status, s.object_location, s.object_key, s.content_type,
-            (select b.name from project_branches b where b.id = s.branch_id)`,
+            (select b.name from project_branches b where b.id = s.branch_id),
+            coalesce((
+              select `+aipolicy.Level("o", "t", "pr")+`
+              from organizations o
+              left join projects pr on pr.id = p.project_id and pr.organization_id = o.id
+              left join teams t on t.id = pr.team_id
+              where o.id = p.organization_id
+            ), '')`,
 		processID,
 	).Scan(
 		&process.ID, &process.OrganizationID, &process.ProjectID, &process.ScreenshotID,
 		&process.SourceFileID, &process.TranslationKeyIDs,
 		&process.OverrideDays, &process.RelocateBindings, &process.Attempts,
 		&process.ScreenshotStatus, &process.ObjectLocation, &process.ObjectKey, &process.ContentType,
-		&process.BranchName,
+		&process.BranchName, &process.AIDisabledBy,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return process, false, nil

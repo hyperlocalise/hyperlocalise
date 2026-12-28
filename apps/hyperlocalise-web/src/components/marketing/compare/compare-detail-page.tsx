@@ -12,8 +12,6 @@
  */
 import Link from "next/link";
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
   ArrowsLeftRightIcon,
   CaretDownIcon,
   CheckIcon,
@@ -39,7 +37,6 @@ import {
   CompareBand,
   CompareHeroShell,
   MeshPanel,
-  ON_MESH_SECONDARY_BUTTON_CLASS,
   SUPPORT_ORDER,
   SUPPORT_STYLES,
   SectionIntro,
@@ -58,6 +55,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { contactUrl, footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -227,7 +225,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                     />
                     <SupportBar className="h-1.5" supports={pillarCompetitor} />
                   </Box>
-                  <ArrowRightIcon
+                  <ForwardIcon
                     aria-hidden
                     className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
                   />
@@ -264,7 +262,7 @@ function DetailHero({
               className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 py-1 ps-2 pe-3 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
               href={compareIndexHref}
             >
-              <ArrowLeftIcon aria-hidden className="size-3.5" />
+              <BackIcon aria-hidden className="size-3.5" />
               {copy.backToCompare}
             </Link>
             <p className="text-xs font-semibold tracking-[0.18em] text-white/75 uppercase">
@@ -287,7 +285,6 @@ function DetailHero({
           <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center">
             <Button
               shape="pill"
-              className="px-5"
               render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
               size="lg"
             >
@@ -295,7 +292,8 @@ function DetailHero({
             </Button>
             {integrationHref ? (
               <Button
-                className={ON_MESH_SECONDARY_BUTTON_CLASS}
+                shape="pill"
+                surface="dark"
                 render={<Link href={integrationHref} />}
                 size="lg"
                 variant="outline"
@@ -664,7 +662,7 @@ function TogetherSection({
             href={integrationHref}
           >
             {copy.integrationLink}
-            <ArrowRightIcon aria-hidden className="size-3.5" />
+            <ForwardIcon aria-hidden className="size-3.5" />
           </Link>
         ) : null}
       </div>
@@ -894,7 +892,7 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
             href={rewriteAppLocalePath("/iris", locale)}
           >
             {copy.irisLink}
-            <ArrowRightIcon aria-hidden className="size-3.5" />
+            <ForwardIcon aria-hidden className="size-3.5" />
           </Link>
         </div>
       </CompareBand>
@@ -952,8 +950,8 @@ export function CompareDetailPage({ page, locale }: CompareDetailPageProps) {
           </p>
           <MarketingConversionCtaButtons
             className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+            shape="pill"
+            surface="dark"
           />
         </MeshPanel>
         <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-5 text-muted-foreground">

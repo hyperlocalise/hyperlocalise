@@ -35,10 +35,6 @@ import type {
   providerSyncRunKindEnum,
   providerSyncRuns,
   providerSyncRunStatusEnum,
-  providerWebhookEventProcessingStatusEnum,
-  providerWebhookEvents,
-  providerWebhookSubscriptionStatusEnum,
-  providerWebhookSubscriptions,
   repositorySourceFiles,
   repositorySourceFileVersions,
   translationJobDetails,
@@ -122,14 +118,6 @@ export type ProviderSyncIntent = typeof providerSyncIntents.$inferSelect;
 export type NewProviderSyncIntent = typeof providerSyncIntents.$inferInsert;
 export type ProviderSyncIntentCause = (typeof providerSyncIntentCauseEnum.enumValues)[number];
 export type ProviderSyncIntentStatus = (typeof providerSyncIntentStatusEnum.enumValues)[number];
-export type ProviderWebhookSubscription = typeof providerWebhookSubscriptions.$inferSelect;
-export type NewProviderWebhookSubscription = typeof providerWebhookSubscriptions.$inferInsert;
-export type ProviderWebhookSubscriptionStatus =
-  (typeof providerWebhookSubscriptionStatusEnum.enumValues)[number];
-export type ProviderWebhookEvent = typeof providerWebhookEvents.$inferSelect;
-export type NewProviderWebhookEvent = typeof providerWebhookEvents.$inferInsert;
-export type ProviderWebhookEventProcessingStatus =
-  (typeof providerWebhookEventProcessingStatusEnum.enumValues)[number];
 export type Team = typeof teams.$inferSelect;
 export type NewTeam = typeof teams.$inferInsert;
 export type TeamMembership = typeof teamMemberships.$inferSelect;

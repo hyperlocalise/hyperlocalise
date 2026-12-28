@@ -21,6 +21,7 @@ import {
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -42,6 +43,7 @@ import {
   applyBlogContentDocument,
   applyEmailDocument,
   countMissingEmailBlocks,
+  countUnplacedBlogTexts,
   applyFormDocument,
   buildBlogContentDocument,
   buildBlogDocument,
@@ -59,6 +61,7 @@ import {
 import { hashHubspotContent } from "./document-hash";
 import { isHubspotRemoteCopyEmpty } from "./remote-copy";
 import { isNewEditorForm, newEditorFormPushWarning } from "./form-definition";
+import { withCopyGroupKeys, withSourceGroupKeys } from "./form-groups";
 import { formDefinitionForWrite } from "./form-write";
 import {
   decideHubspotPushLocaleAction,
@@ -275,13 +278,36 @@ function translatedEmailPayload(input: {
 function translatedFormTree(input: {
   sourceJson: { [key: string]: HubspotJson };
   approved: Record<string, string>;
+  source: HubspotFormRecord | null;
   remote: HubspotFormRecord | null;
 }): HubspotStringTree {
+  const imported = readHubspotStringTree(input.sourceJson);
+  const copy = input.remote?.definition;
+  const source = input.source?.definition;
   return applyApprovedHubspotTranslations({
-    source: readHubspotStringTree(input.sourceJson),
-    remote: input.remote ? buildFormDocument(input.remote.definition) : null,
+    source: imported,
+    remote:
+      copy && source
+        ? withSourceGroupKeys(buildFormDocument(copy), { source, copy, imported })
+        : null,
     approved: input.approved,
   });
+}
+
+/** Texts of a form that a copy got no place for. Visual steps never have one in a copy. */
+function countMissingFormTexts(copyTree: HubspotStringTree, sourceTree: HubspotStringTree): number {
+  const { elements: _elements, ...wanted } = sourceTree;
+  const written = flattenHubspotDocument(copyTree);
+  return Object.keys(flattenHubspotDocument(wanted)).filter((key) => !(key in written)).length;
+}
+
+function missingTextsWarning(label: string, count: number): string {
+  return `${label}: the copy in HubSpot lacks ${count} ${count === 1 ? "text" : "texts"} of the source. Add what is missing there, or delete the copy, then push again.`;
+}
+
+/** A push makes an empty post first. When the push stops there, the post has no sections to fill. */
+function isUnfilledPost(post: HubspotBlogRecord): boolean {
+  return ![post.htmlTitle, post.metaDescription, post.postBody].some((text) => text.trim());
 }
 
 function translatedBlogPayload(input: {
@@ -339,6 +365,8 @@ export async function runPushHubspotContent(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
   client?: HubspotContentClient;
 }): Promise<PushHubspotContentResult> {
   const hubspot = input.automation.toolConfig.hubspot;
@@ -394,10 +422,13 @@ export async function runPushHubspotContent(input: {
   if (input.sourcePaths && input.sourcePaths.length > 0) {
     filters.push(inArray(schema.hubspotContentSyncStates.sourcePath, input.sourcePaths));
   }
-  const mappings = await db
+  const saved = await db
     .select()
     .from(schema.hubspotContentSyncStates)
     .where(and(...filters));
+  // What was taken out of a sync isn't sent any more.
+  const chosen = new Set([...hubspot.emailIds, ...hubspot.formIds, ...hubspot.blogPostIds]);
+  const mappings = input.sync ? saved.filter(({ sourceId }) => chosen.has(sourceId)) : saved;
 
   const result: PushHubspotContentResult = {
     pushedLocales: 0,
@@ -422,6 +453,7 @@ export async function runPushHubspotContent(input: {
     }
     const assignment = assignHubspotLocales(locales, mapping.resourceKind);
     for (const locale of assignment.unmapped) {
+      input.sync?.onSkipped("locale_unmapped", locale);
       pushWarning(`${mapping.resourceKind}: ${locale} has no HubSpot language code`);
     }
     for (const collision of assignment.collisions) {
@@ -483,7 +515,11 @@ export async function runPushHubspotContent(input: {
               approvedTranslationsOnly: true,
               readyTranslationsOnly: true,
             });
-        if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
+        if (
+          waitsForApproval(input.sync, approved, locale) ||
+          approved.translatedKeyCount === 0 ||
+          approved.loadedKeyCount === 0
+        ) {
           result.skippedLocales += 1;
           continue;
         }
@@ -505,9 +541,19 @@ export async function runPushHubspotContent(input: {
         if (!remote) {
           copyId = null;
         }
+        if (
+          remote?.blog &&
+          copyId === ownCopyId &&
+          !pushHashes[locale] &&
+          !importedHashes[locale] &&
+          isUnfilledPost(remote.blog)
+        ) {
+          remote = null;
+        }
         const { email: remoteEmail, form: remoteForm, blog: remoteBlog } = remote ?? NO_REMOTE_COPY;
+        const sourceForm = remoteForm ? await client.getForm(mapping.sourceId) : null;
         const remoteEmpty =
-          copyId == null
+          copyId == null || !remote
             ? true
             : await isHubspotRemoteCopyEmpty({
                 client,
@@ -532,6 +578,7 @@ export async function runPushHubspotContent(input: {
               ? translatedFormTree({
                   sourceJson: sourceJson ?? {},
                   approved: texts,
+                  source: sourceForm,
                   remote: remoteForm,
                 })
               : null,
@@ -579,6 +626,7 @@ export async function runPushHubspotContent(input: {
           })
         ) {
           result.skippedLocales += 1;
+          input.sync?.onSkipped("remote_newer", locale);
           pushWarning(
             `${label} [${locale}]: left as it is, because the copy was changed in HubSpot after the last push.`,
           );
@@ -635,25 +683,31 @@ export async function runPushHubspotContent(input: {
             warnedNewEditorForms.add(mapping.sourceId);
             pushWarning(newEditorFormPushWarning(label));
           }
-          const applied = applyFormDocument(live.definition, formTree);
-          if (!copyId) {
-            copyId = (
-              await client.createForm(
-                formDefinitionForWrite(applied, { name: copyName, language: hubspotCode }),
-              )
-            ).id;
+          const forms = {
+            source: (sourceForm ?? live).definition,
+            copy: live.definition,
+            imported: readHubspotStringTree(sourceJson),
+          };
+          const written = formDefinitionForWrite(
+            applyFormDocument(live.definition, withCopyGroupKeys(formTree, forms)),
+            { name: copyName, language: hubspotCode, id: copyId ?? undefined },
+          );
+          if (copyId) {
+            await client.replaceForm(copyId, written);
           } else {
-            await client.replaceForm(
-              copyId,
-              formDefinitionForWrite(applied, {
-                name: copyName,
-                language: hubspotCode,
-                id: copyId,
-              }),
-            );
+            copyId = (await client.createForm(written)).id;
           }
-          pushedTree = buildFormDocument(applied);
+          pushedTree = withSourceGroupKeys(buildFormDocument(written), {
+            ...forms,
+            copy: written,
+          });
+          const missing = remoteForm ? countMissingFormTexts(pushedTree, formTree) : 0;
+          if (missing > 0) {
+            isComplete = false;
+            pushWarning(missingTextsWarning(`${label} [${locale}]`, missing));
+          }
         } else if (blogPayload) {
+          let missingPostTexts = 0;
           if (!copyId) {
             copyId = await rememberCreated(
               (
@@ -679,6 +733,7 @@ export async function runPushHubspotContent(input: {
               translatedHtmlTitle: applied.htmlTitle,
             });
             pushedTree = buildBlogContentDocument({ ...applied, name });
+            missingPostTexts = countUnplacedBlogTexts(live, blogPayload.tree ?? {});
             await client.updateBlogDraft({
               id: copyId,
               name,
@@ -702,6 +757,7 @@ export async function runPushHubspotContent(input: {
               translatedHtmlTitle: applied.htmlTitle,
             });
             pushedTree = buildBlogContentDocument({ ...applied, name });
+            missingPostTexts = countUnplacedBlogTexts(live, blogPayload.tree ?? {});
             await client.updateBlogDraft({
               id: copyId,
               name,
@@ -727,6 +783,10 @@ export async function runPushHubspotContent(input: {
               metaDescription: blogPayload.metaDescription ?? "",
               postBody: blogPayload.postBody ?? "",
             });
+          }
+          if (missingPostTexts > 0) {
+            isComplete = false;
+            pushWarning(missingTextsWarning(`${label} [${locale}]`, missingPostTexts));
           }
         }
 
@@ -763,6 +823,7 @@ export async function runPushHubspotContent(input: {
         const message = error instanceof Error ? error.message : "push_failed";
         if (isMissingBlogLanguageMessage(message)) {
           result.skippedLocales += 1;
+          input.sync?.onSkipped("locale_unmapped", locale);
           pushWarning(`${label}: skipped ${locale} (${HUBSPOT_BLOG_LANGUAGE_HINT})`);
           continue;
         }

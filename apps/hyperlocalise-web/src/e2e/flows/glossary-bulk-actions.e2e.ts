@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryConceptStatusTableMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
+import { glossaryConceptListMessages as messages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { termUsageStatusMessages } from "@/packages/glossaries/describing-terms/term-usage-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -30,19 +32,24 @@ import {
   type GlossaryTermStatuses,
 } from "../helpers/glossary-bulk-fixture";
 import { localIds, seedGlossary, type GlossaryContent } from "../helpers/library-fixture";
+import { clearSelection, selectionBar } from "../helpers/selection-bar";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 /** The concepts table shows this many concepts a page. */
-const CONCEPT_PAGE_SIZE = 10;
+const CONCEPT_PAGE_SIZE = 50;
 /** What the bulk change stores for a Deprecated term. */
 const DEPRECATED = "obsolete";
 const PREFERRED = "preferred";
 
+/** `itemaa` to `itembn`, to fill the first page. */
+const FILLERS = [..."abcdefghijklmnopqrstuvwxyz"]
+  .map((letter) => `itema${letter}`)
+  .concat([..."abcdefghijklmn"].map((letter) => `itemb${letter}`));
+
 /**
- * Twelve concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the
- * first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
+ * 52 concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
  * one.
  */
 const SEED: GlossaryContent = {
@@ -55,6 +62,9 @@ const SEED: GlossaryContent = {
   grape: { "en-US": "grape", "fr-FR": "raisin", "de-DE": "Traube" },
   honey: { "en-US": "honey", "fr-FR": "miel", "de-DE": "Honig" },
   ice: { "en-US": "ice", "fr-FR": "glace", "de-DE": "Eis" },
+  ...Object.fromEntries(
+    FILLERS.map((name) => [name, { "en-US": name, "fr-FR": `${name} fr`, "de-DE": `${name} de` }]),
+  ),
   juice: { "en-US": "juice", "fr-FR": "jus", "de-DE": "Saft" },
   kale: { "en-US": "kale", "fr-FR": "chou frisé", "de-DE": "Grünkohl" },
   lemon: { "en-US": "lemon", "fr-FR": "citron", "de-DE": "Zitrone" },
@@ -112,21 +122,16 @@ function conceptRow(page: Page, concept: string) {
   return page.getByRole("row").filter({ has: conceptCheckbox(page, concept) });
 }
 
-/** The bulk action bar, named by how many concepts are selected. */
-function bulkBar(page: Page, count: number) {
-  return page.getByRole("toolbar", { name: uiText(messages.selectedCount, { count }) });
-}
-
 async function selectConcepts(page: Page, concepts: readonly string[]) {
   for (const concept of concepts) {
     await conceptCheckbox(page, concept).check();
   }
-  await bulkBar(page, concepts.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await selectionBar(page, concepts.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** Sets the selected concepts' term status in one language from the bulk action bar. */
 async function changeStatus(page: Page, count: number, locale: string, status: string) {
-  await bulkBar(page, count)
+  await selectionBar(page, count)
     .getByRole("button", { name: uiText(messages.changeStatus) })
     .click();
   const language = page.getByRole("menuitem", { name: new RegExp(locale) });
@@ -166,7 +171,7 @@ function recordTermUpdates(page: Page, glossaryId: string) {
 /** How many Deprecated chips a row shows: one for each deprecated term in it. */
 async function deprecatedChips(page: Page, concept: string) {
   return conceptRow(page, concept)
-    .getByText(uiText(messages.statusDeprecated), { exact: true })
+    .getByText(uiText(termUsageStatusMessages.statusDeprecated), { exact: true })
     .count();
 }
 
@@ -182,7 +187,7 @@ describe("glossary bulk actions", () => {
       const selected = ["apple", "bread"];
 
       await selectConcepts(page, selected);
-      await changeStatus(page, 2, "fr-FR", uiText(messages.statusDeprecated));
+      await changeStatus(page, 2, "fr-FR", uiText(termUsageStatusMessages.statusDeprecated));
 
       await page
         .getByText(uiPattern(messages.statusChanged, { count: 2 }))
@@ -198,7 +203,9 @@ describe("glossary bulk actions", () => {
       // The status chip counts concepts with a deprecated term.
       await page
         .getByRole("group", { name: uiText(messages.termStatusLabel) })
-        .getByRole("button", { name: new RegExp(`${uiText(messages.statusDeprecated)}\\s*2$`) })
+        .getByRole("button", {
+          name: new RegExp(`${uiText(termUsageStatusMessages.statusDeprecated)}\\s*2$`),
+        })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       for (const concept of FIRST_PAGE) {
         expect(await deprecatedChips(page, concept)).toBe(selected.includes(concept) ? 1 : 0);
@@ -216,35 +223,28 @@ describe("glossary bulk actions", () => {
       const before = await countConceptsAndTerms(glossary.id);
 
       await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).check();
-      // The page has ten of the twelve concepts.
-      await bulkBar(page, CONCEPT_PAGE_SIZE).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // The page has 50 of the 52 concepts.
+      await selectionBar(page, CONCEPT_PAGE_SIZE).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       for (const concept of FIRST_PAGE) {
         expect(await conceptCheckbox(page, concept).isChecked()).toBe(true);
       }
 
-      await bulkBar(page, CONCEPT_PAGE_SIZE)
+      await selectionBar(page, CONCEPT_PAGE_SIZE)
         .getByRole("button", { name: uiText(messages.deleteSelected), exact: true })
         .click();
       const dialog = page.getByRole("alertdialog", {
         name: uiText(messages.deleteDialogTitle, { count: CONCEPT_PAGE_SIZE }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      // The dialog names the first three concepts with their term counts, then the rest.
-      for (const concept of FIRST_PAGE.slice(0, 3)) {
-        await dialog
-          .getByRole("listitem")
-          .filter({ hasText: concept })
-          .getByText(
-            uiText(messages.deleteDialogTermCount, {
-              count: Object.keys(SEED[concept]!).length,
-            }),
-            { exact: true },
-          )
-          .waitFor({ state: "visible" });
-      }
-      await dialog
-        .getByText(uiPattern(messages.deleteDialogMore, { count: CONCEPT_PAGE_SIZE - 3 }))
-        .waitFor({ state: "visible" });
+      // The dialog names every concept with its term count.
+      expect(await dialog.getByRole("listitem").allTextContents()).toEqual(
+        FIRST_PAGE.map((name) =>
+          uiText(messages.deleteDialogConcept, { name, count: Object.keys(SEED[name]!).length }),
+        ),
+      );
 
       await dialog
         .getByRole("button", {
@@ -290,7 +290,12 @@ describe("glossary bulk actions", () => {
       const updates = recordTermUpdates(page, glossary.id);
       try {
         await selectConcepts(page, GERMAN_ONLY);
-        await changeStatus(page, GERMAN_ONLY.length, "fr-FR", uiText(messages.statusDeprecated));
+        await changeStatus(
+          page,
+          GERMAN_ONLY.length,
+          "fr-FR",
+          uiText(termUsageStatusMessages.statusDeprecated),
+        );
 
         await page
           .getByText(uiPattern(messages.noTermsToChange))
@@ -315,25 +320,20 @@ describe("glossary bulk actions", () => {
       const selected = ["apple", "door", "juice"];
 
       await selectConcepts(page, selected);
-      await bulkBar(page, selected.length)
+      await selectionBar(page, selected.length)
         .getByRole("button", { name: uiText(messages.deleteSelected), exact: true })
         .click();
       const dialog = page.getByRole("alertdialog", {
         name: uiText(messages.deleteDialogTitle, { count: selected.length }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await dialog.getByRole("button", { name: uiText(messages.deleteDialogCancel) }).click();
+      await dialog.getByRole("button", { name: uiText(deleteDialogMessages.cancel) }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
       // Cancelling keeps the selection.
-      await bulkBar(page, selected.length).waitFor({ state: "visible" });
-      await bulkBar(page, selected.length)
-        .getByRole("button", { name: uiText(messages.clearSelection) })
-        .click();
-      await bulkBar(page, selected.length).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      await page
-        .getByRole("toolbar", { name: uiPattern(messages.selectedCount) })
-        .waitFor({ state: "hidden" });
+      await selectionBar(page, selected.length).waitFor({ state: "visible" });
+      await clearSelection(page);
+      await selectionBar(page).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(
         await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).isChecked(),
       ).toBe(false);
@@ -373,7 +373,12 @@ describe("glossary bulk actions", () => {
       await page.route(termUrl, failOnce);
       try {
         await selectConcepts(page, selected);
-        await changeStatus(page, selected.length, "fr-FR", uiText(messages.statusDeprecated));
+        await changeStatus(
+          page,
+          selected.length,
+          "fr-FR",
+          uiText(termUsageStatusMessages.statusDeprecated),
+        );
         await page
           .getByText(
             uiPattern(messages.statusPartlyChanged, {
@@ -408,7 +413,7 @@ describe("glossary bulk actions", () => {
       const updates = recordTermUpdates(page, glossary.id);
       try {
         await selectConcepts(page, [failedConcept!]);
-        await changeStatus(page, 1, "fr-FR", uiText(messages.statusDeprecated));
+        await changeStatus(page, 1, "fr-FR", uiText(termUsageStatusMessages.statusDeprecated));
         await page
           .getByText(uiPattern(messages.statusChanged, { count: 1 }))
           .first()

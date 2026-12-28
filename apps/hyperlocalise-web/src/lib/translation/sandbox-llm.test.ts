@@ -174,3 +174,33 @@ describe("a sandbox that translates with Lara", () => {
     expect(config).toContain("      reasoning_effort: low");
   });
 });
+
+describe("a sandbox that translates with the workspace's own engine key", () => {
+  const env = { AI_GATEWAY_API_KEY: "vck_platform", LARA_ACCESS_KEY_ID: "lara-id" };
+  const prompt = { system: "the system prompt", user: "the user prompt" };
+
+  it("gives DeepL its key and the address of the key's plan", () => {
+    const deepl = { managed: false, provider: "deepl", apiKey: "secret:fx" } as const;
+    expect(resolveSandboxTranslationEnv(env, deepl)).toEqual({ DEEPL_API_KEY: "secret:fx" });
+
+    const config = sandboxTranslationConfigLines(env, deepl, prompt).join("\n");
+    expect(config).toContain("    type: mt\n    profile: deepl");
+    expect(config).toContain("      provider: deepl\n      api_key_env: DEEPL_API_KEY");
+    expect(config).toContain("base_url: https://api-free.deepl.com");
+    expect(config).not.toMatch(/secret|the system prompt|the user prompt/);
+
+    const pro = sandboxTranslationConfigLines(env, { ...deepl, apiKey: "secret" }, prompt);
+    expect(pro).toContain("      base_url: https://api.deepl.com");
+  });
+
+  it("gives Google Translate its key", () => {
+    const google = { managed: false, provider: "google_translate", apiKey: "secret" } as const;
+    expect(resolveSandboxTranslationEnv(env, google)).toEqual({
+      GOOGLE_TRANSLATE_API_KEY: "secret",
+    });
+    const config = sandboxTranslationConfigLines(env, google, prompt).join("\n");
+    expect(config).toContain("    profile: google_translate");
+    expect(config).toContain("      provider: google\n      api_key_env: GOOGLE_TRANSLATE_API_KEY");
+    expect(config).not.toContain("secret");
+  });
+});

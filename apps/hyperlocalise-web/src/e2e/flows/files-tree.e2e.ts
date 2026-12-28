@@ -15,9 +15,9 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
 
 import { getE2ePage, loginAsIdentity, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -42,6 +42,7 @@ import { readFileStrings } from "../helpers/file-settings";
 import {
   downloadApprovedTranslations,
   fileRow,
+  fileRowText,
   openFilesPage,
   readFileHidden,
   readSourceFiles,
@@ -88,8 +89,7 @@ async function readExpectedProgress(projectId: string, sourcePath: string) {
   const strings = Object.values(await readFileStrings(projectId, sourcePath, FRENCH));
   const words = (counted: typeof strings) =>
     counted.reduce((sum, { sourceText }) => sum + sourceText.split(" ").length, 0);
-  const percent = (counted: typeof strings) =>
-    Math.round((words(counted) / words(strings)) * 10_000) / 100;
+  const percent = (counted: typeof strings) => Math.floor((words(counted) * 100) / words(strings));
   return {
     translated: percent(strings.filter(({ text, status }) => text && status !== "rejected")),
     approved: percent(strings.filter(({ status }) => status === "approved")),
@@ -97,22 +97,22 @@ async function readExpectedProgress(projectId: string, sourcePath: string) {
   };
 }
 
-/** Waits until a file's row shows this progress: the translated share, and both in its tooltip. */
+/** Waits until a file's row says this, and shows this progress in its tooltip. */
 async function expectRowProgress(
   row: Locator,
   progress: { translated: number; approved: number; total: number },
+  status: string,
 ) {
-  const badge = row.getByTitle(uiText(projectFilesTreeMessages.progressTitle, progress), {
-    exact: true,
-  });
-  await badge.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  expect(await badge.innerText()).toBe(`${progress.translated}%`);
+  await row
+    .getByTitle(uiText(projectFilesTreeMessages.progressTitle, progress))
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  expect(await fileRowText(row).innerText()).toContain(status);
 }
 
 /** Waits until a file's row is marked Hidden. */
 async function expectMarkedHidden(row: Locator) {
   await row
-    .getByText(uiText(projectFilesTreeMessages.hidden), { exact: true })
+    .getByText(uiText(projectFilesTreeMessages.hidden))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
@@ -120,7 +120,7 @@ async function expectMarkedHidden(row: Locator) {
 async function listedFiles(tree: Page | Locator) {
   return tree
     .locator('[data-item-type="file"]:not([data-item-parked])')
-    .evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.itemPath));
+    .evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.sourcePath));
 }
 
 /** The message a tree shows when no file matches its search. */
@@ -229,8 +229,9 @@ describe("hiding files and finding them in the tree", () => {
       await page.context().clearCookies();
       const identity = await loginWithRole(page, "admin");
       const { project, file } = await provisionEditorFixture(identity, HOME_STRINGS);
-      const folders: Record<string, string> = {
-        "mobile/cart.json": "mobile/",
+      // A folder with one file has no row: the file's own row names it.
+      const folders: Record<string, string | null> = {
+        "mobile/cart.json": null,
         "web/checkout/cart.json": "web/checkout/",
         "web/checkout/payment.json": "web/checkout/",
         "web/landing.json": "web/",
@@ -246,8 +247,10 @@ describe("hiding files and finding them in the tree", () => {
       await openFilesPage(page, project, "web/landing.json");
       expect((await listedFiles(page)).sort()).toEqual(allPaths);
       for (const [sourcePath, folder] of Object.entries(folders)) {
-        expect(await fileRow(page, sourcePath).getAttribute("data-item-parent-path")).toBe(folder);
+        const row = fileRow(page, sourcePath);
+        expect((await row.getAttribute("data-item-parent-path")) || null).toBe(folder);
       }
+      expect(await fileRowText(fileRow(page, "mobile/cart.json")).innerText()).toContain("mobile");
 
       // A closed folder takes only its own files with it.
       const checkout = fileRow(page, "web/checkout/");
@@ -336,7 +339,7 @@ describe("hiding files and finding them in the tree", () => {
 
   // @journey files.tree.progress
   it(
-    "shows each file's translated and approved share, and 100% only when nothing is left",
+    "shows how many strings of each file are left, and Approved only when nothing is",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -354,21 +357,24 @@ describe("hiding files and finding them in the tree", () => {
         { key: "a.four", sourceText: "Last step" },
       ]);
 
+      const left = (count: number) => uiText(projectFilesTreeMessages.stringsLeft, { count });
+      const approved = uiText(projectFilesTreeMessages.approved);
       const expectProgress = async (
         sourcePath: string,
         progress: { translated: number; approved: number; total: number },
+        status: string,
       ) => {
         // The figures by hand, the database and the row must all agree.
         expect(await readExpectedProgress(project.projectId, sourcePath)).toEqual(progress);
-        await expectRowProgress(filesPanelRow(page, sourcePath), progress);
+        await expectRowProgress(filesPanelRow(page, sourcePath), progress, status);
       };
 
       await openContentEditor(page, project, file.sourcePath);
       await showFilesPanel(page, file.sourcePath);
       // Two of the file's seven source words.
-      await expectProgress(file.sourcePath, { translated: 28.57, approved: 0, total: 3 });
-      await expectProgress(done.sourcePath, { translated: 100, approved: 100, total: 1 });
-      await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 });
+      await expectProgress(file.sourcePath, { translated: 28, approved: 0, total: 3 }, left(2));
+      await expectProgress(done.sourcePath, { translated: 100, approved: 100, total: 1 }, approved);
+      await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 }, left(1));
 
       await saveDraft(page, editorRow(page, "Open the cart"), "Ouvrir le panier");
       await vi.waitFor(async () => {
@@ -386,8 +392,8 @@ describe("hiding files and finding them in the tree", () => {
       // The panel reads progress again once a minute, so open the editor again instead.
       await openContentEditor(page, project, file.sourcePath);
       await showFilesPanel(page, file.sourcePath);
-      await expectProgress(file.sourcePath, { translated: 71.43, approved: 28.57, total: 3 });
-      await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 });
+      await expectProgress(file.sourcePath, { translated: 71, approved: 28, total: 3 }, left(1));
+      await expectProgress(almost.sourcePath, { translated: 75, approved: 75, total: 4 }, left(1));
     },
     TEST_TIMEOUT_MS,
   );

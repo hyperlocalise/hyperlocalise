@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "acceptedwords",
+    srcs = ["acceptedwords.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/acceptedwords",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@org_golang_x_text//collate",
+        "@org_golang_x_text//language",
+    ],
+)
+
+go_test(
+    name = "acceptedwords_test",
+    srcs = ["acceptedwords_test.go"],
+    embed = [":acceptedwords"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

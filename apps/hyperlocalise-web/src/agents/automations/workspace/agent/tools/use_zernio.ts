@@ -91,6 +91,7 @@ export function createUseZernioTool(session: WorkspaceOrchestratorSession) {
 
       const result = await withAgentRuntimeUsageMetering({
         organizationId: session.organizationId,
+        projectId: session.automation.projectId,
         operationKey: `workspace-zernio:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "workspace_zernio_agent",
         dimensions: {
@@ -98,6 +99,7 @@ export function createUseZernioTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "zernio",
           connection_id: connectionResult.value.connection.id,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

@@ -39,7 +39,11 @@ import { dispatchJobChangeEvents } from "@/lib/job-change-events/job-change-even
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { autoAssignTask, releaseTaskAndReassign } from "./auto-assign-task";
-import { notifyForJobChangeEvent, runUnclaimedTaskSweep } from "./job-notifications";
+import {
+  notifyForJobChangeEvent,
+  runJobDueReminderSweep,
+  runUnclaimedTaskSweep,
+} from "./job-notifications";
 import { updateNativeJob } from "./update-native-job";
 import { openWaitingTasks } from "./waiting-task";
 
@@ -613,6 +617,104 @@ describe("task audiences", () => {
   });
 });
 
+describe("due date notices", () => {
+  it("tells the owner the old and the new date, once when it moved away and back", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const [monday, friday] = [3, 7].map((days) => new Date(Date.now() + days * 86_400_000));
+    const jobId = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+      dueAt: monday,
+    });
+    const move = async (...dates: (Date | null)[]) => {
+      for (const dueAt of dates) {
+        await updateJobs(db, {
+          set: { dueAt },
+          where: eq(schema.jobs.id, jobId),
+          actorUserId: t.creatorId,
+        });
+      }
+      await dispatchJobChangeEvents();
+      return db
+        .select({
+          type: schema.issueNotifications.type,
+          recipientUserId: schema.issueNotifications.recipientUserId,
+          payload: schema.issueNotifications.payload,
+        })
+        .from(schema.issueNotifications)
+        .where(eq(schema.issueNotifications.jobId, jobId))
+        .orderBy(schema.issueNotifications.createdAt);
+    };
+
+    const first = await move(friday!);
+    expect(first).toMatchObject([
+      { type: "job_due_changed", recipientUserId: ana, payload: { dueAt: friday!.toISOString() } },
+    ]);
+    expect(await move(monday!, friday!)).toHaveLength(1);
+    const removed = await move(null);
+    expect(removed).toHaveLength(2);
+    expect(removed[1]!.payload).toMatchObject({
+      dueAt: null,
+      previousDueAt: friday!.toISOString(),
+    });
+  });
+
+  it("tells the owner that a task is urgent, once for each time it is marked", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([], {
+      assignmentMode: "direct",
+      ownerUserId: ana,
+      assigneeType: "user",
+    });
+    const mark = async (...marks: boolean[]) => {
+      for (const isUrgent of marks) {
+        await updateJobs(db, {
+          set: { isUrgent },
+          where: eq(schema.jobs.id, jobId),
+          actorUserId: t.creatorId,
+        });
+      }
+      await dispatchJobChangeEvents();
+      return t.noticesFor(jobId);
+    };
+
+    expect(await mark(true)).toMatchObject([{ type: "job_marked_urgent", recipientUserId: ana }]);
+    expect(await mark(true)).toHaveLength(1);
+    expect(await mark(false)).toHaveLength(1);
+    expect(await mark(true)).toHaveLength(2);
+    // Marked, taken off and marked again before anyone was told: they hear of it once.
+    expect(await mark(false, true, false, true)).toHaveLength(3);
+  });
+
+  it("tells the maker once that someone is late, and not when the task is their own", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const late = {
+      assignmentMode: "direct" as const,
+      assigneeType: "user" as const,
+      dueAt: new Date(Date.now() - 60 * 60 * 1000),
+    };
+    const jobId = await t.task([], { ...late, ownerUserId: ana });
+    const ownJobId = await t.task([], { ...late, ownerUserId: t.creatorId });
+
+    await runJobDueReminderSweep();
+    await runJobDueReminderSweep();
+
+    const pairs = async (id: string) =>
+      (await t.noticesFor(id))
+        .map(({ type, recipientUserId }) => [type, recipientUserId])
+        .toSorted((a, b) => a[0]!.localeCompare(b[0]!));
+    expect(await pairs(jobId)).toEqual([
+      ["job_late", t.creatorId],
+      ["job_overdue", ana],
+    ]);
+    expect(await pairs(ownJobId)).toEqual([["job_overdue", t.creatorId]]);
+  });
+});
+
 describe("assignment notices", () => {
   it("tells someone given a new task once, when its creation is handled after the assignment", async () => {
     const t = await setup();
@@ -975,6 +1077,64 @@ describe("assigning automatically", () => {
       ben,
       chloe,
     ]);
+  });
+
+  it("skips people who are away, and opens the task to claim when everyone is", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const team = await t.team([ana, ben]);
+    const day = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const away = (userId: string, startsOn: string, endsOn: string) =>
+      db
+        .insert(schema.userAvailabilityPeriods)
+        .values({ userId, kind: "away", startsOn, endsOn, timezone: "UTC" });
+    const give = async () => {
+      const jobId = await t.task([{ kind: "team", teamId: team }], auto("least_busy"));
+      return { jobId, outcome: await autoAssignTask({ organizationId: t.organizationId, jobId }) };
+    };
+
+    // Ben's holiday is next month, so only Ana's counts.
+    await away(ana, day(-1), day(1));
+    await away(ben, day(30), day(40));
+    for (let task = 0; task < 2; task += 1) {
+      expect((await give()).outcome).toEqual({ kind: "assigned", ownerUserId: ben });
+    }
+
+    await away(ben, day(0), day(0));
+    const { jobId, outcome } = await give();
+    expect(outcome.kind).not.toBe("assigned");
+    const [task] = await db
+      .select({ mode: schema.jobs.assignmentMode, ownerUserId: schema.jobs.ownerUserId })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, jobId));
+    expect(task).toEqual({ mode: "claim", ownerUserId: null });
+    // Being away takes nothing from them: who has a moment can still claim it.
+    expect(isOk(await claimTask({ organizationId: t.organizationId, jobId, userId: ana }))).toBe(
+      true,
+    );
+  });
+
+  it("gives a tie to whoever has time for more work", async () => {
+    const t = await setup();
+    const people = [await t.member("reviewer"), await t.member("reviewer")];
+    const today = new Date().toISOString().slice(0, 10);
+    const jobId = await t.task(
+      people.map((userId) => ({ kind: "user" as const, userId })),
+      auto("least_busy"),
+    );
+    await db.insert(schema.userAvailabilityPeriods).values({
+      userId: people[1]!,
+      kind: "has_time",
+      startsOn: today,
+      endsOn: today,
+      timezone: "UTC",
+    });
+    expect(await autoAssignTask({ organizationId: t.organizationId, jobId })).toEqual({
+      kind: "assigned",
+      ownerUserId: people[1],
+    });
   });
 
   it("gives a released task to someone else, and opens it to claim when nobody is left", async () => {

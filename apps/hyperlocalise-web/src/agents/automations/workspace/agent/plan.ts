@@ -33,6 +33,8 @@ import {
   hasWorkspaceAutomationSanityTool,
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
+  hasWorkspaceAutomationZendeskTool,
+  hasWorkspaceAutomationNotionTool,
   hasWorkspaceAutomationListIssuesTool,
   hasWorkspaceAutomationWebSearchTool,
   type WorkspaceAutomationRecord,
@@ -55,6 +57,10 @@ export const WORKSPACE_ORCHESTRATOR_TOOL_NAMES = [
   "push_webflow_translations",
   "import_storyblok_stories",
   "push_storyblok_translations",
+  "import_zendesk_articles",
+  "push_zendesk_translations",
+  "import_notion_pages",
+  "push_notion_translations",
   "import_google_drive_files",
   "push_google_drive_translations",
   "import_braze_templates",
@@ -112,6 +118,10 @@ const WORKFLOW_TOOLS: WorkspaceOrchestratorToolName[] = [
   "push_webflow_translations",
   "import_storyblok_stories",
   "push_storyblok_translations",
+  "import_zendesk_articles",
+  "push_zendesk_translations",
+  "import_notion_pages",
+  "push_notion_translations",
   "import_google_drive_files",
   "push_google_drive_translations",
   "create_native_tms_job",
@@ -165,6 +175,12 @@ function workflowToolEnabled(
     case "import_storyblok_stories":
     case "push_storyblok_translations":
       return hasWorkspaceAutomationStoryblokTool(toolConfig);
+    case "import_zendesk_articles":
+    case "push_zendesk_translations":
+      return hasWorkspaceAutomationZendeskTool(toolConfig);
+    case "import_notion_pages":
+    case "push_notion_translations":
+      return hasWorkspaceAutomationNotionTool(toolConfig);
     case "import_google_drive_files":
     case "push_google_drive_translations":
       return hasWorkspaceAutomationGoogleDriveTool(toolConfig);
@@ -334,6 +350,28 @@ export function buildWorkspaceOrchestratorPlan(
       notificationToolEnabled(tool, automation.toolConfig),
     );
     return { tools: [storyblokTool, ...notificationTools] };
+  }
+
+  if (hasWorkspaceAutomationZendeskTool(automation.toolConfig)) {
+    const zendeskTool =
+      triggerContext?.operation === "push_approved"
+        ? "push_zendesk_translations"
+        : "import_zendesk_articles";
+    const notificationTools = NOTIFICATION_TOOLS.filter((tool) =>
+      notificationToolEnabled(tool, automation.toolConfig),
+    );
+    return { tools: [zendeskTool, ...notificationTools] };
+  }
+
+  if (hasWorkspaceAutomationNotionTool(automation.toolConfig)) {
+    const notionTool =
+      triggerContext?.operation === "push_approved"
+        ? "push_notion_translations"
+        : "import_notion_pages";
+    const notificationTools = NOTIFICATION_TOOLS.filter((tool) =>
+      notificationToolEnabled(tool, automation.toolConfig),
+    );
+    return { tools: [notionTool, ...notificationTools] };
   }
 
   if (hasWorkspaceAutomationGoogleDriveTool(automation.toolConfig)) {

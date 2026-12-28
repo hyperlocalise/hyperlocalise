@@ -41,8 +41,12 @@ func qaFindingSearch(r *http.Request) (string, error) {
 }
 
 // qaFindingSearchSQL matches the pattern in argument arg against the texts a findings list shows.
+// A whole finding ID finds that finding, for links to one that the list has not loaded.
 // Every list reads one scan's findings by run, so the match runs on those rows alone.
-func qaFindingSearchSQL(alias string, arg int) string {
+func qaFindingSearchSQL(alias, search string, arg int) string {
+	if _, err := uuid.Parse(strings.Trim(search, "%")); err == nil {
+		return fmt.Sprintf(`%sid::text ilike $%d`, alias, arg)
+	}
 	conditions := make([]string, 0, 4)
 	for _, column := range []string{"key", "source_text", "target_text", "message"} {
 		conditions = append(conditions, editorCatNFCTextSQL(alias+column)+fmt.Sprintf(` ilike $%d escape '\'`, arg))
@@ -199,12 +203,15 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
           and i.project_id = f.project_id and i.metadata->'qaFinding'->>'findingId' = f.id::text limit 1),
         f.check_type, f.severity, f.origin, coalesce(f.mqm_dimension, ''), coalesce(f.mqm_subcategory, ''),
         coalesce(f.mqm_severity, ''), f.span_start, f.span_end, f.classified_at is not null,
-        r.id, r.updated_at, r.summary->'quality', p.qa_scoring_policy
+        r.id, r.updated_at, r.summary->'quality', p.qa_scoring_policy, linear.identifier, linear.url,
+        jira.identifier, jira.url
         from translation_qa_findings f
         join translation_qa_runs r on r.id = f.run_id
         join projects p on p.id = f.project_id and p.organization_id = f.organization_id
         left join project_translation_keys k on k.id = f.translation_key_id
         left join project_translations t on t.translation_key_id = f.translation_key_id and t.target_locale = f.target_locale
+        left join lateral (`+trackerFindingIssueSQL(linearTracker)+`) linear on true
+        left join lateral (`+trackerFindingIssueSQL(jiraTracker)+`) jira on true
         where f.organization_id = $1 and f.id = any($2::uuid[])`, organizationID, ids)
 	if err != nil {
 		return err
@@ -217,13 +224,15 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		runID                                                                        uuid.UUID
 		runUpdatedAt                                                                 time.Time
 		quality, policy                                                              []byte
+		linearIdentifier, linearURL, jiraIdentifier, jiraURL                         *string
 	}
 	var enriched []enrichedRow
 	for rows.Next() {
 		var row enrichedRow
 		if err := rows.Scan(&row.id, &row.status, &row.reason, &row.changed, &row.issueIdentifier,
 			&row.checkType, &row.severity, &row.origin, &row.dimension, &row.subcategory, &row.mqmSeverity,
-			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.runUpdatedAt, &row.quality, &row.policy); err != nil {
+			&row.spanStart, &row.spanEnd, &row.classified, &row.runID, &row.runUpdatedAt, &row.quality, &row.policy,
+			&row.linearIdentifier, &row.linearURL, &row.jiraIdentifier, &row.jiraURL); err != nil {
 			rows.Close()
 			return err
 		}
@@ -266,6 +275,8 @@ func (api *qaReportAPI) enrichQaFindings(ctx context.Context, organizationID str
 		f["ignoreReason"] = row.reason
 		f["needsRecheck"] = row.changed
 		f["issueIdentifier"] = row.issueIdentifier
+		f["linearIssue"] = trackerIssueReference(row.linearIdentifier, row.linearURL)
+		f["jiraIssue"] = trackerIssueReference(row.jiraIdentifier, row.jiraURL)
 		run := runs[row.runID]
 		effective := qaEffectiveSeverity(row.checkType, row.severity, row.mqmSeverity, run.rules.Penalties)
 		dimension := qaEffectiveDimension(row.checkType, row.dimension)

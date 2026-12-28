@@ -12,18 +12,18 @@
  */
 import { eq } from "drizzle-orm";
 import type { Locator, Page, Route } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
-import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
-import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
+import { accountProfileFormMessages } from "@/packages/workspace/setting-preferences/account-details.messages";
+import { preferencesFormMessages } from "@/packages/workspace/setting-preferences/app-preferences-form.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { userPreferencesProviderMessages } from "@/components/user-preferences/user-preferences-provider.messages";
@@ -32,6 +32,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -51,7 +52,7 @@ import {
   SAVED,
   seedStringsTask,
 } from "../helpers/content-editor-fixture";
-import { activityRow, expectToast, openJobPage, readJob } from "../helpers/job-page-fixture";
+import { activityRow, openJobPage, readJob } from "../helpers/job-page-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { memberRow, openMembersPage } from "../helpers/members";
 import {
@@ -66,6 +67,8 @@ import {
 } from "../helpers/preferences-fixture";
 import { openReport, startReporting, utcDay } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
+import { textSettingButton } from "../helpers/text-setting";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -104,7 +107,7 @@ async function expectOverviewIn(page: Page, locale: AppLocale) {
   await page
     .getByTestId("page-dashboard")
     .getByRole("heading", {
-      name: uiText(dashboardPageViewMessages.pageTitle, undefined, locale),
+      name: uiText(overviewPageMessages.pageTitle, undefined, locale),
       exact: true,
     })
     .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
@@ -114,16 +117,10 @@ async function expectOverviewIn(page: Page, locale: AppLocale) {
 /** Changes a name on the Account page, which must be open, and waits until it is saved. */
 async function editName(page: Page, field: "firstName" | "lastName", value: string) {
   const label = uiText(accountProfileFormMessages[field]);
-  const edit = page.getByRole("button", {
-    name: uiText(accountProfileFormMessages.editField, { label }),
-    exact: true,
-  });
-  await edit.click();
   await page.getByRole("textbox", { name: label, exact: true }).fill(value);
-  await page
-    .getByRole("button", { name: uiText(accountProfileFormMessages.save), exact: true })
-    .click();
-  await edit.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const save = textSettingButton(page, "save", label);
+  await save.click();
+  await save.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** The text of a time or date, with the narrow spaces that some versions of ICU put in it. */
@@ -153,7 +150,6 @@ describe("personal preferences", () => {
         page,
         page.getByRole("button", {
           name: uiText(preferencesFormMessages.languageTitle),
-          exact: true,
         }),
         uiText(localeDialogMessages.title),
       );
@@ -191,6 +187,7 @@ describe("personal preferences", () => {
   );
 
   // @journey home.time
+  // @journey home.overview.done
   it(
     "shows a job's times and days in the chosen time zone and format, and Reports in UTC days",
     async () => {
@@ -210,7 +207,7 @@ describe("personal preferences", () => {
       });
       const dueDate = page.getByRole("button", {
         // The date follows the label in the name.
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
       });
       const createdAt = activityRow(page, uiText(jobActivityViewMessages.jobCreated)).locator(
         "time",
@@ -231,7 +228,10 @@ describe("personal preferences", () => {
       await openPreferences(page, slug);
       await chooseTimeZone(page, "Asia/Tokyo");
       await waitForPreferences(userId, { timezone: "Asia/Tokyo", hourCycle: "h12" });
-      await expectJobDates({ created: "Jan 5, 2026, 5:30 PM", due: "Jan 5, 2031" });
+      await expectJobDates({
+        created: "Monday, Jan 5, 2026, 5:30 PMTokyo (GMT+9)",
+        due: "Jan 5, 2031",
+      });
 
       await openPreferences(page, slug);
       await chooseTimeZone(page, PAGO_PAGO);
@@ -247,21 +247,27 @@ describe("personal preferences", () => {
         uiText(preferencesFormMessages.clock24),
       );
       // The day before the one in UTC.
-      await expectJobDates({ created: "Jan 4, 2026, 21:30", due: "Jan 4, 2031" });
+      await expectJobDates({
+        created: "Sunday, Jan 4, 2026, 21:30Pago Pago (GMT-11)",
+        due: "Jan 4, 2031",
+      });
 
       // A picked day ends at midnight in the chosen zone, not in the browser's.
       await dueDate.click();
       const typedDate = page.getByRole("textbox", {
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
         exact: true,
       });
       await typedDate.fill("2031-01-08");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(jobId)).dueAt?.toISOString()).toBe("2031-01-09T10:59:59.000Z");
       }, SAVED);
-      await expectJobDates({ created: "Jan 4, 2026, 21:30", due: "Jan 8, 2031" });
+      await expectJobDates({
+        created: "Sunday, Jan 4, 2026, 21:30Pago Pago (GMT-11)",
+        due: "Jan 8, 2031",
+      });
 
       await startReporting(organizationId);
       const range = { from: utcDay(20), to: utcDay(10) };
@@ -277,7 +283,7 @@ describe("personal preferences", () => {
           async () =>
             plainSpaces(
               await page
-                .getByRole("button", { name: uiPattern(reportsPageMessages.dates) })
+                .getByRole("button", { name: uiPattern(reportsFiltersMessages.dates) })
                 .first()
                 .textContent({ timeout: UI_TIMEOUT_MS }),
             ),
@@ -293,7 +299,7 @@ describe("personal preferences", () => {
     "shows the activity log's and a list's times in the chosen time zone and format",
     async () => {
       const { page, slug, organizationId, userId } = await signInAdmin();
-      const changedAt = new Date("2026-01-05T08:30:00Z");
+      const changedAt = new Date("2025-01-05T08:30:00Z");
       const entryName = "Preferences times project";
       await seedActivityEntries(organizationId, [
         { name: entryName, actorUserId: userId, createdAt: changedAt },
@@ -315,7 +321,7 @@ describe("personal preferences", () => {
           })
           .toBe(expected.entry);
         await openPage(page, organizationPath(slug, "/glossaries"), "page-glossaries");
-        // Older than a month, so the list shows the date.
+        // From an earlier year, so the list shows the whole date.
         const row = page.getByRole("row").filter({ hasText: glossary.name });
         await expect
           .poll(async () => plainSpaces(await row.locator("time").textContent()), {
@@ -327,7 +333,10 @@ describe("personal preferences", () => {
       await openPreferences(page, slug);
       await chooseTimeZone(page, "Asia/Tokyo");
       await waitForPreferences(userId, { timezone: "Asia/Tokyo", hourCycle: "h12" });
-      await expectTimes({ entry: "Jan 5, 2026, 5:30 PM", glossary: "Jan 5, 2026" });
+      await expectTimes({
+        entry: "Sunday, Jan 5, 2025, 5:30 PMTokyo (GMT+9)",
+        glossary: "Jan 5, 2025",
+      });
 
       await openPreferences(page, slug);
       await chooseTimeZone(page, PAGO_PAGO);
@@ -335,7 +344,67 @@ describe("personal preferences", () => {
       await choosePreference(page, "clockLabel", uiText(preferencesFormMessages.clock24));
       await waitForPreferences(userId, { timezone: PAGO_PAGO, hourCycle: "h23" });
       // The day before the one in UTC.
-      await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "Jan 4, 2026" });
+      await expectTimes({
+        entry: "Saturday, Jan 4, 2025, 21:30Pago Pago (GMT-11)",
+        glossary: "Jan 4, 2025",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.week
+  it(
+    "starts the weeks of a calendar on the chosen day, in this browser and in another",
+    async () => {
+      const { page, identity, slug, userId } = await signInAdmin();
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "checkout.pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
+      ]);
+      const jobId = await seedStringsTask(project, {
+        ownerUserId: userId,
+        keyIds: Object.values(file.keyIds),
+        title: "Checkout strings",
+      });
+      // The columns of the due date's calendar are headed by the days of the week.
+      const expectWeeksFrom = async (on: Page, day: string) => {
+        await openJobPage(on, project, jobId);
+        await on
+          .getByRole("button", { name: uiText(jobDueDateInputMessages.dueDateAriaLabel) })
+          .click();
+        const days = on.getByRole("columnheader");
+        await days.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await days.count()).toBe(7);
+        expect(await days.first().getAttribute("aria-label")).toBe(day);
+      };
+
+      // The app is in English, whose weeks start on Sunday.
+      await openPreferences(page, slug);
+      expect(await preferenceSelect(page, "weekStartLabel").textContent()).toContain(
+        uiText(preferencesFormMessages.weekStartAuto, { weekday: "Sunday" }),
+      );
+      await expectWeeksFrom(page, "Sunday");
+
+      await openPreferences(page, slug);
+      await choosePreference(page, "weekStartLabel", "Monday");
+      await waitForPreferences(userId, { weekStart: "monday", locale: "en" });
+      await expectWeeksFrom(page, "Monday");
+
+      const second = await openSecondBrowser(page);
+      try {
+        await loginAsIdentity(second.page, identity);
+        await expectWeeksFrom(second.page, "Monday");
+      } finally {
+        await second.close();
+      }
+
+      await openPreferences(page, slug);
+      await choosePreference(
+        page,
+        "weekStartLabel",
+        uiText(preferencesFormMessages.weekStartAuto, { weekday: "Sunday" }),
+      );
+      await waitForPreferences(userId, { weekStart: "auto" });
+      await expectWeeksFrom(page, "Sunday");
     },
     TEST_TIMEOUT_MS,
   );
@@ -497,7 +566,7 @@ describe("personal preferences", () => {
           : route.fallback();
       await page.route(isPreferencesSave, refuseSaves);
       await choosePreference(page, "themeLabel", uiText(themeToggleMessages.dark));
-      await expectToast(page, uiText(userPreferencesProviderMessages.saveError));
+      await expectFailure(page, uiText(userPreferencesProviderMessages.saveError));
       await expectDark(page, false);
       await expect
         .poll(() => preferenceSelect(page, "themeLabel").textContent(), { timeout: UI_TIMEOUT_MS })
@@ -571,8 +640,6 @@ describe("personal preferences", () => {
         return saved;
       };
       const accountPage = page.getByTestId("page-settings-account");
-      const button = (message: MessageDescriptor) =>
-        accountPage.getByRole("button", { name: uiText(message), exact: true });
       const openAccount = async () => {
         await openPage(page, organizationPath(slug, "/settings/account"), "page-settings-account");
         await waitForSettledPage(page);
@@ -582,27 +649,27 @@ describe("personal preferences", () => {
       await editName(page, "firstName", "Marisol");
       await editName(page, "lastName", "Okafor");
       const firstName = uiText(accountProfileFormMessages.firstName);
-      await accountPage
-        .getByRole("button", {
-          name: uiText(accountProfileFormMessages.editField, { label: firstName }),
-          exact: true,
-        })
-        .click();
       const field = accountPage.getByRole("textbox", { name: firstName, exact: true });
       await field.fill("   ");
-      await button(accountProfileFormMessages.save).click();
-      await expectToast(page, uiText(accountProfileFormMessages.firstNameRequired));
-      expect(await field.inputValue()).toBe("Marisol");
+      await textSettingButton(page, "save", firstName).click();
+      await accountPage
+        .getByRole("alert")
+        .filter({ hasText: uiText(accountProfileFormMessages.firstNameRequired) })
+        .waitFor({ state: "visible" });
+      expect(await field.inputValue()).toBe("   ");
       await field.fill("Someone else");
-      await button(accountProfileFormMessages.cancel).click();
-      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
+      await textSettingButton(page, "cancel", firstName).click();
+      expect(await field.inputValue()).toBe("Marisol");
       expect(await readName()).toEqual({ firstName: "Marisol", lastName: "Okafor" });
 
       await editName(page, "lastName", "");
       expect((await readName())?.lastName ?? "").toBe("");
       await openAccount();
-      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
-      expect(await accountPage.getByText("Okafor").count()).toBe(0);
+      expect(await field.inputValue()).toBe("Marisol");
+      const lastName = uiText(accountProfileFormMessages.lastName);
+      expect(
+        await accountPage.getByRole("textbox", { name: lastName, exact: true }).inputValue(),
+      ).toBe("");
     },
     TEST_TIMEOUT_MS,
   );

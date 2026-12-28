@@ -16,6 +16,7 @@ import type { IntlShape } from "react-intl";
 
 import { buildGlobalNavigationGroups } from "@/components/app-shell/navigation-config";
 import {
+  DISABLED_WORKSPACE_FEATURE_FLAGS,
   WORKSPACE_AUTOMATIONS_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
 } from "@/lib/flags/workos-flag-entities";
@@ -215,14 +216,15 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
+      uxAudit: false,
     });
 
     const queriesItem = annotated
@@ -244,18 +246,30 @@ describe("annotateNavigationByWorkspaceFlags", () => {
     expect(automationsItem?.preview).toBe(true);
   });
 
+  it("leaves UX audit out until its flag is on", () => {
+    const groups = buildGlobalNavigationGroups("acme", intl);
+    const labels = (uxAudit: boolean) =>
+      annotateNavigationByWorkspaceFlags(groups, { ...DISABLED_WORKSPACE_FEATURE_FLAGS, uxAudit })
+        .flatMap((group) => group.items)
+        .map((item) => item.label);
+
+    expect(labels(false)).not.toContain("UX audit");
+    expect(labels(true)).toContain("UX audit");
+  });
+
   it("clears preview badges when workspace flags are enabled", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const annotated = annotateNavigationByWorkspaceFlags(groups, {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
+      uxAudit: true,
     });
 
     const flaggedItems = annotated
@@ -271,14 +285,15 @@ describe("filterNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
+      uxAudit: false,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -298,14 +313,15 @@ describe("filterNavigationByWorkspaceFlags", () => {
     const groups = buildGlobalNavigationGroups("acme", intl);
     const filtered = filterNavigationByWorkspaceFlags(groups, {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
+      uxAudit: true,
     });
 
     const itemLabels = filtered.flatMap((group) => group.items.map((item) => item.label));
@@ -324,14 +340,15 @@ describe("groupPreviewNavigationGroups", () => {
   it("moves preview items into a Try section and leaves enabled items in place", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
       aiFeatures: false,
+      aiDisabled: false,
       automations: false,
       knowledge: false,
       visualMock: false,
       visualWorkflows: false,
       queriesBoard: false,
-      domains: false,
+      domainSearchData: false,
       glossarySearch: false,
-      hyperlab: false,
+      uxAudit: false,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 
@@ -356,14 +373,15 @@ describe("groupPreviewNavigationGroups", () => {
   it("omits the Try section when no items are in preview", () => {
     const groups = annotateNavigationByWorkspaceFlags(buildGlobalNavigationGroups("acme", intl), {
       aiFeatures: true,
+      aiDisabled: false,
       automations: true,
       knowledge: true,
       visualMock: true,
       visualWorkflows: true,
       queriesBoard: true,
-      domains: true,
+      domainSearchData: true,
       glossarySearch: true,
-      hyperlab: true,
+      uxAudit: true,
     });
     const grouped = groupPreviewNavigationGroups(groups, "Try");
 

@@ -14,26 +14,24 @@ import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import { apiClient } from "@/lib/api-client-instance";
-
-import { releaseDistributionsTabMessages as messages } from "./release-distributions-tab.messages";
-import type { OtaDistributionView } from "./releases-overview-model";
-
-export type OtaFileOption = { id: string; sourcePath: string; branchName: string };
-export type OtaBranchOption = { name: string; title: string | null };
-export type OtaDestinationOption = {
-  id: string;
-  name: string;
-  publicBaseUrl: string;
-  bucket: string;
-  region: string;
-};
+import {
+  type Distribution,
+  type DistributionBranch,
+  type DistributionDestination,
+  type DistributionFile,
+} from "@/packages/releases/browsing-distributions/distribution";
+import { distributionsMessages as messages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import {
+  type DistributionImpact,
+  DistributionRefusal,
+} from "@/packages/releases/changing-distributions/distribution-change";
 
 export type OtaDistributionsData = {
-  distributions: OtaDistributionView[];
-  files: OtaFileOption[];
-  branches: OtaBranchOption[];
+  distributions: Distribution[];
+  files: DistributionFile[];
+  branches: DistributionBranch[];
   locales: string[];
-  destinations: OtaDestinationOption[];
+  destinations: DistributionDestination[];
   /** Where the hosted CDN serves files from, to preview a move to it. */
   hostedPublicBaseUrl: string | null;
 };
@@ -65,6 +63,17 @@ export class DistributionRequestError extends Error {
   ) {
     super(message);
     this.name = "DistributionRequestError";
+  }
+}
+
+/** Tells a package that the server refused, so that it can say that nothing changed. */
+export async function withRefusal<T>(change: Promise<T>): Promise<T> {
+  try {
+    return await change;
+  } catch (error) {
+    throw error instanceof DistributionRequestError
+      ? new DistributionRefusal(error.message)
+      : error;
   }
 }
 
@@ -118,26 +127,6 @@ export function useOtaDistributionsQuery(organizationSlug: string, projectId: st
     },
   });
 }
-
-/** How the action reached the CDN cache; see `OtaCachePurgeStatus` in `lib/ota/s3-store`. */
-export type CachePurge = "purged" | "failed" | "not_configured" | "customer_cdn" | null;
-
-/** Whether the old files are gone; see `OtaCleanupStatus` in `lib/ota/release`. */
-export type CleanupStatus = "done" | "incomplete" | "not_needed";
-
-export type LinkedExperiment = {
-  id: string;
-  name: string;
-  status: "draft" | "active";
-  startAt: string;
-  endAt: string;
-  variantKeys: string[];
-};
-
-export type DistributionImpact = {
-  live: { receipt: { releaseId: string; sequence: number; manifestUrl: string } } | null;
-  experiments: LinkedExperiment[];
-};
 
 /** What a move, rotation or revoke would reach. Read fresh each time a dialog opens. */
 export function useDistributionImpactQuery(scope: DistributionsScope, distributionId: string) {

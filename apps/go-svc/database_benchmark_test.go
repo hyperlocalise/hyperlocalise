@@ -24,16 +24,50 @@ func BenchmarkDatabaseEditorList(b *testing.B) {
 		b.Run(fmt.Sprintf("strings=%d", stringCount), func(b *testing.B) {
 			api, scope := editorCatTestAPI(b, "admin")
 			seedLargeProject(b, scope, stringCount)
-			api.Pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			pool, statements := testenv.PoolWithConnections(b, goSvcMaxDBConns)
+			api.Pool = pool
 			for _, list := range editorListRequests {
 				b.Run(list.name, func(b *testing.B) {
+					var count testenv.StatementCount
 					for b.Loop() {
-						rec := editorCatRequestScope(api, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
-						require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+						count = statements.During(func() {
+							rec := editorCatRequestScope(api, scope, http.MethodGet, editorListPath(scope, list.query, stringCount), "")
+							require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+						})
 					}
+					// The database is next to the benchmark, and across a network from go-svc. Each
+					// round trip adds that distance to the time.
+					b.ReportMetric(float64(count.RoundTrips), "round-trips/op")
 				})
 			}
 		})
+	}
+}
+
+// Each operation is one file opened by every person at the same time. With more people than
+// connections, some wait for a connection. Run it with a network delay in front of the database, as
+// go-svc has, because each round trip holds a connection for that long.
+func BenchmarkDatabaseEditorOpenAtOnce(b *testing.B) {
+	testenv.QuietLogs(b)
+	api, scope := editorCatTestAPI(b, "admin")
+	seedLargeProject(b, scope, 10_000)
+	for _, people := range []int{4, 16, 32} {
+		for _, connections := range []int32{4, 8, goSvcMaxDBConns, 2 * goSvcMaxDBConns} {
+			b.Run(fmt.Sprintf("people=%d/connections=%d", people, connections), func(b *testing.B) {
+				pool, _ := testenv.PoolWithConnections(b, connections)
+				task := &editorCatAPI{Pool: pool, membership: api.membership}
+				for b.Loop() {
+					answers := make([]*httptest.ResponseRecorder, people)
+					testenv.AtOnce(people, func(person int) {
+						answers[person] = editorCatRequestScope(task, scope, http.MethodGet,
+							editorListPath(scope, "sourcePath=files/0.json", 10_000), "")
+					})
+					for _, rec := range answers {
+						require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+					}
+				}
+			})
+		}
 	}
 }
 
@@ -154,7 +188,7 @@ func BenchmarkDatabaseProgress(b *testing.B) {
 	_, err := scope.Pool.Exec(b.Context(), `update project_translation_keys set source_word_count = 5 where project_id = $1`, scope.ProjectID)
 	require.NoError(b, err)
 	pool, _ := testenv.PoolWithConnections(b, goSvcMaxDBConns)
-	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr"} {
+	for _, path := range []string{"/locale-progress", "/file-progress?locale=fr", "/file-progress"} {
 		b.Run(fmt.Sprintf("strings=%d%s", stringCount, path), func(b *testing.B) {
 			for b.Loop() {
 				progressRequest(b, scope, pool, path)
@@ -207,6 +241,22 @@ func BenchmarkDatabaseQaReport(b *testing.B) {
 					}
 				})
 			}
+
+			// The scan above has errors only. In this one, one finding in a hundred is an error.
+			setSeverity := func(errors int) {
+				_, err := scope.Pool.Exec(b.Context(), `update translation_qa_findings
+					set severity = case when abs(hashtext(id::text)) % 100 < $2 then 'error' else 'warning' end where run_id = $1`, runID, errors)
+				require.NoError(b, err)
+				_, err = scope.Pool.Exec(b.Context(), "vacuum analyze translation_qa_findings")
+				require.NoError(b, err)
+			}
+			setSeverity(1)
+			b.Run("list first page with few errors", func(b *testing.B) {
+				for b.Loop() {
+					send(b, http.MethodGet, findings+"0", "")
+				}
+			})
+			setSeverity(100)
 
 			// As after a deployment or a scan, when the task has not read this scan before.
 			b.Run("list first page of an unread scan", func(b *testing.B) {
@@ -275,6 +325,35 @@ func BenchmarkDatabaseEditorMemoryMatches(b *testing.B) {
 	memoryID := seedLargeMemory(b, scope, entryCount)
 	_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
 	require.NoError(b, err)
+	benchmarkMemoryMatches(b, api, scope, memoryID)
+}
+
+// The matches from a memory of 30,000 entries, for strings that share words with few entries and with
+// most of them. As after a translation job, some entries are new: the word index has not merged them
+// yet, so each search of it also reads them one by one.
+func BenchmarkDatabaseEditorMemorySearch(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, memory := range []struct {
+		name       string
+		vocabulary int
+	}{{"varied words", 20_000}, {"repeated words", 200}} {
+		b.Run(memory.name, func(b *testing.B) {
+			_, other := editorCatTestAPI(b, "translator")
+			api, scope := editorCatTestAPI(b, "translator")
+			memoryID := seedMemoryOfWords(b, scope, 30_000, memory.vocabulary)
+			_, err := scope.Pool.Exec(b.Context(), "vacuum analyze memory_entries")
+			require.NoError(b, err)
+			// Few enough that autovacuum does not merge them while the benchmark runs.
+			seedMemoryOfWords(b, other, 2_500, memory.vocabulary)
+			benchmarkMemoryMatches(b, api, scope, memoryID)
+		})
+	}
+}
+
+// benchmarkMemoryMatches times the matches for one string and for a page of the grid. The memory must
+// come from seedLargeMemory.
+func benchmarkMemoryMatches(b *testing.B, api *editorCatAPI, scope *testenv.Scope, memoryID string) {
+	b.Helper()
 	rows, err := scope.Pool.Query(b.Context(), `
 		select source_text from memory_entries where memory_id = $1 order by hashtext(source_text), id limit $2`,
 		memoryID, 4*editorCatTmBestMatchMaxSegments)

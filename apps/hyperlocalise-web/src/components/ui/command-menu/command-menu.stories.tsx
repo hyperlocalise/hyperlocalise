@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import {
-  BookOpenTextIcon,
   FileTextIcon,
   FolderSimpleIcon,
   GearIcon,
@@ -20,9 +19,9 @@ import {
   PlusIcon,
   SunIcon,
   TrashIcon,
-  TrayIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { GlossariesIcon, InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useMemo, useRef, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
@@ -86,11 +85,11 @@ function StoryCommands() {
         id: "go-to",
         label: "Go to",
         commands: [
-          { id: "inbox", label: "Inbox", icon: TrayIcon, href: "/inbox" },
+          { id: "inbox", label: "Inbox", icon: InboxIcon, href: "/inbox" },
           {
             id: "glossaries",
             label: "Glossaries",
-            icon: BookOpenTextIcon,
+            icon: GlossariesIcon,
             keywords: ["terms"],
             href: "/glossaries",
           },
@@ -299,7 +298,7 @@ export const FailedSearch: Story = {
     const input = await openWithKeyboard();
     await userEvent.keyboard("offline");
     const retry = await screen.findByRole("button", { name: "Try again" });
-    await waitFor(() => expect(screen.getByText("Some results couldn’t load.")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Couldn't load some results.")).toBeVisible());
     await userEvent.click(retry);
     await waitFor(() => expect(retry).not.toBeInTheDocument());
     await expect(input).toHaveFocus();

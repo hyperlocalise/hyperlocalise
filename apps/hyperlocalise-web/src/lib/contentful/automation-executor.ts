@@ -25,10 +25,9 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
-import {
-  billLaraUsage,
-  reportingEveryLaraFailure,
-} from "@/lib/translation/lara-string-translation";
+import { loadTranslationModelGroups } from "@/lib/translation/translation-model-groups";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
 
 import { createLogger, serializeErrorForLog } from "@/lib/log";
@@ -154,6 +153,7 @@ async function getLocalizedAssetId(input: {
   assetId: string;
   cache: LocalizedAssetCache;
   organizationId?: string;
+  projectId?: string;
   runId?: string;
 }) {
   const cacheKey = localizedAssetCacheKey(input.assetId, input.targetLocale);
@@ -169,6 +169,7 @@ async function getLocalizedAssetId(input: {
     targetLocale: input.targetLocale,
     fieldName: input.fieldName,
     organizationId: input.organizationId,
+    projectId: input.projectId,
     runId: input.runId,
   }).then((localizedResult) => {
     if (isErr(localizedResult)) {
@@ -194,6 +195,7 @@ export async function ensureLocalizedAssets(input: {
   assetIds: string[];
   cache: LocalizedAssetCache;
   organizationId?: string;
+  projectId?: string;
   runId?: string;
 }) {
   const localizedBySourceId = new Map<string, string>();
@@ -206,6 +208,7 @@ export async function ensureLocalizedAssets(input: {
       fieldName: input.fieldName,
       cache: input.cache,
       organizationId: input.organizationId,
+      projectId: input.projectId,
       runId: input.runId,
     });
     localizedBySourceId.set(assetId, localizedAssetId);
@@ -375,7 +378,7 @@ export async function translateTextUnit(input: {
     };
   }
 
-  const result = await reportingEveryLaraFailure(
+  const result = await reportingEveryEngineFailure(
     input.translateStringJob({
       projectName: input.projectName,
       projectTranslationContext: input.projectTranslationContext,
@@ -391,6 +394,7 @@ export async function translateTextUnit(input: {
     source: "contentful_field_translation",
     projectId: input.projectId,
     tokenUsage: result.tokenUsage,
+    otherModelUsage: result.otherModelUsage,
   });
 
   const qaFindings: Array<Record<string, unknown>> = [];
@@ -453,6 +457,7 @@ export async function translateTextUnit(input: {
           assetIds: input.unit.embeddedAssetIds,
           cache: input.localizedAssetCache,
           organizationId: input.organizationId,
+          projectId: input.projectId,
           runId: input.runId,
         });
       } catch (error) {
@@ -545,6 +550,7 @@ export async function translateTextUnit(input: {
 
 async function translateImageUnit(input: {
   organizationId: string;
+  projectId: string;
   runId: string;
   unit: ContentfulImageUnit;
   targetLocales: string[];
@@ -587,6 +593,7 @@ async function translateImageUnit(input: {
         fieldName: input.unit.fieldName,
         cache: input.localizedAssetCache,
         organizationId: input.organizationId,
+        projectId: input.projectId,
         runId: input.runId,
       });
       translations.push({
@@ -674,6 +681,7 @@ async function translateFieldUnit(input: {
     }
     return translateImageUnit({
       organizationId: input.organizationId,
+      projectId: input.projectId,
       runId: input.runId,
       unit: input.unit,
       targetLocales: input.targetLocales,
@@ -877,7 +885,7 @@ export async function executeContentfulAutomation(
       );
   }
 
-  let creditHoldId: string | null = null;
+  const creditHoldIds: string[] = [];
   try {
     const loaded = await loadContentfulConnectionWithToken({
       organizationId: input.organizationId,
@@ -1032,16 +1040,23 @@ export async function executeContentfulAutomation(
       })
       .where(eq(schema.contentfulTranslationRuns.id, run.id));
 
-    const credit = await holdLaraCredit({
+    const modelGroups = await loadTranslationModelGroups({
       organizationId: input.organizationId,
-      workKey: `contentful-run:${run.id}`,
-      model: null,
-      characters: () => countUntranslatedCharacters(units, resolvedTargetLocales),
+      metadata: null,
+      targetLocales: resolvedTargetLocales,
     });
-    if (isErr(credit)) {
-      throw new Error(credit.error.message);
+    for (const [part, { model, locales }] of modelGroups.entries()) {
+      const credit = await holdLaraCredit({
+        organizationId: input.organizationId,
+        workKey: [`contentful-run:${run.id}`, part || null].filter(Boolean).join(":"),
+        model,
+        characters: () => countUntranslatedCharacters(units, locales),
+      });
+      if (isErr(credit)) {
+        throw new Error(credit.error.message);
+      }
+      if (credit.value) creditHoldIds.push(credit.value);
     }
-    creditHoldId = credit.value;
 
     const localizedAssetCache = createLocalizedAssetCache();
     const results = await mapWithConcurrency(
@@ -1266,7 +1281,9 @@ export async function executeContentfulAutomation(
       message,
     });
   } finally {
-    await releaseLaraCredit({ organizationId: input.organizationId, holdId: creditHoldId });
+    for (const holdId of creditHoldIds) {
+      await releaseLaraCredit({ organizationId: input.organizationId, holdId });
+    }
   }
 }
 

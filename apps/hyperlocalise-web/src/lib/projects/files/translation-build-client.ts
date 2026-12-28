@@ -26,6 +26,8 @@ export type StartTranslationBuildInput = {
   approvedOnly?: boolean;
   skipUntranslatedStrings?: boolean;
   skipUntranslatedFiles?: boolean;
+  /** `locales` are pseudo-locales. */
+  pseudo?: boolean;
   fallbackMessage: string;
 };
 
@@ -44,6 +46,7 @@ export async function startTranslationBuild(
       approvedOnly: input.approvedOnly,
       skipUntranslatedStrings: input.skipUntranslatedStrings,
       skipUntranslatedFiles: input.skipUntranslatedFiles,
+      pseudo: input.pseudo,
     },
   });
   if (response.status !== 202) {

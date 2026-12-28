@@ -16,8 +16,8 @@ import type {
   ContentEditorWorkspaceOrchestrator,
   WorkspaceControllerLifecycle,
 } from "../content-editor-workspace-orchestrator";
-import { parseHiddenViews } from "../store/content-editor-layout-store";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import { parseHiddenViews } from "@/packages/content-editor/arranging-panels/layout-store";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import {
   CONTENT_EDITOR_LAYOUT_LOCKED_STORAGE_KEY,
   contentEditorLayoutHiddenStorageKey,
@@ -26,7 +26,7 @@ import {
   contentEditorLayoutUpdatedAtStorageKey,
   type ContentEditorLayoutFamily,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 export type ContentEditorLayoutPersistenceWorkspace = Pick<
   ContentEditorWorkspaceOrchestrator,

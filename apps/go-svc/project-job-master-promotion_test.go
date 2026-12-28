@@ -20,14 +20,14 @@ func TestMemoryAttachmentPayloadResolve(t *testing.T) {
 		want    attachmentState
 	}{
 		{"new attachment is a reference", memoryAttachmentPayload{}, nil, *reference},
-		{"old clients still make a working memory", memoryAttachmentPayload{Writable: boolPtr(true)}, nil, *working},
-		{"writable on a master makes it working again", memoryAttachmentPayload{Writable: boolPtr(true)}, masterAuto, *working},
-		{"read-only keeps a master a master", memoryAttachmentPayload{Writable: boolPtr(false)}, masterAuto, *masterAuto},
-		{"master promotes automatically by default", memoryAttachmentPayload{Role: stringPtr("master")}, working, *masterAuto},
-		{"master can wait for a manual promotion", memoryAttachmentPayload{Role: stringPtr("master"), AutoPromote: boolPtr(false)}, nil, attachmentState{masterPromotion: projectmemory.MasterPromotionManual}},
-		{"auto promote toggles on an existing master", memoryAttachmentPayload{AutoPromote: boolPtr(false)}, masterAuto, attachmentState{masterPromotion: projectmemory.MasterPromotionManual}},
-		{"auto promote does nothing on a working memory", memoryAttachmentPayload{AutoPromote: boolPtr(true)}, working, *working},
-		{"reference clears master", memoryAttachmentPayload{Role: stringPtr("reference")}, masterAuto, *reference},
+		{"old clients still make a working memory", memoryAttachmentPayload{Writable: new(true)}, nil, *working},
+		{"writable on a master makes it working again", memoryAttachmentPayload{Writable: new(true)}, masterAuto, *working},
+		{"read-only keeps a master a master", memoryAttachmentPayload{Writable: new(false)}, masterAuto, *masterAuto},
+		{"master promotes automatically by default", memoryAttachmentPayload{Role: new("master")}, working, *masterAuto},
+		{"master can wait for a manual promotion", memoryAttachmentPayload{Role: new("master"), AutoPromote: new(false)}, nil, attachmentState{masterPromotion: projectmemory.MasterPromotionManual}},
+		{"auto promote toggles on an existing master", memoryAttachmentPayload{AutoPromote: new(false)}, masterAuto, attachmentState{masterPromotion: projectmemory.MasterPromotionManual}},
+		{"auto promote does nothing on a working memory", memoryAttachmentPayload{AutoPromote: new(true)}, working, *working},
+		{"reference clears master", memoryAttachmentPayload{Role: new("reference")}, masterAuto, *reference},
 		{"omitted fields keep the role", memoryAttachmentPayload{}, masterAuto, *masterAuto},
 	}
 	for _, tt := range tests {
@@ -38,9 +38,9 @@ func TestMemoryAttachmentPayloadResolve(t *testing.T) {
 }
 
 func TestMemoryAttachmentPayloadValidateRole(t *testing.T) {
-	require.Error(t, memoryAttachmentPayload{ProjectID: "p", Role: stringPtr("owner")}.validate())
-	require.Error(t, memoryAttachmentPayload{ProjectID: "p", Role: stringPtr("master"), Writable: boolPtr(true)}.validate())
-	require.NoError(t, memoryAttachmentPayload{ProjectID: "p", Role: stringPtr("working"), Writable: boolPtr(true)}.validate())
+	require.Error(t, memoryAttachmentPayload{ProjectID: "p", Role: new("owner")}.validate())
+	require.Error(t, memoryAttachmentPayload{ProjectID: "p", Role: new("master"), Writable: new(true)}.validate())
+	require.NoError(t, memoryAttachmentPayload{ProjectID: "p", Role: new("working"), Writable: new(true)}.validate())
 }
 
 func mustAttachMemoryAs(t *testing.T, scope *testenv.Scope, memoryID string, writable bool, masterPromotion string) {

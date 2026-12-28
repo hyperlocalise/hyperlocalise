@@ -386,3 +386,38 @@ func TestSyncTMSUnknownLocaleRejected(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
+
+func TestSyncTMSPullTakesTeamChangesAfterPush(t *testing.T) {
+	t.Setenv("HL652_E2E_TOKEN", "test-token")
+	t.Setenv("LOKALISE_API_TOKEN", "")
+	srv, store := startLokaliseKeysServer(t, nil)
+
+	dir := t.TempDir()
+	localePath := filepath.Join(dir, "lang", "fr.json")
+	if err := os.MkdirAll(filepath.Dir(localePath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(localePath, []byte("{\"hello\":\"salut\"}\n"), 0o600); err != nil {
+		t.Fatalf("write locale: %v", err)
+	}
+	configPath := writeTMSAdapterConfig(t, dir, `"apiBaseURL": "`+srv.URL+`"`)
+	if out, err := runSyncCobra(t, "sync", "push", "--config", configPath); err != nil {
+		t.Fatalf("sync push: %v\n%s", err, out)
+	}
+
+	// The second change comes after a pull, which marks the local text as curated.
+	for _, text := range []string{"bonjour", "coucou"} {
+		store.mu.Lock()
+		store.keys[0].Translations = []map[string]string{{"language_iso": "fr", "translation": text}}
+		store.mu.Unlock()
+
+		out, err := runSyncCobra(t, "sync", "pull", "--config", configPath, "--fail-on-conflict")
+		if err != nil {
+			t.Fatalf("sync pull: %v\n%s", err, out)
+		}
+		content, err := os.ReadFile(localePath)
+		if err != nil || !strings.Contains(string(content), text) {
+			t.Fatalf("expected %q, got %s (%v)", text, content, err)
+		}
+	}
+}

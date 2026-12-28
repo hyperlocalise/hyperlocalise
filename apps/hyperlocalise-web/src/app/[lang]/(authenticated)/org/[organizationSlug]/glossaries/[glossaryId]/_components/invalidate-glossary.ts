@@ -20,6 +20,8 @@ const GLOSSARY_QUERY_KEYS = [
   "glossary-concept",
   "glossary-concept-terms-page",
   "glossary-proposals",
+  "glossary-term-candidates",
+  "glossary-ignored-terms",
   "glossary-projects",
   "glossary-history",
   "glossary-history-actors",

@@ -12,8 +12,8 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";
@@ -30,16 +30,19 @@ describe("projects", () => {
     await page.locator('[data-slot="sidebar"] a[href$="/projects"]').click();
 
     await page
-      .getByRole("button", { name: uiText(projectsPageContentMessages.createProject) })
+      .getByRole("button", { name: uiText(projectsPageViewMessages.createProject) })
       .click();
     await page
-      .getByRole("heading", { name: uiText(projectsPageContentMessages.createProjectTitle) })
+      .getByRole("heading", { name: uiText(projectsPageViewMessages.createProjectTitle) })
       .waitFor({ state: "visible" });
 
     await page
       .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
       .fill(projectName);
-    await page.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: uiText(projectDialogMessages.createProject) })
+      .click();
 
     await page.getByText(projectName).waitFor({ state: "visible" });
   });

@@ -27,10 +27,13 @@ import type {
   StringTranslationJobResult,
 } from "@/lib/translation/domain";
 import type { GlossaryValidationFailure } from "@/lib/glossary/validate-glossary-terms-in-translation";
-import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import type { CliBilledTokenUsage, CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
-import type { TranslationModelChoice } from "@/lib/translation/translation-model-choice";
+import type {
+  TranslationModelChoice,
+  TranslationModelGroup,
+} from "@/lib/translation/translation-model-choice";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 
 const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
@@ -53,6 +56,7 @@ export type AiFeaturesAllowedStepResult = { ok: true } | { ok: false; error: AiF
 export async function ensureAiFeaturesAllowedStep(input: {
   modelSource?: "managed" | "byok";
   organizationId: string;
+  projectId: string;
 }): Promise<AiFeaturesAllowedStepResult> {
   "use step";
   const { ensureAiFeaturesAllowed } = await import("@/lib/billing/ai-features");
@@ -61,6 +65,19 @@ export async function ensureAiFeaturesAllowedStep(input: {
     return { ok: false, error: result.error };
   }
   return { ok: true };
+}
+
+/** The models a job translates its languages on, read once so that the whole run keeps them. */
+export async function resolveTranslationModelGroupsStep(input: {
+  organizationId: string;
+  metadata: Record<string, string> | undefined;
+  targetLocales: string[];
+}): Promise<{ ok: true; groups: TranslationModelGroup[] } | { ok: false; code: string }> {
+  "use step";
+  const { resolveTranslationModelGroups } =
+    await import("@/lib/translation/translation-model-groups");
+  const groups = await resolveTranslationModelGroups(input);
+  return groups.ok ? { ok: true, groups: groups.value } : { ok: false, code: groups.error.code };
 }
 
 /** The credit held for a job, or null when it needs none. See `holdLaraCredit`. */
@@ -73,6 +90,8 @@ export async function holdLaraCreditStep(input: {
   organizationId: string;
   jobId: string;
   workflowRunId: string;
+  /** Which of the job's models this is, when its languages use several. */
+  part?: number;
   model: TranslationModelChoice | null;
   characters: number;
 }): Promise<HoldLaraCreditStepResult> {
@@ -80,7 +99,9 @@ export async function holdLaraCreditStep(input: {
   const { holdLaraCredit } = await import("@/lib/billing/lara-credit-hold");
   const held = await holdLaraCredit({
     organizationId: input.organizationId,
-    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    workKey: [`job:${input.jobId}:run:${input.workflowRunId}`, input.part || null]
+      .filter(Boolean)
+      .join(":"),
     model: input.model,
     characters: () => input.characters,
   });
@@ -327,6 +348,7 @@ export async function markEmailTranslationJobSucceeded(input: {
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
+    meter: { lineItemId: "ai.translate.tokens" },
     tokenUsage: billedTokenUsage,
     aiCreditModelId: billedTokenUsage?.modelId,
     aiCreditCredentialSource: billedTokenUsage?.credentialSource,
@@ -788,7 +810,8 @@ export async function completeFileTranslationJobStep(input: {
   projectId: string;
   workflowRunId: string;
   outputFiles: Array<{ fileId: string; locale: string; filename: string }>;
-  tokenUsage?: CliTokenUsage | null;
+  /** Tokens the job spent, one entry for each model. */
+  tokenUsage?: CliBilledTokenUsage[];
   /** Source characters of the Lara translations kept, by language. */
   laraCharacters?: LaraCharacters;
   failedLocales?: string[];
@@ -804,7 +827,8 @@ export async function completeFileTranslationJobStep(input: {
   const { db, schema } = await import("@/lib/database/client");
   const { updateJobs } = await import("@/lib/job-change-events/job-writes");
 
-  const { loadEarlierOutputFiles } = await import("@/lib/translation/earlier-output-files");
+  const { loadEarlierIncompleteFiles, loadEarlierOutputFiles, partialResultFiles } =
+    await import("@/lib/translation/earlier-output-files");
 
   const didSucceed = await db.transaction(async (tx) => {
     const earlierOutputFiles = await loadEarlierOutputFiles(tx, {
@@ -814,11 +838,18 @@ export async function completeFileTranslationJobStep(input: {
         ...(input.failedLocales ?? []),
       ],
     });
+    const incompleteFiles = await loadEarlierIncompleteFiles(tx, {
+      jobId: input.jobId,
+      locales: input.failedLocales ?? [],
+    });
     const [updatedJob] = await updateJobs(tx, {
       set: {
         status: "succeeded",
         outcomePayload: {
-          outputFiles: [...earlierOutputFiles, ...input.outputFiles],
+          ...partialResultFiles({
+            outputFiles: [...earlierOutputFiles, ...input.outputFiles],
+            incompleteFiles,
+          }),
           ...(input.failedLocales && input.failedLocales.length > 0
             ? { failedLocales: input.failedLocales }
             : {}),
@@ -888,10 +919,15 @@ export async function completeFileTranslationJobStep(input: {
   });
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
-  const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
+  const { billedModelUsage } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
+  // An earlier run may have been charged for its tokens already.
+  const [retry] = await db
+    .select({ id: schema.jobEvents.id })
+    .from(schema.jobEvents)
+    .where(and(eq(schema.jobEvents.jobId, input.jobId), eq(schema.jobEvents.type, "job_retried")))
+    .limit(1);
   const [jobForUsage] = await db
     .select({ organizationId: schema.jobs.organizationId })
     .from(schema.jobs)
@@ -901,20 +937,14 @@ export async function completeFileTranslationJobStep(input: {
     throw new Error(`translation job ${input.jobId} has no organization for usage tracking`);
   }
 
-  const byok =
-    // Without token usage, as after a Lara or image job, there is no model to bill.
-    !input.tokenUsage || (input.tokenUsage.modelId && input.tokenUsage.credentialSource)
-      ? null
-      : await loadSandboxByokCredentialForJob(input.jobId);
-  const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: jobForUsage.organizationId,
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
-    tokenUsage: billedTokenUsage,
-    aiCreditModelId: billedTokenUsage?.modelId,
-    aiCreditCredentialSource: billedTokenUsage?.credentialSource,
+    meter: { lineItemId: "ai.translate.tokens" },
+    ...billedModelUsage(input.tokenUsage ?? []),
+    ...(retry ? { runKey: input.workflowRunId } : {}),
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });
@@ -1073,8 +1103,11 @@ export async function readImageSourceTextForJobStep(input: {
   "use step";
   const { readStoredImageText } = await import("@/lib/projects/files/image-variant-service");
   const { listGlossaryTermsForProject } = await import("@/lib/glossary/query-glossary-terms");
+  const { projectSearchesGuidelines } =
+    await import("@/lib/knowledge-memory/live-project-guidelines");
+  const { resolveWorkspaceKnowledgeFlag } = await import("@/lib/flags/workspace-flags");
   // Reviewed text layers are free to read. Extraction is a model call, so it runs
-  // only when the project has glossary terms to match.
+  // only when the project has glossary terms or guidelines to match.
   const hasGlossaryTerms =
     (
       await listGlossaryTermsForProject({
@@ -1085,11 +1118,17 @@ export async function readImageSourceTextForJobStep(input: {
         maxPairs: 1,
       })
     ).length > 0;
+  const allowExtraction =
+    hasGlossaryTerms ||
+    ((await resolveWorkspaceKnowledgeFlag({ organizationId: input.organizationId }).catch(
+      () => false,
+    )) &&
+      (await projectSearchesGuidelines(input)));
   const result = await readStoredImageText({
     organizationId: input.organizationId,
     projectId: input.projectId,
     storedFileId: input.storedFileId,
-    allowExtraction: hasGlossaryTerms,
+    allowExtraction,
   });
   return result.ok ? result.value : "";
 }

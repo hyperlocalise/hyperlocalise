@@ -167,6 +167,7 @@ export const MatchPenalty: Story = {
         "5% penalty",
       ),
     );
+    await expect(canvas.getByText("Brand master TM").parentElement).toHaveTextContent("Saved");
   },
 };
 
@@ -176,9 +177,10 @@ export const PromoteNow: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Promote now" }));
     const dialog = await screen.findByRole("alertdialog");
     await waitFor(() =>
-      expect(within(dialog).getByText(/1 other project uses this memory/)).toBeVisible(),
+      expect(within(dialog).getByText(/1 other project uses this TM/)).toBeVisible(),
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Promote now" }));
+    await expect(await canvas.findByText("Promoted 12 entries")).toBeInTheDocument();
     await waitFor(async () => expect(await canvas.findByText("Up to date")).toBeVisible());
   },
 };
@@ -191,7 +193,7 @@ export const NoWorkingMemory: Story = {
   },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findByText(/No memory is set to Working/)).toBeVisible(),
+      expect(await canvas.findByText(/No TM is set to Working/)).toBeVisible(),
     );
   },
 };

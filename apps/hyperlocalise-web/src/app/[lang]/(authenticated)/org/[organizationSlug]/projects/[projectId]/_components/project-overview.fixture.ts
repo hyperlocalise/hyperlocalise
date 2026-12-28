@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
 import type { ApiJob } from "../../../jobs/_components/job-row";
-import type { ProjectListRow } from "../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 
@@ -250,8 +251,8 @@ export const projectOverviewManyLocaleProgressFixture: ProjectLocaleProgressRow[
     const approved = Math.min(translated, (index * 23) % 121);
     return {
       locale,
-      translationProgress: Math.round((translated / 120) * 100),
-      approvalProgress: Math.round((approved / 120) * 100),
+      translationProgress: toProgressPercent(translated, 120),
+      approvalProgress: toProgressPercent(approved, 120),
       words: { total: 120, translated, approved },
       phrases: {
         total: 40,

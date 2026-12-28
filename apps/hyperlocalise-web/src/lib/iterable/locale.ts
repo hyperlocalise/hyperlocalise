@@ -154,6 +154,8 @@ export function mapProjectLocalesToIterable(input: {
   sourceSuffix: string | null;
   jobTargetLocales: string[];
   iterableSuffixes: string[];
+  /** The two lists above as pairs. */
+  locales: Array<{ projectLocale: string; code: string }>;
   unmappedProjectTargets: string[];
 } {
   const projectSource = input.projectSourceLocale.trim() || "en";
@@ -163,6 +165,7 @@ export function mapProjectLocalesToIterable(input: {
       sourceSuffix: null,
       jobTargetLocales: [],
       iterableSuffixes: [],
+      locales: [],
       unmappedProjectTargets: [],
     };
   }
@@ -203,6 +206,10 @@ export function mapProjectLocalesToIterable(input: {
     sourceSuffix,
     jobTargetLocales,
     iterableSuffixes,
+    locales: jobTargetLocales.map((projectLocale, index) => ({
+      projectLocale,
+      code: iterableSuffixes[index]!,
+    })),
     unmappedProjectTargets,
   };
 }

@@ -18,9 +18,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
@@ -51,7 +52,7 @@ const baseInput: {
   initialQueueSort: ContentEditorQueueSort;
   initialSearch: string;
   initialQueueFilterQualifier?: string;
-  initialQueueAdvanced?: { stringType: "plain" | "asset" };
+  initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
   pageLimit?: number;
 } = {
   organizationSlug: "acme",
@@ -230,6 +231,43 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
     expect(queue.mock.lastCall?.[2]).not.toHaveProperty("timeZone");
   });
 
+  it("leaves the list as it is while a regular expression is not valid", async () => {
+    const queue = vi.fn(async (_org: string, _project: string, query: { search?: string }) => ({
+      contentEditorQueue: {
+        segments: [{ externalStringId: `found by ${query.search}` }],
+        pagination: { offset: 0, limit: 20, returnedCount: 1, totalCount: 1, hasMore: false },
+      },
+    }));
+    const { result } = renderQuery({
+      ...baseInput,
+      enabled: true,
+      initialSearch: "colou?r",
+      initialQueueAdvanced: { regex: true },
+      goSvcClient: { cat: { queue } } as unknown as GoSvcClient,
+    } as typeof baseInput);
+    const found = () => result.current.contentEditorFile?.segments[0]?.externalStringId;
+    await waitFor(() => expect(found()).toBe("found by colou?r"));
+
+    act(() => result.current.setSearch("colou?r("));
+    await waitFor(() => expect(result.current.isSearchPending).toBe(true));
+    await waitFor(() => expect(result.current.isSearchPending).toBe(false));
+    expect(result.current.search).toBe("colou?r(");
+    expect(result.current.debouncedSearch).toBe("colou?r");
+    expect(result.current.listAdvanced).toEqual({ regex: true });
+    expect(found()).toBe("found by colou?r");
+    expect(queue).toHaveBeenCalledTimes(1);
+
+    // As plain text it can be looked for.
+    act(() => result.current.setQueueAdvanced(undefined));
+    await waitFor(() => expect(found()).toBe("found by colou?r("));
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("queueAdvanced");
+
+    // Turned on again, the list keeps what it last found as plain text.
+    act(() => result.current.setQueueAdvanced({ regex: true, comments: "with" }));
+    expect(result.current.debouncedSearch).toBe("colou?r(");
+    expect(result.current.listAdvanced).toEqual({ regex: undefined, comments: "with" });
+  });
+
   it("reads a page for a linked string without its translations, and a shown page with them", async () => {
     const queue = vi.fn(
       async (_org: string, _project: string, query: { offset: number }, _options: object) => ({
@@ -257,6 +295,7 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
     } as typeof baseInput);
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(1));
     expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 0, includeTargets: "true" });
+    expect(queue.mock.lastCall?.[2]).not.toHaveProperty("afterId");
 
     act(() => {
       result.current.loadNextSeekPage();
@@ -269,7 +308,11 @@ describe("useContentEditorSegmentQuery go-svc reads", () => {
       result.current.loadNextPage();
     });
     await waitFor(() => expect(result.current.contentEditorFile?.segments).toHaveLength(3));
-    expect(queue.mock.lastCall?.[2]).toMatchObject({ offset: 2, includeTargets: "true" });
+    expect(queue.mock.lastCall?.[2]).toMatchObject({
+      offset: 2,
+      afterId: "s-1",
+      includeTargets: "true",
+    });
     expect(onQueueTargets).toHaveBeenCalledTimes(2);
   });
 });
@@ -624,6 +667,8 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           subscribe: () => () => {},
           subscribeToStatus: () => () => {},
           subscribeToQueries: () => () => {},
+          subscribeToLanguage: () => () => {},
+          subscribeToList: () => () => {},
           canEditQueries: () => false,
           editQueries: async () => "",
           setFocus: () => {},
@@ -631,6 +676,7 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           edit: () => Promise.reject(new Error("Not stored")),
           dismiss: () => Promise.resolve(),
           watchEdits: () => () => {},
+          wake: () => {},
           onSettled: () => () => {},
         }
       : null;

@@ -37,7 +37,8 @@ func (l *issueList) addIssue(issue Issue) {
 func (l *issueList) result() []Issue {
 	issues := l.issues
 	for _, issue := range l.omitted {
-		issue.Message = fmt.Sprintf("%d more units have the same problem.", l.counts[issue.Code]-maxIssuesPerCode)
+		issue.Units = l.counts[issue.Code] - maxIssuesPerCode
+		issue.Message = fmt.Sprintf("%d more units have the same problem.", issue.Units)
 		issues = append(issues, issue)
 	}
 	return issues

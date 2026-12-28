@@ -10,13 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
   ContentEditorGlossaryTerm,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
+} from "@/packages/strings/describing-strings/string-types";
+import { inferTmMatchKind } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
 import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
@@ -39,8 +44,19 @@ import {
   loadForbiddenGlossaryTargetTerms,
   type GlossaryForbiddenTargetTerm,
 } from "@/lib/glossary/glossary-concordance";
+import {
+  glossaryPictureUrl,
+  storedGlossaryPictureId,
+} from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
+import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
+import {
+  loadMemoryMatchProvenance,
+  type MemoryProvenanceViewer,
+} from "@/lib/translation/memory-match-provenance";
+import { findMemoryFragments } from "@/lib/translation/memory-fragments";
+import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
 import { searchLiveConcordance } from "@/lib/providers/capabilities/live-concordance";
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
@@ -66,7 +82,7 @@ import {
   ContentEditorRecommendationEngine,
   loadContentEditorSuggestionModel,
 } from "@/lib/translation/generation";
-import { recommendWithLara } from "@/lib/translation/lara-content-editor-recommendation";
+import { recommendWithMachineTranslation } from "@/lib/translation/machine-translation-content-editor-recommendation";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { extractAiSdkTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -75,19 +91,22 @@ export type {
   ContentEditorVisualContext,
   ContentEditorVisualContextMarker,
   ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
-export { pixelRectToPercentMarkers } from "@/lib/translation/content-editor-visual-context";
+export { pixelRectToPercentMarkers } from "@/packages/strings/describing-strings/visual-context";
 
 export type ContentEditorSegmentConcordance = {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  /** Translations of parts of the string. Left out for the projects of a connected TMS. */
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 };
 
 /**
- * The same matches for someone who may only look things up: no links into the glossaries, and
- * no editing or deleting of memory entries.
+ * The same matches for someone who may only look things up: no links into the glossaries, no notes
+ * on single terms, which were written for people who can open the glossary, and no editing or
+ * deleting of memory entries.
  */
 export function toLookupOnlyConcordance(
   concordance: ContentEditorSegmentConcordance,
@@ -98,6 +117,10 @@ export function toLookupOnlyConcordance(
       ...concept,
       glossaryUrl: undefined,
       conceptUrl: undefined,
+      conceptId: undefined,
+      canEdit: undefined,
+      sourceTerms: concept.sourceTerms.map(withoutNote),
+      targetTerms: concept.targetTerms.map(withoutNote),
     })),
     translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
       ...match,
@@ -106,6 +129,10 @@ export function toLookupOnlyConcordance(
       segmentRef: undefined,
     })),
   };
+}
+
+function withoutNote(term: ContentEditorGlossaryConceptTerm): ContentEditorGlossaryConceptTerm {
+  return { ...term, note: undefined };
 }
 
 function toCatGlossaryTerm(match: NormalizedGlossaryMatch): ContentEditorGlossaryTerm {
@@ -250,6 +277,19 @@ function toCatSegmentGlossaryTerms(
   return [...terms, ...toCatOutsideSourceForbiddenTerms(forbidden, terms)];
 }
 
+/**
+ * The icon beside a glossary's name. A glossary of a connected TMS gets the automatic one of the
+ * id it has in the list of glossaries, so it looks the same in both places.
+ */
+function catGlossaryIcon(match: NormalizedGlossaryMatch): ProjectIcon {
+  const livePrefix = `${match.providerKind}:glossary:`;
+  const seed =
+    match.providerKind && !match.glossaryId.startsWith(livePrefix)
+      ? `${livePrefix}${match.externalResourceId ?? match.glossaryId}`
+      : match.glossaryId;
+  return resolveProjectIcon(match.glossaryIcon, seed);
+}
+
 function toCatGlossaryConcept(
   match: NormalizedGlossaryMatch,
   organizationSlug?: string,
@@ -257,15 +297,22 @@ function toCatGlossaryConcept(
   const navigationUrls = resolveCatGlossaryNavigationUrls(match, organizationSlug);
   const concept = match.concept;
   if (concept) {
+    const pictureId = match.providerKind === null ? storedGlossaryPictureId(concept.figure) : null;
     return {
       id: `${match.glossaryId}:${concept.id}`,
       glossaryId: match.glossaryId,
       glossaryName: match.glossaryName,
+      glossaryIcon: catGlossaryIcon(match),
       glossaryUrl: navigationUrls.glossaryUrl,
       conceptUrl: navigationUrls.conceptUrl,
+      ...(match.providerKind === null ? { conceptId: concept.id } : {}),
       primaryTerm: concept.primaryTerm || match.sourceTerm,
       subject: concept.subject,
       definition: concept.definition ?? match.description,
+      note: concept.note,
+      ...(pictureId && organizationSlug
+        ? { pictureUrl: glossaryPictureUrl(organizationSlug, pictureId) }
+        : {}),
       translatable: concept.translatable ?? true,
       sourceTerms: concept.sourceTerms.map(toCatGlossaryConceptTerm),
       targetTerms: concept.targetTerms.map(toCatGlossaryConceptTerm),
@@ -276,6 +323,7 @@ function toCatGlossaryConcept(
     id: `${match.glossaryId}:${match.sourceLocale}:${match.sourceTerm}`,
     glossaryId: match.glossaryId,
     glossaryName: match.glossaryName,
+    glossaryIcon: catGlossaryIcon(match),
     glossaryUrl: navigationUrls.glossaryUrl,
     conceptUrl: navigationUrls.conceptUrl,
     primaryTerm: match.sourceTerm,
@@ -330,17 +378,26 @@ function toCatGlossaryConcepts(
 function toCatTranslationMemoryMatch(
   match: NormalizedTranslationMemoryMatch,
   querySourceText: string,
+  targetLocale: string,
 ): ContentEditorTranslationMemoryMatch {
   const matchPercent = match.matchScore ?? 0;
+  const adapted = adaptMemoryTranslation({
+    source: querySourceText,
+    entrySource: match.sourceText,
+    entryTarget: match.targetText,
+  });
 
   return {
     id: match.id,
     sourceText: match.sourceText,
-    targetText: match.targetText,
+    targetText: adapted ?? match.targetText,
+    ...(adapted === null ? {} : { originalTargetText: match.targetText }),
     matchPercent,
     matchKind: inferTmMatchKind(matchPercent, querySourceText, match.sourceText),
     contextLabel: match.memoryName,
+    ...(match.targetLocale === targetLocale ? {} : { matchLocale: match.targetLocale }),
     ...(match.needsReview ? { needsReview: true } : {}),
+    ...(match.matchPenalty ? { matchPenalty: match.matchPenalty } : {}),
     ...catTranslationMemorySegmentAccess(match),
   };
 }
@@ -368,6 +425,10 @@ export class ContentEditorConcordanceService {
      * in-context (101%) match.
      */
     sourceContext?: MemoryUnitContext;
+    /** Lets matches be borrowed from the fallback languages the person may read. */
+    canReadFallbackLocale?: (locale: string) => boolean;
+    /** Who looks at the matches. Without it they don't say where they come from. */
+    provenanceViewer?: MemoryProvenanceViewer;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
       const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
@@ -391,7 +452,7 @@ export class ContentEditorConcordanceService {
           glossaryTerms: toCatSegmentGlossaryTerms(live.value.glossaryTerms, input.targetLocale),
           glossaryConcepts: toCatGlossaryConcepts(live.value.glossaryTerms, input.organizationSlug),
           translationMemoryMatches: live.value.translationMemoryMatches.map((match) =>
-            toCatTranslationMemoryMatch(match, input.sourceText),
+            toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
           ),
         };
       }
@@ -423,7 +484,26 @@ export class ContentEditorConcordanceService {
         sourceContext: input.sourceContext,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
         includePendingReview: true,
+        canReadFallbackLocale: input.canReadFallbackLocale,
       }),
+    ]);
+
+    // A translation of the whole string leaves nothing to put together from parts.
+    const hasExactMatch = translationMemoryMatches.some(
+      (match) => (match.matchScore ?? 0) >= EXACT_MEMORY_MATCH_SCORE,
+    );
+    const [fragments, provenance] = await Promise.all([
+      hasExactMatch ? [] : findMemoryFragments(input),
+      input.provenanceViewer
+        ? loadMemoryMatchProvenance({
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            entryIds: translationMemoryMatches
+              .filter((match) => match.matchSource === "synced_database")
+              .map((match) => match.id),
+            viewer: input.provenanceViewer,
+          })
+        : null,
     ]);
 
     return {
@@ -433,9 +513,18 @@ export class ContentEditorConcordanceService {
         forbiddenTargetTerms,
       ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
-      translationMemoryMatches: translationMemoryMatches.map((match) =>
-        toCatTranslationMemoryMatch(match, input.sourceText),
-      ),
+      translationMemoryMatches: translationMemoryMatches.map((match) => {
+        const from = provenance?.get(match.id);
+        return {
+          ...toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
+          ...(from ? { provenance: from } : {}),
+        };
+      }),
+      translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
+        ...fragment,
+        contextLabel: memoryName,
+        ...(needsReview ? { needsReview } : {}),
+      })),
     };
   }
 }
@@ -536,23 +625,31 @@ export async function generateContentEditorAiRecommendation(
     deferBilling?: (task: () => Promise<unknown>) => void;
   },
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
-  // The suggestion uses the workspace's translation model, so its source decides the credit check.
+  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
+    acceptsMachineTranslation: input.acceptsMachineTranslation,
+    targetLocale: input.targetLocale,
+  });
+  // Who pays decides the credit check. That is not always the workspace's translation preference:
+  // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.
   const aiFeatures = await ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
+    projectId: input.projectId,
     capability: "translation",
+    ...(modelResult.ok
+      ? {
+          modelSource:
+            modelResult.credentialSource === "byok" ? ("byok" as const) : ("managed" as const),
+        }
+      : {}),
   });
   if (!aiFeatures.ok) {
     return err(aiFeatures.error);
   }
-
-  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
-    acceptsMachineTranslation: input.acceptsMachineTranslation,
-  });
   if (!modelResult.ok) {
     return err({ code: modelResult.code, message: modelResult.message });
   }
-  if (modelResult.engine === "lara") {
-    return recommendWithLara(input, modelResult);
+  if (modelResult.engine === "machine_translation") {
+    return recommendWithMachineTranslation(input, modelResult);
   }
 
   const hasPreloadedConcordance =
@@ -623,6 +720,7 @@ export async function generateContentEditorAiRecommendation(
         {
           organizationId: input.organizationId,
           source: options?.usageSource ?? "content_editor_ai_suggestion",
+          lineItemId: input.rewrite ? "ai.agent.tokens" : "ai.translate.tokens",
           tokenUsage: extractAiSdkTokenUsage(usage),
           modelId: modelResult.modelId,
           credentialSource: modelResult.credentialSource,

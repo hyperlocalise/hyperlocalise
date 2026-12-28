@@ -64,6 +64,7 @@ export function apiAuthContextFromToolContext(ctx: ToolContext): ApiAuthContext 
     membership: organization.membership,
     activeTeam: null,
     capabilities: [],
+    readsForAi: true,
   };
 }
 

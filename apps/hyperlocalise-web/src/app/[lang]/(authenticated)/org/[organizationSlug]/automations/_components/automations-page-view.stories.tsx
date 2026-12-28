@@ -11,10 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, within, waitFor } from "storybook/test";
 
 import { automationsFixture, createVisualWorkflowSummary } from "./automations.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { AutomationsPageView } from "./automations-page-view";
+import { AutomationsSavedViews } from "./automations-saved-views";
 
 const fixedNow = Date.UTC(2026, 5, 7, 12, 0, 0);
 
@@ -81,9 +84,18 @@ export const Default: Story = {
 
     await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByRole("button", { name: "Save" })).toBeInTheDocument();
     await expect(await body.findByText("acme/app")).toBeInTheDocument();
-    await expect(await body.findByLabelText("Enable Auto-review")).toBeInTheDocument();
+    await expect(await body.findByLabelText("Turn on Auto-review")).toBeInTheDocument();
+  },
+};
+
+/** The Save button says that the settings are saved. */
+export const AutoReviewSaved: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("switch", { name: "Turn on Auto-review" }));
+    await waitFor(() => expect(body.getByText("Saved")).toBeVisible());
   },
 };
 
@@ -94,7 +106,7 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     const loadingRegion = canvas.getByLabelText("Loading automations");
-    await expect(loadingRegion.children).toHaveLength(5);
+    await expect(loadingRegion.children).toHaveLength(3);
   },
 };
 
@@ -125,15 +137,92 @@ export const LoadError: Story = {
     error: new Error("The automations API returned a 500."),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Automations failed to load.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load automations.")).toBeInTheDocument();
   },
 };
 
 export const FilterByStatus: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Paused 1" }));
+    await userEvent.click(await canvas.findByRole("radio", { name: "Paused 1" }));
     await expect(await canvas.findByText("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
+  },
+};
+
+export const FilterByProjectAndType: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: /^Project/ }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Marketing Site" }));
+    await expect(canvas.queryByText("Release localisation check")).not.toBeInTheDocument();
+
+    // The value can be changed in the row of active filters.
+    await userEvent.keyboard("{Escape}{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: /^Project.*Marketing Site/ }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Workspace" }));
+    await expect(await canvas.findByText("Release localisation check")).toBeInTheDocument();
+    await expect(canvas.queryByText("Validate localisation on push")).not.toBeInTheDocument();
+  },
+};
+
+const savedView = {
+  list: "automations",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views sit above the list. One with a filter that a list lacks doesn't show there. */
+export const SavedViews: Story = {
+  args: {
+    workflowsAvailable: false,
+    renderSavedViews: (list) => (
+      <AutomationsSavedViews organizationSlug="acme" offersProject offersType={false} {...list} />
+    ),
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/saved-views", () =>
+          HttpResponse.json({
+            savedViews: [
+              {
+                ...savedView,
+                id: "view_paused",
+                name: "Paused in Marketing",
+                icon: { type: "icon", name: "warning", color: "butter" },
+                state: { status: "paused", projectId: "project-1" },
+              },
+              {
+                ...savedView,
+                id: "view_drafts",
+                name: "My drafts",
+                icon: null,
+                state: { status: "draft" },
+              },
+              {
+                ...savedView,
+                id: "view_workflows",
+                name: "Workflows",
+                icon: null,
+                state: { type: "workflow" },
+              },
+            ],
+          }),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Paused in Marketing" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Paused in Marketing", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText("Manual release checklist")).toBeInTheDocument();
+    await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Workflows" })).toBeNull();
   },
 };
 
@@ -207,5 +296,20 @@ export const ProjectScoped: Story = {
       "href",
       "/org/acme/projects/project-1/automations/create",
     );
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <AutomationsPageView {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "h2", "input", "a[href*=create]"],
+      loadedText: "Release localisation check",
+    });
   },
 };

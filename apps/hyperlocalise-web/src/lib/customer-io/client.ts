@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { resolveCustomerIoBaseUrl, type CustomerIoRegion } from "./constants";
 
 export class CustomerIoApiError extends Error {
@@ -60,7 +62,7 @@ function customerIoErrorForStatus(
   if (status === 401) {
     return new CustomerIoApiError(
       "customer_io_unauthorized",
-      `Customer.io rejected the API key for ${path}.${suffix}`,
+      `Customer.io rejected the API key. Reconnect Customer.io in Integrations, and check the region.${suffix}`,
       status,
     );
   }
@@ -159,14 +161,32 @@ export type CustomerIoActionTranslation = {
   updatedAt?: string | null;
 };
 
-async function customerIoFetch(input: {
+const CUSTOMER_IO_ATTEMPTS = 3;
+const CUSTOMER_IO_RETRY_DELAY_MS = 1_000;
+
+/** Tries again while Customer.io is busy or down. A POST may have worked, so only a 429 repeats it. */
+export async function customerIoFetch(input: {
   apiKey: string;
   region: CustomerIoRegion;
   path: string;
   method?: string;
   body?: unknown;
   fetchImpl: typeof fetch;
+  retryDelayMs?: number;
 }): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await sendToCustomerIo(input);
+    const retry =
+      response.status === 429 || (response.status >= 500 && (input.method ?? "GET") !== "POST");
+    if (!retry || attempt === CUSTOMER_IO_ATTEMPTS) {
+      return response;
+    }
+    await response.arrayBuffer();
+    await sleep((input.retryDelayMs ?? CUSTOMER_IO_RETRY_DELAY_MS) * attempt);
+  }
+}
+
+function sendToCustomerIo(input: Parameters<typeof customerIoFetch>[0]): Promise<Response> {
   return input.fetchImpl(`${resolveCustomerIoBaseUrl(input.region)}${input.path}`, {
     method: input.method ?? "GET",
     headers: {
@@ -478,7 +498,14 @@ function readCustomerIoActionTranslation(
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return null;
   }
-  const item = body as CustomerIoRawAction;
+  // Campaigns and broadcasts wrap the text in `action`, newsletters and transactional messages in
+  // `content`, which their reference also shows as a list of one.
+  const { action, content } = body as { action?: unknown; content?: unknown };
+  const [wrapped] = [action ?? content ?? body].flat();
+  if (!wrapped || typeof wrapped !== "object") {
+    return null;
+  }
+  const item = wrapped as CustomerIoRawAction;
   return {
     language,
     subject: typeof item.subject === "string" ? item.subject : undefined,

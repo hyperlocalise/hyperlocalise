@@ -413,12 +413,13 @@ func TestTranslationRoutes(t *testing.T) {
 
 	t.Run("put maps store rules", func(t *testing.T) {
 		for err, status := range map[error]int{
-			errSegmentLocked:      http.StatusConflict,
-			errLocaleNotInProject: http.StatusBadRequest,
-			errTranslationTooLong: http.StatusUnprocessableEntity,
-			errProtectedBranch:    http.StatusConflict,
-			errQAMustFixFailed:    http.StatusUnprocessableEntity,
-			errApprovalForbidden:  http.StatusForbidden,
+			errSegmentLocked:       http.StatusConflict,
+			errSourceReviewPending: http.StatusConflict,
+			errLocaleNotInProject:  http.StatusBadRequest,
+			errTranslationTooLong:  http.StatusUnprocessableEntity,
+			errProtectedBranch:     http.StatusConflict,
+			errQAMustFixFailed:     http.StatusUnprocessableEntity,
+			errApprovalForbidden:   http.StatusForbidden,
 		} {
 			store := &fakeResourceStore{}
 			store.tmsErr = err

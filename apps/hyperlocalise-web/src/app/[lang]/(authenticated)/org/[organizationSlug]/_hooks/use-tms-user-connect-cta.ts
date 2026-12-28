@@ -37,7 +37,7 @@ export function useTmsUserConnectCta(
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to load TMS user connect state (${response.status})`);
+        throw new Error(`Couldn't load TMS user connect state (${response.status})`);
       }
 
       const { connectCta } = (await response.json()) as { connectCta: TmsUserConnectCta };

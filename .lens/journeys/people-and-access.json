@@ -14,7 +14,12 @@
           "title": "Sign in",
           "who": "Anyone",
           "steps": [
-            { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" }
+            { "id": "people.signin.out", "title": "Sign out", "who": "Anyone" },
+            {
+              "id": "people.signin.sso",
+              "title": "Sign in through the company's own sign-in service",
+              "who": "Anyone"
+            }
           ]
         },
         {
@@ -32,6 +37,11 @@
               "id": "people.setup.closed",
               "title": "Setup is closed to people without access",
               "who": "Anyone"
+            },
+            {
+              "id": "people.setup.content",
+              "title": "Add files or sync a repository while setting up the workspace",
+              "who": "Manager"
             }
           ]
         },
@@ -80,6 +90,28 @@
           ]
         },
         {
+          "id": "people.ai",
+          "title": "Switch AI off for the workspace",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.ai.team",
+              "title": "Switch it off for one team's projects",
+              "who": "Admin"
+            },
+            {
+              "id": "people.ai.project",
+              "title": "Switch it off for one project",
+              "who": "Admin or localization manager"
+            },
+            {
+              "id": "people.ai.back",
+              "title": "Switch it back on after a confirmation",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
           "id": "people.archive",
           "title": "Archive the workspace, and everyone is refused",
           "who": "Admin"
@@ -114,6 +146,11 @@
             {
               "id": "people.invite.refused",
               "title": "The invitation is refused, and nothing is left behind",
+              "who": "Admin"
+            },
+            {
+              "id": "people.invite.many",
+              "title": "Invite several people at once",
               "who": "Admin"
             }
           ]
@@ -158,7 +195,7 @@
             },
             {
               "id": "people.agency.sees",
-              "title": "A freelancer sees their tasks and nothing else",
+              "title": "A freelancer sees their jobs and nothing else",
               "who": "Agency"
             }
           ]
@@ -183,6 +220,11 @@
               "id": "people.role.last",
               "title": "The last admin can't leave or step down",
               "who": "Admin"
+            },
+            {
+              "id": "people.role.why",
+              "title": "See that something is locked, and who can change it",
+              "who": "Translator"
             }
           ]
         },
@@ -207,6 +249,16 @@
               "who": "Anyone"
             }
           ]
+        },
+        {
+          "id": "people.role.undo",
+          "title": "Take back a removed word, term or person with Undo",
+          "who": "Manager"
+        },
+        {
+          "id": "people.sso",
+          "title": "Set up company sign-in and user sync yourself",
+          "who": "Admin"
         }
       ]
     },

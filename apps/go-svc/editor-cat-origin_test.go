@@ -42,7 +42,7 @@ func newEditorCatOriginFixture(t *testing.T) (*editorCatAPI, editorCatActor, edi
 		_, _ = pool.Exec(cleanup, `DELETE FROM organizations WHERE id = $1`, actor.OrganizationID)
 		_, _ = pool.Exec(cleanup, `DELETE FROM users WHERE id = $1`, actor.UserID)
 	})
-	return &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}, actor, project, keyID
+	return &editorCatAPI{Pool: pool}, actor, project, keyID
 }
 
 func TestEditorCatSaveTranslationOriginDatabase(t *testing.T) {

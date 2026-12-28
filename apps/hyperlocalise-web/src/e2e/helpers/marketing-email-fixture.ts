@@ -16,17 +16,27 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
+import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { contentEditorQaSaveOverrideDialogMessages as overrideMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
-import {
-  contentEditorEditorPanelMessages as editorMessages,
-  contentEditorSideBySidePanelMessages as rowMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import type { WorkspaceAutomationToolConfig } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 
-import { e2eUrl } from "../constants";
-import { readAutomationRuns, waitForAutomationRuns } from "./automation-fixture";
+import { e2eUrl, organizationPath } from "../constants";
+import { openPage, waitForSettledPage } from "../fixtures/browser";
+import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
+  chooseFormMenuItem,
+  formButton,
+  readAutomationRuns,
+  waitForAutomationRuns,
+} from "./automation-fixture";
 import {
   chooseStringAction,
   openContentEditor,
@@ -166,12 +176,51 @@ export async function openEmail(page: Page, project: NativeProjectFixture, sourc
 export async function expectLostTagIsFlagged(page: Page, row: Locator, text: string, tag: string) {
   await typeTranslation(page, row, text);
   await row
-    .getByRole("button", { name: uiText(rowMessages.formatCheckFail, { count: 1 }) })
+    .getByRole("button", { name: uiText(rowChecksMessages.formatCheckFail, { count: 1 }) })
     .waitFor({ timeout: UI_TIMEOUT_MS });
-  await chooseStringAction(page, row, editorMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
   const dialog = page.getByRole("alertdialog").filter({ hasText: uiText(overrideMessages.title) });
   await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
   expect(await dialog.textContent()).toContain(tag);
   await dialog.getByRole("button", { name: uiText(overrideMessages.cancel) }).click();
   await dialog.waitFor({ state: "hidden" });
+}
+
+/**
+ * Makes an automation in the app that imports one item, picked by its name, and returns its id. `list` is
+ * the label of a list that opens in a menu.
+ */
+export async function createServiceAutomation(
+  page: Page,
+  project: NativeProjectFixture,
+  { tool, item, list }: { tool: string; item: string; list?: string },
+) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/new"),
+    "page-automation-new",
+  );
+  await waitForSettledPage(page);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
+  await page
+    .getByRole("textbox", { name: uiText(formMessages.automationNameLabel) })
+    .fill("Translate emails");
+  await page
+    .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
+    .fill("Import the emails.");
+  await addTool(page, tool);
+  await changeToolSettings(page, tool, async () => {
+    if (list) {
+      await tickToolContent(page, list, item);
+    } else {
+      // Some lists name the checkbox after the item only.
+      const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
+      await checkbox(uiText(choosingContentMessages.selectItem, { name: item }))
+        .or(checkbox(item))
+        .click({ timeout: UI_TIMEOUT_MS });
+    }
+  });
+  await formButton(page, uiText(newPageMessages.createAutomation)).click();
+  await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  return new URL(page.url()).pathname.split("/").at(-1)!;
 }

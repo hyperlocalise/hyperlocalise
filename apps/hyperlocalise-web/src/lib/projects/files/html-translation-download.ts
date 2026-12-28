@@ -78,6 +78,8 @@ export async function loadProjectHtmlTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
   /** Tag names excluded by the file's HTML import settings. */
@@ -97,6 +99,7 @@ export async function loadProjectHtmlTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
 
   const version = await getLatestRepositorySourceFileVersion({

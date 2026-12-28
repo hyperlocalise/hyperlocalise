@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/csv"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"sort"
@@ -20,10 +19,8 @@ import (
 )
 
 const (
-	dictionaryMaxWordLength    = 64
-	dictionaryMaxWords         = 20000
-	dictionaryMaxResolvedWords = 5000
-	dictionaryMaxResolvedBytes = 256 * 1024
+	dictionaryMaxWordLength = 64
+	dictionaryMaxWords      = 20000
 )
 
 // BOLT OPTIMIZATION: Reuse package-level Caser to avoid allocation on every normalization.
@@ -433,7 +430,7 @@ func (api *dictionaryAPI) patchDictionaryWord(r *http.Request, actor dictionaryA
 		if err != nil || !changed {
 			return err
 		}
-		return bumpDictionary(ctx, tx, d.ID)
+		return bumpDictionary(ctx, tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 0, err
@@ -470,7 +467,7 @@ func (api *dictionaryAPI) deleteDictionaryWord(r *http.Request, actor dictionary
 		if err != nil {
 			return err
 		}
-		return bumpDictionary(r.Context(), tx, d.ID)
+		return bumpDictionary(r.Context(), tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 204, err
@@ -554,7 +551,7 @@ func (api *dictionaryAPI) writeDictionaryWords(r *http.Request, actor dictionary
 			}
 			return err
 		}
-		return bumpDictionary(ctx, tx, d.ID)
+		return bumpDictionary(ctx, tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 0, err
@@ -621,7 +618,7 @@ func (api *dictionaryAPI) importDictionaryLines(ctx context.Context, actor dicti
 		result.Imported = int(tag.RowsAffected())
 		result.Skipped += len(novel) - result.Imported
 		if result.Imported > 0 {
-			return bumpDictionary(ctx, tx, d.ID)
+			return bumpDictionary(ctx, tx, actor, d.ID)
 		}
 		return nil
 	})
@@ -655,53 +652,6 @@ func (api *dictionaryAPI) importDictionaryLines(ctx context.Context, actor dicti
 		})
 	}
 	return map[string]any{"import": result}, 200, nil
-}
-
-// BOLT OPTIMIZATION: Check if string is simple ASCII with no JSON special characters
-// or HTML characters (<, >, &) that require escaping by Go's json.Marshal.
-func isSimpleASCIIJSON(s string) bool {
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c < 0x20 || c > 0x7e || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' {
-			return false
-		}
-	}
-	return true
-}
-
-// capDictionaryWords keeps the words that fit the count and size limits. A
-// case-sensitive word counts twice, because a response or request that carries
-// the words lists it in both words and caseSensitiveWords.
-func capDictionaryWords(words []string, caseSensitive map[string]struct{}) []string {
-	// BOLT OPTIMIZATION: Pre-allocate result slice capacity up to max resolved words.
-	result := make([]string, 0, min(len(words), dictionaryMaxResolvedWords))
-	bytes := 2
-	for _, word := range words {
-		var extra int
-		// BOLT OPTIMIZATION: Use zero-allocation length calculation for simple ASCII words
-		// instead of invoking json.Marshal for thousands of dictionary entries.
-		if isSimpleASCIIJSON(word) {
-			extra = len(word) + 2
-		} else {
-			encoded, err := json.Marshal(word)
-			if err != nil {
-				break
-			}
-			extra = len(encoded)
-		}
-		if len(result) > 0 {
-			extra++
-		}
-		if _, ok := caseSensitive[word]; ok {
-			extra *= 2
-		}
-		if len(result) >= dictionaryMaxResolvedWords || bytes+extra > dictionaryMaxResolvedBytes {
-			break
-		}
-		result = append(result, word)
-		bytes += extra
-	}
-	return result
 }
 
 type dictionaryBulkPayload struct {
@@ -771,7 +721,7 @@ func (api *dictionaryAPI) bulkDeleteDictionaryWords(ctx context.Context, actor d
 			return err
 		}
 		if deleted > 0 {
-			return bumpDictionary(ctx, tx, d.ID)
+			return bumpDictionary(ctx, tx, actor, d.ID)
 		}
 		return nil
 	})
@@ -850,7 +800,7 @@ func (api *dictionaryAPI) bulkMoveDictionaryWords(ctx context.Context, actor dic
 			return err
 		}
 		moved = int(tag.RowsAffected())
-		return bumpDictionary(ctx, tx, d.ID)
+		return bumpDictionary(ctx, tx, actor, d.ID)
 	})
 	if err != nil {
 		return nil, 0, err

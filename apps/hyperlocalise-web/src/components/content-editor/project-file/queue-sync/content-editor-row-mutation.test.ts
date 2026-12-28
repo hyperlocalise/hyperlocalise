@@ -49,12 +49,12 @@ describe("applyRowMutation", () => {
         isHidden: false,
       });
       expect(hidden).not.toHaveProperty("isHidden");
-      const unlocked = applyRowMutation(row({ isLocked: true }), {
-        kind: "set_locked",
-        segmentIds: ["segment-1"],
-        isLocked: false,
-      });
+      const unlocked = applyRowMutation(
+        row({ isLocked: true, lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" } }),
+        { kind: "set_locked", segmentIds: ["segment-1"], isLocked: false },
+      );
       expect(unlocked).not.toHaveProperty("isLocked");
+      expect(unlocked).not.toHaveProperty("lockedBy");
     });
 
     it("keeps the row object when the flag already has the value", () => {

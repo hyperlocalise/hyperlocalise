@@ -85,6 +85,7 @@ export function createUseCrowdinTool(session: WorkspaceOrchestratorSession) {
 
       const result = await withAgentRuntimeUsageMetering({
         organizationId: session.organizationId,
+        projectId,
         operationKey: `workspace-crowdin:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "workspace_crowdin_agent",
         dimensions: {
@@ -92,6 +93,7 @@ export function createUseCrowdinTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "crowdin",
           project_id: projectId,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

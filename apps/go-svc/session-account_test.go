@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
@@ -60,6 +61,7 @@ func TestSessionAccountGet(t *testing.T) {
 		require.Equal(t, false, body.NotificationPreferences["emailEnabled"])
 		require.Equal(t, "digest", body.NotificationPreferences["emailFormat"])
 		require.Nil(t, body.Preferences)
+		require.WithinDuration(t, time.Now(), body.CreatedAt, time.Hour)
 	})
 }
 
@@ -133,10 +135,11 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "compact", body.Preferences.EditorDensity)
 		require.False(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 100, body.Preferences.EditorTextSize)
 	})
 
-	t.Run("saves density and one line", func(t *testing.T) {
-		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true}`)
+	t.Run("saves density, one line and text size", func(t *testing.T) {
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true,"editorTextSize":150}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 		again := sessionAccountRequest(api, claims, http.MethodGet, "/v1/me", "")
@@ -146,6 +149,7 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 150, body.Preferences.EditorTextSize)
 	})
 
 	t.Run("clients without editor fields keep the stored values", func(t *testing.T) {
@@ -157,12 +161,96 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.Equal(t, "dark", body.Preferences.Theme)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.Equal(t, 150, body.Preferences.EditorTextSize)
+	})
+
+	t.Run("rejects a text size that is not a step", func(t *testing.T) {
+		for _, size := range []string{"0", "90", "130", "400", `"large"`} {
+			rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorTextSize":`+size+`}`)
+			require.Equal(t, http.StatusBadRequest, rec.Code, size)
+		}
 	})
 
 	t.Run("rejects unknown density", func(t *testing.T) {
 		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"dense"}`)
 		require.Equal(t, http.StatusBadRequest, rec.Code)
 	})
+}
+
+func TestSessionAccountPatchWeekStart(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &sessionAccountAPI{pool: scope.Pool}
+	claims := AuthClaims{UserID: scope.WorkOSUserID}
+	base := `"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12"`
+	save := func(t *testing.T, extra string) string {
+		t.Helper()
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body sessionAccount
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Preferences)
+		return body.Preferences.WeekStart
+	}
+
+	require.Equal(t, "auto", save(t, ""), "a first save without the field starts on automatic")
+	require.Equal(t, "saturday", save(t, `,"weekStart":"saturday"`))
+	require.Equal(t, "saturday", save(t, ""), "a client that predates the setting keeps the day")
+	require.Equal(t, "auto", save(t, `,"weekStart":"auto"`))
+
+	bad := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+`,"weekStart":"funday"}`)
+	require.Equal(t, http.StatusBadRequest, bad.Code)
+}
+
+func TestSessionAccountPatchTableLayouts(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	api := &sessionAccountAPI{pool: scope.Pool}
+	claims := AuthClaims{UserID: scope.WorkOSUserID}
+	base := `"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12"`
+	save := func(t *testing.T, extra string) userAppearancePreferences {
+		t.Helper()
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body sessionAccount
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Preferences)
+		return *body.Preferences
+	}
+
+	first := save(t, "")
+	require.Nil(t, first.TableRowSize, "nothing is picked yet")
+	require.Empty(t, first.TableLayouts)
+
+	jobs := userTableLayout{Order: []string{"due", "status"}, Widths: map[string]float64{"name": 320.5}, Hidden: []string{}}
+	saved := save(t, `,"tableRowSize":"comfortable","tableLayouts":{"jobs":{"order":["due","status"],"widths":{"name":320.5},"hidden":[]}}`)
+	require.Equal(t, "comfortable", *saved.TableRowSize)
+	require.Equal(t, map[string]userTableLayout{"jobs": jobs}, saved.TableLayouts)
+
+	saved = save(t, `,"tableLayouts":{"projects":{"order":[],"widths":{},"hidden":["due"]}}`)
+	require.Equal(t, jobs, saved.TableLayouts["jobs"], "a list that is not named keeps its columns")
+	require.Equal(t, []string{"due"}, saved.TableLayouts["projects"].Hidden)
+
+	saved = save(t, `,"tableLayouts":{"projects":{"order":[],"widths":{},"hidden":["due"],"shown":["words"]}}`)
+	require.Equal(t, []string{"words"}, saved.TableLayouts["projects"].Shown)
+
+	saved = save(t, "")
+	require.Len(t, saved.TableLayouts, 2, "a client that predates the setting keeps them")
+	require.Equal(t, "comfortable", *saved.TableRowSize)
+
+	saved = save(t, `,"tableLayouts":{"jobs":{"order":[],"widths":{},"hidden":[]}}`)
+	require.Contains(t, saved.TableLayouts, "jobs", "a list that was reset stays, so other browsers reset it too")
+	require.Empty(t, saved.TableLayouts["jobs"].Order)
+
+	for name, extra := range map[string]string{
+		"row size":  `,"tableRowSize":"huge"`,
+		"width":     `,"tableLayouts":{"jobs":{"widths":{"name":-1}}}`,
+		"list id":   `,"tableLayouts":{"":{}}`,
+		"column id": `,"tableLayouts":{"jobs":{"order":[""]}}`,
+		"shown id":  `,"tableLayouts":{"jobs":{"shown":[""]}}`,
+		"shape":     `,"tableLayouts":{"jobs":[]}`,
+	} {
+		bad := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)
+		require.Equal(t, http.StatusBadRequest, bad.Code, name)
+	}
 }
 
 func TestSessionAccountPatchAppearancePreferencesFromIris(t *testing.T) {

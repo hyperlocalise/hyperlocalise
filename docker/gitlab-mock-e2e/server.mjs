@@ -7,22 +7,29 @@
 // - Projects are kept by path. An access token reaches only the projects it was loaded with, so tests
 //   never see each other's. An unknown token gets 401.
 // - As on GitLab, reading files takes the Reporter role and the read_api scope, writing takes
-//   Developer and api, and Git takes read_repository, write_repository or api.
+//   Developer and api, webhooks take Maintainer and api, and Git takes read_repository, write_repository or api.
+// - A push sends an event to the project's webhooks with their secret token. The push that the app
+//   makes when it sends translations counts too, as on GitLab.
 // - Tests use the control API on plain HTTP port 4150:
 //     PUT  /tokens/{token}         load { username, scopes, expiresAt, projects: [{ path,
 //                                  accessLevel, defaultBranch, files }] }. `files` is text by path,
 //                                  and makes the project. Without it, the project must exist.
 //     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" | "held" }
-//     GET  /projects/{path}        { id, branches, mergeRequests }
+//     GET  /projects/{path}        { id, branches, mergeRequests, hooks, deliveries }
 //     GET  /projects/{path}/files?ref=<branch or commit>    every file, as text by path
 //     POST /projects/{path}/commits    { branch, message, files } from a colleague. A null text
 //                                  deletes the file. A new branch starts from the default one.
+//     POST /projects/{path}/deliveries    { branch, token } sends a push event once more, with
+//                                  `token` in place of the webhook's when it is given.
 //     POST /projects/{path}/merge_requests/{iid}/{merge|close|reopen}    by a reviewer
 //   "expired": every call answers 401. "down": every call answers 503, as in an outage.
 //   "held": every API call waits until the mode changes, and is then answered in the new one. The
 //   app gives up on a call after 15 seconds.
 //   A project's path is one encoded segment, such as acme%2Fweb.
+// - WEBHOOK_ORIGIN replaces the origin of a webhook's address. The app gives its public one, which
+//   this container can't reach.
 // - Any other call gets 404 and a log line.
+import { randomUUID } from "node:crypto";
 import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 
@@ -42,6 +49,8 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 const REPORTER = 20;
 const DEVELOPER = 30;
+const MAINTAINER = 40;
+const { WEBHOOK_ORIGIN } = process.env;
 const API_READ_SCOPES = ["api", "read_api"];
 const GIT_READ_SCOPES = ["api", "read_repository", "write_repository"];
 const GIT_WRITE_SCOPES = ["api", "write_repository"];
@@ -51,10 +60,11 @@ const git = new GitServer(await temporaryGitRoot());
 const tokens = new Map();
 /** Wakes the calls that are held when a token gets a new mode. */
 const modeChanges = new EventEmitter().setMaxListeners(0);
-/** path -> { id, path, name, defaultBranch, mergeRequests, updatedAt } */
+/** path -> { id, path, name, defaultBranch, mergeRequests, hooks, deliveries, updatedAt } */
 const projects = new Map();
 let lastProjectId = 1000;
 let lastMergeRequestId = 5000;
+let lastHookId = 9000;
 
 /** An answer other than 200, thrown from anywhere in a handler. */
 class HttpError extends Error {
@@ -139,6 +149,61 @@ async function mergeRequestJson(project, mergeRequest) {
     target_project_id: project.id,
     web_url: `${ORIGIN}/${project.path}/-/merge_requests/${mergeRequest.iid}`,
   };
+}
+
+// ---- Webhooks -----------------------------------------------------------------------------------
+
+/** Sends a push event to one webhook, and answers the status of the app, or 0 without an answer. */
+async function deliver(project, hook, branch, token = hook.token) {
+  const head = await git.branchHead(project.path, branch);
+  const url = new URL(hook.url);
+  const target = WEBHOOK_ORIGIN ? new URL(url.pathname + url.search, WEBHOOK_ORIGIN) : url;
+  const status = await fetch(target, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "user-agent": "GitLab/19.1.0",
+      "x-gitlab-event": "Push Hook",
+      "x-gitlab-event-uuid": randomUUID(),
+      "x-gitlab-instance": ORIGIN,
+      "x-gitlab-token": token,
+    },
+    body: JSON.stringify({
+      object_kind: "push",
+      event_name: "push",
+      ref: `refs/heads/${branch}`,
+      after: head ?? "0".repeat(40),
+      checkout_sha: head,
+      project_id: project.id,
+      project: {
+        id: project.id,
+        name: project.name,
+        path_with_namespace: project.path,
+        default_branch: project.defaultBranch,
+      },
+      commits: [],
+      total_commits_count: 0,
+    }),
+  }).then(
+    async (response) => {
+      await response.arrayBuffer();
+      return response.status;
+    },
+    (error) => {
+      console.error(`gitlab-mock: no answer from ${target.origin}:`, error.cause ?? error);
+      return 0;
+    },
+  );
+  project.deliveries.push({ hook: hook.id, branch, status });
+  return status;
+}
+
+/** After a change to a branch: its webhooks hear of it, as on GitLab, without anyone waiting. */
+function pushed(project, branch) {
+  project.updatedAt = new Date().toISOString();
+  for (const hook of project.hooks) {
+    if (hook.push_events) void deliver(project, hook, branch);
+  }
 }
 
 // ---- The REST API -------------------------------------------------------------------------------
@@ -233,6 +298,7 @@ async function deleteBranch({ project, res }, [branch]) {
     throw new HttpError(403, { message: "Cannot remove HEAD branch" });
   }
   await git.deleteBranch(project.path, branch);
+  pushed(project, branch);
   send(res, 204);
 }
 
@@ -280,7 +346,7 @@ async function createCommit({ project, token, res, body }) {
     changes,
     author: { name: token.username, email: `${token.username}@example.test` },
   });
-  project.updatedAt = new Date().toISOString();
+  pushed(project, branch);
   send(res, 201, await commitJson(project, commit));
 }
 
@@ -378,6 +444,23 @@ function changeState(mergeRequest, event) {
   mergeRequest.state = next[1];
 }
 
+/** A webhook as the API shows it: never its secret token. */
+function createHook({ project, res, body }) {
+  if (!body.url) throw badRequest("url is missing");
+  lastHookId += 1;
+  const { name = null, url, token, push_events = true, tag_push_events = false } = body;
+  const hook = { id: lastHookId, name, url, token, push_events, tag_push_events };
+  project.hooks.push(hook);
+  send(res, 201, { ...hook, token: undefined, project_id: project.id });
+}
+
+function deleteHook({ project, res }, [id]) {
+  const index = project.hooks.findIndex((hook) => hook.id === Number(id));
+  if (index < 0) throw notFound("Project Hook");
+  project.hooks.splice(index, 1);
+  send(res, 204);
+}
+
 const PROJECT = "/projects/([^/]+)";
 /** Method, path under the project, handler, and the lowest role that may call it. */
 const PROJECT_ROUTES = [
@@ -398,6 +481,8 @@ const PROJECT_ROUTES = [
     REPORTER,
   ],
   ["PUT", "/merge_requests/(\\d+)", updateMergeRequest, DEVELOPER],
+  ["POST", "/hooks", createHook, MAINTAINER],
+  ["DELETE", "/hooks/(\\d+)", deleteHook, MAINTAINER],
 ].map(([method, path, handler, role]) => ({
   method,
   pattern: new RegExp(`^${PROJECT}${path}$`),
@@ -493,6 +578,8 @@ async function loadToken(secret, { username, scopes = ["api"], expiresAt = null,
         name: path.split("/").at(-1),
         defaultBranch,
         mergeRequests: [],
+        hooks: [],
+        deliveries: [],
         updatedAt: new Date().toISOString(),
       });
     }
@@ -514,6 +601,7 @@ async function mergeByReviewer(project, mergeRequest) {
   });
   Object.assign(mergeRequest, { sha: commit, state: "merged" });
   if (mergeRequest.force_remove_source_branch) await git.deleteBranch(project.path, source);
+  pushed(project, target);
 }
 
 async function handleProjectControl(req, res, project, action, query) {
@@ -522,7 +610,8 @@ async function handleProjectControl(req, res, project, action, query) {
       project.mergeRequests.map((mergeRequest) => mergeRequestJson(project, mergeRequest)),
     );
     const branches = await git.branches(project.path);
-    return send(res, 200, { id: project.id, branches, mergeRequests });
+    const { id, hooks, deliveries } = project;
+    return send(res, 200, { id, branches, mergeRequests, hooks, deliveries });
   }
   if (action === "files" && req.method === "GET") {
     const commit = await git.resolve(project.path, query.get("ref") ?? project.defaultBranch);
@@ -541,7 +630,14 @@ async function handleProjectControl(req, res, project, action, query) {
       changes: Object.entries(files).map(([path, content]) => ({ path, content })),
       author: { name: "colleague", email: "colleague@example.test" },
     });
+    pushed(project, branch);
     return send(res, 201, { id: commit });
+  }
+  if (action === "deliveries" && req.method === "POST") {
+    const { branch = project.defaultBranch, token } = await readJson(req);
+    const [hook] = project.hooks;
+    if (!hook) throw notFound("Webhook");
+    return send(res, 200, { status: await deliver(project, hook, branch, token) });
   }
   const review = /^merge_requests\/(\d+)\/(merge|close|reopen)$/.exec(action ?? "");
   if (review && req.method === "POST") {

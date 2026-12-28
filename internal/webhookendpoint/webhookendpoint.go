@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,11 +52,12 @@ var JobEventTypes = []string{
 	"job.status_changed",
 	"job.assignee_changed",
 	"job.due_date_changed",
+	"job.urgency_changed",
 	"job.details_changed",
 }
 
-// ContentEventTypes are the source file, string, translation and progress events. An endpoint
-// gets them only when it lists them. Keep them in step with CONTENT_CHANGE_EVENT_TYPES in the web
+// ContentEventTypes are the source file, string, translation, comment, query and progress events. An
+// endpoint gets them only when it lists them. Keep them in step with CONTENT_CHANGE_EVENT_TYPES in the web
 // app's content-change-events-contract.ts.
 var ContentEventTypes = []string{
 	"source_file.uploaded",
@@ -65,6 +67,8 @@ var ContentEventTypes = []string{
 	"translation.updated",
 	"translation.approved",
 	"translation.deleted",
+	"comment.added",
+	"query.added",
 	"file.translated",
 	"file.approved",
 	"project.translated",
@@ -545,12 +549,7 @@ func NormalizeEventTypes(values []string) ([]string, bool) {
 }
 
 func isEventType(value string) bool {
-	for _, known := range EventTypes {
-		if value == known {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(EventTypes, value)
 }
 
 // TrimmedOrNil trims the text, and returns nil for nil or blank text.

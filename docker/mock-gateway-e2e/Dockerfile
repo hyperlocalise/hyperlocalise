@@ -21,6 +21,6 @@ RUN apk add --no-cache openssl \
     && mkdir /ca && chown node:node /ca
 COPY docker/mock-gateway-e2e/dns.mjs docker/mock-gateway-e2e/server.mjs /app/
 USER node
-# 443: the services, over HTTPS. 53: DNS. 4070: the test controls, over plain HTTP.
-EXPOSE 443 53/udp 4070
+# 443: the services, over HTTPS. 53: DNS. 4070: the test controls, over plain HTTP. 4071: the proxy.
+EXPOSE 443 53/udp 4070 4071
 CMD ["node", "/app/server.mjs"]

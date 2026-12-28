@@ -13,6 +13,7 @@
 import { and, count, eq, inArray } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { loadAvailabilityNow } from "@/lib/projects/jobs/availability";
 import type {
   VisualAssigneeSource,
   VisualAssignmentRule,
@@ -139,13 +140,25 @@ export function leastBusy(pool: readonly string[], openJobs: ReadonlyMap<string,
   return best;
 }
 
-/** Who can take the work, by the id the rules list them under, with how much each has open. */
-type Roster = Map<string, { name: string; email: string; openWork: number }>;
+/** The same people, those who said they have time for more work first, so a tie goes to them. */
+export function withTimeFirst(pool: readonly string[], hasTime: ReadonlySet<string>): string[] {
+  return [
+    ...pool.filter((candidate) => hasTime.has(candidate)),
+    ...pool.filter((candidate) => !hasTime.has(candidate)),
+  ];
+}
 
-/** Workspace members among the listed WorkOS ids, with their open Hyperlocalise jobs. */
+/** Who can take the work, by the id the rules list them under, with how much each has open. */
+type Roster = Map<
+  string,
+  { name: string; email: string; openWork: number; away?: boolean; hasTime?: boolean }
+>;
+
+/** Workspace members among the listed WorkOS ids, with their open jobs and who is away. */
 async function loadWorkspaceRoster(
   organizationId: string,
   workosUserIds: readonly string[],
+  now: Date | undefined,
 ): Promise<Roster> {
   const members = await db
     .select({
@@ -183,6 +196,10 @@ async function loadWorkspaceRoster(
     )
     .groupBy(schema.jobs.ownerUserId);
   const openByUserId = new Map(openJobs.map((row) => [row.ownerUserId, row.value]));
+  const { away, hasTime } = await loadAvailabilityNow({
+    userIds: members.map((member) => member.userId),
+    now,
+  });
 
   return new Map(
     members.map((member) => [
@@ -191,6 +208,8 @@ async function loadWorkspaceRoster(
         email: member.email,
         name: [member.firstName, member.lastName].filter(Boolean).join(" ") || member.email,
         openWork: openByUserId.get(member.userId) ?? 0,
+        away: away.has(member.userId),
+        hasTime: hasTime.has(member.userId),
       },
     ]),
   );
@@ -334,11 +353,15 @@ export async function runPickAssigneeAction(input: {
       ]),
     );
   } else {
-    roster = await loadWorkspaceRoster(input.organizationId, listed);
+    roster = await loadWorkspaceRoster(input.organizationId, listed, input.now);
   }
   const excluded = readExcludedAssigneeIds(input.excludeAssigneeIds);
   const members = listed.filter((id) => roster.has(id));
-  const pool = members.filter((id) => !excluded.has(id));
+  const allowed = members.filter((id) => !excluded.has(id));
+  // People who are away are skipped, unless everyone is: the work then waits for one of them
+  // rather than stopping the workflow.
+  const present = allowed.filter((id) => !roster.get(id)!.away);
+  const pool = present.length > 0 ? present : allowed;
   if (members.length > 0 && pool.length === 0) {
     return failure(
       "only_excluded_assignees",
@@ -357,7 +380,8 @@ export async function runPickAssigneeAction(input: {
   const openJobs = new Map(pool.map((id) => [id, roster.get(id)!.openWork]));
   let assignee: string;
   if (input.strategy === "least_busy") {
-    assignee = leastBusy(pool, openJobs);
+    const hasTime = new Set(pool.filter((id) => roster.get(id)!.hasTime));
+    assignee = leastBusy(withTimeFirst(pool, hasTime), openJobs);
   } else if (input.strategy === "round_robin" && input.visualWorkflowId) {
     assignee = await takeRoundRobinTurn({
       visualWorkflowId: input.visualWorkflowId,

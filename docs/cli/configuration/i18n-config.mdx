@@ -28,10 +28,10 @@ The sections below are the complete field reference. Add advanced settings only 
 Pin the Hyperlocalise CLI version at the top of `i18n.yml`, similar to `packageManager` in `package.json`:
 
 ```yaml
-version: hyperlocalise@1.20.0
+version: hyperlocalise@1.21.0
 ```
 
-When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.20.0`).
+When set, commands that load the config (`run`, `check`, `status`, `pack`, `sync`, and others) fail if the running CLI version does not match the pinned value. The `hl` alias is also accepted (`hl@1.21.0`).
 
 In GitHub Actions, set `hyperlocalise-version: config` to install the version declared in your i18n config file.
 
@@ -97,7 +97,7 @@ Each file mapping uses:
 - `from`: source path template
 - `to`: target path template
 - optional `srx`: built-in sentence-break template (`default`, `html`, `markdown`) or a project-relative SRX 2.0 file. When set, `run` splits string values into sentence spans before translation and joins them back to the original keys on write. JSON and YAML stay unsplit unless `srx` is set. Already-segmented formats (XLIFF, PO, SRT, VTT, xcstrings, stringsdict) and FormatJS/ARB parser modes ignore `srx`. ICU, printf, and Fluent `{ $var }` values stay one unit. `hl run --srx` overrides this field for the whole invocation.
-- optional `import_settings`: a project-relative JSON file of import filters, the same file `hl entries --import-settings` reads. For a `.json` or `.jsonc` source, `run` translates only the strings its `json` filters include, gives each its sibling context and character limit, and leaves every other value as it is in the source. For an `.html` source, `run` applies its `html` filters. For an `.xlsx` source with an `excel` column scheme, `run` translates only the source column and writes each locale into the column `excel.columns.targets` maps it to. Settings for other formats are ignored. `--prune` is refused for a mapping with `import_settings`.
+- optional `import_settings`: a project-relative JSON file of import filters, the same file `hl entries --import-settings` reads. For a `.json` or `.jsonc` source, `run` translates only the strings its `json` filters include, gives each its sibling context and character limit, and leaves every other value as it is in the source. For an `.html` source, `run` applies its `html` filters. For an `.xlsx` source with an `excel` column scheme, `run` translates only the source column and writes each locale into the column `excel.columns.targets` maps it to. For a `.docx` or `.pptx` source, `"office": {"altText": true}` also translates the alternative text of pictures. Settings for other formats are ignored. `--prune` is refused for a mapping with `import_settings`.
 
 Use `{{source}}`, `{{target}}`, and `{{localeDir}}` in templates. `{{localeDir}}` resolves to an empty segment when target equals source, and to the target locale otherwise.
 

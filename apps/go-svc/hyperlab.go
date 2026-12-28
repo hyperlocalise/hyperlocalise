@@ -32,7 +32,7 @@ func (h *handler) registerHyperlab(mux *http.ServeMux, verifier SessionVerifier)
 	read := func(actor workspaceActor) bool { return actor.canReadExperiments() }
 	write := func(actor workspaceActor) bool { return actor.canWriteExperiments() }
 	route := func(pattern string, allow func(workspaceActor) bool, denied string, fn func(*http.Request, workspaceActor) (any, int, error)) {
-		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(workspaceHyperlabFlag, "Hyperlab is not enabled for this workspace", denied, allow, fn))
+		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(denied, allow, fn))
 	}
 	get := func(path string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		route("GET "+base+path, read, "Missing experiments:read", fn)
@@ -523,8 +523,7 @@ func (h *handler) createHyperlabExperiment(r *http.Request, actor workspaceActor
 	}
 	variants, err := parseVariantInputs(fields["variants"])
 	if err != nil {
-		var failure *workspaceError
-		if errors.As(err, &failure) {
+		if _, ok := errors.AsType[*workspaceError](err); ok {
 			return nil, 0, err
 		}
 		return nil, 0, workspaceFailure(400, "invalid_experiment_payload", "Request payload is invalid")
@@ -1589,14 +1588,8 @@ func calculateAllocationRanges(experimentRollout int, variantRollouts []int) []*
 			percentage = experimentBucketCount
 		}
 		variantBuckets := percentage * allocated / 10000
-		remaining := allocated - start
-		if remaining < 0 {
-			remaining = 0
-		}
-		adjusted := variantBuckets
-		if adjusted > remaining {
-			adjusted = remaining
-		}
+		remaining := max(allocated-start, 0)
+		adjusted := min(variantBuckets, remaining)
 		if index == len(variantRollouts)-1 {
 			adjusted = remaining
 		}

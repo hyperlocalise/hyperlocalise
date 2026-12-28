@@ -34,7 +34,6 @@ import {
   CompareBand,
   CompareHeroShell,
   MeshPanel,
-  ON_MESH_SECONDARY_BUTTON_CLASS,
   SectionIntro,
   SupportBar,
   SupportLegend,
@@ -239,8 +238,8 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
             </p>
             <MarketingConversionCtaButtons
               className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-              primaryButtonClassName="rounded-full px-5"
-              secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+              shape="pill"
+              surface="dark"
             />
           </div>
           <CoverageBoard locale={locale} pages={pages} supportLabels={supportLabels} />
@@ -328,8 +327,8 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
           </p>
           <MarketingConversionCtaButtons
             className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+            shape="pill"
+            surface="dark"
           />
         </MeshPanel>
       </CompareBand>

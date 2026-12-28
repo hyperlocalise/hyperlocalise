@@ -13,7 +13,10 @@
 import { NoObjectGeneratedError, NoOutputGeneratedError, RetryError } from "ai";
 
 import type { FailureCause } from "@/lib/job-events/failure-cause";
-import { LaraError, type LaraErrorCode } from "@/lib/providers/lara/lara-error";
+import {
+  MachineTranslationError,
+  type MachineTranslationErrorCode,
+} from "@/lib/providers/machine-translation/machine-translation-error";
 
 /** The problem of a language the model left out of its answer. */
 export const NO_TRANSLATION_PROBLEM = "No translation came back.";
@@ -37,9 +40,10 @@ const PROVIDER_CODE_CAUSES: Record<string, FailureCause> = {
   insufficient_quota: "model_quota_exhausted",
   model_not_found: "model_not_found",
 };
-const LARA_CAUSES: Record<LaraErrorCode, FailureCause> = {
+const MACHINE_TRANSLATION_CAUSES: Record<MachineTranslationErrorCode, FailureCause> = {
   mt_auth_failed: "model_auth_failed",
   mt_rate_limited: "model_rate_limited",
+  mt_quota_exceeded: "model_quota_exhausted",
   mt_timeout: "model_timeout",
   mt_upstream_unavailable: "model_unavailable",
   mt_upstream_error: "model_error",
@@ -89,9 +93,9 @@ export function classifyModelFailure(error: unknown): FailureCause {
       current = current.lastError;
       continue;
     }
-    if (current instanceof LaraError) {
+    if (current instanceof MachineTranslationError) {
       return current.statusCode === undefined || current.code !== "mt_upstream_error"
-        ? LARA_CAUSES[current.code]
+        ? MACHINE_TRANSLATION_CAUSES[current.code]
         : httpCause(current.statusCode, {});
     }
     if (current instanceof ModelNoOutputError) {

@@ -47,6 +47,34 @@ export const Default: Story = {
   args: { hint: "CSV, up to 2 MB", accept: ".csv", maxSize: 2 * 1024 * 1024 },
 };
 
+function holdOver(canvasElement: HTMLElement, types: string[]) {
+  const dataTransfer = new DataTransfer();
+  for (const [index, type] of types.entries()) {
+    dataTransfer.items.add(new File(["x"], `file-${index}`, { type }));
+  }
+  const zone = canvasElement.querySelector("[aria-live]")!;
+  zone.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer }));
+}
+
+/** The icon opens into as many cards as there are files, up to three, with their number on top. */
+export const HeldOver: Story = {
+  args: { multiple: true, hint: "CSV, up to 2 MB", accept: ".csv,text/csv" },
+  play: async ({ canvas, canvasElement }) => {
+    holdOver(canvasElement, ["text/csv", "text/csv", "text/csv", "text/csv"]);
+    await waitFor(() => expect(canvas.getByText("Drop 4 files to add")).toBeVisible());
+    await expect(canvas.getByText("Drop files here")).not.toBeVisible();
+  },
+};
+
+/** Files of a type that is not taken say so before they are dropped. */
+export const HeldNotAccepted: Story = {
+  args: { size: "compact", hint: "CSV, up to 2 MB", accept: ".csv,text/csv" },
+  play: async ({ canvas, canvasElement }) => {
+    holdOver(canvasElement, ["image/png"]);
+    await waitFor(() => expect(canvas.getByText("This file can’t be added here")).toBeVisible());
+  },
+};
+
 /** `size="compact"` is one row, for use above a list of files. */
 export const Compact: Story = {
   args: { size: "compact", multiple: true, hint: "Up to 20 files", maxFiles: 20 },

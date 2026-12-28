@@ -35,6 +35,13 @@ func file(boxes ...[]byte) []byte {
 	return append(box("ftyp", []byte("isom\x00\x00\x00\x00")), bytes.Join(boxes, nil)...)
 }
 
+func TestDurationMs(t *testing.T) {
+	audio := file(box("moov", mvhd(600, 1500), track("soun", "mp4a")), box("mdat", []byte("frames")))
+	require.EqualValues(t, 2500, DurationMs(audio), "an audio file has a length too")
+	require.Zero(t, DurationMs([]byte("not an MP4 at all")))
+	require.Zero(t, DurationMs(nil))
+}
+
 func TestProbe(t *testing.T) {
 	movie := box("moov", mvhd(600, 1500), track("soun", "mp4a"), track("vide", "avc1"))
 	media := box("mdat", []byte("frames"))
@@ -55,6 +62,8 @@ func TestProbe(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			got, err := Probe(bytes.NewReader(content))
 			require.NoError(t, err)
+			want := want
+			want.HasAudio = name != "fragmented, length"
 			require.Equal(t, want, got)
 		})
 	}

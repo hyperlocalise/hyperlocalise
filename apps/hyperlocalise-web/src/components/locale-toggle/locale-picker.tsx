@@ -162,7 +162,7 @@ function LocaleOptionButton({
         isActive && "bg-muted",
       )}
     >
-      <span aria-hidden="true" className="text-base leading-5">
+      <span aria-hidden="true" className="font-flag text-base leading-5">
         {entry.flag}
       </span>
       <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">

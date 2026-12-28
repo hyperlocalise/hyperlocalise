@@ -13,8 +13,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorLayoutStore } from "../store/content-editor-layout-store";
-import { createContentEditorLayoutPreset } from "../views/content-editor-layout-presets";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import {
   collectLayoutViewIds,
   createDefaultContentEditorLayout,
@@ -22,7 +22,7 @@ import {
   moveContentEditorLayoutViewToSlot,
   normalizeContentEditorLayout,
   type ContentEditorLayoutModel,
-} from "../views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 import {
   CONTENT_EDITOR_LEGACY_LAYOUT_STORAGE_KEYS,
   ContentEditorLayoutPersistenceController,

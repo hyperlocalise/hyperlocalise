@@ -495,6 +495,8 @@ async function copyBranchContent(
         isHidden: key.isHidden,
         metadata: key.metadata,
         branchBaseSourceText: key.sourceText,
+        sourceApprovedAt: key.sourceApprovedAt,
+        sourceApprovedByUserId: key.sourceApprovedByUserId,
       })),
     )
     .returning({

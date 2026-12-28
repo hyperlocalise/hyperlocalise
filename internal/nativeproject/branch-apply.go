@@ -24,8 +24,6 @@ type applyOptions struct {
 	baseSettings map[string]*branchSettings
 	// written, when set, collects the ids of the source keys whose source text was written.
 	written map[string]bool
-	// sourceKeys and targetKeys are the keys of both branches as the changes were found in them.
-	sourceKeys, targetKeys []keySnapshot
 	// propagateRemovals hides on the target the keys a merge's source removed.
 	propagateRemovals bool
 	// keepHidden keeps a key as it is on the target, hidden or shown, when a sync writes source text:
@@ -70,51 +68,57 @@ type branchApplier struct {
 	// addedByPath has the strings this adds to each file, by key, to place among the target's own
 	// afterwards.
 	addedByPath map[string]map[string]string
-	compared    comparedKeys
+	// added has the ids of the strings the last applyChanges added, by identity.
+	added    map[string]string
+	compared comparedKeys
 }
 
-func applyBranchChanges(
-	ctx context.Context,
+func newBranchApplier(
 	db DB,
-	organizationID, projectID, sourceBranch, targetBranch string,
-	changes []MergeChange,
-	strategy string,
+	organizationID, projectID, sourceBranch, targetBranch, strategy string,
 	opts applyOptions,
-) error {
-	useBranch := strategy == "use_branch"
+) *branchApplier {
+	return &branchApplier{
+		db: db, organizationID: organizationID, projectID: projectID,
+		sourceBranch: sourceBranch, targetBranch: targetBranch, useBranch: strategy == "use_branch", opts: opts,
+		addedByPath: map[string]map[string]string{},
+	}
+}
+
+// applyChanges writes changes onto the target. sourceKeys and targetKeys are the keys of both
+// branches as the changes were found in them. A caller with many changes can pass them in parts.
+func (a *branchApplier) applyChanges(ctx context.Context, changes []MergeChange, sourceKeys, targetKeys []keySnapshot) error {
+	a.added = map[string]string{}
 	accepted := make([]MergeChange, 0, len(changes))
-	removed := []MergeChange{}
+	removed := []string{}
 	for _, change := range changes {
 		if change.Kind == "removed" {
-			removed = append(removed, change)
+			removed = append(removed, change.targetID)
 			continue
 		}
-		writesSource := change.SourceChanged || (change.SourceConflicted && useBranch)
-		if !writesSource && len(change.Translations) == 0 && (!useBranch || len(change.ConflictedTranslations) == 0) {
+		writesSource := change.SourceChanged || (change.SourceConflicted && a.useBranch)
+		if !writesSource && len(change.Translations) == 0 && (!a.useBranch || len(change.ConflictedTranslations) == 0) {
 			continue
 		}
 		accepted = append(accepted, change)
 	}
-	if opts.propagateRemovals && len(removed) > 0 {
-		if err := hideRemovedKeys(ctx, db, projectID, targetBranch, removed); err != nil {
+	if a.opts.propagateRemovals && len(removed) > 0 {
+		if err := hideRemovedKeys(ctx, a.db, removed); err != nil {
 			return err
 		}
 	}
 	if len(accepted) == 0 {
 		return nil
 	}
-	sourceByID := make(map[string]keySnapshot, len(opts.sourceKeys))
-	for _, key := range opts.sourceKeys {
-		sourceByID[keyIdentity(key.sourcePath, key.key)] = key
+	sourceByID := make(map[string]*keySnapshot, len(sourceKeys))
+	for i := range sourceKeys {
+		sourceByID[keyIdentity(sourceKeys[i].sourcePath, sourceKeys[i].key)] = &sourceKeys[i]
 	}
-	applier := branchApplier{
-		db: db, organizationID: organizationID, projectID: projectID,
-		sourceBranch: sourceBranch, targetBranch: targetBranch, useBranch: useBranch, opts: opts,
-		addedByPath: map[string]map[string]string{},
-		compared:    newComparedKeys(opts.targetKeys),
-	}
-	if err := applier.load(ctx); err != nil {
-		return err
+	a.compared = newComparedKeys(targetKeys)
+	if a.fileIDByPath == nil {
+		if err := a.load(ctx); err != nil {
+			return err
+		}
 	}
 
 	group := make([]branchKeyWrite, 0, min(len(accepted), branchApplyGroup))
@@ -123,7 +127,7 @@ func applyBranchChanges(
 		if len(group) == 0 {
 			return nil
 		}
-		if err := applier.apply(ctx, group); err != nil {
+		if err := a.apply(ctx, group); err != nil {
 			return err
 		}
 		group = group[:0]
@@ -133,14 +137,14 @@ func applyBranchChanges(
 	for _, change := range accepted {
 		write := branchKeyWrite{
 			change:       change,
-			writesSource: change.SourceChanged || (change.SourceConflicted && useBranch),
+			writesSource: change.SourceChanged || (change.SourceConflicted && a.useBranch),
 		}
 		identity := write.identity()
 		snapshot, ok := sourceByID[identity]
 		if !ok {
 			continue
 		}
-		write.snapshot = snapshot
+		write.snapshot = *snapshot
 		// Strings in no file can share a key. The second one meets the row the first one wrote,
 		// which one statement cannot do.
 		if len(group) == branchApplyGroup || inGroup[identity] {
@@ -148,7 +152,7 @@ func applyBranchChanges(
 				return err
 			}
 		}
-		fileID, err := applier.targetFile(ctx, change.SourcePath)
+		fileID, err := a.targetFile(ctx, change.SourcePath)
 		if err != nil {
 			return err
 		}
@@ -156,12 +160,18 @@ func applyBranchChanges(
 		group = append(group, write)
 		inGroup[identity] = true
 	}
-	if err := flush(); err != nil {
-		return err
-	}
-	for path, added := range applier.addedByPath {
-		positioned := positionedSnapshots(opts.sourceKeys, path)
-		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positioned, added); err != nil {
+	return flush()
+}
+
+// placeAdded gives the strings that were added their place among the target's own. source returns
+// the source branch's strings of a file that have a place, in order.
+func (a *branchApplier) placeAdded(ctx context.Context, source func(path string) ([]positionedKey, error)) error {
+	for path, added := range a.addedByPath {
+		positioned, err := source(path)
+		if err != nil {
+			return err
+		}
+		if err := placeAddedKeys(ctx, a.db, a.projectID, a.targetBranch, path, positioned, added); err != nil {
 			return err
 		}
 	}
@@ -378,6 +388,8 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 		ContextEditedAt    *time.Time `json:"context_edited_at"`
 		Metadata           string     `json:"metadata"`
 		InlineTags         *string    `json:"inline_tags"`
+		SourceApprovedAt   *time.Time `json:"source_approved_at"`
+		SourceApprovedBy   *string    `json:"source_approved_by_user_id"`
 	}
 	rows := []row{}
 	for i := range group {
@@ -386,6 +398,7 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			continue
 		}
 		write.keyID = uuid.NewString()
+		a.added[write.identity()] = write.keyID
 		s := write.snapshot
 		rows = append(rows, row{
 			ID: write.keyID, FileID: write.fileID, Key: s.key, SourceText: s.sourceText,
@@ -395,6 +408,7 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			ImportedSourceText: s.importedSourceText, DesignURL: s.designURL, HiddenBySyncAt: s.hiddenBySyncAt,
 			ContextEditedAt: s.contextEditedAt,
 			Metadata:        s.metadata, InlineTags: s.inlineTags,
+			SourceApprovedAt: s.sourceApprovedAt, SourceApprovedBy: s.sourceApprovedBy,
 		})
 		if path := write.change.SourcePath; path != nil {
 			if a.addedByPath[*path] == nil {
@@ -408,17 +422,20 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			id, organization_id, project_id, repository_source_file_id, key, branch_name,
 			source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
 			plural_category, plural_target_only,
-			imported_source_text, design_url, hidden_by_sync_at, context_edited_at, metadata, inline_tags
+			imported_source_text, design_url, hidden_by_sync_at, context_edited_at, metadata, inline_tags,
+			source_approved_at, source_approved_by_user_id
 		)
 		select v.id, $2::uuid, $3, v.file_id, v.key, $4,
 			v.source_text, v.normalized_source_text, v.context, v.type, v.max_length, v.tags, v.is_hidden,
 			v.plural_category, v.plural_target_only,
-			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.context_edited_at, v.metadata::jsonb, v.inline_tags::jsonb
+			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.context_edited_at, v.metadata::jsonb, v.inline_tags::jsonb,
+			v.source_approved_at, v.source_approved_by_user_id
 		from json_to_recordset($1::text::json) as v(
 			id uuid, file_id uuid, key text, source_text text, normalized_source_text text, context text, type text,
 			max_length integer, tags text[], is_hidden boolean, plural_category text, plural_target_only boolean,
 			imported_source_text text, design_url text, hidden_by_sync_at timestamptz,
-			context_edited_at timestamptz, metadata text, inline_tags text
+			context_edited_at timestamptz, metadata text, inline_tags text,
+			source_approved_at timestamptz, source_approved_by_user_id uuid
 		)`, a.organizationID, a.projectID, a.targetBranch)
 }
 
@@ -438,6 +455,8 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 		PluralCategory   *string    `json:"plural_category"`
 		PluralTargetOnly bool       `json:"plural_target_only"`
 		InlineTags       *string    `json:"inline_tags"`
+		SourceApprovedAt *time.Time `json:"source_approved_at"`
+		SourceApprovedBy *string    `json:"source_approved_by_user_id"`
 	}
 	rows := []row{}
 	for _, write := range group {
@@ -463,6 +482,7 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			Context: settings.Context, ContextEditedAt: contextEditedAt, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
 			IsHidden: s.isHidden, RemovedByUpload: s.removedByUpload(),
 			PluralCategory: s.pluralCategory, PluralTargetOnly: s.pluralTarget, InlineTags: s.inlineTags,
+			SourceApprovedAt: s.sourceApprovedAt, SourceApprovedBy: s.sourceApprovedBy,
 		})
 	}
 	return execRows(ctx, a.db, "update branch keys", rows, `
@@ -474,13 +494,19 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			type = v.type, max_length = v.max_length, tags = v.tags,
 			plural_category = v.plural_category, plural_target_only = v.plural_target_only,
 			inline_tags = v.inline_tags::jsonb,
+			-- The text that comes over brings its approval, or the lack of one. The same text keeps
+			-- whichever side approved it.
+			source_approved_at = case when v.source_text = k.source_text
+				then coalesce(k.source_approved_at, v.source_approved_at) else v.source_approved_at end,
+			source_approved_by_user_id = case when v.source_text = k.source_text and k.source_approved_at is not null
+				then k.source_approved_by_user_id else v.source_approved_by_user_id end,
 			is_hidden = case when $2 then k.is_hidden or (v.is_hidden and not v.removed_by_upload) else v.is_hidden end,
 			hidden_by_sync_at = case when $2 then k.hidden_by_sync_at else null end,
 			updated_at = now()
 		from json_to_recordset($1::text::json) as v(
 			id uuid, source_text text, normalized_source_text text, context text, context_edited_at timestamptz,
 			type text, max_length integer, tags text[], is_hidden boolean, removed_by_upload boolean, plural_category text,
-			plural_target_only boolean, inline_tags text
+			plural_target_only boolean, inline_tags text, source_approved_at timestamptz, source_approved_by_user_id uuid
 		)
 		where k.id = v.id`, a.opts.keepHidden)
 }
@@ -698,20 +724,11 @@ func (a *branchApplier) writeTranslations(ctx context.Context, carried []carried
 // hideRemovedKeys hides on the target the keys the merged branch removed, as an upload without
 // them does: an upload that has one again shows it again, and merging the target into its own
 // parent carries the removal on.
-func hideRemovedKeys(ctx context.Context, db DB, projectID, targetBranch string, removed []MergeChange) error {
-	paths := make([]*string, len(removed))
-	keys := make([]string, len(removed))
-	for i, change := range removed {
-		paths[i], keys[i] = change.SourcePath, change.Key
-	}
+func hideRemovedKeys(ctx context.Context, db DB, ids []string) error {
 	if _, err := db.Exec(ctx, `
-		update project_translation_keys k
+		update project_translation_keys
 		set is_hidden = true, hidden_by_sync_at = now(), updated_at = now()
-		from unnest($3::text[], $4::text[]) as v(source_path, key)
-		where k.project_id = $1 and k.branch_name = $2 and k.key = v.key and not k.is_hidden
-			and (select f.source_path from repository_source_files f where f.id = k.repository_source_file_id)
-				is not distinct from v.source_path`,
-		projectID, targetBranch, paths, keys); err != nil {
+		where id = any($1::uuid[]) and not is_hidden`, ids); err != nil {
 		return fmt.Errorf("hide removed branch keys: %w", err)
 	}
 	return nil

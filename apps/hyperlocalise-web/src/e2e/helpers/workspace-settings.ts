@@ -13,7 +13,7 @@
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 
-import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -22,6 +22,7 @@ import { createEmulatorWorkosClient } from "./emulator-client";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { orgRequest } from "./members";
 import { emulatorAccessToken } from "./session-cookie";
+import { textSettingButton } from "./text-setting";
 import { uiText } from "./ui-text";
 
 export type WorkspaceField = "name" | "slug";
@@ -39,11 +40,9 @@ export async function openGeneralSettings(page: Page, organizationSlug: string) 
   await openPage(page, organizationPath(organizationSlug, "/settings"), "page-settings-general");
 }
 
-/** The button that edits the workspace's name or slug. Only people who may change it have one. */
-export function editFieldButton(page: Page, field: WorkspaceField) {
-  return page.getByRole("button", {
-    name: uiText(workspaceSettingsFormMessages.editField, { label: uiText(FIELD_LABELS[field]) }),
-  });
+/** The open field of the workspace's name or slug. Only people who may change it have one. */
+export function workspaceTextField(page: Page, field: WorkspaceField) {
+  return page.getByRole("textbox", { name: uiText(FIELD_LABELS[field]), exact: true });
 }
 
 /**
@@ -51,22 +50,21 @@ export function editFieldButton(page: Page, field: WorkspaceField) {
  * answer: the test checks whether it was saved or refused.
  */
 export async function saveWorkspaceField(page: Page, field: WorkspaceField, value: string) {
-  const input = page.getByRole("textbox", { name: uiText(FIELD_LABELS[field]), exact: true });
-  // The button renders before the page hydrates, and a click that lands before then does nothing.
-  for (let attempt = 1; !(await input.isVisible()); attempt += 1) {
-    await editFieldButton(page, field).click();
+  const input = workspaceTextField(page, field);
+  const save = textSettingButton(page, "save", uiText(FIELD_LABELS[field]));
+  // The field renders before the page hydrates, and what is typed before then is lost.
+  for (let attempt = 1; !(await save.isVisible()); attempt += 1) {
+    await input.fill("");
+    await input.fill(value);
     try {
-      await input.waitFor({ state: "visible", timeout: EDIT_OPEN_TIMEOUT_MS });
+      await save.waitFor({ state: "visible", timeout: EDIT_OPEN_TIMEOUT_MS });
     } catch (error) {
       if (attempt === EDIT_ATTEMPTS) {
         throw error;
       }
     }
   }
-  await input.fill(value);
-  await page
-    .getByRole("button", { name: uiText(workspaceSettingsFormMessages.save), exact: true })
-    .click();
+  await save.click();
 }
 
 /** Changes the workspace's name or slug through go-svc as this person, without the page. */

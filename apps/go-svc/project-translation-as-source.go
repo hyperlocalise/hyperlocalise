@@ -68,6 +68,8 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	answer, _, err := callProjectWorkflow(ctx, "translation_as_source_build", workflowPayload(actor, projectID, map[string]any{
 		"sourcePath": body.SourcePath, "locale": body.Locale,
 		"destinationProjectId": destinationID, "replaceVersionId": nonBlank(body.ReplaceVersionID),
+		// Says why a file can't be sent, and which strings still need an approved translation.
+		"publicErrors": true,
 	}))
 	if err != nil {
 		return nil, 0, err
@@ -92,9 +94,7 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	}
 
 	version, maybeCommitted, err := api.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: destinationID, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
-		},
+		ProjectID: destinationID, SourcePath: built.DestinationPath, UploadSurface: translationAsSourceSurface,
 		file: file, importSettings: built.ImportSettings,
 		// A file may have arrived there while this one was being built.
 		check: func(ctx context.Context, tx pgx.Tx) error {
@@ -109,6 +109,46 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	}
 	api.announceSourceVersion(ctx, actor, destinationID, built.DestinationPath, file, version.ID)
 	return map[string]any{"sent": true, "sourcePath": body.SourcePath}, http.StatusOK, nil
+}
+
+// translationSourceHandler reads what this project sends to other projects and gets from them. The
+// web app keeps the queries (src/lib/projects/iris-translation-source-actions.ts); go-svc tells it
+// which projects the person can open, so no other project is named.
+func translationSourceHandler(action string) func(*projectAPI, *http.Request, projectActor) (any, int, error) {
+	return func(api *projectAPI, r *http.Request, actor projectActor) (any, int, error) {
+		ctx := r.Context()
+		projectID := strings.TrimSpace(r.PathValue("projectId"))
+		// Someone who has only grants on the project sees nothing of its links to other projects.
+		if err := api.requireAccessibleNativeProject(ctx, actor, projectID); err != nil {
+			return nil, 0, err
+		}
+		visible, err := api.accessibleNativeProjectIDs(ctx, actor)
+		if err != nil {
+			return nil, 0, err
+		}
+		query := r.URL.Query()
+		return callProjectWorkflow(ctx, action, workflowPayload(actor, projectID, map[string]any{
+			"visibleProjectIds": visible, "sourcePath": query.Get("sourcePath"),
+			"destinationProjectId": strings.TrimSpace(query.Get("destinationProjectId")),
+		}))
+	}
+}
+
+// accessibleNativeProjectIDs is every project requireAccessibleNativeProject lets the actor open.
+func (api *projectAPI) accessibleNativeProjectIDs(ctx context.Context, actor projectActor) ([]string, error) {
+	rows, err := api.pool.Query(ctx, `
+        select p.id from projects p
+        where p.organization_id = $1 and p.source = 'native'
+            and `+formatQaProjectTeamAccessSQL(2, 3, 1),
+		actor.organizationID, actor.canReadAllTeams(), actor.userID)
+	if err != nil {
+		return nil, fmt.Errorf("list accessible projects: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read accessible projects: %w", err)
+	}
+	return ids, nil
 }
 
 // refuseReplacingDestination refuses to write over a file at the destination path that this file
@@ -145,5 +185,5 @@ func refuseReplacingDestination(ctx context.Context, tx pgx.Tx, organizationID, 
 	if sentFromHere || versionID == replaceVersionID {
 		return nil
 	}
-	return projectFailure(http.StatusBadRequest, "destination_file_replaced", "Could not send the translation as source")
+	return projectFailure(http.StatusConflict, "destination_file_replaced", "The other project's file at this path changed while sending. Check what it is, then send again.")
 }

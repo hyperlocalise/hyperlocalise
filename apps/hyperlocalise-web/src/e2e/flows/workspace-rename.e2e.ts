@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workspaceSettingsFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/workspace-settings-form.messages";
+import { workspaceSettingsFormMessages } from "@/packages/workspace/editing-workspace/workspace-settings-form.messages";
 import { organizationSwitcherMessages } from "@/components/app-shell/organization-switcher.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -43,12 +43,12 @@ import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 import {
-  editFieldButton,
   openGeneralSettings,
   patchWorkspace,
   readWorkosName,
   readWorkspace,
   saveWorkspaceField,
+  workspaceTextField,
 } from "../helpers/workspace-settings";
 
 /** go-svc writes this message, so there is none to import. */
@@ -346,8 +346,8 @@ describe("workspace name and slug", () => {
         .getByText(admin.organizationSlug, { exact: true })
         .waitFor({ state: "visible" });
       await waitForSettledPage(page);
-      expect(await editFieldButton(page, "name").count()).toBe(0);
-      expect(await editFieldButton(page, "slug").count()).toBe(0);
+      expect(await workspaceTextField(page, "name").count()).toBe(0);
+      expect(await workspaceTextField(page, "slug").count()).toBe(0);
 
       for (const body of [{ name: "Refused Co" }, { slug: uniqueSlug() }]) {
         expect(await patchWorkspace(member, body)).toMatchObject({

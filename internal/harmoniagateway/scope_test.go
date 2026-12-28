@@ -91,6 +91,8 @@ func TestScopeSourceOfAScope(t *testing.T) {
 	})
 	withFile := languageScope()
 	withFile.FileId = "file-1"
+	withRecent := languageScope()
+	withRecent.RecentQueries = true
 	noLocale := languageScope()
 	noLocale.Locale = ""
 	for _, test := range []struct {
@@ -102,6 +104,7 @@ func TestScopeSourceOfAScope(t *testing.T) {
 		{"language", languageScope(), ""},
 		{"no scope", nil, "scope is required"},
 		{"field of another kind", withFile, "scope.file_id does not belong"},
+		{"recent queries of another kind", withRecent, "scope.recent_queries does not belong"},
 		{"missing field", noLocale, "scope.locale is required"},
 		{"file without its fields", &harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1"}, "scope.branch is required"},
 		{"kind without a source", &harmoniav1.Scope{
@@ -116,6 +119,30 @@ func TestScopeSourceOfAScope(t *testing.T) {
 			require.ErrorContains(t, err, test.want, test.name)
 		}
 	}
+	projects := harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS
+	h.gateway.sources[projects] = languageSource(&fakeAuthorizer{})
+	_, err := h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: projects})
+	require.NoError(t, err, "the workspace's projects are of no project")
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: projects})
+	require.ErrorContains(t, err, "scope.project_id does not belong")
+	progress := harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_PROGRESS
+	h.gateway.sources[progress] = languageSource(&fakeAuthorizer{})
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Kind: progress})
+	require.NoError(t, err)
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: progress})
+	require.ErrorContains(t, err, "scope.project_id is required")
+	person := harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS
+	h.gateway.sources[person] = languageSource(&fakeAuthorizer{})
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: person})
+	require.ErrorContains(t, err, "scope.user_id")
+	ada := &harmoniav1.Scope{OrganizationId: "org-1", UserId: "ada", Kind: person}
+	_, err = h.gateway.source(ada)
+	require.NoError(t, err)
+	require.NotEqual(t, scopeKey(ada), scopeKey(&harmoniav1.Scope{OrganizationId: "org-1", UserId: "ben", Kind: person}))
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", UserId: "ada", Kind: projects})
+	require.ErrorContains(t, err, "scope.user_id does not belong")
+	_, err = h.gateway.source(&harmoniav1.Scope{OrganizationId: "org-1", Kind: kindLanguage, Locale: "fr"})
+	require.ErrorContains(t, err, "scope.project_id is required")
 	require.Equal(t, "org-1/project-1/main/file-1/fr", scopeKey(testScope), "nodes of both versions share a file's presence key")
 	require.NotEqual(t, scopeKey(languageScope()), scopeKey(&harmoniav1.Scope{OrganizationId: "org-1", ProjectId: "project-1", Locale: "fr"}))
 }

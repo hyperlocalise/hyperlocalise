@@ -12,7 +12,8 @@ Server data belongs to TanStack Query, not MobX. Stores hold UI state, local
 drafts, and whatever must survive while a request is in flight. When a store
 needs cached server data, read it through an adapter (see
 [Reading server data](#reading-server-data)). Never copy whole query results
-into observables.
+into observables. The content editor also gets live data from Harmonia, which
+has a few small stores of its own (see [Live data from Harmonia](#live-data-from-harmonia)).
 
 ## Where files go
 
@@ -47,14 +48,14 @@ dictionaries/                            the list page
   and the two auth flows keep the older separate `controllers/` folder; don't add new ones.
 - **A store that the app creates is public.** In `src/packages`, folders are private to the package, so
   a store the app creates and passes in sits at the top of the package, such as
-  [`onboarding-store.ts`](src/packages/onboarding/onboarding-store.ts). Use `store/` for a store that
+  [`onboarding-store.ts`](src/packages/workspace/onboarding/onboarding-store.ts). Use `store/` for a store that
   only the package knows about.
 - **A single request needs no controller.** Use `useMutation` in the component, and call a store
   action when it succeeds. Write a controller when the work has several steps, can be cancelled or
   overtaken by a newer run, or needs a timer.
 - **Work that keeps nothing between runs can be one function** instead of a controller class, named
   after what it does and in the same `store/` folder:
-  [`save-multilingual-draft.ts`](src/components/content-editor/multilingual/store/save-multilingual-draft.ts).
+  [`save-draft.ts`](src/packages/content-editor/keeping-drafts/save-draft.ts).
 
 ### What a store may import
 
@@ -270,6 +271,51 @@ export interface ContentEditorServerTargetSource {
 - The store attaches the source and returns a disposer:
   `useLayoutEffect(() => store.attachServerTargetSource(source), [...])`.
 - Never assign functions onto a store (`store.lookup = ...`) from React.
+- Comments work the same way: `createSegmentCommentsQuerySource`, attached with
+  `store.attachServerCommentsSource(source)`. Read them with `segments.commentsOf(id)`.
+  `segments.comments` only holds comments that came with a snapshot, for stories and for
+  projects without a source.
+- `get` returns the same object until the data changes. An adapter that maps API data keeps what
+  it mapped, by the cached object.
+- A draft hides the source's value. Release it as soon as the row has no unsaved text and no save
+  in flight, whatever message the row shows: a clean row is saved against the source's version, so
+  it must show the source's text.
+
+## Live data from Harmonia
+
+Harmonia, the sync service, keeps the open files' strings in a replica in the browser
+([`src/lib/harmonia`](src/lib/harmonia)). `ContentEditorLiveSync`
+([`project-file/live-sync/`](src/components/content-editor/project-file/live-sync)) connects it to
+the editor. Data takes one of two ways:
+
+| Data                                                        | Way to the view                                                               |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Translations, comments, rows of the open list               | Harmonia → LiveSync → query cache → source adapter or query → workspace, view |
+| Who else is here (`presence`)                               | Harmonia → `ContentEditorPresenceStore` → view                                |
+| Unsent and refused edits (`edits`), conflicts               | Harmonia → `ContentEditorEditsStore` and its `conflicts` store → view         |
+| Whether the open list leaves out new strings (`newStrings`) | Harmonia → `ContentEditorNewStringsStore` → view                              |
+| The text a person is typing                                 | Workspace `SegmentStore.drafts`, and nowhere else                             |
+
+- **What REST can also read goes through the query cache.** A file can stop being live at any
+  moment, so views have one place to read from and don't know which side wrote it.
+- **What only Harmonia knows goes to a small MobX store.** There is no query for it to be cached
+  under. Don't put it in the query cache, and don't copy it into the workspace.
+- A newer translation is not written to the cache under unsaved text. The cached version is the one
+  the person saw, and their save is checked against it.
+
+LiveSync only connects the parts. Add to the part that owns the job, or add a part:
+
+| File                                  | Job                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| `content-editor-live-files.ts`        | Which files and languages are followed, and which string the person is on |
+| `content-editor-live-translations.ts` | Writes translations to the cache, and holds back those under unsaved text |
+| `content-editor-live-conflicts.ts`    | Refused saves, keeping or dropping the person's text, deleted strings     |
+| `content-editor-live-sync.ts`         | Connects them, sends edits, and keeps comments and the list current       |
+
+**LiveSync has its own reset.** It is not one of the workspace's `fileScopedStores`: it outlives the
+workspace's file scope, and other parts of the editor read it. `configure(input)` compares the
+organization, project, branch, language and file, and calls `clearFiles()` when one changes. When you
+add state for the open file to a part, clear it in that part's `clear()`.
 
 ## React Compiler
 
@@ -308,3 +354,5 @@ passed inline to `observer(...)`.
 - [ ] Store-derived values are read in the `observer` view, not drilled as props.
 - [ ] No plain hook returns the result of a store method without `"use no memo"`.
 - [ ] Server data stays in TanStack Query and is read through an adapter.
+- [ ] Live data goes through the query cache, unless only Harmonia knows it.
+- [ ] New per-file state in the live sync is cleared in its part's `clear()`.

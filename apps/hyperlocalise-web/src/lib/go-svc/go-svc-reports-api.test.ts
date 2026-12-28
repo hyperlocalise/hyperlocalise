@@ -209,4 +209,53 @@ describe("GoSvcReportsApi", () => {
       query: { groupBy: "task", page: 2, from: "2026-09-24" },
     });
   });
+
+  it("keeps the signed-in person's report emails", async () => {
+    const schedule = {
+      report: "activity",
+      view: "project=project_web",
+      frequency: "weekly" as const,
+      weekday: 1,
+      timeZone: "Europe/Berlin",
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ reportEmails: [{ id: "email_1" }] }))
+      .mockResolvedValueOnce(json({ reportEmail: { id: "email_1" } }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = reportsApi(fetchMock);
+
+    await expect(api.emails("acme")).resolves.toEqual([{ id: "email_1" }]);
+    await expect(api.saveEmail("acme", schedule)).resolves.toEqual({ id: "email_1" });
+    await expect(api.deleteEmail("acme", "email 1")).resolves.toBeUndefined();
+
+    expect(calledWith(fetchMock, 0).url).toBe(`${base}/emails`);
+    expect(calledWith(fetchMock, 1).init.method).toBe("PUT");
+    expect(JSON.parse(calledWith(fetchMock, 1).init.body as string)).toEqual(schedule);
+    expect(calledWith(fetchMock, 2).url).toBe(`${base}/emails/email%201`);
+    expect(calledWith(fetchMock, 2).init.method).toBe("DELETE");
+  });
+
+  it("takes due report emails and settles them with the service token", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ reportEmails: [{ id: "email_1" }] }))
+      .mockResolvedValueOnce(json({ finished: true }));
+    const api = reportsApi(fetchMock, true);
+
+    await expect(api.claimEmails()).resolves.toEqual([{ id: "email_1" }]);
+    await api.finishEmail(
+      { id: "email_1", runAt: "2026-12-21T07:00:00Z" },
+      { outcome: "retry", error: "report_unavailable" },
+    );
+
+    const finish = calledWith(fetchMock, 1);
+    expect(finish.url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/internal/report-emails/email_1/finish`);
+    expect(finish.headers.get("X-Go-Svc-Research-Token")).toBe("svc-token");
+    expect(JSON.parse(finish.init.body as string)).toEqual({
+      runAt: "2026-12-21T07:00:00Z",
+      outcome: "retry",
+      error: "report_unavailable",
+    });
+  });
 });

@@ -13,8 +13,7 @@
 import { makeAutoObservable } from "mobx";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-
-export const PROJECT_FILES_MAX_UPLOAD = 10;
+import { addPickedFiles } from "@/packages/files/uploading-files/picked-files";
 
 export type ProjectFileDialogAction =
   | "translate"
@@ -28,15 +27,6 @@ export type ProjectFileDialogRequest = {
   file: ProjectFileRecord;
   action: ProjectFileDialogAction;
 };
-
-export function sourcePathForFile(file: File) {
-  const fileWithPath = file as File & { webkitRelativePath?: string };
-  return fileWithPath.webkitRelativePath || file.name;
-}
-
-export function fileKey(file: File) {
-  return `${sourcePathForFile(file)}:${file.size}:${file.lastModified}`;
-}
 
 export class ProjectFilesPageStore {
   readonly organizationSlug: string;
@@ -64,17 +54,7 @@ export class ProjectFilesPageStore {
   }
 
   addSelectedFiles(nextFiles: File[]) {
-    const existing = new Set(this.selectedFiles.map(fileKey));
-    const uniqueNext: File[] = [];
-    for (const file of nextFiles) {
-      const key = fileKey(file);
-      if (existing.has(key)) {
-        continue;
-      }
-      existing.add(key);
-      uniqueNext.push(file);
-    }
-    this.selectedFiles = [...this.selectedFiles, ...uniqueNext].slice(0, PROJECT_FILES_MAX_UPLOAD);
+    this.selectedFiles = addPickedFiles(this.selectedFiles, nextFiles);
   }
 
   removeSelectedFile(file: File) {

@@ -52,19 +52,13 @@ export function AppShellRail({
     <Sidebar
       variant="sidebar"
       collapsible="icon"
-      className="group-data-[side=start]:border-e-0"
-      style={
-        isMobile
-          ? undefined
-          : {
-              top: "var(--app-shell-header-height)",
-              bottom: "var(--app-shell-footer-height)",
-              height: "auto",
-            }
-      }
+      between={{
+        top: "var(--app-shell-header-height)",
+        bottom: "var(--app-shell-footer-height)",
+      }}
     >
       {isMobile ? (
-        <SidebarHeader className="h-14 shrink-0 justify-center border-b border-sidebar-border px-2 py-0">
+        <SidebarHeader>
           <OrganizationSwitcher
             activeOrganization={activeOrganization}
             organizations={organizations}
@@ -74,7 +68,7 @@ export function AppShellRail({
         </SidebarHeader>
       ) : null}
 
-      <SidebarContent className="gap-0 px-2 py-1.5 group-data-[collapsible=icon]:overflow-y-auto group-data-[collapsible=icon]:px-3.5">
+      <SidebarContent>
         <AppShellNavigation
           organizationSlug={organizationSlug}
           scope={isMobile ? "all" : "global"}

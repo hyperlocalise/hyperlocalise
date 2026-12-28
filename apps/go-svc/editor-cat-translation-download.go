@@ -113,17 +113,80 @@ func (api *editorCatAPI) buildEditorCatTranslationDownload(
 	if ext == ".html" || ext == ".htm" {
 		return api.buildEditorCatHtmlTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
-	if isEditorCatMarkdown(sourcePath) {
-		return api.buildEditorCatMarkdownTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
+	if isEditorCatDocument(sourcePath) {
+		return api.buildEditorCatDocumentTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 	}
-	return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
+	return api.buildEditorCatStringFileTranslationDownload(ctx, actor, project, sourcePath, branch, targetLocale)
 }
 
-// buildEditorCatMarkdownTranslationDownload follows the web app's download of a Markdown or
-// MDX file. The translated copy saved for the language wins until strings change after it
-// and translate the whole document; then the strings are written into the source, and
-// untranslated paragraphs keep their source text. The editor's preview loads this route.
-func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
+// buildEditorCatStringFileTranslationDownload writes the translations of a string file, such as
+// JSON, CSV or subtitles, into its source: untranslated strings keep their source text. Unlike the
+// web app's download it leaves out source text edited in the project. A format with no writer
+// here, such as a .lottie archive, has no download.
+func (api *editorCatAPI) buildEditorCatStringFileTranslationDownload(
+	ctx context.Context,
+	actor editorCatActor,
+	project editorCatProject,
+	sourcePath, branch, targetLocale string,
+) ([]byte, string, string, []string, error) {
+	sourceFileID, err := api.sourceFileIDFromQuery(ctx, actor, project, sourcePath, branch)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	if sourceFileID == "" {
+		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
+	}
+	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	if loaded == 0 {
+		return nil, "", "", nil, nil
+	}
+	var storedFileID string
+	err = api.Pool.QueryRow(ctx, `
+        select v.stored_file_id
+        from repository_source_file_versions v
+        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
+        order by v.created_at desc, v.id desc
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && storedFileID == "") {
+		return nil, "", "", nil, editorCatFailure(404, "source_content_not_found", "Source content not found")
+	}
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	template, _, _, err := api.readEditorCatStoredFileForProject(ctx, actor.OrganizationID, project.ID, storedFileID)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	var out []byte
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".srt":
+		out, err = translationfileparser.MarshalSubtitles(template, values, translationfileparser.SubtitleSRT)
+	case ".vtt":
+		out, err = translationfileparser.MarshalSubtitles(template, values, translationfileparser.SubtitleVTT)
+	case ".sbv":
+		out, err = translationfileparser.MarshalSubtitles(template, values, translationfileparser.SubtitleSBV)
+	default:
+		out, _, err = translationfileparser.MarshalTargetFromSourceWithOptions(
+			sourcePath, template, values, project.SourceLocale, targetLocale, translationfileparser.TargetFromSourceOptions{},
+		)
+	}
+	if errors.Is(err, translationfileparser.ErrTargetFormatUnsupported) {
+		return nil, "", "", nil, editorCatFailure(404, "translation_file_unavailable", "This file type has no download here")
+	}
+	if err != nil {
+		return nil, "", "", nil, editorCatFailure(500, "translation_export_failed", "Could not write translations into the file.")
+	}
+	return out, "text/plain; charset=utf-8", path.Base(sourcePath), nil, nil
+}
+
+// buildEditorCatDocumentTranslationDownload follows the web app's download of a Markdown, MDX,
+// AsciiDoc or plain text file. The translated copy saved for the language wins until strings
+// change after it and translate the whole document; then the strings are written into the source,
+// and untranslated paragraphs keep their source text. The editor's preview loads this route.
+func (api *editorCatAPI) buildEditorCatDocumentTranslationDownload(
 	ctx context.Context,
 	actor editorCatActor,
 	project editorCatProject,
@@ -137,6 +200,7 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 		return nil, "", "", nil, editorCatFailure(404, "source_file_not_found", "Source file not found")
 	}
 	filename := path.Base(sourcePath)
+	contentType := editorCatDocumentContentType(sourcePath)
 	saved, err := api.loadEditorCatSavedTargetFile(ctx, actor, project, sourcePath, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
@@ -147,7 +211,7 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 			return nil, "", "", nil, err
 		}
 		if !stringsWin {
-			return saved.content, editorCatMarkdownContentType, filename, nil, nil
+			return saved.content, contentType, filename, nil, nil
 		}
 	}
 	values, loaded, err := api.loadEditorCatReadyTranslationValues(ctx, actor.OrganizationID, project.ID, sourceFileID, targetLocale)
@@ -158,7 +222,7 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 		if saved == nil {
 			return nil, "", "", nil, nil
 		}
-		return saved.content, editorCatMarkdownContentType, filename, nil, nil
+		return saved.content, contentType, filename, nil, nil
 	}
 	var storedFileID string
 	err = api.Pool.QueryRow(ctx, `
@@ -177,18 +241,30 @@ func (api *editorCatAPI) buildEditorCatMarkdownTranslationDownload(
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	out, err := renderEditorCatMarkdown(filename, template, values, targetLocale)
+	out, err := renderEditorCatDocument(filename, template, values, targetLocale)
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	return out, editorCatMarkdownContentType, filename, nil, nil
+	return out, contentType, filename, nil, nil
 }
 
-const editorCatMarkdownContentType = "text/markdown; charset=utf-8"
+func editorCatDocumentContentType(sourcePath string) string {
+	switch {
+	case isEditorCatAsciiDoc(sourcePath):
+		return "text/asciidoc; charset=utf-8"
+	case translationfileparser.IsPlainTextDocumentExtension(sourcePath):
+		return "text/plain; charset=utf-8"
+	default:
+		return "text/markdown; charset=utf-8"
+	}
+}
 
-// renderEditorCatMarkdown writes values into a Markdown or MDX template; the writer picks
-// MDX by the extension of filename.
-func renderEditorCatMarkdown(filename string, template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+// renderEditorCatDocument writes values into a document's template; the extension of filename
+// picks the writer.
+func renderEditorCatDocument(filename string, template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	if translationfileparser.IsPlainTextDocumentExtension(filename) {
+		return translationfileparser.MarshalPlainText(template, values), nil
+	}
 	out, _, err := translationfileparser.MarshalTargetFromSourceWithOptions(
 		filename, template, values, "", targetLocale, translationfileparser.TargetFromSourceOptions{},
 	)
@@ -418,7 +494,11 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 	if err != nil {
 		return nil, "", "", nil, err
 	}
-	out, overflow, err := translationfileparser.MarshalPDF(template, values)
+	scanText, err := api.loadScannedPDFText(ctx, actor.OrganizationID, storedFileID)
+	if err != nil {
+		return nil, "", "", nil, err
+	}
+	out, overflow, err := translationfileparser.MarshalPDFWithScanText(template, values, scanText)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "script") {
 			return nil, "", "", nil, editorCatFailure(422, "pdf_script_unsupported", "The target text uses a script this PDF export does not support.")
@@ -426,6 +506,25 @@ func (api *editorCatAPI) buildEditorCatPdfTranslationDownload(
 		return nil, "", "", nil, editorCatFailure(500, "pdf_export_failed", "Could not write translations into the PDF.")
 	}
 	return out, "application/pdf", officeDownloadFilename(sourcePath, ".pdf"), overflow, nil
+}
+
+// loadScannedPDFText returns the text read from a scanned PDF by key, or nil for any other file.
+func (api *editorCatAPI) loadScannedPDFText(ctx context.Context, organizationID, storedFileID string) (map[string]string, error) {
+	var pages [][]string
+	err := api.Pool.QueryRow(ctx, `
+        select t.pages
+        from scanned_pdf_texts t
+        join stored_files f on f.organization_id=t.organization_id and f.sha256=t.sha256
+        where f.id=$1 and f.organization_id=$2
+        order by t.created_at, t.stored_file_id
+        limit 1`, storedFileID, organizationID).Scan(&pages)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return translationfileparser.PDFScanEntries(pages), nil
 }
 
 func officeDownloadFilename(sourcePath, ext string) string {

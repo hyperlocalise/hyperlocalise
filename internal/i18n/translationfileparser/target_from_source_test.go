@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -353,6 +354,9 @@ func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 		".vtt":    "MarshalSubtitles, through the subtitle download",
 		".sbv":    "MarshalSubtitles, through the subtitle download",
 	}
+	// bilingual_document_test.go covers these: they leave an untranslated segment empty, where
+	// targetFromSourceCases expects its source text.
+	bilingual := []string{".sdlxliff", ".mqxliff", ".mqxlz"}
 
 	covered := map[string]struct{}{}
 	for _, tc := range targetFromSourceCases {
@@ -377,7 +381,7 @@ func TestMarshalTargetFromSourceCoversEveryParsedFileType(t *testing.T) {
 		if unsupported {
 			t.Errorf("%s is parsed but MarshalTargetFromSource cannot write it", ext)
 		}
-		if _, ok := covered[ext]; !ok && !sharesWriterWithCoveredExtension(ext) {
+		if _, ok := covered[ext]; !ok && !slices.Contains(bilingual, ext) && !sharesWriterWithCoveredExtension(ext) {
 			t.Errorf("%s has no case in targetFromSourceCases", ext)
 		}
 	}

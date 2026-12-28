@@ -261,7 +261,7 @@ describe("driveTranslationQaScan", () => {
       "load",
       "page:0",
       "page:1",
-      "incomplete:estimationIncomplete",
+      "incomplete:estimationIncomplete,grammarIncomplete",
       "incomplete:carryIncomplete",
       "incomplete:scoreUnavailable",
       "incomplete:estimationIncomplete",

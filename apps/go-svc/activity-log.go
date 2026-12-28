@@ -87,6 +87,7 @@ var implementedActivityEventTypes = []string{
 	"job_released",
 	"job_accepted",
 	"job_declined",
+	"job_reference_file_opened",
 	"automation_created",
 	"automation_deleted",
 	"automation_run_started",
@@ -110,9 +111,12 @@ var implementedActivityEventTypes = []string{
 	"string_segment_status_changed",
 	"string_segment_hidden",
 	"string_segment_unhidden",
+	"string_segment_source_approved",
+	"string_segment_source_review_requested",
 	"string_segment_locked",
 	"string_segment_unlocked",
 	"string_segment_commented",
+	"string_segment_comments_deleted",
 	"string_segment_qa_finding_ignored",
 	"string_segment_qa_finding_reopened",
 	"string_segment_qa_error_marked",
@@ -122,6 +126,7 @@ var implementedActivityEventTypes = []string{
 	"webhook_endpoint_updated",
 	"webhook_endpoint_deleted",
 	"webhook_endpoint_secret_rotated",
+	"notification_email_updated",
 	"cdn_destination_created",
 	"cdn_destination_updated",
 	"cdn_destination_deleted",
@@ -149,6 +154,10 @@ var implementedActivityEventTypes = []string{
 	"guideline_document_uploaded",
 	"guideline_document_updated",
 	"guideline_document_deleted",
+	"guideline_document_linked",
+	"guideline_document_unlinked",
+	"guideline_document_source_changed",
+	"guideline_document_source_failed",
 	"guideline_document_project_attached",
 	"guideline_document_project_detached",
 	"project_branch_created",
@@ -156,6 +165,7 @@ var implementedActivityEventTypes = []string{
 	"project_branch_deleted",
 	"project_branch_merged",
 	"project_branch_synced",
+	"translations_reverted",
 	"project_template_created",
 	"project_template_updated",
 	"project_template_deleted",
@@ -274,12 +284,19 @@ type activityLogActorFilter struct {
 	userID       string
 }
 
+// activityEventsNeedingNewerClients break the activity log page of a web app from before they
+// existed. The rest of go-svc can be deployed before the web app, so the list leaves them out unless
+// the client says, with newEventTypes=true, that it can show an event type it has no words for.
+var activityEventsNeedingNewerClients = []string{"job_reference_file_opened"}
+
 type activityLogQuery struct {
 	actor      *activityLogActorFilter
 	cursor     string
 	eventTypes []string
 	limit      int
-	rangeKey   string
+	// newEventTypes is set by a client that can show event types it has no words for.
+	newEventTypes bool
+	rangeKey      string
 	// target, when set, keeps events about one resource: those that target it,
 	// and its <kind>_project_* events, which target the project and name the
 	// resource in payload.resourceId.
@@ -377,6 +394,7 @@ func parseActivityLogQuery(values url.Values) (activityLogQuery, error) {
 		}
 		query.limit = limit
 	}
+	query.newEventTypes = values.Get("newEventTypes") == "true"
 
 	if raw := strings.TrimSpace(values.Get("range")); raw != "" {
 		if _, ok := activityLogRanges[raw]; !ok {
@@ -552,10 +570,10 @@ func activityLogActorViewFromRow(
 	}
 	if credential != nil {
 		if credential.name != "" {
-			view.CredentialName = stringPtr(credential.name)
+			view.CredentialName = new(credential.name)
 		}
 		if credential.keyPrefix != "" {
-			view.KeyPrefix = stringPtr(credential.keyPrefix)
+			view.KeyPrefix = new(credential.keyPrefix)
 		}
 	}
 	return view
@@ -654,6 +672,11 @@ func (api *activityLogAPI) listEvents(ctx context.Context, actor activityLogActo
 	eventTypes := query.eventTypes
 	if len(eventTypes) == 0 {
 		eventTypes = implementedActivityEventTypes
+		if !query.newEventTypes {
+			eventTypes = slices.DeleteFunc(slices.Clone(eventTypes), func(eventType string) bool {
+				return slices.Contains(activityEventsNeedingNewerClients, eventType)
+			})
+		}
 	}
 
 	args := []any{actor.organizationID, eventTypes}
@@ -900,10 +923,10 @@ func (api *activityLogAPI) listActors(ctx context.Context, organizationID string
 		if credential, ok := credentials[credentialID]; ok {
 			if credential.name != "" {
 				view.DisplayName = credential.name
-				view.CredentialName = stringPtr(credential.name)
+				view.CredentialName = new(credential.name)
 			}
 			if credential.keyPrefix != "" {
-				view.KeyPrefix = stringPtr(credential.keyPrefix)
+				view.KeyPrefix = new(credential.keyPrefix)
 			}
 		}
 		actors = append(actors, view)

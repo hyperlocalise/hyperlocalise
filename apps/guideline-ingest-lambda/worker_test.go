@@ -30,8 +30,12 @@ type fakeStore struct {
 	ready    []string
 	failed   []string
 	indexed  []string
+	usage    []*scanUsage
 	readyHit bool
+	aiOff    bool
 }
+
+func (s *fakeStore) AIDisabled(context.Context, string, string) (bool, error) { return s.aiOff, nil }
 
 func (s *fakeStore) Load(_ context.Context, organizationID, documentID string) (storedDocument, bool, error) {
 	if s.loadErr != nil {
@@ -43,7 +47,8 @@ func (s *fakeStore) Load(_ context.Context, organizationID, documentID string) (
 	return *s.doc, true, nil
 }
 
-func (s *fakeStore) MarkReady(_ context.Context, _, revisionID, content string, _ bool) (bool, error) {
+func (s *fakeStore) MarkReady(_ context.Context, _, revisionID, content string, _ bool, usage *scanUsage) (bool, error) {
+	s.usage = append(s.usage, usage)
 	s.ready = append(s.ready, revisionID+":"+content)
 	return s.readyHit, nil
 }
@@ -81,12 +86,17 @@ func (f *fakeIndexer) Delete(_ context.Context, scope guidelines.Scope, id strin
 }
 
 type fakeExtractor struct {
-	text string
-	err  error
+	text  string
+	usage *textextract.VisionUsage
+	err   error
+	input *textextract.Input
 }
 
-func (f fakeExtractor) Extract(context.Context, textextract.Input) (textextract.Result, error) {
-	return textextract.Result{Text: f.text}, f.err
+func (f fakeExtractor) Extract(_ context.Context, input textextract.Input) (textextract.Result, error) {
+	if f.input != nil {
+		*f.input = input
+	}
+	return textextract.Result{Text: f.text, VisionUsage: f.usage}, f.err
 }
 
 type fakeObjects struct{ err error }
@@ -107,6 +117,30 @@ func processingDoc() *storedDocument {
 
 func extractMessage() ingest.Message {
 	return ingest.Message{SchemaVersion: 1, Operation: ingest.OperationExtractIndex, OrganizationID: testOrgID, DocumentID: testDocID, RevisionID: testRevID}
+}
+
+func TestReadingAScanIsBilledOnlyWithTheNewBilling(t *testing.T) {
+	tokens := textextract.VisionUsage{Model: "openai/gpt-6-luna", InputTokens: 900, OutputTokens: 100}
+	billed := &scanUsage{organizationID: testOrgID, projectID: "project_1", tokens: tokens}
+	for name, test := range map[string]struct {
+		metered bool
+		tokens  *textextract.VisionUsage
+		want    *scanUsage
+	}{
+		"scan":            {metered: true, tokens: &tokens, want: billed},
+		"text file":       {metered: true},
+		"without billing": {tokens: &tokens},
+	} {
+		t.Run(name, func(t *testing.T) {
+			store := &fakeStore{doc: processingDoc(), readyHit: true}
+			p := &processor{store: store, indexer: &fakeIndexer{}, extractor: fakeExtractor{text: "Use formal tone.", usage: test.tokens}, objects: fakeObjects{}}
+			message := extractMessage()
+			message.Metered = test.metered
+			_, err := p.process(t.Context(), message)
+			require.NoError(t, err)
+			require.Equal(t, []*scanUsage{test.want}, store.usage)
+		})
+	}
 }
 
 func TestExtractIndexProcessingDocument(t *testing.T) {
@@ -242,4 +276,32 @@ func TestHandleReportsOnlyFailedRecords(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []batchItemFailure{{ItemIdentifier: "invalid"}, {ItemIdentifier: "retry"}}, response.BatchItemFailures)
 	require.Len(t, indexer.syncs, 1)
+}
+
+// An image or a scan has no text without a model. It isn't an empty document: the sweep tries it
+// again after AI is switched on.
+func TestExtractIndexKeepsAScanForWhenAIIsBackOn(t *testing.T) {
+	store := &fakeStore{doc: processingDoc(), aiOff: true}
+	indexer := &fakeIndexer{}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{err: textextract.ErrVisionOff}, objects: fakeObjects{}}
+	result, err := p.process(t.Context(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeFailed, result)
+	require.Equal(t, []string{"ai_disabled"}, store.failed)
+	require.Empty(t, indexer.docs)
+}
+
+func TestExtractIndexWhileAIIsSwitchedOff(t *testing.T) {
+	store := &fakeStore{doc: processingDoc(), readyHit: true, aiOff: true}
+	var input textextract.Input
+	indexer := &fakeIndexer{err: guidelines.ErrAIDisabled}
+	p := &processor{store: store, indexer: indexer, extractor: fakeExtractor{text: "rules", input: &input}, objects: fakeObjects{}}
+	result, err := p.process(t.Context(), extractMessage())
+	require.NoError(t, err)
+	require.Equal(t, outcomeNotIndexed, result)
+	require.True(t, input.NoVision)
+	require.True(t, indexer.docs[0].AIDisabled)
+	require.Equal(t, []string{testRevID + ":rules"}, store.ready)
+	// Left unindexed, so that the sweep indexes it after AI is switched on again.
+	require.Empty(t, store.indexed)
 }

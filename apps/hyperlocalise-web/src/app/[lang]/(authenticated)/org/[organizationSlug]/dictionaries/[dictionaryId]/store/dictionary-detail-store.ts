@@ -12,34 +12,11 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
+import type { DictionaryImportSummary } from "@/packages/dictionaries/adding-words/dictionary-import-summary";
+import type { DictionaryWordSort } from "@/packages/dictionaries/editing-dictionaries/dictionary-word";
 
 /** Only one of these is open at a time. */
 export type DictionaryDialog = "edit" | "add-many" | "import" | "activity" | "delete";
-
-export type DictionarySkipReason =
-  | "already_in_dictionary"
-  | "duplicate_in_file"
-  | "invalid_characters"
-  | "too_long"
-  | "limit_reached";
-
-/** A skipped line, numbered as in the person's file or paste. */
-export type DictionarySkippedLine = {
-  line: number;
-  locale: string;
-  word: string;
-  reason: DictionarySkipReason;
-};
-
-export type DictionaryImportSummary = {
-  imported: number;
-  skipped: number;
-  duplicates: number;
-  invalid: number;
-  locales: string[];
-  skippedLines: DictionarySkippedLine[];
-};
 
 /** One dictionary's page: the words on show, the word being typed, and the open dialog. */
 export class DictionaryDetailStore {

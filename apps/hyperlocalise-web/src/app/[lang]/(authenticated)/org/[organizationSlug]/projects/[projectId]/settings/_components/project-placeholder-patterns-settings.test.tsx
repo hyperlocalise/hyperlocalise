@@ -23,8 +23,6 @@ import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patter
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -41,10 +39,6 @@ vi.mock("@/lib/api-client-instance", () => ({
       },
     },
   },
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -85,11 +79,10 @@ describe("ProjectPlaceholderPatternsSettings", () => {
 
     const field = await screen.findByLabelText("Patterns");
     expect(field).toHaveValue("\\[\\[\\w+\\]\\]");
-    const save = screen.getByRole("button", { name: "Save patterns" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
 
     await userEvent.type(field, "\n⟦[[A-Z]+\\d+⟧");
-    await userEvent.click(save);
+    await userEvent.click(screen.getByRole("button", { name: "Save Patterns" }));
 
     await waitFor(() => {
       expect(mocks.put).toHaveBeenCalledWith({
@@ -97,7 +90,7 @@ describe("ProjectPlaceholderPatternsSettings", () => {
         json: { placeholderPatterns: ["\\[\\[\\w+\\]\\]", "⟦[A-Z]+\\d+⟧"] },
       });
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Custom placeholder patterns saved.");
+    await waitFor(() => expect(screen.getByText("Saved")).toBeInTheDocument());
   });
 
   it("blocks saving invalid patterns", async () => {
@@ -107,11 +100,12 @@ describe("ProjectPlaceholderPatternsSettings", () => {
 
     const field = await screen.findByLabelText("Patterns");
     await userEvent.type(field, "(?<=x)y");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save Patterns" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Line 1 uses lookaround or a backreference, which is not supported.",
     );
-    expect(screen.getByRole("button", { name: "Save patterns" })).toBeDisabled();
     expect(mocks.put).not.toHaveBeenCalled();
   });
 
@@ -122,6 +116,6 @@ describe("ProjectPlaceholderPatternsSettings", () => {
 
     const field = await screen.findByLabelText("Patterns");
     expect(field).toHaveAttribute("readonly");
-    expect(screen.queryByRole("button", { name: "Save patterns" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

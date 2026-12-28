@@ -18,12 +18,14 @@ export function selectInScopeIterableMappings<
   input: {
     templateIds?: readonly string[] | null;
     snippetIds?: readonly string[] | null;
+    /** Without anything chosen of a kind, nothing of it is in scope, instead of all of it. */
+    onlyChosen?: boolean;
   },
 ): T[] {
   const templateIds = new Set((input.templateIds ?? []).map((id) => id.trim()).filter(Boolean));
   const snippetIds = new Set((input.snippetIds ?? []).map((id) => id.trim()).filter(Boolean));
-  const importAllTemplates = templateIds.size === 0;
-  const importAllSnippets = snippetIds.size === 0;
+  const importAllTemplates = !input.onlyChosen && templateIds.size === 0;
+  const importAllSnippets = !input.onlyChosen && snippetIds.size === 0;
 
   return mappings.filter((mapping) => {
     if (mapping.resourceKind === "snippet") {

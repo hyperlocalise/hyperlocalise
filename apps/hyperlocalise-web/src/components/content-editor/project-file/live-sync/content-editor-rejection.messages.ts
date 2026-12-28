@@ -22,6 +22,12 @@ export const contentEditorRejectionMessages = defineMessages({
     description:
       "Shown when a save is refused because another person changed the translation first; the editor then shows their text",
   },
+  sourceChanged: {
+    defaultMessage:
+      "The source text changed after you opened it. Check the new source, then save or approve again.",
+    id: "t8PolhnoJJ",
+    description: "Shown when the server refuses a save because the source text changed first",
+  },
   locked: {
     defaultMessage: "Not saved: this string is locked. Your text is still here.",
     id: "lXhA5T3ek1",

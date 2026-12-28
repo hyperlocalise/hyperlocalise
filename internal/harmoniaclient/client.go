@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"strings"
 	"sync"
@@ -143,9 +144,7 @@ func (c *Client) Rows() map[string]Row {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rows := make(map[string]Row, len(c.rows))
-	for id, row := range c.rows {
-		rows[id] = row
-	}
+	maps.Copy(rows, c.rows)
 	return rows
 }
 

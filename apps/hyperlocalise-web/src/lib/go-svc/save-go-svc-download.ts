@@ -16,7 +16,10 @@ import type { GoSvcDownload } from "@/lib/go-svc/go-svc-client.types";
 const DOWNLOAD_RELEASE_MS = 40_000;
 
 /** Saves a go-svc file download in the browser. */
-export function saveGoSvcDownload(file: GoSvcDownload, fallbackFilename: string) {
+export function saveGoSvcDownload(
+  file: Pick<GoSvcDownload, "blob" | "filename">,
+  fallbackFilename: string,
+) {
   const url = URL.createObjectURL(file.blob);
   const anchor = document.createElement("a");
   anchor.href = url;

@@ -12,6 +12,43 @@ import (
 
 const memoryImportLookupBatchSize = 2000
 
+// The lookups find each unit's entry on its own: the first entry at or after the unit's key, in the
+// order of a unique index. A plain join can read the whole memory once for each batch, or once for
+// each unit, because the statistics of a table that is new, or that holds many small memories, say
+// that this memory has only a few entries. Even with one lookup for each unit, "=" lets Postgres
+// pick an index on memory_id alone. Only the unique index gives this order without a sort, which
+// indexLookupsOnly rules out.
+const (
+	indexLookupsOnly = `set local enable_sort=off; set local enable_incremental_sort=off; set local enable_seqscan=off; set local enable_bitmapscan=off`
+
+	entriesByExternalKeySQL = `
+		select e.id::text, e.external_key, e.target_locale, e.source_locale, e.source_text, e.target_text, e.review_status
+		from unnest($2::text[]) as k(external_key)
+		cross join lateral (
+			select * from memory_entries e
+			where (e.memory_id, e.external_key) >= ($1::uuid, k.external_key)
+			order by e.memory_id, e.external_key
+			limit 1
+		) e
+		where e.memory_id=$1 and e.external_key=k.external_key`
+
+	entriesBySourceSQL = `
+		select e.id::text, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key, e.external_key, e.source_text, e.target_text, e.review_status
+		from unnest($2::text[], $3::text[], $4::text[], $5::text[]) as c(source_locale, target_locale, normalized_source_text, context_key)
+		cross join lateral (
+			select * from memory_entries e
+			where (e.memory_id, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key)
+			  >= ($1::uuid, c.source_locale, c.target_locale, c.normalized_source_text, c.context_key)
+			order by e.memory_id, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key
+			limit 1
+		) e
+		where e.memory_id=$1
+		  and e.source_locale=c.source_locale
+		  and e.target_locale=c.target_locale
+		  and e.normalized_source_text=c.normalized_source_text
+		  and e.context_key=c.context_key`
+)
+
 // loadExistingEntriesForImport finds the entries the candidates could update. A candidate whose
 // external key belongs to an entry in another target locale loses the key: files from other tools
 // can use one key for every language, and the import must not replace another language's entry.
@@ -21,6 +58,16 @@ func loadExistingEntriesForImport(
 	memoryID string,
 	candidates []memoryinterchange.Candidate,
 ) (map[string]memoryinterchange.ExistingEntry, map[string]memoryinterchange.ExistingEntry, error) {
+	// The settings end with this savepoint, which only reads.
+	lookups, err := tx.Begin(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer func() { _ = lookups.Rollback(ctx) }()
+	if _, err := lookups.Exec(ctx, indexLookupsOnly); err != nil {
+		return nil, nil, err
+	}
+
 	existingByExternalKey := map[string]memoryinterchange.ExistingEntry{}
 	externalKeys := make([]string, 0)
 	seenExternal := map[string]struct{}{}
@@ -37,30 +84,22 @@ func loadExistingEntriesForImport(
 	}
 	keyLocales := map[string]string{}
 	for start := 0; start < len(externalKeys); start += memoryImportLookupBatchSize {
-		end := start + memoryImportLookupBatchSize
-		if end > len(externalKeys) {
-			end = len(externalKeys)
-		}
+		end := min(start+memoryImportLookupBatchSize, len(externalKeys))
 		batch := externalKeys[start:end]
-		// A join, unlike "= any", stays fast when the planner's statistics are older than the memory's
-		// entries: it never compares every entry with every key.
-		rows, err := tx.Query(ctx, `
-			select e.id::text, e.external_key, e.target_locale
-			from unnest($2::text[]) as k(external_key)
-			join memory_entries e on e.memory_id=$1 and e.external_key=k.external_key`, memoryID, batch)
+		rows, err := lookups.Query(ctx, entriesByExternalKeySQL, memoryID, batch)
 		if err != nil {
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id, targetLocale string
-			var externalKey *string
-			if err := rows.Scan(&id, &externalKey, &targetLocale); err != nil {
+			var entry memoryinterchange.ExistingEntry
+			var targetLocale string
+			if err := rows.Scan(&entry.ID, &entry.ExternalKey, &targetLocale, &entry.SourceLocale, &entry.SourceText, &entry.TargetText, &entry.ReviewStatus); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
-			if externalKey != nil && strings.TrimSpace(*externalKey) != "" {
-				existingByExternalKey[*externalKey] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey}
-				keyLocales[*externalKey] = targetLocale
+			if key := entry.ExternalKey; key != nil && strings.TrimSpace(*key) != "" {
+				existingByExternalKey[*key] = entry
+				keyLocales[*key] = targetLocale
 			}
 		}
 		rows.Close()
@@ -89,10 +128,7 @@ func loadExistingEntriesForImport(
 		unresolved = append(unresolved, candidate)
 	}
 	for start := 0; start < len(unresolved); start += memoryImportLookupBatchSize {
-		end := start + memoryImportLookupBatchSize
-		if end > len(unresolved) {
-			end = len(unresolved)
-		}
+		end := min(start+memoryImportLookupBatchSize, len(unresolved))
 		batch := unresolved[start:end]
 		sourceLocales := make([]string, 0, len(batch))
 		targetLocales := make([]string, 0, len(batch))
@@ -108,28 +144,19 @@ func loadExistingEntriesForImport(
 		if len(sourceLocales) == 0 {
 			continue
 		}
-		rows, err := tx.Query(ctx, `
-			select e.id::text, e.source_locale, e.target_locale, e.normalized_source_text, e.context_key, e.external_key, e.target_text
-			from unnest($2::text[], $3::text[], $4::text[], $5::text[]) as c(source_locale, target_locale, normalized_source_text, context_key)
-			join memory_entries e on e.memory_id=$1
-			  and e.source_locale=c.source_locale
-			  and e.target_locale=c.target_locale
-			  and e.normalized_source_text=c.normalized_source_text
-			  and e.context_key=c.context_key`,
-			memoryID, sourceLocales, targetLocales, normalizedTexts, contextKeys,
-		)
+		rows, err := lookups.Query(ctx, entriesBySourceSQL, memoryID, sourceLocales, targetLocales, normalizedTexts, contextKeys)
 		if err != nil {
 			return nil, nil, err
 		}
 		for rows.Next() {
-			var id, sourceLocale, targetLocale, normalizedSourceText, contextKey, targetText string
-			var externalKey *string
-			if err := rows.Scan(&id, &sourceLocale, &targetLocale, &normalizedSourceText, &contextKey, &externalKey, &targetText); err != nil {
+			var entry memoryinterchange.ExistingEntry
+			var targetLocale, normalizedSourceText, contextKey string
+			if err := rows.Scan(&entry.ID, &entry.SourceLocale, &targetLocale, &normalizedSourceText, &contextKey, &entry.ExternalKey, &entry.SourceText, &entry.TargetText, &entry.ReviewStatus); err != nil {
 				rows.Close()
 				return nil, nil, err
 			}
-			key := memoryinterchange.EntryLookupKey(sourceLocale, targetLocale, normalizedSourceText, contextKey)
-			existingBySourceKey[key] = memoryinterchange.ExistingEntry{ID: id, ExternalKey: externalKey, TargetText: targetText}
+			key := memoryinterchange.EntryLookupKey(entry.SourceLocale, targetLocale, normalizedSourceText, contextKey)
+			existingBySourceKey[key] = entry
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {

@@ -276,8 +276,10 @@ func WriteChange(ctx context.Context, tx pgx.Tx, actor Actor, projectID, queryID
 	if len(sets) == 0 {
 		return contenteditor.Failure(400, "invalid_issue_sheet_issue_payload", "At least one field must be provided")
 	}
+	// The time after the lock, not of the transaction's start, so that a later change is never older:
+	// live sync orders a query's versions by it.
 	if _, err := tx.Exec(ctx, `
-        update issue_sheet_issues set updated_at = now(), `+strings.Join(sets, ", ")+`
+        update issue_sheet_issues set updated_at = clock_timestamp(), `+strings.Join(sets, ", ")+`
         where organization_id = $1 and project_id = $2 and id = $3`, args...); err != nil {
 		return err
 	}

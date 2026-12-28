@@ -133,7 +133,7 @@ describe("TriggerSettings Contentful content types", () => {
       />,
     );
 
-    expect(screen.getByText(/disabled or no longer exists/)).toBeInTheDocument();
+    expect(screen.getByText(/turned off or no longer exists/)).toBeInTheDocument();
     expect(screen.queryByText("article")).not.toBeInTheDocument();
   });
 });

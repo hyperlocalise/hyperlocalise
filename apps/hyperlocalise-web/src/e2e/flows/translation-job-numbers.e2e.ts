@@ -25,17 +25,19 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { activityTabMessages } from "@/components/reports/activity-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { activityTabMessages } from "@/packages/reports/reading-reports/activity-tab.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
-import type { ReportUnit } from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+import type { ReportUnit } from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { lockString, readTranslations } from "../helpers/content-editor-fixture";
 import {
@@ -55,12 +57,7 @@ import {
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
-import {
-  expectLanguageCounts,
-  expectToast,
-  jobButton,
-  openJobPage,
-} from "../helpers/job-page-fixture";
+import { expectLanguageCounts, jobButton, openJobPage } from "../helpers/job-page-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
@@ -227,7 +224,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       return { jobId, job };
     }
 
-    // @journey translate.numbers
+    // @journey translate.numbers > dev.report.task
     it(
       "counts what the memory and AI translated, not what the project had, the same everywhere",
       async () => {
@@ -271,7 +268,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await openReportTab(page);
-        const words = uiText(reportsPageMessages.unitWords);
+        const words = uiText(reportFormatMessages.unitWords);
         await expectFigure(
           page,
           uiText(taskReportMessages.unitsToTranslate, { unit: words }),
@@ -384,7 +381,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
     // @journey translate.language
     it(
-      "counts the strings a failed language did finish, and gives its next job only the rest",
+      "counts the strings a failed language did finish, and gives a next job only the rest",
       async () => {
         const page = getE2ePage();
         const file = await addSourceFile(workspace, {
@@ -394,15 +391,21 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
 
         const { jobId, job } = await runJob(file);
         expect(job.outcome.failedLocales).toEqual([GERMAN]);
-        const followUpId = job.outcome.followUpJobId!;
-        expect((await waitForFileJob(followUpId)).status).toBe("failed");
+        // Only the workflow starts another job for the language. The pipeline retries within the job.
+        const followUpId = job.outcome.followUpJobId;
+        expect(Boolean(followUpId)).toBe(!pipeline);
+        if (followUpId) {
+          expect((await waitForFileJob(followUpId)).status).toBe("failed");
+        }
 
         await expectWork(file, jobId, {
           [FRENCH]: { broken: "ai", fine: "ai" },
           [GERMAN]: { broken: null, fine: "ai" },
         });
         // The first job saved the other string, so it is not the second one's work.
-        await expectWork(file, followUpId, { [GERMAN]: { broken: null } });
+        if (followUpId) {
+          await expectWork(file, followUpId, { [GERMAN]: { broken: null } });
+        }
         // The project had four strings to translate, however many jobs tried.
         expect(await readActivity(file, { projectId: file.projectId })).toMatchObject({
           arrived: 4,
@@ -426,14 +429,16 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           strings: { broken: "MOCK_AI_FAIL", fine: "Sign out" },
         });
         const { jobId, job } = await runJob(file, "failed");
-        // Its one automatic retry, so that nothing else runs on the file.
-        expect((await waitForFileJob(job.outcome.followUpJobId!)).status).toBe("failed");
+        // The workflow's one automatic retry, so that nothing else runs on the file.
+        if (job.outcome.followUpJobId) {
+          expect((await waitForFileJob(job.outcome.followUpJobId)).status).toBe("failed");
+        }
         await expectWork(file, jobId, { [FRENCH]: { broken: null, fine: "ai" } });
 
         await translateByHand(file, "broken", "Réparé");
         await openJobPage(page, file.project, jobId);
-        await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
-        await expectToast(page, uiText(nativeJobDetailContentMessages.jobQueuedForRetry));
+        await jobButton(page, jobActionsMessages.retryJob).first().click();
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
         await vi.waitFor(async () => {
           expect((await readFileJob(jobId)).status).toBe("succeeded");
         }, FILE_JOB_WORK);

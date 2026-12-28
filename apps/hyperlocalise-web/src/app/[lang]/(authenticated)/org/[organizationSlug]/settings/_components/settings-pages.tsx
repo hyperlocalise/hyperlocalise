@@ -16,12 +16,13 @@ import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 
-import { GeneralSettingsView } from "./general-settings-view";
+import { GeneralSettingsView } from "@/packages/workspace/editing-workspace/general-settings-view";
 import { AccountProfileForm } from "./account-profile-form";
 import { NotificationPreferencesSection } from "./notification-preferences-section";
 import { PreferencesForm } from "./preferences-form";
 import { SampleWorkspaceSection } from "./sample-workspace-section";
-import { SettingsPageBody } from "./settings-page-chrome";
+import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
 type GeneralSettingsPageProps = {
@@ -52,6 +53,12 @@ export async function GeneralSettingsPageContent({
             canUpdateWorkspace={canUpdateWorkspace}
             organizationName={organizationName}
             organizationSlug={organizationSlug}
+          />
+        }
+        ai={
+          <WorkspaceAiSwitch
+            organizationSlug={organizationSlug}
+            canUpdateWorkspace={canUpdateWorkspace}
           />
         }
         sampleData={
@@ -91,7 +98,10 @@ export async function AccountSettingsPageContent({
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         {/* Notification emails link here to change or stop them. */}
         <Box id="notifications">
-          <NotificationPreferencesSection organizationSlug={organizationSlug} />
+          <NotificationPreferencesSection
+            organizationSlug={organizationSlug}
+            userEmail={userEmail}
+          />
         </Box>
       </Rows>
     </SettingsPageBody>

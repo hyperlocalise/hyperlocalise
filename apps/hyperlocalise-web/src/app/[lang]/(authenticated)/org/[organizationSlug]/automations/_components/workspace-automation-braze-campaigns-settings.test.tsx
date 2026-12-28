@@ -94,10 +94,12 @@ describe("WorkspaceAutomationBrazeCampaignsSettings", () => {
 
   it("lists the content and selects an item", async () => {
     renderSettings();
-    const picker = await screen.findByLabelText("Campaigns (optional)");
+    const picker = await screen.findByRole("button", { name: /^Campaigns:/ });
     expect(mocks.load).toHaveBeenCalledWith("acme", { signal: expect.any(AbortSignal) });
     expect(picker).toHaveTextContent("All draft campaigns");
-    expect(screen.getByLabelText("Canvases (optional)")).toHaveTextContent("All draft Canvases");
+    expect(screen.getByRole("button", { name: /^Canvases:/ })).toHaveTextContent(
+      "All draft Canvases",
+    );
 
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole("option", { name: "Goodbye" }));
@@ -115,39 +117,41 @@ describe("WorkspaceAutomationBrazeCampaignsSettings", () => {
 
   it("keeps selected items the list no longer has", async () => {
     renderSettings({ form: { brazeCampaignIds: ["a-1", "gone"], brazeCanvasIds: ["b-1"] } });
-    expect(await screen.findByLabelText("Campaigns (optional)")).toHaveTextContent("Welcome, gone");
-    expect(screen.getByLabelText("Canvases (optional)")).toHaveTextContent("Footer");
+    expect(await screen.findByRole("button", { name: /^Campaigns:/ })).toHaveTextContent(
+      "Welcome, gone",
+    );
+    expect(screen.getByRole("button", { name: /^Canvases:/ })).toHaveTextContent("Footer");
   });
 
   it("shows loading until the list arrives", () => {
     mocks.load.mockReturnValue(new Promise(() => {}));
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
   });
 
   it("shows loading while the access token loads", () => {
     mocks.tokenLoading = true;
     renderSettings();
-    expect(screen.getAllByText("Loading library…")).toHaveLength(2);
+    expect(screen.getAllByText("Loading…")).toHaveLength(2);
     expect(mocks.load).not.toHaveBeenCalled();
   });
 
   it("disables the pickers when there is nothing to choose", async () => {
     mocks.load.mockResolvedValue({ campaigns: [], canvases: [] });
     renderSettings();
-    expect(await screen.findByLabelText("Campaigns (optional)")).toBeDisabled();
-    expect(screen.getByLabelText("Canvases (optional)")).toBeDisabled();
+    expect(await screen.findByRole("button", { name: /^Campaigns:/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Canvases:/ })).toBeDisabled();
   });
 
   it("says when the list cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderSettings();
-    expect(await screen.findAllByText("Failed to load Braze campaigns.")).toHaveLength(2);
+    expect(await screen.findAllByText("Couldn't load Braze campaigns.")).toHaveLength(2);
   });
 
   it("does not load without a connection", () => {
     renderSettings({ connected: false });
-    expect(screen.getByLabelText("Campaigns (optional)")).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Campaigns:/ })).toBeDisabled();
     expect(mocks.load).not.toHaveBeenCalled();
   });
 });

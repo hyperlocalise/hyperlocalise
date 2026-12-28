@@ -11,7 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 )
 
-const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread task on a file."
+const vendorOwnerNotAllowedMessage = "A vendor can only be given a post-edit or proofread job on a file."
 
 const jobManagementForbiddenMessage = "Only an admin, a localization manager, or the job's creator can change or cancel this job"
 
@@ -23,8 +23,8 @@ var jobErrorResponses = []storeErrorResponse{
 	{errJobOwnerNotFound, http.StatusBadRequest, "owner_not_found", "ownerEmail must belong to a workspace member"},
 	{errJobOwnerUnassigable, http.StatusBadRequest, "assignee_not_assignable", "The owner must be an active member with project access"},
 	{errJobOwnerVendor, http.StatusBadRequest, "vendor_owner_not_allowed", vendorOwnerNotAllowedMessage},
-	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this task was given to"},
-	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the task, or has another step of the same work. Choose someone else."},
+	{errJobOwnerNotAudience, http.StatusBadRequest, "assignee_not_in_task_audience", "The owner must be one of the people this job was given to"},
+	{errJobOwnerExcluded, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner is left out of the job, or has another step of the same work. Choose someone else."},
 }
 
 func writeJobStoreError(w http.ResponseWriter, err error, operation string) {
@@ -194,8 +194,7 @@ func (s apiServer) jobsBulkUpdate(w http.ResponseWriter, r *http.Request) {
 	items, err := s.store.bulkUpdateJobs(r.Context(), p, jobIDs, patch)
 	if err != nil {
 		// Name the job that stopped the update, so the caller can fix or drop it and retry.
-		var bulk jobBulkError
-		if errors.As(err, &bulk) {
+		if bulk, ok := errors.AsType[jobBulkError](err); ok {
 			for _, response := range jobErrorResponses {
 				if errors.Is(err, response.err) {
 					servicelog.NoteCode(w, response.code)

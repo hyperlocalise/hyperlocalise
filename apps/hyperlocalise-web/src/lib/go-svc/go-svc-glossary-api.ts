@@ -19,6 +19,7 @@ import type {
   GlossaryExportQuery,
   GlossaryHistoryActor,
   GlossaryHistoryFilters,
+  GlossaryIgnoredTerm,
   GlossaryImportColumnTarget,
   GlossaryImportInspection,
   GlossaryImportMode,
@@ -32,6 +33,8 @@ import type {
   GlossarySaveProjectsBody,
   GlossarySort,
   GlossaryTerm,
+  GlossaryTermCandidatesQuery,
+  GlossaryTermCandidatesResponse,
   GlossaryTermPageQuery,
   GoSvcPageQuery,
   GoSvcRecord,
@@ -49,12 +52,33 @@ export class GoSvcGlossaryApi {
   readonly concepts: GoSvcGlossaryConceptsApi;
   readonly terms: GoSvcGlossaryTermsApi;
   readonly proposals: GoSvcGlossaryProposalsApi;
+  readonly termCandidates: GoSvcGlossaryTermCandidatesApi;
 
   constructor(private readonly request: GoSvcRequest) {
     this.projects = new GoSvcGlossaryProjectsApi(request);
     this.concepts = new GoSvcGlossaryConceptsApi(request);
     this.terms = new GoSvcGlossaryTermsApi(request);
     this.proposals = new GoSvcGlossaryProposalsApi(request);
+    this.termCandidates = new GoSvcGlossaryTermCandidatesApi(request);
+  }
+
+  /**
+   * Stores a picture for a concept. The concept takes it when it is saved with the picture's id as
+   * its `figure`.
+   */
+  async uploadPicture(
+    organizationSlug: string,
+    glossaryId: string,
+    picture: File,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("file", picture, picture.name || "picture.png");
+    const { file } = await this.request.json<{ file: { id: string; url: string } }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "pictures"),
+      { method: "POST", body: form, ...options },
+    );
+    return file;
   }
 
   list(
@@ -419,6 +443,68 @@ export class GoSvcGlossaryProposalsApi {
   }
 }
 
+/** Terms found in the source text of a glossary's projects. */
+export class GoSvcGlossaryTermCandidatesApi {
+  constructor(private readonly request: GoSvcRequest) {}
+
+  find(
+    organizationSlug: string,
+    glossaryId: string,
+    query: GlossaryTermCandidatesQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryTermCandidatesResponse>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates"),
+      { query, ...options },
+    );
+  }
+
+  ignored(organizationSlug: string, glossaryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ terms: GlossaryIgnoredTerm[] }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignored"),
+      options,
+    );
+  }
+
+  /** Adds each term as a new concept, or proposes it when the person can't review. */
+  accept(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ added: number; skipped: number; proposed: boolean }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "accept"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  /** Keeps the terms out of later searches. */
+  ignore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ignored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignore"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  restore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ restored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "restore"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+}
+
 export class GoSvcGlossaryConceptsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -552,7 +638,30 @@ export class GoSvcGlossaryConceptsApi {
     );
   }
 
-  /** Puts back what one history event changed. */
+  /** Puts back the values one history event made, after others came in their place. */
+  historyRestoreVersion(
+    organizationSlug: string,
+    glossaryId: string,
+    conceptId: string,
+    eventId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ concept: GlossaryConcept }>(
+      orgPath(
+        organizationSlug,
+        "glossaries",
+        glossaryId,
+        "concepts",
+        conceptId,
+        "history",
+        eventId,
+        "restore-version",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** Takes one history event back: its concept or term gets the values from before it. */
   historyRestore(
     organizationSlug: string,
     glossaryId: string,

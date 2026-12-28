@@ -20,7 +20,7 @@ x-api-key: <secret>
 
 External TMS projects return `409` with `project_not_native` for string and translation writes.
 
-When the key's owner is a translator, saving or deleting a string's translation needs [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team) that covers the string in that language. Other strings return `403` with `outside_assigned_task`.
+When the key's owner is a translator, saving or deleting a string's translation needs [an open job assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team) that covers the string in that language. Other strings return `403` with `outside_assigned_task`.
 
 ## Permissions
 
@@ -100,6 +100,7 @@ Custom metadata is only for API integrations. Linguists and machine translation 
 | `tags` | Up to 10 tags; a string must carry every tag |
 | `includeHidden` | Include hidden strings (default `false`) |
 | `limit`, `offset` | Page size 1–1,000 (default 100) and start |
+| `cursor` | The `nextCursor` of the page before, instead of `offset` |
 
 ```bash
 curl --fail-with-body \
@@ -110,6 +111,21 @@ curl --fail-with-body \
 ```
 
 The response has `strings`, `pagination`, and `missingKeys`: the requested keys, in request order, that name no string in the project (in any file, hidden or not). Use it to find which keys to create before you add strings to a key job.
+
+## Read a long list to the end
+
+The lists of strings, translations and translation memory entries return `pagination.nextCursor` while more rows follow. Send it as `cursor`, with the same filters and no `offset`, until a page has none:
+
+```bash
+curl --fail-with-body --get "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/translations" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -d "locale=fr" -d "limit=100" \
+  --data-urlencode "cursor=$NEXT_CURSOR"
+```
+
+Every page takes about the same time, however long the list is, and rows that are added or deleted meanwhile do not move the others to another page. `offset` still works for shorter lists, up to 1,000,000. `total` is the size of the list when you read the first page.
+
+Translation memory entries are listed from the last changed. One that changes while you read moves to the start, so read the first pages again to get it.
 
 ## Screenshots
 
@@ -245,7 +261,7 @@ Both routes return `{ "updated": <count> }`. Omit `locales` to affect every proj
 
 ## Create a key job
 
-`POST /v1/jobs` with `type: "keys"` creates a task for people on the strings you pick, with exactly one of `stringIds`, `keys`, or `tags`. Only visible strings in the project's files are included, at most 5,000. The job starts as `waiting_for_review`, ready to work in the editor.
+`POST /v1/jobs` with `type: "keys"` creates a job for people on the strings you pick, with exactly one of `stringIds`, `keys`, or `tags`. Only visible strings in the project's files are included, at most 5,000. The job starts as `waiting_for_review`, ready to work in the editor.
 
 A key job holds strings from one branch. `keys` and `tags` match strings on `keysInput.branch`, or on `main` when you leave it out. `stringIds` already belong to a branch, so they must all be on the same one; otherwise the request fails with `mixed_branches`.
 
@@ -290,7 +306,7 @@ curl --fail-with-body \
   -d '{ "tags": ["release-7"] }'
 ```
 
-In a task for people, a string that another unfinished task of the same step and language already holds is refused with `409 strings_in_active_task`, and so is a language added to the job. `details.jobIds` names the tasks in the way.
+In a job for people, a string that another unfinished job of the same step and language already holds is refused with `409 strings_in_active_task`, and so is a language added to the job. `details.jobIds` names the jobs in the way.
 
 Remove strings with `DELETE` on the same path and a selection body. A job must keep at least one string.
 
@@ -332,8 +348,8 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/jobs/$JOB
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-- `POST /v1/jobs/{jobId}/complete` moves an open proofread or post-edit task for people (`waiting_for_review`) to `succeeded`. Unfinished strings stay as they are. Reviewers, localization managers, and admins can complete any task. Anyone else can complete only tasks they own, and gets `403 not_task_assignee` for the rest. Tasks for an agent finish on their own.
-- `POST /v1/jobs/{jobId}/cancel` moves a `queued`, `running`, or `waiting_for_review` job to `cancelled` and stops it. A cancelled job can't be reopened. A task that comes after it keeps waiting: only a job marked done opens the next. Add `?cascade=true` to also cancel every unfinished job that comes after it, directly or through other tasks.
+- `POST /v1/jobs/{jobId}/complete` moves an open proofread or post-edit job for people (`waiting_for_review`) to `succeeded`. Unfinished strings stay as they are. Reviewers, localization managers, and admins can complete any job. Anyone else can complete only jobs they own, and gets `403 not_task_assignee` for the rest. Jobs for an agent finish on their own.
+- `POST /v1/jobs/{jobId}/cancel` moves a `queued`, `running`, or `waiting_for_review` job to `cancelled` and stops it. A cancelled job can't be reopened. A job that comes after it keeps waiting: only a job marked done opens the next. Add `?cascade=true` to also cancel every unfinished job that comes after it, directly or through other jobs.
 
 A job that can't take the action, including a provider-backed job, returns `409 job_action_unavailable`.
 

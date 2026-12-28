@@ -64,7 +64,7 @@ describe("useProjectFileActions", () => {
     });
 
     expect(result.current.isNativeFile).toBe(true);
-    expect(result.current.canOpenCat).toBe(true);
+    expect(result.current.canOpenEditor).toBe(true);
     expect(result.current.canTranslateWithAgent).toBe(true);
     expect(result.current.translateDisabledTitle).toBeUndefined();
     expect(result.current.contentEditorHref).toBe(
@@ -85,7 +85,7 @@ describe("useProjectFileActions", () => {
     });
 
     expect(result.current.isNativeFile).toBe(false);
-    expect(result.current.canOpenCat).toBe(true);
+    expect(result.current.canOpenEditor).toBe(true);
     expect(result.current.canTranslateWithAgent).toBe(false);
     expect(result.current.contentEditorHref).toBe(
       "/org/acme/projects/project_website/files/content-editor?sourcePath=crowdin%2Fhome.json&locale=fr-FR&branch=main&externalResourceId=file_home_json",
@@ -112,7 +112,7 @@ describe("useProjectFileActions", () => {
       expect(result.current.isNativeFile).toBe(true);
       expect(result.current.canTranslateWithAgent).toBe(false);
       expect(result.current.translateDisabledTitle).toBe(
-        "Upload a supported file and add target locales in project settings to translate with agent.",
+        "Upload a supported file and add target languages in project settings to translate with agent.",
       );
     }
 
@@ -123,7 +123,7 @@ describe("useProjectFileActions", () => {
 
     expect(result.current.canTranslateWithAgent).toBe(false);
     expect(result.current.translateDisabledTitle).toBe(
-      "Upload a supported file and add target locales in project settings to translate with agent.",
+      "Upload a supported file and add target languages in project settings to translate with agent.",
     );
   });
 

@@ -95,6 +95,7 @@ async function runRepositoryAgentStep(input: {
   const languageModel = await resolveHyperlocaliseAgentLanguageModel({
     capability: "coding",
     organizationId: task.organizationId,
+    projectId: task.projectId,
   }).catch((error: unknown) => {
     throw new FatalError(error instanceof Error ? error.message : String(error));
   });
@@ -126,6 +127,7 @@ async function runRepositoryAgentStep(input: {
 
   const result = await withAgentRuntimeUsageMetering({
     organizationId: task.organizationId,
+    projectId: task.projectId,
     operationKey: `repository-agent:${task.id}:${workflowRunId}:agent_runs`,
     source: "repository_agent_workflow",
     dimensions: {
@@ -133,6 +135,7 @@ async function runRepositoryAgentStep(input: {
       agent_surface: "repository_agent",
       project_id: task.projectId,
     },
+    meter: { lineItemId: "ai.agent.tokens" },
     extractTokenUsage: extractGenerateResultTokenUsage,
     aiCreditModelId: languageModel.modelId,
     aiCreditCredentialSource: languageModel.source === "gateway" ? "gateway" : "byok",

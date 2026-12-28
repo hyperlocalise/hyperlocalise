@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -25,7 +27,6 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -53,11 +54,14 @@ import {
   getAppLocaleFlagEmoji,
   getNativeLocaleDisplayName,
 } from "@/lib/app-i18n/rewrite-app-locale-path";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 
+import { HelpMenuItems } from "./help-menu";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
+import { WorkspaceWhatsNewDialog } from "./whats-new/workspace-whats-new";
 
 export function NavUser({
   organizationSlug,
@@ -71,6 +75,7 @@ export function NavUser({
   showBillingLink?: boolean;
   showMembersLink?: boolean;
   user: {
+    id?: string;
     name: string;
     email: string;
     avatar: string;
@@ -78,13 +83,8 @@ export function NavUser({
 }) {
   const activeLocale = useAppLocale();
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
-  const initials =
-    user.name
-      .split(" ")
-      .slice(0, 2)
-      .map((namePart) => namePart[0])
-      .join("")
-      .toUpperCase() || "HL";
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   return (
     <>
@@ -94,16 +94,13 @@ export function NavUser({
             render={
               <DropdownMenuTrigger
                 render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    shape="pill"
-                    className="p-0 data-open:bg-accent"
-                  >
-                    <Avatar size="md">
-                      <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback>{initials}</AvatarFallback>
-                    </Avatar>
+                  <Button variant="outline" size="icon-sm" shape="pill">
+                    <PersonAvatar
+                      userId={user.id}
+                      name={user.name}
+                      avatarUrl={user.avatar}
+                      size="md"
+                    />
                     <VisuallyHidden>
                       <FormattedMessage
                         {...navUserMessages.openAccountMenu}
@@ -123,10 +120,12 @@ export function NavUser({
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <Row spacing="1u" alignY="center" textSize="small" textAlign="start" width="auto">
-                <Avatar>
-                  <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback>{initials}</AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  userId={user.id}
+                  name={user.name}
+                  avatarUrl={user.avatar}
+                  size="default"
+                />
                 <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
                   <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                     {user.name}
@@ -141,7 +140,7 @@ export function NavUser({
           <DropdownMenuSeparator />
           <ThemeToggle variant="segmented" />
           <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
-            <GlobeIcon className="size-4" />
+            <GlobeIcon />
             <Box tagName="span" flexSize="grow">
               <FormattedMessage {...localeDialogMessages.menuItem} />
             </Box>
@@ -154,32 +153,37 @@ export function NavUser({
               width="auto"
               minWidth="0"
             >
-              <Text tagName="span" size="inherit" aria-hidden="true">
-                {getAppLocaleFlagEmoji(activeLocale)}
-              </Text>
+              <FlagEmoji>{getAppLocaleFlagEmoji(activeLocale)}</FlagEmoji>
               <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>
                 {getNativeLocaleDisplayName(activeLocale)}
               </Text>
             </Row>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
-            <KeyboardIcon className="size-4" />
+            <KeyboardIcon />
             <FormattedMessage {...shortcutsMessages.title} />
             <DropdownMenuShortcut>
               <Shortcut keys={HELP_SHORTCUT} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
+          {/* The bottom bar of a phone has no room for Help. */}
+          {isMobile && organizationSlug ? (
+            <HelpMenuItems
+              organizationSlug={organizationSlug}
+              onOpenWhatsNew={() => setWhatsNewOpen(true)}
+            />
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem render={<Link href={`/org/${organizationSlug}/settings/account`} />}>
-              <UserCircleIcon className="size-4" />
+              <UserCircleIcon />
               <FormattedMessage {...navUserMessages.account} />
             </DropdownMenuItem>
             {showMembersLink ? (
               <DropdownMenuItem
                 render={<Link href={`/org/${organizationSlug}/settings/members`} />}
               >
-                <UsersThreeIcon className="size-4" />
+                <UsersThreeIcon />
                 <FormattedMessage {...navUserMessages.members} />
               </DropdownMenuItem>
             ) : null}
@@ -187,24 +191,31 @@ export function NavUser({
               <DropdownMenuItem
                 render={<Link href={`/org/${organizationSlug}/settings/api-keys`} />}
               >
-                <KeyIcon className="size-4" />
+                <KeyIcon />
                 <FormattedMessage {...navUserMessages.apiKeys} />
               </DropdownMenuItem>
             ) : null}
             {showBillingLink ? (
               <DropdownMenuItem render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-                <CreditCardIcon className="size-4" />
+                <CreditCardIcon />
                 <FormattedMessage {...navUserMessages.billing} />
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<SignOutLink />}>
-            <SignOutIcon className="size-4" />
+            <SignOutIcon />
             <FormattedMessage {...navUserMessages.logOut} />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {isMobile && organizationSlug ? (
+        <WorkspaceWhatsNewDialog
+          organizationSlug={organizationSlug}
+          open={whatsNewOpen}
+          onOpenChange={setWhatsNewOpen}
+        />
+      ) : null}
       <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
     </>
   );

@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -135,5 +135,41 @@ describe("IssueDetailPanel", () => {
     const file = await screen.findByRole("button", { name: /^Select source file/ });
     expect(file.closest("[data-slot=status-panel-group]")).not.toBeNull();
     expect(screen.queryByText("Source path")).not.toBeInTheDocument();
+  });
+
+  it("shows a failed save next to its field, until the next try", async () => {
+    const failSave = () =>
+      HttpResponse.json({ error: "internal", message: "The server is busy." }, { status: 500 });
+    server.use(http.patch(issuePath, failSave), http.delete(issuePath, failSave));
+    renderPanel(true);
+
+    const title = await screen.findByDisplayValue(issue.title);
+    await userEvent.type(title, " now");
+    await userEvent.tab();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't save changesThe server is busy.");
+    expect(title.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(alert.closest("aside")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Status: / }));
+    await userEvent.click(await screen.findByRole("option", { name: "Resolved" }));
+    await waitFor(() => expect(screen.getByRole("alert").closest("aside")).not.toBeNull());
+  });
+
+  it("keeps the question open when the query can't be deleted", async () => {
+    server.use(
+      http.delete(issuePath, () =>
+        HttpResponse.json({ error: "internal", message: "The server is busy." }, { status: 500 }),
+      ),
+    );
+    renderPanel(true);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Query actions" }));
+    await userEvent.click(await screen.findByRole("menuitem"));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
+    );
   });
 });

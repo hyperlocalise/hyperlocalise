@@ -12,6 +12,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/lib/job-change-events/job-writes", () => import("@/test/mocks/job-writes-passthrough"));
 import { emoji } from "chat";
 import type { Message, Thread } from "chat";
@@ -2636,11 +2642,14 @@ describe("handleSubscribedMessage", () => {
     try {
       await handleSubscribedMessage(thread, message);
 
-      expect(consoleError).toHaveBeenCalledWith("Failed to localize Slack image attachment", {
-        error,
-        imageName: "banner.png",
-        targetLocale: "fr",
-      });
+      expect(consoleError).toHaveBeenCalledWith(
+        "Failed to localize Slack image attachment",
+        expect.objectContaining({
+          errorMessage: "image service unavailable",
+          targetLocale: "fr",
+        }),
+      );
+      expect(JSON.stringify(consoleError.mock.calls)).not.toContain("banner.png");
       expect(posts).toEqual([
         SLACK_PROCESSING_ACK_POST,
         "Sorry, I couldn't localize banner.png right now. Please try again with the image and target language.",

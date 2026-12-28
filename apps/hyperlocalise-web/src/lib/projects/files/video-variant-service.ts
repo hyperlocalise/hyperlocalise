@@ -380,6 +380,7 @@ export async function localizeAndStoreVideoVariant(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `video-localization:variant:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),

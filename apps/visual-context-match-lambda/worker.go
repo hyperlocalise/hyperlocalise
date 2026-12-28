@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
@@ -89,6 +90,9 @@ func (w *matchWorker) fail(ctx context.Context, process claimedProcess, code str
 }
 
 func (w *matchWorker) run(ctx context.Context, process claimedProcess) (int, int, error) {
+	if process.AIDisabledBy != aipolicy.On {
+		return 0, 0, permanentError{code: aipolicy.CodeDisabled, err: errors.New("AI is switched off")}
+	}
 	if process.ScreenshotStatus != "ready" {
 		return 0, 0, permanentError{code: errorCodeScreenshotNotReady, err: errors.New("screenshot upload is not finalized")}
 	}

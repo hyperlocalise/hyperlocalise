@@ -3,7 +3,6 @@ package tmscatalog
 import (
 	"context"
 	"errors"
-	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -284,11 +283,12 @@ func (l *lokalise) LocaleReadiness(ctx context.Context, projectID, languageID st
 	return out, nil
 }
 
+// percentOf rounds down: 100 means that nothing is left.
 func percentOf(part, total int) int {
 	if total <= 0 {
 		return 0
 	}
-	return int(math.Round(float64(part) * 100 / float64(total)))
+	return part * 100 / total
 }
 
 func mapLokaliseTask(projectID string, task lokaliseTask) Task {

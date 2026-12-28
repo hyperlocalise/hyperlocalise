@@ -13,7 +13,14 @@
 import { TestAppI18nProvider } from "@canva/app-i18n-kit";
 import { TestAppUiProvider } from "@canva/app-ui-kit";
 import { getDesignToken } from "@canva/design";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  type RenderResult,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -35,6 +42,11 @@ function renderInTestProvider(node: ReactNode) {
       <TestAppUiProvider>{node}</TestAppUiProvider>
     </TestAppI18nProvider>,
   );
+}
+
+/** Checks what a dropdown shows. Its accessible name is its label, not the selection. */
+function expectDropdownShows(result: RenderResult, label: string, text: string) {
+  expect(within(result.getByRole("combobox", { name: label })).getByText(text)).toBeTruthy();
 }
 
 function emptySettings(overrides: Partial<AppSettings> = {}): AppSettings {
@@ -315,7 +327,7 @@ describe("Hyperlocalise Canva app", () => {
     expect(result.queryByRole("button", { name: "Translate" })).toBeNull();
     expect(result.getByRole("button", { name: "Reload languages" })).toBeTruthy();
     expect(result.getByRole("button", { name: "Reload pages" })).toBeTruthy();
-    expect(result.getByRole("combobox", { name: "Page 1" })).toBeTruthy();
+    expectDropdownShows(result, "Pages", "Page 1");
     expect(result.getByText("Select all")).toBeTruthy();
     expect(result.getByText("Clear all")).toBeTruthy();
   });
@@ -329,7 +341,7 @@ describe("Hyperlocalise Canva app", () => {
     const result = renderInTestProvider(<App />);
 
     await waitFor(() => {
-      expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+      expectDropdownShows(result, "Pages", "Page 1, Page 2");
     });
   });
 
@@ -342,19 +354,19 @@ describe("Hyperlocalise Canva app", () => {
     const result = renderInTestProvider(<App />);
 
     await waitFor(() => {
-      expect(result.getByRole("combobox", { name: "Page 1" })).toBeTruthy();
+      expectDropdownShows(result, "Pages", "Page 1");
       expect(result.getByText("Select all")).toBeTruthy();
       expect(result.getByText("Clear all")).toBeTruthy();
     });
     fireEvent.click(result.getByText("Select all"));
 
     await waitFor(() => {
-      expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+      expectDropdownShows(result, "Pages", "Page 1, Page 2");
     });
     fireEvent.click(result.getByText("Clear all"));
 
     await waitFor(() => {
-      expect(result.getByRole("combobox", { name: "No options selected" })).toBeTruthy();
+      expectDropdownShows(result, "Pages", "Select pages");
     });
   });
 
@@ -1070,10 +1082,10 @@ describe("Hyperlocalise Canva app", () => {
       expect(result.getByText("Project")).toBeTruthy();
       expect(result.getByText("Switch Account")).toBeTruthy();
       expect(result.getByRole("button", { name: "Reload projects" })).toBeTruthy();
-      expect(result.getByRole("combobox", { name: "No options selected" })).toBeTruthy();
+      expectDropdownShows(result, "Project", "Select a project");
     });
 
-    fireEvent.click(result.getByRole("combobox", { name: "No options selected" }));
+    fireEvent.click(result.getByRole("combobox", { name: "Project" }));
     fireEvent.click(await result.findByRole("option", { name: "Marketing" }));
 
     await waitFor(() => {
@@ -1149,7 +1161,7 @@ describe("Hyperlocalise Canva app", () => {
     const result = renderInTestProvider(<App />);
 
     await waitFor(() => {
-      expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+      expectDropdownShows(result, "Pages", "Page 1, Page 2");
       expect(resolveSession).toBeDefined();
     });
     resolveSession?.(session());
@@ -1157,7 +1169,7 @@ describe("Hyperlocalise Canva app", () => {
     await waitFor(() => {
       expect(vi.mocked(fetchCanvaLocaleStatuses)).toHaveBeenCalled();
     });
-    expect(result.getByRole("combobox", { name: "Page 1, Page 2" })).toBeTruthy();
+    expectDropdownShows(result, "Pages", "Page 1, Page 2");
   });
 
   it("explains when the project fails to load", async () => {

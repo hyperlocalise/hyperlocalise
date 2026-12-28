@@ -14,10 +14,11 @@ func LoadPretranslation(ctx context.Context, db DB, organizationID, projectID st
 	var policy nativeproject.Pretranslation
 	err := db.QueryRow(ctx, `
 		select pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
-			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology
+			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology,
+			pretranslation_memory_examples
 		from projects where id = $1 and organization_id = $2 limit 1`,
 		projectID, organizationID).Scan(&policy.MemoryThreshold, &policy.ConfirmExactMatches,
-		&policy.LockExactMatches, &policy.AIFill, &policy.StrictTerminology)
+		&policy.LockExactMatches, &policy.AIFill, &policy.StrictTerminology, &policy.MemoryExamples)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nativeproject.DefaultPretranslation(), nil
 	}

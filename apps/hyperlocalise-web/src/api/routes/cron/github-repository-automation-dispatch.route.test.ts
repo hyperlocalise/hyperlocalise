@@ -19,6 +19,7 @@ const {
   runGithubRepositoryAutomationWorkerMock,
   runWorkspaceAutomationSchedulerMock,
   runVisualWorkflowSchedulerMock,
+  pauseArchivedWorkspacesMock,
 } = vi.hoisted(() => ({
   runGithubRepositoryAutomationSchedulerMock: vi.fn(async () => ({
     processed: 1,
@@ -26,6 +27,7 @@ const {
     skipped: 0,
     duplicates: 0,
   })),
+  pauseArchivedWorkspacesMock: vi.fn(async () => ({ automations: 0, workflows: 0 })),
   runGithubRepositoryAutomationWorkerMock: vi.fn(async () => ({
     processed: 1,
     started: 1,
@@ -61,6 +63,10 @@ vi.mock("@/lib/visual-workflows/visual-workflow-scheduler", () => ({
   runVisualWorkflowScheduler: runVisualWorkflowSchedulerMock,
 }));
 
+vi.mock("@/lib/workspace/pause-archived-workspaces", () => ({
+  pauseArchivedWorkspaces: pauseArchivedWorkspacesMock,
+}));
+
 vi.mock("@/lib/env", () => ({
   env: {
     CRON_SECRET: "cron-secret",
@@ -78,6 +84,7 @@ describe("github repository automation dispatch cron route", () => {
     runGithubRepositoryAutomationWorkerMock.mockClear();
     runWorkspaceAutomationSchedulerMock.mockClear();
     runVisualWorkflowSchedulerMock.mockClear();
+    pauseArchivedWorkspacesMock.mockClear();
   });
 
   it("runs scheduled github automation dispatch when authorized", async () => {
@@ -120,6 +127,9 @@ describe("github repository automation dispatch cron route", () => {
         },
       },
     });
+    expect(pauseArchivedWorkspacesMock).toHaveBeenCalledBefore(
+      runGithubRepositoryAutomationSchedulerMock,
+    );
     expect(runGithubRepositoryAutomationSchedulerMock).toHaveBeenCalledTimes(1);
     expect(runWorkspaceAutomationSchedulerMock).toHaveBeenCalledTimes(1);
     expect(runVisualWorkflowSchedulerMock).toHaveBeenCalledTimes(1);

@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -236,19 +239,127 @@ func TestGroupEntriesByKeySkipsEmptyValuesAndDeduplicatesLocales(t *testing.T) {
 		{Key: "empty", Locale: "de", Value: ""},
 	})
 
-	group := groupedKey{Key: "hello"}
-	translations, ok := result[group]
-	if !ok {
-		t.Fatalf("expected grouped key hello")
+	if len(result) != 1 || result[0].Key != "hello" {
+		t.Fatalf("unexpected groups: %+v", result)
 	}
-	if len(translations) != 1 {
-		t.Fatalf("expected 1 translation after dedupe, got %d", len(translations))
+	if got := result[0].Texts; len(got) != 1 || got["en_US"] != "Updated" {
+		t.Fatalf("unexpected translations: %+v", got)
 	}
-	if translations[0].LanguageISO != "en_US" || translations[0].Translation != "Updated" {
-		t.Fatalf("unexpected translation: %+v", translations[0])
+}
+
+func TestListKeysUsesDescriptionsOnlyToTellKeysApart(t *testing.T) {
+	client, mux, teardown := newLokaliseUploadClientForTest(t)
+	defer teardown()
+
+	german := func(text any) []map[string]any {
+		return []map[string]any{{"language_iso": "de", "translation": text}}
 	}
-	if _, ok := result[groupedKey{Key: "empty"}]; ok {
-		t.Fatalf("expected empty-value group to be omitted")
+	mux.HandleFunc("/api2/projects/proj-1/keys", func(w http.ResponseWriter, _ *http.Request) {
+		writeLokaliseJSON(t, w, map[string]any{"keys": []map[string]any{
+			{"key_id": 1, "key_name": map[string]string{"web": "save"}, "description": "A button", "translations": german(" Speichern ")},
+			{"key_id": 2, "key_name": map[string]string{"web": "open"}, "description": "verb", "translations": german("Öffnen")},
+			{"key_id": 3, "key_name": map[string]string{"web": "open"}, "description": "adjective", "translations": german("Offen")},
+			{"key_id": 4, "key_name": map[string]string{"web": "files"}, "is_plural": true, "translations": german(`{"one":"","other":""}`)},
+		}})
+	})
+
+	keys, _, err := client.ListKeys(context.Background(), ListKeysInput{ProjectID: "proj-1"})
+	if err != nil {
+		t.Fatalf("list keys: %v", err)
+	}
+	want := []KeyTranslation{
+		{Key: "save", Locale: "de", Value: " Speichern "},
+		{Key: "open", Context: "verb", Locale: "de", Value: "Öffnen"},
+		{Key: "open", Context: "adjective", Locale: "de", Value: "Offen"},
+	}
+	if !slices.Equal(keys, want) {
+		t.Fatalf("keys = %+v, want %+v", keys, want)
+	}
+}
+
+func TestUpsertTranslationsLeavesTheRestOfAKeyAlone(t *testing.T) {
+	client, mux, teardown := newLokaliseUploadClientForTest(t)
+	defer teardown()
+
+	sent := map[string]string{}
+	mux.HandleFunc("/api2/projects/proj-1/keys", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			writeLokaliseJSON(t, w, map[string]any{"keys": []map[string]any{
+				{"key_id": 1, "key_name": map[string]string{"ios": "save"}, "description": "A button"},
+				{"key_id": 2, "key_name": map[string]string{"web": "files"}, "is_plural": true},
+			}})
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("read body: %v", err)
+		}
+		sent[r.Method] = string(body)
+		writeLokaliseJSON(t, w, map[string]any{"keys": []any{}, "errors": map[string]any{}})
+	})
+
+	plural := `{"one":"%d Datei","other":"%d Dateien"}`
+	_, err := client.UpsertTranslations(context.Background(), UpsertTranslationsInput{ProjectID: "proj-1", Entries: []KeyTranslation{
+		{Key: "save", Locale: "de", Value: "Speichern"},
+		{Key: "files", Locale: "de", Value: plural},
+		{Key: "days", Locale: "de", Value: plural},
+	}})
+	if err != nil {
+		t.Fatalf("upsert translations: %v", err)
+	}
+	want := map[string]string{
+		http.MethodPut: `{"keys":[{"key_id":2,"translations":[{"language_iso":"de","translation":` + plural + `}]},` +
+			`{"key_id":1,"translations":[{"language_iso":"de","translation":"Speichern"}]}]}`,
+		http.MethodPost: `{"keys":[{"key_name":"days","platforms":["web"],"is_plural":true,"translations":[{"language_iso":"de","translation":` + plural + `}]}]}`,
+	}
+	if !maps.Equal(sent, want) {
+		t.Fatalf("sent = %v, want %v", sent, want)
+	}
+}
+
+func TestUpsertTranslationsReportsRefusedKeys(t *testing.T) {
+	client, mux, teardown := newLokaliseUploadClientForTest(t)
+	defer teardown()
+
+	mux.HandleFunc("/api2/projects/proj-1/keys", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			writeLokaliseJSON(t, w, map[string]any{"keys": []any{}})
+			return
+		}
+		writeLokaliseJSON(t, w, map[string]any{"keys": []any{}, "errors": []map[string]any{
+			{"message": "This key name is already taken", "code": 400, "key": map[string]any{"key_name": map[string]string{"web": "save"}}},
+		}})
+	})
+
+	_, err := client.UpsertTranslations(context.Background(), UpsertTranslationsInput{
+		ProjectID: "proj-1", Entries: []KeyTranslation{{Key: "save", Locale: "de", Value: "Speichern"}},
+	})
+	if err == nil || !strings.Contains(err.Error(), "save: This key name is already taken") {
+		t.Fatalf("error = %v, want the refused key and the reason", err)
+	}
+}
+
+func TestUpsertTranslationsWaitsOutTheRateLimit(t *testing.T) {
+	client, mux, teardown := newLokaliseUploadClientForTest(t)
+	defer teardown()
+
+	creates := 0
+	mux.HandleFunc("/api2/projects/proj-1/keys", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			creates++
+			if creates == 1 {
+				http.Error(w, `{"error":{"message":"Too many requests","code":429}}`, http.StatusTooManyRequests)
+				return
+			}
+		}
+		writeLokaliseJSON(t, w, map[string]any{"keys": []any{}})
+	})
+
+	_, err := client.UpsertTranslations(context.Background(), UpsertTranslationsInput{
+		ProjectID: "proj-1", Entries: []KeyTranslation{{Key: "save", Locale: "de", Value: "Speichern"}},
+	})
+	if err != nil || creates != 2 {
+		t.Fatalf("creates = %d, error = %v; want a second try that works", creates, err)
 	}
 }
 

@@ -42,13 +42,17 @@ describe("ensureAiFeaturesAllowedStep", () => {
   it("returns a serializable POJO when AI features are allowed", async () => {
     ensureAiFeaturesAllowedMock.mockResolvedValue(ok(undefined));
 
-    const result = await ensureAiFeaturesAllowedStep({ organizationId: "org_1" });
+    const result = await ensureAiFeaturesAllowedStep({
+      organizationId: "org_1",
+      projectId: "project_1",
+    });
 
     expect(result).toEqual({ ok: true });
     expectPlainObject(result);
     expect("value" in result).toBe(false);
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: "project_1",
       capability: "translation",
     });
   });
@@ -61,7 +65,10 @@ describe("ensureAiFeaturesAllowedStep", () => {
       }),
     );
 
-    const result = await ensureAiFeaturesAllowedStep({ organizationId: "org_1" });
+    const result = await ensureAiFeaturesAllowedStep({
+      organizationId: "org_1",
+      projectId: "project_1",
+    });
 
     expect(result).toEqual({
       ok: false,

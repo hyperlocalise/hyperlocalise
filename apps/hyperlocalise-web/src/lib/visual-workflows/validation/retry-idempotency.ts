@@ -17,6 +17,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.content_sync",
   "action.notify_slack",
   "action.notify_email",
+  "action.create_issue",
   "action.machine_translate",
   "action.create_translation_job",
   "action.create_pull_request",
@@ -41,6 +42,7 @@ const EXTERNAL_TYPES: ReadonlySet<VisualCatalogType> = new Set([
  * Actions that may run again with the same idempotency key without a duplicate effect: they only
  * read, set the same values again, or find the job an earlier attempt created under that key.
  * `action.run_qa` is not here: each call claims a new scan and sends notifications.
+ * `action.create_issue` is not either: Linear and Jira make a new issue on each call.
  */
 const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.machine_translate",

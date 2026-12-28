@@ -70,9 +70,7 @@ describe("ActivityLogsPageContent", () => {
     await screen.findByText("First project");
 
     await user.click(screen.getByRole("button", { name: "Load more" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Activity logs could not be loaded",
-    );
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't load activity logs");
     expect(screen.getByText("First project")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Load more" }));
@@ -88,7 +86,7 @@ describe("ActivityLogsPageContent", () => {
   it("shows only the error when nothing has loaded", async () => {
     mocks.list.mockRejectedValue(new Error("offline"));
     renderPage();
-    await screen.findByText("Activity logs could not be loaded");
+    await screen.findByText("Couldn't load activity logs");
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });

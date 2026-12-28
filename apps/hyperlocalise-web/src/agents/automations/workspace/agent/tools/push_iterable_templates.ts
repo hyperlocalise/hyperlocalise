@@ -28,7 +28,7 @@ import {
 export function createPushIterableTemplatesTool(session: WorkspaceOrchestratorSession) {
   return defineAgentTool({
     description:
-      "Push approved translations as locale-suffixed Iterable email template and Content Block copies. Never updates the source template.",
+      "Push approved translations to Iterable: a language of the template itself, or of a localized copy when Iterable does not let us change it, and a copy of each snippet. Never changes the source language.",
     inputSchema: z.object({
       summary: z.string().optional().describe("Optional operator note for the run record."),
     }),
@@ -60,7 +60,7 @@ export function createPushIterableTemplatesTool(session: WorkspaceOrchestratorSe
 
       if (result.failedLocales > 0 && result.pushedLocales === 0) {
         session.terminalStatus = "failed";
-        session.terminalError = "iterable_push_failed";
+        session.terminalError = result.warnings[0] ?? "iterable_push_failed";
       }
 
       session.stepResults.push_iterable_templates = output;

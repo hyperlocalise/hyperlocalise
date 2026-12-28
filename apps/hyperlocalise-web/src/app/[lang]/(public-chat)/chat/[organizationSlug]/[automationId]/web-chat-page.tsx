@@ -12,15 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ImageIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
 import { isComposing } from "@ui-sdk/core";
-import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -96,7 +96,7 @@ export function WebChatPage({
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/conversation`,
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load conversation");
+        throw await readApiResponseError(response, "Couldn't load conversation");
       }
       return response.json() as Promise<{
         conversation: { id: string; title: string } | null;
@@ -105,7 +105,9 @@ export function WebChatPage({
     },
   });
 
+  const sendFailure = useFailureNotice();
   const sendMutation = useMutation({
+    onMutate: sendFailure.clear,
     mutationFn: async (input: { text: string; files: File[] }) => {
       const uploadIds = await uploadWebChatImages({
         organizationSlug,
@@ -122,7 +124,7 @@ export function WebChatPage({
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to send message");
+        throw await readApiResponseError(response, "Couldn't send the message");
       }
 
       const body = (await response.json()) as {
@@ -166,14 +168,16 @@ export function WebChatPage({
         queryKey: conversationQueryKey(organizationSlug, automationId),
       });
     },
-    onError: (error) => {
+    onError: (error, input) => {
       setStreamingText("");
-      toast.error(
-        intl.formatMessage(
-          isApiResponseErrorCode(error, "bot_detected")
-            ? webChatPageMessages.botBlocked
-            : webChatPageMessages.sendError,
-        ),
+      // The message goes back into the field, so people can send it again.
+      setDraft(input.text);
+      setPendingFiles(input.files);
+      sendFailure.show(
+        intl.formatMessage(webChatPageMessages.sendError),
+        isApiResponseErrorCode(error, "bot_detected")
+          ? intl.formatMessage(webChatPageMessages.botBlocked)
+          : undefined,
       );
     },
   });
@@ -314,6 +318,7 @@ export function WebChatPage({
               handleSubmit();
             }}
           >
+            {sendFailure.notice}
             {pendingPreviews.length > 0 ? (
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
@@ -325,10 +330,10 @@ export function WebChatPage({
                     />
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="icon-xs"
                       variant="secondary"
                       shape="pill"
-                      className="absolute -top-2 -right-2 size-6"
+                      corner="outside"
                       aria-label={intl.formatMessage(webChatPageMessages.removeImage, {
                         filename: preview.file.name,
                       })}
@@ -364,13 +369,13 @@ export function WebChatPage({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 aria-label={intl.formatMessage(webChatPageMessages.attachImage)}
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <ImageSquareIcon className="size-5" />
+                <ImageIcon />
               </Button>
               <Textarea
                 aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
@@ -389,14 +394,14 @@ export function WebChatPage({
               />
               <Button
                 type="submit"
-                size="icon"
-                className="size-10"
+                size="icon-lg"
+
                 disabled={sendMutation.isPending || (!draft.trim() && pendingFiles.length === 0)}
                 aria-label={intl.formatMessage(
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,
                 )}
               >
-                <PaperPlaneTiltIcon className="size-5" />
+                <PaperPlaneRightIcon />
               </Button>
             </Row>
           </form>

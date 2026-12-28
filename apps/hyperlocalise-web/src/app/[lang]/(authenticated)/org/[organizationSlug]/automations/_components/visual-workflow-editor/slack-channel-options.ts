@@ -13,16 +13,9 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api-client-instance";
-
-/** A Slack channel a Send Slack message step can post to. */
-export type SlackChannelOption = { id: string; name: string; isPrivate: boolean };
+import type { SlackChannelOption } from "@/packages/workflows/setting-up-steps/step-channel-field";
 
 const SLACK_CHANNELS_STALE_MS = 5 * 60_000;
-
-/** A channel's name as Slack writes it, with one leading `#`. */
-export function slackChannelLabel(name: string): string {
-  return `#${name.replace(/^#+/, "")}`;
-}
 
 /**
  * The workspace's Slack channels, for the channel picker. A workspace without Slack, or whose

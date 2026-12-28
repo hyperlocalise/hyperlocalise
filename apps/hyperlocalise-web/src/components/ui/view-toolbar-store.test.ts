@@ -131,9 +131,11 @@ describe("ViewToolbarStore", () => {
     expect(store.views).toEqual([]);
   });
 
-  it("saves through the first saving extension and routes rename and delete to the owner", () => {
+  it("starts a view through the first extension that can, and routes edit, rename and delete to the owner", () => {
     const store = new ViewToolbarStore();
-    const onSave = vi.fn();
+    const onStart = vi.fn();
+    const onEdit = vi.fn();
+    const onClose = vi.fn();
     const onRename = vi.fn();
     const onDelete = vi.fn();
     store.register({
@@ -144,22 +146,31 @@ describe("ViewToolbarStore", () => {
     store.register({
       id: "saved",
       views: () => [{ id: "mine", label: "Mine", kind: "saved" }],
-      onSaveView: onSave,
+      newView: () => ({ onStart, unsaved: true }),
+      viewEditor: () => ({ viewId: null, label: "QA" }),
+      onCloseViewEditor: onClose,
+      onEditView: onEdit,
       onRenameView: onRename,
       onDeleteView: onDelete,
     });
 
-    expect(store.canSaveView).toBe(true);
+    expect(store.newView?.unsaved).toBe(true);
+    expect(store.viewEditor?.label).toBe("QA");
+    expect(store.canEditView("all")).toBe(false);
     expect(store.canRenameView("mine")).toBe(true);
     expect(store.canRenameView("all")).toBe(false);
     expect(store.canDeleteView("all")).toBe(false);
 
-    store.saveView("QA");
+    store.newView?.onStart();
+    store.closeViewEditor();
+    store.editView("mine");
     store.renameView("mine", "Mine (old)");
     store.deleteView("mine");
     store.deleteView("all");
 
-    expect(onSave).toHaveBeenCalledExactlyOnceWith("QA");
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith("mine");
     expect(onRename).toHaveBeenCalledExactlyOnceWith("mine", "Mine (old)");
     expect(onDelete).toHaveBeenCalledExactlyOnceWith("mine");
   });

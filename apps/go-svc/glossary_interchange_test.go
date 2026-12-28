@@ -24,7 +24,7 @@ import (
 func sampleGlossaryExportConcepts(n int) []glossaryExportConcept {
 	now := testGlossaryTime
 	concepts := make([]glossaryExportConcept, 0, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		id := fmt.Sprintf("cccccccc-cccc-4ccc-8ccc-%012d", i)
 		termID := fmt.Sprintf("tttttttt-tttt-4ttt-8ttt-%012d", i)
 		frTermID := fmt.Sprintf("ffffffff-ffff-4fff-8fff-%012d", i)
@@ -323,8 +323,8 @@ func TestSerializeGlossaryCSVReusesRowWithoutLeakingTermFields(t *testing.T) {
 			Definition:   "Payment step",
 			Translatable: false,
 			Note:         "concept note",
-			URL:          stringPtr("https://example.com/concept"),
-			Figure:       stringPtr("fig-1"),
+			URL:          new("https://example.com/concept"),
+			Figure:       new("fig-1"),
 			Terms: []glossaryExportTerm{
 				{
 					ID:            "t-full",
@@ -422,7 +422,7 @@ func TestApplyGlossaryImportLocaleOptions(t *testing.T) {
 	require.Len(t, out[0].Terms, 3)
 	require.Equal(t, "fr-FR", out[0].Terms[1].Locale)
 	require.Equal(t, "de-DE", out[0].Terms[2].Locale)
-	require.Contains(t, diagnostics, glossaryImportDiagnostic{Severity: "warning", Code: "locale_mapped", Message: "Crowdin language ID was mapped to the configured glossary locale", ConceptID: stringPtr("c1"), TermID: stringPtr("t3"), Field: stringPtr("locale")})
+	require.Contains(t, diagnostics, glossaryImportDiagnostic{Severity: "warning", Code: "locale_mapped", Message: "Crowdin language ID was mapped to the configured glossary locale", ConceptID: new("c1"), TermID: new("t3"), Field: new("locale")})
 }
 
 func TestResolveCrowdinGlossaryLocaleRejectsAmbiguousBaseLanguage(t *testing.T) {
@@ -550,7 +550,7 @@ func TestApplyGlossaryImportLocaleOptionsRejectsInvalidLocale(t *testing.T) {
 	require.Len(t, out, 1)
 	require.Len(t, out[0].Terms, 1)
 	require.Equal(t, "en-US", out[0].Terms[0].Locale)
-	require.Contains(t, diagnostics, glossaryImportDiagnostic{Severity: "error", Code: "invalid_locale", Message: "Term locale is not a valid BCP 47 language tag", ConceptID: stringPtr("c1"), TermID: stringPtr("t2"), Field: stringPtr("locale")})
+	require.Contains(t, diagnostics, glossaryImportDiagnostic{Severity: "error", Code: "invalid_locale", Message: "Term locale is not a valid BCP 47 language tag", ConceptID: new("c1"), TermID: new("t2"), Field: new("locale")})
 }
 
 func TestApplyGlossaryImportLocaleOptionsHonorsExplicitIdentityMapping(t *testing.T) {

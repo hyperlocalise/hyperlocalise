@@ -26,16 +26,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { COMMON_LOCALES } from "@/lib/i18n/locales";
-
 import {
   applyTmEntryListStatePatch,
   buildTmEntryListHref,
   buildTmEntryListSearchParams,
-  buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
   clearTmEntryListFilters,
-  getActiveTmEntryFilterChips,
+  hasTmEntryListFilters,
   modifiedDateToApiDateTime,
   parseTmEntryListSearchParams,
   readTmEntryCursorStack,
@@ -57,6 +54,7 @@ const FULL_STATE: TmEntryListUrlState = {
   modifiedFrom: "2026-01-01",
   modifiedTo: "2026-01-31",
   importBatchId: "22222222-2222-4222-8222-222222222222",
+  neverSuggested: true,
   sort: "updated_at",
   sortDir: "asc",
   cursor: "cursor.token",
@@ -88,7 +86,7 @@ describe("tm-entry-list-state", () => {
     const restored = parseTmEntryListSearchParams(
       new URLSearchParams({
         reviewStatus: "published",
-        sort: "source_text",
+        sort: "metadata",
         sortDir: "sideways",
         createdByUserId: "not-a-uuid",
         importBatchId: "also-not",
@@ -144,7 +142,7 @@ describe("tm-entry-list-state", () => {
       sortDir: "asc",
       entry: FULL_STATE.entry,
     });
-    expect(getActiveTmEntryFilterChips(cleared)).toEqual([]);
+    expect(hasTmEntryListFilters(cleared)).toBe(false);
   });
 
   it("maps explorer state to the cursor-paginated API query", () => {
@@ -158,9 +156,10 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
       sort: "updated_at",
       sortDir: "asc",
     });
@@ -174,9 +173,10 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
       sort: "updated_at",
       sortDir: "asc",
     });
@@ -191,9 +191,10 @@ describe("tm-entry-list-state", () => {
       origin: "import",
       provider: "crowdin",
       createdByUserId: "11111111-1111-4111-8111-111111111111",
-      modifiedFrom: "2026-01-01T00:00:00.000Z",
-      modifiedTo: "2026-01-31T23:59:59.999Z",
+      modifiedFrom: new Date(2026, 0, 1).toISOString(),
+      modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
     });
     expect(
       tmEntryListStateToBulkFilters({ search: "", sort: "created_at", sortDir: "desc" }),
@@ -210,19 +211,6 @@ describe("tm-entry-list-state", () => {
     );
   });
 
-  it("builds locale options from the canonical catalog and memory coverage", () => {
-    const options = buildTmEntryLocaleOptions({
-      localeCoverage: ["vi-VN", "en-us"],
-      selected: "sw-KE",
-    });
-
-    expect(options).toContain("en-US");
-    expect(options).toContain("vi-VN");
-    expect(options).toContain("sw-KE");
-    expect(options).toEqual(expect.arrayContaining([...COMMON_LOCALES]));
-    expect(options).not.toContain("ja");
-  });
-
   it("persists and restores the cursor walk stack", () => {
     const key = "tm-entry-explorer-cursors:test";
     writeTmEntryCursorStack(key, ["", "cursor-2"]);
@@ -236,9 +224,23 @@ describe("tm-entry-list-state", () => {
     expect(canGoToPreviousTmEntryPage({ cursor: "cursor-2", cursorStack: [""] })).toBe(true);
   });
 
-  it("converts date-only bounds to inclusive ISO datetimes", () => {
-    expect(modifiedDateToApiDateTime("2026-08-01", "start")).toBe("2026-08-01T00:00:00.000Z");
-    expect(modifiedDateToApiDateTime("2026-08-01", "end")).toBe("2026-08-01T23:59:59.999Z");
+  it("keeps a period in the link and asks for the day it starts on", () => {
+    const state = parseTmEntryListSearchParams(new URLSearchParams("modifiedFrom=last_7_days"));
+    expect(state.modifiedFrom).toBe("last_7_days");
+    expect(buildTmEntryListSearchParams(state).get("modifiedFrom")).toBe("last_7_days");
+
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+    expect(tmEntryListStateToApiQuery(state).modifiedFrom).toBe(start.toISOString());
+  });
+
+  it("converts date-only bounds to the start and end of the person's own day", () => {
+    expect(modifiedDateToApiDateTime("2026-08-01", "start")).toBe(
+      new Date(2026, 7, 1).toISOString(),
+    );
+    expect(modifiedDateToApiDateTime("2026-08-01", "end")).toBe(
+      new Date(2026, 7, 1, 23, 59, 59, 999).toISOString(),
+    );
     expect(modifiedDateToApiDateTime("2026-08-01T12:00:00.000Z", "start")).toBe(
       "2026-08-01T12:00:00.000Z",
     );

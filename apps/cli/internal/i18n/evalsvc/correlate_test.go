@@ -28,7 +28,6 @@ func TestPearsonAndSpearman(t *testing.T) {
 func reportWithScores(mode string, scores map[string]float64) Report {
 	report := Report{LLMEvaluation: &LLMEvaluation{Enabled: true, Mode: mode, SuccessfulJudges: len(scores), TotalJudgeLatencyMS: 100}}
 	for caseID, score := range scores {
-		score := score
 		report.Runs = append(report.Runs, RunResult{CaseID: caseID, TargetLocale: "fr", ExperimentID: "e1", JudgeAggregateScore: &score})
 	}
 	return report

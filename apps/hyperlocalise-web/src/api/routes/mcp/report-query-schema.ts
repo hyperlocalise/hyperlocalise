@@ -17,7 +17,7 @@ import {
   AI_ORIGINS,
   AI_USAGE_DIMENSIONS,
   AI_USAGE_MEASURES,
-} from "@/lib/reporting/ai-usage-origins";
+} from "@/packages/reports/measuring-work/ai-usage-origins";
 import {
   RAW_REPORT_BREAKDOWNS,
   RAW_REPORT_INTERVALS,
@@ -29,7 +29,7 @@ import {
   WORD_COUNT_INTERVALS,
   WORD_COUNT_SPLITS,
   type RawReportKind,
-} from "@/lib/reporting/report-units";
+} from "@/packages/reports/measuring-work/report-units";
 
 /** The reports the MCP `get_report` tool offers, and the input it accepts for each. */
 export const REPORT_KINDS = [

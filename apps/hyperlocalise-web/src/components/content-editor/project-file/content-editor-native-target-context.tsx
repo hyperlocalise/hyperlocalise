@@ -14,11 +14,15 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
+import {
+  ContentEditorFailuresContext,
+  type ContentEditorFailures,
+} from "@/packages/content-editor/showing-failures/failures";
+import { ContentEditorLiveSyncProvider } from "./live-sync/content-editor-live-sync-context";
 import {
   ContentEditorRefusedSavesContext,
   type ContentEditorRefusedSaves,
-} from "./content-editor-refused-saves";
+} from "@/packages/content-editor/working-together/refused-saves";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   createTargetBatcher,
@@ -63,6 +67,7 @@ export function NativeTargetProvider({
   loader,
   liveSync = null,
   refusedSaves = null,
+  failures = null,
   children,
 }: {
   loader: ContentEditorTargetBatcher | null;
@@ -70,15 +75,19 @@ export function NativeTargetProvider({
   liveSync?: ContentEditorLiveSync | null;
   /** Shows refused saves in an editor without live sync. */
   refusedSaves?: ContentEditorRefusedSaves | null;
+  /** Says next to a string, or above the list, what could not be done. */
+  failures?: ContentEditorFailures | null;
   children: ReactNode;
 }) {
   return (
     <NativeTargetContext.Provider value={loader}>
-      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+      <ContentEditorLiveSyncProvider value={liveSync}>
         <ContentEditorRefusedSavesContext.Provider value={refusedSaves}>
-          {children}
+          <ContentEditorFailuresContext.Provider value={failures}>
+            {children}
+          </ContentEditorFailuresContext.Provider>
         </ContentEditorRefusedSavesContext.Provider>
-      </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorLiveSyncProvider>
     </NativeTargetContext.Provider>
   );
 }

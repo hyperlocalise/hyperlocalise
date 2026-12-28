@@ -1,0 +1,71 @@
+---
+title: "Unity plugin"
+sidebarTitle: "Unity plugin"
+description: "Send String Tables from the Unity Editor to Hyperlocalise and pull translations back."
+---
+
+The Unity plugin adds a window to the Unity Editor that sends the text of your String Tables to a Hyperlocalise project and writes the translations back into them. It needs no file exports.
+
+Before you begin, you need:
+
+- Unity 2021.3 or later, with String Tables from Unity's **Localization** package;
+- a [native project](/platform/projects/create-project) whose source and target languages also have a locale in Unity; and
+- an [API key](/platform/cli#create-an-api-key) with `projects:read`, `files:read` and `files:write`, owned by an admin, localization manager or developer.
+
+## Install
+
+1. In Unity, open **Window** → **Package Manager**.
+2. Click **+** → **Add package from git URL** and enter:
+
+```text
+https://github.com/hyperlocalise/hyperlocalise.git?path=/apps/unity-plugin
+```
+
+The first install can take a few minutes, because Unity downloads the repository. Git must be installed on your computer.
+
+## Connect your project
+
+1. Open **Window** → **Hyperlocalise**.
+2. Paste your **API key**. It stays on your computer and is never saved in the Unity project. On a shared build computer, set the `HYPERLOCALISE_API_KEY` environment variable instead.
+3. Paste the **Project ID** from the project's **Settings** → **Connect CLI & CI**.
+4. Keep or change the **Folder**, which is where your tables go in the Hyperlocalise project.
+
+Everything but the API key is saved in `ProjectSettings/HyperlocaliseSettings.asset`. Commit that file so your team shares it.
+
+## Send text and get translations
+
+- **Push** sends the source text of every String Table Collection. Each collection becomes one file, such as `Unity/Shop.json`. Comments in your tables become context for translators.
+- **Push existing translations** sends the translations you already have in Unity. They are saved for review. Use it once, after your first push.
+- **Pull** writes translations into your String Tables, and adds a table when a language has none.
+
+A push does not start a translation. [Create a job](/platform/translation/jobs) in Hyperlocalise, then pull when it is done.
+
+**Approved only** is on at first, so a pull leaves out text that nobody has approved. Turn it off to test unreviewed translations in your game.
+
+## What a pull changes
+
+- A text without a translation is left as it is. It is never filled with source text.
+- A translation replaces the text in Unity. Edit translations in Hyperlocalise, not in Unity, or the next pull overwrites your change.
+- The source language's table is never changed.
+- Nothing is written until every language has been downloaded, so a lost connection does not leave you with half an update.
+- A translation of a Smart String is marked as smart too.
+
+## Languages
+
+The plugin uses the Unity locale with the same code as the project's language. When there is none, it uses the one locale of that language, so `fr-FR` in Hyperlocalise writes to `fr` in Unity. Simplified and Traditional Chinese are never mixed. The window names the languages that have no Unity locale.
+
+## Smart Strings and plurals
+
+Hyperlocalise reads Unity's Smart String syntax, such as `{0:plural:{} item|{} items}`. Its checks report a translation that loses an argument, or that has fewer plural forms than Unity needs in that language.
+
+## Solve problems
+
+| Message | What to do |
+| --- | --- |
+| Hyperlocalise does not know this API key | Create a new key under **Settings** → **API Keys**. |
+| Project not found | Check the **Project ID**, and that the key's owner can open the project. |
+| Unity has no locale for a language | Add it under **Edit** → **Project Settings** → **Localization**. |
+| Not in the project yet, so push them first | Click **Push**, then translate the new tables. |
+| The project is connected to another TMS | Choose a project that keeps its files in Hyperlocalise. |
+
+Asset Tables, such as translated images and sounds, are not sent. To move String Tables without the plugin, use [Unity's CSV export](/cli/reference/formats/csv#unity-string-tables).

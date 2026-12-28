@@ -308,6 +308,7 @@ describe("loadTranslatedBytes", () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { hello: "xin chào" },
       loadedKeyCount: 1,
+      translatedKeyCount: 1,
       truncated: false,
     });
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
@@ -335,6 +336,7 @@ describe("loadTranslatedBytes", () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { hello: "xin chào" },
       loadedKeyCount: 1,
+      translatedKeyCount: 1,
       truncated: false,
     });
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
@@ -549,6 +551,7 @@ describe("loadTranslatedBytes", () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { "srt.0001": "xin chào" },
       loadedKeyCount: 1,
+      translatedKeyCount: 1,
       truncated: false,
     });
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
@@ -581,6 +584,7 @@ describe("loadTranslatedBytes", () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { "layers.0.t": "xin chào" },
       loadedKeyCount: 1,
+      translatedKeyCount: 1,
       truncated: false,
     });
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({
@@ -622,6 +626,19 @@ describe("resolveTranslatedBytes", () => {
         sourcePath: "google-drive/folder/notes.txt",
         ingestFormat: "txt",
       }),
+    ).resolves.toEqual({ status: "skipped", reason: "no_approved_translations" });
+  });
+
+  it("reports no_approved_translations when only the source text of a catalog is loaded", async () => {
+    mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
+      prefilled: { hello: "Hello" },
+      loadedKeyCount: 1,
+      translatedKeyCount: 0,
+      truncated: false,
+    });
+
+    await expect(
+      resolveTranslatedBytes({ ...input, sourcePath: "google-drive/folder/messages.json" }),
     ).resolves.toEqual({ status: "skipped", reason: "no_approved_translations" });
   });
 
@@ -708,6 +725,7 @@ describe("resolveTranslatedBytes", () => {
     mocks.loadProjectTranslationsAsPrefilledEntries.mockResolvedValue({
       prefilled: { hello: "xin chào" },
       loadedKeyCount: 1,
+      translatedKeyCount: 1,
       truncated: false,
     });
     mocks.loadProjectLottieTranslationDownload.mockResolvedValue({

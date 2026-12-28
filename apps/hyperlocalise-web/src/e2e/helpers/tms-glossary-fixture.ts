@@ -13,7 +13,7 @@
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 
 import { openPage } from "../fixtures/browser";
 import {

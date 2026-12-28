@@ -113,7 +113,7 @@ export const DefaultsToOpenMessage: Story = {
       ).toBeVisible(),
     );
     await expect(dialog).toHaveTextContent(
-      "Push policy: Overwrite Customer.io locales when the remote locale is newer.",
+      "Overwrite Customer.io locales when the remote locale is newer.",
     );
     const openMessage = await dialogCanvas.findByRole("checkbox", {
       name: /welcome email/i,
@@ -154,9 +154,9 @@ export const MultipleAutomationsPicker: Story = {
       name: "Push to Customer.io",
     });
     await waitFor(() =>
-      expect(within(dialog).getByRole("combobox", { name: "Automation" })).toHaveTextContent(
-        "Translate Customer.io campaigns",
-      ),
+      expect(
+        within(dialog).getByRole("button", { name: "Automation: Translate Customer.io campaigns" }),
+      ).toBeVisible(),
     );
   },
 };

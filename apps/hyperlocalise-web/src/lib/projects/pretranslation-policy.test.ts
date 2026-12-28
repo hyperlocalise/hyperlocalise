@@ -27,6 +27,7 @@ describe("resolvePretranslationPolicy", () => {
       lockExactMatches: true,
       aiFill: false,
       strictTerminology: true,
+      memoryExamples: true,
     };
     expect(resolvePretranslationPolicy(project)).toEqual(project);
   });
@@ -37,6 +38,7 @@ describe("resolvePretranslationPolicy", () => {
         memoryThreshold: 75,
         aiFill: false,
         strictTerminology: true,
+        memoryExamples: true,
       }),
     ).toEqual({
       memoryThreshold: 75,
@@ -44,6 +46,7 @@ describe("resolvePretranslationPolicy", () => {
       lockExactMatches: false,
       aiFill: false,
       strictTerminology: true,
+      memoryExamples: true,
     });
   });
 

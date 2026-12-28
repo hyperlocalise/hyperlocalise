@@ -124,7 +124,7 @@ describe("braze existing translation policy", () => {
     ).toBe("skip");
   });
 
-  it("overwrites every existing locale when the policy is overwrite_all", () => {
+  it("overwrites every existing locale with a changed copy when the policy is overwrite_all", () => {
     expect(isBrazeExistingTranslationPolicy("overwrite_all")).toBe(true);
     expect(isBrazeExistingTranslationPolicy("seed_if_empty")).toBe(false);
     expect(
@@ -136,6 +136,17 @@ describe("braze existing translation policy", () => {
           contentHash: "old",
         },
         incomingHash: "old",
+      }),
+    ).toBe("skip");
+    expect(
+      decideBrazeExistingTranslationAction({
+        policy: "overwrite_all",
+        presence: {
+          hasExistingTranslation: true,
+          importProvenanceOnly: false,
+          contentHash: "old",
+        },
+        incomingHash: "new",
       }),
     ).toBe("import");
     expect(

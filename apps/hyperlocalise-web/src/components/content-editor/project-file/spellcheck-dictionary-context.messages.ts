@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const spellcheckDictionaryContextMessages = defineMessages({
   loadFailed: {
-    defaultMessage: "Failed to load spellcheck dictionaries.",
-    id: "qFVbPH/1i/",
+    defaultMessage: "Couldn't load spellcheck dictionaries.",
+    id: "nlzvIQX5UG",
     description: "Error when CAT cannot load the project spellcheck allow-list",
   },
   noDictionary: {
@@ -26,13 +26,8 @@ export const spellcheckDictionaryContextMessages = defineMessages({
     description: "Error when adding a spelling word with no attached dictionary",
   },
   addFailed: {
-    defaultMessage: "Could not add that word to the dictionary.",
-    id: "ne00IJ9KEp",
+    defaultMessage: "Couldn't add that word to the dictionary.",
+    id: "u3+Y7yaB+c",
     description: "Error when adding a CAT spelling token to a dictionary fails",
-  },
-  addSuccess: {
-    defaultMessage: "Added {word} to {dictionary}.",
-    id: "5SC8fmjKp8",
-    description: "Toast after a spelling token is added to a dictionary",
   },
 });

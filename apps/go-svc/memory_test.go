@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -102,6 +104,7 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 			ID             string   `json:"id"`
 			SegmentCount   int      `json:"segmentCount"`
 			LocaleCoverage []string `json:"localeCoverage"`
+			SourceLocales  []string `json:"sourceLocales"`
 		} `json:"memories"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
@@ -109,18 +112,22 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 	byID := map[string]struct {
 		SegmentCount   int
 		LocaleCoverage []string
+		SourceLocales  []string
 	}{}
 	for _, memory := range body.Memories {
 		byID[memory.ID] = struct {
 			SegmentCount   int
 			LocaleCoverage []string
-		}{memory.SegmentCount, memory.LocaleCoverage}
+			SourceLocales  []string
+		}{memory.SegmentCount, memory.LocaleCoverage, memory.SourceLocales}
 	}
 
 	require.Equal(t, 0, byID[emptyID].SegmentCount)
 	require.Empty(t, byID[emptyID].LocaleCoverage)
+	require.Equal(t, []string{}, byID[emptyID].SourceLocales)
 	require.Equal(t, 5, byID[withEntriesID].SegmentCount)
 	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
+	require.Equal(t, []string{"en-US", "fr-FR"}, byID[withEntriesID].SourceLocales)
 
 	get := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories/"+withEntriesID), "")
 	require.Equal(t, 200, get.Code, get.Body.String())
@@ -585,4 +592,179 @@ func TestMemoryListSearchesNames(t *testing.T) {
 	require.Zero(t, total)
 	_, total = search("?search=")
 	require.Equal(t, 2, total)
+}
+
+func TestPatchMemoryDetails(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	memoryID := scope.MustMemory(t, "", "Product UI")
+	path := scope.OrgPath("/translation-memories/" + memoryID)
+	stored := func() (name, description string) {
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name, description from memories where id=$1`, memoryID).Scan(&name, &description))
+		return name, description
+	}
+
+	rec := memoryRequest(api, scope, http.MethodPatch, path, `{"name":"  Product UI strings ","description":"Web app"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	name, description := stored()
+	require.Equal(t, "Product UI strings", name)
+	require.Equal(t, "Web app", description)
+
+	// A field left out keeps its value, and an empty description clears it.
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"description":""}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	name, description = stored()
+	require.Equal(t, "Product UI strings", name)
+	require.Empty(t, description)
+
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"name":"   "}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	_, err := scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, memoryID)
+	require.NoError(t, err)
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"name":"Renamed"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	name, _ = stored()
+	require.Equal(t, "Product UI strings", name)
+}
+
+func TestPatchMemoryNeedsWriteAccess(t *testing.T) {
+	api, scope := memoryTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product UI")
+	path := scope.OrgPath("/translation-memories/" + memoryID)
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+		rec := memoryRequest(api, scope, method, path, `{"name":"Renamed"}`)
+		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	}
+	var name string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from memories where id=$1`, memoryID).Scan(&name))
+	require.Equal(t, "Product UI", name)
+}
+
+type createdMemory struct {
+	ID             string   `json:"id"`
+	SourceLocale   *string  `json:"sourceLocale"`
+	TargetLocales  []string `json:"targetLocales"`
+	LocaleCoverage []string `json:"localeCoverage"`
+	ProjectCount   int      `json:"projectCount"`
+}
+
+func mustDecodeMemory(t *testing.T, body []byte) createdMemory {
+	t.Helper()
+	var decoded struct {
+		Memory createdMemory `json:"memory"`
+	}
+	require.NoError(t, json.Unmarshal(body, &decoded))
+	return decoded.Memory
+}
+
+func TestCreateMemoryWithLocalesAndProjects(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	busy := scope.MustProject(t, "", "Website")
+	empty := scope.MustProject(t, "project_"+uuid.NewString(), "Help center")
+	first := scope.MustMemory(t, "", "First")
+	mustAttachMemory(t, scope, busy, first)
+	_, err := scope.Pool.Exec(t.Context(), `update project_memories set priority=7 where project_id=$1`, busy)
+	require.NoError(t, err)
+
+	rec := memoryRequest(api, scope, http.MethodPost, scope.OrgPath("/translation-memories"),
+		fmt.Sprintf(`{"name":"Onboarding","sourceLocale":"en-us","targetLocales":["fr-fr","de-DE","fr-FR"],"projectIds":[%q,%q,%q]}`, busy, empty, busy))
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	memory := mustDecodeMemory(t, rec.Body.Bytes())
+	require.Equal(t, "en-US", *memory.SourceLocale)
+	require.Equal(t, []string{"fr-FR", "de-DE"}, memory.TargetLocales)
+	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, memory.LocaleCoverage)
+	require.Equal(t, 2, memory.ProjectCount)
+
+	// The languages show on the memory before it has entries.
+	rec = memoryRequest(api, scope, http.MethodGet, scope.OrgPath("/translation-memories/"+memory.ID), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, memory, mustDecodeMemory(t, rec.Body.Bytes()))
+
+	// Each project searches it last, and does not write to it.
+	rows, err := scope.Pool.Query(t.Context(), `select project_id, priority, writable, master_promotion from project_memories where memory_id=$1`, memory.ID)
+	require.NoError(t, err)
+	type link struct {
+		Priority        int
+		Writable        bool
+		MasterPromotion string
+	}
+	links := map[string]link{}
+	var id string
+	var stored link
+	_, err = pgx.ForEachRow(rows, []any{&id, &stored.Priority, &stored.Writable, &stored.MasterPromotion}, func() error {
+		links[id] = stored
+		return nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, map[string]link{busy: {8, false, "none"}, empty: {0, false, "none"}}, links)
+}
+
+func TestCreateMemoryRefusals(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	project := scope.MustProject(t, "", "Website")
+	for name, tc := range map[string]struct {
+		fields string
+		code   int
+		error  string
+	}{
+		"unknown project":   {fmt.Sprintf(`"projectIds":[%q,"missing"]`, project), 404, "project_not_found"},
+		"bad source":        {`"sourceLocale":"not a locale"`, 400, "invalid_source_locale"},
+		"bad target":        {`"targetLocales":["fr-FR","?"]`, 400, "invalid_target_locales"},
+		"source is target":  {`"sourceLocale":"en-US","targetLocales":["en-us"]`, 400, "source_in_targets"},
+		"null source":       {`"sourceLocale":null`, 400, "invalid_memory_payload"},
+		"blank project":     {`"projectIds":[" "]`, 404, "project_not_found"},
+		"projects not list": {`"projectIds":"x"`, 400, "invalid_memory_payload"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := memoryRequest(api, scope, http.MethodPost, scope.OrgPath("/translation-memories"), `{"name":"Refused",`+tc.fields+`}`)
+			require.Equal(t, tc.code, rec.Code, rec.Body.String())
+			require.Contains(t, rec.Body.String(), tc.error)
+		})
+	}
+	// Nothing is left of a refused memory.
+	var count int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from memories where organization_id=$1 and name='Refused'`, scope.OrganizationID).Scan(&count))
+	require.Zero(t, count)
+}
+
+func TestCreateMemoryRefusesProjectOfAnotherWorkspace(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	_, other := memoryTestAPI(t, "admin")
+	foreign := other.MustProject(t, "", "Foreign")
+	rec := memoryRequest(api, scope, http.MethodPost, scope.OrgPath("/translation-memories"), fmt.Sprintf(`{"name":"Refused","projectIds":[%q]}`, foreign))
+	require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+}
+
+func TestMemorySourceLocaleIsFixedByEntries(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	memoryID := scope.MustMemory(t, "", "Product UI")
+	path := scope.OrgPath("/translation-memories/" + memoryID)
+	patch := func(body string) *httptest.ResponseRecorder {
+		return memoryRequest(api, scope, http.MethodPatch, path, body)
+	}
+
+	rec := patch(`{"sourceLocale":"de-DE","targetLocales":["fr-FR"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = patch(`{"sourceLocale":"en-US"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	rec = patch(`{"sourceLocale":"fr-FR"}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "source_in_targets")
+
+	mustMemoryEntry(t, scope, memoryID, "en-US", "fr-FR", "Save", "Enregistrer")
+	rec = patch(`{"name":"Renamed","sourceLocale":"de-DE"}`)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "memory_source_locale_fixed")
+
+	// The same source and other targets are still accepted.
+	rec = patch(`{"sourceLocale":"en-US","targetLocales":["ja-JP"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	memory := mustDecodeMemory(t, memoryRequest(api, scope, http.MethodGet, path, "").Body.Bytes())
+	require.Equal(t, "en-US", *memory.SourceLocale)
+	require.Equal(t, []string{"ja-JP"}, memory.TargetLocales)
+	require.Contains(t, memory.LocaleCoverage, "ja-JP")
+	require.Contains(t, memory.LocaleCoverage, "fr-FR")
+	var name string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from memories where id=$1`, memoryID).Scan(&name))
+	require.Equal(t, "Product UI", name)
 }

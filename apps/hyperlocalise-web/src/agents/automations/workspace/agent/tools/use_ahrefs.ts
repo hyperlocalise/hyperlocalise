@@ -108,6 +108,7 @@ export function createUseAhrefsTool(session: WorkspaceOrchestratorSession) {
 
         const result = await withAgentRuntimeUsageMetering({
           organizationId: session.organizationId,
+          projectId: session.automation.projectId,
           operationKey: `workspace-ahrefs:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
           source: "workspace_ahrefs_agent",
           dimensions: {
@@ -115,6 +116,7 @@ export function createUseAhrefsTool(session: WorkspaceOrchestratorSession) {
             agent_surface: "ahrefs",
             workos_user_id: ahrefs.workosUserId,
           },
+          meter: { lineItemId: "ai.agent.tokens" },
           extractTokenUsage: extractGenerateResultTokenUsage,
           aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
           run: () =>

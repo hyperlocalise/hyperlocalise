@@ -131,12 +131,12 @@ func TestParseEditorCatAdvancedFilterScreenshots(t *testing.T) {
 func TestSortVisualContextCoverageFiles(t *testing.T) {
 	path := func(value string) *string { return &value }
 	files := []editorCatVisualContextCoverageFile{
-		{SourcePath: path("b.json"), editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 4, CoveredStrings: 2}},
-		{SourcePath: nil, editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 4, CoveredStrings: 2}},
-		{SourcePath: path("a.json"), editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 4, CoveredStrings: 2}},
-		{SourcePath: path("big.json"), editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 10, CoveredStrings: 5}},
-		{SourcePath: path("full.json"), editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 3, CoveredStrings: 3}},
-		{SourcePath: path("none.json"), editorCatVisualContextCoverageCounts: editorCatVisualContextCoverageCounts{TotalStrings: 1}},
+		{SourcePath: path("b.json"), TotalStrings: 4, CoveredStrings: 2},
+		{SourcePath: nil, TotalStrings: 4, CoveredStrings: 2},
+		{SourcePath: path("a.json"), TotalStrings: 4, CoveredStrings: 2},
+		{SourcePath: path("big.json"), TotalStrings: 10, CoveredStrings: 5},
+		{SourcePath: path("full.json"), TotalStrings: 3, CoveredStrings: 3},
+		{SourcePath: path("none.json"), TotalStrings: 1},
 	}
 	sortVisualContextCoverageFiles(files)
 	order := make([]string, 0, len(files))

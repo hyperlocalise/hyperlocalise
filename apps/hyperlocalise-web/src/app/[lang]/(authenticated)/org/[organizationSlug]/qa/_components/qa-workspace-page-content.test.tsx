@@ -16,8 +16,8 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { qaWorkspaceReports } from "@/components/qa/qa.fixture";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import { qaWorkspaceReports } from "@/packages/qa/following-scans/qa-reports.fixture";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 
 const { listReports, listFindings } = vi.hoisted(() => ({
   listReports: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("@/lib/qa/qa-report-client", async (importOriginal) => ({
 import { QaWorkspacePageContent } from "./qa-workspace-page-content";
 
 const CLEAN = "No issues found by the completed checks.";
-const NO_COMPLETED_SCAN = "No scan has completed yet, so there are no findings to show.";
+const NO_COMPLETED_SCAN = "No scan has completed yet, so there are no issues to show.";
 
 function reportOf(projectName: string): WorkspaceQaReportRow {
   return qaWorkspaceReports.find((row) => row.projectName === projectName)!;
@@ -55,7 +55,7 @@ function renderPage(reports: WorkspaceQaReportRow[]) {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <QaWorkspacePageContent organizationSlug="acme" canPromoteFindings canSendToLinear />
+        <QaWorkspacePageContent organizationSlug="acme" canPromoteFindings canSendToIssueTracker />
       </QueryClientProvider>
     </IntlProvider>,
   );

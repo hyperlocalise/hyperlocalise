@@ -57,7 +57,7 @@ export function useIssueSheetTemplateConfigQuery({
         )) as { templateConfig: IssueSheetTemplateConfig };
         return body.templateConfig;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue template config"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue template config"), {
           cause: error,
         });
       }

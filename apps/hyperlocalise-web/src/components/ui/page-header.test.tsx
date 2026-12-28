@@ -36,7 +36,7 @@ describe("PageHeader", () => {
     expect(heading).toHaveClass("sr-only");
     expect(screen.getByRole("button", { name: "Create" }).closest("[data-slot]")).toHaveAttribute(
       "data-slot",
-      "page-header-actions",
+      "page-actions",
     );
   });
 
@@ -71,11 +71,10 @@ describe("PageHeader", () => {
     expect(container.querySelector("[data-slot=page-header]")).toBeNull();
   });
 
-  it("keeps the badge, the details and the way back out of the title's name", () => {
+  it("keeps the badge and the details out of the title's name", () => {
     renderWithIntl(
       <PageHeader
         titleVisibility="visible"
-        back={{ label: "Memories", link: <a href="/memories" /> }}
         title="Product UI"
         badge={<span>Workspace</span>}
         meta="1,204 entries"
@@ -83,7 +82,8 @@ describe("PageHeader", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Product UI");
-    expect(screen.getByRole("link", { name: "Memories" })).toHaveAttribute("href", "/memories");
-    expect(screen.getByText("1,204 entries")).toHaveAttribute("data-slot", "page-header-meta");
+    expect(
+      screen.getByText("1,204 entries").closest("[data-slot=page-header-meta]"),
+    ).not.toBeNull();
   });
 });

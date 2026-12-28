@@ -26,8 +26,8 @@ export const storyblokPushUiMessages = defineMessages({
     description: "Toast after a Storyblok push automation run is queued",
   },
   pushFailed: {
-    id: "FlnUu+fgEO",
-    defaultMessage: "Could not queue Storyblok push",
+    id: "k+p3VH2SOQ",
+    defaultMessage: "Couldn't start the Storyblok push",
     description: "Toast when queuing a Storyblok push automation run fails",
   },
   selectDocumentsTitle: {
@@ -41,30 +41,10 @@ export const storyblokPushUiMessages = defineMessages({
       "Choose which imported stories to update. Approved translations are written as field-level translations. Stories are not published.",
     description: "Description of the Storyblok story picker dialog",
   },
-  automationLabel: {
-    id: "3UiqM/Asqu",
-    defaultMessage: "Automation",
-    description: "Label for choosing which Storyblok automation to push with",
-  },
-  searchDocumentsPlaceholder: {
-    id: "KEkaqxy1+/",
-    defaultMessage: "Search stories",
-    description: "Placeholder for filtering imported Storyblok stories",
-  },
   searchDocumentsLabel: {
     id: "jauIrloLXZ",
     defaultMessage: "Search stories",
     description: "Accessible label for the Storyblok story search field",
-  },
-  selectAllDocuments: {
-    id: "fkalHdpgw/",
-    defaultMessage: "Select all",
-    description: "Select every imported Storyblok story in the push dialog",
-  },
-  clearDocumentSelection: {
-    id: "t56OK53cmU",
-    defaultMessage: "Clear",
-    description: "Clear the Storyblok story selection",
   },
   loadingDocuments: {
     id: "kvvnfTxT7q",
@@ -72,8 +52,8 @@ export const storyblokPushUiMessages = defineMessages({
     description: "Shown while imported Storyblok stories load",
   },
   loadDocumentsError: {
-    id: "yCWzSAZpGe",
-    defaultMessage: "Could not load stories",
+    id: "8zF1UDCXHK",
+    defaultMessage: "Couldn't load stories",
     description: "Error when imported Storyblok stories fail to load",
   },
   noDocuments: {
@@ -85,16 +65,6 @@ export const storyblokPushUiMessages = defineMessages({
     id: "n+MZmNWhL2",
     defaultMessage: "No matching stories",
     description: "Empty state when story search matches nothing",
-  },
-  lastPushFailed: {
-    id: "saan9//3+L",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous Storyblok push for this story failed",
-  },
-  cancelDocumentSelection: {
-    id: "b+VZtbWKyH",
-    defaultMessage: "Cancel",
-    description: "Cancel the Storyblok story picker",
   },
   pushSelectedDocuments: {
     id: "K9L977Zxv6",

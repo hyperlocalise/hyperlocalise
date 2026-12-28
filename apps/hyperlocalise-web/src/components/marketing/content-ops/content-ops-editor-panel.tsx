@@ -87,14 +87,7 @@ function EditorIssuesOverlay() {
         >
           <FormattedMessage {...contentOpsMockStageMessages.editorIssuesPanelTitle} />
         </Title>
-        <Button
-          type="button"
-          variant="quiet"
-          size="icon-compact"
-          className="rounded-md"
-          aria-hidden
-          tabIndex={-1}
-        >
+        <Button type="button" variant="quiet" size="icon-compact" aria-hidden tabIndex={-1}>
           <XIcon className="size-3.5" />
         </Button>
       </header>

@@ -136,6 +136,7 @@ export type TmsGlossaryMatchTerm = {
   type: string | null;
   partOfSpeech: string | null;
   gender: string | null;
+  note: string | null;
 };
 
 export type TmsGlossaryMatch = {
@@ -144,6 +145,7 @@ export type TmsGlossaryMatch = {
   externalConceptId: string | null;
   subject: string | null;
   definition: string | null;
+  note: string | null;
   translatable: boolean;
   forbidden: boolean;
   caseSensitive: boolean;
@@ -159,6 +161,14 @@ export type TmsMemoryMatch = {
   targetText: string;
   /** From 0 to 100. */
   matchScore: number | null;
+};
+
+export type TmsAccountMemory = {
+  externalId: string;
+  name: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  segmentCount?: number;
 };
 
 export class GoSvcTmsApi {
@@ -291,6 +301,14 @@ export class GoSvcTmsApi {
       glossaries: T[];
       pagination: { offset: number; limit: number; hasMore: boolean };
     }>(orgPath(organizationSlug, "tms", "live-glossaries"), { query, ...options });
+  }
+
+  /** Every translation memory of the connected TMS account, whatever project uses it. */
+  listAccountTranslationMemories(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ memories: TmsAccountMemory[] }>(
+      orgPath(organizationSlug, "tms", "translation-memories"),
+      options,
+    );
   }
 
   /** The translation memories one TMS project uses, read in place. */

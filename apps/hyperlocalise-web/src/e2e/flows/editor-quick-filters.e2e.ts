@@ -17,30 +17,42 @@ import type { Page, Request, Response } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { projectFileCatWorkspaceMessages as workspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterQualifierMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorQueueEmptyStateMessages as emptyStateMessages } from "@/components/content-editor/queue/content-editor-queue-empty-state.messages";
-import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorTagSearchMessages as tagMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
-import { contentEditorTranslatedByMessages } from "@/components/content-editor/queue/content-editor-translated-by.messages";
 import {
-  contentEditorBulkBarMessages,
-  contentEditorExportDialogMessages,
-  contentEditorOverflowMenuMessages,
-  contentEditorSegmentActionsMessages,
-  contentEditorViewMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+  contentEditorAdvancedFilterMessages,
+  contentEditorQueueFilterQualifierMessages,
+} from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueEmptyStateMessages as emptyStateMessages } from "@/packages/content-editor/filtering-strings/no-strings.messages";
+import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { contentEditorTagSearchMessages as tagMessages } from "@/packages/content-editor/filtering-strings/tag-search.messages";
+import { contentEditorTranslatedByMessages } from "@/packages/content-editor/filtering-strings/translated-by.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { nearbyStringsMessages } from "../../packages/content-editor/browsing-strings/nearby-strings.messages";
+import { contentEditorRowSizeMessages } from "../../packages/content-editor/choosing-row-size/row-size.messages";
+import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
+import { listSizeMessages } from "../../packages/content-editor/filtering-strings/list-size.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { writtenByMessages } from "@/components/ui/written-by.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import {
+  nothingFoundFilterTitles,
+  nothingFoundMessages,
+  nothingFoundTitles,
+} from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   compactAdvancedQueueFilter,
-  isValidLabelId,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
 import {
   translatedByJobQualifier,
   translatedByMemberQualifier,
@@ -63,6 +75,7 @@ import {
   editorRow,
   filterQueue,
   openContentEditor,
+  openFileFromFilesPanel,
   openRow,
   readTranslations,
   saveDraft,
@@ -90,7 +103,9 @@ import {
   type QuickSort,
 } from "../helpers/quick-filter-fixture";
 import { errorAlerts } from "../helpers/alerts";
+import { pickViewIcon, savedView, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
+import { clearFilters, removeFilterButton } from "../helpers/editor-filters";
 
 const TIMEOUT = 240_000;
 /** The table of quick filters picks some twenty filters from the menu. */
@@ -114,6 +129,8 @@ type QueueAsk = {
   search?: string;
   /** The tags of the search box, which the editor sends as the advanced filter's labels. */
   tags?: string[];
+  /** The other fields of the filter menu that are on beside the quick filter. */
+  advanced?: ContentEditorAdvancedQueueFilter;
   offset?: number;
 };
 
@@ -123,9 +140,8 @@ function queueRequestMatches(url: string, ask: QueueAsk) {
   const params = parsed.searchParams;
   const raw = params.get("queueAdvanced");
   const advanced = raw ? (JSON.parse(raw) as ContentEditorAdvancedQueueFilter) : undefined;
-  const expected: ContentEditorAdvancedQueueFilter | undefined = ask.tags?.length
-    ? compactAdvancedQueueFilter({ includeLabelIds: ask.tags })
-    : undefined;
+  const asked = compactAdvancedQueueFilter({ ...ask.advanced, includeLabelIds: ask.tags });
+  const expected = Object.keys(asked).length > 0 ? asked : undefined;
   return (
     isDeepStrictEqual(advanced, expected) &&
     params.get("targetLocale") === (ask.locale ?? FRENCH) &&
@@ -182,7 +198,7 @@ function keysOf(queue: QueuePage) {
 /** The count under the list once the editor has read every row it shows. */
 async function expectLoadedCount(page: Page, count: number) {
   await page
-    .getByText(uiText(queueMessages.paginationSummary, { count, more: "" }), { exact: true })
+    .getByText(uiText(stringListMessages.paginationSummary, { count, more: "" }), { exact: true })
     .waitFor({ timeout: UI_TIMEOUT });
 }
 
@@ -310,14 +326,6 @@ function editorUrlWith(
   return url.toString();
 }
 
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function filterButton(page: Page) {
-  return page.getByRole("button", { name: uiText(queueMessages.filterQueueAria) });
-}
-
 /**
  * Picks an option of one category of the filter menu, then closes the menu. The category's name
  * is followed by a count while one of its options is on, so it is matched by its start.
@@ -330,8 +338,7 @@ async function pickFilter(page: Page, category: MessageDescriptor, option: strin
 type MenuPick = { category: MessageDescriptor; option: string };
 
 const STATUS = categoryMessages.status;
-const OTHER = categoryMessages.other;
-const ALL_OPTION = uiText(queueMessages.filterSubmenuAll);
+const ANY_OPTION = uiText(categoryMessages.any);
 
 function statusPick(message: MessageDescriptor): MenuPick {
   return { category: STATUS, option: uiText(message) };
@@ -374,34 +381,17 @@ async function applySort(page: Page, sort: QuickSort, ask: Omit<QueueAsk, "sort"
 }
 
 function searchBox(page: Page) {
-  return page.getByLabel(uiText(queueMessages.searchAria));
+  return page.getByLabel(uiText(stringsToolbarMessages.searchAria));
 }
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: QuickLocale) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
     .first()
     .click();
-}
-
-/** Opens another file of the project from the editor's Files panel, showing the panel first. */
-async function switchFile(page: Page, sourcePath: string) {
-  await page
-    .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
-    .click({ timeout: UI_TIMEOUT });
-  // The label ends with the shortcut, so it is matched by its start.
-  const filesPanel = page.getByRole("switch", {
-    name: new RegExp(`^${escapeRegExp(uiText(contentEditorViewMenuMessages.filesPanel))}`),
-  });
-  if ((await filesPanel.getAttribute("aria-checked")) !== "true") {
-    await filesPanel.click();
-  }
-  await page.keyboard.press("Escape");
-  const filename = sourcePath.split("/").at(-1)!;
-  await page.getByText(filename, { exact: true }).first().click({ timeout: UI_TIMEOUT });
 }
 
 /** The row the editor has open. */
@@ -432,40 +422,40 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
     {
       name: "untranslated",
       filter: "untranslated",
-      pick: statusPick(queueMessages.filterUntranslated),
+      pick: statusPick(filterNameMessages.filterUntranslated),
     },
     {
       name: "needs review",
       filter: "needs_review",
-      pick: statusPick(queueMessages.filterNeedsReview),
+      pick: statusPick(filterNameMessages.filterNeedsReview),
     },
-    { name: "reviewed", filter: "reviewed", pick: statusPick(queueMessages.filterReviewed) },
+    { name: "reviewed", filter: "reviewed", pick: statusPick(filterNameMessages.filterReviewed) },
     {
       name: "source changed",
       filter: "source_changed",
-      pick: statusPick(queueMessages.filterSourceChanged),
+      pick: statusPick(filterNameMessages.filterSourceChanged),
     },
     {
       name: "has issues",
       filter: "has_issues",
-      pick: { category: queueMessages.filterHasIssues, option: ALL_OPTION },
+      pick: { category: categoryMessages.queries, option: ANY_OPTION },
     },
     {
       name: "QA issues",
       filter: "qa_issues",
-      pick: { category: queueMessages.filterQaIssues, option: ALL_OPTION },
+      pick: { category: contentEditorAdvancedFilterMessages.qaIssues, option: ANY_OPTION },
     },
     {
       name: "machine translated",
       filter: "machine_translated",
-      pick: { category: queueMessages.filterMachineTranslated, option: ALL_OPTION },
+      pick: { category: filterNameMessages.filterMachineTranslated, option: ANY_OPTION },
     },
     {
       name: "machine translated by an agent",
       filter: "machine_translated",
       qualifier: "agent",
       pick: {
-        category: queueMessages.filterMachineTranslated,
+        category: filterNameMessages.filterMachineTranslated,
         option: uiText(contentEditorQueueFilterQualifierMessages.agent),
       },
     },
@@ -474,22 +464,22 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
       filter: "machine_translated",
       qualifier: "import",
       pick: {
-        category: queueMessages.filterMachineTranslated,
-        option: uiText(contentEditorQueueFilterQualifierMessages.import),
+        category: filterNameMessages.filterMachineTranslated,
+        option: uiText(writtenByMessages.import),
       },
     },
     {
       name: "any origin",
       filter: "origin",
-      pick: { category: queueMessages.filterOrigin, option: ALL_OPTION },
+      pick: { category: filterNameMessages.filterOrigin, option: ANY_OPTION },
     },
     {
       name: "origin translation memory",
       filter: "origin",
       qualifier: "memory",
       pick: {
-        category: queueMessages.filterOrigin,
-        option: uiText(translationOriginMessages.memory),
+        category: filterNameMessages.filterOrigin,
+        option: uiText(writtenByMessages.memory),
       },
     },
     {
@@ -497,7 +487,7 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
       filter: "translated_by",
       qualifier: "agent",
       pick: {
-        category: queueMessages.filterTranslatedBy,
+        category: filterNameMessages.filterTranslatedBy,
         option: uiText(contentEditorTranslatedByMessages.agent),
       },
     },
@@ -505,22 +495,31 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
       name: "translated by a job",
       filter: "translated_by",
       qualifier: translatedByJobQualifier(jobId),
-      pick: { category: queueMessages.filterTranslatedBy, option: QUICK_JOB_TITLE },
+      pick: { category: filterNameMessages.filterTranslatedBy, option: QUICK_JOB_TITLE },
     },
     {
       name: "with comments",
       filter: "with_comments",
-      pick: { category: OTHER, option: uiText(queueMessages.filterWithComments) },
+      pick: {
+        category: contentEditorAdvancedFilterMessages.comments,
+        option: uiText(categoryMessages.withComments),
+      },
     },
     {
       name: "hidden",
       filter: "hidden",
-      pick: { category: OTHER, option: uiText(queueMessages.filterHidden) },
+      pick: {
+        category: contentEditorAdvancedFilterMessages.visibility,
+        option: uiText(filterNameMessages.filterHidden),
+      },
     },
     {
       name: "not hidden",
       filter: "not_hidden",
-      pick: { category: OTHER, option: uiText(queueMessages.filterNotHidden) },
+      pick: {
+        category: contentEditorAdvancedFilterMessages.visibility,
+        option: uiText(filterNameMessages.filterNotHidden),
+      },
     },
   ];
 }
@@ -543,6 +542,24 @@ const SORTS: readonly QuickSort[] = [
   "file_order",
 ];
 
+/** Chooses each sort in turn, and checks the order of the list and the link. */
+async function checkSorts(
+  page: Page,
+  seed: readonly QuickSeedString[],
+  sorts: readonly QuickSort[],
+) {
+  for (const sort of sorts) {
+    const expected = sortedQuickKeys(seed, sort);
+    const response = await applySort(page, sort);
+    try {
+      await expectShown(page, response, expected);
+    } catch (error) {
+      throw new Error(`${sort}: ${String(error)}`, { cause: error });
+    }
+    expect(new URL(page.url()).searchParams.get("queueSort") ?? "file_order", sort).toBe(sort);
+  }
+}
+
 describe("quick filters, search, sort and links in the editor", () => {
   useE2eBrowser();
 
@@ -560,6 +577,8 @@ describe("quick filters, search, sort and links in the editor", () => {
         // Every filter keeps some strings and leaves out others, so no row passes by accident.
         expect(expected.length, name).toBeGreaterThan(0);
         expect(expected.length, name).toBeLessThan(seed.length);
+        // A filter adds to the ones that are on, so the one before it comes off first.
+        await clearFilters(page);
         const response = await applyQuickFilter(page, pick, { queueFilter: filter, qualifier });
         try {
           await expectShown(page, response, expected);
@@ -589,7 +608,10 @@ describe("quick filters, search, sort and links in the editor", () => {
       );
 
       // All in the same category drops the member; picking it again shows every string.
-      const anyone: MenuPick = { category: queueMessages.filterTranslatedBy, option: ALL_OPTION };
+      const anyone: MenuPick = {
+        category: filterNameMessages.filterTranslatedBy,
+        option: ANY_OPTION,
+      };
       await expectShown(
         page,
         await applyQuickFilter(page, anyone, { queueFilter: "translated_by" }),
@@ -600,6 +622,199 @@ describe("quick filters, search, sort and links in the editor", () => {
       expect(new URL(page.url()).searchParams.has("queueFilter")).toBe(false);
     },
     TABLE_TIMEOUT,
+  );
+
+  // @journey editor.find.combine
+  // @journey editor.find.exclude
+  // @journey editor.undo.origin
+  it(
+    "combines a status with queries and origin, leaves out a label, and a link carries them all",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      const human = new Set(expectedQuickKeys(seed, "origin", FRENCH, "human"));
+      const review = new Set(expectedQuickKeys(seed, "needs_review"));
+      const queries = new Set(expectedQuickKeys(seed, "has_issues"));
+      const byHuman = seed.map((string) => string.key).filter((key) => human.has(key));
+      const inReview = byHuman.filter((key) => review.has(key));
+      const withQueries = inReview.filter((key) => queries.has(key));
+      const withoutLabel = withQueries.filter(
+        (key) => !seed.find((string) => string.key === key)!.tags.includes("checkout"),
+      );
+      // Each filter takes some strings away and leaves some, so none passes by accident.
+      expect(byHuman.length).toBeGreaterThan(inReview.length);
+      expect(inReview.length).toBeGreaterThan(withQueries.length);
+      expect(withQueries.length).toBeGreaterThan(withoutLabel.length);
+      expect(withoutLabel.length).toBeGreaterThan(0);
+
+      const origin: MenuPick = {
+        category: filterNameMessages.filterOrigin,
+        option: uiText(writtenByMessages.person),
+      };
+      await expectShown(
+        page,
+        await applyQuickFilter(page, origin, { queueFilter: "origin", qualifier: "human" }),
+        byHuman,
+      );
+      // A status joins the origin instead of taking its place.
+      const advanced: ContentEditorAdvancedQueueFilter = { origin: "human" };
+      await expectShown(
+        page,
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterNeedsReview), {
+          queueFilter: "needs_review",
+          advanced,
+        }),
+        inReview,
+      );
+      advanced.queries = "any";
+      await expectShown(
+        page,
+        await applyQuickFilter(
+          page,
+          { category: categoryMessages.queries, option: ANY_OPTION },
+          { queueFilter: "needs_review", advanced },
+        ),
+        withQueries,
+      );
+      const excluded: ContentEditorAdvancedQueueFilter = {
+        ...advanced,
+        excludeLabelMode: "exclude_any",
+        excludeLabelIds: ["checkout"],
+      };
+      await expectShown(
+        page,
+        await applyQuickFilter(
+          page,
+          { category: categoryMessages.excludedLabels, option: "checkout" },
+          { queueFilter: "needs_review", advanced: excluded },
+        ),
+        withoutLabel,
+      );
+
+      const again = waitForQueue(page, { queueFilter: "needs_review", advanced: excluded });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, withoutLabel);
+
+      // Every filter has its own X in the row, and the others stay on.
+      for (const field of [
+        categoryMessages.status,
+        categoryMessages.queries,
+        filterNameMessages.filterOrigin,
+        categoryMessages.excludedLabels,
+      ]) {
+        await removeFilterButton(page, field).waitFor();
+      }
+      const wider = waitForQueue(page, { queueFilter: "needs_review", advanced });
+      await removeFilterButton(page, categoryMessages.excludedLabels).click();
+      await expectShown(page, await wider, withQueries);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.combine.statuses
+  // @journey editor.find.combine.any
+  // @journey editor.find.combine.clear
+  it(
+    "shows strings of several statuses, and strings that match any filter instead of all",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      const inFileOrder = (keep: (key: string) => boolean) =>
+        seed.map((string) => string.key).filter(keep);
+      const review = new Set(expectedQuickKeys(seed, "needs_review"));
+      const reviewed = new Set(expectedQuickKeys(seed, "reviewed"));
+      const tagged = new Set(
+        seed.filter((string) => string.tags.includes("checkout")).map((string) => string.key),
+      );
+
+      await applyQuickFilter(page, statusPick(filterNameMessages.filterNeedsReview), {
+        queueFilter: "needs_review",
+      });
+      // A second status joins the first instead of taking its place.
+      const statuses: ContentEditorAdvancedQueueFilter = { statuses: ["needs_review", "reviewed"] };
+      const translated = inFileOrder((key) => review.has(key) || reviewed.has(key));
+      expect(translated.length).toBeLessThan(seed.length);
+      await expectShown(
+        page,
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterReviewed), {
+          advanced: statuses,
+        }),
+        translated,
+      );
+      // One filter has nothing to match with, however many statuses it holds.
+      const match = (message: MessageDescriptor) =>
+        page.getByRole("button", {
+          name: uiText(viewToolbarMessages.changeFilterMatch, { match: uiText(message) }),
+          exact: true,
+        });
+      expect(await match(viewToolbarMessages.matchAllFilters).count()).toBe(0);
+
+      const label: MenuPick = { category: categoryMessages.labels, option: "checkout" };
+      const all: ContentEditorAdvancedQueueFilter = {
+        ...statuses,
+        includeLabelMode: "include_any",
+        includeLabelIds: ["checkout"],
+      };
+      const allKeys = inFileOrder((key) => translated.includes(key) && tagged.has(key));
+      const anyKeys = inFileOrder((key) => translated.includes(key) || tagged.has(key));
+      expect(allKeys.length).toBeLessThan(tagged.size);
+      expect(anyKeys.length).toBeGreaterThan(translated.length);
+      await expectShown(page, await applyQuickFilter(page, label, { advanced: all }), allKeys);
+
+      await match(viewToolbarMessages.matchAllFilters).click();
+      const anyRead = waitForQueue(page, { advanced: { ...all, match: "any" } });
+      await page
+        .getByRole("menuitemradio", {
+          name: uiText(viewToolbarMessages.matchAnyFilter),
+          exact: true,
+        })
+        .click();
+      await expectShown(page, await anyRead, anyKeys);
+
+      // A search still narrows what any of the filters keeps.
+      const found = new Set(searchedQuickKeys(seed, SOURCE_WORD));
+      const both = anyKeys.filter((key) => found.has(key));
+      expect(both.length).toBeGreaterThan(0);
+      expect(both.length).toBeLessThan(found.size);
+      const searched = waitForQueue(page, {
+        advanced: { ...all, match: "any" },
+        search: SOURCE_WORD,
+      });
+      await searchBox(page).fill(SOURCE_WORD);
+      await expectShown(page, await searched, both);
+
+      // The link keeps the match, and taking a filter off leaves nothing to match.
+      const again = waitForQueue(page, {
+        advanced: { ...all, match: "any" },
+        search: SOURCE_WORD,
+      });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, both);
+      await match(viewToolbarMessages.matchAnyFilter).waitFor();
+      const left = waitForQueue(page, { advanced: statuses, search: SOURCE_WORD });
+      await removeFilterButton(page, categoryMessages.labels).click();
+      await expectShown(
+        page,
+        await left,
+        translated.filter((key) => found.has(key)),
+      );
+      expect(await match(viewToolbarMessages.matchAnyFilter).count()).toBe(0);
+
+      // The shortcut works from inside the search box too, and leaves the search as it is.
+      const cleared = waitForQueue(page, { search: SOURCE_WORD });
+      await searchBox(page).press("Alt+Shift+F");
+      await expectShown(
+        page,
+        await cleared,
+        inFileOrder((key) => found.has(key)),
+      );
+      expect(await searchBox(page).inputValue()).toBe(SOURCE_WORD);
+    },
+    TIMEOUT,
   );
 
   // @journey editor.type.leave
@@ -615,13 +830,13 @@ describe("quick filters, search, sort and links in the editor", () => {
         // Typed and not saved: the row is under Unsaved, which the server never hears of.
         const typed = stringAt(seed, 2);
         await typeTranslation(page, editorRow(page, typed.sourceText), "Brouillon non enregistré");
-        await pickFilter(page, STATUS, uiText(queueMessages.filterUnsaved));
+        await pickFilter(page, STATUS, uiText(filterNameMessages.filterUnsaved));
         await vi.waitFor(async () => {
           expect(await rows(page).count()).toBe(1);
           expect(await rows(page).first().textContent()).toContain(typed.sourceText);
         }, SAVED);
         // Picking it again shows every string.
-        await pickFilter(page, STATUS, uiText(queueMessages.filterUnsaved));
+        await pickFilter(page, STATUS, uiText(filterNameMessages.filterUnsaved));
         await expectLoadedCount(page, seed.length);
 
         // Skip the 4th string, an untranslated one.
@@ -630,7 +845,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         expect(skipped.hidden).toBe(false);
         await tickRows(page, [skipped.sourceText]);
         await page
-          .getByRole("button", { name: uiText(queueMessages.bulkSkip), exact: true })
+          .getByRole("button", { name: uiText(bulkActionMessages.bulkSkip), exact: true })
           .click();
         // Skip clears the ticks, which takes the bulk bar (and its Done) away: Select turns the
         // selection mode off.
@@ -642,12 +857,12 @@ describe("quick filters, search, sort and links in the editor", () => {
           expect(await select.getAttribute("aria-pressed")).toBe("true");
         }, SAVED);
         await select.click();
-        await pickFilter(page, STATUS, uiText(queueMessages.filterSkipped));
+        await pickFilter(page, STATUS, uiText(filterNameMessages.filterSkipped));
         await vi.waitFor(async () => {
           expect(await rows(page).count()).toBe(1);
           expect(await rows(page).first().textContent()).toContain(skipped.sourceText);
         }, SAVED);
-        await pickFilter(page, STATUS, uiText(queueMessages.filterSkipped));
+        await pickFilter(page, STATUS, uiText(filterNameMessages.filterSkipped));
         await expectLoadedCount(page, seed.length);
 
         const clientOnly = reads.asked.filter((url) =>
@@ -667,7 +882,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       expect((await readTranslations(project.projectId, FRENCH))[stringAt(seed, 2).key]?.text).toBe(
         stringAt(seed, 2).frenchText,
       );
-      for (const filter of [queueMessages.filterUnsaved, queueMessages.filterSkipped]) {
+      for (const filter of [filterNameMessages.filterUnsaved, filterNameMessages.filterSkipped]) {
         await pickFilter(page, STATUS, uiText(filter));
         await vi.waitFor(async () => expect(await rows(page).count()).toBe(0), SAVED);
         await pickFilter(page, STATUS, uiText(filter));
@@ -685,34 +900,55 @@ describe("quick filters, search, sort and links in the editor", () => {
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
       await openEditor(page, project, file.sourcePath);
 
-      for (const sort of SORTS) {
-        const expected = sortedQuickKeys(seed, sort);
-        const response = await applySort(page, sort);
-        try {
-          await expectShown(page, response, expected);
-        } catch (error) {
-          throw new Error(`${sort}: ${String(error)}`, { cause: error });
-        }
-        expect(new URL(page.url()).searchParams.get("queueSort") ?? "file_order", sort).toBe(sort);
-      }
+      await checkSorts(page, seed, SORTS);
       // The sorts are not all the same order, so each one was checked on its own.
       expect(sortedQuickKeys(seed, "key_asc")).not.toEqual(sortedQuickKeys(seed, "file_order"));
       expect(sortedQuickKeys(seed, "untranslated_first")).not.toEqual(
         sortedQuickKeys(seed, "file_order"),
       );
+    },
+    TIMEOUT,
+  );
 
-      // The chip "All, untranslated first" is the same order.
-      const [chip] = await Promise.all([
-        waitForQueue(page, { sort: "untranslated_first" }),
-        (async () => {
-          await filterButton(page).click();
-          await page
-            .getByRole("button", { name: uiText(queueMessages.filterAllUntranslatedFirst) })
-            .click();
-          await page.keyboard.press("Escape");
-        })(),
+  // @journey editor.find.sort.text
+  it(
+    "orders the list by the source and the translation, from A to Z and back",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      await checkSorts(page, seed, [
+        "source_text_asc",
+        "source_text_desc",
+        "target_text_asc",
+        "target_text_desc",
       ]);
-      await expectShown(page, chip, sortedQuickKeys(seed, "untranslated_first"));
+
+      // A third of the strings have no French, and they come last both ways.
+      const untranslated = expectedQuickKeys(seed, "all").filter(
+        (key) => !seed.find((string) => string.key === key)?.frenchText,
+      );
+      expect(untranslated).toHaveLength(10);
+      for (const sort of ["target_text_asc", "target_text_desc"] as const) {
+        expect(sortedQuickKeys(seed, sort).slice(-10), sort).toEqual(untranslated);
+      }
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.sort.length
+  it(
+    "orders the list by the length of the translation, with untranslated strings last",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      await checkSorts(page, seed, ["target_length_asc", "target_length_desc"]);
+
+      const longest = sortedQuickKeys(seed, "target_length_desc")[0];
+      expect(seed.find((string) => string.key === longest)?.frenchText).toBe("Voir le panier 17");
     },
     TIMEOUT,
   );
@@ -766,8 +1002,214 @@ describe("quick filters, search, sort and links in the editor", () => {
       const none = waitForQueue(page, { search: "zzqx-nothing" });
       await search.fill("zzqx-nothing");
       await expectShown(page, await none, []);
-      await page.getByText(uiText(queueMessages.emptySearchResults), { exact: true }).waitFor();
-      expect(await page.getByLabel(uiText(queueMessages.loadingSegmentsAria)).count()).toBe(0);
+      await page
+        .getByText(uiText(nothingFoundTitles.strings, { query: "zzqx-nothing" }), { exact: true })
+        .waitFor();
+      expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.search.word
+  it(
+    "searches for a whole word, and a link keeps the choice",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      // "in" is in "Shipping address" and "Billing address", and a word of its own in "Sign in".
+      const text = "in";
+      const inside = searchedQuickKeys(seed, text);
+      const whole = seed
+        .filter((string) =>
+          [string.key, string.sourceText, string.frenchText ?? ""].some((value) =>
+            /(?<![\p{L}\p{N}_])in(?![\p{L}\p{N}_])/iu.test(value),
+          ),
+        )
+        .map((string) => string.key);
+      expect(whole.length).toBeGreaterThan(0);
+      expect(whole.length).toBeLessThan(inside.length);
+
+      const toggle = page.getByRole("button", {
+        name: uiText(stringsToolbarMessages.wholeWord),
+        exact: true,
+      });
+      expect(await toggle.count()).toBe(0);
+      const plain = waitForQueue(page, { search: text });
+      await searchBox(page).fill(text);
+      await expectShown(page, await plain, inside);
+
+      const words = waitForQueue(page, { search: text, advanced: { wholeWord: true } });
+      await toggle.click();
+      await expectShown(page, await words, whole);
+      expect(await toggle.getAttribute("aria-pressed")).toBe("true");
+
+      const again = waitForQueue(page, { search: text, advanced: { wholeWord: true } });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, whole);
+
+      // Off again, the word is found inside longer ones.
+      await toggle.click();
+      await expectShownOnPage(page, inside);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.search.regex
+  it(
+    "searches with a regular expression, and leaves the list alone while it is not valid",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      // The source texts that start with one of two words, and nothing that only contains them.
+      const text = "^(sign|billing) .";
+      const found = seed
+        .filter((string) =>
+          [string.key, string.sourceText, string.frenchText ?? ""].some((value) =>
+            /^(sign|billing) ./i.test(value),
+          ),
+        )
+        .map((string) => string.key);
+      expect(found.length).toBeGreaterThan(1);
+
+      // As plain text, nothing has it.
+      const plain = waitForQueue(page, { search: text });
+      await searchBox(page).fill(text);
+      await expectShown(page, await plain, []);
+
+      const toggle = page.getByRole("button", {
+        name: uiText(stringsToolbarMessages.regex),
+        exact: true,
+      });
+      const matched = waitForQueue(page, { search: text, advanced: { regex: true } });
+      await toggle.click();
+      await expectShown(page, await matched, found);
+      expect(await toggle.getAttribute("aria-pressed")).toBe("true");
+
+      // Half an expression: the box says so, and the strings stay.
+      await searchBox(page).fill("^(sign|billing");
+      await page.getByText(uiText(stringsToolbarMessages.invalidRegex), { exact: true }).waitFor();
+      await expectShownOnPage(page, found);
+
+      const again = waitForQueue(page, { search: text, advanced: { regex: true } });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, found);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.nearby
+  it(
+    "shows the strings around a search result, and opens one of them in a new tab",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+      const target = stringAt(seed, 5);
+      const around = (side: MessageDescriptor) =>
+        page.getByRole("group", { name: uiText(side, { key: target.key }), exact: true });
+      const links = (side: MessageDescriptor) => around(side).getByRole("link");
+      const opens = (position: number) =>
+        uiText(nearbyStringsMessages.open, { key: stringAt(seed, position).key });
+
+      const toggle = async () => {
+        await page
+          .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+          .click({ timeout: UI_TIMEOUT });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.nearbyStrings) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+      // The whole file shows every string beside its neighbours already.
+      await toggle();
+      await expectShownOnPage(
+        page,
+        seed.map((string) => string.key),
+      );
+      expect(await around(nearbyStringsMessages.before).count()).toBe(0);
+
+      const found = waitForQueue(page, { search: target.key });
+      await searchBox(page).fill(target.key);
+      await expectShown(page, await found, [target.key]);
+      await around(nearbyStringsMessages.before).waitFor({ timeout: UI_TIMEOUT });
+      for (const [side, positions] of [
+        [nearbyStringsMessages.before, [3, 4]],
+        [nearbyStringsMessages.after, [6, 7]],
+      ] as const) {
+        expect(
+          await links(side).evaluateAll((all) =>
+            all.map((link) => link.getAttribute("aria-label")),
+          ),
+        ).toEqual(positions.map(opens));
+      }
+      // They are context: the list still counts and holds the one string that was found.
+      await page
+        .getByRole("status")
+        .getByText(uiText(listSizeMessages.strings, { count: 1 }))
+        .waitFor({ timeout: UI_TIMEOUT });
+
+      const [opened] = await Promise.all([
+        page.context().waitForEvent("page"),
+        links(nearbyStringsMessages.after).first().click(),
+      ]);
+      await vi.waitFor(
+        async () => expect(await searchBox(opened).inputValue()).toBe(stringAt(seed, 6).key),
+        SAVED,
+      );
+      await editorRow(opened, stringAt(seed, 6).sourceText).waitFor({ timeout: UI_TIMEOUT });
+      await opened.close();
+
+      // The browser remembers the choice.
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await around(nearbyStringsMessages.before).waitFor({ timeout: UI_TIMEOUT });
+      await toggle();
+      await around(nearbyStringsMessages.before).waitFor({ state: "detached" });
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.words
+  it(
+    "shows how many words a search and a filter leave, and no words without them",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      const size = page.getByRole("status");
+      const wholeList = size.getByText(uiText(listSizeMessages.strings, { count: seed.length }), {
+        exact: true,
+      });
+      const leaves = (strings: number, words: number) =>
+        size.getByText(
+          uiText(listSizeMessages.stringsAndWords, {
+            strings: uiText(listSizeMessages.strings, { count: strings }),
+            words: uiText(listSizeMessages.words, { count: words }),
+          }),
+          { exact: true },
+        );
+      await wholeList.waitFor({ timeout: UI_TIMEOUT });
+
+      // "Add to basket", "Remove from basket", "Basket total" and "Basket is empty".
+      const search = searchBox(page);
+      await search.fill(SOURCE_WORD);
+      await leaves(4, 11).waitFor({ timeout: UI_TIMEOUT });
+
+      // A filter beside the search counts what both leave: only "Add to basket" is untranslated.
+      await applyQuickFilter(page, statusPick(filterNameMessages.filterUntranslated), {
+        queueFilter: "untranslated",
+        search: SOURCE_WORD,
+      });
+      await leaves(1, 3).waitFor({ timeout: UI_TIMEOUT });
+
+      // The words of the whole file are in the bar at the bottom, so the list leaves them out.
+      await clearQuickFilter(page, statusPick(filterNameMessages.filterUntranslated));
+      await search.fill("");
+      await wholeList.waitFor({ timeout: UI_TIMEOUT });
     },
     TIMEOUT,
   );
@@ -829,9 +1271,7 @@ describe("quick filters, search, sort and links in the editor", () => {
           .sort((a, b) => a.position - b.position)
           .map((string) => string.key);
         await expectShown(page, await tagged, checkoutKeys);
-        const chip = page.getByRole("button", {
-          name: uiText(tagMessages.removeTag, { tag: "checkout" }),
-        });
+        const chip = removeFilterButton(page, categoryMessages.labels);
         await chip.waitFor();
 
         // Taking the chip off shows every string again.
@@ -848,9 +1288,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         const missing = waitForQueue(page, { tags: ["nosuch"] });
         await search.press("Enter");
         await expectShown(page, await missing, []);
-        await page
-          .getByRole("button", { name: uiText(tagMessages.removeTag, { tag: "nosuch" }) })
-          .click();
+        await removeFilterButton(page, categoryMessages.labels).click();
         await expectLoadedCount(page, seed.length);
 
         // An empty tag lists the project's tags; Escape closes the list without picking one.
@@ -867,11 +1305,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         await search.pressSequentially("tag:é");
         await page.getByText(uiText(tagMessages.typeTag), { exact: true }).waitFor();
         await search.press("Enter");
-        expect(
-          await page
-            .getByRole("button", { name: uiText(tagMessages.removeTag, { tag: "é" }) })
-            .count(),
-        ).toBe(0);
+        expect(await removeFilterButton(page, categoryMessages.labels).count()).toBe(0);
         await search.fill("");
         // `tag:a b` finishes the word at the space: `a` is a tag and `b` searched as text.
         const split = waitForQueue(page, { tags: ["a"], search: "b" });
@@ -904,7 +1338,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       const { project, file, seed } = await provisionQuickFilterFixture(identity);
       await openEditor(page, project, file.sourcePath);
 
-      await applyQuickFilter(page, statusPick(queueMessages.filterNeedsReview), {
+      await applyQuickFilter(page, statusPick(filterNameMessages.filterNeedsReview), {
         queueFilter: "needs_review",
       });
       const search = searchBox(page);
@@ -974,7 +1408,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       const before = expectedQuickKeys(seed, "untranslated");
       await expectShown(
         page,
-        await applyQuickFilter(page, statusPick(queueMessages.filterUntranslated), {
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterUntranslated), {
           queueFilter: "untranslated",
         }),
         before,
@@ -1017,7 +1451,7 @@ describe("quick filters, search, sort and links in the editor", () => {
 
       await expectShown(
         page,
-        await applyQuickFilter(page, statusPick(queueMessages.filterUntranslated), {
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterUntranslated), {
           queueFilter: "untranslated",
         }),
         expectedQuickKeys(seed, "untranslated", FRENCH),
@@ -1037,7 +1471,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         locale: GERMAN,
         sourcePath: other.sourcePath,
       });
-      await switchFile(page, other.sourcePath);
+      await openFileFromFilesPanel(page, other.sourcePath);
       await expectShown(
         page,
         await otherFile,
@@ -1057,6 +1491,52 @@ describe("quick filters, search, sort and links in the editor", () => {
       );
       await expectShown(page, await fallback, expectedQuickKeys(seed, "all"));
       expect(await errorAlerts(page).count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.save
+  it(
+    "saves the filters as a view with an icon, and opens it in another file and language",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed, jobId } = await provisionQuickFilterFixture(identity);
+      const otherSeed = buildQuickSeed("other").slice(0, 12);
+      const other = await seedQuickFile(project, "locales/other-quick.json", otherSeed, jobId);
+      await openEditor(page, project, file.sourcePath);
+
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+        .click();
+      const newView = viewForm(page);
+      await newView.name.fill("To translate");
+      await pickViewIcon(page, { icon: "translate", color: "Mint" });
+      expect(await newView.create.isDisabled()).toBe(true);
+      // The filters are chosen while the form is open.
+      await expectShown(
+        page,
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterUntranslated), {
+          queueFilter: "untranslated",
+        }),
+        expectedQuickKeys(seed, "untranslated", FRENCH),
+      );
+      await newView.create.click();
+      await newView.form.waitFor({ state: "hidden", timeout: UI_TIMEOUT });
+      await savedView(page, "To translate", { open: true }).waitFor({ timeout: UI_TIMEOUT });
+
+      // The view belongs to the project, so its other files and languages have it.
+      const opened = waitForQueue(page, { sourcePath: other.sourcePath, locale: GERMAN });
+      await page.goto(contentEditorUrl(project, other.sourcePath, undefined, GERMAN), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectShown(page, await opened, expectedQuickKeys(otherSeed, "all", GERMAN));
+      const filtered = waitForQueue(page, {
+        sourcePath: other.sourcePath,
+        locale: GERMAN,
+        queueFilter: "untranslated",
+      });
+      await savedView(page, "To translate").click();
+      await expectShown(page, await filtered, expectedQuickKeys(otherSeed, "untranslated", GERMAN));
     },
     TIMEOUT,
   );
@@ -1101,8 +1581,8 @@ describe("quick filters, search, sort and links in the editor", () => {
         await tab.close();
       }
 
-      // A link to a string that was deleted opens the whole file on its first row, without an
-      // error: the search for its key is cleared.
+      // A link to a string that was deleted opens the whole file on its first row, with a
+      // notice: the search for its key is cleared.
       await db
         .delete(schema.projectTranslationKeys)
         .where(eq(schema.projectTranslationKeys.id, file.keyIds[target.key]!));
@@ -1116,7 +1596,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       await vi.waitFor(async () => {
         expect(await focusedRow(page).textContent()).toContain(stringAt(seed, 1).sourceText);
       }, SAVED);
-      expect(await errorAlerts(page).count()).toBe(0);
+      await page.getByText(uiText(workspaceMessages.linkedStringNotOpened)).waitFor();
 
       // Someone from another workspace sees none of the project's strings.
       const stranger = await provisionWorkspaceIdentity();
@@ -1202,6 +1682,61 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.open.last
+  it(
+    "opens a file on the string that was open last, and at the top when a filter hides it",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      const bigPath = "locales/big-quick.json";
+      const big = plainStrings("big", 150);
+      await seedManyPlainStrings(project, bigPath, big);
+      const expectOpen = (sourceText: string) =>
+        vi.waitFor(async () => {
+          expect(await focusedRow(page).textContent()).toContain(sourceText);
+        }, SAVED);
+      const reload = () => page.reload({ waitUntil: "domcontentloaded" });
+
+      // The file opens at its first string until the person has been somewhere else in it.
+      await openEditor(page, project, file.sourcePath);
+      await expectOpen(stringAt(seed, 1).sourceText);
+      const untranslated = stringAt(seed, 4);
+      await openRow(editorRow(page, untranslated.sourceText));
+      await reload();
+      await expectOpen(untranslated.sourceText);
+
+      // A string on a later page: a link opens it, then the file opens there without the link.
+      const far = big[139]!;
+      await page.goto(editorUrlWith(project, bigPath, { segment: far.key }), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectOpen(far.sourceText);
+      await page.goto(editorUrlWith(project, bigPath, {}), { waitUntil: "domcontentloaded" });
+      await expectOpen(far.sourceText);
+      await focusedRow(page).waitFor({ state: "visible" });
+      expect(await searchBox(page).inputValue()).toBe("");
+      await expectLoadedCount(page, big.length);
+
+      // The other file still opens on its own string.
+      await page.goto(editorUrlWith(project, file.sourcePath, {}), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectOpen(untranslated.sourceText);
+
+      // The filter wins over the string: it stays on, and its first string is open.
+      const reviewed = expectedQuickKeys(seed, "reviewed");
+      expect(reviewed).not.toContain(untranslated.key);
+      const filtered = waitForQueue(page, { queueFilter: "reviewed" });
+      await page.goto(editorUrlWith(project, file.sourcePath, { queueFilter: "reviewed" }), {
+        waitUntil: "domcontentloaded",
+      });
+      await expectShown(page, await filtered, reviewed);
+      expect(new URL(page.url()).searchParams.get("queueFilter")).toBe("reviewed");
+      await expectOpen(seed.find((string) => string.key === reviewed[0])!.sourceText);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.find.export
   it(
     "downloads exactly the filtered strings, names the filter, and Select all loaded takes only them",
@@ -1213,7 +1748,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       const expected = expectedQuickKeys(seed, "reviewed");
       await expectShown(
         page,
-        await applyQuickFilter(page, statusPick(queueMessages.filterReviewed), {
+        await applyQuickFilter(page, statusPick(filterNameMessages.filterReviewed), {
           queueFilter: "reviewed",
         }),
         expected,
@@ -1231,7 +1766,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         name: uiText(contentEditorExportDialogMessages.title),
       });
       await dialog.waitFor({ timeout: UI_TIMEOUT });
-      expect(await dialog.textContent()).toContain(uiText(queueMessages.filterReviewed));
+      expect(await dialog.textContent()).toContain(uiText(filterNameMessages.filterReviewed));
       const [download] = await Promise.all([
         page.waitForEvent("download", { timeout: UI_TIMEOUT }),
         dialog
@@ -1280,14 +1815,17 @@ describe("quick filters, search, sort and links in the editor", () => {
 
       // No German translation has a QA finding.
       expect(expectedQuickKeys(seed, "qa_issues", GERMAN)).toEqual([]);
-      const pick: MenuPick = { category: queueMessages.filterQaIssues, option: ALL_OPTION };
+      const pick: MenuPick = {
+        category: contentEditorAdvancedFilterMessages.qaIssues,
+        option: ANY_OPTION,
+      };
       await expectShown(
         page,
         await applyQuickFilter(page, pick, { queueFilter: "qa_issues", locale: GERMAN }),
         [],
       );
-      await page.getByText(uiText(queueMessages.emptyFilterResults), { exact: true }).waitFor();
-      expect(await page.getByLabel(uiText(queueMessages.loadingSegmentsAria)).count()).toBe(0);
+      await page.getByText(uiText(nothingFoundFilterTitles.strings), { exact: true }).waitFor();
+      expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
 
       await clearQuickFilter(page, pick);
       await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));
@@ -1305,7 +1843,10 @@ describe("quick filters, search, sort and links in the editor", () => {
 
       // No German translation has a QA finding, so the filter leaves no string.
       expect(expectedQuickKeys(seed, "qa_issues", GERMAN)).toEqual([]);
-      const pick: MenuPick = { category: queueMessages.filterQaIssues, option: ALL_OPTION };
+      const pick: MenuPick = {
+        category: contentEditorAdvancedFilterMessages.qaIssues,
+        option: ANY_OPTION,
+      };
       await expectShown(
         page,
         await applyQuickFilter(page, pick, { queueFilter: "qa_issues", locale: GERMAN }),
@@ -1324,19 +1865,23 @@ describe("quick filters, search, sort and links in the editor", () => {
       const named = empty.getByRole("list", { name: uiText(emptyStateMessages.activeFiltersAria) });
       await named
         .getByText(
-          uiText(emptyStateMessages.activeFilter, { filter: uiText(queueMessages.filterQaIssues) }),
+          uiText(emptyStateMessages.activeFilter, {
+            filter: uiText(filterNameMessages.filterQaIssues),
+          }),
           { exact: true },
         )
         .waitFor({ timeout: UI_TIMEOUT });
-      await named
-        .getByText(uiText(emptyStateMessages.activeSearch, { search: SOURCE_WORD }), {
-          exact: true,
-        })
+      await empty
+        .getByText(uiText(nothingFoundTitles.strings, { query: SOURCE_WORD }), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT });
 
-      // Reset turns off the filter and the search: every string is back, and the address
-      // carries neither. The unfiltered list may come from the editor's cache.
-      await empty.getByRole("button", { name: uiText(emptyStateMessages.reset) }).click();
+      // The search and the filter are cleared on their own. Without both, every string is back, and
+      // the address carries neither. The unfiltered list may come from the editor's cache.
+      await empty.getByRole("button", { name: uiText(nothingFoundMessages.clearSearch) }).click();
+      await empty
+        .getByText(uiText(nothingFoundFilterTitles.strings), { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT });
+      await empty.getByRole("button", { name: uiText(nothingFoundMessages.clearFilters) }).click();
       await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));
       expect(await searchBox(page).inputValue()).toBe("");
       const params = new URL(page.url()).searchParams;

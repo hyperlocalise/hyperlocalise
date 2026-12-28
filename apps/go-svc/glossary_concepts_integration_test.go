@@ -271,3 +271,28 @@ func TestGlossaryConceptIncludeTermsDuplicateAndReconcile(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &historyPage))
 	require.NotEmpty(t, historyPage.Events)
 }
+
+// Two people can give a concept the same term. The second hears so, instead of a server error.
+func TestGlossaryConceptPatchRefusesTermTheConceptHas(t *testing.T) {
+	api, scope := glossaryTestAPI(t, "admin")
+	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
+	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Checkout", "", "")
+	mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Checkout")
+	mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Paiement")
+	otherID := mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Caisse")
+	path := scope.OrgPath("/glossaries/" + glossaryID + "/concepts/" + conceptID)
+
+	rec := glossaryRequest(api, scope, http.MethodPatch, path, `{"preserveOmittedTerms":true,"terms":[{"id":"`+otherID+`","term":"Paiement"}]}`)
+	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "duplicate_glossary_concept_term")
+
+	// The editor sends one term. The others stay, and a term deleted meanwhile isn't made again.
+	rec = glossaryRequest(api, scope, http.MethodPatch, path, `{"preserveOmittedTerms":true,"terms":[{"id":"`+otherID+`","note":"Shops only"}]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "Paiement")
+	rec = glossaryRequest(api, scope, http.MethodPatch, path, `{"preserveOmittedTerms":true,"deletedTermIds":["`+otherID+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotContains(t, rec.Body.String(), "Caisse")
+	rec = glossaryRequest(api, scope, http.MethodPatch, path, `{"preserveOmittedTerms":true,"terms":[{"id":"`+otherID+`","note":"Shops only"}]}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+}

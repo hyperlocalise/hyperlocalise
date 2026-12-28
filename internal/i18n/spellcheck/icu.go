@@ -1,6 +1,7 @@
 package spellcheck
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -17,6 +18,8 @@ import (
 //   - double/triple brace interpolation used by i18next, Mustache,
 //     Handlebars, Vue and Angular: {{ count }}, {{count, number}}, {{{html}}}
 //   - .NET style format items: {0}, {0:N2}
+//   - Unity formatters with placeholders in their text: {0:plural:{} gem|{} gems}
+//   - Unreal argument modifiers, whose text is kept: {Count}|plural(one=gem,other=gems)
 //
 // Unlike a strict ICU parse it never gives up on malformed input: a message
 // that mixes ICU with {{ }} interpolation, or has an unbalanced brace, still
@@ -97,7 +100,7 @@ func (p *placeholderStripper) run() {
 		switch s[i] {
 		case '{':
 			if end, ok := p.scanBraceExpression(i); ok {
-				i = end
+				i = p.scanUnrealModifier(end)
 				continue
 			}
 			// Not a placeholder (for example "{literal text}"): keep the
@@ -171,7 +174,16 @@ func (p *placeholderStripper) scanBraceExpression(start int) (int, bool) {
 		return i + 1, true
 	case ':':
 		// .NET format item such as {0:N2}.
-		return p.skipToClose(i + 1)
+		if end, ok := p.skipToClose(i + 1); ok {
+			return end, true
+		}
+		// The text after a Unity formatter's name goes on to the closing brace.
+		if head := unityFormatterHead.FindString(s[i+1:]); head != "" {
+			p.stack = append(p.stack, braceFrame{kind: frameText, plural: p.inPlural()})
+			p.out.WriteByte(placeholderGap)
+			return i + 1 + len(head), true
+		}
+		return 0, false
 	case ',':
 	default:
 		return 0, false
@@ -196,6 +208,50 @@ func (p *placeholderStripper) scanBraceExpression(start int) (int, bool) {
 
 	// Any other formatter ({n, number, ::currency/EUR}, {d, date, short}).
 	return p.skipToClose(i)
+}
+
+var (
+	unityFormatterHead = regexp.MustCompile(`^[a-z]+(?:\([^(){}]*\))?:`)
+	unrealModifierHead = regexp.MustCompile(`^\|(?:plural|ordinal|gender|hpp)\(`)
+	unrealPluralForm   = regexp.MustCompile(`^\s*(?:zero|one|two|few|many|other)\s*=`)
+)
+
+// scanUnrealModifier handles what can follow the '}' of an Unreal argument, such as
+// |plural(one=gem,other=gems): it keeps the text of each form and drops the rest. It returns the
+// index just past the modifier, or start when there is none.
+func (p *placeholderStripper) scanUnrealModifier(start int) int {
+	s := p.src
+	head := unrealModifierHead.FindString(s[start:])
+	if head == "" {
+		return start
+	}
+	var forms []string
+	depth, quoted := 0, false
+	formStart := start + len(head)
+	for i := formStart; i < len(s); i++ {
+		switch c := s[i]; {
+		case c == '"':
+			// Unreal quotes a text that holds a comma or a bracket.
+			quoted = !quoted
+		case quoted:
+		case c == '(' || c == '{':
+			depth++
+		case depth > 0 && (c == ')' || c == '}'):
+			depth--
+		case depth == 0 && (c == ',' || c == ')'):
+			forms = append(forms, s[formStart:i])
+			formStart = i + 1
+			if c == ',' {
+				continue
+			}
+			for _, form := range forms {
+				p.out.WriteString(stripPlaceholders(form[len(unrealPluralForm.FindString(form)):]))
+				p.out.WriteByte(placeholderGap)
+			}
+			return i + 1
+		}
+	}
+	return start
 }
 
 // skipToClose consumes through the '}' that closes a simple placeholder.

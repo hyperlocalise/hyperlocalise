@@ -16,6 +16,7 @@ import { observer } from "mobx-react-lite";
 import { XIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { AgentLoader } from "@/components/ui/agent-progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { FooterLabel } from "@/components/app-shell/footer-label";
@@ -69,11 +70,12 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                 onClick={() => onSelectTab(tab.id)}
               >
                 {tab.isStreaming ? (
-                  <span
-                    role="img"
-                    className="absolute start-1.5 size-1.5 motion-safe:animate-pulse rounded-full bg-success-solid"
-                    aria-label={intl.formatMessage(chatDockMessages.streaming)}
-                  />
+                  <span className="absolute start-0.5 flex">
+                    <AgentLoader
+                      size="small"
+                      label={intl.formatMessage(chatDockMessages.streaming)}
+                    />
+                  </span>
                 ) : null}
                 <Tooltip whenTruncated>
                   <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
@@ -84,16 +86,15 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
               </button>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+                variant="quiet"
+                size="icon-2xs"
                 aria-label={intl.formatMessage(chatDockMessages.closeTab)}
                 onClick={(event) => {
                   event.stopPropagation();
                   onCloseTab(tab.id);
                 }}
               >
-                <XIcon className="size-3" />
+                <XIcon />
               </Button>
             </div>
           );

@@ -38,7 +38,6 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { appShellClientMessages } from "@/components/app-shell/app-shell-client.messages";
-import { appShellFooterMessages } from "@/components/app-shell/app-shell-footer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -316,8 +315,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-8 max-w-full text-pretty text-xs"
+            size="compact"
+            width="shrink"
+            height="content"
             onClick={() => setStarted(true)}
           >
             {suggestion}
@@ -363,12 +363,11 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "glossary"}
               onClick={() => togglePanel("glossary")}
             >
               <BookOpenTextIcon className="size-3.5" />
-              <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
+              <FormattedMessage {...contentOpsMockStageMessages.mockFooterGlossary} />
               <span className="inline-flex items-center gap-0.5 text-xs font-medium text-success">
                 <CheckCircleIcon className="size-4" aria-hidden="true" />
                 <Text tagName="span" numeric="tabular" size="inherit">
@@ -387,12 +386,11 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "issues"}
               onClick={() => togglePanel("issues")}
             >
               <CopyIcon className="size-3.5" />
-              <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
+              <FormattedMessage {...contentOpsMockStageMessages.mockFooterQueries} />
               <Text tagName="span" numeric="tabular" size="xsmall" weight="medium" tone="critical">
                 {MOCK_EDITOR_OPEN_ISSUES}
               </Text>
@@ -402,7 +400,6 @@ function MockEditorFooter() {
               type="button"
               variant="ghost"
               size="xs"
-              className="gap-1.5 px-2"
               aria-expanded={openPanel === "chat"}
               onClick={() => togglePanel("chat")}
             >
@@ -410,9 +407,9 @@ function MockEditorFooter() {
               <FormattedMessage {...chatDockMessages.newChat} />
             </Button>
 
-            <Button type="button" variant="ghost" size="xs" tabIndex={-1} className="gap-1.5 px-2">
+            <Button type="button" variant="ghost" size="xs" tabIndex={-1}>
               <HeadsetIcon className="size-3.5" />
-              <FormattedMessage {...appShellFooterMessages.supportLabel} />
+              <FormattedMessage {...contentOpsMockStageMessages.mockFooterSupport} />
             </Button>
           </div>
         </div>

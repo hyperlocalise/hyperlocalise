@@ -29,7 +29,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { BACKGROUND_WORK } from "./public-api";
 
-/** Floci, from this machine. docker/floci-e2e/setup-aws.sh names each worker's queue after it. */
+/** Floci, from this machine. docker/floci-e2e/setup-aws.py names each worker's queue after it. */
 const FLOCI_URL = process.env.E2E_FLOCI_URL ?? "http://localhost:4566";
 const clientConfig = {
   endpoint: FLOCI_URL,
@@ -52,7 +52,7 @@ async function setWorkerEnabled(worker: string, enabled: boolean) {
   await lambda.send(new UpdateEventSourceMappingCommand({ UUID: uuid, Enabled: enabled }));
   await vi.waitFor(async () => {
     const mapping = await lambda.send(new GetEventSourceMappingCommand({ UUID: uuid }));
-    expect(mapping.State).toBe(enabled ? "Enabled" : "Disabled");
+    expect(mapping.State).toBe(enabled ? "Turned on" : "Turned off");
   }, BACKGROUND_WORK);
 }
 

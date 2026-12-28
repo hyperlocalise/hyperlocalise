@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import * as SDK from "@ui-sdk/react/calendar";
 import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
 
+import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
@@ -43,33 +43,19 @@ export function CalendarMonths({ months = 1 }: { months?: 1 | 2 }) {
   const intl = useIntl();
   return (
     <div className="flex flex-col gap-2 text-sm">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 *:aria-disabled:pointer-events-none *:aria-disabled:opacity-40">
         <SDK.CalendarPrevious
           aria-label={intl.formatMessage(messages.previousMonth)}
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
-            />
-          }
+          render={<Button type="button" variant="ghost" size="icon-sm" />}
         >
-          <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+          <PreviousIcon aria-hidden />
         </SDK.CalendarPrevious>
         <SDK.CalendarHeading className="font-medium" />
         <SDK.CalendarNext
           aria-label={intl.formatMessage(messages.nextMonth)}
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="aria-disabled:pointer-events-none aria-disabled:opacity-40"
-            />
-          }
+          render={<Button type="button" variant="ghost" size="icon-sm" />}
         >
-          <CaretRightIcon aria-hidden className="rtl:rotate-180" />
+          <NextIcon aria-hidden />
         </SDK.CalendarNext>
       </div>
       <div className="flex flex-col gap-4 sm:flex-row">

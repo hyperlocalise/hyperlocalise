@@ -33,11 +33,19 @@ function sanitizeSegment(value: string): string {
   return (cleaned || "test").slice(0, MAX_SLUG_LENGTH);
 }
 
+type TestFailure = { message: string; stack?: string };
+
+/** The message, then where in our tests it was thrown. The runner prints it only after the last file. */
+function describeFailure({ message, stack = "" }: TestFailure): string {
+  const lines = stack.split("\n").filter((line) => line.includes("/src/e2e/"));
+  return [message, ...lines].join("\n");
+}
+
 export type TestDiagnosticsSession = {
   /** Captures a screenshot and error summary while the page is still at the failure state. */
-  captureFailure(): Promise<void>;
+  captureFailure(errors?: TestFailure[]): Promise<void>;
   /** Stops the active trace chunk, writing trace.zip only if the test failed. */
-  finish(failed: boolean): Promise<void>;
+  finish(failed: boolean, errors?: TestFailure[]): Promise<void>;
 };
 
 export function createTestDiagnosticsSession(input: {
@@ -87,7 +95,7 @@ export function createTestDiagnosticsSession(input: {
   };
 
   return {
-    async captureFailure() {
+    async captureFailure(errors = []) {
       if (captured) {
         return;
       }
@@ -105,6 +113,7 @@ export function createTestDiagnosticsSession(input: {
           `Test: ${testName}`,
           `URL: ${page.isClosed() ? "<page closed>" : page.url()}`,
           "",
+          ...errors.flatMap((error) => [describeFailure(error), ""]),
           ...(entries.length > 0 ? entries : ["No console errors, page errors, or 5xx responses."]),
         ];
         await writeFile(path.join(artifactDir, "diagnostics.txt"), `${summaryLines.join("\n")}\n`);
@@ -113,7 +122,7 @@ export function createTestDiagnosticsSession(input: {
       }
     },
 
-    async finish(failed: boolean) {
+    async finish(failed, errors) {
       if (finished) {
         return;
       }
@@ -124,7 +133,7 @@ export function createTestDiagnosticsSession(input: {
       page.off("response", onResponse);
 
       if (failed) {
-        await this.captureFailure();
+        await this.captureFailure(errors);
       }
 
       if (tracingActive) {

@@ -9,12 +9,14 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/acceptedwords"
 )
 
 const (
 	DICTIONARY_WORDS_CACHE_TTL       = 10 * time.Minute
 	DICTIONARY_WORDS_CACHE_TIMEOUT   = 100 * time.Millisecond
-	DICTIONARY_WORDS_CACHE_MAX_BYTES = dictionaryMaxResolvedBytes
+	DICTIONARY_WORDS_CACHE_MAX_BYTES = acceptedwords.MaxBytes
 )
 
 type dictionaryWordsCache interface {
@@ -50,8 +52,8 @@ func (api *dictionaryAPI) cachedResolvedWords(ctx context.Context, actor diction
 	cancel()
 	if err == nil && len(raw) <= DICTIONARY_WORDS_CACHE_MAX_BYTES {
 		var cached resolvedWordsCachePayload
-		if json.Unmarshal([]byte(raw), &cached) == nil && cached.Words != nil && cached.CaseSensitiveWords != nil && cached.DictionaryIDs != nil && len(cached.Words) <= dictionaryMaxResolvedWords {
-			return resolvedDictionaryResponse(locale, filterDictionariesByID(dictionaries, cached.DictionaryIDs), resolvedDictionaryWords{words: cached.Words, caseSensitive: cached.CaseSensitiveWords}), 200, nil
+		if json.Unmarshal([]byte(raw), &cached) == nil && cached.Words != nil && cached.CaseSensitiveWords != nil && cached.DictionaryIDs != nil && len(cached.Words) <= acceptedwords.MaxWords {
+			return resolvedDictionaryResponse(locale, filterDictionariesByID(dictionaries, cached.DictionaryIDs), acceptedwords.Resolved{Words: cached.Words, CaseSensitive: cached.CaseSensitiveWords}), 200, nil
 		}
 	}
 
@@ -81,7 +83,7 @@ func (api *dictionaryAPI) cachedResolvedWords(ctx context.Context, actor diction
 	for i, d := range selected {
 		ids[i] = d.ID
 	}
-	payload, err := json.Marshal(resolvedWordsCachePayload{Words: words.words, CaseSensitiveWords: words.caseSensitive, DictionaryIDs: ids})
+	payload, err := json.Marshal(resolvedWordsCachePayload{Words: words.Words, CaseSensitiveWords: words.CaseSensitive, DictionaryIDs: ids})
 	if err == nil && len(payload) <= DICTIONARY_WORDS_CACHE_MAX_BYTES {
 		cacheCtx, cancel := context.WithTimeout(ctx, DICTIONARY_WORDS_CACHE_TIMEOUT)
 		if err := api.wordsCache.Set(cacheCtx, key, string(payload), DICTIONARY_WORDS_CACHE_TTL); err != nil {

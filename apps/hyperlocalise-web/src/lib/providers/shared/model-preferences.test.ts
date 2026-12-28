@@ -17,6 +17,7 @@ import {
   defaultChoice,
   modelChoiceSchema,
   readPreferences,
+  translationModelFor,
   validChoiceOr,
 } from "./model-preferences";
 
@@ -35,6 +36,7 @@ describe("machine translation choice", () => {
       readPreferences({ translation: lara, ask: lara, coding: lara, proofreading: lara }),
     ).toEqual({
       translation: lara,
+      translationByLocale: {},
       ask: defaultChoice,
       coding: defaultChoice,
       proofreading: defaultChoice,
@@ -47,7 +49,13 @@ describe("readPreferences", () => {
     const own = { source: "byok", provider: "anthropic", id: "claude-sonnet-5" } as const;
     expect(
       readPreferences({ translation: own, ask: defaultChoice, coding: own, proofreading: own }),
-    ).toEqual({ translation: own, ask: defaultChoice, coding: own, proofreading: own });
+    ).toEqual({
+      translation: own,
+      translationByLocale: {},
+      ask: defaultChoice,
+      coding: own,
+      proofreading: own,
+    });
   });
 
   it("replaces only the capability whose model no longer validates", () => {
@@ -60,6 +68,7 @@ describe("readPreferences", () => {
     });
     expect(preferences).toEqual({
       translation: defaultChoice,
+      translationByLocale: {},
       ask: own,
       coding: own,
       proofreading: own,
@@ -78,10 +87,42 @@ describe("readPreferences", () => {
   it("fills capabilities that are missing or malformed", () => {
     expect(readPreferences(null)).toEqual({
       translation: defaultChoice,
+      translationByLocale: {},
       ask: defaultChoice,
       coding: defaultChoice,
       proofreading: defaultChoice,
     });
     expect(readPreferences({ ask: "nope" }).ask).toEqual(defaultChoice);
+  });
+});
+
+describe("models of single languages", () => {
+  const claude = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+
+  it("finds a language's own model, or that of its base language", () => {
+    const preferences = {
+      translation: defaultChoice,
+      translationByLocale: { fr: claude, "fr-CA": lara, "zh-Hant": lara },
+    };
+    expect(translationModelFor(preferences, "fr-FR")).toEqual(claude);
+    expect(translationModelFor(preferences, "fr_ca")).toEqual(lara);
+    expect(translationModelFor(preferences, "zh-Hant-TW")).toEqual(lara);
+    expect(translationModelFor(preferences, "zh-CN")).toEqual(defaultChoice);
+    expect(translationModelFor(preferences, "fro")).toEqual(defaultChoice);
+  });
+
+  it("leaves out stored models that no longer validate, but keeps a workspace key", () => {
+    const { translationByLocale } = readPreferences({
+      translationByLocale: {
+        ja: claude,
+        de: { source: "managed", provider: "openai", id: "retired" },
+        fr: { source: "byok", provider: "openai", id: "retired" },
+        es: "nope",
+      },
+    });
+    expect(translationByLocale).toEqual({
+      ja: claude,
+      fr: { source: "byok", provider: "openai", id: defaultModelByProvider.openai },
+    });
   });
 });

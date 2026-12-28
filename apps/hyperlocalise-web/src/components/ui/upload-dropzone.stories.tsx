@@ -24,10 +24,13 @@ const meta = {
     disabled: false,
     compact: false,
     wide: false,
-    onUpload: async () => {
-      await new Promise((resolve) => {
-        window.setTimeout(resolve, 900);
-      });
+    onUpload: async (file, onSent) => {
+      for (const part of [0.3, 0.6, 1]) {
+        onSent(file.size * part, file.size);
+        await new Promise((resolve) => {
+          window.setTimeout(resolve, 300);
+        });
+      }
     },
   },
   decorators: [
@@ -61,7 +64,7 @@ export const VisualContext: Story = {
     hint: "PNG, JPEG, or WebP · up to 10 MB",
     tooBigTitle: "Screenshots must be 10 MB or smaller.",
     invalidTitle: "Screenshots must be PNG, JPEG, or WebP.",
-    failedTitle: "Failed to upload screenshot.",
+    failedTitle: "Couldn't upload the screenshot.",
   },
   decorators: [
     (Story) => (

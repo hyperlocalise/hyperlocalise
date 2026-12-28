@@ -48,13 +48,15 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT
 
 Each file tracked in the project comes back with the settings its uploads are parsed with: `messageFormat` (`auto`, `icu`, or `i18next`), custom `placeholderPatterns` (the file's own, or the project's when the file has none), `segmentation`, and format-specific `importSettings` for HTML, JSON, and Excel. `path` and `branch` filter by exact match. Read one file with `GET /v1/projects/{projectId}/source-files/{fileId}`. Both need `strings:read`, which comes with `files:read`.
 
-## Read a project's content sync
+## Read a project's content syncs
 
 ```bash
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/content-sync"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-This returns the project's sync with a repository or CMS, as the **Sync** panel shows it: the provider, the saved settings, the schedule, and the next run. It also returns the 10 most recent runs, newest first, with any pull or merge request each run opened and why a failed run failed. `sync` is `null` when the project has no sync.
+`contentSyncs` lists the project's repository syncs, oldest first. Each has a `sync` with the provider, the saved settings, the schedule and the next run, and its 10 most recent `runs`, newest first, with any pull or merge request each run opened and why a failed run failed.
+
+`contentSync` is the first sync of the list, for clients written when a project had only one. Its `sync` is `null` when the project has none.
 
 ## Read and merge version branches
 
@@ -94,6 +96,30 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
 
 `strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them; the name then cannot be used for a new branch. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`. If people keep saving strings on the two branches during the merge, it returns `409 branch_busy` and merges nothing, so send the request again.
 
+### Merge a large branch
+
+Merging many strings can take longer than the request may. Send `Prefer: respond-async` to start the merge and get an answer at once:
+
+```bash
+curl --fail-with-body -i -X POST "https://public-api.hyperlocalise.com/v1/projects/$PROJECT_ID/branches/release%2F2026-12/merge" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+    -H "Content-Type: application/json" \
+    -H "Prefer: respond-async" \
+    -H "Idempotency-Key: merge-release-2026-12" \
+    -d '{"strategy":"use_branch"}'
+```
+
+The `202` response has an `operation`. Its `Location` header says where to read it, and `Retry-After` how many seconds to wait before you do:
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/operations/$OPERATION_ID" \
+    -H "x-api-key: $HYPERLOCALISE_API_KEY"
+```
+
+Read it until `status` is `succeeded`, `failed` or `cancelled`. The `result` of a merge names the branch merged into. A failed operation has an `error` with a `code`, a `message`, and `retryable`, which says whether starting it again can help. `POST /v1/operations/{operationId}/cancel` stops it if it has not finished yet, and nothing is merged.
+
+Send the same `Idempotency-Key` when you repeat a request that got no answer. You then get the first request's operation, and the branch is merged once. The key works for 30 days. If the server cannot start an operation, it merges in the request and answers `200` as before, so check the status code. A repeated request still gets `202`, with an operation that has ended.
+
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 
 ## List Queries
@@ -102,7 +128,7 @@ Reading branches and previewing a merge need `projects:read`. Merging needs `pro
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/queries?status=open&limit=20&offset=0"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-Queries support filters including project, status, type, priority, locale, assignee, and search. Follow the API reference for exact fields and allowed values. Use `limit` and `offset` to page through collections.
+Queries support filters including project, status, type, priority, locale, assignee, and search. A `locale` filter also returns the queries that are about a string in every language, which have no `targetLocale` of their own. Follow the API reference for exact fields and allowed values. Use `limit` and `offset` to page through collections.
 
 ## Reference and errors
 

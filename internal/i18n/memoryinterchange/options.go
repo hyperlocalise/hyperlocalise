@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 // Memory entry review statuses (memory_entries.review_status).
@@ -179,6 +181,10 @@ type ExportFilter struct {
 	ProjectIDs []string
 	// TargetLocales are the only target languages the person exporting may read, or nil for all.
 	TargetLocales []string
+	// EntryIDs are the only entries to export, or nil for every entry the other filters allow.
+	EntryIDs []string
+	// Matching exports only the entries the entry list shows for these filters, or nil.
+	Matching *memoryentries.Filters
 }
 
 // ParseExportReviewStatus validates an export's reviewStatus option. Empty means approved only,
@@ -199,8 +205,28 @@ func ParseExportReviewStatus(raw string) (string, error) {
 // ExportQuery returns the SQL and arguments that list a memory's entries for export, oldest
 // first. Scan each row with ScanExportRow.
 func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
+	return exportQuery(memoryID, filter, ``, nil, 0)
+}
+
+// ExportSourceLocalesQuery returns the SQL and arguments of one row for ExportDocument.SourceLocale:
+// the first and last source locale of the entries that ExportQuery lists. They are the same when
+// every entry has it, and null when there are no entries.
+func ExportSourceLocalesQuery(memoryID string, filter ExportFilter) (string, []any) {
+	where, args := exportWhere(memoryID, filter)
+	return `select min(e.source_locale), max(e.source_locale) from memory_entries e
+		where ` + where + ` and e.source_locale<>''`, args
+}
+
+func exportWhere(memoryID string, filter ExportFilter) (string, []any) {
 	where := `e.memory_id=$1`
 	args := []any{memoryID}
+	if filter.Matching != nil {
+		where, args = memoryentries.Where(memoryID, nil, *filter.Matching)
+	}
+	if filter.EntryIDs != nil {
+		args = append(args, filter.EntryIDs)
+		where += ` and e.id=any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
 	if filter.SourceLocale != "" {
 		args = append(args, filter.SourceLocale)
 		where += ` and e.source_locale=$` + strconv.Itoa(len(args))
@@ -217,6 +243,16 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 		args = append(args, filter.ReviewStatus)
 		where += ` and e.review_status=$` + strconv.Itoa(len(args))
 	}
+	return where, args
+}
+
+// exportQuery adds columns after ScanExportRow's. A limit of 0 is every entry.
+func exportQuery(memoryID string, filter ExportFilter, columns string, after *ExportPosition, limit int) (string, []any) {
+	where, args := exportWhere(memoryID, filter)
+	if after != nil {
+		args = append(args, after.createdAt, after.entryID)
+		where += ` and (e.created_at, e.id) > ($` + strconv.Itoa(len(args)-1) + `, $` + strconv.Itoa(len(args)) + `::uuid)`
+	}
 	projectName, projectJoin := `''`, ``
 	if filter.AllProjectNames || len(filter.ProjectIDs) > 0 {
 		projectName = `coalesce(p.name, '')`
@@ -227,15 +263,50 @@ func ExportQuery(memoryID string, filter ExportFilter) (string, []any) {
 			projectJoin += ` and p.id=any($` + strconv.Itoa(len(args)) + `::text[])`
 		}
 	}
+	page := ``
+	if limit > 0 {
+		args = append(args, limit)
+		page = ` limit $` + strconv.Itoa(len(args))
+	}
 	return `select e.source_locale, e.target_locale, e.source_text, e.target_text, e.match_score, e.external_key,
 		e.review_status, e.metadata, e.created_at, e.updated_at,
 		coalesce(nullif(trim(concat(coalesce(cu.first_name,''),' ',coalesce(cu.last_name,''))),''), cu.email, ''),
 		coalesce(nullif(trim(concat(coalesce(mu.first_name,''),' ',coalesce(mu.last_name,''))),''), mu.email, ''),
-		` + projectName + `
+		` + projectName + columns + `
 		from memory_entries e
 		left join users cu on cu.id=e.created_by_user_id
 		left join users mu on mu.id=e.modified_by_user_id` + projectJoin + `
-		where ` + where + ` order by e.created_at asc, e.id asc`, args
+		where ` + where + ` order by e.created_at asc, e.id asc` + page, args
+}
+
+// ExportPosition is the place of an entry in an export.
+type ExportPosition struct {
+	createdAt time.Time
+	entryID   string
+}
+
+// ExportPageQuery is ExportQuery for at most limit entries, from the one after a position, or from the
+// first when it is nil. Scan each row with ScanExportPageRow. An export in pages holds neither the
+// whole memory nor a database connection while the client downloads it.
+func ExportPageQuery(memoryID string, filter ExportFilter, after *ExportPosition, limit int) (string, []any) {
+	return exportQuery(memoryID, filter, `, e.created_at, e.id::text`, after, limit)
+}
+
+// ScanExportPageRow reads one ExportPageQuery row and its position.
+func ScanExportPageRow(row RowScanner) (Candidate, ExportPosition, error) {
+	var position ExportPosition
+	candidate, err := ScanExportRow(positionScanner{row: row, position: &position})
+	return candidate, position, err
+}
+
+// positionScanner reads a row's last two columns into position, and the others as asked.
+type positionScanner struct {
+	row      RowScanner
+	position *ExportPosition
+}
+
+func (s positionScanner) Scan(dest ...any) error {
+	return s.row.Scan(append(dest, &s.position.createdAt, &s.position.entryID)...)
 }
 
 // RowScanner is the Scan method of a database row.

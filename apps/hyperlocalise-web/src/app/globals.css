@@ -20,11 +20,76 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The selected icon of a content editor rail, while its sidebar is open or collapsed. */
+@custom-variant rail-open (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"]):not([data-tabset-collapsed]) [data-tab-selected]));
+@custom-variant rail-closed (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"])[data-tabset-collapsed] [data-tab-selected]));
+
+/*
+ * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
+ * font after the ones that have flags, so only devices without them download it.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/twemoji-country-flags.woff2") format("woff2");
+  font-display: swap;
+}
+
 /*
  * Palette (--ds-*) in oklch: light values in :root, dark values in .dark. Product UI uses the
  * semantic tokens below (intents, categories, surfaces); see DESIGN-TOKENS.md for when to use
  * which. A `light` or `dark` class pins either palette on a surface that must not follow the theme.
  */
+
+/*
+ * Text in a language with tall or detailed letters, which also have no capitals and no slanted
+ * forms. LARGER_TEXT_LANGUAGES (lib/i18n/content-language.ts) lists the same languages.
+ */
+@custom-variant larger-text {
+  &:is(
+    :lang(ar),
+    :lang(fa),
+    :lang(ur),
+    :lang(ps),
+    :lang(sd),
+    :lang(ckb),
+    :lang(ug),
+    :lang(hi),
+    :lang(mr),
+    :lang(ne),
+    :lang(sa),
+    :lang(bn),
+    :lang(as),
+    :lang(pa),
+    :lang(gu),
+    :lang(or),
+    :lang(ta),
+    :lang(te),
+    :lang(kn),
+    :lang(ml),
+    :lang(si),
+    :lang(th),
+    :lang(lo),
+    :lang(km),
+    :lang(my),
+    :lang(bo),
+    :lang(dz),
+    :lang(am),
+    :lang(ti),
+    :lang(zh),
+    :lang(yue),
+    :lang(ja),
+    :lang(ko)
+  ) {
+    @slot;
+  }
+}
+
+@theme {
+  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. Not inline, because
+     some scripts need it larger (see "Every script" below). */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: calc(1 / 0.6875);
+}
 
 @theme inline {
   /* Only the colors declared here become utilities: Tailwind's default palette is off. */
@@ -71,6 +136,8 @@
   --color-primary-muted: var(--primary-muted);
   --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
+  --color-search-match: var(--search-match);
+  --color-search-match-foreground: var(--search-match-foreground);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
   --color-warning-solid-hover: var(--warning-solid-hover);
@@ -151,14 +218,13 @@
   --color-overlay: var(--overlay);
   --color-surface: var(--surface-bg);
   --color-surface-raised: var(--surface-raised-bg);
-  /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. */
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: calc(1 / 0.6875);
   --shadow-resting: var(--surface-resting-shadow);
   --shadow-raised: var(--surface-raised-shadow);
   --shadow-floating: var(--surface-floating-shadow);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-flag:
+    "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Twemoji Country Flags", sans-serif;
   --font-mono: var(--font-google-sans-code);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -170,6 +236,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-band-1: var(--chart-band-1);
+  --color-chart-band-2: var(--chart-band-2);
+  --color-chart-band-3: var(--chart-band-3);
+  --color-chart-band-4: var(--chart-band-4);
+  --color-chart-band-new: var(--chart-band-new);
+  --color-chart-other: var(--chart-other);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -208,27 +280,23 @@
   --color-card: var(--card);
 }
 
-/* `font-heading` uses the same Google Sans Flex family as body text. */
-html {
-  --font-sans: var(--font-google-sans-flex);
-  --font-heading: var(--font-sans);
-}
-
 /*
- * Right-to-left text, on an RTL page or in a `dir="auto"` element of an LTR page. Google Sans
- * has the Arabic and Hebrew letters that Google Sans Flex lacks. It goes first, because the
- * Google Sans Flex variable ends in a device font that has its own Arabic and Hebrew letters.
+ * Google Sans Flex first, then Google Sans for the letters Flex lacks: Arabic, Cyrillic, Greek,
+ * Hebrew, Thai, the scripts of India and more. Browsers download only the scripts a page shows.
+ * Chinese, Japanese and Korean are in neither, so they use the device's font, which browsers pick by
+ * `lang`. Flex must not bring a fallback of its own (see root-layout-fonts.ts), or Arial would come
+ * before Google Sans.
  */
-[dir]:dir(rtl) {
-  --font-sans: var(--font-google-sans), var(--font-google-sans-flex);
+html {
+  --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
 }
 
-@layer base {
-  /* Set again here: a `dir="auto"` element inherits its parent's resolved family. */
-  [dir]:dir(rtl) {
-    font-family: var(--font-sans);
-  }
+/* Code reads left to right in every language, unless the element says otherwise. */
+pre:not([dir]),
+code:not([dir]) {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Arabic letters join, and any letter spacing pulls them apart. */
@@ -237,18 +305,71 @@ html {
 }
 
 /*
- * Use semantic language metadata for locale-aware typography.
- * Apply `lang` to specific elements only when their content language differs
- * from the page-level `<html lang="...">`.
- *
- * Korean: `word-break: keep-all` avoids breaking inside words; see
- * https://developer.mozilla.org/en-US/docs/Web/CSS/word-break and
- * https://developer.mozilla.org/en-US/docs/Web/CSS/line-break
+ * Every script. All of this reads `lang`, so text in another language than the page needs its own
+ * `lang`, such as a source or a translation. Text people wrote in an unknown language has `lang=""`
+ * and keeps the size of the page.
  */
-[lang="ko"],
-[lang="ko-KR"] {
-  word-break: keep-all;
-  line-break: normal;
+@layer base {
+  /* Languages with tall or detailed letters get one pixel more: 2xs is 12px, and xs is 13px / 18px. */
+  [lang]:not([lang=""]) {
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: calc(1 / 0.6875);
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+
+    @variant larger-text {
+      --text-2xs: 0.75rem;
+      --text-2xs--line-height: calc(1 / 0.75);
+      --text-xs: 0.8125rem;
+      --text-xs--line-height: calc(1.125 / 0.8125);
+    }
+  }
+
+  /* Korean breaks between words, not inside them. */
+  [lang]:lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* Japanese breaks between phrases where the browser can find them. */
+  [lang]:lang(ja) {
+    word-break: normal;
+    word-break: auto-phrase;
+    overflow-wrap: break-word;
+    line-break: strict;
+  }
+
+  /* Chinese has no spaces, so it can't inherit Korean's rule on a Korean page. */
+  [lang]:is(:lang(zh), :lang(yue)) {
+    word-break: normal;
+  }
+
+  /* `truncate` cuts at the side only (see the utility), so it needs what `overflow: hidden` gave. */
+  .truncate {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+/*
+ * A text cut off at its end keeps the marks above and below its letters. `overflow: hidden` cuts
+ * them, and Vietnamese then reads as another word.
+ */
+@utility truncate {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* These scripts have no slanted letters, and spacing pulls their letters and marks apart. */
+.italic {
+  @variant larger-text {
+    font-style: normal;
+  }
+}
+[class*="tracking-"] {
+  @variant larger-text {
+    letter-spacing: normal;
+  }
 }
 
 :root,
@@ -407,6 +528,9 @@ html {
   --info-muted: var(--ds-blue-100);
   --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
+  /* A marker pen, the same in light and dark. Only for the words that a search found. */
+  --search-match: oklch(89% 0.165 98);
+  --search-match-foreground: oklch(20% 0 0);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
   --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
@@ -467,11 +591,16 @@ html {
   --input: var(--ds-gray-alpha-400);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
+  /*
+   * Series on charts, checked in every pair for color blindness and at 3:1 on the page, so any of
+   * them can be left out. No red, amber or green: those mean a status.
+   */
   --chart-1: var(--ds-blue-600);
-  --chart-2: var(--ds-green-600);
-  --chart-3: var(--ds-teal-600);
-  --chart-4: var(--ds-purple-600);
-  --chart-5: var(--ds-pink-600);
+  --chart-2: var(--ds-teal-800);
+  --chart-3: var(--ds-purple-800);
+  --chart-4: var(--ds-pink-700);
+  --chart-5: var(--ds-amber-900);
+  --chart-other: var(--ds-gray-600);
   /*
    * Match band tiers on Reports' charts, closest match darkest: one hue in steps checked apart
    * (blue 800 sits too close to 700). New work, with no match, is a grey lighter than the lightest.
@@ -712,6 +841,12 @@ html {
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
   --sidebar-ring: var(--ds-blue-900);
+  /* The same series on a dark page. Amber is too bright here, so brown is a step of its own. */
+  --chart-2: var(--ds-teal-600);
+  --chart-3: var(--ds-purple-600);
+  --chart-4: var(--ds-pink-900);
+  --chart-5: oklch(54% 0.14 55);
+  --chart-other: var(--ds-gray-700);
   /*
    * The dark blue ramp is not in step order, so the tiers name their steps: closest brightest,
    * new work a grey as dim as the dimmest.
@@ -724,6 +859,12 @@ html {
 }
 
 @layer base {
+  /* A Phosphor icon that has no size: the same as `size-icon`, and as large as the text from 16px. */
+  svg[width="1em"][height="1em"] {
+    width: max(1em, min(round(1.17em, 0.125rem), 1rem));
+    height: max(1em, min(round(1.17em, 0.125rem), 1rem));
+  }
+
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
@@ -780,6 +921,28 @@ html {
 @utility z-popover {
   z-index: var(--layer-popover);
 }
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+/* An icon that goes beside text of any size: 14px beside 12px text, and 16px beside larger text. */
+@utility size-icon {
+  width: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+  height: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+}
+
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
+}
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
   transition-duration: var(--duration-enter);
@@ -811,6 +974,13 @@ html {
   @starting-style {
     opacity: 0;
   }
+}
+
+/* A view transition draws what moves above the whole page. Give this to what floats over a page, so
+   it stays on top, unchanged. */
+@utility above-view-transitions {
+  view-transition-name: match-element;
+  view-transition-class: above-view-transitions;
 }
 
 /* Opens and closes a Collapsible panel by height. Transitions, not keyframes, so a second
@@ -1010,10 +1180,170 @@ html {
   }
 }
 
+/* The first moment of an opened page, see `useIsJustOpened`. The frame of the page shows at once. */
+[data-just-opened] [data-slot="skeleton"] {
+  visibility: hidden;
+}
+
 /* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
 @keyframes skeleton-reveal {
   from {
     opacity: 0;
+  }
+}
+
+/* The upload around a file's icon, see `FileProgressIcon`. */
+@utility file-progress {
+  .file-progress-track,
+  .file-progress-fill {
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--duration-progress) var(--ease-out-quint),
+      stroke var(--duration-feedback) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
+  }
+  .file-progress-track {
+    stroke: var(--border);
+  }
+  .file-progress-fill,
+  .file-progress-turn {
+    stroke: var(--primary-solid);
+  }
+  /* A thin line in the same blue is hard to see on black. */
+  .dark & :is(.file-progress-fill, .file-progress-turn) {
+    stroke: color-mix(in oklab, var(--ds-blue-700) 55%, var(--ds-blue-900));
+  }
+  .file-progress-fill {
+    stroke-dasharray: 100;
+  }
+  .file-progress-tile {
+    transition: opacity var(--duration-move) var(--ease-out-quint);
+  }
+
+  &:is([data-state="waiting"], [data-state="sending"]) .file-progress-track,
+  &:is([data-state="sending"], [data-state="failed"]) .file-progress-fill {
+    opacity: 1;
+  }
+  &[data-state="waiting"] .file-progress-tile {
+    opacity: 0.6;
+  }
+  &[data-state="finishing"] .file-progress-fill {
+    opacity: 0.28;
+  }
+  &[data-state="failed"] .file-progress-fill {
+    stroke: var(--destructive-solid);
+  }
+
+  .file-progress-turn {
+    stroke-dasharray: 26 74;
+    animation: file-progress-turn 1.4s linear infinite;
+  }
+  .file-progress-badge {
+    animation: file-progress-pop var(--duration-enter) var(--ease-out-quint) both;
+  }
+  .file-progress-check {
+    stroke-dasharray: 1;
+    animation: file-progress-draw var(--duration-enter) var(--ease-out-quint) 80ms both;
+  }
+
+  /* Nothing travels: the outline breathes in place of turning, and the check fades in. */
+  @media (prefers-reduced-motion: reduce) {
+    .file-progress-fill {
+      transition-property: stroke, opacity;
+    }
+    .file-progress-turn {
+      stroke-dasharray: none;
+      animation: file-progress-breathe 1.6s ease-in-out infinite;
+    }
+    .file-progress-badge {
+      animation-name: done-mark-fade;
+    }
+    .file-progress-check {
+      animation: none;
+    }
+  }
+}
+
+@keyframes file-progress-turn {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes file-progress-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes file-progress-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes file-progress-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A short shake of a `FileDropArea` that refused a file. The reason below it stays. */
+@utility drop-refused {
+  &[data-refused] {
+    animation: drop-refused var(--duration-move) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-refused] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes drop-refused {
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes done-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes done-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A `DoneMark` that goes by itself. The second animation ends when the mark is taken away, after
+   the time that `useDoneMark` puts in `--done-mark-shown`. */
+@utility done-mark-motion {
+  animation: done-mark-in var(--duration-enter) var(--ease-out-quint);
+  &[data-leaves] {
+    animation:
+      done-mark-in var(--duration-enter) var(--ease-out-quint),
+      done-mark-out var(--duration-exit) var(--ease-out-quint)
+        calc(var(--done-mark-shown) - var(--duration-exit)) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: done-mark-fade;
+    &[data-leaves] {
+      animation-name: done-mark-fade, done-mark-out;
+    }
   }
 }
 
@@ -1027,7 +1357,21 @@ html {
   }
 }
 
-/* Document editor canvas (packages/editing-documents). */
+/* The row that was opened, when someone comes back to its list (components/app-shell). Color only, so
+   it stays on under reduced motion. */
+@keyframes came-back {
+  0%,
+  40% {
+    background-color: var(--primary-muted);
+  }
+}
+/* Cells that stay in view have a color of their own, which would cover the row's. */
+[data-came-back],
+[data-came-back] > td {
+  animation: came-back 1.6s ease-out;
+}
+
+/* Document editor canvas (packages/documents/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;
@@ -1222,16 +1566,6 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.document-suggestion-diff ins {
-  text-decoration: none;
-  border-radius: 0.25rem;
-  background: color-mix(in oklab, var(--color-success) 18%, transparent);
-}
-.document-suggestion-diff del {
-  border-radius: 0.25rem;
-  color: var(--muted-foreground);
-  background: color-mix(in oklab, var(--color-destructive) 12%, transparent);
-}
 .document-suggestion-actions {
   display: flex;
   justify-content: flex-end;
@@ -1271,6 +1605,12 @@ html {
   font-family: var(--font-sans);
   --toast-mute: color-mix(in srgb, var(--foreground) 62%, var(--card));
   --toast-wash: color-mix(in srgb, var(--foreground) 6%, var(--card));
+}
+
+/* Toasts sit above the bar for selected rows, whose actions are in the same corner. Sonner sets its
+   own distance in the style attribute, so this one has to be important. */
+body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
+  bottom: 7rem !important;
 }
 
 .toaster [data-sonner-toast][data-styled="true"] {
@@ -1343,7 +1683,10 @@ html {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-.toaster [data-sonner-toast][data-styled="true"] [data-cancel] {
+/* Sonner has a paler background of its own in dark mode, which only a longer selector beats. */
+.toaster[data-sonner-toaster][data-sonner-theme]
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
   background: var(--toast-wash);
   color: inherit;
 }
@@ -1570,6 +1913,7 @@ html {
 }
 
 .upl-bar {
+  transition: transform var(--duration-progress) var(--ease-out-quint);
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -1677,12 +2021,84 @@ html {
   view-transition-name: none !important;
 }
 
+/* React's view transitions animate only what they name (page-transition.tsx, blog-post-cover.tsx).
+   The rest of the page stays live under them, so it changes at once and keeps taking clicks. */
+:root:not([data-theme-transition]) {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+
+/* Old and new share one curve, so what is the same on both pages never dims. */
+::view-transition-group(.page-fade),
+::view-transition-group(.skeleton-fade) {
+  animation-name: none;
+}
+::view-transition-old(.page-fade),
+::view-transition-new(.page-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+  /* The scroll area changes width when a side menu comes or goes. Never stretch the text. */
+  height: 100%;
+  overflow: clip;
+  object-fit: none;
+  object-position: left top;
+}
+[dir="rtl"]::view-transition-old(.page-fade),
+[dir="rtl"]::view-transition-new(.page-fade) {
+  object-position: right top;
+}
+::view-transition-old(.skeleton-fade) {
+  animation-duration: var(--duration-enter);
+  animation-timing-function: var(--ease-out-quint);
+}
+
+/* A blog cover grows from its card. Cards and posts crop it differently, so crop, never stretch. */
+::view-transition-group(.blog-cover) {
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-image-pair(.blog-cover) {
+  overflow: clip;
+  border-radius: 14px;
+}
+::view-transition-old(.blog-cover),
+::view-transition-new(.blog-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Its other half is out of view, so it has nowhere to grow from or to. */
+::view-transition-old(.blog-cover):only-child {
+  display: none;
+}
+::view-transition-new(.blog-cover):only-child {
+  animation: none;
+}
+
+::view-transition-group(.above-view-transitions),
+::view-transition-new(.above-view-transitions) {
+  animation: none;
+}
+::view-transition-old(.above-view-transitions) {
+  display: none;
+}
+
+/* What the keyboard starts shows its result at once (input-modality.tsx). */
+[data-input-modality="keyboard"]::view-transition-group(*),
+[data-input-modality="keyboard"]::view-transition-old(*),
+[data-input-modality="keyboard"]::view-transition-new(*) {
+  animation: none !important;
+}
+[data-input-modality="keyboard"]::view-transition-old(*) {
+  display: none;
+}
+
+/* Less motion: nothing travels or grows, and the fade stays. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
   ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
+    animation-name: none !important;
   }
 }
 
@@ -1819,6 +2235,109 @@ html {
   --agent-trot-tilt: -1;
 }
 
+/*
+ * What a text mentions (packages/documents/editing-markdown). A person is blue and the reader solid
+ * blue. Teams and everyone, the agent and queries have an icon. The names keep their own direction.
+ */
+.tiptap a[href^="mention:"] {
+  --mention-text: var(--primary);
+  padding: 1px 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-muted);
+  color: var(--mention-text);
+  font-weight: 500;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+.tiptap a[href^="mention:"]:has([data-mention-reader]) {
+  --mention-text: var(--primary-foreground);
+  background-color: var(--primary-solid);
+}
+
+.tiptap a[href^="mention:agent:"] {
+  --mention-text: var(--category-3);
+  background-color: var(--category-3-muted);
+}
+
+.tiptap a[href^="mention:issue:"] {
+  --mention-text: var(--foreground);
+  background-color: var(--muted);
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before,
+.tiptap a[href^="mention:agent:"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before {
+  background-color: currentcolor;
+  mask: var(--mention-icon) center / contain no-repeat;
+}
+
+/* UsersThreeIcon, filled. */
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"]) {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z'/%3E%3C/svg%3E");
+}
+
+/* TicketIcon, filled, the icon of queries. */
+.tiptap a[href^="mention:issue:"] {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Z'/%3E%3C/svg%3E");
+}
+
+.tiptap a[href^="mention:agent:"]::before {
+  background: url("/images/ai-unicorn.svg") center / contain no-repeat;
+}
+
+/* What the agent put on a message changes to something else (MessageReaction). */
+.message-reaction-in,
+.message-reaction-in [data-slot="language-list"] > * {
+  animation: message-reaction-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+/* The flags arrive one after the other, so the parent keeps still. */
+.message-reaction-in:has([data-slot="language-list"]) {
+  animation: none;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.message-reaction-in [data-slot="language-list"] > :nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes message-reaction-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* One line of what the agent does takes the place of another (FadingLine). */
+.agent-line-in {
+  animation: agent-line-in var(--duration-enter) var(--ease-out-quint) both;
+}
+
+@keyframes agent-line-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .agent-say {
   animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
 }
@@ -1853,6 +2372,11 @@ html {
 
   .agent-dots circle {
     animation: none;
+  }
+
+  .message-reaction-in,
+  .message-reaction-in [data-slot="language-list"] > * {
+    animation-name: agent-line-in;
   }
 
   .agent-rainbow,
@@ -2010,18 +2534,22 @@ html {
  * tool-view lists read these tokens instead of fixed padding. Comfortable is the
  * default so editor pieces rendered on their own keep today's spacing. The panel and
  * item tokens are for tool-view lists (queue, TM, Unicode, glossary, visual context).
+ *
+ * The workspace root also sets `--editor-text-scale`, the person's text size: 1.25 is 125%. It
+ * enlarges sources, translations and matches, not the controls around them.
  */
 :root,
 [data-density="comfortable"] {
   --editor-row-py: 0.75rem;
   --editor-row-gap: 0.5rem;
   --editor-cell-px: 1rem;
-  --editor-font-size: 0.875rem;
-  --editor-line-height: 1.25rem;
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
   --editor-match-w: 3.5rem;
+  --editor-screenshot-w: 4.5rem;
   --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
@@ -2034,12 +2562,13 @@ html {
   --editor-row-py: 0.25rem;
   --editor-row-gap: 0.25rem;
   --editor-cell-px: 0.5rem;
-  --editor-font-size: 0.8125rem;
-  --editor-line-height: 1.125rem;
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.125rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
   --editor-match-w: 3rem;
+  --editor-screenshot-w: 3.375rem;
   --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;
@@ -2049,17 +2578,139 @@ html {
 }
 
 /*
- * One line per segment. The workspace root sets `data-one-line`; source and target
- * text in every grid row but the focused one is clipped to one line with an
+ * Source and translation text by language. A row's lines are as high as its larger language needs
+ * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
+ */
+[data-larger-text][data-density="comfortable"] {
+  --editor-line-height: calc(1.375rem * var(--editor-text-scale, 1));
+}
+[data-larger-text][data-density="compact"] {
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
+}
+[data-density="comfortable"] [lang]:not([lang=""]) {
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+
+  @variant larger-text {
+    --editor-font-size: calc(0.9375rem * var(--editor-text-scale, 1));
+  }
+}
+[data-density="compact"] [lang]:not([lang=""]) {
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
+
+  @variant larger-text {
+    --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+  }
+}
+
+/*
+ * Sources and translations outside the grid's rows, such as memory matches, use the app's text
+ * sizes. The line heights are a share of the size, so they follow. `lang` is what marks them.
+ * A context note in a row grows too, but its language is not known.
+ */
+[data-density] :is([lang]:not([lang=""]), [data-slot="context-note"]) {
+  --text-2xs: calc(0.6875rem * var(--editor-text-scale, 1));
+  --text-xs: calc(0.75rem * var(--editor-text-scale, 1));
+  --text-sm: calc(0.875rem * var(--editor-text-scale, 1));
+  --text-base: calc(1rem * var(--editor-text-scale, 1));
+  --text-lg: calc(1.125rem * var(--editor-text-scale, 1));
+
+  @variant larger-text {
+    --text-2xs: calc(0.75rem * var(--editor-text-scale, 1));
+    --text-xs: calc(0.8125rem * var(--editor-text-scale, 1));
+  }
+}
+
+/*
+ * One line per segment. The workspace root sets `data-one-line`; the source, target and
+ * context note in every grid row but the focused one is clipped to one line with an
  * ellipsis. The clipped text stays in the DOM, so screen readers read all of it.
  */
-[data-one-line="true"] [data-segment-row]:not([data-focused="true"]) [data-slot="segment-text"] {
+[data-one-line="true"]
+  [data-segment-row]:not([data-focused="true"])
+  :is([data-slot="segment-text"], [data-slot="context-note"]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   line-clamp: 1;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Characters people can't see in a source text or a translation, such as non-breaking spaces
+ * (`packages/strings/showing-messages/hidden-characters.ts`). Each mark lies over its character, so
+ * it takes no room, and grey, because the character is often right. The empty text after the slash
+ * keeps the signs from screen readers.
+ */
+[data-hidden-character] {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    color: var(--subtle-foreground);
+    font-style: normal;
+    font-weight: 400;
+    text-align: center;
+    text-indent: 0;
+    white-space: pre;
+    pointer-events: none;
+  }
+}
+[data-hidden-character="noBreakSpace"],
+[data-hidden-character="narrowNoBreakSpace"],
+[data-hidden-character="otherSpace"],
+[data-hidden-character="tab"] {
+  background: var(--accent);
+}
+[data-hidden-character="noBreakSpace"]::before,
+[data-hidden-character="narrowNoBreakSpace"]::before {
+  /* The sign is wider than a narrow space, so it is centered on it and not in it. */
+  inset-inline: -0.25em;
+  content: "°" / "";
+}
+[data-hidden-character="otherSpace"]::before,
+[data-hidden-character="space"]::before {
+  inset-inline: -0.25em;
+  content: "·" / "";
+}
+[data-hidden-character="tab"] {
+  white-space: pre;
+
+  &::before {
+    font-size: 0.75em;
+    content: "⇥" / "";
+  }
+}
+[data-hidden-character="fullWidthSpace"]::before {
+  content: "□" / "";
+}
+[data-hidden-character="lineBreak"]::before {
+  inset-inline-end: auto;
+  content: "↵" / "";
+}
+/* These have no width: a thin I between the letters shows where they are, and takes the pointer. */
+[data-hidden-character="softHyphen"]::before,
+[data-hidden-character="zeroWidthSpace"]::before,
+[data-hidden-character="zeroWidthNoBreak"]::before,
+[data-hidden-character="directionMark"]::before,
+[data-hidden-character="joiner"]::before {
+  inset-inline: -2.5px auto;
+  width: 5px;
+  background:
+    linear-gradient(currentcolor, currentcolor) center / 1px 100% no-repeat,
+    linear-gradient(currentcolor, currentcolor) top / 100% 1px no-repeat,
+    linear-gradient(currentcolor, currentcolor) bottom / 100% 1px no-repeat;
+  content: "" / "";
+  pointer-events: auto;
+}
+/* The end of each line in the translation field, where a line is a paragraph. */
+[data-hidden-line-break="text"]::after,
+[data-hidden-line-break="empty"]::before {
+  position: absolute;
+  color: var(--subtle-foreground);
+  content: "↵" / "";
+  pointer-events: none;
 }
 
 /*

@@ -145,7 +145,7 @@ describe("ChatDockErrorBoundary", () => {
     renderBoundary(true);
 
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByText("Chat could not be displayed")).toBeTruthy();
+    expect(screen.getByText("Couldn't show the chat")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Email support" })).toBeTruthy();
   });
 

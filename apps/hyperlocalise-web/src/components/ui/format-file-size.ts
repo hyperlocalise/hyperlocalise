@@ -20,7 +20,8 @@ const UNITS = [messages.unitB, messages.unitKB, messages.unitMB, messages.unitGB
 
 /** Formats a file size for people, such as `1.5 MB`. One KB is 1,024 bytes. */
 export function formatFileSize(intl: IntlShape, bytes: number) {
-  if (bytes <= 0) return intl.formatMessage(messages.zeroBytes);
+  // Part of a small file can be less than one byte.
+  if (bytes < 1) return intl.formatMessage(messages.zeroBytes);
   const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), UNITS.length - 1);
   return intl.formatMessage(messages.byteSize, {
     value: Number((bytes / 1024 ** unitIndex).toFixed(1)),

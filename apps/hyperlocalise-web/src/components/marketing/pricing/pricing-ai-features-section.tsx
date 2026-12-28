@@ -23,7 +23,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, Text, TypographyP } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import type { PricingAiFeature } from "./pricing-page-content";
@@ -53,13 +53,10 @@ export function PricingAiFeaturesSection({
   return (
     <section aria-labelledby="pricing-ai-features-heading" className="space-y-10">
       <div className="flex flex-col gap-3 max-w-2xl">
-        <TypographyH2
-          id="pricing-ai-features-heading"
-          className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
-        >
+        <Title id="pricing-ai-features-heading" tagName="h2" typographyRole="marketing-subsection">
           {heading}
-        </TypographyH2>
-        <TypographyP className="sm:text-lg" tone="subtle">
+        </Title>
+        <TypographyP size="large" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>

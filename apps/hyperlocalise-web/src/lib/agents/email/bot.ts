@@ -568,7 +568,7 @@ async function enqueuePendingTranslation(input: {
     });
 
     if (processedKeys.has(key)) {
-      log.info({ key }, "skipping duplicate translation");
+      log.info({ attachmentId: att.id }, "skipping duplicate translation");
       skippedDuplicateCount += 1;
       continue;
     }
@@ -927,6 +927,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
 
         const pendingAiFeatures = await ensureAiFeaturesAllowed({
           organizationId: conversationOrganizationId,
+          projectId: null,
         });
         if (!pendingAiFeatures.ok) {
           await thread.post(
@@ -968,7 +969,10 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         return;
       }
 
-      const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: organization.id });
+      const aiFeatures = await ensureAiFeaturesAllowed({
+        organizationId: organization.id,
+        projectId: null,
+      });
       if (!aiFeatures.ok) {
         await thread.post(
           [formatAiFeaturesRefusal(aiFeatures.error), "", "Hyperlocalise Agent"].join("\n"),

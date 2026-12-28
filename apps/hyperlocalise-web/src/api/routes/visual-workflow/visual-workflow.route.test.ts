@@ -429,6 +429,14 @@ describe("visual workflow routes", () => {
       false,
     );
 
+    const openedAfterDelete = await client.api.orgs[":organizationSlug"]["visual-workflows"][
+      ":visualWorkflowId"
+    ].$get(
+      { param: { organizationSlug, visualWorkflowId: created.visualWorkflow.id } },
+      { headers },
+    );
+    expect(openedAfterDelete.status).toBe(404);
+
     const rows = await db
       .select()
       .from(schema.visualWorkflows)

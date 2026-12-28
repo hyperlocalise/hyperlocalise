@@ -12,39 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage } from "react-intl";
 
-import { DomainResearchContext } from "./domain-research-context";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { getResearchMarket, type DomainResearchNavId } from "@/lib/domains/research-prototype";
-import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
-import { useOrgRouter } from "@/lib/navigation/use-org-router";
-
 import { PageShell } from "@/components/ui/page-shell";
+import { TypographyP } from "@/components/ui/typography";
+import { getResearchMarket, type DomainResearchNavId } from "@/lib/domains/research-prototype";
+import { useOrgRouter } from "@/lib/navigation/use-org-router";
+import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
+import type { LinkedDomain } from "@/packages/domains/adding-domains/linked-domain";
+import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
+import { ResearchLocalePicker } from "@/packages/domains/researching-domains/research-locale-picker";
+import { DomainPageHeader } from "@/packages/domains/tracking-domains/domain-page-header";
+import { DomainStatusBadge } from "@/packages/domains/tracking-domains/domain-status-badge";
+
+import { DomainResearchContext } from "./domain-research-context";
+import { DomainResearchMissingDomain } from "./domain-research-missing-domain";
 import { linkedDomainsQueryKey } from "./use-linked-domains";
 
-import { AddDomainDialog } from "./add-domain-dialog";
-import { DomainResearchEmpty, DomainResearchMissingDomain } from "./domain-research-empty";
-import { DomainPageHeader } from "./domain-page-header";
-import { DomainStatusBadge } from "./domain-status-badge";
 import { domainResearchHref, resolveDomainResearch } from "./resolve-domain-research";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
 import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
 import { domainResearchShellMessages as messages } from "./domain-research-shell.messages";
+import { WorkspaceAddDomainDialog } from "./workspace-add-domain-dialog";
 
 export function DomainResearchShell({
   organizationSlug,
@@ -61,7 +54,6 @@ export function DomainResearchShell({
 }) {
   const router = useOrgRouter();
   const queryClient = useQueryClient();
-  const localeSelectId = useId();
   const [editLocalesOpen, setEditLocalesOpen] = useState(false);
   const search = useSearchParams().toString();
   const requestedLocaleId = new URLSearchParams(search).get("locale");
@@ -129,10 +121,12 @@ export function DomainResearchShell({
     router.replace(hrefFor(nextLocaleId), { scroll: false });
   }
 
-  function handleLocalesSaved(updated: LinkedDomainPublic) {
+  function handleLocalesSaved(updated: LinkedDomain) {
     const researchKey = liveDomainResearchQueryKey(organizationSlug, linkedDomainId);
-    queryClient.setQueryData(researchKey, (current) =>
-      current ? { ...current, linkedDomain: updated } : current,
+    // The dialog hands back what the server sent, which is the whole linked domain.
+    const linkedDomain = updated as LinkedDomainPublic;
+    queryClient.setQueryData<typeof research.data>(researchKey, (current) =>
+      current ? { ...current, linkedDomain } : current,
     );
     void queryClient.invalidateQueries({ queryKey: researchKey });
     void queryClient.invalidateQueries({ queryKey: linkedDomainsQueryKey(organizationSlug) });
@@ -158,46 +152,12 @@ export function DomainResearchShell({
 
       {/* The deep audit covers every locale it finds, so the picker does not apply. */}
       {surface !== "audit" && locale ? (
-        <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-          <Field width="lg">
-            <FieldLabel htmlFor={localeSelectId}>
-              <FormattedMessage {...messages.localeLabel} />
-            </FieldLabel>
-            <Select
-              value={locale.id}
-              items={domain.locales.map((item) => ({ value: item.id, label: item.label }))}
-              onValueChange={(value) => {
-                if (value) changeLocale(value);
-              }}
-            >
-              <SelectTrigger id={localeSelectId} width="full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {domain.locales.map((item) => (
-                    <SelectItem key={item.id} value={item.id} label={item.label}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          {canOpenEditLocales ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setEditLocalesOpen(true)}
-            >
-              <FormattedMessage {...messages.editLocales} />
-            </Button>
-          ) : null}
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.localeScope} />
-          </Text>
-        </Row>
+        <ResearchLocalePicker
+          locales={domain.locales}
+          localeId={locale.id}
+          onLocaleChange={changeLocale}
+          onEditLocales={canOpenEditLocales ? () => setEditLocalesOpen(true) : undefined}
+        />
       ) : showNoLocalesState ? (
         <DomainResearchEmpty
           title={<FormattedMessage {...messages.noLocalesTitle} />}
@@ -227,7 +187,7 @@ export function DomainResearchShell({
       ) : null}
 
       {canOpenEditLocales && linkedDomain ? (
-        <AddDomainDialog
+        <WorkspaceAddDomainDialog
           open={editLocalesOpen}
           onOpenChange={setEditLocalesOpen}
           organizationSlug={organizationSlug}

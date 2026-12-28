@@ -1,6 +1,6 @@
 {
   "title": "Branches",
-  "order": 16,
+  "order": 17,
   "about": "Working on the text of a feature apart from the main text.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -19,6 +19,13 @@
               "id": "branch.create.refused",
               "title": "An invalid or taken name",
               "who": "Developer"
+            },
+            {
+              "id": "branch.create.large",
+              "title": "A large branch is made while you wait, and the page says when it is ready",
+              "who": "Developer",
+              "missing": "No test yet.",
+              "ticket": "HL-2590"
             }
           ]
         },
@@ -86,6 +93,13 @@
               "id": "branch.sync.refused",
               "title": "On main, when merged, or for a translator",
               "who": "Translator"
+            },
+            {
+              "id": "branch.sync.large",
+              "title": "A large branch is synced while you wait",
+              "who": "Developer",
+              "missing": "No test yet.",
+              "ticket": "HL-2590"
             }
           ]
         }
@@ -139,6 +153,29 @@
                   "id": "branch.merge.script.refused",
                   "title": "A child is still open, or the key may not",
                   "who": "Developer"
+                }
+              ]
+            },
+            {
+              "id": "branch.merge.large",
+              "title": "A large branch is merged while you wait",
+              "who": "Developer",
+              "missing": "No test yet.",
+              "ticket": "HL-2590",
+              "steps": [
+                {
+                  "id": "branch.merge.large.agent",
+                  "title": "A coding agent waits for it over MCP",
+                  "who": "Developer",
+                  "missing": "No test yet.",
+                  "ticket": "HL-2592"
+                },
+                {
+                  "id": "branch.merge.large.stopped",
+                  "title": "The work stops half way, and is picked up again",
+                  "who": "System",
+                  "missing": "No test yet.",
+                  "ticket": "HL-2591"
                 }
               ]
             }

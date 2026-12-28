@@ -72,7 +72,7 @@ func validateSnapshot(snapshot string) error {
 	if parts[2] == "" {
 		return nil
 	}
-	for _, xid := range strings.Split(parts[2], ",") {
+	for xid := range strings.SplitSeq(parts[2], ",") {
 		if !isDigits(xid) {
 			return fmt.Errorf("harmonia: cursor snapshot %q is not a Postgres snapshot", snapshot)
 		}

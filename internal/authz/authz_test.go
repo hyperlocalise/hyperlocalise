@@ -155,6 +155,17 @@ func TestEffectivePermissions(t *testing.T) {
 		}
 	})
 
+	t.Run("only roles that see every project keep the evals scopes", func(t *testing.T) {
+		for role, allowed := range map[string]bool{
+			RoleAdmin: true, RoleLocalizationManager: true,
+			RoleDeveloper: false, RoleReviewer: false, RoleTranslator: false, RoleMember: false,
+		} {
+			perms := EffectivePermissions([]string{"evals:read", "evals:write"}, role)
+			require.Equal(t, allowed, slices.Contains(perms, "evals:read"), role)
+			require.Equal(t, allowed, slices.Contains(perms, "evals:write"), role)
+		}
+	})
+
 	t.Run("member files write does not expand strings write", func(t *testing.T) {
 		require.Empty(t, EffectivePermissions([]string{"files:write"}, RoleMember))
 	})

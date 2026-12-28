@@ -537,6 +537,7 @@ describe("conversation turn preparation", () => {
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledOnce();
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
       organizationId: "org_123",
+      projectId: null,
     });
     expect(classifyConversationMock).toHaveBeenCalledWith(
       expect.objectContaining({

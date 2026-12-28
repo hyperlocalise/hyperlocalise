@@ -12,21 +12,22 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { firstDayOf } from "@/lib/time-zone/date-periods";
+
 import {
+  advancedQueueFilterRequestParam,
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueTimeZoneParam,
   advancedQueueFilterSupportsScreenshots,
   advancedQueueFilterSupportsUnreviewedScreenshots,
-  includedTagsOnly,
+  besideChosenQuickFilter,
   withIncludedTag,
+  advancedQueueFilterScope,
   withoutShownScope,
-  withoutIncludedTag,
   compactAdvancedQueueFilter,
   countAdvancedQueueFilterFields,
-  hasInvalidAdvancedQueueFilterDateRange,
   isAdvancedQueueFilterSupportedForProvider,
-  nextAdvancedQueueFilterLabelIds,
   parseAdvancedQueueFilter,
   parseQueueFilterQualifier,
   serializeAdvancedQueueFilter,
@@ -80,6 +81,18 @@ describe("parseAdvancedQueueFilter", () => {
     });
   });
 
+  it("keeps a period in a link and sends the day it starts on", () => {
+    const link = JSON.stringify({ addedFrom: "last_7_days", updatedTo: "2026-11-10" });
+    const filter = parseAdvancedQueueFilter(link);
+    expect(serializeAdvancedQueueFilter(filter)).toBe(link);
+    expect(advancedQueueFilterRequestParam(filter)).toBe(
+      JSON.stringify({ addedFrom: firstDayOf("last_7_days"), updatedTo: "2026-11-10" }),
+    );
+    // A period ends today, so it can't be the last day.
+    expect(parseAdvancedQueueFilter(JSON.stringify({ addedTo: "today" }))).toBeUndefined();
+    expect(advancedQueueFilterRequestParam(undefined)).toBeUndefined();
+  });
+
   it("rejects impossible calendar dates and keeps real ones", () => {
     expect(parseAdvancedQueueFilter(JSON.stringify({ addedFrom: "2026-02-31" }))).toBeUndefined();
     expect(parseAdvancedQueueFilter(JSON.stringify({ addedTo: "2026-04-31" }))).toBeUndefined();
@@ -131,9 +144,6 @@ describe("isAdvancedQueueFilterSupportedForProvider", () => {
 describe("label selections", () => {
   it("keeps label selections within the parser limit", () => {
     const ids = Array.from({ length: 51 }, (_, index) => `label_${index}`);
-    expect(nextAdvancedQueueFilterLabelIds(ids.slice(0, 50), "label_50", true)).toEqual(
-      ids.slice(0, 50),
-    );
     expect(compactAdvancedQueueFilter({ includeLabelIds: ids }).includeLabelIds).toHaveLength(50);
     expect(
       parseAdvancedQueueFilter(JSON.stringify({ includeLabelIds: ids }))?.includeLabelIds,
@@ -176,7 +186,7 @@ describe("screenshot coverage filter", () => {
 });
 
 describe("tag filter helpers", () => {
-  it("adds and removes included tags and keeps the rest of the filter", () => {
+  it("adds included tags and keeps the rest of the filter", () => {
     const withTag = withIncludedTag({ jobId: "job_1" }, "release-7");
     expect(withTag).toEqual({
       jobId: "job_1",
@@ -184,19 +194,18 @@ describe("tag filter helpers", () => {
       includeLabelMode: "include_all",
     });
     expect(withIncludedTag(withTag, "release-7")).toEqual(withTag);
-    expect(withoutIncludedTag(withTag, "release-7")).toEqual({ jobId: "job_1" });
-    expect(withoutIncludedTag({ includeLabelIds: ["a"] }, "a")).toBeUndefined();
   });
 
-  it("keeps only the included tags for a quick filter", () => {
+  it("drops the statuses and any-match for a quick filter that is chosen on its own", () => {
     expect(
-      includedTagsOnly({
-        includeLabelIds: ["a"],
-        includeLabelMode: "include_any",
+      besideChosenQuickFilter({
+        statuses: ["needs_review", "reviewed"],
+        match: "any",
         stringType: "plain",
+        jobId: "job_1",
       }),
-    ).toEqual({ includeLabelIds: ["a"], includeLabelMode: "include_any" });
-    expect(includedTagsOnly({ stringType: "plain" })).toBeUndefined();
+    ).toEqual({ stringType: "plain", jobId: "job_1" });
+    expect(besideChosenQuickFilter({ statuses: ["reviewed"] })).toBeUndefined();
   });
 
   it("leaves out the task scope and, where shown as chips, the searched tags", () => {
@@ -206,34 +215,6 @@ describe("tag filter helpers", () => {
       includeLabelIds: ["a"],
       stringType: "plain",
     });
-  });
-});
-
-describe("hasInvalidAdvancedQueueFilterDateRange", () => {
-  it("flags a range that ends before it starts", () => {
-    expect(
-      hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-10", addedTo: "2026-11-01" }),
-    ).toBe(true);
-    expect(
-      hasInvalidAdvancedQueueFilterDateRange({
-        updatedFrom: "2026-11-10",
-        updatedTo: "2026-11-09",
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts open, one-day and ordered ranges", () => {
-    expect(hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-10" })).toBe(false);
-    expect(hasInvalidAdvancedQueueFilterDateRange({ updatedTo: "2026-11-10" })).toBe(false);
-    expect(
-      hasInvalidAdvancedQueueFilterDateRange({
-        updatedFrom: "2026-11-10",
-        updatedTo: "2026-11-10",
-      }),
-    ).toBe(false);
-    expect(
-      hasInvalidAdvancedQueueFilterDateRange({ addedFrom: "2026-11-01", addedTo: "2026-11-20" }),
-    ).toBe(false);
   });
 });
 
@@ -255,8 +236,67 @@ describe("countAdvancedQueueFilterFields", () => {
     ).toBe(6);
   });
 
+  it("counts the two scores of a memory match once, and drops ones no match can have", () => {
+    const filter = parseAdvancedQueueFilter('{"memoryMatchFrom":85,"memoryMatchTo":94}');
+    expect(filter).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(1);
+    expect(countAdvancedQueueFilterFields({ memoryMatchTo: 84 })).toBe(1);
+    expect(
+      parseAdvancedQueueFilter('{"memoryMatchFrom":85.5,"memoryMatchTo":102,"stringType":"icu"}'),
+    ).toEqual({ stringType: "icu" });
+  });
+
   it("leaves out an empty label list", () => {
     expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
+  });
+});
+
+describe("quick filters held beside a status", () => {
+  it("keeps any value and the ones each filter knows, and counts them", () => {
+    const filter = {
+      queries: "context_request",
+      translatedBy: "agent",
+      origin: "any",
+      machineTranslated: "mt",
+    };
+    expect(parseAdvancedQueueFilter(JSON.stringify(filter))).toEqual(filter);
+    expect(countAdvancedQueueFilterFields(filter)).toBe(4);
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({
+          queries: "spelling",
+          translatedBy: "x",
+          origin: "agent",
+          comments: "with",
+        }),
+      ),
+    ).toEqual({ comments: "with" });
+  });
+});
+
+describe("how filters are matched", () => {
+  it("keeps the statuses it knows, and a match only beside a filter", () => {
+    expect(
+      parseAdvancedQueueFilter(
+        JSON.stringify({ statuses: ["reviewed", "skipped", "untranslated"], match: "any" }),
+      ),
+    ).toEqual({ statuses: ["untranslated", "reviewed"], match: "any" });
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "any" }))).toBeUndefined();
+    expect(parseAdvancedQueueFilter(JSON.stringify({ match: "none", comments: "with" }))).toEqual({
+      comments: "with",
+    });
+    expect(countAdvancedQueueFilterFields({ statuses: ["reviewed"], match: "any" })).toBe(1);
+  });
+
+  it("keeps how the search matches in a link without counting it", () => {
+    const filter = parseAdvancedQueueFilter(
+      JSON.stringify({ wholeWord: true, regex: true, jobId: "job_1" }),
+    );
+    expect(filter).toEqual({ wholeWord: true, regex: true, jobId: "job_1" });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(0);
+    expect(withoutShownScope(filter, false)).toEqual({});
+    expect(advancedQueueFilterScope({ ...filter, comments: "with" })).toEqual(filter);
+    expect(advancedQueueFilterScope({ comments: "with" })).toBeUndefined();
   });
 });
 

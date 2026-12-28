@@ -49,11 +49,11 @@ func TestEditorCatImageComments(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
 		return out.Comments
 	}
-	queued := func(comments string) int {
+	queuedBy := func(filter string) int {
 		t.Helper()
 		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope,
 			"/files/detail/cat?sourcePath=hero.png&targetLocale=fr-FR&queueAdvanced="+
-				url.QueryEscape(`{"comments":"`+comments+`"}`)), "")
+				url.QueryEscape(filter)), "")
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		var out struct {
 			File struct {
@@ -62,6 +62,10 @@ func TestEditorCatImageComments(t *testing.T) {
 		}
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
 		return len(out.File.Segments)
+	}
+	queued := func(comments string) int {
+		t.Helper()
+		return queuedBy(`{"comments":"` + comments + `"}`)
 	}
 
 	require.Zero(t, queued("with"))
@@ -73,6 +77,8 @@ func TestEditorCatImageComments(t *testing.T) {
 	require.Equal(t, http.StatusOK, code)
 	require.Equal(t, 1, queued("with"))
 	require.Zero(t, queued("without"))
+	require.Equal(t, 1, queuedBy(`{"commentText":"BADGE"}`))
+	require.Zero(t, queuedBy(`{"commentText":"banner"}`))
 
 	got := list(fileID, "hero.png", "fr-FR")
 	require.Len(t, got, 2)

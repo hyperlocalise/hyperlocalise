@@ -73,21 +73,18 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 		ProjectID:      row.ProjectID,
 		Locale:         targetLocale,
 	}, check.ExplainRequest{
-		Request: check.Request{
-			SourceLocale: sourceLocale,
-			TargetLocale: targetLocale,
-			Segments: []check.Segment{{
-				ID:     segmentID,
-				Source: row.SourceText,
-				Target: row.TargetText,
-			}},
-			Checks: []check.Field{check.FieldTarget},
-		},
+		SourceLocale: sourceLocale,
+		TargetLocale: targetLocale,
+		Segments: []check.Segment{{
+			ID:     segmentID,
+			Source: row.SourceText,
+			Target: row.TargetText,
+		}},
+		Checks:     []check.Field{check.FieldTarget},
 		PassageIDs: []string{row.PassageID},
 	})
 	if err != nil {
-		var memoryErr *knowledgeMemoryError
-		if errors.As(err, &memoryErr) {
+		if memoryErr, ok := errors.AsType[*knowledgeMemoryError](err); ok {
 			return nil, 0, qaReportFailure(memoryErr.status, memoryErr.code, memoryErr.message)
 		}
 		return nil, 0, err

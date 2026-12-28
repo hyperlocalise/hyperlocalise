@@ -12,10 +12,11 @@
  */
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
+  advancedQueueFilterScope,
   serializeAdvancedQueueFilter,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -70,13 +71,6 @@ export function nextLinkedSegmentSeekStep(input: {
   return "show_hidden";
 }
 
-/** The part of the advanced filter that is a scope, not a filter: a key job's strings. */
-function scopeOnly(
-  advanced: ContentEditorAdvancedQueueFilter | undefined,
-): ContentEditorAdvancedQueueFilter | undefined {
-  return advanced?.jobId ? { jobId: advanced.jobId } : undefined;
-}
-
 /** Whether a search, a quick filter or an advanced filter (beyond a job's scope) narrows the list. */
 export function isLinkedSegmentListFiltered(input: {
   queueFilter: ContentEditorQueueFilter;
@@ -89,7 +83,7 @@ export function isLinkedSegmentListFiltered(input: {
     input.search.trim().length > 0 ||
     Boolean(input.queueFilterQualifier) ||
     serializeAdvancedQueueFilter(input.queueAdvanced) !==
-      serializeAdvancedQueueFilter(scopeOnly(input.queueAdvanced))
+      serializeAdvancedQueueFilter(advancedQueueFilterScope(input.queueAdvanced))
   );
 }
 
@@ -142,6 +136,7 @@ const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null, li
 export function useContentEditorLinkedSegmentSeek(input: {
   /** The key or id from the link's `segment` parameter; null when no link is being opened. */
   linkKey: string | null;
+  failures: ContentEditorFailures;
   /** Changes when another file or locale is opened, which starts a new seek. */
   scopeIdentity: string;
   /** The rows loaded so far, as the queue pages hold them. */
@@ -182,6 +177,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
 
   const {
     linkKey,
+    failures,
     segments,
     ready,
     hasMore,
@@ -204,11 +200,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
       state.done = true;
       setResult({ identity, value: { settled: true, foundKey, linkSearch } });
     };
-    const toastFound = () => {
+    const tellFound = () => {
       if (state.triedHidden) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringHidden),
+        );
       } else if (state.clearedFilters) {
-        toast.info(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared));
+        failures.results.tellOnPage(
+          intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringFilterCleared),
+        );
       }
     };
 
@@ -233,7 +233,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       if (!ready) return;
       if (row) {
         settle(state.confirmingKey, state.confirmingKey);
-        toastFound();
+        tellFound();
         return;
       }
       if (canReadMore) {
@@ -267,7 +267,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         if (!row) return;
         if (search.trim() === row.key || state.keySearchFailed) {
           settle(row.key, search.trim());
-          toastFound();
+          tellFound();
           return;
         }
         // Found by id or in the whole list: search for its key, so the list shows it alone.
@@ -286,7 +286,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
         return;
       case "clear_filters": {
         state.clearedFilters = true;
-        const scope = scopeOnly(queueAdvanced);
+        const scope = advancedQueueFilterScope(queueAdvanced);
         state.signature = filterSignature({
           queueFilter: "all",
           search: "",
@@ -302,7 +302,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
       case "show_hidden": {
         state.triedHidden = true;
         const hidden: ContentEditorAdvancedQueueFilter = {
-          ...scopeOnly(queueAdvanced),
+          ...advancedQueueFilterScope(queueAdvanced),
           visibility: "hidden",
         };
         state.signature = filterSignature({
@@ -320,12 +320,16 @@ export function useContentEditorLinkedSegmentSeek(input: {
       case "not_found": {
         settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
-        if (state.triedHidden) setQueueAdvanced(scopeOnly(queueAdvanced));
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
+        if (state.triedHidden) setQueueAdvanced(advancedQueueFilterScope(queueAdvanced));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound),
+        });
         return;
       }
     }
   }, [
+    failures,
     hasMore,
     intl,
     linkKey,

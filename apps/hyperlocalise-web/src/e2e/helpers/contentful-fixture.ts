@@ -88,6 +88,7 @@ export async function createSpace(
       {
         id: ARTICLE,
         name: "Article",
+        displayField: "title",
         fields: [
           text("title", "Symbol"),
           text("summary", "Text"),

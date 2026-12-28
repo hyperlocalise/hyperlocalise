@@ -83,7 +83,7 @@ describe("GlossariesPageStore", () => {
     expect(store.createForm.name).toBe("Legal terms");
 
     store.setCreateDialogOpen(true);
-    store.setCreateErrors({ projectIds: "Select a project" });
+    store.setCreateErrors({ name: "Name is required" });
     store.resetCreateDialog();
     expect(store.createDialogOpen).toBe(false);
     expect(store.createForm).toEqual({

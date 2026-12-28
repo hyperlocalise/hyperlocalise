@@ -66,6 +66,9 @@ type googleErrorResponse struct {
 			Domain string `json:"domain"`
 			Reason string `json:"reason"`
 		} `json:"errors"`
+		Details []struct {
+			Reason string `json:"reason"`
+		} `json:"details"`
 	} `json:"error"`
 }
 
@@ -161,7 +164,7 @@ func googleHTTPError(statusCode int, path string, body []byte) *Error {
 	message := googleErrorMessage(statusCode, parsed, body)
 
 	switch {
-	case statusCode == http.StatusBadRequest && reason == "keyInvalid":
+	case statusCode == http.StatusBadRequest && (reason == "keyInvalid" || refusesGoogleKey(parsed)):
 		return &Error{Code: ErrorCodeAuthFailed, Message: message, StatusCode: statusCode, Path: path}
 	case statusCode == http.StatusBadRequest:
 		return &Error{Code: ErrorCodeUpstream, Message: message, StatusCode: statusCode, Path: path}
@@ -187,6 +190,17 @@ func firstGoogleError(parsed googleErrorResponse) (reason, domain string) {
 	return parsed.Error.Errors[0].Reason, parsed.Error.Errors[0].Domain
 }
 
+// refusesGoogleKey reports whether the answer says that the key is not valid. Its older reason is
+// then only "badRequest".
+func refusesGoogleKey(parsed googleErrorResponse) bool {
+	for _, detail := range parsed.Error.Details {
+		if detail.Reason == "API_KEY_INVALID" {
+			return true
+		}
+	}
+	return false
+}
+
 func googleErrorMessage(statusCode int, parsed googleErrorResponse, body []byte) string {
 	if parsed.Error.Message != "" {
 		return fmt.Sprintf("Google Cloud Translation error (%d): %s", statusCode, parsed.Error.Message)
@@ -206,6 +220,14 @@ func truncateGoogleErrorBody(body []byte, max int) string {
 	return trimmed[:max] + "..."
 }
 
+// googleVariantCodes are Google's codes for one region or script of a language. Its plain code is
+// the usual variant: pt is Brazilian and fr is the French of France. See
+// https://cloud.google.com/translate/docs/languages.
+var googleVariantCodes = map[string]bool{
+	"pt-PT": true, "fr-CA": true,
+	"pa-Arab": true, "ms-Arab": true, "mni-Mtei": true,
+}
+
 // googleLanguageCode maps BCP 47 locales to Google v2 language codes.
 // Chinese uses the resolved script so regional variants map correctly.
 func googleLanguageCode(locale string) string {
@@ -220,6 +242,19 @@ func googleLanguageCode(locale string) string {
 			return "zh-TW"
 		}
 		return "zh-CN"
+	}
+	if script, conf := tag.Script(); conf == language.Exact {
+		if candidate := base.String() + "-" + script.String(); googleVariantCodes[candidate] {
+			return candidate
+		}
+	}
+	if region, conf := tag.Region(); conf == language.Exact {
+		if candidate := base.String() + "-" + region.String(); googleVariantCodes[candidate] {
+			return candidate
+		}
+	}
+	if base.String() == "nb" {
+		return "no" // Google lists Norwegian without naming Bokmål.
 	}
 	return base.String()
 }

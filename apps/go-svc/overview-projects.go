@@ -43,6 +43,7 @@ type overviewProjectSource struct {
 	externalProviderKind *string
 	sourceLocale         *string
 	targetLocales        []byte
+	dueAt                *time.Time
 }
 
 func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewActor, requestedIDs []string) ([]overviewProjectItem, error) {
@@ -51,7 +52,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 	}
 	rows, err := api.pool.Query(ctx, `
         with candidates as (
-            select p.id, p.name, p.source, p.description, p.icon, p.external_provider_kind, p.source_locale, p.target_locales,
+            select p.id, p.name, p.source, p.description, p.icon, p.external_provider_kind, p.source_locale, p.target_locales, p.due_at,
                    row_number() over (
                        partition by case when p.source = 'external_tms' then 0 else 1 end
                        order by p.updated_at desc
@@ -65,7 +66,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
               and (p.source <> 'external_tms' or p.external_provider_credential_id is not null)
               and `+formatProjectReadAccessSQL(2, 3, 1)+`
         )
-        select id, name, source, description, icon, external_provider_kind, source_locale, target_locales
+        select id, name, source, description, icon, external_provider_kind, source_locale, target_locales, due_at
         from candidates
         where id = any($5)
            or (cardinality($5::text[]) = 0 and source = 'external_tms' and source_rank <= $4)
@@ -83,7 +84,7 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 		var source overviewProjectSource
 		if err := rows.Scan(
 			&source.id, &source.name, &source.source, &source.description, &source.icon, &source.externalProviderKind,
-			&source.sourceLocale, &source.targetLocales,
+			&source.sourceLocale, &source.targetLocales, &source.dueAt,
 		); err != nil {
 			return nil, err
 		}
@@ -104,17 +105,25 @@ func (api *overviewAPI) listPreviewProjects(ctx context.Context, actor overviewA
 
 	items := make([]overviewProjectItem, 0, len(sources))
 	for _, source := range sources {
+		targetLocales := decodeOverviewStringSlice(source.targetLocales)
+		if targetLocales == nil {
+			// The web app reads a list, never null.
+			targetLocales = []string{}
+		}
 		item := overviewProjectItem{
-			ID:           source.id,
-			Name:         source.name,
-			Description:  source.description,
-			Icon:         source.icon,
-			Source:       source.source,
-			ProviderKind: source.externalProviderKind,
-			LocaleRoute:  formatOverviewLocaleRoute(source.sourceLocale, decodeOverviewStringSlice(source.targetLocales)),
-			OpenCount:    extras.openCounts[source.id],
-			FailedCount:  extras.failedCounts[source.id],
-			Href:         overviewProjectHref(actor.organizationSlug, source.id),
+			ID:            source.id,
+			Name:          source.name,
+			Description:   source.description,
+			Icon:          source.icon,
+			DueAt:         overviewOptionalISO(source.dueAt),
+			Source:        source.source,
+			ProviderKind:  source.externalProviderKind,
+			SourceLocale:  source.sourceLocale,
+			TargetLocales: targetLocales,
+			LocaleRoute:   formatOverviewLocaleRoute(source.sourceLocale, targetLocales),
+			OpenCount:     extras.openCounts[source.id],
+			FailedCount:   extras.failedCounts[source.id],
+			Href:          overviewProjectHref(actor.organizationSlug, source.id),
 		}
 		if dueAt, ok := extras.nextDueAt[source.id]; ok {
 			item.NextDueAt = overviewOptionalISO(&dueAt)
@@ -245,11 +254,11 @@ func (api *overviewAPI) loadProjectExtras(ctx context.Context, actor overviewAct
 }
 
 // scanProjectJobCounts counts failed and open jobs per project in one pass over the jobs
-// in those statuses.
+// in those statuses. A failure that is settled (job-failure.go) is left out.
 func (api *overviewAPI) scanProjectJobCounts(ctx context.Context, actor overviewActor, projectIDs []string, failed, open map[string]int) error {
 	rows, err := api.pool.Query(ctx, `
         select j.project_id,
-            count(*) filter (where j.status = 'failed')::int,
+            count(*) filter (where `+jobFailureUnsettledSQL("f.organization_id = $1 and f.project_id = any($4)")+`)::int,
             count(*) filter (where j.status in (`+overviewOpenJobStatusesSQL+`))::int
         from jobs j
         where `+overviewJobsVisibleSQL()+`
@@ -288,11 +297,14 @@ func (api *overviewAPI) scanProjectDelivery(ctx context.Context, actor overviewA
                and j.status in (`+overviewOpenJobStatusesSQL+`)
                and (e.sync_state is null or e.sync_state <> 'removed')
                and coalesce(e.due_date, j.due_at) >= now()),
-            coalesce((
-                select r.status = 'failed' from project_content_syncs cs
-                join project_content_sync_runs r on r.sync_id = cs.id
+            exists (
+                select 1 from project_content_syncs cs
+                cross join lateral (
+                    select r.status from project_content_sync_runs r where r.sync_id = cs.id
+                    order by r.created_at desc limit 1
+                ) latest
                 where cs.organization_id = $1 and cs.project_id = requested.id
-                order by r.created_at desc limit 1), false)
+                  and latest.status = 'failed')
             or exists (
                 select 1 from ota_distributions d
                 cross join lateral (

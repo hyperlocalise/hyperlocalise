@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requestLog } from "@/api/request-log";
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -119,10 +120,10 @@ import {
   isWriteBackTranslationAllowed,
 } from "@/api/auth/capability-guards";
 import {
-  projectFileCatQueueSortSchema,
   projectFileCatTranslationBodySchema,
   type ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { projectFileCatQueueSortSchema } from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   filterProjectFiles,
   listProjectFilesForProject,
@@ -169,6 +170,7 @@ import {
 } from "@/lib/file-storage/records";
 import { inferSupportedFileTranslationFileFormat } from "@/lib/translation/file-formats";
 import { createTranslationJob } from "@/lib/agent-runtime/tools/translation-tools";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
@@ -611,7 +613,7 @@ const mcpListTranslationsInputSchema = z.object({
   queueSort: projectFileCatQueueSortSchema
     .optional()
     .describe(
-      "CAT queue sort: file_order (default), file_order_desc, untranslated_first, key_asc, key_desc, source_length_asc, source_length_desc, updated_desc, updated_asc, created_desc, created_asc, or qa_issues_desc.",
+      "CAT queue sort: file_order (default), file_order_desc, untranslated_first, key_asc, key_desc, source_length_asc, source_length_desc, source_text_asc, source_text_desc, target_text_asc, target_text_desc, target_length_asc, target_length_desc, inline_tags_desc, inline_tags_asc, updated_desc, updated_asc, created_desc, created_asc, or qa_issues_desc.",
     ),
   limit: z
     .number()
@@ -2338,6 +2340,7 @@ async function createMcpServerForRequest(
 
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: apiAuth.organization.localOrganizationId,
+        projectId: project.id,
         capability: "translation",
       });
 
@@ -2447,6 +2450,7 @@ async function createMcpServerForRequest(
 
           case "organization_job_budget_exceeded":
           case "usage_event_reservation_failed":
+          case "source_review_pending":
             return mcpToolError(errorCode, jobError.message);
 
           case "translation_job_queue_unavailable":
@@ -2623,6 +2627,7 @@ async function createMcpServerForRequest(
 
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
+          case "source_review_pending":
             return mcpToolError(result.error, result.message);
         }
       }
@@ -3159,6 +3164,18 @@ async function handleMcpTransport(
     });
   }
 
+  // The client is a model, so it gets nothing at all while AI is off for the whole workspace.
+  const disabledBy = await readAiDisabledBy({
+    organizationId: auth.organization.localOrganizationId,
+    projectId: null,
+  });
+  if (disabledBy) {
+    return Response.json(
+      { error: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) },
+      { status: 403 },
+    );
+  }
+
   const server = await createMcpServerForRequest(auth, options);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
@@ -3224,6 +3241,7 @@ export function createMcpRoutes(
   // These routes are served outside the API app, so they set up the request logger themselves.
   return new Hono<{ Variables: McpAuthVariables }>()
     .use("*", evlog())
+    .use("*", requestLog())
     .get("/.well-known/oauth-authorization-server", (c) =>
       c.json(getMcpAuthorizationServerMetadata(endpointOrigin(c), apiBasePath), 200),
     )

@@ -25,6 +25,8 @@ func TestRandomFilesKeepEveryString(t *testing.T) {
 	}{
 		{roundTripFormatNamed(t, "docx"), "word/document.xml", docxPieces},
 		{roundTripFormatNamed(t, "pptx"), "ppt/slides/slide1.xml", pptxPieces},
+		{officeAltTextFormat(t, "docx", ReadDOCXEntriesWithOptions), "word/document.xml", docxPieces},
+		{officeAltTextFormat(t, "pptx", ReadPPTXEntriesWithOptions), "ppt/slides/slide1.xml", pptxPieces},
 		{roundTripFormatNamed(t, "apple stringsdict"), "", stringsdictPieces},
 		{roundTripFormatNamed(t, "liquid"), "", liquidPieces},
 		{roundTripFormatNamed(t, "mdx"), "", mdxPieces},
@@ -122,8 +124,22 @@ func (p filePieces) build(random *rand.Rand, name string, depth int) string {
 
 var xmlTextPieces = []string{"Hello", " world", "&amp; co", "é", "two\nlines", "", "1", "&#160;", "&lt;b&gt;", "\t", "🎉", "<![CDATA[raw <x>]]>", "&#xA;", "a  b", "."}
 
+var xmlAttributePieces = []string{"A map", " of  it ", "&amp; co", "é", "two\nlines", "", "1", "&#xA;", "&lt;b&gt;", "&quot;", "&apos;", "🎉"}
+
+// officeAltTextFormat is the Office format name, read with its alternative texts.
+func officeAltTextFormat(t *testing.T, name string, read func([]byte, OfficeImportOptions) ([]OOXMLEntry, error)) roundTripFormat {
+	format := roundTripFormatNamed(t, name)
+	format.name += " with alternative text"
+	format.parse = func(content []byte) (map[string]string, error) {
+		entries, err := read(content, OfficeImportOptions{AltText: true})
+		values, _ := ooxmlEntriesToMaps(entries)
+		return values, err
+	}
+	return format
+}
+
 var docxPieces = filePieces{
-	"file": {`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><w:body>«block»«block*»«block*»<w:sectPr/></w:body></w:document>`},
+	"file": {`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:v="urn:schemas-microsoft-com:vml"><w:body>«block»«block*»«block*»<w:sectPr/></w:body></w:document>`},
 	"block": {
 		`<w:p>«inline*»</w:p>`,
 		`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>«inline»«inline*»</w:p>`,
@@ -148,10 +164,13 @@ var docxPieces = filePieces{
 		`<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>«inline*»<w:r><w:fldChar w:fldCharType="end"/></w:r>`,
 		`<w:smartTag><w:smartTagPr/>«inline*»</w:smartTag>`,
 		`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><w:txbxContent>«block*»</w:txbxContent></w:drawing></mc:Choice><mc:Fallback><w:pict/></mc:Fallback></mc:AlternateContent></w:r>`,
+		`<w:r><w:drawing><wp:docPr id="1" name="Picture" descr="«alt»«unique»"/><pic:cNvPr id="2" descr="«alt»«unique»"/></w:drawing></w:r>`,
+		`<w:r><w:pict><v:shape title='«alt»«unique»' alt="«alt»«unique»"><v:textbox><w:txbxContent>«block*»</w:txbxContent></v:textbox></v:shape></w:pict></w:r>`,
 	},
 	"format":  {``, `<w:rPr><w:b/></w:rPr>`, `<w:rPr><w:i/><w:color w:val="FF0000"/></w:rPr>`, `<w:rPr/>`, `<w:rPr><w:lang w:val="en"/></w:rPr>`},
 	"content": {`<w:t>«text»</w:t>`, `<w:tab/>`, `<w:br/>`, `<w:br w:type="page"/>`, `<w:cr/>`, `<w:noBreakHyphen/>`, `<w:softHyphen/>`, `<w:footnoteReference w:id="1"/>`, `<w:t/>`, `<w:lastRenderedPageBreak/>`},
 	"text":    xmlTextPieces,
+	"alt":     xmlAttributePieces,
 }
 
 var pptxPieces = filePieces{
@@ -161,6 +180,7 @@ var pptxPieces = filePieces{
 		`<p:graphicFrame><a:tbl><a:tr><a:tc><a:txBody>«paragraph*»</a:txBody></a:tc></a:tr></a:tbl></p:graphicFrame>`,
 		`<mc:AlternateContent><mc:Choice>«shape*»</mc:Choice><mc:Fallback/></mc:AlternateContent>`,
 		`<p:grpSp>«shape*»</p:grpSp>`,
+		`<p:sp><p:nvSpPr><p:cNvPr id="1" descr="«alt»«unique»" title='«alt»«unique»'><a:hlinkClick/></p:cNvPr></p:nvSpPr><p:txBody>«paragraph*»</p:txBody></p:sp>`,
 	},
 	"paragraph": {`<a:p>«inline*»</a:p>`, `<a:p><a:pPr lvl="1"/>«inline»«inline»«inline*»<a:endParaRPr lang="en"/></a:p>`, `<a:p/>`},
 	"inline": {
@@ -173,6 +193,7 @@ var pptxPieces = filePieces{
 		`<a:r/>`,
 	},
 	"text": xmlTextPieces,
+	"alt":  xmlAttributePieces,
 }
 
 var stringsdictPieces = filePieces{

@@ -18,6 +18,7 @@ import type {
   JobTemplateBody,
   JobTemplateRecord,
 } from "@/lib/projects/job-templates/job-template-types";
+import type { CreateJobTemplateResult } from "@/packages/workflows/changing-step-settings/step-settings";
 
 const JOB_TEMPLATES_STALE_MS = 60_000;
 
@@ -51,10 +52,6 @@ export function useJobTemplateOptions(organizationSlug?: string) {
     },
   });
 }
-
-export type CreateJobTemplateResult =
-  | { ok: true; jobTemplate: JobTemplateRecord }
-  | { ok: false; error: string; message?: string };
 
 /** Saves a new job template, then refreshes the picker's list. */
 export function useCreateJobTemplate(organizationSlug?: string) {

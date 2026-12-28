@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationCustomerIoTool } from "@/lib/agents/workspace-automation-types";
 import type { CustomerIoPushItem } from "@/lib/customer-io/push-eligibility";
@@ -199,16 +199,6 @@ export async function fetchContentEditorCustomerIoIngestCandidates(input: {
   );
 }
 
-export function defaultSelectedCustomerIoPushSourcePaths(
-  items: readonly ContentEditorCustomerIoPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorCustomerIoPushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -223,7 +213,7 @@ export async function fetchContentEditorCustomerIoPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Customer.io push items");
+    throw new Error("Couldn't load Customer.io push items");
   }
   const body = await response.json();
   return ("customerIoPush" in body ? body.customerIoPush?.items : undefined) ?? [];

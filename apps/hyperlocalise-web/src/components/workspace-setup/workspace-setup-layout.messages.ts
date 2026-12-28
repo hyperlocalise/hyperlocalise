@@ -55,4 +55,40 @@ export const workspaceSetupLayoutMessages = defineMessages({
     id: "xhWzGp+Yis",
     description: "Caption over the illustration beside the workspace setup steps",
   },
+  workspaceSceneCredit: {
+    defaultMessage: "Inspired by woodblock prints, Japan",
+    id: "hm5ZxHzyEE",
+    description:
+      "Names the craft and country that the picture beside the workspace step of workspace setup is painted after",
+  },
+  projectSceneCredit: {
+    defaultMessage: "Inspired by Petrykivka painting, Ukraine",
+    id: "lzgPCRZSL2",
+    description:
+      "Names the craft and country that the picture beside the project step of workspace setup is painted after",
+  },
+  contentSceneCredit: {
+    defaultMessage: "Inspired by folk embroidery, Mexico",
+    id: "DJ+NyeGJmh",
+    description:
+      "Names the craft and country that the picture beside the content step of workspace setup is painted after",
+  },
+  knowledgeSceneCredit: {
+    defaultMessage: "Inspired by minhwa folk painting, Korea",
+    id: "mSE7hxdM8p",
+    description:
+      "Names the craft and country that the picture beside the glossary and memory step of workspace setup is painted after",
+  },
+  teamSceneCredit: {
+    defaultMessage: "Inspired by Iznik tiles, Türkiye",
+    id: "O4d1npc2tG",
+    description:
+      "Names the craft and country that the picture beside the team step of workspace setup is painted after",
+  },
+  doneSceneCredit: {
+    defaultMessage: "Inspired by rickshaw art, Bangladesh",
+    id: "/Exq9BRiGC",
+    description:
+      "Names the craft and country that the picture beside the last step of workspace setup is painted after",
+  },
 });

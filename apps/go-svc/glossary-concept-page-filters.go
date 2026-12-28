@@ -6,8 +6,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/url"
+	"slices"
 	"strings"
-	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 type glossaryConceptPageFilters struct {
@@ -30,13 +32,17 @@ type glossaryConceptPageFilters struct {
 	ModifiedTo       string
 	IncludeArchived  bool
 	Sort             string
-	SortDir          string
+	// SortLocale is the language of the terms to sort by, only for the sort "term".
+	SortLocale string
+	SortDir    string
 }
 
 type glossaryConceptPageCursor struct {
-	Sort       string `json:"sort"`
-	Dir        string `json:"dir"`
-	SortValue  string `json:"sortValue"`
+	Sort      string `json:"sort"`
+	Dir       string `json:"dir"`
+	SortValue string `json:"sortValue"`
+	// NoValue is for a concept that has nothing to sort by.
+	NoValue    bool   `json:"noValue,omitempty"`
 	ID         string `json:"id"`
 	FilterHash string `json:"filterHash"`
 }
@@ -62,6 +68,7 @@ type glossaryConceptPageFilterHash struct {
 	ModifiedTo       string `json:"modifiedTo"`
 	IncludeArchived  bool   `json:"includeArchived"`
 	Sort             string `json:"sort"`
+	SortLocale       string `json:"sortLocale,omitempty"`
 	SortDir          string `json:"sortDir"`
 }
 
@@ -79,7 +86,7 @@ var (
 	}
 	glossaryConceptTermTypes = []string{"full form", "acronym", "abbreviation", "short form", "phrase", "variant"}
 	glossaryConceptGenders   = []string{"masculine", "feminine", "neuter", "other"}
-	glossaryConceptSorts     = []string{"created_at", "updated_at", "primary_term"}
+	glossaryConceptSorts     = []string{"created_at", "updated_at", "primary_term", "term", "review_status"}
 )
 
 func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilters, error) {
@@ -100,6 +107,7 @@ func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilte
 		ModifiedFrom:     trimGlossaryInput(query.Get("modifiedFrom")),
 		ModifiedTo:       trimGlossaryInput(query.Get("modifiedTo")),
 		Sort:             trimGlossaryInput(query.Get("sort")),
+		SortLocale:       strings.ReplaceAll(trimGlossaryInput(query.Get("sortLocale")), "_", "-"),
 		SortDir:          strings.ToLower(trimGlossaryInput(query.Get("sortDir"))),
 	}
 	if len(filters.Search) > 200 {
@@ -162,17 +170,20 @@ func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilte
 	if err := glossaryQueryOneOf(filters.Sort, glossaryConceptSorts); err != nil {
 		return filters, err
 	}
+	if (filters.Sort == "term") != (filters.SortLocale != "") || utf16Length(filters.SortLocale) > 50 {
+		return filters, invalidGlossary()
+	}
 	if filters.SortDir == "" {
 		filters.SortDir = "desc"
 	}
 	if filters.SortDir != "asc" && filters.SortDir != "desc" {
 		return filters, invalidGlossary()
 	}
-	modifiedFrom, ok := parseMemoryEntryListTime(filters.ModifiedFrom)
+	modifiedFrom, ok := memoryentries.ParseTime(filters.ModifiedFrom)
 	if !ok {
 		return filters, invalidGlossary()
 	}
-	modifiedTo, ok := parseMemoryEntryListTime(filters.ModifiedTo)
+	modifiedTo, ok := memoryentries.ParseTime(filters.ModifiedTo)
 	if !ok {
 		return filters, invalidGlossary()
 	}
@@ -208,10 +219,8 @@ func glossaryQueryOneOf(value string, allowed []string) error {
 	if value == "" {
 		return nil
 	}
-	for _, item := range allowed {
-		if value == item {
-			return nil
-		}
+	if slices.Contains(allowed, value) {
+		return nil
 	}
 	return invalidGlossary()
 }
@@ -356,7 +365,7 @@ func glossaryConceptSearchWhere(search, termLimit string, argOffset int) (string
 	}
 	termClauses := []string{`t.term ilike ?`, `t.description ilike ?`, `t.note ilike ?`, `t.metadata::text ilike ?`}
 	termArgs := []any{pattern, pattern, pattern, pattern}
-	if tsQuery := buildMemoryEntryTsQuery(search); tsQuery != "" {
+	if tsQuery := memoryentries.TsQuery(search); tsQuery != "" {
 		termClauses = append(termClauses, `t.search_vector @@ to_tsquery('simple', ?)`)
 		termArgs = append(termArgs, tsQuery)
 	}
@@ -367,31 +376,6 @@ func glossaryConceptSearchWhere(search, termLimit string, argOffset int) (string
 	}
 	clauses = append(clauses, `exists (select 1 from glossary_terms t where `+rewritten+`)`)
 	return strings.Join(clauses, " or "), args
-}
-
-func glossaryConceptSortColumn(sort string) string {
-	switch sort {
-	case "created_at":
-		return "c.created_at"
-	case "primary_term":
-		return "c.primary_term"
-	default:
-		return "c.updated_at"
-	}
-}
-
-func glossaryConceptSortSelect(sort string) string {
-	if sort == "primary_term" {
-		return "c.primary_term"
-	}
-	return `to_char(` + glossaryConceptSortColumn(sort) + ` at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
-}
-
-func glossaryConceptCursorCast(sort string) string {
-	if sort == "primary_term" {
-		return ""
-	}
-	return "::timestamptz"
 }
 
 func optionalBoolString(value *bool) string {
@@ -425,20 +409,25 @@ func hashGlossaryConceptPageFilters(filters glossaryConceptPageFilters) string {
 		ModifiedTo:       filters.ModifiedTo,
 		IncludeArchived:  filters.IncludeArchived,
 		Sort:             filters.Sort,
+		SortLocale:       filters.SortLocale,
 		SortDir:          filters.SortDir,
 	})
 	sum := sha256.Sum256(payload)
 	return hex.EncodeToString(sum[:])[:16]
 }
 
-func encodeGlossaryConceptPageCursor(filters glossaryConceptPageFilters, sortValue, id string) string {
-	raw, _ := json.Marshal(glossaryConceptPageCursor{
+func encodeGlossaryConceptPageCursor(filters glossaryConceptPageFilters, sortValue *string, id string) string {
+	cursor := glossaryConceptPageCursor{
 		Sort:       filters.Sort,
 		Dir:        filters.SortDir,
-		SortValue:  sortValue,
+		NoValue:    sortValue == nil,
 		ID:         id,
 		FilterHash: hashGlossaryConceptPageFilters(filters),
-	})
+	}
+	if sortValue != nil {
+		cursor.SortValue = *sortValue
+	}
+	raw, _ := json.Marshal(cursor)
 	return base64.RawURLEncoding.EncodeToString(raw)
 }
 
@@ -451,18 +440,14 @@ func decodeGlossaryConceptPageCursor(cursor string, filters glossaryConceptPageF
 		return glossaryConceptPageCursor{}, invalidGlossaryConceptCursor()
 	}
 	var payload glossaryConceptPageCursor
-	if json.Unmarshal(raw, &payload) != nil || payload.SortValue == "" || !validGlossaryID(payload.ID) {
+	if json.Unmarshal(raw, &payload) != nil || !validGlossaryID(payload.ID) {
 		return glossaryConceptPageCursor{}, invalidGlossaryConceptCursor()
 	}
 	if payload.Sort != filters.Sort || payload.Dir != filters.SortDir || payload.FilterHash != hashGlossaryConceptPageFilters(filters) {
 		return glossaryConceptPageCursor{}, invalidGlossaryConceptCursor()
 	}
-	if filters.Sort != "primary_term" {
-		if _, parseErr := time.Parse(time.RFC3339Nano, payload.SortValue); parseErr != nil {
-			if _, parseErr = time.Parse("2006-01-02T15:04:05.000000Z", payload.SortValue); parseErr != nil {
-				return glossaryConceptPageCursor{}, invalidGlossaryConceptCursor()
-			}
-		}
+	if !payload.NoValue && !validGlossaryConceptSortValue(filters.Sort, payload.SortValue) {
+		return glossaryConceptPageCursor{}, invalidGlossaryConceptCursor()
 	}
 	return payload, nil
 }

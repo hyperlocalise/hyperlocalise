@@ -44,7 +44,7 @@ describe("tm-entry-search", () => {
         sortDir: "desc",
       },
       signal,
-      fallbackMessage: "Unable to load entries",
+      fallbackMessage: "Couldn't load entries",
     });
 
     expect(list).toHaveBeenCalledWith(
@@ -72,7 +72,7 @@ describe("tm-entry-search", () => {
           sort: "created_at",
           sortDir: "desc",
         },
-        fallbackMessage: "Unable to load entries",
+        fallbackMessage: "Couldn't load entries",
       }),
     ).resolves.toEqual({
       memoryEntries: [],
@@ -127,7 +127,7 @@ describe("tm-entry-search", () => {
     ).toBe(true);
     expect(
       isInvalidCursorError(
-        new ApiResponseError("Unable to load entries", {
+        new ApiResponseError("Couldn't load entries", {
           code: "memory_not_found",
           status: 404,
         }),

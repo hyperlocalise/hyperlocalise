@@ -20,12 +20,18 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
-import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/packages/qa/setting-checks/adding-checks/qa-custom-checks.messages";
+import { contentEditorFormatChecksMessages } from "../../packages/content-editor/showing-checks/format-checks.messages";
+import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { db, schema } from "@/lib/database/client";
-import type { TranslationQaCheckType, TranslationQaSeverity } from "@/lib/qa/types";
+import { uneditedMatchMessage } from "@/lib/qa/unedited-match";
+import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -39,14 +45,18 @@ import {
   seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { openPanelByTitle } from "../helpers/editor-actions";
 import {
   changeQaSettings,
+  chooseQaLevel,
+  qaLevelField,
   changeTranslation,
   expectListedFindings,
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const CHECKED = { timeout: 30_000, interval: 500 };
@@ -156,12 +166,6 @@ const CORRECT = {
   text: "Enregistrez vos modifications",
 } as const satisfies SeededString;
 
-/**
- * Checks that the pinned `hl` release also reports for a string of only spaces. The editor reports
- * it once (HL-1979), and scans do too from the next release: delete this when that one is pinned.
- */
-const ALSO_IN_SCANS_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
-
 /** A project with the default QA checks. */
 async function provisionProject(strings: readonly SeededString[], targetLocales?: string[]) {
   const page = getE2ePage();
@@ -184,13 +188,7 @@ async function readFindings(runId: string) {
     })
     .from(findings)
     .where(eq(findings.runId, runId));
-  return rows
-    .filter(
-      ({ key, checkType }) =>
-        key !== ONLY_SPACES.key || !ALSO_IN_SCANS_ON_ONLY_SPACES.includes(checkType),
-    )
-    .map(({ key, locale, ...check }) => findingLine(key, check, locale))
-    .toSorted();
+  return rows.map(({ key, locale, ...check }) => findingLine(key, check, locale)).toSorted();
 }
 
 function findingLine(
@@ -206,9 +204,9 @@ const findingLines = (mistakes: readonly Mistake[]) =>
 
 /** Opens the editor's QA panel, which follows the open string. */
 async function openQaPanel(page: Page) {
-  await page
-    .getByRole("tab", { name: uiPattern(contentEditorViewTitleMessages.qa) })
-    .click({ timeout: UI_TIMEOUT_MS });
+  await editorRow(page, "").first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  // The editor remembers an open panel, and a click on its tab would close it.
+  await openPanelByTitle(page, "qa");
 }
 
 /** Opens a string and waits until the QA panel shows this problem and no other, or none. */
@@ -267,20 +265,15 @@ describe("QA checks", () => {
       for (const { key, checkType } of MISTAKES) {
         // The pinned release also lists the only-spaces string as untranslated.
         if (checkType === "not_localized") continue;
-        await filterFindings(page, "check", uiText(qaMessages[checkType]));
+        await filterFindings(page, "check", uiText(qaCheckMessages[checkType]));
         await expectListedFindings(page, [key]);
       }
 
       await changeQaSettings(page, project, "tabChecks", async (dialog) => {
-        await dialog
-          .getByRole("group", {
-            name: uiText(qaSettingsDialogMessages.levelLabel, {
-              check: uiText(qaMessages.character_case_mismatch),
-            }),
-            exact: true,
-          })
-          .getByRole("button", { name: uiText(qaSettingsDialogMessages.levelWarning), exact: true })
-          .click();
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.character_case_mismatch)),
+          qaSettingsDialogMessages.levelWarning,
+        );
       });
       await expectInEditor([CAPITALIZATION], []);
       const second = await runScan(page, project);
@@ -308,7 +301,7 @@ describe("QA checks", () => {
       expect(await readFindings(last.id)).toEqual([]);
       expect(last.findingCount).toBe(0);
       await page
-        .getByText(uiText(qaMessages.clean), { exact: true })
+        .getByText(uiText(qaCleanScanMessages.title), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectInEditor(
         [],
@@ -342,8 +335,7 @@ describe("QA checks", () => {
       await seedTranslations(project, "ja-JP", {
         saved: { text: "変更を保存しました。", status },
         question: { text: "続けますか？", status },
-        // Japanese also writes "：", which the check does not know yet: HL-1978.
-        label: { text: "言語を選択:", status },
+        label: { text: "言語を選択：", status },
         unfinished: { text: "プロフィールの準備ができました", status },
       });
       await seedTranslations(project, "ar", {
@@ -367,6 +359,69 @@ describe("QA checks", () => {
       expect(await readFindings(run.id)).toEqual(
         locales.map((locale) => findingLine("unfinished", PUNCTUATION, locale)).toSorted(),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // Not in a scan: the pinned release is older than the checks of game text.
+  // @journey files.format.games
+  it(
+    "find the plural forms that a translation of Unity or Unreal text leaves out",
+    async () => {
+      const POLISH = "pl-PL";
+      const status = "needs_review" as const;
+      const unity = "{0:plural:{} gem|{} gems} in your bag";
+      const unreal = "{Count} {Count}|plural(one=arrow,other=arrows)";
+      const { page, project, file } = await provisionProject(
+        [
+          { key: "unity.wrong", sourceText: `First bag: ${unity}` },
+          { key: "unity.correct", sourceText: `Second bag: ${unity}` },
+          { key: "unreal.wrong", sourceText: `First quiver: ${unreal}` },
+          { key: "unreal.correct", sourceText: `Second quiver: ${unreal}` },
+        ],
+        [POLISH],
+      );
+      await seedTranslations(project, POLISH, {
+        "unity.wrong": {
+          text: "Pierwsza torba: {0:plural:{} klejnot|{} klejnoty} w torbie",
+          status,
+        },
+        "unity.correct": {
+          text: "Druga torba: {0:plural:{} klejnot|{} klejnoty|{} klejnotów} w torbie",
+          status,
+        },
+        "unreal.wrong": {
+          text: "Pierwszy kołczan: {Count} {Count}|plural(one=strzała,other=strzały)",
+          status,
+        },
+        // Spell check must not read the names of the forms: "few" and "many" are not in the source.
+        "unreal.correct": {
+          text: "Drugi kołczan: {Count} {Count}|plural(one=strzała,few=strzały,many=strzał,other=strzały)",
+          status,
+        },
+      });
+      const missingForms = (message: string): ExpectedCheck => ({
+        checkType: "format",
+        severity: "error",
+        message,
+      });
+
+      await openContentEditor(page, project, file.sourcePath, undefined, POLISH);
+      await openQaPanel(page);
+      await expectEditorProblem(
+        page,
+        "First bag",
+        missingForms(
+          `Unity needs 3 plural forms for {0} in locale ${POLISH}, separated by |. The translation has 2.`,
+        ),
+      );
+      await expectEditorProblem(page, "Second bag", null);
+      await expectEditorProblem(
+        page,
+        "First quiver",
+        missingForms(`Locale ${POLISH} needs plural cases "few", "many".`),
+      );
+      await expectEditorProblem(page, "Second quiver", null);
     },
     TEST_TIMEOUT_MS,
   );
@@ -396,6 +451,100 @@ describe("QA checks", () => {
         findingLine("brand", SAME_AS_SOURCE),
         findingLine("placeholders", SAME_AS_SOURCE),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.custom
+  it(
+    "find the text that a project's own check forbids, in the editor and in a scan",
+    async () => {
+      const forbidden = "Compare our cloud with others";
+      const allowed = "Move your files to our cloud";
+      const { page, project, file } = await provisionProject([
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec la concurrence" },
+        { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
+      ]);
+      const custom: ExpectedCheck = {
+        checkType: "custom_check",
+        severity: "warning",
+        message: "No competitor names: Say “others” instead.",
+      };
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        const button = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("button", { name: uiText(message), exact: true });
+        const field = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("textbox", { name: uiText(message), exact: true });
+        await button(qaCustomChecksMessages.add).click();
+        await field(qaCustomChecksMessages.name).fill("No competitor names");
+        await field(qaCustomChecksMessages.patternText).fill("concurrence");
+        await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
+        await button(qaCustomChecksMessages.applyAdd).click();
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, forbidden, custom);
+      await expectEditorProblem(page, allowed, null);
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
+
+      await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.unedited
+  it(
+    "warn about a close memory match that nobody edited, once an admin turns the check on",
+    async () => {
+      const close = "Your invoice is ready to download";
+      const translated = "Votre facture est prête à être téléchargée";
+      const copied = "Your invoices are ready to download";
+      const known = "The invoice is ready to download";
+      const { page, project, file } = await provisionProject([
+        { key: "invoices", sourceText: copied, text: translated },
+        // The other memory entry says that this one is right.
+        { key: "known", sourceText: known, text: translated },
+      ]);
+      const memory = await seedMemory(project.organizationId);
+      await seedMemoryEntries(memory.id, { [close]: translated, [known]: translated });
+      await attachMemory(project, memory.id);
+      const unedited: ExpectedCheck = {
+        checkType: "unedited_match",
+        severity: "warning",
+        message: uneditedMatchMessage({
+          sourceText: close,
+          matchPercent: memoryMatchScore(copied, close),
+        }),
+      };
+
+      // Off by default.
+      const first = await runScan(page, project);
+      expect(await readFindings(first.id)).toEqual([]);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.unedited_match)),
+          qaSettingsDialogMessages.levelWarning,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, copied, unedited);
+      await expectEditorProblem(page, known, null);
+      const second = await runScan(page, project);
+      expect(await readFindings(second.id)).toEqual([findingLine("invoices", unedited)]);
+
+      await changeTranslation(
+        file.keyIds.invoices!,
+        "Vos factures sont prêtes à être téléchargées",
+      );
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

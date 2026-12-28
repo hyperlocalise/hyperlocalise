@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   compareStructural,
   computed,
@@ -19,6 +20,7 @@ import {
 } from "mobx";
 
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
 import type {
   ProjectFileContentEditorComment,
@@ -32,8 +34,8 @@ import {
   statusFromQueueTargetStatus,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import type {
   ContentEditorFileContext,
@@ -44,8 +46,9 @@ import type {
   ContentEditorSegmentStatus,
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { OpenReferenceFileStore } from "@/components/content-editor/reference-files/open-reference-file-store";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
 import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
@@ -59,12 +62,12 @@ import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import { ContentEditorPanelLocaleController } from "./controllers/content-editor-panel-locale-controller";
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
-import {
-  ContentEditorQueueStore,
-  type ContentEditorRowSelectGesture,
-} from "./store/content-editor-queue-store";
+import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
-import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
+import {
+  ContentEditorSegmentStore,
+  type ContentEditorServerCommentsSource,
+} from "./store/content-editor-segment-store";
 import {
   ContentEditorSegmentTargetSync,
   type ContentEditorServerTargetSource,
@@ -76,32 +79,34 @@ import {
   contentEditorLayoutDefaultPreset,
   createContentEditorLayoutPreset,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
+} from "@/packages/content-editor/arranging-panels/starting-layouts";
 import {
   contentEditorVisibleViewsEqual,
   resolveContentEditorCompactVisibleViews,
-} from "./views/content-editor-visible-views";
-import type { ContentEditorViewId } from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/visible-panels";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 import {
   contentEditorLayoutFamilyForFileFamily,
   selectVisibleLayoutViews,
   type ContentEditorLayoutFamily,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
-import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
-import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
-import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { ContentEditorGroupVariantsRegistry } from "@/packages/content-editor/translating-identical-strings/group-variants-registry";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import { ContentEditorImageGenerationController } from "@/packages/content-editor/translating-images/image-generation-controller";
+import { ContentEditorImageGenerationStore } from "@/packages/content-editor/translating-images/image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
   type ContentEditorGuidanceStore,
 } from "./store/content-editor-guidance-store";
+import { FirstStringsStore } from "@/packages/content-editor/starting-first-strings/first-strings-store";
 import {
   ContentEditorLayoutStore,
   fixedContentEditorLayoutDeps,
-} from "./store/content-editor-layout-store";
+} from "@/packages/content-editor/arranging-panels/layout-store";
 
 export { resolveFileContext } from "./content-editor-queue-hydrator";
 
@@ -165,6 +170,7 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly imageGenerations = new ContentEditorImageGenerationStore();
   readonly imageGenerationController = new ContentEditorImageGenerationController(
     this.imageGenerations,
+    isAiCreditExhaustedError,
   );
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
@@ -178,12 +184,15 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
   readonly layout: ContentEditorLayoutStore;
+  /** The job's reference file people have open; see {@link OpenReferenceFileStore}. */
+  readonly referenceFile = new OpenReferenceFileStore();
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
+  /** A new translator's first steps; the workspace reports each one as it happens. */
+  readonly firstStrings = new FirstStringsStore(this.guidance);
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,
-    intelligence: this.intelligenceState,
   });
   readonly ui: ContentEditorWorkspaceUiStore;
   /**
@@ -222,7 +231,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.layout = new ContentEditorLayoutStore(
       options?.layoutPreset ? fixedContentEditorLayoutDeps(options.layoutPreset) : undefined,
     );
-    this.ui = new ContentEditorWorkspaceUiStore({ layout: this.layout });
+    this.ui = new ContentEditorWorkspaceUiStore({
+      layout: this.layout,
+      showCompactSearch: () => this.showCompactSearch(),
+    });
     this.segmentQueries = new ContentEditorSegmentQueryController(this);
     this.queue.filter = options?.initialQueueFilter ?? "all";
     this.queue.sort = options?.initialQueueSort ?? "file_order";
@@ -328,12 +340,29 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
+    this.referenceFile.close();
     this.imageGenerationController.dispose();
   }
 
   /** Reads clean targets from a lazy cache. Returns a function that detaches it. */
   attachServerTargetSource(source: ContentEditorServerTargetSource) {
     return this.targets.attachSource(source);
+  }
+
+  /** Reads comments from a cache instead of copying them. Returns a function that detaches it. */
+  attachServerCommentsSource(source: ContentEditorServerCommentsSource) {
+    const detach = this.segments.attachCommentsSource(source);
+    const unsubscribe = source.subscribe((segmentId) => this.noteCommentsChanged(segmentId));
+    return () => {
+      unsubscribe();
+      detach();
+    };
+  }
+
+  private noteCommentsChanged(segmentId: string) {
+    if (!this.queue.segmentMeta.has(segmentId)) return;
+    this.segments.noteCommentsChanged(segmentId);
+    this.flagNeedsReviewWhenIssuesOpen(segmentId);
   }
 
   get isApproving() {
@@ -411,7 +440,7 @@ export class ContentEditorWorkspaceOrchestrator {
       fileContext: this.fileContext,
       meta,
       draft: this.targetState(segmentId),
-      comments: this.segments.comments.get(segmentId),
+      comments: this.segments.commentsOf(segmentId),
       openIssueCount: this.segments.openIssueCounts.get(segmentId),
       intelligence: this.intelligenceState.bySegment[segmentId],
     });
@@ -518,7 +547,7 @@ export class ContentEditorWorkspaceOrchestrator {
         return workspace.targetState(meta.id)?.status ?? "pending";
       },
       get comments() {
-        return workspace.segments.comments.get(meta.id);
+        return workspace.segments.commentsOf(meta.id);
       },
       get tags() {
         return workspace.getSegmentView(meta.id)?.tags;
@@ -561,7 +590,7 @@ export class ContentEditorWorkspaceOrchestrator {
     const view = composeLazySegmentView(meta, {
       fileContext: () => workspace.fileContext,
       draft: () => workspace.targetState(segmentId),
-      comments: () => workspace.segments.comments.get(segmentId),
+      comments: () => workspace.segments.commentsOf(segmentId),
       openIssueCount: () => workspace.segments.openIssueCounts.get(segmentId),
       intelligence: () => workspace.intelligenceState.bySegment[segmentId],
     });
@@ -585,9 +614,18 @@ export class ContentEditorWorkspaceOrchestrator {
     }).family;
   }
 
-  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  /**
+   * The layout family of the open file, which picks the docked layout and the narrow one.
+   * All Files keeps the list of strings when the selected one comes from a document: File view
+   * shows one file, so it would hide the strings of the others.
+   */
   get layoutFamily(): ContentEditorLayoutFamily {
-    return contentEditorLayoutFamilyForFileFamily(this.fileViewFamily);
+    const family = this.fileViewFamily;
+    const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
+    if (family === "document" && fileContext.sourcePath === CONTENT_EDITOR_ALL_FILES_SOURCE_PATH) {
+      return "strings";
+    }
+    return contentEditorLayoutFamilyForFileFamily(family);
   }
 
   /**
@@ -634,6 +672,31 @@ export class ContentEditorWorkspaceOrchestrator {
       this.layout.isVisible("file-preview") &&
       !QUEUE_LIST_VIEWS.some((view) => this.layout.isVisible(view))
     );
+  }
+
+  /** Opens a tool where it is docked, or over the narrow workspace, which has no rail. */
+  showTool(view: ContentEditorViewId) {
+    if (this.viewInputs.isCompact) {
+      this.viewInputs.setCompactTool(view);
+    } else {
+      this.layout.openView(view);
+    }
+  }
+
+  /**
+   * Shows the search box in the narrow workspace: in its AI tab, or in a sheet over a file
+   * preview, which has no tabs. A wide workspace docks the box, so nothing happens there.
+   */
+  private showCompactSearch() {
+    if (!this.viewInputs.isCompact) {
+      return;
+    }
+    if (this.compactShowsFilePane) {
+      this.viewInputs.setCompactTool("tm");
+      return;
+    }
+    this.viewInputs.setCompactTool(null);
+    this.viewInputs.showCompactPanel("ai");
   }
 
   /** The grid of strings is on screen; it only docks, so narrow workspaces never show it. */
@@ -840,7 +903,8 @@ export class ContentEditorWorkspaceOrchestrator {
       return;
     }
 
-    this.segments.setComments(segmentId, mapSegmentComments(comments));
+    if (this.segments.isCommentsSourceAttached()) this.segments.noteCommentsChanged(segmentId);
+    else this.segments.setComments(segmentId, mapSegmentComments(comments));
     this.flagNeedsReviewWhenIssuesOpen(segmentId);
   }
 
@@ -911,6 +975,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   markSegmentSaved(segmentId: string, targetText: string, status?: ContentEditorSegmentStatus) {
     this.targets.markSaved(segmentId, targetText, status);
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
   }
 
   /**
@@ -1054,6 +1119,10 @@ export class ContentEditorWorkspaceOrchestrator {
 
   setSegmentsLocked(segmentIds: string[], isLocked: boolean) {
     this.queue.setLocked(segmentIds, isLocked);
+  }
+
+  setSegmentsSourceApproved(segmentIds: string[]) {
+    this.queue.setSourceApproved(segmentIds);
   }
 
   pruneCheckedToVisible(visibleIds: ReadonlySet<string>) {

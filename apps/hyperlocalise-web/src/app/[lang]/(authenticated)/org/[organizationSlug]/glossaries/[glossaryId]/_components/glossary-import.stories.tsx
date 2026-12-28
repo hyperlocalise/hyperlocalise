@@ -24,7 +24,7 @@ import {
   previewReportFixture,
   unchangedPreviewReportFixture,
   wideInspectionFixture,
-} from "./glossary-import.fixture";
+} from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 import { GlossaryInterchangeReport } from "./glossary-interchange-report";
 
 const glossaryId = "glossary-1";

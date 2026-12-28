@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
   BuildingsIcon,
@@ -30,7 +30,7 @@ import { LeaveWorkspaceDialog } from "@/app/[lang]/(authenticated)/org/[organiza
 import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
 import ThemeToggle from "@/components/theme-toggle/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -63,12 +63,14 @@ import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
 import { parseContentEditorRoute, type NavigationGroup } from "./navigation-config";
+import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
-import { VendorTaskNotificationsMenu } from "./vendor-task-notifications-menu";
+import { InboxBell } from "./inbox-bell/inbox-bell";
+import { WorkspaceWhatsNewDialog, WhatsNewItem } from "./whats-new/workspace-whats-new";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -96,6 +98,7 @@ export function VendorShellClient({
   const pathname = usePathname();
   const router = useRouter();
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const homePath = vendorHomePath(activeOrganization.slug);
   const teamPath = vendorTeamPath(activeOrganization.slug);
@@ -125,17 +128,14 @@ export function VendorShellClient({
     [homePath, intl, isVendorManager, teamPath],
   );
   const currentUser = useMemo(
-    () => ({ avatarUrl: user.avatarUrl ?? null, email: user.email, name: user.name }),
-    [user.avatarUrl, user.email, user.name],
+    () => ({
+      id: user.id,
+      avatarUrl: user.avatarUrl ?? null,
+      email: user.email,
+      name: user.name,
+    }),
+    [user.avatarUrl, user.email, user.id, user.name],
   );
-  const initials =
-    user.name
-      .split(" ")
-      .slice(0, 2)
-      .map((namePart) => namePart[0])
-      .join("")
-      .toUpperCase() || "HL";
-
   // Pages refuse a vendor on the server when they load their data. This sends a vendor back
   // from the few pages that load nothing on the server; their requests are refused anyway.
   const isAllowedPage = isVendorPagePath(pathname);
@@ -155,15 +155,11 @@ export function VendorShellClient({
       <AppShellStoreProvider defaultNavigationGroups={navigationGroups}>
         <SidebarProvider
           defaultOpen
-          style={
-            {
-              "--app-shell-content-height": "calc(100svh - var(--app-shell-header-height))",
-              "--app-shell-plan-footer-height": "0px",
-              "--app-shell-footer-height": "0px",
-              "--sidebar-width": "15rem",
-            } as CSSProperties
-          }
-          className="min-h-svh bg-background text-foreground"
+          measures={{
+            "--app-shell-content-height": "calc(100svh - var(--app-shell-header-height))",
+            "--app-shell-plan-footer-height": "0px",
+            "--app-shell-footer-height": "0px",
+          }}
         >
           <SidebarStoreBridge />
           <AppShellShortcuts
@@ -171,12 +167,12 @@ export function VendorShellClient({
             isContentEditor={Boolean(parseContentEditorRoute(pathname))}
           />
           <Sidebar variant="sidebar" collapsible="icon">
-            <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:items-center">
+            <SidebarHeader>
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
                 {activeOrganization.name}
               </span>
             </SidebarHeader>
-            <SidebarContent className="gap-0 px-2 pt-2">
+            <SidebarContent>
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
@@ -184,7 +180,7 @@ export function VendorShellClient({
                     tooltip={intl.formatMessage(vendorShellMessages.myJobs)}
                     render={<Link href={homePath} />}
                   >
-                    <ListChecksIcon className="size-4" />
+                    <ListChecksIcon />
                     <Text tagName="span" size="inherit">
                       <FormattedMessage {...vendorShellMessages.myJobs} />
                     </Text>
@@ -197,7 +193,7 @@ export function VendorShellClient({
                       tooltip={intl.formatMessage(vendorShellMessages.myTeam)}
                       render={<Link href={teamPath} />}
                     >
-                      <UsersThreeIcon className="size-4" />
+                      <UsersThreeIcon />
                       <Text tagName="span" size="inherit">
                         <FormattedMessage {...vendorShellMessages.myTeam} />
                       </Text>
@@ -209,35 +205,30 @@ export function VendorShellClient({
             <SidebarRail />
           </Sidebar>
 
-          <SidebarInset
-            tagName="div"
-            className="h-svh max-h-svh min-h-0 overflow-hidden bg-background"
-          >
+          <SidebarInset tagName="div" layout="window">
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
-                  <SidebarTrigger className="-ms-1" />
+                  <SidebarTrigger />
                   <Separator orientation="vertical" length="short" />
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
                 </Row>
                 <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+                  <AppConnectionSign />
                   <AppShellHeaderActions />
-                  <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
+                  <InboxBell organizationSlug={activeOrganization.slug} audience="vendor" />
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
-                        <Button
-                          variant="outline"
-                          size="icon-sm"
-                          shape="pill"
-                          className="p-0 data-open:bg-accent"
-                        >
-                          <Avatar size="md">
-                            <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback>{initials}</AvatarFallback>
-                          </Avatar>
+                        <Button variant="outline" size="icon-sm" shape="pill">
+                          <PersonAvatar
+                            userId={user.id}
+                            name={user.name}
+                            avatarUrl={user.avatarUrl}
+                            size="md"
+                          />
                           <VisuallyHidden>
                             <FormattedMessage
                               {...navUserMessages.openAccountMenu}
@@ -263,21 +254,25 @@ export function VendorShellClient({
                       <DropdownMenuSeparator />
                       <ThemeToggle variant="segmented" />
                       <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
-                        <GlobeIcon className="size-4" />
+                        <GlobeIcon />
                         <FormattedMessage {...localeDialogMessages.menuItem} />
                       </DropdownMenuItem>
+                      <WhatsNewItem
+                        organizationSlug={activeOrganization.slug}
+                        onOpen={() => setWhatsNewOpen(true)}
+                      />
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<Link href="/auth/select-organization" />}>
-                        <BuildingsIcon className="size-4" />
+                        <BuildingsIcon />
                         <FormattedMessage {...vendorShellMessages.allWorkspaces} />
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setLeaveOpen(true)}>
-                        <UserMinusIcon className="size-4" />
+                        <UserMinusIcon />
                         <FormattedMessage {...vendorShellMessages.leaveWorkspace} />
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<SignOutLink />}>
-                        <SignOutIcon className="size-4" />
+                        <SignOutIcon />
                         <FormattedMessage {...navUserMessages.logOut} />
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -295,11 +290,16 @@ export function VendorShellClient({
               paddingX={{ base: "2u", small: "3u", large: "4u" }}
               paddingY="2u"
             >
-              {isAllowedPage ? children : null}
+              <ConnectionGate>{isAllowedPage ? children : null}</ConnectionGate>
             </Box>
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
+        <WorkspaceWhatsNewDialog
+          organizationSlug={activeOrganization.slug}
+          open={whatsNewOpen}
+          onOpenChange={setWhatsNewOpen}
+        />
         <LeaveWorkspaceDialog
           open={leaveOpen}
           organizationSlug={activeOrganization.slug}

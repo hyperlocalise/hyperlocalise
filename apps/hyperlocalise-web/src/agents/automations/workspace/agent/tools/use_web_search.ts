@@ -121,6 +121,7 @@ export function createUseWebSearchTool(session: WorkspaceOrchestratorSession) {
 
       const result = await withAgentRuntimeUsageMetering({
         organizationId: session.organizationId,
+        projectId: session.automation.projectId,
         operationKey: `workspace-web-search:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
         source: "workspace_web_search_agent",
         dimensions: {
@@ -128,6 +129,7 @@ export function createUseWebSearchTool(session: WorkspaceOrchestratorSession) {
           agent_surface: "web_search",
           provider,
         },
+        meter: { lineItemId: "ai.agent.tokens" },
         extractTokenUsage: extractGenerateResultTokenUsage,
         aiCreditModelId: resolveWorkspaceAutomationModel(session.automation.model),
         run: () =>

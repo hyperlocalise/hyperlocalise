@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -25,7 +26,9 @@ import (
 //     "Sheet1!B3".
 //
 // Formulas, numbers, dates, booleans, and cells without letters are never
-// entries. Hidden sheets are skipped.
+// entries. Hidden sheets are skipped. Page headers and footers are entries only
+// when import settings ask for them; see xlsx-headers-footers.go. Import settings can also name
+// sheets to skip, which are then written back unchanged.
 
 const (
 	xlsxSheetSeparator = "!"
@@ -61,6 +64,8 @@ type XLSXEntry struct {
 	Cell      string
 	Comment   string
 	MaxLength int
+	// InlineTags names what each placeholder in Text stands for, in a page header or footer.
+	InlineTags map[string]string
 }
 
 // ParseXLSXLocale returns the entries stored for locale, with layouts chosen
@@ -108,7 +113,7 @@ func ParseXLSXIngestEntriesWithOptions(
 	out := make(map[string]IngestEntry, len(entries))
 	keys := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		out[entry.Key] = IngestEntry{Text: entry.Text, MaxLength: entry.MaxLength, Context: entry.Comment}
+		out[entry.Key] = IngestEntry{Text: entry.Text, MaxLength: entry.MaxLength, Context: entry.Comment, InlineTags: entry.InlineTags}
 		keys = append(keys, entry.Key)
 	}
 	return applyPositionsByKeyOrder(out, keys), nil
@@ -134,7 +139,7 @@ func ReadXLSXEntriesWithOptions(
 	}
 	defer func() { _ = workbook.Close() }()
 
-	sheets, err := loadXLSXSheets(workbook)
+	sheets, err := loadXLSXSheets(workbook, opts.SkippedSheets)
 	if err != nil {
 		return nil, err
 	}
@@ -142,11 +147,23 @@ func ReadXLSXEntriesWithOptions(
 	seenKeys := map[string]struct{}{}
 	var entries []XLSXEntry
 	for _, sheet := range sheets {
+		if sheet.skipped {
+			sheet.reserveKeys(workbook, sourceLocale, opts, seenKeys)
+			continue
+		}
 		sheetEntries, _, err := sheet.entriesForLocale(workbook, sourceLocale, locale, opts, seenKeys)
 		if err != nil {
 			return nil, err
 		}
 		entries = append(entries, sheetEntries...)
+		if opts.HeadersFooters {
+			// A header has no column per language, so a translated copy holds it in place.
+			headerEntries, err := sheet.headerFooterEntries(workbook)
+			if err != nil {
+				return nil, err
+			}
+			entries = append(entries, headerEntries...)
+		}
 	}
 	return entries, nil
 }
@@ -329,11 +346,19 @@ func xlsxEntryRow(entry XLSXEntry) (int, bool) {
 
 // ParseXLSXLocaleWithOptions returns the targetLocale translations a workbook read through
 // opts holds, keyed as ReadXLSXEntriesWithOptions keys its source rows and read from the
-// column MarshalXLSXWithOptions writes targetLocale to. Without an active column scheme it
-// is ParseXLSXLocale.
+// column MarshalXLSXWithOptions writes targetLocale to. Without an active column scheme,
+// columns are found as in ParseXLSXLocale.
 func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale string, opts ExcelImportOptions) (map[string]string, error) {
 	if !opts.active() {
-		return ParseXLSXLocale(content, sourceLocale, targetLocale)
+		entries, err := ReadXLSXEntriesWithOptions(content, sourceLocale, targetLocale, opts)
+		if err != nil {
+			return nil, err
+		}
+		values := make(map[string]string, len(entries))
+		for _, entry := range entries {
+			values[entry.Key] = entry.Text
+		}
+		return values, nil
 	}
 	if strings.TrimSpace(sourceLocale) == "" {
 		sourceLocale = targetLocale
@@ -343,7 +368,7 @@ func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale strin
 		return nil, err
 	}
 	defer func() { _ = workbook.Close() }()
-	sheets, err := loadXLSXSheets(workbook)
+	sheets, err := loadXLSXSheets(workbook, opts.SkippedSheets)
 	if err != nil {
 		return nil, err
 	}
@@ -351,6 +376,19 @@ func ParseXLSXLocaleWithOptions(content []byte, sourceLocale, targetLocale strin
 	seenKeys := map[string]struct{}{}
 	out := map[string]string{}
 	for _, sheet := range sheets {
+		if sheet.skipped {
+			sheet.reserveKeys(workbook, sourceLocale, opts, seenKeys)
+			continue
+		}
+		if opts.HeadersFooters {
+			entries, err := sheet.headerFooterEntries(workbook)
+			if err != nil {
+				return nil, err
+			}
+			for _, entry := range entries {
+				out[entry.Key] = entry.Text
+			}
+		}
 		entries, columns, err := sheet.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
 		if err != nil {
 			return nil, err
@@ -405,7 +443,7 @@ func MarshalXLSXWithOptions(
 	}
 	defer func() { _ = workbook.Close() }()
 
-	sheets, err := loadXLSXSheets(workbook)
+	sheets, err := loadXLSXSheets(workbook, opts.SkippedSheets)
 	if err != nil {
 		return nil, err
 	}
@@ -415,6 +453,15 @@ func MarshalXLSXWithOptions(
 	}
 	seenKeys := map[string]struct{}{}
 	for _, sheet := range sheets {
+		if sheet.skipped {
+			sheet.reserveKeys(workbook, sourceLocale, opts, seenKeys)
+			continue
+		}
+		if opts.HeadersFooters {
+			if err := sheet.marshalHeaderFooter(workbook, values); err != nil {
+				return nil, err
+			}
+		}
 		if opts.active() {
 			if err := sheet.marshalMappedRows(workbook, values, sourceLocale, targetLocale, opts, seenKeys); err != nil {
 				return nil, err
@@ -455,6 +502,8 @@ type xlsxSheet struct {
 	hiddenAfterUsed map[int]map[int]struct{}
 	// blankCells counts the blank cells before used ones in all sheets of the workbook.
 	blankCells *int
+	// skipped is set when import settings leave the sheet out.
+	skipped bool
 }
 
 func openXLSX(content []byte) (*excelize.File, error) {
@@ -465,7 +514,7 @@ func openXLSX(content []byte) (*excelize.File, error) {
 	return workbook, nil
 }
 
-func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
+func loadXLSXSheets(workbook *excelize.File, skipped []string) ([]xlsxSheet, error) {
 	seenKeys := map[string]struct{}{}
 	var sheets []xlsxSheet
 	blankCells := 0
@@ -511,7 +560,27 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 		}
 		sheets = append(sheets, sheet)
 	}
+	skipXLSXSheets(sheets, skipped)
 	return sheets, nil
+}
+
+// skipXLSXSheets marks the sheets named in skipped. A list that names every sheet is ignored: the
+// sheets it left may be gone from a new version of the workbook, which would lose all its strings.
+func skipXLSXSheets(sheets []xlsxSheet, skipped []string) {
+	named := func(sheet xlsxSheet) bool { return slices.Contains(skipped, sheet.name) }
+	if !slices.ContainsFunc(sheets, func(sheet xlsxSheet) bool { return !named(sheet) }) {
+		return
+	}
+	for i := range sheets {
+		sheets[i].skipped = named(sheets[i])
+	}
+}
+
+// reserveKeys gives the rows of a skipped sheet the keys they would have, so that skipping a sheet
+// never changes the keys of another one.
+func (s xlsxSheet) reserveKeys(workbook *excelize.File, sourceLocale string, opts ExcelImportOptions, seenKeys map[string]struct{}) {
+	// A sheet the options cannot read has no keys to keep.
+	_, _, _ = s.entriesForLocale(workbook, sourceLocale, sourceLocale, opts, seenKeys)
 }
 
 // readXLSXRows is workbook.GetRows with raw values, which stops when the workbook has more than

@@ -57,8 +57,9 @@ type InlineProps = {
   /** `inline` puts the label beside its value, and above it on narrow screens. */
   layout?: "inline";
   labelWidth?: keyof typeof LABEL_WIDTH_CLASS_NAMES;
+  /** A line between items, for facts that people look up one at a time. */
+  divided?: boolean;
   columns?: never;
-  divided?: never;
 };
 
 type StackedProps = {
@@ -102,6 +103,9 @@ function DescriptionList({
         "min-w-0 text-sm",
         LAYOUT_CLASS_NAMES[layout],
         layout === "inline" && LABEL_WIDTH_CLASS_NAMES[labelWidth],
+        layout === "inline" &&
+          divided &&
+          "gap-y-0 divide-y divide-border [&>div]:py-2 [&>div:first-child]:pt-0",
         layout === "stacked" && COLUMNS_CLASS_NAMES[columns],
         layout === "spread" && (divided ? "divide-y divide-border [&>div]:py-2.5" : "gap-2"),
         FRAME_CLASS_NAMES[frame],
@@ -138,7 +142,7 @@ function DescriptionItem({
         className={cn(
           "min-w-0 break-words",
           numeric && "tabular-nums",
-          mono && "font-mono text-xs leading-5 break-all",
+          mono && "font-mono text-xs leading-5 wrap-anywhere",
         )}
       >
         {children}

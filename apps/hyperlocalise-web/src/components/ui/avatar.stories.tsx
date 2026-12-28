@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { Text } from "./typography";
+import { PersonAvatar } from "./person-avatar";
 import { expect } from "storybook/test";
 
 import {
@@ -116,4 +118,18 @@ export const Group: Story = {
     const [extraSmall] = canvas.getAllByText("+3");
     await expect(extraSmall?.offsetWidth).toBe(20);
   },
+};
+
+/** `PersonAvatar` is the avatar for someone: their picture, or initials in their own color. */
+export const People: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {["Linh Tran", "Sam Keller"].map((name) => (
+        <Row key={name} spacing="1u" alignY="center">
+          <PersonAvatar userId={name} name={name} />
+          <Text>{name}</Text>
+        </Row>
+      ))}
+    </Rows>
+  ),
 };

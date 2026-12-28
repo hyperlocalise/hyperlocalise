@@ -162,7 +162,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
     const layout = jobDetailTaskLayoutFromRecord(job, intl);
 
     expect(layout.properties.map((property) => property.label)).not.toContain("Progress");
-    expect(layout.properties.find((property) => property.label === "Task type")?.value).toBe(
+    expect(layout.properties.find((property) => property.label === "Job type")?.value).toBe(
       "Translation",
     );
   });
@@ -170,8 +170,7 @@ describe("jobDetailTaskLayoutFromRecord", () => {
   it("lists only facts the Properties card does not repeat under the title", () => {
     const layout = jobDetailTaskLayoutFromRecord(createNativeJobDetail(), intl);
 
-    expect(layout.metrics).toHaveLength(2);
-    expect(layout.metrics[1]?.label).toMatch(/^Updated /);
+    expect(layout.metrics.map((metric) => metric.id)).toEqual(["files", "updated"]);
   });
 });
 

@@ -3,6 +3,7 @@ package spellcheck
 import (
 	_ "embed"
 	"fmt"
+	"maps"
 	"regexp"
 	"strings"
 	"testing"
@@ -31,7 +32,7 @@ func parseManifestDictionaries(markdown string) (map[string]DictionaryFiles, err
 	var haveDeclaredCount bool
 	inTable := false
 
-	for _, line := range strings.Split(markdown, "\n") {
+	for line := range strings.SplitSeq(markdown, "\n") {
 		if m := manifestHeadingPattern.FindStringSubmatch(line); m != nil {
 			if _, err := fmt.Sscanf(m[1], "%d", &declaredCount); err != nil {
 				return nil, fmt.Errorf("parse declared locale count from heading %q: %w", line, err)
@@ -104,6 +105,18 @@ func TestSupportedDictionariesMatchesManifest(t *testing.T) {
 		if _, ok := parsed[locale]; !ok {
 			t.Errorf("supportedDictionaries has %q, but DICTIONARIES.md does not declare it as supported", locale)
 		}
+	}
+}
+
+func TestBorrowedDictionariesMatchManifest(t *testing.T) {
+	_, section, _ := strings.Cut(manifestMarkdown, "## Locales that use another region's dictionary")
+	section, _, _ = strings.Cut(section, "\n## ")
+	documented := map[string]string{}
+	for _, row := range regexp.MustCompile("(?m)^\\| `([^`]+)` \\| `([^`]+)` \\|").FindAllStringSubmatch(section, -1) {
+		documented[row[1]] = row[2]
+	}
+	if !maps.Equal(documented, borrowedDictionaries) {
+		t.Errorf("DICTIONARIES.md lists %v, borrowedDictionaries has %v", documented, borrowedDictionaries)
 	}
 }
 

@@ -17,7 +17,8 @@ import { ArrowUpRightIcon, CodeIcon, RocketLaunchIcon, TranslateIcon } from "@ph
 import Link from "next/link";
 import { FormattedMessage } from "react-intl";
 
-import { TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
@@ -96,22 +97,26 @@ export function UseCasePersonaSection({ page: current }: { page: UseCasePageCont
   const locale = useAppLocale();
   return (
     <div>
-      <TypographyH2 weight="medium" className="max-w-3xl tracking-tighter md:text-4xl">
-        <Message messageKey="personaSectionTitle" />
-      </TypographyH2>
-      <TypographyP tone="subtlest" className="max-w-2xl">
+      <div className="max-w-3xl pb-2">
+        <Title weight="medium" tagName="h2" typographyRole="marketing-subsection">
+          <Message messageKey="personaSectionTitle" />
+        </Title>
+      </div>
+      <TypographyP maxWidth="42rem" tone="subtlest">
         <Message messageKey="personaSectionDescription" />
       </TypographyP>
       <div className="mt-10 grid gap-10 lg:grid-cols-3">
         {PERSONAS.map(({ id, icon: Icon, nameKey, descriptionKey, slugs }) => (
           <div key={id}>
             <Icon aria-hidden className="mb-4 size-6 text-primary" />
-            <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">
+            <Title weight="medium" tagName="h3" typographyRole="marketing-item">
               <Message messageKey={nameKey} />
-            </TypographyH3>
-            <TypographyP className="mt-2" tone="subtlest">
-              <Message messageKey={descriptionKey} />
-            </TypographyP>
+            </Title>
+            <Box paddingTop="1u">
+              <TypographyP tone="subtlest">
+                <Message messageKey={descriptionKey} />
+              </TypographyP>
+            </Box>
             <ul className="mt-6 divide-y border-t">
               {slugs.map((slug) => {
                 const page = useCasePagesBySlug[slug];

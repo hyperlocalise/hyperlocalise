@@ -375,6 +375,18 @@ func TestHunspellSpellCheckerLoadsADictionaryOnFirstUse(t *testing.T) {
 	}
 }
 
+func TestHunspellSpellCheckerSharesADictionaryBetweenLocales(t *testing.T) {
+	files := spellcheck.DictionaryFiles{AffFile: "test.aff", DicFile: "test.dic"}
+	checker := newTestHunspellChecker(t, validDictDir, map[string]spellcheck.DictionaryFiles{"en": files, "en-US": files})
+	if checker.handles["en"] != checker.handles["en-US"] {
+		t.Error("two locales with the same files should share one dictionary")
+	}
+	issues, err := checker.Check(context.Background(), "en", spellcheck.NewWords("hello", "helo"))
+	if err != nil || len(issues) != 1 {
+		t.Errorf("Check(en) = %+v, %v, want one issue", issues, err)
+	}
+}
+
 func TestHunspellSpellCheckerCloseIsIdempotentAndClosesEveryHandle(t *testing.T) {
 	registry := spellcheck.NewRegistry(map[string]spellcheck.DictionaryFiles{
 		"aa-AA": {AffFile: "test.aff", DicFile: "test.dic"},

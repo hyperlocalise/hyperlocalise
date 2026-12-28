@@ -21,11 +21,12 @@ import { createContentEditorWorkspaceState } from "@/components/content-editor/s
 import { ContentEditorViewMenu } from "@/components/content-editor/queue/content-editor-view-menu";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
+import { ContentEditorWorkspaceUiStore } from "./store/content-editor-workspace-ui-store";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,
@@ -120,6 +121,16 @@ describe("content editor View menu's layout items", () => {
     await openLayoutMenu(user);
     await user.click(await screen.findByRole("button", { name: "Undo layout change" }));
     await waitFor(() => expect(workspace.layout.isHidden("qa")).toBe(false));
+  });
+
+  it("marks spaces and line breaks, and remembers it in this browser", async () => {
+    const user = userEvent.setup();
+    const workspace = renderEditor();
+
+    await openLayoutMenu(user);
+    await user.click(await screen.findByRole("switch", { name: "Spaces and line breaks" }));
+    expect(workspace.ui.showSpaces).toBe(true);
+    expect(new ContentEditorWorkspaceUiStore().showSpaces).toBe(true);
   });
 
   it("locks the layout: tab close buttons go, but the panel menu still works", async () => {

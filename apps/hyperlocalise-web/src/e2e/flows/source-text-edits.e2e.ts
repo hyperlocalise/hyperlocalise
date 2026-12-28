@@ -14,9 +14,11 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -152,10 +154,7 @@ async function openBehaviorSettings(page: Page, project: NativeProjectFixture) {
 }
 
 async function waitForSavedBehavior(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Turns "Allow source text editing" on or off in project settings. Turning it off asks first. */
@@ -305,6 +304,47 @@ describe("source text edited in the app and the next upload", () => {
         }),
       );
       expect(await readClashes(projectId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.edit.typo
+  it(
+    "keeps the approval when a typo is fixed as a small fix, for that edit only",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      await openContentEditor(page, project, CART);
+      await openRow(editorRow(page, ORIGINAL.open));
+      await editSourceText(page, FIXED, { keepApproved: true });
+      // Same French text, still approved, and not marked as out of date.
+      const fixed = withString(original, "open", { sourceText: FIXED });
+      await vi.waitFor(async () => expect(await readStrings(projectId)).toEqual(fixed), SAVED);
+
+      await openFilesPage(page, project, CART);
+      const { content } = await downloadApprovedTranslations(page, CART, TARGET_LOCALE);
+      expect(JSON.parse(content.toString("utf8"))).toEqual(FRENCH);
+
+      // The file still has the typo. Uploading it again changes nothing.
+      await uploadAndImport(page, project, ORIGINAL);
+      expect(await readStrings(projectId)).toEqual(fixed);
+
+      // The next edit starts without the small fix, so its translation goes to review.
+      await openContentEditor(page, project, CART);
+      await openRow(editorRow(page, FIXED));
+      const reworded = "Show what is in the cart";
+      await editSourceText(page, reworded);
+      await vi.waitFor(
+        async () =>
+          expect(await readStrings(projectId)).toEqual(
+            withString(original, "open", {
+              sourceText: reworded,
+              status: "needs_review",
+              sourceOutdated: true,
+            }),
+          ),
+        SAVED,
+      );
     },
     TEST_TIMEOUT_MS,
   );

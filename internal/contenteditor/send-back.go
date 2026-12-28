@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/jobwrite"
@@ -312,8 +313,6 @@ func SentBackTaskReopenedPayload(projectID, keyID, targetLocale string, task Sen
 		"externalStringId": keyID,
 		"targetLocale":     targetLocale,
 	}
-	for key, value := range TaskStepExtra(task.TaskStep) {
-		payload[key] = value
-	}
+	maps.Copy(payload, TaskStepExtra(task.TaskStep))
 	return payload
 }

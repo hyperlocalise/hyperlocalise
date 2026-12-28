@@ -59,7 +59,7 @@ function TriggerSettingsStory({
         organizationSlug="acme"
         repositories={automationEditorRepositoriesFixture}
       />
-      <pre data-testid="form-state" className="mt-6 text-xs text-muted-foreground">
+      <pre data-testid="form-state" className="mt-6 overflow-x-auto text-xs text-muted-foreground">
         {JSON.stringify(
           {
             triggerMode: form.triggerMode,
@@ -231,7 +231,7 @@ export const ContentfulConnectionGone: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/disabled or no longer exists/)).toBeInTheDocument();
+    await expect(canvas.getByText(/turned off or no longer exists/)).toBeInTheDocument();
   },
 };
 

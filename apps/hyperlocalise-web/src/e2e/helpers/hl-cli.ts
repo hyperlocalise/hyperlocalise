@@ -12,7 +12,17 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,7 +63,7 @@ export type SyncedFile = { from: string; to: string };
 export const CLI_INSTALL_TIMEOUT_MS = 5 * 60_000;
 
 /** Each version has its own folder, because the CLI prints the name it was started with. */
-function cliPath(version: HlVersion) {
+export function cliPath(version: HlVersion) {
   return join(CACHE_DIR, version, "hl");
 }
 
@@ -109,17 +119,100 @@ async function downloadRelease(version: Exclude<HlVersion, typeof CHECKOUT>) {
 
 export type HlResult = { exitCode: number; stdout: string; stderr: string };
 
-export type HlWorkspace = {
-  /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
-  run: (apiKey: string, args: string[]) => Promise<HlResult>;
-  /** The bytes of a file in the workspace folder. */
+/** A temporary folder to run `hl` in, as on a person's computer. */
+export type HlFolder = {
+  /** Where the folder is, for a program other than `hl`. */
+  path: string;
+  /** Runs `hl` in the folder and returns its result, whether or not it succeeds. */
+  run: (
+    args: string[],
+    options?: { env?: Record<string, string>; stdin?: string },
+  ) => Promise<HlResult>;
+  /** The bytes of a file in the folder. */
   read: (path: string) => Promise<Buffer>;
-  /** Writes a file in the workspace folder, or replaces it. */
+  /** Writes a file in the folder, or replaces it. */
   write: (path: string, content: string | Uint8Array) => Promise<void>;
-  /** The text of every file in the workspace folder except `i18n.yml`, by path. */
+  /** The text of every file in the folder except `i18n.yml`, by path. */
   readAll: () => Promise<Record<string, string>>;
   remove: () => Promise<void>;
 };
+
+export type HlWorkspace = Omit<HlFolder, "path" | "run"> & {
+  /** Runs `hl` in the workspace folder and returns its result, whether or not it succeeds. */
+  run: (apiKey: string, args: string[]) => Promise<HlResult>;
+};
+
+/**
+ * Makes a temporary folder with these files. `hl` gets `env`, and nothing else from this machine,
+ * such as GITHUB_SHA, which `sync push` would send. Call `installHl` first, and `remove` when done.
+ */
+export async function createHlFolder(
+  version: HlVersion,
+  files: Record<string, string>,
+  env: Record<string, string> = {},
+): Promise<HlFolder> {
+  const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
+  const home = join(root, "home");
+  // Real, because macOS has a link in the way, and `hl` prints the path behind it.
+  const folder = join(await realpath(root), "project");
+  await Promise.all([mkdir(home), mkdir(folder)]);
+  const write = async (path: string, content: string | Uint8Array) => {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), content);
+  };
+  for (const [path, content] of Object.entries(files)) {
+    await write(path, content);
+  }
+
+  return {
+    path: folder,
+    run: (args, options = {}) =>
+      new Promise((resolveResult, reject) => {
+        const child = execFile(
+          cliPath(version),
+          args,
+          {
+            cwd: folder,
+            env: {
+              PATH: process.env.PATH,
+              HOME: home,
+              NODE_ENV: "production",
+              ...env,
+              ...options.env,
+            },
+            timeout: CLI_TIMEOUT_MS,
+          },
+          (error, stdout, stderr) => {
+            // Without an exit code, the CLI did not start or was stopped by the timeout.
+            if (error && typeof error.code !== "number") {
+              reject(error);
+              return;
+            }
+            resolveResult({ exitCode: Number(error?.code ?? 0), stdout, stderr });
+          },
+        );
+        // `hl` may stop before it has read everything.
+        child.stdin?.on("error", () => {});
+        child.stdin?.end(options.stdin);
+      }),
+    read: (path) => readFile(join(folder, path)),
+    write,
+    readAll: async () => {
+      const entries = await readdir(folder, { recursive: true, withFileTypes: true });
+      const paths = entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(folder, join(entry.parentPath, entry.name)))
+        .filter((path) => path !== CONFIG_PATH)
+        .toSorted();
+      return Object.fromEntries(
+        await Promise.all(
+          paths.map(async (path) => [path, await readFile(join(folder, path), "utf8")] as const),
+        ),
+      );
+    },
+    remove: () => rm(root, { recursive: true, force: true }),
+  };
+}
 
 const DEFAULT_SYNCED_FILES: SyncedFile[] = [
   { from: "locales/en-US.json", to: "locales/{{target}}.json" },
@@ -137,7 +230,6 @@ export async function createHlWorkspace(
   syncedFiles: SyncedFile[] = DEFAULT_SYNCED_FILES,
   targetLocales: readonly string[] = ["fr-FR"],
 ): Promise<HlWorkspace> {
-  const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
   const hasPublicApiBaseUrl =
     version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
   const config = {
@@ -151,59 +243,17 @@ export async function createHlWorkspace(
       ...(hasPublicApiBaseUrl ? { public_api_base_url: PUBLIC_API_URL } : {}),
     },
   };
-  // JSON is valid YAML.
-  const contents = { [CONFIG_PATH]: JSON.stringify(config, null, 2), ...files };
-  const write = async (path: string, content: string | Uint8Array) => {
-    await mkdir(dirname(join(root, path)), { recursive: true });
-    await writeFile(join(root, path), content);
-  };
-  for (const [path, content] of Object.entries(contents)) {
-    await write(path, content);
-  }
-
+  const { run, read, write, readAll, remove } = await createHlFolder(version, {
+    // JSON is valid YAML.
+    [CONFIG_PATH]: JSON.stringify(config, null, 2),
+    ...files,
+  });
   return {
-    run: (apiKey, args) =>
-      new Promise((resolveResult, reject) => {
-        execFile(
-          cliPath(version),
-          args,
-          {
-            cwd: root,
-            // Nothing else from this machine, such as GITHUB_SHA, which `sync push` would send.
-            env: {
-              PATH: process.env.PATH,
-              HOME: root,
-              HYPERLOCALISE_API_KEY: apiKey,
-              NODE_ENV: "production",
-            },
-            timeout: CLI_TIMEOUT_MS,
-          },
-          (error, stdout, stderr) => {
-            // Without an exit code, the CLI did not start or was stopped by the timeout.
-            if (error && typeof error.code !== "number") {
-              reject(error);
-              return;
-            }
-            resolveResult({ exitCode: Number(error?.code ?? 0), stdout, stderr });
-          },
-        );
-      }),
-    read: (path) => readFile(join(root, path)),
+    run: (apiKey, args) => run(args, { env: { HYPERLOCALISE_API_KEY: apiKey } }),
+    read,
     write,
-    readAll: async () => {
-      const entries = await readdir(root, { recursive: true, withFileTypes: true });
-      const paths = entries
-        .filter((entry) => entry.isFile())
-        .map((entry) => relative(root, join(entry.parentPath, entry.name)))
-        .filter((path) => path !== CONFIG_PATH)
-        .toSorted();
-      return Object.fromEntries(
-        await Promise.all(
-          paths.map(async (path) => [path, await readFile(join(root, path), "utf8")] as const),
-        ),
-      );
-    },
-    remove: () => rm(root, { recursive: true, force: true }),
+    readAll,
+    remove,
   };
 }
 

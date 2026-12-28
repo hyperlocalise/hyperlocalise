@@ -14,6 +14,7 @@ import { loadEmailPipesApiKey } from "@/lib/email/pipes";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { EmailPipesError, EmailSendError } from "@/lib/email/types";
+import type { SlackButton } from "@/lib/agents/slack/slack-look";
 import { SlackNotConnectedError } from "@/lib/agents/slack/slack-not-connected-error";
 import { env } from "@/lib/env";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -52,6 +53,7 @@ export async function runWorkspaceAutomationSlackNotificationTool(input: {
   message: string;
   /** Post as a reply in the thread this message `ts` started. */
   threadTs?: string;
+  button?: SlackButton;
 }): Promise<Result<{ ts: string | null }, WorkspaceAutomationNotificationError>> {
   if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET || !env.SLACK_SIGNING_SECRET) {
     return err({
@@ -67,6 +69,7 @@ export async function runWorkspaceAutomationSlackNotificationTool(input: {
       channelId: input.channelId,
       text: input.message,
       ...(input.threadTs ? { threadTs: input.threadTs } : {}),
+      ...(input.button ? { button: input.button } : {}),
     });
     // The `ts` of the posted message, when Slack reported one.
     return ok({ ts: posted?.ts ?? null });
@@ -86,6 +89,8 @@ export async function runWorkspaceAutomationEmailNotificationTool(input: {
   recipients: string[];
   subject: string;
   message: string;
+  /** The same message in our look. Without it the email is plain text. */
+  html?: string;
 }): Promise<Result<void, WorkspaceAutomationNotificationError>> {
   const apiKeyResult = await loadEmailPipesApiKey({
     provider: input.provider,
@@ -103,5 +108,6 @@ export async function runWorkspaceAutomationEmailNotificationTool(input: {
     recipients: input.recipients,
     subject: input.subject,
     message: input.message,
+    ...(input.html ? { html: input.html } : {}),
   });
 }

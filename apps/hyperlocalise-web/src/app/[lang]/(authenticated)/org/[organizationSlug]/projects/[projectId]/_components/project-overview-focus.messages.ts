@@ -59,8 +59,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: button or link that opens the job run",
   },
   reviewTitle: {
-    defaultMessage: "{name} ready for review",
-    id: "HVOF312GBm",
+    defaultMessage: "{name} needs review",
+    id: "bZowFDupRL",
     description: "Project overview focus panel: attention row title for a job waiting for review",
   },
   reviewSubtitleAssigned: {
@@ -86,8 +86,8 @@ export const projectOverviewFocusMessages = defineMessages({
       "Project overview focus panel: attention row subtitle with languages and the most common QA check",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "0abVpa6cb0",
+    defaultMessage: "View issues",
+    id: "s7Y7Rg5FII",
     description: "Project overview focus panel: button that opens QA findings for a viewer",
   },
   openQa: {
@@ -133,8 +133,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: details of the running agent job",
   },
   agentDrafted: {
-    defaultMessage: "{done} of {total} proposals drafted",
-    id: "kTsUyTQTtl",
+    defaultMessage: "{done} of {total} suggestions drafted",
+    id: "L3H3+9aRpm",
     description: "Project overview focus panel: agent progress count",
   },
   agentPreparing: {
@@ -158,20 +158,22 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: button that opens the editor",
   },
   translationsReadyTitle: {
-    defaultMessage: "{count, plural, one {# translation} other {# translations}} ready for review",
-    id: "Pn8FgE+zd+",
+    defaultMessage:
+      "{count, plural, one {# translation needs review} other {# translations need review}}",
+    id: "qjNxOPt3+D",
     description: "Project overview focus panel: heading when agent proposals are ready",
   },
   jobsReadyTitle: {
-    defaultMessage: "{count, plural, one {# agent job} other {# agent jobs}} ready for review",
-    id: "9X/wZKYn0h",
+    defaultMessage:
+      "{count, plural, one {# agent job needs review} other {# agent jobs need review}}",
+    id: "FIc0OEAKla",
     description:
       "Project overview focus panel: heading when agent jobs are ready but counts are unknown",
   },
   reviewReadyDescription: {
     defaultMessage:
-      "The agent finished drafting for {count, plural, one {# language} other {# languages}}. Review the proposals before they're saved.",
-    id: "S+DLaoXXTf",
+      "The agent finished drafting for {count, plural, one {# language} other {# languages}}. Review the suggestions before they're saved.",
+    id: "3AY2DQj5xK",
     description: "Project overview focus panel: description when agent proposals are ready",
   },
   reviewReadyMeta: {
@@ -180,8 +182,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: status line under agent proposals ready",
   },
   reviewProposals: {
-    defaultMessage: "Review proposals",
-    id: "KXeuCXD+pF",
+    defaultMessage: "Review suggestions",
+    id: "ZyRx09WHaT",
     description: "Project overview focus panel: button that opens the proposal review sheet",
   },
   changesOnBranch: {
@@ -293,6 +295,13 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "zMd1s8Ldih",
     description: "Project overview focus panel: description when everything is translated",
   },
+  allCaughtUpNoBranch: {
+    defaultMessage:
+      "Every string is translated and approved in {count, plural, one {# language} other {# languages}}.",
+    id: "WvyqOEOVXL",
+    description:
+      "Project overview focus panel: description when everything is translated in a project without branches",
+  },
   noOpenIssues: {
     defaultMessage: "No open jobs or QA issues",
     id: "R6RHsAyNgR",
@@ -324,17 +333,6 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "/GET6Syfl9",
     description: "Project overview focus panel: description for a connected TMS project",
   },
-  tmsDelayedTitle: {
-    defaultMessage: "Sync delayed",
-    id: "03tKBvOW08",
-    description: "Project overview focus panel: heading when the TMS sync failed recently",
-  },
-  tmsDelayedDescription: {
-    defaultMessage:
-      "We couldn't reach {provider}. Progress below may be out of date until the next sync.",
-    id: "uGo6LaR6Fk",
-    description: "Project overview focus panel: description when sync failed",
-  },
   tmsDisconnectedTitle: {
     defaultMessage: "{provider} disconnected",
     id: "mCDAXaA7+E",
@@ -347,54 +345,6 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "sqzKlfWQlP",
     description:
       "Project overview focus panel: description when the TMS connection needs to be renewed",
-  },
-  tmsReconnectedTitle: {
-    defaultMessage: "{provider} reconnected",
-    id: "bIFsUSNSEG",
-    description: "Project overview focus panel: heading after the TMS connection was renewed",
-  },
-  tmsReconnectedDescription: {
-    defaultMessage: "Syncing {project} from {provider} again.",
-    id: "OWHwR1ytJ/",
-    description: "Project overview focus panel: description after the TMS connection was renewed",
-  },
-  tmsLastSyncSucceeded: {
-    defaultMessage: "Last sync succeeded · {count, plural, one {# language} other {# languages}}",
-    id: "NOwrPYr1nF",
-    description: "Project overview focus panel: status line after a successful sync",
-  },
-  tmsSyncComplete: {
-    defaultMessage:
-      "Sync complete · {count, plural, one {# language} other {# languages}} refreshed",
-    id: "oYt1vtg/Sr",
-    description: "Project overview focus panel: status line after reconnecting",
-  },
-  tmsLastAttempt: {
-    defaultMessage: "Last attempt {when} · {reason}",
-    id: "ml9QKTho4F",
-    description: "Project overview focus panel: status line when the sync failed",
-  },
-  tmsNoResponse: {
-    defaultMessage: "No response",
-    id: "nprqnX/ffz",
-    description:
-      "Project overview focus panel: fallback reason when the sync failed without a message",
-  },
-  tmsAuthorizationRequired: {
-    defaultMessage: "Sync paused · Authorization required",
-    id: "tmNkOfcMiD",
-    description:
-      "Project overview focus panel: status line when the TMS connection needs to be renewed",
-  },
-  retrySync: {
-    defaultMessage: "Retry sync",
-    id: "s9nz3K0DZV",
-    description: "Project overview focus panel: button that retries the sync",
-  },
-  retryingSync: {
-    defaultMessage: "Retrying…",
-    id: "Ekei42K4gq",
-    description: "Project overview focus panel: button label while the sync retries",
   },
   reconnect: {
     defaultMessage: "Reconnect {provider}",
@@ -437,8 +387,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: heading of the setup checklist",
   },
   setupProgress: {
-    defaultMessage: "{done} of {total} complete",
-    id: "6Xw+py1D4a",
+    defaultMessage: "{done} of {total} done",
+    id: "JOqezpmFyC",
     description: "Project overview focus panel: setup checklist progress",
   },
   setupSourceTitle: {
@@ -518,8 +468,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview text of an empty project, for people who cannot set it up",
   },
   readyForReviewTitle: {
-    defaultMessage: "Ready for review",
-    id: "PPW2wpKu1P",
+    defaultMessage: "Needs review",
+    id: "T7oC1kINDK",
     description:
       "Project overview focus panel: title when every string is translated but some still need approval",
   },
@@ -539,5 +489,11 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "suIWiQzEFj",
     description:
       "Project overview focus panel: opens the editor filtered to strings awaiting approval",
+  },
+  syncFailedTitle: {
+    defaultMessage: "Couldn't sync {name}",
+    id: "VXnMRNuOQQ",
+    description:
+      "Project overview focus panel: a sync that stopped; name is the repository or what people called the sync",
   },
 });

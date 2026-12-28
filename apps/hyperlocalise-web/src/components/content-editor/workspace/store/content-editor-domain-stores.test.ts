@@ -14,7 +14,7 @@ import { autorun } from "mobx";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
-import { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import { ContentEditorLayoutStore } from "@/packages/content-editor/arranging-panels/layout-store";
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import { ContentEditorSegmentStore } from "./content-editor-segment-store";
@@ -23,7 +23,7 @@ import { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-
 import {
   CAT_FILES_PANEL_COLLAPSED_STORAGE_KEY,
   CAT_SHORTCUT_HINTS_HIDDEN_STORAGE_KEY,
-} from "../content-editor-workspace-panel-state";
+} from "@/packages/content-editor/arranging-panels/remembered-panels";
 
 const queueSegments = [
   { id: "seg-01", index: 1, key: "first", sourceText: "First" },
@@ -482,43 +482,6 @@ describe("ContentEditorIntelligenceStore", () => {
 
     expect(intelligence.revealedAgentContextSegmentIds.has("seg-01")).toBe(true);
     expect(intelligence.contextLoadingSegmentIds.has("seg-01")).toBe(false);
-  });
-
-  it("primes the add-to-glossary wizard and remembers created glossaries", () => {
-    const intelligence = new ContentEditorIntelligenceStore();
-
-    intelligence.setGlossaryDefinition("kept until remount");
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Dashboard",
-      targetTerm: "Bảng điều khiển",
-      selectedGlossaryId: "glossary-1",
-      defaultGlossaryName: "Shared with Product.",
-    });
-    intelligence.primeGlossaryWizard({
-      sourceTerm: "Later",
-      targetTerm: "Sau",
-      selectedGlossaryId: "glossary-2",
-      defaultGlossaryName: "Shared with Design.",
-    });
-
-    expect(intelligence.glossaryPrimaryTerm).toBe("Later");
-    expect(intelligence.glossaryTargetDraft).toBe("Sau");
-    expect(intelligence.glossarySelectedId).toBe("glossary-2");
-    expect(intelligence.glossaryNewName).toBe("Shared with Design.");
-    expect(intelligence.glossaryDefinition).toBe("");
-
-    intelligence.setGlossaryCreateDialogOpen(true, "Shared with Product.");
-    intelligence.rememberCreatedGlossary({
-      id: "glossary-created",
-      name: "Product team terms",
-      teamId: "team-product",
-    });
-
-    expect(intelligence.glossaryCreated).toEqual([
-      { id: "glossary-created", name: "Product team terms", teamId: "team-product" },
-    ]);
-    expect(intelligence.glossarySelectedId).toBe("glossary-created");
-    expect(intelligence.glossaryCreateDialogOpen).toBe(false);
   });
 });
 

@@ -28,7 +28,7 @@ import {
   resolveContentfulExecutionTargetLocales,
   translateTextUnit,
 } from "./automation-executor";
-import { LaraStringTranslationError } from "@/lib/translation/lara-string-translation";
+import { MachineTranslationStringError } from "@/lib/translation/machine-translation-string-engine";
 
 import type { ContentfulManagementClient } from "./client";
 import type { ContentfulTranslatableUnit } from "./types";
@@ -480,7 +480,7 @@ describe("contentful automation executor", () => {
       },
       targetLocales: frenchWorks ? ["fr-FR", "de-DE"] : ["de-DE"],
       translateStringJob: async () => {
-        if (!frenchWorks) throw new LaraStringTranslationError(failures);
+        if (!frenchWorks) throw new MachineTranslationStringError(failures);
         return { translations: [{ locale: "fr-FR", text: "Bonjour" }], failures };
       },
       runQa: false,

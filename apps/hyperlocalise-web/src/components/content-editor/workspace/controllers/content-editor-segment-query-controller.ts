@@ -31,7 +31,7 @@ import type {
   WorkspaceControllerLifecycle,
 } from "../content-editor-workspace-orchestrator";
 import { isSegmentTargetQuerySettledWithoutData } from "../content-editor-workspace-segment-target-query-status";
-import type { ContentEditorViewId } from "../views/content-editor-view-registry";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
 
 type SegmentTarget = ProjectFileContentEditorTranslation | null;
 type SegmentComments = ProjectFileContentEditorComment[];

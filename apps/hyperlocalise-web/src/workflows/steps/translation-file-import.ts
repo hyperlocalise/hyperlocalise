@@ -91,6 +91,30 @@ export async function importTranslationsFromEntriesStep(input: {
   });
 }
 
+/** Imports a Trados or memoQ file: its translations, with the status and lock of each. */
+export async function importBilingualDocumentStep(input: {
+  organizationId: string;
+  projectId: string;
+  storedFileId: string;
+  filename: string;
+  sourcePath: string;
+  targetLocale: string;
+  actorUserId: string | null;
+  branchName?: string | null;
+  status: "approve_changed" | "approved" | "needs_review";
+  protections?: { allowEqualToSource?: boolean; overwriteApproved?: boolean };
+}) {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readBilingualDocument } = await import("@/lib/projects/files/bilingual-document");
+  const { importBilingualDocumentTranslations } =
+    await import("@/lib/projects/files/bilingual-document-import");
+  const { storedFileId, filename, ...target } = input;
+  const content = await getStoredFileContentStep(storedFileId, input.organizationId);
+  const { segments } = await readBilingualDocument({ filename, content });
+  return importBilingualDocumentTranslations({ ...target, segments });
+}
+
 /**
  * Reads an uploaded XLIFF file's unit `id` to `name`/`resname` pairs, so units whose ids are a
  * translation tool's own (such as Crowdin's) still match the source keys their names carry.

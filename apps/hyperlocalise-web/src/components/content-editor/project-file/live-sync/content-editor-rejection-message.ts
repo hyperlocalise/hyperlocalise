@@ -17,9 +17,16 @@ import type { RejectedEdit } from "@/lib/harmonia/replica";
 
 import { contentEditorRejectionMessages as messages } from "./content-editor-rejection.messages";
 
-/** Why the server refused an edit that is kept. A reply to a query is not about a string. */
+/** Edits to a query, which are not about a string. */
+const QUERY_EDITS: readonly (string | undefined)[] = [
+  "addQueryReply",
+  "updateQuery",
+  "setQueryValue",
+];
+
+/** Why the server refused an edit that is kept. */
 export function refusedEditMessage(intl: IntlShape, { mutation, rejection }: RejectedEdit) {
-  return mutation.intent.case === "addQueryReply" && rejection.message
+  return QUERY_EDITS.includes(mutation.intent.case) && rejection.message
     ? intl.formatMessage(messages.refusedBecause, { reason: rejection.message })
     : rejectionMessage(intl, rejection);
 }
@@ -29,6 +36,8 @@ export function rejectionMessage(intl: IntlShape, rejection: Rejected): string {
   switch (rejection.reason) {
     case RejectReason.CONFLICT:
       return intl.formatMessage(messages.conflict);
+    case RejectReason.SOURCE_CHANGED:
+      return intl.formatMessage(messages.sourceChanged);
     case RejectReason.LOCKED:
       return intl.formatMessage(messages.locked);
     case RejectReason.NOT_FOUND:

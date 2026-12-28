@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/jackc/pgx/v5"
@@ -15,19 +17,31 @@ type SaveGroupScope struct {
 	SourcePaths []string `json:"sourcePaths"`
 	// OccurrenceIDs narrows a save to one translation variant. IDs outside the group are ignored.
 	OccurrenceIDs []string `json:"occurrenceIds"`
+	// BaseTexts are the translations of these copies the person was shown. Optional; older clients
+	// omit it. When it is set, a copy that now holds another text refuses the whole save with
+	// stale_base. An empty list says that no copy had a translation.
+	BaseTexts *[]string `json:"baseTexts,omitempty"`
+}
+
+// isUnseen says whether a copy holds a text the person was not shown.
+func (scope SaveGroupScope) isUnseen(before *TranslationSnapshot) bool {
+	return scope.BaseTexts != nil && before != nil && strings.TrimSpace(before.Text) != "" &&
+		!slices.Contains(*scope.BaseTexts, before.Text)
 }
 
 const MaxGroupSaveOccurrences = 1000
 
 func QueryGroupID(ctx context.Context, db DB, organizationID, projectID, segmentID string) (string, error) {
 	var groupID string
-	err := db.QueryRow(ctx, `select encode(sha256(convert_to(`+GroupIdentitySQL("k")+`, 'UTF8')), 'hex')
+	err := db.QueryRow(ctx, groupIDSQL, organizationID, projectID, segmentID).Scan(&groupID)
+	return groupID, err
+}
+
+var groupIDSQL = `select encode(sha256(convert_to(` + GroupIdentitySQL("k") + `, 'UTF8')), 'hex')
         from project_translation_keys k
         join repository_source_files f on f.id=k.repository_source_file_id
             and f.organization_id=k.organization_id and f.project_id=k.project_id
-        where k.organization_id=$1 and k.project_id=$2 and k.id=$3`, organizationID, projectID, segmentID).Scan(&groupID)
-	return groupID, err
-}
+        where k.organization_id=$1 and k.project_id=$2 and k.id=$3`
 
 // GroupOccurrenceIDs returns every key in the queue scope whose source is identical
 // to keyID, on the same version branch. Media strings stay separate, so they only match themselves.
@@ -141,6 +155,9 @@ func LockKeys(ctx context.Context, tx pgx.Tx, actor Actor, project Project, ids 
 	return nil
 }
 
+const lockedKeysSQL = `select external_string_id from project_cat_segment_locks
+        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id=any($4::text[])`
+
 func LockedKeyIDs(r *http.Request, tx pgx.Tx, actor Actor, project Project, targetLocale string, keyIDs []string) (map[string]bool, error) {
 	ids := make([]string, 0, len(keyIDs))
 	seen := map[string]bool{}
@@ -155,8 +172,7 @@ func LockedKeyIDs(r *http.Request, tx pgx.Tx, actor Actor, project Project, targ
 	if len(ids) == 0 {
 		return map[string]bool{}, nil
 	}
-	rows, err := tx.Query(r.Context(), `select external_string_id from project_cat_segment_locks
-        where organization_id=$1 and project_id=$2 and target_locale=$3 and external_string_id=any($4::text[])`,
+	rows, err := tx.Query(r.Context(), lockedKeysSQL,
 		actor.OrganizationID, project.ID, targetLocale, ids)
 	if err != nil {
 		return nil, err

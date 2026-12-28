@@ -16,9 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { dedupeSourcePaths } from "@/lib/visual-workflows/editor/source-path-picks";
-
-/** The picker and the match count read at most this many of a project's files. */
-export const SOURCE_UPLOAD_FILE_LIMIT = 1_000;
+import { SOURCE_PATH_LIMIT } from "@/packages/workflows/choosing-source-files/source-paths";
 
 /** Lists a project's source file paths for the Source upload picker and match count. */
 export type SourceUploadProjectFiles = {
@@ -37,7 +35,7 @@ export function goSvcSourceUploadProjectFiles(
       const body = await goSvcClient.project.files(
         organizationSlug,
         projectId,
-        { limit: SOURCE_UPLOAD_FILE_LIMIT },
+        { limit: SOURCE_PATH_LIMIT },
         { signal },
       );
       return dedupeSourcePaths(body.files.map((file) => file.sourcePath));

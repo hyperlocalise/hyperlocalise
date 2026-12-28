@@ -13,49 +13,71 @@ A video creative keeps every word on screen as a **message**, with one catalog o
 
 ## 1. Open the Language view
 
-Open the video creative and select **Language** in the editor header. The Language view replaces the timeline. Select **Edit** to go back.
+Open the video creative and select **Language** in the editor header. Select **Edit** to go back to the timeline.
 
-The tabs along the top are **Original**, one tab per market, and **Add market**.
+| Where | What it shows |
+| --- | --- |
+| **Languages**, on the left | The original and every market, each with a small picture and how far it is, such as **3 left to translate**. **Add language** is at the end. |
+| The video, in the middle | The market you picked, with a numbered frame on each piece of text. |
+| **Words**, on the right | Every text in the video, in the order it appears. |
+| The strip under the video | The same numbers, placed where each text first appears. Drag the line to move through the video. |
 
 ## 2. Add markets
 
-1. Select **Add market**.
+1. Select **Add language**.
 2. Search for markets, or type a locale such as `fr-CA` and choose **Add _locale_**. Tick every market you need.
-3. Confirm. Each market appears as a tab.
+3. Confirm. Each market appears in the list on the left.
 
 ## 3. Translate
 
-Select a market's tab. The table lists every message:
+1. Pick a market on the left.
+2. Select **Translate _N_ texts** to fill in every empty translation. Existing translations are kept, so you can run it again after you add copy.
+3. Check each text. The words show its number, description, and time, then the original and the translation. Click the translation to edit it. Your change is saved when you click away.
+4. Select **Save to TM** to save the approved copy to translation memory.
 
-| Column | What it shows |
-| --- | --- |
-| **Message** | The message's ID and description. The description tells translators and the AI where the line appears and how long it may be. |
-| **Original · _language_** | The source copy, with glossary terms highlighted. |
-| _Market_ | The translation. Click it to edit. Your change is saved when you click away. |
-| **Match** | **TM · approved** or **TM match** when the translation came from translation memory. |
+Click a text's number in the words or in the strip to go to its moment in the video. **TM · approved** or **TM match** means the text is in translation memory.
 
-Click a message's ID to jump to where it appears on the timeline.
+The buttons at the top of the words hold what Hyperlocalise uses when it translates:
 
-The column on the right has:
-
-- **Progress** for this market.
-- **Glossary**, with the terms in this video and which are **Forbidden** or must **Keep** their original form.
+- **Glossary**: the terms in this video, including the ones marked **Forbidden** or **Keep**.
 - **Guidelines** that apply.
-- **Notes for this market**, such as tone or terms to keep. Hyperlocalise uses them when it translates.
-- **Translate**, which fills every empty translation for this market. Existing translations are kept, so you can run it again after you add copy.
-- **Save to memory**, which saves the approved copy to translation memory.
+- **Notes** for this market, such as tone or terms to keep.
+
+### Change one text
+
+Click a text to pick it. Under the list you can:
+
+- Select **Shorter** to get a shorter translation, or **Translate** for a new one.
+- Select **Keep in _language_** to leave the original wording, such as a product name.
+- Select **Undo** to go back.
+
+After a fix, Hyperlocalise offers the same one in your other markets, for example **Shorter in 3 other languages**. You see the new wording for each market, and **Undo all** takes them back.
+
+### Ask Iris for a change
+
+The **Ask Iris** line under the words asks the agent about the text you picked. Type a request, or choose a suggestion such as **Three shorter versions** or **Make every text fit**.
+
+When Iris changes a text, you see the old and new wording. Select **Keep** or **Undo** for each one, or **Keep all** or **Undo all**.
+
+### Give the video more room
+
+- **Wide view** (<kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>&#92;</kbd>) fills the window with the video. The panels float over it, and the words show one text at a time.
+- **Show/Hide UI** (<kbd>⌘</kbd> <kbd>&#92;</kbd>) hides everything but the video.
+
+Press the same keys to go back.
 
 ## 4. Check each market's layout
 
 Translations run longer or shorter than the original. German, Finnish, and French are often 20–35% longer; Chinese and Japanese are often shorter.
 
-1. Select **Edit** to go back to the timeline.
-2. In the transport bar under the canvas, open the market menu. It shows **Original** or the current market's flag and code.
-3. Pick a market and play the video. Look for text that overflows its box, lines that wrap badly, missing characters, right-to-left text in the wrong direction, and copy that no longer fits its moment.
-4. Fix a line in the Language view, or ask the agent to fix it.
+1. In the Language view, pick a market. A text that doesn't fit has an amber number and says **Runs over its place**. The top of the words counts them, for example **2 run over**.
+2. Click the text and select **Shorter**, or type a shorter translation.
+3. Play the video. Look for lines that wrap badly, missing characters, right-to-left text in the wrong direction, and copy that no longer fits its moment.
+
+You can also check a market from **Edit**. Pick it in the market menu in the transport bar under the canvas, then click a text on the canvas to fix its translation beside it.
 
 <Warning>
-  While you view a market, editing text on the canvas changes the **original** copy, not the market's. Edit a market's translation in the Language view.
+  In **Edit**, typing directly into a text on the canvas changes the **original** copy, not the market's. Use the panel beside the text, or the Language view.
 </Warning>
 
 The agent can check every market for you: "Check the layout in every locale and fix any text that overflows." It replays the video in each market and captures the busiest moments.
@@ -66,7 +88,7 @@ Pictures with copy baked in need their own version per market. Select the pictur
 
 ## 6. Export every market
 
-With nothing selected, the Inspector's **Creative** section has **Export all _N_ versions…**. It renders a Full HD MP4 for every market into the creative's `exports/` folder, named `<name>.<locale>.mp4`.
+Open **Export** in the editor header and select **All _N_ versions**. Hyperlocalise renders a Full HD MP4 for every market into the creative's `exports/` folder, named `<name>.<locale>.mp4`.
 
 For other formats and sizes, see [Export](/desktop/creatives/export).
 

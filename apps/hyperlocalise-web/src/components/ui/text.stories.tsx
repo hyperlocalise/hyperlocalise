@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { CSSProperties } from "react";
 import { expect } from "storybook/test";
 
 import { Box } from "./layout/box";
@@ -49,7 +50,7 @@ const meta = {
   },
   argTypes: {
     children: { control: "text" },
-    size: { control: "select", options: [...typographySizes, "inherit"] },
+    size: { control: "select", options: [...typographySizes, "inherit", "editor"] },
     tone: { control: "select", options: typographyTones },
     weight: { control: "inline-radio", options: typographyWeights },
     alignment: { control: "inline-radio", options: typographyAlignments },
@@ -115,6 +116,51 @@ export const LineClamp: Story = {
       </Rows>
     </Box>
   ),
+};
+
+/** Set `maxWidth` on long copy, so its lines stay short enough to read. */
+export const LineLength: Story = {
+  render: () => (
+    <Text size="small" tone="subtle" maxWidth="36rem">
+      Translators see the glossary, the screenshots and the last approved translation beside each
+      string, so they can decide without leaving the editor. Reviewers see the same, with the
+      changes since their last visit.
+    </Text>
+  ),
+};
+
+/** Crosses out what no longer counts, such as a check that somebody fixed or ignored. */
+export const CrossedOut: Story = {
+  render: () => (
+    <Text size="small" tone="subtle" decoration="line-through">
+      Missing placeholder
+    </Text>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Missing placeholder")).toHaveStyle({
+      textDecorationLine: "line-through",
+    });
+  },
+};
+
+/** `editor` follows the text size that the translator chose, for source and target text. */
+export const EditorSize: Story = {
+  args: { size: "editor", children: "Bản dịch đã sẵn sàng để xem lại." },
+  decorators: [
+    (Story) => (
+      <div
+        style={{ "--editor-font-size": "18px", "--editor-line-height": "26px" } as CSSProperties}
+      >
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Bản dịch/)).toHaveStyle({
+      fontSize: "18px",
+      lineHeight: "26px",
+    });
+  },
 };
 
 /** Next to other things, `grow` takes the free space and `minWidth="0"` lets the text be cut off. */
@@ -183,7 +229,7 @@ export const Numbers: Story = {
 export const LongWords: Story = {
   render: () => (
     <div className="w-40">
-      <Text breakBehavior="all" font="mono" size="xsmall">
+      <Text breakBehavior="anywhere" font="mono" size="xsmall">
         3f786850e387550fdab836ed7e6dc881de23001b
       </Text>
       <Text breakBehavior="word" size="small">
@@ -251,4 +297,78 @@ export const Wrappers: Story = {
       <TypographyMuted>Muted metadata and timestamps</TypographyMuted>
     </Rows>
   ),
+};
+
+const scriptSamples = [
+  { lang: "de", text: "Bestellübersicht prüfen" },
+  { lang: "vi", text: "Ổ đĩa và Ấn phẩm đã sẵn sàng" },
+  { lang: "ru", text: "Проверьте заказ" },
+  { lang: "th", text: "ตรวจสอบคำสั่งซื้อที่นี่" },
+  { lang: "ar", text: "راجِع طلبك" },
+  { lang: "hi", text: "अपने ऑर्डर की समीक्षा करें" },
+  { lang: "ja", text: "ご注文内容の確認" },
+  { lang: "ko", text: "주문 내용을 확인하세요" },
+];
+
+/**
+ * Set `lang` on text in another language than the page. Tall and detailed scripts then get one
+ * pixel more in the two smallest sizes, and no slant.
+ */
+export const EveryScript: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      {scriptSamples.map(({ lang, text }) => (
+        <Row key={lang} spacing="3u" alignY="baseline">
+          <Text size="small" lang={lang}>
+            {text}
+          </Text>
+          <Text size="xsmall" lang={lang} data-testid={`${lang}-label`}>
+            {text}
+          </Text>
+          <Text size="xxsmall" lang={lang}>
+            {text}
+          </Text>
+        </Row>
+      ))}
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    for (const lang of ["de", "vi", "ru"]) {
+      await expect(canvas.getByTestId(`${lang}-label`)).toHaveStyle({
+        fontSize: "12px",
+        lineHeight: "16px",
+      });
+    }
+    for (const lang of ["th", "ar", "hi", "ja", "ko"]) {
+      await expect(canvas.getByTestId(`${lang}-label`)).toHaveStyle({
+        fontSize: "13px",
+        lineHeight: "18px",
+      });
+    }
+    await expect(canvas.getByTestId("ko-label")).toHaveStyle({ wordBreak: "keep-all" });
+  },
+};
+
+/** Text on one line is cut at its end only, so the marks above and below its letters stay. */
+export const CutOffKeepsMarks: Story = {
+  render: () => (
+    <div style={{ width: 96 }}>
+      {scriptSamples.map(({ lang, text }) => (
+        <Row key={lang} spacing="0">
+          <Text size="small" lang={lang} lineClamp={1} data-testid={lang}>
+            {text} {text}
+          </Text>
+        </Row>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const { lang } of scriptSamples) {
+      const text = canvas.getByTestId(lang);
+      await expect(text).toHaveStyle({ overflowX: "clip", overflowY: "visible" });
+      await expect(text.clientWidth).toBeLessThanOrEqual(96);
+      // How `Tooltip whenTruncated` finds out that text is cut.
+      await expect(text.scrollWidth).toBeGreaterThan(text.clientWidth);
+    }
+  },
 };

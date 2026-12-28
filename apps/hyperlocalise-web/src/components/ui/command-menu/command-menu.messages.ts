@@ -56,8 +56,8 @@ export const commandMenuMessages = defineMessages({
     description: "Shown in the command menu while results load",
   },
   searchError: {
-    defaultMessage: "Some results couldn’t load.",
-    id: "z1XZBKQ+ys",
+    defaultMessage: "Couldn't load some results.",
+    id: "F87vCH6dl3",
     description: "Shown at the bottom of the command menu when a search request failed",
   },
   retry: {

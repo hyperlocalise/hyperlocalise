@@ -25,7 +25,7 @@ import { readDocxEntries } from "@/lib/translation/ooxml/docx-document";
 import {
   ooxmlNonEmptyText,
   type OoxmlEntry,
-  type OoxmlEntryFilter,
+  type OoxmlReadOptions,
 } from "@/lib/translation/ooxml/ooxml-paragraph";
 import type { OoxmlError } from "@/lib/translation/ooxml/ooxml-tree";
 import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
@@ -33,6 +33,7 @@ import { getRepositorySourceFileImportSettings } from "@/lib/projects/files/sour
 import {
   normalizeImportSettings,
   type ExcelImportSettings,
+  type OfficeImportSettings,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
 import { spreadsheetXlsxContent } from "@/lib/translation/xlsx/xls-workbook";
@@ -106,7 +107,7 @@ async function readWorkbookEntries(
   if (isErr(content)) {
     return content;
   }
-  const workbook = await loadXlsxWorkbook(content.value);
+  const workbook = await loadXlsxWorkbook(content.value, importSettings);
   if (isErr(workbook)) {
     return workbook;
   }
@@ -115,11 +116,11 @@ async function readWorkbookEntries(
 
 function readParagraphEntries(
   file: StoredOfficeFile,
-  include?: OoxmlEntryFilter,
+  options?: OoxmlReadOptions,
 ): Promise<Result<OoxmlEntry[], OoxmlError>> {
   return file.format === "docx"
-    ? readDocxEntries(file.content, include)
-    : readPptxEntries(file.content, include);
+    ? readDocxEntries(file.content, options)
+    : readPptxEntries(file.content, options);
 }
 
 /**
@@ -133,6 +134,7 @@ export async function loadProjectOfficeSourceEntries(input: {
   storedFileId: string;
   sourcePath: string;
   excelImportSettings?: ExcelImportSettings;
+  officeImportSettings?: OfficeImportSettings;
 }): Promise<Result<ProjectSourceStringEntry[], ProjectOfficeEntriesError>> {
   const file = await loadStoredOfficeFile(input);
   if (isErr(file)) {
@@ -159,10 +161,13 @@ export async function loadProjectOfficeSourceEntries(input: {
         text: entry.text,
         ...(entry.maxLength > 0 ? { maxLength: entry.maxLength } : {}),
         ...(entry.comment ? { context: entry.comment } : {}),
+        ...(entry.inlineTags ? { inlineTags: entry.inlineTags } : {}),
       };
     }
   } else {
-    const entries = await readParagraphEntries(file.value);
+    const entries = await readParagraphEntries(file.value, {
+      altText: input.officeImportSettings?.altText,
+    });
     if (isErr(entries)) {
       return entries;
     }
@@ -196,7 +201,9 @@ export async function readOfficeSourceTexts(input: {
   const byKey = (entries: { key: string; text: string }[]) =>
     Object.fromEntries(entries.map((entry) => [entry.key, entry.text]));
   if (format === "docx" || format === "pptx") {
-    const entries = await readParagraphEntries(file);
+    const entries = await readParagraphEntries(file, {
+      altText: input.importSettings?.office?.altText,
+    });
     return isErr(entries) ? entries : ok(byKey(entries.value));
   }
   const entries = await readWorkbookEntries(
@@ -220,29 +227,29 @@ export async function loadProjectOfficeTargetEntries(input: {
   sourcePath: string;
   targetLocale: string;
   excelImportSettings?: ExcelImportSettings;
-  /** Native version branch; Excel column mapping is per file, so this must match the import. */
+  /** Native version branch; import settings are per file, so this must match the import. */
   branchName?: string | null;
 }): Promise<Result<Record<string, string>, ProjectOfficeEntriesError>> {
   const file = await loadStoredOfficeFile(input);
   if (isErr(file)) {
     return file;
   }
+  const loadImportSettings = async () =>
+    (
+      await getRepositorySourceFileImportSettings({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        sourcePath: input.sourcePath,
+        branchName: input.branchName,
+      })
+    )?.importSettings;
 
   if (file.value.format === "xlsx" || file.value.format === "xls") {
     const sourceLocale = await getProjectSourceLocale(input);
     if (isErr(sourceLocale)) {
       return sourceLocale;
     }
-    const excelImportSettings =
-      input.excelImportSettings ??
-      (
-        await getRepositorySourceFileImportSettings({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: input.sourcePath,
-          branchName: input.branchName,
-        })
-      )?.importSettings.excel;
+    const excelImportSettings = input.excelImportSettings ?? (await loadImportSettings())?.excel;
     const entries = await readWorkbookEntries(
       file.value,
       sourceLocale.value,
@@ -255,7 +262,10 @@ export async function loadProjectOfficeTargetEntries(input: {
     return ok(Object.fromEntries(entries.value.map((entry) => [entry.key, entry.text])));
   }
 
-  const entries = await readParagraphEntries(file.value, ooxmlNonEmptyText);
+  const entries = await readParagraphEntries(file.value, {
+    include: ooxmlNonEmptyText,
+    altText: (await loadImportSettings())?.office?.altText,
+  });
   if (isErr(entries)) {
     return entries;
   }

@@ -2,6 +2,7 @@ package memorymatch
 
 import (
 	"math"
+	"slices"
 	"sort"
 )
 
@@ -250,13 +251,7 @@ func cappedBelowExact(match Match) Match {
 func distinctRunes(text string, into []rune) []rune {
 	into = into[:0]
 	for _, r := range text {
-		seen := false
-		for _, existing := range into {
-			if existing == r {
-				seen = true
-				break
-			}
-		}
+		seen := slices.Contains(into, r)
 		if !seen {
 			into = append(into, r)
 		}
@@ -282,11 +277,8 @@ func shortQueryMatch(queryPoints []rune, bigramMatch Match, entries []string, le
 		scratch.chars = distinctRunes(entries[id], scratch.chars)
 		shared := 0
 		for _, r := range scratch.chars {
-			for _, q := range queryChars {
-				if q == r {
-					shared++
-					break
-				}
+			if slices.Contains(queryChars, r) {
+				shared++
 			}
 		}
 		if shared > 0 {

@@ -15,13 +15,22 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
-import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaOverviewMessages } from "@/packages/qa/following-scans/qa-overview.messages";
+import { rowChecksMessages } from "@/packages/content-editor/showing-checks/row-checks.messages";
+import { qaFindingsTableMessages } from "@/packages/qa/reviewing-findings/qa-findings-table.messages";
+import {
+  QA_NEXT_KEY,
+  QA_PREVIOUS_KEY,
+} from "@/packages/qa/reviewing-findings/showing-findings/qa-finding-panel";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -29,10 +38,15 @@ import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   editorRow,
   forgetEditorTips,
+  openContentEditor,
+  openRow,
   readTranslations,
+  rowText,
   saveDraft,
+  saveRowDraft,
+  seedTranslations,
   signInMember,
-  skipEditorIntroduction,
+  typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
@@ -41,19 +55,24 @@ import { readPlaywrightDownload } from "../helpers/project-files";
 import {
   changeQaSettings,
   changeTranslation,
+  chooseQaLevel,
   countOpenFindings,
   openFinding,
   expectListedFindings,
   filterFindings,
   findingCheckbox,
+  findingRow,
   ignoreWithReason,
   openProjectQa,
   PROBLEM_KEYS,
   provisionQaProject,
+  qaLevelField,
   readFinding,
   readRunFindings,
+  readRuns,
   runScan,
   seedScannedFinding,
+  seedScannedFindings,
   showFindingStatus,
 } from "../helpers/qa-findings-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -98,11 +117,13 @@ describe("QA scan findings", () => {
       await expectListedFindings(page, ALL_KEYS);
       await filterFindings(page, "severity", uiText(qaMessages.warningsFilter));
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
-      await filterFindings(page, "check", uiText(qaMessages.spelling));
+      await filterFindings(page, "check", uiText(qaCheckMessages.spelling));
       await expectListedFindings(page, [PROBLEM_KEYS.spelling]);
-      await page.getByRole("button", { name: uiText(qaMessages.clearAll), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+        .click();
       await expectListedFindings(page, ALL_KEYS);
-      await filterFindings(page, "check", uiText(qaMessages.numbers_mismatch));
+      await filterFindings(page, "check", uiText(qaCheckMessages.numbers_mismatch));
       await expectListedFindings(page, [PROBLEM_KEYS.numbers]);
     },
     TEST_TIMEOUT_MS,
@@ -191,7 +212,6 @@ describe("QA scan findings", () => {
           url.searchParams.get("sourcePath") === file.sourcePath,
         { timeout: 60_000 },
       );
-      await skipEditorIntroduction(page);
       const segment = editorRow(page, "Your trial lasts 14 days");
       await segment
         .and(page.locator("[data-focused]"))
@@ -214,6 +234,107 @@ describe("QA scan findings", () => {
       expect(await countOpenFindings(project.projectId, PROBLEM_KEYS.numbers)).toBe(0);
       await showFindingStatus(page, "all");
       await expectListedFindings(page, [PROBLEM_KEYS.glossary, PROBLEM_KEYS.spelling]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.fix > qa.fix.one-click
+  it(
+    "replaces a misspelled word and a term left in English with one click each",
+    async () => {
+      const WELCOME = "Welcome to your workspace";
+      const OPEN_CART = "Open your cart";
+      const { page, project, file } = await provisionQaProject([
+        { key: "home.welcome", sourceText: WELCOME, text: "Bienvenue dans votre espacce" },
+        { key: "cart.open", sourceText: OPEN_CART, text: "Ouvrez votre cart" },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+
+      for (const { key, sourceText, suggestion, fixed } of [
+        {
+          key: "home.welcome",
+          sourceText: WELCOME,
+          suggestion: "espace",
+          fixed: "Bienvenue dans votre espace",
+        },
+        // The glossary wants "panier" for "cart".
+        {
+          key: "cart.open",
+          sourceText: OPEN_CART,
+          suggestion: "panier",
+          fixed: "Ouvrez votre panier",
+        },
+      ]) {
+        const row = editorRow(page, sourceText);
+        await openRow(row);
+        const issues = row.getByTestId("content-editor-inline-qa");
+        await issues
+          .getByText(uiText(rowChecksMessages.qaIssueSuggested, { suggestion }))
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await issues
+          .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await vi.waitFor(async () => expect(await rowText(row)).toBe(fixed), SAVED);
+        // The checks run again on the new text and find nothing.
+        await issues.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+        expect((await saveRowDraft(page, row)).ok()).toBe(true);
+        await vi.waitFor(async () => {
+          expect((await readTranslations(project.projectId))[key]!.text).toBe(fixed);
+        }, SAVED);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.fix.next
+  it(
+    "goes from finding to finding and closes the details with the keyboard",
+    async () => {
+      const { page, project } = await provisionQaProject();
+      // The list sorts findings of one severity and language by key.
+      const keys = ["a.first", "b.second", "c.third"] as const;
+      await seedScannedFindings(project, keys);
+      await openProjectQa(page, project);
+      await expectListedFindings(page, keys);
+      const panel = page.getByRole("complementary", {
+        name: uiText(qaFindingsTableMessages.detailsLabel),
+        exact: true,
+      });
+      const expectOpen = async (index: number) => {
+        const position = { position: index + 1, count: keys.length };
+        await panel
+          .getByText(uiText(qaFindingsTableMessages.position, position), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await panel.getByText(keys[index]!, { exact: true }).waitFor({ state: "visible" });
+        for (const [other, key] of keys.entries()) {
+          const current = await findingRow(page, key).getAttribute("aria-current");
+          expect(current, key).toBe(other === index ? "true" : null);
+        }
+      };
+
+      expect(await panel.count()).toBe(0);
+      for (const index of [0, 1, 2]) {
+        await page.keyboard.press(QA_NEXT_KEY);
+        await expectOpen(index);
+      }
+      // The last finding stays open: the list does not start again.
+      await page.keyboard.press(QA_NEXT_KEY);
+      await expectOpen(2);
+      await page.keyboard.press(QA_PREVIOUS_KEY);
+      await expectOpen(1);
+
+      // The address is a link to the open finding, and Back closes it.
+      await page.reload();
+      await expectOpen(1);
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(page.url()).not.toContain("finding=");
+      await openFinding(page, keys[0]);
+      await expectOpen(0);
+      await page.goBack();
+      await panel.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(new URL(page.url()).pathname).toMatch(/\/qa$/);
     },
     TEST_TIMEOUT_MS,
   );
@@ -254,26 +375,19 @@ describe("QA scan findings", () => {
 
       const panel = await openFinding(page, PROBLEM_KEYS.numbers);
       await panel
-        .getByRole("link", {
-          name: uiText(qaMessages.linkedIssue, { identifier: issue!.identifier! }),
-        })
+        .getByRole("link", { name: issue!.identifier!, exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
-      const [editor] = await Promise.all([
-        page.context().waitForEvent("page", { timeout: 60_000 }),
-        page
-          .getByRole("button", openInEditor)
-          .or(page.getByRole("link", openInEditor))
-          .first()
-          .click({ timeout: 60_000 }),
-      ]);
-      try {
-        await editorRow(editor, "Your trial lasts 14 days")
-          .and(editor.locator("[data-focused]"))
-          .waitFor({ timeout: 60_000 });
-      } finally {
-        await editor.close();
-      }
+      // Our own pages open in the same tab.
+      await page
+        .getByRole("button", openInEditor)
+        .or(page.getByRole("link", openInEditor))
+        .first()
+        .click({ timeout: 60_000 });
+      await editorRow(page, "Your trial lasts 14 days")
+        .and(page.locator("[data-focused]"))
+        .waitFor({ timeout: 60_000 });
+      expect(page.context().pages()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );
@@ -285,10 +399,13 @@ describe("QA scan findings", () => {
       const { page, project } = await provisionQaProject();
       await changeQaSettings(page, project, "tabScore", async (dialog) => {
         await dialog
-          .getByRole("switch", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
+          .getByRole("checkbox", { name: uiText(qaSettingsDialogMessages.scoringToggle) })
           .click();
         await dialog
-          .getByRole("spinbutton", { name: uiText(qaProjectMessages.passThreshold) })
+          .getByRole("textbox", {
+            name: uiText(qaSettingsDialogMessages.passThreshold),
+            exact: true,
+          })
           .fill("80");
       });
 
@@ -304,7 +421,7 @@ describe("QA scan findings", () => {
       });
       await page.getByText("53.3", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityFailedDetail, { count: 1, threshold: "80" }))
         .waitFor();
 
       await page
@@ -344,7 +461,7 @@ describe("QA scan findings", () => {
       }, SAVED);
       await page.getByText("86.7", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(uiText(qaProjectMessages.qualityPassedDetail, { threshold: "80" }))
+        .getByText(uiText(qaOverviewMessages.qualityPassedDetail, { threshold: "80" }))
         .waitFor();
     },
     TEST_TIMEOUT_MS,
@@ -591,6 +708,163 @@ describe("QA scan findings", () => {
       const secondRun = await runScan(page, project);
       expect(await readErrors(secondRun.id)).toEqual(expected);
       expect(await aiRequestsWithText(major)).toHaveLength(asked.length);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.grammar
+  it(
+    "finds a grammar mistake with AI, suggests a fix and asks about each text once",
+    async () => {
+      const findings = schema.translationQaFindings;
+      const id = randomUUID().slice(0, 8);
+      const wrong = `Payer MOCK_AI_GRAMMAR maintenant ${id}`;
+      const { page, project } = await provisionQaProject([
+        { key: "grammar.clean", sourceText: "Save your changes", text: `Enregistrer tout ${id}` },
+        { key: "grammar.wrong", sourceText: "Pay now", text: wrong },
+      ]);
+      const readMistakes = (runId: string) =>
+        db
+          .select({
+            key: findings.key,
+            severity: findings.severity,
+            subcategory: findings.mqmSubcategory,
+            words: findings.relatedTokens,
+          })
+          .from(findings)
+          .where(and(eq(findings.runId, runId), eq(findings.checkType, "grammar")));
+
+      // The check uses AI credit, so it is off until someone turns it on.
+      const withoutGrammar = await runScan(page, project);
+      expect(await readMistakes(withoutGrammar.id)).toEqual([]);
+      expect(await aiRequestsWithText(wrong)).toEqual([]);
+
+      await changeQaSettings(page, project, "tabChecks", (dialog) =>
+        chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.grammar)),
+          qaSettingsDialogMessages.levelWarning,
+        ),
+      );
+      const run = await runScan(page, project);
+      const expected = [
+        {
+          key: "grammar.wrong",
+          severity: "warning",
+          subcategory: "grammar",
+          words: ["MOCK_AI_GRAMMAR", "corrected"],
+        },
+      ];
+      expect(await readMistakes(run.id)).toEqual(expected);
+      const panel = await openFinding(page, "grammar.wrong");
+      await panel
+        .getByText("The AI mock calls this a grammar mistake. Suggestion: corrected", {
+          exact: true,
+        })
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The next scan reuses the answer, so an unchanged text is paid for once.
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+      const nextRun = await runScan(page, project);
+      expect(await readMistakes(nextRun.id)).toEqual(expected);
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.typing
+  it(
+    "finds a grammar mistake while someone types, fixes it with one click and asks once",
+    async () => {
+      const id = randomUUID().slice(0, 8);
+      const PAY = "Pay now";
+      const clean = `Payer maintenant ${id}`;
+      const wrong = `Payer MOCK_AI_GRAMMAR ${id}`;
+      const fixed = `Payer corrected ${id}`;
+      const { page, project, file } = await provisionQaProject(
+        [
+          { key: "grammar.live", sourceText: PAY, text: clean },
+          { key: "grammar.other", sourceText: "Save your changes", text: `Tout enregistrer ${id}` },
+        ],
+        {},
+        { checks: { grammar: { enabled: true, severity: "warning" } } },
+      );
+      await openContentEditor(page, project, file.sourcePath);
+      const row = editorRow(page, PAY);
+      const issues = row.getByTestId("content-editor-inline-qa");
+      const suggestion = issues.getByText(
+        uiText(rowChecksMessages.qaIssueSuggested, { suggestion: "corrected" }),
+      );
+      await typeTranslation(page, row, wrong);
+      await suggestion.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // Nothing was saved or scanned, and AI read the text once, not every word as it was typed.
+      expect((await readTranslations(project.projectId))["grammar.live"]!.text).toBe(clean);
+      expect(await readRuns(project.projectId)).toEqual([]);
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+
+      // Coming back to the string shows the mistake again without asking again.
+      await openRow(editorRow(page, "Save your changes"));
+      await openRow(row);
+      await suggestion.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+
+      await issues
+        .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await vi.waitFor(async () => expect(await rowText(row)).toBe(fixed), SAVED);
+      await suggestion.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.characters
+  it(
+    "finds a wrong character in Japanese, in a scan and in the editor",
+    async () => {
+      const OPINION = "Tell us your opinion";
+      const id = randomUUID().slice(0, 8);
+      const wrong = `お客様の以見をお聞かせください ${id}`;
+      const { page, project, file } = await provisionQaProject(
+        [{ key: "japanese.opinion", sourceText: OPINION }],
+        {},
+        {
+          checks: { spelling: { enabled: true, severity: "warning", ai: true } },
+          targetLocales: ["ja-JP"],
+        },
+      );
+      await seedTranslations(project, "ja-JP", {
+        "japanese.opinion": { text: wrong, status: "needs_review" },
+      });
+
+      const run = await runScan(page, project);
+      const findings = await readRunFindings(run.id);
+      expect(
+        findings.map(({ checkType, category, relatedTokens }) => [
+          checkType,
+          category,
+          relatedTokens,
+        ]),
+      ).toEqual([["spelling", "spelling", ["以見", "意見"]]]);
+      // AI read the spelling, so the scan does not say that it was skipped.
+      expect(run.summary.skippedChecksByLocale).toEqual({});
+
+      await openContentEditor(page, project, file.sourcePath, undefined, "ja-JP");
+      const row = editorRow(page, OPINION);
+      await openRow(row);
+      const issues = row.getByTestId("content-editor-inline-qa");
+      await issues
+        .getByText(uiText(rowChecksMessages.qaIssueSuggested, { suggestion: "意見" }))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await issues
+        .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await vi.waitFor(
+        async () => expect(await rowText(row)).toBe(wrong.replace("以見", "意見")),
+        SAVED,
+      );
+      await issues.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      // The editor used the scan's answer for the saved text.
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

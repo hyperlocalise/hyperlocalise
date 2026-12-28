@@ -27,10 +27,10 @@ type fakeStore struct {
 	loadErr   error
 	progress  map[string]localeProgress
 	persist   map[string][]persistRow
+	reads     []string
 	render    map[string][]renderRow
 	renderErr error
-	input     int
-	output    int
+	tokens    map[string]tokenCount
 	events    []outcomeEvent
 	marked    []string
 }
@@ -55,22 +55,17 @@ func (s *fakeStore) LocaleProgress(context.Context, string) (map[string]localePr
 	return s.progress, nil
 }
 
-func (s *fakeStore) PersistBatch(_ context.Context, _, locale string, after, limit int) ([]persistRow, error) {
-	out := []persistRow{}
-	for _, row := range s.persist[locale] {
-		if row.Ordinal > after && len(out) < limit {
-			out = append(out, row)
-		}
-	}
-	return out, nil
+func (s *fakeStore) FinishedStrings(_ context.Context, _, locale string) ([]persistRow, error) {
+	s.reads = append(s.reads, locale)
+	return s.persist[locale], nil
 }
 
 func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]renderRow, error) {
 	return s.render[locale], s.renderErr
 }
 
-func (s *fakeStore) TokenUsage(context.Context, string) (int, int, error) {
-	return s.input, s.output, nil
+func (s *fakeStore) TokenUsage(context.Context, string) (map[string]tokenCount, error) {
+	return s.tokens, nil
 }
 
 func (s *fakeStore) OutcomeEvents(context.Context, string, string) ([]outcomeEvent, error) {
@@ -126,10 +121,7 @@ type fakeJobs struct {
 	completeErr error
 	completed   []joblifecycle.CompleteInput
 	failed      []joblifecycle.FailInput
-	followUps   []joblifecycle.FollowUpInput
-	followUp    *joblifecycle.FollowUp
 	events      []joblifecycle.Event
-	enqueueFail []string
 }
 
 func (j *fakeJobs) IsCancelled(context.Context, string) (bool, error) { return j.cancelled, nil }
@@ -150,32 +142,8 @@ func (j *fakeJobs) Fail(_ context.Context, in joblifecycle.FailInput) error {
 	return nil
 }
 
-func (j *fakeJobs) CreateFollowUp(_ context.Context, in joblifecycle.FollowUpInput) *joblifecycle.FollowUp {
-	j.followUps = append(j.followUps, in)
-	return j.followUp
-}
-
-func (j *fakeJobs) MarkEnqueueFailed(_ context.Context, _, _, jobID, _ string) {
-	j.enqueueFail = append(j.enqueueFail, jobID)
-}
-
 func (j *fakeJobs) RecordEvents(_ context.Context, in joblifecycle.RecordEventsInput) error {
 	j.events = append(j.events, in.Events...)
-	return nil
-}
-
-type fakeQueue struct {
-	err    error
-	groups []string
-	bodies []string
-}
-
-func (q *fakeQueue) Send(_ context.Context, group string, bodies []string) error {
-	if q.err != nil {
-		return q.err
-	}
-	q.groups = append(q.groups, group)
-	q.bodies = append(q.bodies, bodies...)
 	return nil
 }
 
@@ -185,7 +153,6 @@ type harness struct {
 	results *fakeResults
 	files   *fakeFiles
 	jobs    *fakeJobs
-	queue   *fakeQueue
 }
 
 const sourceJSON = `{"a":"Hello","b":"Goodbye"}`
@@ -212,23 +179,22 @@ func newHarness() *harness {
 			progress: map[string]localeProgress{},
 			persist: map[string][]persistRow{
 				"fr-FR": {
-					{Key: "a", Ordinal: 0, SourceText: "Hello", Text: "Bonjour", Status: "accepted", Origin: "model"},
-					{Key: "b", Ordinal: 1, SourceText: "Goodbye", Text: "Au revoir", Status: "prefilled", Origin: "memory", Approved: true},
+					{Key: "a", SourceText: "Hello", Text: "Bonjour", Status: "accepted", Origin: "model"},
+					{Key: "b", SourceText: "Goodbye", Text: "Au revoir", Status: "prefilled", Origin: "memory", Approved: true},
 				},
 				"de-DE": {
-					{Key: "a", Ordinal: 0, SourceText: "Hello", Text: "Hallo", Status: "review", Origin: "model"},
+					{Key: "a", SourceText: "Hello", Text: "Hallo", Status: "review", Origin: "model"},
 				},
 			},
 			render: map[string][]renderRow{
 				"fr-FR": {{Key: "a", Value: "Bonjour", SourceText: "Hello"}, {Key: "b", Value: "Au revoir", SourceText: "Goodbye"}},
 				"de-DE": {{Key: "a", Value: "Hallo", SourceText: "Hello"}, {Key: "b", Value: "Goodbye", SourceText: "Goodbye"}},
 			},
-			input: 100, output: 40,
+			tokens: map[string]tokenCount{"fr-FR": {Input: 60, Output: 30}, "de-DE": {Input: 40, Output: 10}},
 		},
 		results: &fakeResults{found: true, matched: 2},
 		files:   &fakeFiles{source: sourceFile{Filename: "messages.json", ContentType: "application/json", SHA256: "abc", Content: []byte(sourceJSON)}},
 		jobs:    &fakeJobs{owns: true},
-		queue:   &fakeQueue{},
 	}
 	h.handler = &finishHandler{
 		logger:      slog.New(slog.NewJSONHandler(io.Discard, nil)),
@@ -236,10 +202,8 @@ func newHarness() *harness {
 		results:     h.results,
 		files:       h.files,
 		jobs:        h.jobs,
-		prepare:     h.queue,
 		maxReceives: defaultMaxReceives,
 		now:         time.Now,
-		newRunID:    newPipelineRunID(func() string { return "new" }),
 	}
 	return h
 }
@@ -255,6 +219,24 @@ func deliver(handler *finishHandler, record events.SQSMessage) bool {
 }
 
 const finishBody = `{"version":1,"jobId":"job_1","runId":"ftp_1"}`
+
+func TestFinishBillsEachModelApart(t *testing.T) {
+	h := newHarness()
+	h.store.run.Plan.LocaleModels = map[string]string{"de-DE": "anthropic/claude-sonnet-4.6"}
+	if retry := deliver(h.handler, finishRecord(finishBody, "1")); retry || len(h.jobs.completed) != 1 {
+		t.Fatalf("retry %v, completed %d", retry, len(h.jobs.completed))
+	}
+	done := h.jobs.completed[0]
+	if usage := *done.TokenUsage; usage.ModelID != "openai/gpt-test" || usage.InputTokens != 65 || usage.OutputTokens != 31 || usage.TotalTokens != 96 {
+		t.Fatalf("own model: %+v", usage)
+	}
+	if len(done.OtherModelUsage) != 1 {
+		t.Fatalf("other models: %+v", done.OtherModelUsage)
+	}
+	if usage := done.OtherModelUsage[0]; usage.ModelID != "anthropic/claude-sonnet-4.6" || usage.InputTokens != 40 || usage.TotalTokens != 50 || usage.CredentialSource != joblifecycle.CredentialSourceGateway {
+		t.Fatalf("other model: %+v", usage)
+	}
+}
 
 func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	h := newHarness()
@@ -277,7 +259,7 @@ func TestFinishCompletesWithRenderedOutputs(t *testing.T) {
 	if usage.InputTokens != 105 || usage.OutputTokens != 41 || usage.TotalTokens != 146 || usage.ModelID != "openai/gpt-test" || done.BYOK != nil {
 		t.Fatalf("usage: %+v", usage)
 	}
-	if len(done.FailedLocales) != 0 || done.Code != "" || done.FollowUpJobID != "" || len(h.jobs.followUps) != 0 {
+	if len(done.FailedLocales) != 0 || done.Code != "" {
 		t.Fatalf("leftover details on a clean job: %+v", done)
 	}
 	if !slices.Equal(h.store.marked, []string{pipeline.RunDone}) {
@@ -329,26 +311,16 @@ func TestFinishFailsWhenNoTranslationMatchesTheProjectFile(t *testing.T) {
 	}
 }
 
-func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
+func TestFinishCompletesWithoutAFailedLocale(t *testing.T) {
 	h := newHarness()
 	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
-	h.store.run.JobInput = jobInput{SourceLocale: "en-US", Pretranslation: map[string]any{"memoryThreshold": 90.0}}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 
 	if len(h.files.stored) != 1 || h.files.stored[0].Locale != "fr-FR" {
 		t.Fatalf("stored: %+v", h.files.stored)
 	}
-	if len(h.jobs.followUps) != 1 || !slices.Equal(h.jobs.followUps[0].FailedLocales, []string{"de-DE"}) ||
-		h.jobs.followUps[0].Pretranslation["memoryThreshold"] != 90.0 {
-		t.Fatalf("follow-up: %+v", h.jobs.followUps)
-	}
-	if len(h.queue.bodies) != 1 || h.queue.groups[0] != "org_1" ||
-		h.queue.bodies[0] != `{"version":1,"jobId":"job_follow","runId":"ftp_new"}` {
-		t.Fatalf("prepare message: %v %v", h.queue.groups, h.queue.bodies)
-	}
 	done := h.jobs.completed[0]
-	if done.FollowUpJobID != "job_follow" || !slices.Equal(done.FailedLocales, []string{"de-DE"}) ||
+	if !slices.Equal(done.FailedLocales, []string{"de-DE"}) ||
 		done.Code != joblifecycle.CodeLocaleTranslationFailed ||
 		done.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("complete: %+v", done)
@@ -364,6 +336,70 @@ func TestFinishSendsFailedLocalesToAFollowUp(t *testing.T) {
 	}
 	if failed.Type != joblifecycle.EventLocaleFailed || failed.Locale != "de-DE" || failed.Payload.(map[string]any)["cause"] != "model_timeout" {
 		t.Fatalf("events: %+v", h.jobs.events)
+	}
+}
+
+func TestFinishMakesAnIncompleteFileWhenFewStringsFailed(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(20, "model_timeout", 1)}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+
+	done := h.jobs.completed[0]
+	if len(done.OutputFiles) != 1 || done.OutputFiles[0].Locale != "fr-FR" {
+		t.Fatalf("an incomplete file must not be an output file: %+v", done.OutputFiles)
+	}
+	want := joblifecycle.IncompleteFile{
+		OutputFile: joblifecycle.OutputFile{
+			FileID: storedfile.JobOutputID("job_1", "ftp_1", "de-DE"), Locale: "de-DE", Filename: "messages-de-DE.json",
+		},
+		FailedCount: 1, TotalCount: 20,
+	}
+	if !slices.Equal(done.IncompleteFiles, []joblifecycle.IncompleteFile{want}) ||
+		!slices.Equal(done.FailedLocales, []string{"de-DE"}) || done.Cause != "model_timeout" {
+		t.Fatalf("complete: %+v", done)
+	}
+	if got := string(h.files.stored[1].Content); !strings.Contains(got, "Hallo") || !strings.Contains(got, "Goodbye") {
+		t.Fatalf("file: %s", got)
+	}
+	last := h.jobs.events[len(h.jobs.events)-1]
+	payload := last.Payload.(map[string]any)
+	if last.Type != joblifecycle.EventLocaleFailed || payload["fileId"] != want.FileID || payload["failedCount"] != 1 || payload["totalCount"] != 20 {
+		t.Fatalf("event: %+v", last)
+	}
+}
+
+func TestFinishMakesNoFileAboveTheLimit(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(100, "model_timeout", 6)}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if done := h.jobs.completed[0]; len(done.IncompleteFiles) != 0 || len(h.files.stored) != 1 {
+		t.Fatalf("complete: %+v", done)
+	}
+}
+
+func TestFinishSucceedsWithOnlyIncompleteFiles(t *testing.T) {
+	h := newHarness()
+	h.store.progress = map[string]localeProgress{
+		"fr-FR": failedStrings(20, "model_timeout", 1), "de-DE": failedStrings(20, "model_timeout", 1),
+	}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if len(h.jobs.failed) != 0 || len(h.jobs.completed) != 1 {
+		t.Fatalf("complete %d fail %d", len(h.jobs.completed), len(h.jobs.failed))
+	}
+	if done := h.jobs.completed[0]; len(done.OutputFiles) != 0 || len(done.IncompleteFiles) != 2 {
+		t.Fatalf("complete: %+v", done)
+	}
+}
+
+func TestFinishKeepsWhyStringsFailedWhenAnIncompleteFileCannotBeWritten(t *testing.T) {
+	h := newHarness()
+	h.files.source.Content = []byte(`{not json`)
+	h.store.progress = map[string]localeProgress{
+		"fr-FR": failedStrings(20, "model_timeout", 1), "de-DE": failedStrings(20, "model_timeout", 1),
+	}
+	deliver(h.handler, finishRecord(finishBody, "1"))
+	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Cause != "model_timeout" {
+		t.Fatalf("fail: %+v", h.jobs.failed)
 	}
 }
 
@@ -383,22 +419,18 @@ func TestFinishFailsTheJobWhenEveryLocaleFails(t *testing.T) {
 	h.store.progress = map[string]localeProgress{
 		"fr-FR": failedStrings(2, "model_timeout", 2), "de-DE": failedStrings(2, "content_filtered", 1),
 	}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: false}
 	deliver(h.handler, finishRecord(finishBody, "1"))
 	if len(h.jobs.completed) != 0 || len(h.jobs.failed) != 1 {
 		t.Fatalf("complete %d fail %d", len(h.jobs.completed), len(h.jobs.failed))
 	}
 	failed := h.jobs.failed[0]
-	if failed.Code != joblifecycle.CodeFileTranslationFailed || failed.FollowUpJobID != "job_follow" ||
+	if failed.Code != joblifecycle.CodeFileTranslationFailed ||
 		!slices.Equal(failed.FailedLocales, []string{"fr-FR", "de-DE"}) ||
 		failed.Message != joblifecycle.CauseMessage("model_timeout") {
 		t.Fatalf("fail: %+v", failed)
 	}
 	if failed.Cause != "model_timeout" || failed.FailureCounts["model_timeout"] != 2 || failed.FailureCounts["content_filtered"] != 1 {
 		t.Fatalf("cause: %q %v", failed.Cause, failed.FailureCounts)
-	}
-	if len(h.queue.bodies) != 0 {
-		t.Fatal("a reused follow-up that already runs is not sent again")
 	}
 	if !slices.Equal(h.store.marked, []string{pipeline.RunFailed}) {
 		t.Fatalf("run marked %v", h.store.marked)
@@ -479,11 +511,10 @@ func TestFinishRetriesThenFailsTheJobOnTheLastDelivery(t *testing.T) {
 	if len(h.jobs.failed)+len(h.store.marked) != 0 {
 		t.Fatal("nothing is failed before the last delivery")
 	}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
 	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
 		t.Fatal("the last delivery is not retried")
 	}
-	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != codeFinishFailed || h.jobs.failed[0].FollowUpJobID != "job_follow" ||
+	if len(h.jobs.failed) != 1 || h.jobs.failed[0].Code != codeFinishFailed ||
 		!slices.Equal(h.jobs.failed[0].FailedLocales, []string{"fr-FR", "de-DE"}) {
 		t.Fatalf("fail: %+v", h.jobs.failed)
 	}
@@ -511,25 +542,6 @@ type failingMarkStore struct {
 
 func (s *failingMarkStore) MarkRun(context.Context, string, string, string) error {
 	return errors.New("database down")
-}
-
-func TestFinishFollowUpSendFailure(t *testing.T) {
-	h := newHarness()
-	h.store.progress = map[string]localeProgress{"de-DE": failedStrings(2, "model_timeout", 1)}
-	h.jobs.followUp = &joblifecycle.FollowUp{JobID: "job_follow", Send: true}
-	h.queue.err = errors.New("queue down")
-	if retry := deliver(h.handler, finishRecord(finishBody, "1")); !retry {
-		t.Fatal("a lost follow-up send is retried")
-	}
-	if len(h.jobs.completed) != 0 {
-		t.Fatal("the job waits for its follow-up")
-	}
-	if retry := deliver(h.handler, finishRecord(finishBody, "3")); retry {
-		t.Fatal("the last delivery is not retried")
-	}
-	if !slices.Equal(h.jobs.enqueueFail, []string{"job_follow"}) || len(h.jobs.completed) != 1 || h.jobs.completed[0].FollowUpJobID != "" {
-		t.Fatalf("follow-up never sent: %v %+v", h.jobs.enqueueFail, h.jobs.completed)
-	}
 }
 
 func TestFinishFailsAJobWhoseSourceIsGone(t *testing.T) {
@@ -640,5 +652,25 @@ func TestRenderLocaleJoinsSpans(t *testing.T) {
 	})
 	if err != nil || unmatched != 1 || !strings.Contains(string(content), `"Bonjour. Au revoir."`) || !strings.Contains(string(content), `"Keep"`) {
 		t.Fatalf("render: %s %d %v", content, unmatched, err)
+	}
+}
+
+func TestRenderLocaleWritesTradosStatuses(t *testing.T) {
+	source := []byte(`<xliff xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2"><file source-language="en-US" target-language="fr-FR"><body><trans-unit id="a"><source>One. Two. Three.</source><seg-source><mrk mtype="seg" mid="1">One.</mrk> <mrk mtype="seg" mid="2">Two.</mrk> <mrk mtype="seg" mid="3">Three.</mrk></seg-source><sdl:seg-defs><sdl:seg id="1"/><sdl:seg id="2"/><sdl:seg id="3"/></sdl:seg-defs></trans-unit></body></file></xliff>`)
+	content, unmatched, err := renderLocale("a.sdlxliff", source, "en", "fr", []renderRow{
+		{Key: "a#segment=1", Value: "Un.", SourceText: "One.", Approved: true},
+		{Key: "a#segment=2", Value: "Deux.", SourceText: "Two."},
+		{Key: "a#segment=3", Value: "Three.", SourceText: "Three.", Held: true},
+	})
+	if err != nil || unmatched != 0 {
+		t.Fatalf("render: %d %v", unmatched, err)
+	}
+	for _, want := range []string{
+		`<target><mrk mtype="seg" mid="1">Un.</mrk> <mrk mtype="seg" mid="2">Deux.</mrk> <mrk mtype="seg" mid="3"></mrk></target>`,
+		`<sdl:seg id="1" conf="Translated"`, `<sdl:seg id="2" conf="Draft"`, `<sdl:seg id="3"/>`,
+	} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("missing %s in %s", want, content)
+		}
 	}
 }

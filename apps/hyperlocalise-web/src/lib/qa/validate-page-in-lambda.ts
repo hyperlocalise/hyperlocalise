@@ -16,7 +16,7 @@ import { isErr } from "@/lib/primitives/result/results";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 
-import type { QaCheckPolicy } from "./qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import {
   qaValidateReportSchema,
   type QaPageSegment,
@@ -156,8 +156,15 @@ export async function validateQaPageInLambda(input: {
   logContext: { organizationId: string; projectId: string; runId: string; page?: number };
 }): Promise<QaSegmentResult[]> {
   const startedAt = Date.now();
-  // The scan's estimate phase runs `quality_estimate`; the Lambda has no such check.
-  const { quality_estimate: _qualityEstimate, ...checks } = input.policy;
+  // The scan's estimate phase runs `quality_estimate` and `grammar`, go-svc `custom_check`, and the
+  // scan itself `unedited_match`; the Lambda has none of them.
+  const {
+    quality_estimate: _qualityEstimate,
+    custom_check: _customCheck,
+    grammar: _grammar,
+    unedited_match: _uneditedMatch,
+    ...checks
+  } = input.policy;
   const checkLevels = Object.fromEntries(
     Object.entries(checks).map(([checkType, { enabled, severity }]) => [
       checkType,

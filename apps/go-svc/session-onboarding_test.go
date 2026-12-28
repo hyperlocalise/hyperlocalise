@@ -432,3 +432,58 @@ func TestSyncSessionUserSavesEachChangedField(t *testing.T) {
 		})
 	}
 }
+
+func TestSyncSessionUserStartsDigestEmailsForNewAccounts(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	// The saved setting, or "none", which means no email.
+	emails := func(t *testing.T, userID string) string {
+		var saved string
+		require.NoError(t, scope.Pool.QueryRow(ctx, `
+            select coalesce((
+                select email_format || ' ' || email_enabled from user_notification_preferences where user_id=$1
+            ), 'none')`, userID).Scan(&saved))
+		return saved
+	}
+	sync := func(t *testing.T, workosUserID, email, firstName string) string {
+		api := &sessionOnboardingAPI{pool: scope.Pool, workos: &fakeOnboardingWorkos{
+			user: workosSessionUser{Email: email, FirstName: &firstName},
+		}}
+		userID, _, err := api.syncSessionUser(ctx, scope.Pool, workosUserID)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if workosUserID != scope.WorkOSUserID {
+				_, _ = scope.Pool.Exec(context.Background(), `delete from users where id=$1`, userID)
+			}
+		})
+		return userID
+	}
+
+	t.Run("someone new, who can turn them off", func(t *testing.T) {
+		workosUserID := "user_" + uuid.NewString()
+		userID := sync(t, workosUserID, workosUserID+"@example.com", "Ada")
+		require.Equal(t, "digest true", emails(t, userID))
+
+		_, err := scope.Pool.Exec(ctx, `update user_notification_preferences set email_enabled=false where user_id=$1`, userID)
+		require.NoError(t, err)
+		sync(t, workosUserID, workosUserID+"@example.com", "Grace")
+		require.Equal(t, "digest false", emails(t, userID))
+	})
+
+	t.Run("an invited person who signs up", func(t *testing.T) {
+		workosUserID := "user_" + uuid.NewString()
+		email := workosUserID + "@example.com"
+		invited, created, err := (&memberAPI{pool: scope.Pool}).findOrCreateInvitedUser(ctx, scope.Pool, email, invitedWorkosUserIDPrefix+uuid.NewString())
+		require.NoError(t, err)
+		require.True(t, created)
+		require.Equal(t, "none", emails(t, invited.id))
+
+		require.Equal(t, invited.id, sync(t, workosUserID, email, "Ada"))
+		require.Equal(t, "digest true", emails(t, invited.id))
+	})
+
+	t.Run("not an account from before", func(t *testing.T) {
+		userID := sync(t, scope.WorkOSUserID, scope.WorkOSUserID+"@example.com", "Ada")
+		require.Equal(t, "none", emails(t, userID))
+	})
+}

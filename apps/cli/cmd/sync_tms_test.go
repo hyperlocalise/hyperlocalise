@@ -28,6 +28,10 @@ func (r *recordingAdapter) Push(_ context.Context, _ storage.PushRequest) (stora
 
 type emptyLocalStore struct{}
 
+func (emptyLocalStore) RecordSynced(_ context.Context, _ []storage.Entry) error {
+	return nil
+}
+
 func (emptyLocalStore) ReadSnapshot(_ context.Context, _ syncsvc.LocalReadRequest) (storage.CatalogSnapshot, error) {
 	return storage.CatalogSnapshot{}, nil
 }

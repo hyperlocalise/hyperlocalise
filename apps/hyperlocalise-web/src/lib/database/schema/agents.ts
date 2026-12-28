@@ -42,6 +42,7 @@ import { githubInstallationRepositories, githubRepositoryAutomationJobs } from "
 import { organizations, users } from "./organizations";
 import { jobs } from "./jobs";
 import { projects } from "./projects";
+import { projectContentSyncs } from "./project-content-sync";
 
 /**
  * Stores persisted workspace automation definitions, including the user-authored guidance, selected language model, trigger settings, repository target, enabled tools, and scheduling state.
@@ -88,6 +89,14 @@ export const workspaceAutomations = pgTable(
       .default(sql`'[]'::jsonb`),
     // Hyperlocalise project owned by the automation header; tools read this value.
     projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+    /**
+     * Set on the automation that belongs to a sync of a project's Sync page: it holds the settings
+     * and the import state of a connected service. Such a row is `archived` and never listed, so
+     * only its sync runs it.
+     */
+    projectContentSyncId: uuid("project_content_sync_id").references(() => projectContentSyncs.id, {
+      onDelete: "cascade",
+    }),
     configVersion: integer("config_version").notNull().default(1),
     nextRunAt: timestamp("next_run_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -101,6 +110,7 @@ export const workspaceAutomations = pgTable(
     index("idx_workspace_automations_org_next_run").on(table.organizationId, table.nextRunAt),
     index("idx_workspace_automations_github_repo").on(table.githubInstallationRepositoryId),
     index("idx_workspace_automations_org_project").on(table.organizationId, table.projectId),
+    uniqueIndex("workspace_automations_project_content_sync_key").on(table.projectContentSyncId),
     uniqueIndex("workspace_automations_content_sync_fingerprint_key")
       .on(table.organizationId, table.projectId, table.syncFingerprint)
       .where(
@@ -155,6 +165,10 @@ export const workspaceAutomationRuns = pgTable(
       table.createdAt,
     ),
     index("idx_workspace_automation_runs_org_status").on(table.organizationId, table.status),
+    /** The sweep that tells people of failed runs looks for recent ones in every workspace. */
+    index("idx_workspace_automation_runs_failed")
+      .on(table.updatedAt)
+      .where(sql`${table.status} = 'failed'`),
     index("idx_workspace_automation_runs_org_created").on(table.organizationId, table.createdAt),
     uniqueIndex("idx_workspace_automation_runs_idempotency_key")
       .on(table.organizationId, table.idempotencyKey)
@@ -306,10 +320,7 @@ export const inboxItems = pgTable(
       .defaultNow()
       .$onUpdateFn(() => new Date()),
   },
-  (table) => [
-    index("idx_inbox_items_org_status").on(table.organizationId, table.status),
-    index("idx_inbox_items_org_updated").on(table.organizationId, table.updatedAt),
-  ],
+  (table) => [index("idx_inbox_items_org_status").on(table.organizationId, table.status)],
 );
 
 /**

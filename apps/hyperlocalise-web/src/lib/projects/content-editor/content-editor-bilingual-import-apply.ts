@@ -22,8 +22,8 @@ import {
 import {
   groupCatBilingualImportEntries,
   maxReportedImportKeys,
-  type CatBilingualImportCounts,
 } from "./content-editor-bilingual-import";
+import { type CatBilingualImportCounts } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import {
   maxCatFilteredExportSegments,
   type ContentEditorFilteredExportRow,

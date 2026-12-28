@@ -155,6 +155,17 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Importing" })).toBeInTheDocument();
   });
 
+  it("says what just worked without changing its name", () => {
+    render(
+      <Button disabled done="Saved">
+        Save changes
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Save changes" });
+    expect(button).toHaveTextContent("Saved");
+    expect(button).toHaveClass("disabled:opacity-100");
+  });
+
   it("puts the spinner in the place of a leading icon and keeps the label in view", () => {
     render(
       <IntlProvider locale="en">
@@ -184,7 +195,7 @@ describe("Button", () => {
       </IntlProvider>,
     );
     expect(screen.getByRole("button", { name: "Small" }).querySelector("svg")).toHaveClass(
-      "size-3",
+      "size-3.5",
     );
     const own = screen.getByRole("button", { name: "Own size" }).querySelector("svg");
     expect(own).toHaveClass("size-3.5");

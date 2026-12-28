@@ -24,6 +24,16 @@ export const propertyMenuMessages = defineMessages({
     id: "03OWa7+t1V",
     description: "Shown in a field's list while its options load",
   },
+  selectAll: {
+    defaultMessage: "Select all",
+    id: "vhzI+MY+f5",
+    description: "First row of a field's list that holds several values: chooses all of them",
+  },
+  clear: {
+    defaultMessage: "Clear",
+    id: "K4ac7bXLpa",
+    description: "Row at the top of a field's list that holds several values: chooses none of them",
+  },
   empty: {
     defaultMessage: "No matches",
     id: "fYLUmgUrdD",

@@ -23,6 +23,7 @@ export const Controls = ({ className, ...props }: ControlsProps) => (
     className={cn(
       "gap-px overflow-hidden rounded-md border bg-card p-1 shadow-none!",
       "[&>button]:rounded-md [&>button]:border-none! [&>button]:bg-transparent! [&>button]:hover:bg-secondary!",
+      "pointer-coarse:[&>button]:size-11!",
       className,
     )}
     {...props}

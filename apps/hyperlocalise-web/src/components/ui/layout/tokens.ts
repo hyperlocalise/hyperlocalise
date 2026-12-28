@@ -17,7 +17,7 @@ import {
   type TypographyTone,
   typographyAlignmentClassNames,
   typographyToneClassNames,
-} from "@/components/ui/typography";
+} from "@/components/ui/typography-tokens";
 
 /**
  * Semantic containers supported by layout primitives; div remains the default. `span` is for
@@ -158,7 +158,8 @@ export const hideBelowClassNames = {
   small: "max-sm:hidden",
   medium: "max-md:hidden",
   large: "max-lg:hidden",
-} as const satisfies Record<LayoutBreakpoint, string>;
+  extraLarge: "max-xl:hidden",
+} as const satisfies Record<LayoutBreakpoint | "extraLarge", string>;
 
 export const hideAboveClassNames = {
   small: "sm:hidden",

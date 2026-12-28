@@ -19,14 +19,17 @@ import { Section } from "@/components/ui/section";
 export function SettingsSection({
   title,
   description,
+  actions,
   children,
 }: {
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
+  /** What people can do with the whole section, or a badge that says what state it is in. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Section title={title} description={description}>
+    <Section title={title} description={description} actions={actions}>
       <Rows spacing="0">{children}</Rows>
     </Section>
   );

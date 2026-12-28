@@ -18,6 +18,7 @@ const {
   runJobChangeEventPumpMock,
   sweepPendingWorkflowMessagesMock,
   sweepSourceUploadBatchesMock,
+  sweepHeldSourceUploadsMock,
 } = vi.hoisted(() => ({
   sweepPendingWorkflowMessagesMock: vi.fn(async () => ({
     sent: 0,
@@ -25,6 +26,7 @@ const {
     retried: 0,
     abandoned: 0,
   })),
+  sweepHeldSourceUploadsMock: vi.fn(async () => ({ released: 0, failed: 0 })),
   sweepSourceUploadBatchesMock: vi.fn(async () => ({ batches: 0, runs: 0, failed: 0 })),
   runJobChangeEventPumpMock: vi.fn(async () => ({
     events: { claimed: 2, dispatched: 2, failed: 0 },
@@ -45,6 +47,10 @@ vi.mock("@/lib/visual-workflows/dispatch/source-batch", () => ({
   sweepSourceUploadBatches: sweepSourceUploadBatchesMock,
 }));
 
+vi.mock("@/lib/projects/source-review/held-source-uploads", () => ({
+  sweepHeldSourceUploads: sweepHeldSourceUploadsMock,
+}));
+
 vi.mock("@/lib/env", () => ({
   env: {
     CRON_SECRET: "cron-secret",
@@ -60,6 +66,7 @@ describe("job change events cron route", () => {
     runJobChangeEventPumpMock.mockClear();
     sweepPendingWorkflowMessagesMock.mockClear();
     sweepSourceUploadBatchesMock.mockClear();
+    sweepHeldSourceUploadsMock.mockClear();
   });
 
   it("runs the pump when authorized", async () => {
@@ -79,6 +86,7 @@ describe("job change events cron route", () => {
     });
     expect(runJobChangeEventPumpMock).toHaveBeenCalledTimes(1);
     expect(sweepSourceUploadBatchesMock).toHaveBeenCalledTimes(1);
+    expect(sweepHeldSourceUploadsMock).toHaveBeenCalledTimes(1);
   });
 
   it("still answers with the pump's result when the upload batch sweep fails", async () => {

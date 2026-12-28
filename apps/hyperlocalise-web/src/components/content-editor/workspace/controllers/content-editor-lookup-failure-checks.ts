@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 const CONCORDANCE_FAILED_PREFIX = "concordance-failed-";
 const CONTEXT_LOOKUP_FAILED_PREFIX = "context-lookup-failed-";

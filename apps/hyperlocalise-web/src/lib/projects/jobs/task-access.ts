@@ -118,20 +118,28 @@ export async function findOwnedFileTask(input: {
 }
 
 /**
- * The person's open task on a file through which they open the string in the language, or null.
- * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
- * (internal/taskaudience/taskaudience.go). Keep them in step.
+ * The open tasks on files that cover any of the strings in any of the languages, oldest first: one
+ * row for each task, string and language.
  */
-export async function findOwnedFileTaskOfString(input: {
+export async function listOpenFileTasksOfStrings(input: {
   organizationId: string;
   projectId: string;
-  userId: string;
-  translationKeyId: string;
-  targetLocale: string;
+  translationKeyIds: string[];
+  /** Any language when it is left out. */
+  targetLocales?: string[];
+  /** Only this person's tasks. */
+  userId?: string;
   database?: DatabaseClient;
-}): Promise<string | null> {
-  const [task] = await (input.database ?? db)
-    .select({ id: schema.jobs.id })
+}): Promise<
+  Array<{ id: string; ownerUserId: string | null; translationKeyId: string; targetLocale: string }>
+> {
+  return (input.database ?? db)
+    .select({
+      id: schema.jobs.id,
+      ownerUserId: schema.jobs.ownerUserId,
+      translationKeyId: schema.projectTranslationKeys.id,
+      targetLocale: sql<string>`task_locale.locale`,
+    })
     .from(schema.jobs)
     .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
     .innerJoin(
@@ -149,21 +157,49 @@ export async function findOwnedFileTaskOfString(input: {
         schema.repositorySourceFileVersions.repositorySourceFileId,
       ),
     )
+    .innerJoin(
+      sql`lateral (
+        select btrim(value) as locale, min(nth) as nth
+        from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb))
+          with ordinality listed(value, nth)
+        group by btrim(value)
+      ) task_locale`,
+      input.targetLocales
+        ? sql`task_locale.locale = any(${sql.param(input.targetLocales)}::text[])`
+        : sql`true`,
+    )
     .where(
       and(
         eq(schema.jobs.projectId, input.projectId),
-        ownedFileTaskWhere(input),
-        eq(schema.projectTranslationKeys.id, input.translationKeyId),
-        sql`exists (
-          select 1
-          from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb)) tl(locale)
-          where btrim(tl.locale) = ${input.targetLocale}::text
-        )`,
+        input.userId === undefined
+          ? openFileTaskWhere(input)
+          : ownedFileTaskWhere({ ...input, userId: input.userId }),
+        sql`${schema.projectTranslationKeys.id} = any(${sql.param(input.translationKeyIds)}::uuid[])`,
       ),
     )
-    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id))
-    .limit(1);
-  return task?.id ?? null;
+    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id), sql`task_locale.nth`);
+}
+
+/**
+ * The person's open task on a file through which they open the string in the language, and that
+ * language, or null. Without a language, it is the first one of their oldest such task.
+ * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
+ * (internal/taskaudience/taskaudience.go). Keep them in step.
+ */
+export async function findOwnedFileTaskOfString(input: {
+  organizationId: string;
+  projectId: string;
+  userId: string;
+  translationKeyId: string;
+  targetLocale: string | null;
+  database?: DatabaseClient;
+}): Promise<{ id: string; targetLocale: string } | null> {
+  const [task] = await listOpenFileTasksOfStrings({
+    ...input,
+    translationKeyIds: [input.translationKeyId],
+    targetLocales: input.targetLocale === null ? undefined : [input.targetLocale],
+  });
+  return task ?? null;
 }
 
 /**
@@ -258,7 +294,7 @@ export async function resolveTaskRouteProjectAccess(
 }
 
 /** The files, and their languages, of the open tasks the person owns in the project. */
-async function loadOwnedTaskFiles(
+export async function loadOwnedTaskFiles(
   auth: ApiAuthContext,
   projectId: string,
 ): Promise<OwnedTaskFile[]> {

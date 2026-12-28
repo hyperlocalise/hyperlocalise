@@ -19,10 +19,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
-import {
-  EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
-  EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
-} from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
 import { getLokaliseOAuthScopeString } from "@/lib/providers/adapters/lokalise/lokalise-oauth-scopes";
 import { getPhraseOAuthScopeString } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
@@ -374,7 +370,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
         param: { organizationSlug },
         json: {
           displayName: "Crowdin",
-          baseUrl: EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
+          baseUrl: "https://enterprise.crowdin.test/api/v2",
         },
       },
       { headers },
@@ -396,7 +392,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
 
     const fetchMock = vi.fn(async (url: string | URL | Request) => {
       const href = typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
-      if (href === EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL) {
+      if (href === "https://enterprise.crowdin.test/api/v2/user") {
         return Response.json({
           data: {
             id: 151,
@@ -430,7 +426,7 @@ describe("externalTmsProviderCredentialRoutes", () => {
       username: "enterprise-user",
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      EXAMPLE_CROWDIN_ENTERPRISE_AUTHENTICATED_USER_URL,
+      "https://enterprise.crowdin.test/api/v2/user",
       expect.objectContaining({
         headers: expect.objectContaining({
           Authorization: "Bearer enterprise-pat-token",

@@ -15,7 +15,7 @@ import { eq } from "drizzle-orm";
 import { expect, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
-import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type ScopeView } from "@/lib/harmonia/harmonia-client";
 import { IndexedDbReplica } from "@/lib/harmonia/indexed-db-replica";
 
@@ -47,6 +47,21 @@ export async function harmoniaScope(
 }
 
 export type HarmoniaScope = Awaited<ReturnType<typeof harmoniaScope>>;
+
+/** A part of that file, as the editor follows a large one: these strings, or its activity. */
+export function harmoniaFilePart(scope: HarmoniaScope, part: "activity" | readonly string[]) {
+  const { organizationId, projectId, branch, fileId, locale } = scope;
+  return create(ScopeSchema, {
+    organizationId,
+    projectId,
+    branch,
+    fileId,
+    locale,
+    ...(part === "activity"
+      ? { kind: ScopeKind.FILE_ACTIVITY }
+      : { kind: ScopeKind.FILE_STRINGS, keyIds: part.toSorted() }),
+  });
+}
 
 /**
  * Opens a file through the sync service as this person, with the client the web app has for it.
@@ -80,6 +95,16 @@ export async function openHarmoniaFile(
     onError,
     close: () => client.close(),
     text: (keyId: string) => view?.rows.get(keyId)?.text,
+    /** All that this scope holds, or undefined before the first answer. */
+    view: () => view,
+    /** Follows another scope over the same connection. */
+    follow(other: HarmoniaScope) {
+      let latest: ScopeView | undefined;
+      const stop = client.subscribe(other, (next) => {
+        latest = next;
+      });
+      return { view: () => latest, stop };
+    },
     /** How far the rows can be trusted, or undefined before the first answer. */
     status: () => view?.status,
     /** Waits until this person sees the text, and nothing they typed is still on its way. */

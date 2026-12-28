@@ -81,7 +81,7 @@ func TestProjectRoutes(t *testing.T) {
 		require.NoError(t, err)
 		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/content-editor-behavior"))
 		require.Equal(t, http.StatusOK, rec.Code)
-		require.JSONEq(t, `{"contentEditorBehavior":{"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","deliveryRequirement":"any","sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false}}}`, rec.Body.String())
+		require.JSONEq(t, `{"contentEditorBehavior":{"canReviewSource":false,"sourceReviewRequired":false,"aiDisabled":false,"aiDisabledBy":null,"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","deliveryRequirement":"any","sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false,"memoryExamples":false}}}`, rec.Body.String())
 	})
 
 	t.Run("lists the latest native repository files", func(t *testing.T) {
@@ -472,6 +472,12 @@ func TestParseProjectFilesQuery(t *testing.T) {
 		locale: "fr-FR",
 	}, searchAndLocale)
 
+	for value, skip := range map[string]bool{"": false, "true": false, "false": true} {
+		query, parseErr := parseProjectFilesQuery(url.Values{"readiness": {value}})
+		require.NoError(t, parseErr, value)
+		require.Equal(t, skip, query.skipReadiness, value)
+	}
+
 	for _, values := range []url.Values{
 		{"origin": {"provider"}},
 		{"resourceType": {"key"}},
@@ -509,6 +515,7 @@ func TestParseProjectFilesQuery(t *testing.T) {
 		{"syncState": {strings.Repeat("z", 65)}},
 		{"branch": {""}},
 		{"branch": {strings.Repeat("b", 257)}},
+		{"readiness": {"no"}},
 	} {
 		_, parseErr := parseProjectFilesQuery(values)
 		require.Error(t, parseErr, values.Encode())

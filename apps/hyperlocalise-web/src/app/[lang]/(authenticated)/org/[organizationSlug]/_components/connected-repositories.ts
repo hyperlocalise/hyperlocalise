@@ -15,11 +15,11 @@ import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcDevToolsApi } from "@/lib/go-svc/go-svc-dev-tools-api";
 
 import {
-  toChatRepositoryFromBitbucket,
-  toChatRepositoryFromGithub,
-  toChatRepositoryFromGitlab,
+  chatRepositorySelectionKey,
   type ChatRepository,
-} from "./chat-repository";
+} from "@/packages/inbox/following-conversations/chat-repository";
+
+import type { GithubRepository } from "./github-repository";
 
 type ApiClient = ReturnType<typeof createApiClient>;
 
@@ -51,7 +51,7 @@ export async function listConnectedRepositories(
   ]);
 
   if (githubResponse.status !== 200 && gitlabResponse.status !== 200 && !bitbucketRepositories) {
-    throw await readApiResponseError(githubResponse, "Failed to load repositories");
+    throw await readApiResponseError(githubResponse, "Couldn't load repositories");
   }
 
   const repositories: ChatRepository[] = [];
@@ -74,4 +74,49 @@ export async function listConnectedRepositories(
   }
 
   return repositories;
+}
+
+function toChatRepositoryFromGithub(repository: GithubRepository): ChatRepository {
+  return {
+    archived: repository.archived,
+    defaultBranch: repository.defaultBranch,
+    enabled: repository.enabled,
+    fullName: repository.fullName,
+    name: repository.name,
+    provider: "github",
+    selectionKey: chatRepositorySelectionKey("github", repository.fullName),
+  };
+}
+
+function toChatRepositoryFromGitlab(project: {
+  archived: boolean;
+  defaultBranch: string | null;
+  name: string;
+  pathWithNamespace: string;
+}): ChatRepository {
+  return {
+    archived: project.archived,
+    defaultBranch: project.defaultBranch,
+    enabled: !project.archived,
+    fullName: project.pathWithNamespace,
+    name: project.name,
+    provider: "gitlab",
+    selectionKey: chatRepositorySelectionKey("gitlab", project.pathWithNamespace),
+  };
+}
+
+/** A repository the workspace's Bitbucket connection can read; `fullName` is `workspace/repo-slug`. */
+function toChatRepositoryFromBitbucket(repository: {
+  fullName: string;
+  mainBranch: string | null;
+}): ChatRepository {
+  return {
+    archived: false,
+    defaultBranch: repository.mainBranch,
+    enabled: true,
+    fullName: repository.fullName,
+    name: repository.fullName.split("/").pop() || repository.fullName,
+    provider: "bitbucket",
+    selectionKey: chatRepositorySelectionKey("bitbucket", repository.fullName),
+  };
 }

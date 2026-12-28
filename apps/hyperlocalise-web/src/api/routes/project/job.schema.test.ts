@@ -73,7 +73,7 @@ describe("createJobBodySchema kind and description", () => {
     expect(
       createJobBodySchema.safeParse({
         ...fileBase,
-        description: "x".repeat(2_049),
+        description: "a".repeat(20_001),
       }).success,
     ).toBe(false);
   });

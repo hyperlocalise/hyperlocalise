@@ -16,7 +16,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 /** What the shared Hyperlab resources look like to this member. */
-export type ReleasesHyperlabAccess = "enabled" | "feature_disabled" | "access_denied";
+export type ReleasesHyperlabAccess = "enabled" | "access_denied";
 
 export type ReleasesAccess =
   /** External TMS projects have no native files to distribute. */
@@ -32,7 +32,6 @@ export type ReleasesAccess =
 export function resolveReleasesAccess(input: {
   projectId: string;
   role: OrganizationMembershipRole;
-  hyperlabFeatureEnabled: boolean;
 }): ReleasesAccess {
   if (isEncodedProviderProjectId(input.projectId)) {
     return { kind: "unsupported_project" };
@@ -41,12 +40,9 @@ export function resolveReleasesAccess(input: {
     return { kind: "access_denied" };
   }
 
-  const canReadExperiments = hasCapability(input.role, "experiments:read");
-  const hyperlab: ReleasesHyperlabAccess = !canReadExperiments
-    ? "access_denied"
-    : input.hyperlabFeatureEnabled
-      ? "enabled"
-      : "feature_disabled";
+  const hyperlab: ReleasesHyperlabAccess = hasCapability(input.role, "experiments:read")
+    ? "enabled"
+    : "access_denied";
 
   return {
     kind: "ready",

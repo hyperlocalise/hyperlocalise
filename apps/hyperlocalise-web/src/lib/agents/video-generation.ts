@@ -28,6 +28,7 @@ export type VideoGenerationResult = {
 
 export type VideoGenerationBilling = {
   organizationId: string;
+  projectId: string | null;
   operationKey: string;
   source?: string;
   interactionId?: string | null;
@@ -53,10 +54,12 @@ function getVideoModel() {
   return getManagedVideoModel();
 }
 
-function videoJobId(providerMetadata: unknown) {
+function videoGenerationId(providerMetadata: unknown) {
   if (!providerMetadata || typeof providerMetadata !== "object") return undefined;
   const gateway = Reflect.get(providerMetadata, "gateway");
   if (!gateway || typeof gateway !== "object") return undefined;
+  const generationId = Reflect.get(gateway, "generationId");
+  if (typeof generationId === "string") return generationId;
   const asyncJob = Reflect.get(gateway, "asyncJob");
   if (!asyncJob || typeof asyncJob !== "object") return undefined;
   const jobId = Reflect.get(asyncJob, "jobId");
@@ -121,7 +124,7 @@ async function generateVideoFromPrompt(
     video: Buffer.from(generatedVideo.uint8Array),
     mimeType: generatedVideo.mediaType || "video/mp4",
     durationSeconds,
-    providerGenerationId: videoJobId(result.providerMetadata),
+    providerGenerationId: videoGenerationId(result.providerMetadata),
   };
 }
 
@@ -180,11 +183,20 @@ export async function regenerateVideoFromAttachment(
   };
   const result = await withAgentRuntimeUsageMetering({
     organizationId: billing.organizationId,
+    projectId: billing.projectId,
     operationKey: billing.operationKey,
     source,
     interactionId: billing.interactionId,
     dimensions,
     run,
+    meter: (generated) => ({
+      lineItemId: "media.video",
+      unit: "second",
+      quantity: generated.billing.durationSeconds,
+      modelId: hyperlocaliseVideoModelId,
+      providerGenerationId: generated.billing.providerGenerationId,
+      hasAudio: true,
+    }),
     extractTokenUsage: (generated) => ({
       inputTokens: 0,
       outputTokens: generated.billing.durationSeconds,

@@ -23,14 +23,14 @@ func TestExplainGroundsFindings(t *testing.T) {
 		{"segmentId":"s1","field":"target","severity":"error","quote":"tu","message":"Uncited.","suggestion":"","passage":"P9"},
 		{"segmentId":"s1","field":"source","severity":"error","quote":"you","message":"Source not requested.","suggestion":"","passage":"P1"}
 	]}`, inputTokens: 40}
-	result, err := New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org", Locale: "fr-FR"}, ExplainRequest{Request: Request{
+	result, err := New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org", Locale: "fr-FR"}, ExplainRequest{
 		TargetLocale: "fr-FR",
 		Checks:       []Field{FieldTarget},
 		Segments: []Segment{
 			{ID: "s1", Source: "Can you help?", Target: "Peux-tu 🙂 aider tu?"},
 			{ID: "s2", Source: "Due 12/03/2026", Target: "Échéance 03/12/2026"},
 		},
-	}})
+	})
 	require.NoError(t, err)
 	require.True(t, result.SearchAvailable)
 	require.Equal(t, "test-model", result.Model)
@@ -58,7 +58,7 @@ func TestExplainFiltersPassagesAndRejectsBadOutput(t *testing.T) {
 	retriever := &fakeRetriever{result: guidelines.Result{Mandatory: []guidelines.Document{note}}}
 	model := &fakeModel{output: `{"findings":[]}`}
 	result, err := New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{
-		Request:    Request{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}},
+		Segments:   []Segment{{ID: "s1", Target: "Bonjour"}},
 		PassageIDs: []string{noteChunks[0].ID},
 	})
 	require.NoError(t, err)
@@ -69,13 +69,13 @@ func TestExplainFiltersPassagesAndRejectsBadOutput(t *testing.T) {
 
 	for _, output := range []string{"", "not json", `{"findings":`} {
 		model.output = output
-		_, err = New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Request: Request{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}}})
+		_, err = New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}})
 		require.ErrorIs(t, err, ErrUnreadableOutput, output)
 	}
 
 	model.err = errors.New("gateway down")
 	model.output = `{"findings":[]}`
-	_, err = New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Request: Request{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}}})
+	_, err = New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}})
 	require.Error(t, err)
 }
 
@@ -83,14 +83,14 @@ func TestExplainSkipsModelWithoutMatchingPassages(t *testing.T) {
 	retriever := &fakeRetriever{result: guidelines.Result{Mandatory: []guidelines.Document{mandatoryDoc("workspace:org", "Rule.")}}}
 	model := &fakeModel{output: `{"findings":[]}`}
 	result, err := New(retriever, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{
-		Request:    Request{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}},
+		Segments:   []Segment{{ID: "s1", Target: "Bonjour"}},
 		PassageIDs: []string{"missing"},
 	})
 	require.NoError(t, err)
 	require.Zero(t, model.calls)
 	require.Empty(t, result.Findings)
 
-	result, err = New(&fakeRetriever{}, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Request: Request{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}}})
+	result, err = New(&fakeRetriever{}, nil, model).Explain(context.Background(), guidelines.Scope{OrganizationID: "org"}, ExplainRequest{Segments: []Segment{{ID: "s1", Target: "Bonjour"}}})
 	require.NoError(t, err)
 	require.Zero(t, model.calls)
 	require.Empty(t, result.Findings)

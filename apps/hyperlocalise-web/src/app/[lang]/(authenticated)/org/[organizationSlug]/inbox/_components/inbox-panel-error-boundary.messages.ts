@@ -16,18 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const inboxPanelErrorBoundaryMessages = defineMessages({
   listTitle: {
-    defaultMessage: "Conversation list failed to load",
-    id: "1ggu9Tm0ub",
+    defaultMessage: "Couldn't load the conversation list",
+    id: "xvAuueMQ1W",
     description: "Error boundary title when the inbox list panel crashes",
   },
   messagesTitle: {
-    defaultMessage: "Messages failed to load",
-    id: "hMQhlW9yb7",
+    defaultMessage: "Couldn't load messages",
+    id: "vilugi6ufU",
     description: "Error boundary title when the inbox messages panel crashes",
   },
   composerTitle: {
-    defaultMessage: "Reply composer failed to load",
-    id: "OROpfMaGFB",
+    defaultMessage: "Couldn't load the reply composer",
+    id: "WckbZE73co",
     description: "Error boundary title when the inbox reply composer crashes",
   },
   description: {

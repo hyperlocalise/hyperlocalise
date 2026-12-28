@@ -12,15 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StringSearchMatches } from "@/packages/content-editor/filtering-strings/string-search-matches";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 
-import { ContentEditorMultilingualImageGallery } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery";
-import {
-  ContentEditorMultilingualTable,
-  type ContentEditorMultilingualConfig,
-} from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
+import { resolveContentEditorQueueEmptyCopy } from "@/packages/content-editor/browsing-strings/no-strings-reason";
+import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { ContentEditorWorkspaceImageGallery } from "@/components/content-editor/multilingual/content-editor-workspace-image-gallery";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
+import { ContentEditorWorkspaceMultilingualTable } from "@/components/content-editor/multilingual/content-editor-workspace-multilingual-table";
 
 import {
   contentEditorMultilingualGallerySegments,
@@ -30,8 +32,8 @@ import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { getContentEditorView } from "../content-editor-view-registry";
-import { ContentEditorViewUnavailable } from "../content-editor-view-unavailable";
+import { getContentEditorView } from "@/packages/content-editor/arranging-panels/panels";
+import { ContentEditorViewUnavailable } from "@/packages/content-editor/arranging-panels/panel-unavailable";
 import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
 
 /** Every target language of each string at once; a gallery for image files. */
@@ -83,7 +85,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
     }).family === "image";
 
   return isImageFile ? (
-    <ContentEditorMultilingualImageGallery
+    <ContentEditorWorkspaceImageGallery
       key={`${multilingual.projectId}:${selectedSegment?.id ?? multilingual.sourcePath}`}
       config={multilingualConfig}
       segments={contentEditorMultilingualGallerySegments(queueSegments, selectedSegment)}
@@ -101,47 +103,85 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       }
     />
   ) : (
-    <ContentEditorMultilingualTable
-      key={`${multilingual.projectId}:${multilingual.sourcePath}`}
-      config={multilingualConfig}
-      segments={queueSegments}
-      selectedSegmentId={shell.selectedSegmentId}
-      isLoading={isLoading}
-      hasMore={inputs.hasMoreQueue ?? false}
-      isLoadingMore={inputs.isQueueFetchingPage ?? false}
-      onLoadMore={inputs.onLoadMoreQueue}
-      drafts={store.multilingualDrafts}
-      checkedSegmentIds={store.queue.checkedSegmentIds}
-      showSelection={queue.selectionMode}
-      onToggleSegmentChecked={selectToggleSegmentChecked(store)}
-      // Opening a cell selects its string, and the tool panels follow the cell's language.
-      onSelectCell={(segment, locale, cell) => {
-        // A plural form only other languages use is not in this queue, so the tools cannot
-        // show it: they let go of the cell rather than follow another form.
-        if (!store.getSegmentView(segment.id)) {
-          store.panelLocale.setFocus(null);
-          return;
+    <StringSearchMatches search={inputs.queueSearch ?? ""} options={inputs.queueAdvanced}>
+      <ContentEditorWorkspaceMultilingualTable
+        key={`${multilingual.projectId}:${multilingual.sourcePath}`}
+        config={multilingualConfig}
+        segments={queueSegments}
+        selectedSegmentId={shell.selectedSegmentId}
+        isLoading={isLoading}
+        empty={
+          <ContentEditorWorkspaceQueueEmptyState
+            className="py-8"
+            copy={resolveContentEditorQueueEmptyCopy({
+              ingestState: shell.fileContext.ingestState,
+              ingestError: shell.fileContext.ingestError,
+            })}
+            filters={{
+              queueFilter: inputs.queueFilter ?? "all",
+              queueFilterQualifier: inputs.queueFilterQualifier,
+              queueAdvanced: inputs.queueAdvanced,
+              search: inputs.queueSearch ?? "",
+              tagsShown: isQueueTagSearchEnabled(shell.fileContext.providerKind),
+            }}
+            onClearSearch={inputs.onClearQueueSearch}
+            onClearFilters={inputs.onClearQueueFilters}
+            onSearchComments={inputs.onSearchQueueComments}
+            organizationSlug={inputs.organizationSlug}
+            projectId={inputs.projectId}
+          />
         }
-        if (segment.id !== shell.selectedSegmentId) {
-          inputs.dependencies.navigation.onSelectSegment(segment.id);
+        hasMore={inputs.hasMoreQueue ?? false}
+        isLoadingMore={inputs.isQueueFetchingPage ?? false}
+        onLoadMore={inputs.onLoadMoreQueue}
+        drafts={store.multilingualDrafts}
+        checkedSegmentIds={store.queue.checkedSegmentIds}
+        showSelection={queue.selectionMode}
+        textSize={store.ui.textSize}
+        onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+        onOpenInLanguage={
+          multilingual.onOpenTranslation
+            ? (segment, locale) => {
+                // This table shows every language, so the string opens beside its source instead.
+                store.layout.openView("grid");
+                multilingual.onOpenTranslation?.(segment, locale);
+              }
+            : undefined
         }
-        if (locale === shell.fileContext.targetLocale) {
-          store.panelLocale.setFocus(null);
-          return;
+        onAddToIssueSheet={
+          inputs.dependencies.review.onAddToIssueSheet
+            ? (segmentId) => void inputs.dependencies.review.onAddToIssueSheet?.(segmentId)
+            : undefined
         }
-        store.panelLocale.setFocus({
-          segmentId: segment.id,
-          locale,
-          cellKey: cell.key,
-          text: cell.text,
-        });
-        const view = store.getSegmentView(segment.id) ?? segment;
-        void store.panelLocaleController.load(
-          { ...view, targetLocale: locale, targetText: cell.text },
-          inputs.dependencies.services,
-        );
-      }}
-    />
+        // Opening a cell selects its string, and the tool panels follow the cell's language.
+        onSelectCell={(segment, locale, cell) => {
+          // A plural form only other languages use is not in this queue, so the tools cannot
+          // show it: they let go of the cell rather than follow another form.
+          if (!store.getSegmentView(segment.id)) {
+            store.panelLocale.setFocus(null);
+            return;
+          }
+          if (segment.id !== shell.selectedSegmentId) {
+            inputs.dependencies.navigation.onSelectSegment(segment.id);
+          }
+          if (locale === shell.fileContext.targetLocale) {
+            store.panelLocale.setFocus(null);
+            return;
+          }
+          store.panelLocale.setFocus({
+            segmentId: segment.id,
+            locale,
+            cellKey: cell.key,
+            text: cell.text,
+          });
+          const view = store.getSegmentView(segment.id) ?? segment;
+          void store.panelLocaleController.load(
+            { ...view, targetLocale: locale, targetText: cell.text },
+            inputs.dependencies.services,
+          );
+        }}
+      />
+    </StringSearchMatches>
   );
 });
 

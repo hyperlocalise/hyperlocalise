@@ -121,7 +121,7 @@ describe("resolveTransactionalCopy", () => {
 
     expect(resolved).toEqual({
       copyId: "t1",
-      draftEmailMessageId: "draft-t1",
+      emailMessageId: "draft-t1",
       expectedRevisionId: "rev-1",
       created: false,
     });
@@ -205,7 +205,7 @@ describe("resolveTransactionalCopy", () => {
 
     expect(resolved).toEqual({
       copyId: "t9",
-      draftEmailMessageId: "draft-t9",
+      emailMessageId: "draft-t9",
       expectedRevisionId: "rev-0",
       created: true,
     });

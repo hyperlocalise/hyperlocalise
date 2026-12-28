@@ -93,15 +93,22 @@ func TestDefaultPhraseLocale(t *testing.T) {
 
 func TestSmartlingTranslationMemoryDownloadCommand(t *testing.T) {
 	t.Setenv("SMARTLING_USER_SECRET", "secret")
-	entries := `{"response":{"code":"SUCCESS","data":{"items":[{"entryUid":"e1","sourceText":"Hello","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Bonjour"}]}]}}}`
+	refused := false
 	startSyncProvider(t, map[string]http.HandlerFunc{
 		"POST /auth-api/v2/authenticate": syncReply(`{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`),
-		"GET /translation-memory-api/v2/accounts/a/translation-memories/tm/entries": func(w http.ResponseWriter, _ *http.Request) {
-			if entries == "" {
+		"POST /tm-graphql-api/v2/accounts/a/graphql": func(w http.ResponseWriter, _ *http.Request) {
+			if refused {
 				w.WriteHeader(http.StatusForbidden)
+				return
 			}
-			_, _ = io.WriteString(w, entries)
+			// Each operation reads its own part.
+			_, _ = io.WriteString(w, `{"data":{
+				"createStringSearch":{"searchUid":"s","stringCount":1},
+				"bulkExportTmStrings":{"actionUid":"x"},
+				"bulkExportTmStringsStatus":{"executionComplete":true,"tmxDownloadKey":"key"}}}`)
 		},
+		"GET /tm-tmx-api/v2/accounts/a/tmx/file/key": syncReply(`<tmx version="1.4"><body><tu tuid="e1">` +
+			`<tuv xml:lang="en-US"><seg>Hello</seg></tuv><tuv xml:lang="fr-FR"><seg>Bonjour</seg></tuv></tu></body></tmx>`),
 	})
 	base := []string{"smartling", "tm", "download", "--account-uid", "a", "--tm-uid", "tm", "--source-language", "en-US", "--user-id", "u"}
 	run := func(extra ...string) (string, error) {
@@ -120,7 +127,7 @@ func TestSmartlingTranslationMemoryDownloadCommand(t *testing.T) {
 		t.Fatalf("tmx = %s, %v", before, err)
 	}
 
-	entries = ""
+	refused = true
 	if _, err := run("--format", "tmx", "-o", path); err == nil {
 		t.Fatal("expected the API error")
 	}

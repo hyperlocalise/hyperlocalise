@@ -12,8 +12,8 @@
  */
 import { describe, it } from "vite-plus/test";
 
-import { teamDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/team-dialog.messages";
-import { teamsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.messages";
+import { teamDialogMessages } from "@/packages/workspace/organizing-teams/team-dialog.messages";
+import { teamsPageViewMessages } from "@/packages/workspace/organizing-teams/teams-page-view.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -42,7 +42,7 @@ describe("teams", () => {
     await dialog.getByRole("button", { name: uiText(teamDialogMessages.createTeam) }).click();
     await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
-    await page.getByText(teamName).first().click();
+    // The new team's page opens by itself.
     await page.waitForURL((url) => /\/settings\/teams\/[^/]+$/.test(url.pathname), {
       timeout: 30_000,
     });

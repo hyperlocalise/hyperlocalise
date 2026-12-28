@@ -43,7 +43,7 @@ const encodeURIComponentUnreservedChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk
 
 var encodeURIComponentUnreserved = func() [256]bool {
 	var table [256]bool
-	for i := 0; i < len(encodeURIComponentUnreservedChars); i++ {
+	for i := range len(encodeURIComponentUnreservedChars) {
 		table[encodeURIComponentUnreservedChars[i]] = true
 	}
 	return table

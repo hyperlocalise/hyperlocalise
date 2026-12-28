@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -60,37 +61,34 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 	filterWhere, args := glossaryConceptPageWhere(g, filters)
 	countArgs := append([]any{}, args...)
 	where := filterWhere
+	order, err := api.glossaryConceptOrder(r.Context(), g, filters)
+	if err != nil {
+		return nil, 0, err
+	}
 	if cursor := trimGlossaryInput(r.URL.Query().Get("cursor")); cursor != "" {
 		payload, decodeErr := decodeGlossaryConceptPageCursor(cursor, filters)
 		if decodeErr != nil {
 			return nil, 0, decodeErr
 		}
-		args = append(args, payload.SortValue, payload.ID)
-		pos := len(args)
-		cmp := "<"
-		if filters.SortDir == "asc" {
-			cmp = ">"
-		}
-		column := glossaryConceptSortColumn(filters.Sort)
-		cast := glossaryConceptCursorCast(filters.Sort)
-		where += ` and (` + column + ` ` + cmp + ` $` + itoa(pos-1) + cast + ` or (` + column + ` = $` + itoa(pos-1) + cast + ` and c.id ` + cmp + ` $` + itoa(pos) + `::uuid))`
+		after, afterArgs := order.after(payload)
+		after, args = numberGlossaryArgs(after, args, afterArgs...)
+		where += ` and ` + after
 	}
+	join, args := numberGlossaryArgs(order.join, args, order.joinArgs...)
 	args = append(args, limit+1)
-	limitPos := len(args)
-	order := glossaryConceptSortColumn(filters.Sort) + ` ` + filters.SortDir + `, c.id ` + filters.SortDir
-	rows, err := api.pool.Query(r.Context(), `select c.id, c.glossary_id, c.primary_term, c.subject, c.definition, coalesce(c.review_status,'proposed'), c.archived_at, c.created_at, c.updated_at, `+glossaryConceptSortSelect(filters.Sort)+` from glossary_concepts c where `+where+` order by `+order+` limit $`+itoa(limitPos), args...)
+	rows, err := api.pool.Query(r.Context(), `select c.id, c.glossary_id, c.primary_term, c.subject, c.definition, coalesce(c.review_status,'proposed'), c.archived_at, c.created_at, c.updated_at, `+order.cursorValueSQL()+` from glossary_concepts c`+join+` where `+where+` order by `+order.sql()+` limit $`+itoa(len(args)), args...)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 	concepts := []glossaryConceptPageRow{}
 	ids := []string{}
-	sortValues := []string{}
+	sortValues := []*string{}
 	for rows.Next() {
 		var row glossaryConceptPageRow
 		var archived *time.Time
 		var created, updated time.Time
-		var sortValue string
+		var sortValue *string
 		if err := rows.Scan(&row.ID, &row.GlossaryID, &row.PrimaryTerm, &row.Subject, &row.Definition, &row.ReviewStatus, &archived, &created, &updated, &sortValue); err != nil {
 			return nil, 0, err
 		}
@@ -348,11 +346,11 @@ func parseGlossaryTermPageFilters(query url.Values) (glossaryTermPageFilters, er
 	if filters.SortDir != "asc" && filters.SortDir != "desc" {
 		return filters, invalidGlossary()
 	}
-	modifiedFrom, ok := parseMemoryEntryListTime(filters.ModifiedFrom)
+	modifiedFrom, ok := memoryentries.ParseTime(filters.ModifiedFrom)
 	if !ok {
 		return filters, invalidGlossary()
 	}
-	modifiedTo, ok := parseMemoryEntryListTime(filters.ModifiedTo)
+	modifiedTo, ok := memoryentries.ParseTime(filters.ModifiedTo)
 	if !ok {
 		return filters, invalidGlossary()
 	}
@@ -541,7 +539,7 @@ func glossaryTermPageWhere(g glossaryRecord, conceptID string, filters glossaryT
 			`t.metadata::text ilike ?`,
 		}
 		searchArgs := []any{pattern, pattern, pattern, pattern}
-		if tsQuery := buildMemoryEntryTsQuery(filters.Search); tsQuery != "" {
+		if tsQuery := memoryentries.TsQuery(filters.Search); tsQuery != "" {
 			searchClauses = append(searchClauses, `t.search_vector @@ to_tsquery('simple', ?)`)
 			searchArgs = append(searchArgs, tsQuery)
 		}

@@ -56,6 +56,8 @@ export function LocaleDialog({ open, onOpenChange }: LocaleDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* A list to pick from. Choosing a language closes it, so it has no buttons. */}
+      {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
       <DialogContent
         initialFocus={() => searchInputRef.current}
         size="3xl"

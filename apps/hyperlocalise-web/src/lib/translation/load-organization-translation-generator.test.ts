@@ -14,6 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({ getManagedLaraClient: vi.fn() }));
@@ -118,7 +119,7 @@ describe("loadOrganizationTranslationGenerator", () => {
       await setModelPreference(organization.id, { capability: "translation", choice: lara });
 
       const expected = hasKey
-        ? { ok: true, engine: "lara" }
+        ? { ok: true, engine: "machine_translation" }
         : { ok: false, code: "machine_translation_not_supported" };
       expect(await loadOrganizationTranslationGenerator(project.id)).toMatchObject(expected);
       expect(
@@ -142,6 +143,47 @@ describe("loadOrganizationTranslationGenerator", () => {
       ok: false,
       code: "translation_project_not_found",
       message: expect.stringContaining("was not found"),
+    });
+  });
+
+  it("runs on the workspace's DeepL key, and never on an LLM once the key is gone", async () => {
+    const deepl = { source: "byok", provider: "deepl", id: "deepl" } as const;
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const encrypted = unwrapProviderCredentialCrypto(encryptProviderCredential("key:fx"));
+    const keys = schema.organizationMachineTranslationCredentials;
+    await db.insert(keys).values({
+      organizationId: organization.id,
+      createdByUserId: user.id,
+      updatedByUserId: user.id,
+      provider: "deepl",
+      maskedApiKeySuffix: "••••y:fx",
+      encryptionAlgorithm: encrypted.algorithm,
+      ciphertext: encrypted.ciphertext,
+      iv: encrypted.iv,
+      authTag: encrypted.authTag,
+      keyVersion: encrypted.keyVersion,
+      lastValidatedAt: new Date(),
+    });
+    await setModelPreference(organization.id, { capability: "translation", choice: deepl });
+
+    const resolver = new OrganizationModelResolver();
+    expect(await resolver.resolve(project.id, organization.id)).toMatchObject({
+      ok: true,
+      engine: "machine_translation",
+      modelId: "deepl/deepl",
+      credentialSource: "byok",
+    });
+    // An editor request a translation can't answer runs on the managed model, which we pay for.
+    expect(await loadContentEditorSuggestionModel(project.id)).toMatchObject({
+      ok: true,
+      credentialSource: "gateway",
+    });
+
+    await db.delete(keys).where(eq(keys.organizationId, organization.id));
+    expect(await loadOrganizationTranslationGenerator(project.id)).toMatchObject({
+      ok: false,
+      code: "provider_credential_invalid",
+      message: "translation_model_key_missing",
     });
   });
 

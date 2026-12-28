@@ -13,8 +13,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
+import { inviteMemberDialogMessages } from "@/packages/workspace/managing-members/invite-member-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
 import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -27,6 +28,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { chooseProperty } from "./property-menu";
 import { uiPattern, uiText } from "./ui-text";
 
 const GO_SVC_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
@@ -177,13 +179,10 @@ export async function inviteMember(
   await dialog.getByRole("textbox").fill(input.email);
   await chooseOption(dialog.getByRole("combobox").first(), roleOption(page, input.role));
   if (input.teamName) {
-    await chooseOption(
-      dialog.getByRole("combobox").nth(1),
-      page.getByRole("option", { name: input.teamName, exact: true }),
-    );
+    await chooseProperty(dialog, uiText(membersPageContentMessages.teamLabel), input.teamName);
   }
   await dialog
-    .getByRole("button", { name: uiText(membersPageContentMessages.sendInvitation) })
+    .getByRole("button", { name: uiText(inviteMemberDialogMessages.send, { count: 1 }) })
     .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await memberRow(page, input.email).waitFor({ state: "visible", timeout: 30_000 });
@@ -244,9 +243,7 @@ export async function removeMember(page: Page, email: string) {
   await menu
     .getByRole("menuitem", { name: uiText(membersPageContentMessages.removeMemberMenu) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(membersPageContentMessages.removeMember),
-  });
+  const dialog = page.getByRole("alertdialog");
   await dialog.waitFor({ state: "visible" });
   await dialog
     .getByRole("button", { name: uiText(membersPageContentMessages.removeMember), exact: true })
@@ -262,9 +259,7 @@ export async function revokeInvitation(page: Page, email: string) {
   await menu
     .getByRole("menuitem", { name: uiText(membersPageContentMessages.revokeInvitationMenu) })
     .click();
-  const dialog = page.getByRole("dialog", {
-    name: uiText(membersPageContentMessages.revokeInvitation),
-  });
+  const dialog = page.getByRole("alertdialog");
   await dialog.waitFor({ state: "visible" });
   await dialog
     .getByRole("button", { name: uiText(membersPageContentMessages.revokeInvitation), exact: true })

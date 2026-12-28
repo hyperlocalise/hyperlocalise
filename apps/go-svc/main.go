@@ -18,15 +18,18 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/evals"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines"
 	"github.com/hyperlocalise/hyperlocalise/internal/guidelines/check"
 	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/vercelblob"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/ota"
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/workosflags"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/workos/workos-go/v11"
 )
@@ -35,8 +38,10 @@ const (
 	serverReadHeaderTimeout = 5 * time.Second
 	serverReadTimeout       = 75 * time.Second
 	serverWriteTimeout      = 75 * time.Second
-	serverIdleTimeout       = 60 * time.Second
-	serverShutdownTimeout   = 10 * time.Second
+	// serverIdleTimeout is longer than the load balancer keeps an unused connection. Otherwise a
+	// request it sends just as this closes the connection is answered with a 502.
+	serverIdleTimeout     = 180 * time.Second
+	serverShutdownTimeout = 10 * time.Second
 	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
 	telemetryShutdownReserve = 2 * time.Second
 	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
@@ -143,6 +148,7 @@ func main() {
 	h.irisGeneration = &irisGenerationAPI{provider: irisProvider, voices: irisVoiceLibraryFrom(irisProvider), text: newIrisTextModel()}
 	if gateway := newIrisGatewayProvider(); gateway != nil {
 		h.irisGeneration.gatewayCosts = gateway
+		h.irisGeneration.dictation = gateway
 	}
 	h.apiKeys = &apiKeyAPI{activityLog: activityLogPublisher}
 	h.settings = &settingsAPI{activityLog: activityLogPublisher, webhookSecrets: newWebhookSecretMinterFromEnv()}
@@ -154,13 +160,26 @@ func main() {
 	if visualContextMatchErr != nil {
 		slog.Warn("configure visual context match publisher failed", "error", visualContextMatchErr)
 	}
+	evalQueue, evalQueueErr := evals.PublisherFromEnv(context.Background())
+	if evalQueueErr != nil {
+		slog.Warn("configure eval publisher failed", "error", evalQueueErr)
+	} else if evalQueue == nil {
+		slog.Warn("eval_publisher_disabled", "reason", "missing_queue_url", "environment_variable", evals.QueueURLEnv)
+	}
+	h.evalQueue = evalQueue
 	h.contentEditor = &editorCatAPI{matchPublisher: visualContextMatchPublisher, spellChecker: spellChecker, queries: h.issueSheets}
-	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms}
+	operationsQueue, operationsQueueErr := operations.PublisherFromEnv(context.Background())
+	if operationsQueueErr != nil {
+		slog.Warn("configure operations publisher failed", "error", operationsQueueErr)
+	} else if operationsQueue == nil {
+		slog.Warn("operations_publisher_disabled", "reason", "missing_queue_url", "environment_variable", operations.QueueURLEnv)
+	}
+	h.projects = &projectAPI{activityLog: activityLogPublisher, tms: tms, operations: operationsQueue}
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
-	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID string) error {
-		return h.projects.ensureJobAIAllowed(ctx, organizationID, "")
+	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID, projectID string) error {
+		return h.projects.ensureJobAIAllowed(ctx, organizationID, projectID, "", nil)
 	}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
@@ -177,6 +196,7 @@ func main() {
 			h.members.seats = autumnMemberSeats{client: client}
 			h.projects.autumn = client
 			h.billing.autumn = client
+			h.settings.autumn = client
 		}
 	}
 	var membershipLookup organizationMembershipLookup
@@ -184,6 +204,7 @@ func main() {
 	if key := strings.TrimSpace(os.Getenv("WORKOS_API_KEY")); key != "" {
 		workosClient = workos.NewClient(key, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))
 		membershipLookup = publicauth.NewWorkOSMembershipLookup(key)
+		h.settings.signIn = workosSignIn{client: workosClient}
 		h.members.workos = newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL())
 		h.teams.workosSynced = h.members.workos != nil
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {
@@ -208,8 +229,9 @@ func main() {
 	logGitLabGitAvailability()
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
-		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
+		h.workspace.flags = workosflags.Checker{Client: workosClient}
 		h.issueSheets.flags = h.workspace.flags
+		h.apiKeys.flags = h.workspace.flags
 		h.workspace.pipes = workosPipeTokens{client: workosClient}
 		h.pipes.accounts = livePipesAccounts{client: workosClient}
 	}
@@ -229,7 +251,7 @@ func main() {
 		fatal("configure database", err)
 	}
 	if databaseURL != "" {
-		pool, err := openServiceDatabase(context.Background(), databaseURL)
+		pool, err := openServiceDatabase(context.Background(), databaseURL, os.Getenv(goSvcMaxDBConnsEnv))
 		if err != nil {
 			fatal("configure dictionary store", err)
 		}
@@ -305,6 +327,8 @@ func main() {
 	}
 	h.contentEditor.ai = h.irisGeneration
 	h.projects.storedFiles = h.storedFiles
+	h.automations.storedFiles = h.storedFiles
+	h.automations.knowledgeText = newAutomationKnowledgeExtractor()
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
@@ -320,6 +344,7 @@ func main() {
 		h.knowledgeMemories.guidelineIngest = guidelineIngestPublisher
 	}
 	h.guidelineDocuments = newGuidelineDocumentAPI(h.knowledgeMemories, h.objects, guidelineIngestPublisher)
+	h.guidelineDocuments.pipes = h.pipes
 
 	guidelineSearch, closeGuidelines, err := configureGuidelineSearch(guidelinePool)
 	if err != nil {
@@ -328,6 +353,15 @@ func main() {
 	defer closeGuidelines()
 	h.guidelines = guidelineSearch
 	h.guidelineCheck = &guidelineCheckAPI{knowledge: h.knowledgeMemories}
+	if workosClient != nil && servicePool != nil {
+		flag := newWorkosUsageBillingFlag(dbtrace.Wrap(servicePool), workosClient)
+		h.billing.usageBilling = flag
+		h.guidelineCheck.usageBilling = flag
+		h.guidelineDocuments.usageBilling = flag
+		if h.irisGeneration != nil {
+			h.irisGeneration.usageBilling = flag
+		}
+	}
 	if h.autumn != nil {
 		h.guidelineCheck.meter = h.autumn
 		if h.irisGeneration != nil {
@@ -351,9 +385,7 @@ func main() {
 		h.guidelineRetrieve = &guidelineRetrieveAPI{retriever: checkRetriever, pool: guidelinePool}
 	}
 
-	valkeyCtx, cancelValkey := context.WithTimeout(context.Background(), 5*time.Second)
-	valkeyClient, err := configureValkey(valkeyCtx)
-	cancelValkey()
+	valkeyClient, err := configureValkey()
 	if err != nil {
 		fatal("configure valkey", err)
 	}
@@ -411,6 +443,10 @@ func main() {
 
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
+	var routes http.Handler = mux
+	if valkeyClient != nil {
+		routes = syncWakeMiddleware(valkeyClient, mux)
+	}
 
 	outboxCtx, stopOutbox := context.WithCancel(context.Background())
 	defer stopOutbox()
@@ -422,7 +458,7 @@ func main() {
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
 	// Pattern back onto the outer request so spans keep the matched route.
-	server := newHTTPServer(addr, tracingMiddleware(requestLogMiddleware(corsMiddleware(mux))))
+	server := newHTTPServer(addr, tracingMiddleware(compressionMiddleware(requestLogMiddleware(corsMiddleware(routes)))))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -464,6 +500,7 @@ func main() {
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Warn("serve after shutdown failed", "error", err)
 		}
+		memorySuggestions.Stop()
 		// TMS imports and Master TM promotions, among others, run after their request.
 		if !backgroundWork.Wait(serverShutdownCtx) {
 			slog.Warn("background_work_shutdown_timeout")

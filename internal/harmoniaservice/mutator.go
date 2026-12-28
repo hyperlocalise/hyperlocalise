@@ -133,6 +133,10 @@ func mutationKind(mutation *pb.Mutation) string {
 		return "add_query_reply"
 	case *pb.Mutation_SetQueryStatus:
 		return "set_query_status"
+	case *pb.Mutation_UpdateQuery:
+		return "update_query"
+	case *pb.Mutation_SetQueryValue:
+		return "set_query_value"
 	default:
 		return "unknown"
 	}
@@ -150,17 +154,26 @@ func rejectMutation(result *pb.MutationResult, reason pb.RejectReason, detail st
 // editor writes, revisions and activity all commit in this same transaction.
 func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagateway.Identity, clientID string, mutation *pb.Mutation, result *pb.MutationResult, run *mutationRun) error {
 	user := identity.UserID
-	_, err := tx.Exec(ctx, `insert into sync_clients(user_id,client_id) values ($1,$2) on conflict do nothing`, user, clientID)
+	var last uint64
+	var receipt string
+	// Each statement sees what was committed when it starts, so the receipt is read after the lock.
+	begin := &pgx.Batch{}
+	begin.Queue(`insert into sync_clients(user_id,client_id) values ($1,$2) on conflict do nothing`, user, clientID)
+	begin.Queue(`select last_counter from sync_clients where user_id=$1 and client_id=$2 for update`, user, clientID).
+		QueryRow(func(row pgx.Row) error { return row.Scan(&last) })
+	begin.Queue(`select result from sync_mutation_results where user_id=$1 and client_id=$2 and mutation_id=$3`, user, clientID, mutation.MutationId).
+		QueryRow(func(row pgx.Row) error {
+			err := row.Scan(&receipt)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
+		})
+	err := tx.SendBatch(ctx, begin).Close()
 	if err != nil {
 		return err
 	}
-	var last uint64
-	if err = tx.QueryRow(ctx, `select last_counter from sync_clients where user_id=$1 and client_id=$2 for update`, user, clientID).Scan(&last); err != nil {
-		return err
-	}
-	var receipt string
-	err = tx.QueryRow(ctx, `select result from sync_mutation_results where user_id=$1 and client_id=$2 and mutation_id=$3`, user, clientID, mutation.MutationId).Scan(&receipt)
-	if err == nil {
+	if receipt != "" {
 		run.replayed = true
 		if err = protojson.Unmarshal([]byte(receipt), result); err != nil {
 			return err
@@ -176,9 +189,6 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 			return err
 		}
 		return nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return err
 	}
 	if mutation.Counter != last+1 {
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_INVALID_ARGUMENT, "Unexpected mutation counter")
@@ -205,21 +215,17 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `insert into sync_mutation_results(user_id,client_id,counter,mutation_id,result) values($1,$2,$3,$4,$5)`, user, clientID, mutation.Counter, mutation.MutationId, string(data))
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `update sync_clients set last_counter=$3 where user_id=$1 and client_id=$2`, user, clientID, mutation.Counter)
-	return err
+	end := &pgx.Batch{}
+	end.Queue(`insert into sync_mutation_results(user_id,client_id,counter,mutation_id,result) values($1,$2,$3,$4,$5)`, user, clientID, mutation.Counter, mutation.MutationId, string(data))
+	end.Queue(`update sync_clients set last_counter=$3 where user_id=$1 and client_id=$2`, user, clientID, mutation.Counter)
+	return tx.SendBatch(ctx, end).Close()
 }
 
 func (r *mutationRun) noteRejection(err error) {
-	var cat *contenteditor.Error
-	var conflict *staleTranslation
-	if errors.As(err, &cat) {
+	if cat, ok := errors.AsType[*contenteditor.Error](err); ok {
 		r.code = cat.Code
 	}
-	if errors.As(err, &conflict) {
+	if conflict, ok := errors.AsType[*staleTranslation](err); ok {
 		r.code = "stale_base"
 		r.currentVersion = conflict.current.GetTranslation().GetVersion()
 	}
@@ -229,14 +235,24 @@ type staleTranslation struct {
 	current *pb.Record
 	// changedBy names the person who wrote current, or is empty.
 	changedBy string
+	// changedCopies of copies hold a text the person was not shown, when several were saved.
+	changedCopies, copies int
 }
 
 func (*staleTranslation) Error() string { return "Translation changed" }
 
 // staleTranslationError reads the translation an out-of-date edit lost to, for the person to
 // compare with theirs.
-func staleTranslationError(ctx context.Context, tx pgx.Tx, keyID, locale string) error {
+func staleTranslationError(ctx context.Context, tx pgx.Tx, failure *contenteditor.Error, keyID, locale string) error {
 	conflict := &staleTranslation{}
+	// A group save can lose to another copy than the one it was made from.
+	if stale, ok := failure.Details[contenteditor.StaleKeyDetail].(string); ok {
+		keyID = stale
+	}
+	if copies, _ := failure.Details["copies"].(int); copies > 1 {
+		conflict.copies = copies
+		conflict.changedCopies, _ = failure.Details["changedCopies"].(int)
+	}
 	err := scanHarmoniaRecords(ctx, tx, harmoniafeed.KindTranslation,
 		`select `+translationColumns+` from project_translations t
         where t.translation_key_id=$1 and t.target_locale=$2`, []any{keyID, locale},
@@ -247,28 +263,10 @@ func staleTranslationError(ctx context.Context, tx pgx.Tx, keyID, locale string)
 	if err != nil {
 		return err
 	}
-	if conflict.changedBy, err = translationAuthorName(ctx, tx, keyID, locale); err != nil {
+	if conflict.changedBy, err = contenteditor.TranslationAuthorName(ctx, tx, keyID, locale); err != nil {
 		return err
 	}
 	return conflict
-}
-
-// translationAuthorName names the person behind a translation's newest revision. It is empty when
-// an agent, a job or an import wrote it, or the person has set no name.
-func translationAuthorName(ctx context.Context, tx pgx.Tx, keyID, locale string) (string, error) {
-	var first, last *string
-	err := tx.QueryRow(ctx, `
-        select u.first_name, u.last_name
-        from project_translations t
-        join project_translation_revisions r on r.translation_id = t.id
-        left join users u on u.id = r.actor_user_id
-        where t.translation_key_id = $1 and t.target_locale = $2
-        order by r.created_at desc, r.id desc
-        limit 1`, keyID, locale).Scan(&first, &last)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return personName(first, last), err
 }
 
 func rejectEditorError(result *pb.MutationResult, err error) error {
@@ -279,6 +277,8 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_CONFLICT, err.Error())
 		result.GetRejected().Current = conflict.current
 		result.GetRejected().ChangedByName = conflict.changedBy
+		result.GetRejected().ChangedCopies = int32(conflict.changedCopies) // #nosec G115 -- at most MaxGroupSaveOccurrences
+		result.GetRejected().Copies = int32(conflict.copies)               // #nosec G115 -- at most MaxGroupSaveOccurrences
 	case errors.Is(err, harmoniagateway.ErrPermissionDenied):
 		rejectMutation(result, pb.RejectReason_REJECT_REASON_PERMISSION_DENIED, "Insufficient permissions")
 	case errors.Is(err, harmoniagateway.ErrNotFound):
@@ -293,6 +293,8 @@ func rejectEditorError(result *pb.MutationResult, err error) error {
 		case "cat_segment_not_found", "translation_key_not_found", "cat_comment_not_found",
 			"issue_not_found", "issue_sheet_issue_not_found", "parent_not_found":
 			reason = pb.RejectReason_REJECT_REASON_NOT_FOUND
+		case "source_changed":
+			reason = pb.RejectReason_REJECT_REASON_SOURCE_CHANGED
 		case "invalid_transition":
 			reason = pb.RejectReason_REJECT_REASON_INVALID_TRANSITION
 		}
@@ -410,7 +412,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 		default:
 			return 0, contenteditor.Failure(400, "invalid_transition", "Unsupported translation status")
 		}
-		_, _, err = api.ApplyStatus(r, actor, project, contenteditor.StatusInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Status: status, BaseVersion: &mutation.BaseVersion})
+		_, _, err = api.ApplyStatus(r, actor, project, contenteditor.StatusInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Status: status, BaseVersion: &mutation.BaseVersion, BaseSourceText: intent.SetTranslationStatus.BaseSourceText})
 	case *pb.Mutation_AddComment:
 		c := intent.AddComment
 		_, _, err = api.ApplyComment(r, actor, project, contenteditor.CommentInput{SourcePath: path, TargetLocale: locale, ExternalStringID: key, Text: c.Text, ParentCommentID: &c.ParentId, MentionedUserIDs: c.MentionedUserIds, CommentID: commentID})
@@ -422,7 +424,7 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	}
 	var cat *contenteditor.Error
 	if errors.As(err, &cat) && cat.Code == "stale_base" {
-		return 0, staleTranslationError(ctx, tx, key, locale)
+		return 0, staleTranslationError(ctx, tx, cat, key, locale)
 	}
 	if err != nil {
 		return 0, err
@@ -440,18 +442,23 @@ func (m Mutator) edit(ctx context.Context, tx pgx.Tx, identity harmoniagateway.I
 	return version, err
 }
 
-// saveInput is the REST save this intent stands for. A group save writes copies the
-// person did not each see, so like REST it goes over whatever they hold.
+// saveInput is the REST save this intent stands for. A group save from a client that does not
+// say what the copies held goes over whatever they hold, as over REST.
 func saveInput(save *pb.SaveTranslation, path, key string, baseVersion int64) contenteditor.TranslationInput {
 	input := contenteditor.TranslationInput{
 		SourcePath: path, TargetLocale: save.GetLocale(), ExternalStringID: key,
-		Text: save.GetText(), Approve: &save.Approve,
+		Text: save.GetText(), Approve: &save.Approve, BaseSourceText: save.BaseSourceText,
 	}
 	if group := save.GetGroup(); group != nil {
 		input.Group = &contenteditor.SaveGroupScope{
 			SourcePath: group.GetSourcePath(), SourcePaths: group.GetSourcePaths(), OccurrenceIDs: group.GetOccurrenceIds(),
 		}
-	} else {
+		if group.GetBase() != nil {
+			texts := group.GetBase().GetTexts()
+			input.Group.BaseTexts = &texts
+		}
+	}
+	if save.GetGroup() == nil || save.GetGroup().GetBase() != nil {
 		input.BaseVersion = &baseVersion
 	}
 	if qa := save.GetQa(); qa != nil {

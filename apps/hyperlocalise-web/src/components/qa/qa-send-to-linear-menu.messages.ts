@@ -20,71 +20,44 @@ export const qaSendToLinearMenuMessages = defineMessages({
     id: "g61fLD4F1a",
     description: "Button on the QA findings bar that files the selected findings as Linear issues",
   },
-  chooseTeam: {
+  chooseDestination: {
     defaultMessage: "Create issues in team",
     id: "xYAEn3Yicl",
     description: "Label above the list of Linear teams to file QA findings in",
   },
-  loadingTeams: {
-    defaultMessage: "Loading teams…",
-    id: "w2cJysSXjy",
-    description: "Shown while the Linear teams list loads",
-  },
-  noTeams: {
-    defaultMessage: "No Linear teams found",
-    id: "DJwiwpSIjB",
-    description: "Shown when the connected Linear account has no teams",
-  },
   notConnected: {
-    defaultMessage: "Connect your Linear account to send findings there.",
-    id: "bGZWnBATti",
+    defaultMessage: "Connect your Linear account to send QA issues there.",
+    id: "glxNFshevL",
     description: "Shown when the person has not connected their Linear account",
   },
-  connect: {
-    defaultMessage: "Connect Linear",
-    id: "ht14cvAcxr",
-    description: "Menu item that opens a window to connect the person's own Linear account",
-  },
-  connectBlocked: {
-    defaultMessage: "Allow pop-ups to connect Linear.",
-    id: "vqLAgQs0je",
-    description: "Toast when the browser blocks the window that connects a Linear account",
-  },
-  connectError: {
-    defaultMessage: "Could not start connecting Linear.",
-    id: "Xv8yrFNyc7",
-    description: "Toast when the window that connects a Linear account cannot load",
-  },
-  loadError: {
-    defaultMessage: "Could not load Linear teams.",
-    id: "EFdSAgjqjW",
-    description: "Shown when the Linear teams list fails to load",
-  },
   tooMany: {
-    defaultMessage: "Select {max} findings or fewer to send them to Linear.",
-    id: "w7zFwSBHTs",
+    defaultMessage: "Select {max} QA issues or fewer to send them to Linear.",
+    id: "4j60vz2tTF",
     description: "Shown instead of the Linear teams when too many QA findings are selected",
   },
   sent: {
     defaultMessage:
-      "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {team}",
-    id: "f/GttDI9Xi",
-    description: "Toast after QA findings were filed as Linear issues",
+      "Created {count, plural, one {# Linear issue} other {# Linear issues}} in {destination}",
+    id: "N5Rv7lj35v",
+    description: "Shown in the bar of selected findings after they were filed as Linear issues",
   },
   partlySent: {
     defaultMessage:
-      "Created {count} of {total} Linear issues in {team}. The findings still selected have no issue.",
-    id: "Nz5/t7wEAT",
-    description: "Toast when only some QA findings were filed as Linear issues",
+      "Created {count} of {total} Linear issues in {destination}. The QA issues still selected have no Linear issue.",
+    id: "fBZeEK+H9P",
+    description:
+      "Shown in the bar of selected findings when only some QA findings were filed as Linear issues",
+  },
+  alreadySent: {
+    defaultMessage:
+      "{count, plural, one {This QA issue already has a Linear issue} other {These # QA issues already have a Linear issue}}",
+    id: "kZv5Q2IXE5",
+    description:
+      "Shown in the bar of selected findings when every QA finding to send had been filed in Linear before",
   },
   sendError: {
-    defaultMessage: "Could not create Linear issues.",
-    id: "GgaVU1Vn/i",
+    defaultMessage: "Couldn't create Linear issues.",
+    id: "PVss/EH/xK",
     description: "Toast when no QA findings could be filed as Linear issues",
-  },
-  openIssue: {
-    defaultMessage: "Open {identifier}",
-    id: "HsjxzJIUuM",
-    description: "Toast action that opens the Linear issue just created",
   },
 });

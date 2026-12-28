@@ -10,8 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
@@ -47,6 +49,10 @@ type Entry struct {
 	Context    string
 	// Metadata is extra metadata to store; segmentKey and context are set from the fields above.
 	Metadata map[string]any
+	// ReviewedBy is the user who approved the translation and ReviewedAt when they did. Both are
+	// nil when nobody is known to have.
+	ReviewedBy *string
+	ReviewedAt *time.Time
 }
 
 func (e Entry) normalized() string {
@@ -60,9 +66,7 @@ func (e Entry) ContextKey() string {
 
 func (e Entry) metadataJSON() ([]byte, error) {
 	metadata := make(map[string]any, len(e.Metadata)+2)
-	for key, value := range e.Metadata {
-		metadata[key] = value
-	}
+	maps.Copy(metadata, e.Metadata)
 	delete(metadata, "segmentKey")
 	delete(metadata, "context")
 	if e.SegmentKey != "" {
@@ -119,7 +123,8 @@ func dedupeEntries(entries []Entry) []Entry {
 // normalized source and context; the unit takes the new source text too, so its source and
 // target agree. Entries are de-duplicated by unit first. Another unit holding one of the
 // external keys (its source text has since changed) gives the key up and stays as a unit of its
-// own. It returns the number of units written. The caller checks the memory is writable.
+// own. The unit names the entry's reviewer and nobody from before, who approved another text. It
+// returns the number of units written. The caller checks the memory is writable.
 func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale string, entries []Entry) (int, error) {
 	entries = dedupeEntries(entries)
 	if len(entries) == 0 {
@@ -133,6 +138,8 @@ func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale stri
 	externalKeys := make([]*string, n)
 	contextKeys := make([]string, n)
 	metadata := make([]string, n)
+	reviewedBy := make([]*string, n)
+	reviewedAt := make([]*time.Time, n)
 	for i, entry := range entries {
 		meta, err := entry.metadataJSON()
 		if err != nil {
@@ -148,6 +155,7 @@ func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale stri
 		}
 		contextKeys[i] = entry.ContextKey()
 		metadata[i] = string(meta)
+		reviewedBy[i], reviewedAt[i] = entry.ReviewedBy, entry.ReviewedAt
 	}
 	if _, err := db.Exec(ctx, `
 		update memory_entries e
@@ -162,12 +170,12 @@ func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale stri
 	tag, err := db.Exec(ctx, `
 		insert into memory_entries (
 			memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
-			provenance, review_status, external_key, metadata
+			provenance, review_status, external_key, metadata, reviewed_by_user_id, reviewed_at
 		)
 		select $1, $2, t.target_locale, t.source_text, t.normalized, t.target_text,
-			$9, 'approved', t.external_key, t.metadata::jsonb
-		from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
-			as t(target_locale, source_text, normalized, target_text, external_key, metadata)
+			$9, 'approved', t.external_key, t.metadata::jsonb, t.reviewed_by::uuid, t.reviewed_at
+		from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $10::text[], $11::timestamptz[])
+			as t(target_locale, source_text, normalized, target_text, external_key, metadata, reviewed_by, reviewed_at)
 		on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
 			source_text = excluded.source_text,
 			target_text = excluded.target_text,
@@ -175,9 +183,13 @@ func UpsertApproved(ctx context.Context, db Querier, memoryID, sourceLocale stri
 			review_status = excluded.review_status,
 			external_key = excluded.external_key,
 			metadata = excluded.metadata,
+			reviewed_by_user_id = excluded.reviewed_by_user_id,
+			reviewed_at = excluded.reviewed_at,
+			modified_by_user_id = excluded.reviewed_by_user_id,
 			version = memory_entries.version + 1,
 			updated_at = now()`,
-		memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, ProvenanceApproved)
+		memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, ProvenanceApproved,
+		reviewedBy, reviewedAt)
 	if err != nil {
 		return 0, err
 	}
@@ -193,8 +205,10 @@ const PendingWriteBatchSize = 500
 // UpsertPending writes draft pairs into one memory for review (review_status 'pending'), in
 // batches of PendingWriteBatchSize. An approved unit with the same normalized source and context
 // is never overwritten; any other unit takes the new source and target text, provenance, external
-// key and metadata. Entries are de-duplicated by unit first. It returns the units written. The
-// caller checks the memory is writable. It mirrors persistEntries in the web app's
+// key and metadata. A unit whose texts, provenance and review status would stay the same is left
+// alone, so it keeps the external key, metadata, version and date of the write that last changed
+// it. Entries are de-duplicated by unit first. It returns the units written. The caller checks the
+// memory is writable. It mirrors persistEntries in the web app's
 // src/lib/translation/file-memory.ts.
 func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, provenance string, entries []Entry) (int, error) {
 	entries = dedupeEntries(entries)
@@ -207,6 +221,7 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 		normalized := make([]string, n)
 		targetTexts := make([]string, n)
 		externalKeys := make([]*string, n)
+		contextKeys := make([]string, n)
 		metadata := make([]string, n)
 		for i, entry := range batch {
 			meta, err := entry.metadataJSON()
@@ -221,8 +236,11 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 				key := entry.ExternalKey
 				externalKeys[i] = &key
 			}
+			contextKeys[i] = entry.ContextKey()
 			metadata[i] = string(meta)
 		}
+		// Units to leave alone are filtered out before the insert, not only in its conflict clause:
+		// PostgreSQL builds a row's search documents before it looks for the conflict.
 		tag, err := db.Exec(ctx, `
 			insert into memory_entries (
 				memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
@@ -230,8 +248,16 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 			)
 			select $1, $2, t.target_locale, t.source_text, t.normalized, t.target_text,
 				$9, 'pending', t.external_key, t.metadata::jsonb
-			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[])
-				as t(target_locale, source_text, normalized, target_text, external_key, metadata)
+			from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $10::text[])
+				as t(target_locale, source_text, normalized, target_text, external_key, metadata, context_key)
+			where not exists (
+				select 1 from memory_entries e
+				where e.memory_id = $1 and e.source_locale = $2 and e.target_locale = t.target_locale
+					and e.normalized_source_text = t.normalized and e.context_key = t.context_key
+					and (e.review_status = 'approved'
+						or (e.review_status = 'pending' and e.provenance = $9
+							and e.source_text = t.source_text and e.target_text = t.target_text))
+			)
 			on conflict (memory_id, source_locale, target_locale, normalized_source_text, context_key) do update set
 				source_text = excluded.source_text,
 				target_text = excluded.target_text,
@@ -242,7 +268,7 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 				version = memory_entries.version + 1,
 				updated_at = now()
 			where memory_entries.review_status <> 'approved'`,
-			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance)
+			memoryID, sourceLocale, targetLocales, sourceTexts, normalized, targetTexts, externalKeys, metadata, provenance, contextKeys)
 		if err != nil {
 			return written, err
 		}
@@ -253,14 +279,15 @@ func UpsertPending(ctx context.Context, db Querier, memoryID, sourceLocale, prov
 
 // WritableMemoryIDs lists the memories a project writes approved translations to: its writable
 // attachments to active native memories of its workspace, in search order. Read-only, archived,
-// draft and external memories are left out.
+// draft and external memories are left out, and so are memories that take nothing from projects
+// by themselves (auto_add_from_projects).
 func WritableMemoryIDs(ctx context.Context, db Querier, organizationID, projectID string) ([]string, error) {
 	rows, err := db.Query(ctx, `
 		select m.id::text
 		from project_memories pm
 		join memories m on m.id = pm.memory_id and m.organization_id = pm.organization_id
 		where pm.organization_id = $1 and pm.project_id = $2 and pm.writable
-			and m.source = 'native' and m.status = 'active'
+			and m.source = 'native' and m.status = 'active' and m.auto_add_from_projects
 		order by pm.priority, pm.created_at, m.id`,
 		organizationID, projectID)
 	if err != nil {
@@ -308,7 +335,7 @@ func TranslationEntries(ctx context.Context, db Querier, organizationID, project
 	}
 	rows, err := db.Query(ctx, `
 		select p.source_locale, k.id::text, k.key, coalesce(k.context, ''), k.source_text,
-			t.id::text, t.target_locale, t.text, f.source_path
+			t.id::text, t.target_locale, t.text, f.source_path, t.reviewed_by_user_id::text, t.reviewed_at
 		from project_translations t
 		join project_translation_keys k on k.id = t.translation_key_id and k.organization_id = t.organization_id
 		join projects p on p.id = t.project_id and p.organization_id = t.organization_id
@@ -326,10 +353,11 @@ func TranslationEntries(ctx context.Context, db Querier, organizationID, project
 		var (
 			projectSourceLocale                                                         *string
 			keyID, key, keyContext, sourceText, translationID, targetLocale, targetText string
-			sourcePath                                                                  *string
+			sourcePath, reviewedBy                                                      *string
+			reviewedAt                                                                  *time.Time
 		)
 		if err := rows.Scan(&projectSourceLocale, &keyID, &key, &keyContext, &sourceText,
-			&translationID, &targetLocale, &targetText, &sourcePath); err != nil {
+			&translationID, &targetLocale, &targetText, &sourcePath, &reviewedBy, &reviewedAt); err != nil {
 			return "", nil, err
 		}
 		if projectSourceLocale != nil {
@@ -345,6 +373,8 @@ func TranslationEntries(ctx context.Context, db Querier, organizationID, project
 			Metadata: map[string]any{
 				"projectId": projectID, "sourcePath": sourcePath, "translationId": translationID,
 			},
+			ReviewedBy: reviewedBy,
+			ReviewedAt: reviewedAt,
 		})
 	}
 	return sourceLocale, entries, rows.Err()

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -52,6 +54,7 @@ type GlossaryMatch struct {
 	ConceptID     *string             `json:"externalConceptId"`
 	Subject       *string             `json:"subject"`
 	Definition    *string             `json:"definition"`
+	Note          *string             `json:"note"`
 	Translatable  bool                `json:"translatable"`
 	Forbidden     bool                `json:"forbidden"`
 	CaseSensitive bool                `json:"caseSensitive"`
@@ -69,6 +72,7 @@ type GlossaryMatchTerm struct {
 	Type         *string `json:"type"`
 	PartOfSpeech *string `json:"partOfSpeech"`
 	Gender       *string `json:"gender"`
+	Note         *string `json:"note"`
 }
 
 // MemoryMatch is a translation memory segment close to a source text.
@@ -116,6 +120,7 @@ type crowdinMatchTerm struct {
 	Type         *string `json:"type"`
 	PartOfSpeech *string `json:"partOfSpeech"`
 	Gender       *string `json:"gender"`
+	Note         *string `json:"note"`
 	ConceptID    *int    `json:"conceptId"`
 }
 
@@ -130,6 +135,7 @@ type crowdinGlossaryMatch struct {
 		ID           int     `json:"id"`
 		Subject      *string `json:"subject"`
 		Definition   *string `json:"definition"`
+		Note         *string `json:"note"`
 		Translatable *bool   `json:"translatable"`
 	} `json:"concept"`
 }
@@ -159,7 +165,7 @@ func (m crowdinGlossaryMatch) match(translatable bool) GlossaryMatch {
 		out.ConceptID = &conceptID
 	}
 	if m.Concept != nil {
-		out.Subject, out.Definition = m.Concept.Subject, m.Concept.Definition
+		out.Subject, out.Definition, out.Note = m.Concept.Subject, m.Concept.Definition, m.Concept.Note
 	}
 	return out
 }
@@ -169,7 +175,7 @@ func crowdinMatchTerms(terms []crowdinMatchTerm) []GlossaryMatchTerm {
 	for _, term := range terms {
 		out = append(out, GlossaryMatchTerm{
 			ID: strconv.Itoa(term.ID), Language: term.LanguageID, Text: term.Text, Description: term.Description,
-			Status: term.Status, Type: term.Type, PartOfSpeech: term.PartOfSpeech, Gender: term.Gender,
+			Status: term.Status, Type: term.Type, PartOfSpeech: term.PartOfSpeech, Gender: term.Gender, Note: term.Note,
 		})
 	}
 	return out
@@ -478,7 +484,7 @@ func (k lokaliseKey) text(locale string) string {
 	return ""
 }
 
-// Smartling lists a memory's entries, which are compared with the text here.
+// Smartling lists a memory's strings, which are compared with the text here.
 
 func (s *smartling) SearchGlossary(context.Context, MatchQuery) ([]GlossaryMatch, error) {
 	return nil, ErrUnsupported
@@ -495,23 +501,19 @@ func (s *smartling) SearchMemory(ctx context.Context, query MatchQuery) ([]Memor
 	if err != nil {
 		return nil, err
 	}
-	entries, err := smartlingListUpTo[smartlingTMEntry](ctx, s,
-		smartlingMemoryAPI+"/accounts/"+url.PathEscape(account)+"/translation-memories/"+url.PathEscape(query.MemoryID)+"/entries",
-		url.Values{"sourceLocaleId": {query.SourceLanguage}, "targetLocaleIds": {query.TargetLanguage}}, smartlingTMEntryLimit, smartlingMemoryLimit)
+	found, err := s.api.MemoryStrings(ctx, account, tmsapi.SmartlingMemoryStrings{
+		MemoryUID: query.MemoryID, SourceLocale: query.SourceLanguage, TargetLocales: []string{strings.TrimSpace(query.TargetLanguage)},
+	}, smartlingMemoryLimit)
 	if err != nil {
-		return nil, err
+		return nil, refusedBy("Smartling", err)
 	}
 	matches := []MemoryMatch{}
-	for _, entry := range entries {
-		target := ""
-		for _, translation := range entry.Translations {
-			if strings.TrimSpace(translation.TargetLocaleID) == strings.TrimSpace(query.TargetLanguage) {
-				target = strings.TrimSpace(translation.TranslationText)
-				break
-			}
+	for _, item := range found {
+		if strings.TrimSpace(item.TranslationLocaleID) != strings.TrimSpace(query.TargetLanguage) {
+			continue
 		}
 		matches = appendTextMatch(matches, query, strings.Fields, MemoryMatch{
-			MemoryID: query.MemoryID, SegmentID: entry.EntryUID, SourceText: strings.TrimSpace(entry.SourceText), TargetText: target,
+			MemoryID: query.MemoryID, SegmentID: item.UID, SourceText: strings.TrimSpace(item.SourceText), TargetText: strings.TrimSpace(item.TranslationText),
 		})
 	}
 	return bestMatches(matches, query.Limit), nil

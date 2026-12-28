@@ -126,7 +126,6 @@ export const CrowdinReadOnly: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Crowdin product terminology" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
     await expect(await canvas.findByText("Provider")).toBeInTheDocument();
     await expect(await canvas.findByRole("link", { name: "Checkout" })).toHaveAttribute(
       "href",

@@ -13,27 +13,32 @@
 import { z } from "zod";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
-import type {
-  TranslationQaCheck,
-  TranslationQaCheckType,
-  TranslationQaSegmentInput,
-} from "./types";
+import type { TranslationQaCheck, TranslationQaSegmentInput } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import { validateTranslationSegment } from "./validate-segment";
 
 import { QA_MODES } from "./check-catalogue";
-import { applyQaPolicy, type QaCheckPolicy } from "./qa-policy";
+import {
+  activeQaCustomChecks,
+  applyQaPolicy,
+  QA_CUSTOM_CHECK_ID_PREFIX,
+  type QaCheckPolicy,
+  type QaCustomCheck,
+} from "@/packages/qa/setting-checks/qa-policy";
 
 export const QA_CHECK_VERSION = 4;
+const checksSchema = z.array(
+  z.object({
+    id: z.string(),
+    status: z.enum(["pass", "warn", "fail"]),
+    message: z.string(),
+    category: z.string().optional(),
+    relatedTokens: z.array(z.string()).optional(),
+  }),
+);
+const customChecksSchema = z.object({ results: z.array(checksSchema) });
 const responseSchema = z.object({
-  checks: z.array(
-    z.object({
-      id: z.string(),
-      status: z.enum(["pass", "warn", "fail"]),
-      message: z.string(),
-      category: z.string().optional(),
-      relatedTokens: z.array(z.string()).optional(),
-    }),
-  ),
+  checks: checksSchema,
   skippedModes: z.array(z.string()).optional(),
 });
 const CHECK_TYPES = {
@@ -57,6 +62,7 @@ export async function validateScanSegment(
   { signal }: { signal?: AbortSignal } = {},
 ) {
   const timeout = AbortSignal.timeout(30_000);
+  const customChecks = activeQaCustomChecks(policy);
   const response = await createGoSvcServerClient().qaReport.validateSegment(
     {
       sourceText: input.sourceText,
@@ -69,6 +75,7 @@ export async function validateScanSegment(
         ? { placeholderPatterns: [...input.placeholderPatterns] }
         : {}),
       modes: QA_MODES.filter((mode) => policy[mode].enabled),
+      ...(customChecks.length > 0 ? { customChecks } : {}),
       acceptedWords: accepted?.words ?? [],
       ...(accepted?.caseSensitiveWords.length
         ? { caseSensitiveWords: accepted.caseSensitiveWords }
@@ -99,9 +106,59 @@ export async function validateScanSegment(
   return { checks: applyQaPolicy(checks, policy), skippedChecks: parsed.data.skippedModes ?? [] };
 }
 
+/** Strings one request runs the custom rules on; go-svc takes up to 1,000. */
+const CUSTOM_CHECK_SEGMENTS_PER_REQUEST = 500;
+
+/**
+ * Runs the project's own rules on a scan page. go-svc does it, not the QA CLI or Lambda: those
+ * run a released checker that may not know a rule yet. Returns the failed checks per segment.
+ */
+export async function runCustomQaChecks(
+  rules: readonly QaCustomCheck[],
+  segments: readonly Pick<
+    TranslationQaSegmentInput,
+    "sourceText" | "targetText" | "targetLocale"
+  >[],
+): Promise<TranslationQaCheck[][]> {
+  if (rules.length === 0) return segments.map(() => []);
+  const results: TranslationQaCheck[][] = [];
+  for (let start = 0; start < segments.length; start += CUSTOM_CHECK_SEGMENTS_PER_REQUEST) {
+    const batch = segments.slice(start, start + CUSTOM_CHECK_SEGMENTS_PER_REQUEST);
+    const response = customChecksSchema.safeParse(
+      await createGoSvcServerClient().qaReport.runCustomChecks(
+        {
+          checks: rules,
+          segments: batch.map(({ sourceText, targetText, targetLocale }) => ({
+            sourceText,
+            targetText,
+            targetLocale,
+          })),
+        },
+        { signal: AbortSignal.timeout(30_000) },
+      ),
+    );
+    if (!response.success || response.data.results.length !== batch.length) {
+      throw new Error("QA validation service returned an invalid response.");
+    }
+    results.push(
+      ...response.data.results.map((checks) =>
+        checks.map((check) => ({
+          checkType: "custom_check" as const,
+          severity: "warning" as const,
+          category: "qa" as const,
+          message: check.message,
+          relatedTokens: check.relatedTokens ?? [],
+        })),
+      ),
+    );
+  }
+  return results;
+}
+
 function scanCheckType(check: { id: string; category?: string }): TranslationQaCheckType {
   const known = CHECK_TYPES[check.id as keyof typeof CHECK_TYPES];
   if (known) return known;
+  if (check.id.startsWith(QA_CUSTOM_CHECK_ID_PREFIX)) return "custom_check";
   if (check.category === "spelling") return "spelling";
   if (check.category === "placeholder") return "placeholder_mismatch";
   return "format";

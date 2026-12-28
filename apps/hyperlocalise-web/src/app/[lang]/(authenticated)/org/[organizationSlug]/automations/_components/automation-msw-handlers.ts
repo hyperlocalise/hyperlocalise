@@ -107,6 +107,15 @@ export const automationEditorMswHandlers = [
     }
     return HttpResponse.json({ channel });
   }),
+  http.get("/api/orgs/:organizationSlug/visual-workflow-slack-channels", () =>
+    HttpResponse.json({
+      channels: automationEditorSlackChannelsFixture.map(({ id, name, private: isPrivate }) => ({
+        id,
+        name,
+        isPrivate,
+      })),
+    }),
+  ),
   http.get("/api/orgs/:organizationSlug/contentful-connections", () =>
     HttpResponse.json({ contentfulConnections: automationEditorContentfulConnectionsFixture }),
   ),
@@ -195,6 +204,9 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
     HttpResponse.json({ storyblokConnections: [] }),
   ),
+  http.get("*/api/orgs/:organizationSlug/zendesk-connections", () =>
+    HttpResponse.json({ zendeskConnections: [] }),
+  ),
   http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
     HttpResponse.json({ gitlabConnection: null }),
   ),
@@ -262,6 +274,16 @@ export function createAutomationDetailMswHandlers(
     ...automationEditorMswHandlers,
     http.get("/api/orgs/:organizationSlug/automations/:automationId", () =>
       HttpResponse.json({ automation, recentRuns, intercomPush, brazePush }),
+    ),
+    http.get("/api/orgs/:organizationSlug/automations/:automationId/ai-cost", () =>
+      HttpResponse.json({
+        estimate: {
+          amounts: { costUsd: 0.38, leftUsd: 14.3, grantedUsd: 50 },
+          credit: { level: "left", enough: true, resetAt: null },
+        },
+        runs: 10,
+        runsPerMonth: 22,
+      }),
     ),
     http.patch("/api/orgs/:organizationSlug/automations/:automationId", async ({ request }) => {
       if (options?.patchDelay !== undefined) {

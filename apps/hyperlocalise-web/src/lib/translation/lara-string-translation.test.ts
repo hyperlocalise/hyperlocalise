@@ -31,7 +31,8 @@ import {
 } from "@/lib/providers/lara/lara-server.fixture";
 
 import type { StringTranslationGeneratorInput } from "./domain";
-import { LaraStringTranslationEngine } from "./lara-string-translation";
+import { laraBackend } from "./lara-string-translation";
+import { MachineTranslationStringEngine } from "./machine-translation-string-engine";
 
 let server: Awaited<ReturnType<typeof startLaraServer>>;
 
@@ -41,7 +42,7 @@ function translate(
   engineId: LaraEngineId = "lara",
 ) {
   const client = new LaraClient({ ...server.options, sleep: async () => undefined });
-  return new LaraStringTranslationEngine(client, engineId).translate({
+  return new MachineTranslationStringEngine(laraBackend(client, engineId)).translate({
     projectName: "Shop",
     projectTranslationContext: "",
     jobInput: {
@@ -60,7 +61,7 @@ beforeEach(async () => {
 });
 afterEach(() => server.close());
 
-describe("LaraStringTranslationEngine", () => {
+describe("MachineTranslationStringEngine on Lara", () => {
   it("fails and never counts the languages Lara Think could not reason about", async () => {
     server.translate = (body, response) =>
       body.target === "de-DE" && writeReasoningFallback(response, ["Hallo {name} 👋"]);
@@ -142,7 +143,7 @@ describe("LaraStringTranslationEngine", () => {
   it("names a rate limit when no language worked", async () => {
     server.translate = (_body, response) => writeLaraError(response, 429);
     await expect(translate({})).rejects.toMatchObject({
-      name: "LaraStringTranslationError",
+      name: "MachineTranslationStringError",
       failures: [
         { locale: "fr-FR", cause: "model_rate_limited" },
         { locale: "de-DE", cause: "model_rate_limited" },

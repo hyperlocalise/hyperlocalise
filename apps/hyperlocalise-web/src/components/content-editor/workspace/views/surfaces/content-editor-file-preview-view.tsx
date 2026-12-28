@@ -13,16 +13,17 @@
  * Version 2.0 or later.
  */
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { ContentEditorPictureLanguages } from "@/components/content-editor/file-view/content-editor-picture-languages";
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
-import { findPreviewSegment } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { isParseBackDocumentPath } from "@/components/content-editor/project-file/content-editor-document-parse-back";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
 import {
@@ -32,6 +33,7 @@ import {
 import { loadOriginalDocumentContext } from "../../content-editor-original-document-context";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { usePictureView } from "./use-picture-view";
 import {
   previewSegmentCandidates,
   SavedTranslationsTracker,
@@ -53,7 +55,19 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const [savedTranslations] = useState(() => new SavedTranslationsTracker());
   const inputs = readViewInputs(store);
   const editorSegment = inputs.selectedSegment;
-  if (!editorSegment) {
+  const capabilities = editorSegment
+    ? resolveCatFileViewCapabilities({
+        sourcePath: editorSegment.sourcePath ?? inputs.shell.fileContext.sourcePath,
+        contentKind: editorSegment.contentKind,
+        providerKind: inputs.shell.fileContext.providerKind,
+      })
+    : null;
+  const pictureKind =
+    capabilities?.viewerId === "image" || capabilities?.viewerId === "video"
+      ? capabilities.viewerId
+      : null;
+  const pictureViews = usePictureView(store, capabilities ? pictureKind !== null : undefined);
+  if (!editorSegment || !capabilities) {
     return null;
   }
 
@@ -62,23 +76,24 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const selectedSegmentIntelligence = selectSegmentIntelligence(store, editorSegment.id);
-  const capabilities = resolveCatFileViewCapabilities({
-    sourcePath: editorSegment.sourcePath ?? shell.fileContext.sourcePath,
-    contentKind: editorSegment.contentKind,
-    providerKind: shell.fileContext.providerKind,
-  });
   const fileViewSegment = overlayCatDocumentFileViewSegment(editorSegment, shell.fileContext);
   // The target Office file is generated from segment translations, so edits go to segments.
   const isGeneratedFileView =
     capabilities.family === "office-segments" || capabilities.family === "pdf-segments";
   // Edited in one editor and not string by string, so people are together anywhere in the file.
   const isWholeDocument = capabilities.family === "document" || capabilities.family === "office";
+  // Shown as it is written from its strings, which are edited in the list.
+  const filePreview =
+    capabilities.viewerId === null ? (shell.fileContext.filePreview ?? null) : null;
   const canEditFileView =
-    canEdit && !isContentEditorSegmentReadOnly(fileViewSegment) && !isGeneratedFileView;
+    canEdit &&
+    !isContentEditorSegmentReadOnly(fileViewSegment) &&
+    !isGeneratedFileView &&
+    !filePreview;
   const saveDraft = review.onSaveDraft;
   // A file with rows is previewed as written from them: a saved row changes the preview, and
   // a click in the preview opens the row it shows.
-  const writtenFromRows = Boolean(shell.fileContext.documentView);
+  const writtenFromRows = Boolean(shell.fileContext.documentView || filePreview);
   const savedRows: SavedSegmentTranslation[] = writtenFromRows
     ? queueSegments.map((queueSegment) => {
         const target = store.targetState(queueSegment.id);
@@ -127,6 +142,14 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
       : null;
 
+  const { multilingual } = inputs;
+  const isMakingImage = isContentEditorImageGenerating({
+    isPending: inputs.isImageGenerating ?? false,
+    pendingExternalStringId: inputs.generatingImageSegmentId,
+    targetLocale: editorSegment.targetLocale,
+    externalStringId: editorSegment.id,
+  });
+
   const panel = (
     <ContentEditorFileViewPanel
       segment={fileViewSegment}
@@ -136,6 +159,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       isWholeDocument={isWholeDocument}
       documentSegments={documentSegments}
       officeSegments={officeSegments}
+      stringFile={filePreview}
       savedTranslationsRevision={savedRevision > 0 ? String(savedRevision) : ""}
       onDocumentBlockClick={
         documentSegments
@@ -148,16 +172,31 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           : undefined
       }
       filename={shell.fileContext.filename}
+      pictureViews={pictureViews}
+      canAskAgent={inputs.canUseAiRecommendation}
+      pictureLanguages={
+        // A single language has nothing to choose from.
+        multilingual?.onOpenTranslation && multilingual.targetLocales.length > 1 && pictureKind
+          ? (stage) => (
+              <ContentEditorPictureLanguages
+                {...stage}
+                config={multilingual}
+                segment={fileViewSegment}
+                kind={pictureKind}
+                sourceSrc={fileViewSegment.sourceAssetUrl ?? null}
+                isMaking={(locale) =>
+                  (locale === fileViewSegment.targetLocale && isMakingImage) ||
+                  store.imageGenerations.get(fileViewSegment.id, locale)?.isRunning === true
+                }
+              />
+            )
+          : undefined
+      }
       canEdit={canEditFileView}
       canApprove={canEditFileView && canApprove}
       isApproving={store.isApproving}
       isImageBusy={inputs.isImageBusy ?? false}
-      isImageGenerating={isContentEditorImageGenerating({
-        isPending: inputs.isImageGenerating ?? false,
-        pendingExternalStringId: inputs.generatingImageSegmentId,
-        targetLocale: editorSegment.targetLocale,
-        externalStringId: editorSegment.id,
-      })}
+      isImageGenerating={isMakingImage}
       isSegmentTargetLoading={store.isSegmentTargetLoading}
       primaryActionLabel={shell.primaryActionLabel}
       hasPreviousSegment={hasPreviousSegment}
@@ -165,13 +204,17 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       onPrevious={navigation.onPreviousSegment}
       onNext={navigation.onNextSegment}
       onApprove={
-        isGeneratedFileView
+        isGeneratedFileView || filePreview
           ? undefined
           : () => void review.onApprove(fileViewSegment.id, fileViewSegment.targetText)
       }
       onUpload={
         editing.onUploadImage && !isGeneratedFileView
-          ? (file, options) => editing.onUploadImage?.(fileViewSegment.id, file, options)
+          ? (file, options) =>
+              editing.onUploadImage?.(fileViewSegment.id, file, {
+                ...options,
+                onStringSave: (id, text) => savedTranslations.savedFromPreview(id, text),
+              })
           : undefined
       }
       selectionAi={
@@ -199,6 +242,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                   },
                   input.selectedText,
                   { ...selectedSegmentIntelligence, agentContext: originalContext },
+                  { rewrite: input.rewrite },
                 );
                 return { suggestion: result.aiSuggestion, reasoning: result.aiReasoning ?? "" };
               },
@@ -308,7 +352,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                   fileId: fileViewSegment.id,
                   canEdit: canEditFileView,
                   savesStrings:
-                    writtenFromRows &&
+                    Boolean(shell.fileContext.documentView) &&
                     isParseBackDocumentPath(
                       fileViewSegment.sourcePath ?? shell.fileContext.sourcePath,
                     ),

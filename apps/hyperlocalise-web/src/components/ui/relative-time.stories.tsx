@@ -13,13 +13,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { Rows } from "./layout/rows";
-import { RelativeTime } from "./relative-time";
+import { ExactTime, RelativeTime } from "./relative-time";
 
 const NOW = Date.parse("2026-06-10T12:00:00Z");
 const MOMENTS = [
   "2026-06-10T11:59:30Z",
   "2026-06-10T11:48:00Z",
   "2026-06-10T04:00:00Z",
+  "2026-06-09T09:20:00Z",
   "2026-06-07T12:00:00Z",
   "2026-05-20T12:00:00Z",
   "2025-11-02T12:00:00Z",
@@ -28,13 +29,13 @@ const MOMENTS = [
 const meta = {
   title: "UI/RelativeTime",
   component: RelativeTime,
+  subcomponents: { ExactTime },
   tags: ["autodocs"],
   args: {
     value: MOMENTS[2],
     now: NOW,
     format: "long",
-    distant: "date",
-    fallback: "—",
+    inSentence: false,
     showTooltip: true,
   },
   argTypes: { value: { control: "text" }, now: { control: false } },
@@ -46,7 +47,7 @@ type Story = StoryObj<typeof meta>;
 /** Hover the time to see its full date. */
 export const Default: Story = {};
 
-/** It counts from seconds to weeks. After a month it is a date. */
+/** Minutes and hours today, yesterday with its time, then the day. The year shows only when it is another. */
 export const Long: Story = {
   render: () => (
     <Rows spacing="1u">
@@ -59,7 +60,7 @@ export const Long: Story = {
   ),
 };
 
-/** `format="compact"` for narrow columns. */
+/** `format="compact"` for narrow rows, such as the Inbox. After a week it is the day. */
 export const Compact: Story = {
   render: () => (
     <Rows spacing="1u">
@@ -72,15 +73,21 @@ export const Compact: Story = {
   ),
 };
 
-/** `distant="relative"` keeps counting after a month, for due dates. */
-export const DueDates: Story = {
+/** `inSentence` after other words. */
+export const InSentence: Story = {
+  render: () => (
+    <span>
+      Synced <RelativeTime value={MOMENTS[3]} inSentence now={NOW} />
+    </span>
+  ),
+};
+
+/** `ExactTime` for a record that people look up later. `seconds` is for the steps of a run. */
+export const Exact: Story = {
   render: () => (
     <Rows spacing="1u">
-      {["2026-06-12T12:00:00Z", "2026-08-10T12:00:00Z", "2027-07-01T12:00:00Z"].map((value) => (
-        <span key={value}>
-          <RelativeTime value={value} distant="relative" now={NOW} />
-        </span>
-      ))}
+      <ExactTime value={MOMENTS[2]} />
+      <ExactTime value={MOMENTS[2]} show="time" seconds />
     </Rows>
   ),
 };

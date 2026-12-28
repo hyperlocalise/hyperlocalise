@@ -20,7 +20,7 @@ import type {
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
-import type { QaCheckPolicy } from "./qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import {
   FINALIZE_STATEMENT_TIMEOUT_MS,
   resolveSupersededTranslationQaFindings,

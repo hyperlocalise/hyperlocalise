@@ -70,7 +70,7 @@ describe("LocalisationAuditResultErrorBoundary", () => {
 
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(document.querySelector("[data-localisation-audit-error='section']")).toBeTruthy();
-    expect(screen.getByText("This section could not be shown")).toBeTruthy();
+    expect(screen.getByText("Couldn't show this section")).toBeTruthy();
     expect(screen.getByText("Surrounding report chrome")).toBeTruthy();
   });
 
@@ -84,7 +84,7 @@ describe("LocalisationAuditResultErrorBoundary", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("This section could not be shown")).toBeTruthy();
+    expect(screen.getByText("Couldn't show this section")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Recover section" }));
     await user.click(screen.getByRole("button", { name: "Try again" }));

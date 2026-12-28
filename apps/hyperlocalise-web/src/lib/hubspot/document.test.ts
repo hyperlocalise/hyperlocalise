@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   applyEmailDocument,
   countMissingEmailBlocks,
+  countUnplacedBlogTexts,
   applyStringTree,
   applyFormDocument,
   applyPageDocument,
@@ -729,6 +730,23 @@ describe("hubspot documents", () => {
     expect(countMissingEmailBlocks({ a: {}, b: {}, c: {} }, translated)).toBe(0);
     expect(countMissingEmailBlocks({ a: {} }, translated)).toBe(1);
     expect(countMissingEmailBlocks(null, translated)).toBe(2);
+  });
+
+  it("counts the translated section texts that a blog post has no place for", () => {
+    const copy = {
+      widgets: { banner: { body: { html: "A" } } },
+      layoutSections: null,
+      widgetContainers: null,
+    };
+    const banner = { body: { html: "Un" } };
+    expect(countUnplacedBlogTexts(copy, { name: "Titre", widgets: { banner } })).toBe(0);
+    expect(countUnplacedBlogTexts(copy, { widgets: { banner, footer: banner } })).toBe(1);
+  });
+
+  it("writes a label onto a field that has none in this language", () => {
+    const form = { fieldGroups: [{ fields: [{ name: "email" }] }] };
+    const applied = applyFormDocument(form, { fields: { email: { label: "Courriel" } } });
+    expect(applied.fieldGroups?.[0]?.fields?.[0]?.label).toBe("Courriel");
   });
 
   it("reads and writes the preview text where HubSpot keeps it", () => {

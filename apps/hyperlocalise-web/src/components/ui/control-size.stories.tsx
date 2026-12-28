@@ -62,7 +62,7 @@ export const MixedRows: Story = {
               </Button>
               <Input size={size} aria-label="Search strings" placeholder="Search strings" />
               <Select items={locales} defaultValue="zh-Hant-HK">
-                <SelectTrigger size={size} aria-label="Locale" width="2xs">
+                <SelectTrigger size={size} aria-label="Language" width="2xs">
                   <SelectValue>
                     {({ value }) => (
                       <span className="truncate">
@@ -81,7 +81,7 @@ export const MixedRows: Story = {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <Button size={icon} variant="outline" aria-label="Add locale">
+              <Button size={icon} variant="outline" aria-label="Add language">
                 <PlusIcon aria-hidden />
               </Button>
             </div>
@@ -135,7 +135,7 @@ export const MixedRows: Story = {
       const action = toolbar.getByRole("button", { name: "Search" });
       const input = toolbar.getByRole("textbox");
       const select = toolbar.getByRole("combobox");
-      const iconButton = toolbar.getByRole("button", { name: "Add locale" });
+      const iconButton = toolbar.getByRole("button", { name: "Add language" });
       const groupedInput = row.getByRole("textbox", { name: "Callback URL" });
       const copy = row.getByRole("button", { name: "Copy callback URL" });
       const save = row.getByRole("button", { name: "Save changes" });

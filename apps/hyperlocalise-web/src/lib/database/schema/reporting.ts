@@ -39,8 +39,8 @@ import {
   TASK_ANALYSIS_STATUSES,
   type CompletionSource,
   type TaskAnalysisStatus,
-} from "@/lib/reporting/report-units";
-import type { MatchBucket } from "@/lib/reporting/word-analysis";
+} from "@/packages/reports/measuring-work/report-units";
+import type { MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const organizationId = () =>
@@ -639,3 +639,41 @@ export const reportingAudit = pgTable("reporting_audit", {
   after: jsonb("after"),
   createdAt: createdAt(),
 });
+
+/**
+ * A report a person gets by email every day, week or month. go-svc saves these and works out the
+ * dates (`reporting-emails.go`); the `report-emails` cron builds and sends the emails. Each is
+ * read with its owner's own access at the time it is sent.
+ */
+export const reportingEmails = pgTable(
+  "reporting_emails",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: organizationId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The Reports page's tab. */
+    report: text("report").notNull(),
+    /** The page's filters, as the query string of its address, without the dates. */
+    view: text("view").notNull().default(""),
+    frequency: text("frequency", { enum: ["daily", "weekly", "monthly"] }).notNull(),
+    /** The day a weekly email comes, 1 (Monday) to 7 (Sunday); null for the others. */
+    weekday: integer("weekday"),
+    timeZone: text("time_zone").notNull(),
+    /** When the next email is due. Its UTC day is the day after the last one it covers. */
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }).notNull(),
+    /** Not before this: `nextRunAt`, or later while it is being sent or after a failure. */
+    tryAfter: timestamp("try_after", { withTimezone: true }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    /** Why the last email that was due was not sent; null once one is sent again. */
+    lastError: text("last_error"),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("reporting_emails_view").on(t.organizationId, t.userId, t.report, t.view),
+    index("reporting_emails_due").on(t.tryAfter),
+  ],
+);

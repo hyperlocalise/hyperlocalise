@@ -13,36 +13,44 @@
  * Version 2.0 or later.
  */
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ActivityLogList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import { workspaceActivityLogLinks } from "@/components/activity-log/workspace-activity-log-links";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { TimelineSkeleton } from "@/components/ui/timeline";
 import { TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
+import { fetchStoredFile } from "@/lib/go-svc/stored-file-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 
 import {
   ActivityFilterBar,
   activityFilterQuery,
+  hasActivityFilters,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
+import { FileHistory } from "@/packages/content-editor/viewing-activity/file-history";
+import {
+  fileHistoryItemText,
+  readFileHistory,
+  type FileHistoryItem,
+} from "@/packages/content-editor/viewing-activity/file-history-entries";
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
+
+/** The most the server gives at once, since one job can fill a page. */
+const PAGE_SIZE = 100;
 
 function contentEditorActivityLogsQueryKey(
   organizationSlug: string,
@@ -86,7 +94,7 @@ export function ContentEditorActivityLogButton({
             />
           }
         >
-          <ClockCounterClockwiseIcon className="size-4" />
+          <ClockCounterClockwiseIcon />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.openAria)}</TooltipContent>
       </Tooltip>
@@ -117,7 +125,6 @@ export function ContentEditorActivityLogDialog({
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
-  const [now] = useState(() => Date.now());
   const [filters, setFilters] = useState<ActivityFilters>({});
   const allFiles = isContentEditorAllFilesSourcePath(sourcePath);
 
@@ -125,86 +132,117 @@ export function ContentEditorActivityLogDialog({
     queryKey: contentEditorActivityLogsQueryKey(organizationSlug, projectId, sourcePath, filters),
     initialPageParam: undefined as string | undefined,
     enabled: open,
+    // The list stays while a filter is on its way, so that the dialog keeps its height.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam, signal }) =>
       fetchContentEditorActivityLogs({
         goSvcClient,
         organizationSlug,
         projectId,
-        query: { sourcePath, cursor: pageParam, limit: 50, ...activityFilterQuery(filters) },
+        query: {
+          sourcePath,
+          cursor: pageParam,
+          limit: PAGE_SIZE,
+          include: "details",
+          ...activityFilterQuery(filters),
+        },
         errorMessage: intl.formatMessage(messages.loadError),
         signal,
       }),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-  const activityLogs = useMemo(
-    () => activityQuery.data?.pages.flatMap((page) => page.activityLogs) ?? [],
-    [activityQuery.data?.pages],
+  const { hasNextPage } = activityQuery;
+  const pages = activityQuery.data?.pages;
+  const entries = useMemo(
+    () =>
+      readFileHistory({
+        items: pages?.flatMap((page) => page.activityLogs) ?? [],
+        hasMore: hasNextPage,
+      }),
+    [pages, hasNextPage],
   );
 
+  const failure = useFailureNotice();
+  const download = useMutation({
+    onMutate: failure.clear,
+    mutationFn: async (item: FileHistoryItem) => {
+      if (!item.fileVersion) return;
+      const blob = await fetchStoredFile(
+        goSvcClient,
+        organizationSlug,
+        item.fileVersion.storedFileId,
+      );
+      const path = fileHistoryItemText(item, "sourcePath") ?? sourcePath;
+      saveGoSvcDownload({ blob, filename: null }, path.slice(path.lastIndexOf("/") + 1));
+    },
+    onError: () => failure.show(intl.formatMessage(messages.downloadFailed)),
+  });
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...(allFiles ? messages.allFilesDescription : messages.description)}
-            />
-          </DialogDescription>
-        </DialogHeader>
-
-        <ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />
-
-        <ScrollArea overscroll="contain" maxHeight="screen">
-          {activityQuery.isLoading ? (
-            <Box display="flex" alignY="center" alignX="center" spacing="1u" paddingY="4u">
-              <Spinner />
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.loading} />
-              </TypographyP>
-            </Box>
-          ) : activityQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={<FormattedMessage {...messages.loadError} />}
-              onRetry={() => void activityQuery.refetch()}
-            />
-          ) : activityLogs.length === 0 ? (
-            <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
-              <TypographyP size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Box>
-          ) : (
-            <ActivityLogList
-              activityLogs={activityLogs}
-              now={now}
-              organizationSlug={organizationSlug}
-              variant="plain"
-            />
-          )}
-        </ScrollArea>
-
-        {activityQuery.hasNextPage ? (
-          <Row spacing="0" alignX="center" width="auto">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => activityQuery.fetchNextPage()}
-              pending={activityQuery.isFetchingNextPage}
-            >
-              <FormattedMessage {...messages.loadMore} />
-            </Button>
-          </Row>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage {...(allFiles ? messages.allFilesDescription : messages.description)} />
+      }
+      showDescription
+      top={<ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />}
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      {activityQuery.isLoading ? (
+        <TimelineSkeleton />
+      ) : activityQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadError} />}
+          onRetry={() => void activityQuery.refetch()}
+        />
+      ) : entries.length === 0 && hasActivityFilters(filters) ? (
+        <NothingFound
+          things="activity"
+          size="compact"
+          isFiltered
+          onClearFilters={() => setFilters({})}
+        />
+      ) : entries.length === 0 ? (
+        <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
+          <TypographyP size="small" weight="medium" tone="content">
+            <FormattedMessage {...messages.emptyTitle} />
+          </TypographyP>
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.emptyDescription} />
+          </TypographyP>
+        </Box>
+      ) : (
+        <Box pending={activityQuery.isPlaceholderData}>
+          <FileHistory
+            entries={entries}
+            showFiles={allFiles}
+            links={{
+              renderFile: (href) => <Link href={href} />,
+              renderJob: workspaceActivityLogLinks(organizationSlug).renderJob,
+            }}
+            onDownload={download.mutate}
+            downloadingId={download.isPending ? download.variables.id : undefined}
+            noticeOf={(item) => (download.variables?.id === item.id ? failure.notice : null)}
+          />
+        </Box>
+      )}
+      {activityQuery.hasNextPage ? (
+        <Row spacing="0" alignX="center" width="auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => activityQuery.fetchNextPage()}
+            pending={activityQuery.isFetchingNextPage}
+          >
+            <FormattedMessage {...messages.loadMore} />
+          </Button>
+        </Row>
+      ) : null}
+    </FormDialog>
   );
 }

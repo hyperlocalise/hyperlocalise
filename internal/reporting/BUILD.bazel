@@ -50,6 +50,7 @@ go_test(
     name = "reporting_test",
     srcs = [
         "reporting-body_test.go",
+        "reporting-costs_test.go",
         "reporting-csv_test.go",
         "reporting-money_test.go",
         "reporting-period_test.go",

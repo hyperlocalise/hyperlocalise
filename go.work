@@ -3,4 +3,5 @@ go 1.27.3
 use (
 	.
 	./third_party/crowdin-api-client-go
+	./third_party/yaml.v3
 )

@@ -546,7 +546,7 @@ func TestEditorReadsTheSourceFileFromItsRowsProvider(t *testing.T) {
 		for key, body := range put {
 			putStoredFileTestObject(t, blobs, key, body)
 		}
-		api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}, objects: service.objects}
+		api := &editorCatAPI{Pool: pool, objects: service.objects}
 		content := api.loadLatestHTMLSourceBytes(httptest.NewRequest(http.MethodGet, "/", nil), editorCatActor{OrganizationID: "org_1"}, editorCatProject{}, "a.html")
 		require.NoError(t, pool.failed)
 		return content

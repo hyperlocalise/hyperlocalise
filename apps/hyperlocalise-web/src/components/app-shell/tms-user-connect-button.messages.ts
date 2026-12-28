@@ -26,8 +26,8 @@ export const tmsUserConnectButtonMessages = defineMessages({
     description: "Pending label while a TMS OAuth connection is starting",
   },
   startFailed: {
-    defaultMessage: "Failed to start {provider} connection",
-    id: "RWrEpStLhj",
+    defaultMessage: "Couldn't start the {provider} connection",
+    id: "ArChOlYYTZ",
     description: "Toast error when starting a TMS OAuth connection fails",
   },
 });

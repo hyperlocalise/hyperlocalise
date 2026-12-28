@@ -17,7 +17,7 @@ import { eq } from "drizzle-orm";
 import type { Locator } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -265,10 +265,16 @@ describe("Smartling (HL-2024)", () => {
           .sort(),
       );
       const requests = await readSmartlingRequests(account);
-      // The copy only reads.
-      expect(
-        requests.filter(({ method, path }) => method !== "GET" && !path.startsWith("/auth-api")),
-      ).toEqual([]);
+      // The copy only searches and exports: Smartling takes both as GraphQL posts.
+      const writes = requests.filter(
+        ({ method, path, body }) =>
+          method !== "GET" &&
+          !path.startsWith("/auth-api") &&
+          !/^(query|mutation) (searchTms|createStringSearch|browseStringSearch|bulkExportTmStrings|bulkExportTmStringsStatus)\(/.test(
+            String((body as { query?: unknown } | undefined)?.query),
+          ),
+      );
+      expect(writes).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

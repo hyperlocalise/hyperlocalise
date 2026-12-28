@@ -12,6 +12,7 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { ReviewJobEventData } from "@/lib/workflow/types";
 import {
   claimReviewJobStep,
@@ -58,6 +59,12 @@ export async function reviewJobWorkflow(event: ReviewJobEventData) {
       status: execution.status,
     });
   } catch (error) {
+    console.error("[review-job] run crashed", {
+      jobId: claim.job.id,
+      projectId: claim.job.projectId,
+      workflowRunId,
+      ...safeErrorLogFields(error),
+    });
     return failReviewJobStep({
       jobId: claim.job.id,
       projectId: claim.job.projectId,

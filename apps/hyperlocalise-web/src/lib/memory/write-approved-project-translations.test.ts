@@ -136,6 +136,29 @@ describe("approved translations in project memories", () => {
     expect(await memoryUnits(archived!)).toEqual([]);
   });
 
+  it("writes nothing into a memory that takes no translations from projects", async () => {
+    const { organizationId, projectId, memoryIds } = await seedProject([
+      { writable: true },
+      { writable: true },
+    ]);
+    const [off, on] = memoryIds;
+    await db
+      .update(schema.memories)
+      .set({ autoAddFromProjects: false })
+      .where(eq(schema.memories.id, off!));
+
+    await new ProjectTranslationService().importApprovedTranslationsFromEntries({
+      organizationId,
+      projectId,
+      sourcePath: "en.json",
+      targetLocale: "fr",
+      entries: { open: "Ouvrir" },
+    });
+
+    expect(await memoryUnits(off!)).toEqual([]);
+    expect(await memoryUnits(on!)).toHaveLength(1);
+  });
+
   it("writes a content editor approval, but not a draft save", async () => {
     const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
     const [key] = await db
@@ -156,6 +179,49 @@ describe("approved translations in project memories", () => {
     await updateNativeProjectTranslationStatus({ ...target, status: "approved" });
     expect(await memoryUnits(memoryIds[0]!)).toMatchObject([
       { sourceText: "Open", targetText: "Ouvrir", reviewStatus: "approved" },
+    ]);
+  });
+
+  it("records who approved the text, and forgets them when the next approver is unknown", async () => {
+    const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
+    await new ProjectTranslationService().importApprovedTranslationsFromEntries({
+      organizationId,
+      projectId,
+      sourcePath: "en.json",
+      targetLocale: "fr",
+      entries: { open: "Ouvrir" },
+    });
+    const [translation] = await db
+      .select({ id: schema.projectTranslations.id })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, projectId));
+    const reviewerId = userIds.at(-1)!;
+    const writeReviewedBy = async (reviewedByUserId: string | null, reviewedAt: Date | null) => {
+      await db
+        .update(schema.projectTranslations)
+        .set({ reviewedByUserId, reviewedAt })
+        .where(eq(schema.projectTranslations.id, translation!.id));
+      await writeApprovedTranslationsToProjectMemories(db, {
+        organizationId,
+        projectId,
+        translationIds: [translation!.id],
+      });
+      return db
+        .select({
+          reviewedByUserId: schema.memoryEntries.reviewedByUserId,
+          reviewedAt: schema.memoryEntries.reviewedAt,
+          modifiedByUserId: schema.memoryEntries.modifiedByUserId,
+        })
+        .from(schema.memoryEntries)
+        .where(eq(schema.memoryEntries.memoryId, memoryIds[0]!));
+    };
+
+    const reviewedAt = new Date("2026-12-03T09:00:00.000Z");
+    expect(await writeReviewedBy(reviewerId, reviewedAt)).toEqual([
+      { reviewedByUserId: reviewerId, reviewedAt, modifiedByUserId: reviewerId },
+    ]);
+    expect(await writeReviewedBy(null, null)).toEqual([
+      { reviewedByUserId: null, reviewedAt: null, modifiedByUserId: null },
     ]);
   });
 

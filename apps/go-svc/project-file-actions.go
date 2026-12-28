@@ -91,6 +91,7 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 		Locales    []string `json:"locales"`
 		Branch     string   `json:"branch"`
 		ForceEmpty bool     `json:"forceEmpty"`
+		jobModelBody
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -121,10 +122,14 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
+	model, err := api.pinJobModel(ctx, actor, projectID, body.jobModelBody, body.Locales)
+	if err != nil {
 		return nil, 0, err
 	}
-	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch}
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, model.modelSource, body.Locales); err != nil {
+		return nil, 0, err
+	}
+	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch, jobModel: model}
 	if body.ForceEmpty {
 		request.metadata["forceEmpty"] = "true"
 	}
@@ -193,6 +198,9 @@ func translationFileFamily(filename string) string {
 		return "html"
 	case "xlf", "xlif":
 		return "xliff"
+	case "mqxlz":
+		// The same document, zipped.
+		return "mqxliff"
 	}
 	return extension
 }
@@ -342,14 +350,12 @@ func (api *projectAPI) uploadFileHandler(r *http.Request, actor projectActor) (a
 		surface = "files_page"
 	}
 	version, committed, err := api.recordSourceVersion(ctx, actor, sourceVersionInput{
-		NewSourceVersion: nativejob.NewSourceVersion{
-			ProjectID: projectID, SourcePath: sourcePath, Branch: bodyString(body, "branch"),
-			SourceHash: bodyString(body, "sourceHash"), CommitSHA: bodyString(body, "commitSha"),
-			WorkflowRunID: bodyString(body, "workflowRunId"), UploadSurface: surface,
-			KeepApproved:      body["keepApproved"] == true || body["keepApproved"] == "true",
-			DeleteMissingKeys: body["deleteMissingKeys"] == true,
-		},
-		file: *record,
+		ProjectID: projectID, SourcePath: sourcePath, Branch: bodyString(body, "branch"),
+		SourceHash: bodyString(body, "sourceHash"), CommitSHA: bodyString(body, "commitSha"),
+		WorkflowRunID: bodyString(body, "workflowRunId"), UploadSurface: surface,
+		KeepApproved:      body["keepApproved"] == true || body["keepApproved"] == "true",
+		DeleteMissingKeys: body["deleteMissingKeys"] == true,
+		file:              *record,
 	})
 	if err != nil {
 		if !committed {

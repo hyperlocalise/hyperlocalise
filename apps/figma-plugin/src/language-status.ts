@@ -52,6 +52,13 @@ export function summarizeLanguageStatus(
   if (ready === 0) {
     return { label: "Not started", tone: "none" };
   }
+  const partlyTranslated = pageIds.some((pageId) => {
+    const page = entry?.pages.find((item) => item.pageId === pageId);
+    return (page?.translatedCount ?? 0) > 0 && page!.translatedCount! < (page!.stringCount ?? 0);
+  });
+  if (partlyTranslated) {
+    return { label: "Partly translated", tone: "progress" };
+  }
   if (ready < total) {
     return { label: countLabel(ready, total, "Ready"), tone: "progress" };
   }

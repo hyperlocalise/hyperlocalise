@@ -21,9 +21,9 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content.messages";
-import { guidelineDocumentsSectionMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
-import { guidelineUploadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/upload/_components/guideline-upload.messages";
+import { guidelineViewMessages } from "@/packages/guidelines/editing-guidelines/guideline-view.messages";
+import { guidelineListMessages as listMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
+import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -44,6 +44,7 @@ import { damagedPdfFile, pdfFile } from "../helpers/pdf-file";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 import { damagedWordFile, lockedWordFile, wordFile } from "../helpers/word-file";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -63,7 +64,7 @@ async function openUpload(page: Page, world: GuidelineWorld) {
   const upload = page.getByTestId("page-guideline-upload");
   return {
     input: upload.locator('input[type="file"]'),
-    submit: upload.getByRole("button", { name: uiText(guidelineUploadMessages.uploadFile) }),
+    submit: upload.getByRole("button", { name: uiText(guidelineUploadFormMessages.uploadFile) }),
   };
 }
 
@@ -135,7 +136,7 @@ async function downloadGuideline(page: Page, world: GuidelineWorld, documentId: 
     page.waitForEvent("download", { timeout: UI_TIMEOUT_MS }),
     page
       .getByTestId("page-guideline-document")
-      .getByRole("button", { name: uiText(guidelineDocumentDetailMessages.download), exact: true })
+      .getByRole("button", { name: uiText(guidelineViewMessages.download), exact: true })
       .click(),
   ]);
   return { name: download.suggestedFilename(), buffer: await readPlaywrightDownload(download) };
@@ -298,10 +299,10 @@ describe("Guideline files", () => {
       ]);
       expect(response.status()).toBe(415);
       expect(await response.json()).toMatchObject({ error: "unsupported_guideline_format" });
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .filter({ hasText: uiText(listMessages.uploadFailed, { filename: renamed.name }) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await expectFailure(
+        page,
+        uiText(guidelineUploadFormMessages.uploadFailed, { filename: renamed.name }),
+      );
 
       expect(await readGuidelines(world)).toEqual([]);
     },

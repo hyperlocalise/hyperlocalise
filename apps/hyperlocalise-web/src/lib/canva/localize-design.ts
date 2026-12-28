@@ -71,6 +71,7 @@ import {
   loadProjectDeliveryRequirement,
   requiresApproval,
 } from "@/lib/projects/delivery/delivery-requirement";
+import { percentOf } from "@/lib/primitives/percent-done";
 
 type PublicJobOutputFile = {
   fileId: string;
@@ -663,10 +664,7 @@ function countTranslatedSourceWords(
 }
 
 export function canvaApprovalPercent(approved: number, total: number) {
-  if (total <= 0) {
-    return 0;
-  }
-  return Math.round((Math.min(approved, total) / total) * 100);
+  return Math.floor(percentOf(approved, total));
 }
 
 function fallbackApprovedSegmentCount(
@@ -1277,7 +1275,7 @@ export async function listCanvaDesignLocaleStatuses(input: {
       total,
       translatedWords,
       wordCount,
-      percent: progressTotal === 0 ? 0 : Math.round((progressDone / progressTotal) * 100),
+      percent: Math.floor(percentOf(progressDone, progressTotal)),
       approved,
       approvedPercent: canvaApprovalPercent(approved, total),
       pages: localePages,

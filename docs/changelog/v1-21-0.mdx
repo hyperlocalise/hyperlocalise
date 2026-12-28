@@ -1,0 +1,53 @@
+---
+title: "v1.21.0"
+description: "Hyperlocalise CLI v1.21.0: new Crowdin, Phrase, Lokalise and Smartling commands, spell check in 10 more languages with fewer false warnings, pseudo-translation, and Lara Think."
+---
+
+The [`crowdin`](/cli/commands/crowdin), [`phrase`](/cli/commands/phrase), [`lokalise`](/cli/commands/lokalise) and [`smartling`](/cli/commands/smartling) commands now cover tasks, comments, screenshots, branches, glossaries and status. `hl validate` and `hl check` check spelling in 10 more languages and flag far fewer correct words. `hl pseudo` makes test files with longer, accented text. Lara profiles can use Lara Think and opt out of tracing.
+
+[View the GitHub release](https://github.com/hyperlocalise/hyperlocalise/releases/tag/v1.21.0) · [Full changelog](https://github.com/hyperlocalise/hyperlocalise/compare/v1.20.0...v1.21.0)
+
+## Features
+
+- New TMS commands ([#4375](https://github.com/hyperlocalise/hyperlocalise/pull/4375)). Every new delete has a `--dry-run`, and the new `status` commands have `--fail-if-incomplete` for CI:
+  - [`hl crowdin`](/cli/commands/crowdin): `project list`, `branch delete`, `glossary create`, `tm create`, `task`, `screenshot`, `comment`, `mt list`, and `auto-translate --method mt`.
+  - [`hl phrase`](/cli/commands/phrase): `projects list`, `status`, `branches`, `keys list`, `upload translations`, `glossary` list, create and upload, `tm` list, create and upload, `jobs`, `screenshots`, `comments` and `pre-translate`.
+  - [`hl lokalise`](/cli/commands/lokalise): `projects list`, `status`, `branches`, `keys list`, `glossary upload`, `tasks`, `screenshots` and `comments`.
+  - [`hl smartling`](/cli/commands/smartling): `status`, `strings list`, `jobs`, `issues`, `screenshots` and `mt translate`.
+- Spell check in [`hl validate`](/cli/commands/validate) and [`hl check`](/cli/commands/check):
+  - 10 more languages: Arabic, Czech, Danish, Greek, Hungarian, Norwegian Bokmål, Persian, Romanian, Russian and Ukrainian ([#4438](https://github.com/hyperlocalise/hyperlocalise/pull/4438)).
+  - Fewer correct words are flagged. A word that the source text also has, a hyphenated word whose parts are correct, and common software words are accepted. Malay uses a new dictionary ([#4411](https://github.com/hyperlocalise/hyperlocalise/pull/4411), [#4438](https://github.com/hyperlocalise/hyperlocalise/pull/4438)).
+  - `acceptedWordsByLocale` in a policy file accepts phrases and words with dots or ampersands, such as `Node.js` ([#4144](https://github.com/hyperlocalise/hyperlocalise/pull/4144)). The new `caseSensitiveWordsByLocale` accepts a word only as written ([#4149](https://github.com/hyperlocalise/hyperlocalise/pull/4149)).
+- [`hl pseudo`](/cli/commands/pseudo) writes your files with accented, longer source text, to test layouts before you translate. Nothing is sent to an AI provider or to Hyperlocalise, so you need no API key. `hl sync build --pseudo` gets the same files from your project as a zip ([#4746](https://github.com/hyperlocalise/hyperlocalise/pull/4746)).
+- [Lara profiles](/cli/configuration/i18n-config) accept `no_trace`, which asks Lara not to keep your text ([#4446](https://github.com/hyperlocalise/hyperlocalise/pull/4446)), and `reasoning_effort`, which translates with Lara Think ([#4469](https://github.com/hyperlocalise/hyperlocalise/pull/4469)).
+
+## Changes
+
+- Entry sync with Phrase and Smartling accepts only `fileFormat: json`. Other values were accepted before, but the content was always JSON ([#4375](https://github.com/hyperlocalise/hyperlocalise/pull/4375)).
+- Ctrl+C now stops the TMS commands, `hl sync pull` and `hl sync push` ([#4375](https://github.com/hyperlocalise/hyperlocalise/pull/4375)).
+- A YAML mapping whose only keys are plural categories, `other` and at least one more, is read as a plural ([#4503](https://github.com/hyperlocalise/hyperlocalise/pull/4503)).
+- [`hl run`](/cli/commands/run) copies HTML strings that hold only a token, such as `${name}`, instead of translating them ([#4202](https://github.com/hyperlocalise/hyperlocalise/pull/4202)).
+- An Excel workbook with more than 5 million blank cells before its values is refused with an error ([#4363](https://github.com/hyperlocalise/hyperlocalise/pull/4363)).
+- `hl validate` reports a blank translation once. Only spaces is a `whitespace_only` warning, and no longer also a `not_localized` error ([#4706](https://github.com/hyperlocalise/hyperlocalise/pull/4706)).
+- `hl validate` accepts a Markdown link in the translation that points to another address, such as the page in that language ([#4688](https://github.com/hyperlocalise/hyperlocalise/pull/4688)).
+- [`hl screenshots upload`](/cli/commands/screenshots) leaves an image that did not change alone, and still uploads the others when one is too large ([#4674](https://github.com/hyperlocalise/hyperlocalise/pull/4674)).
+
+## Fixes
+
+- `hl sync pull` and `hl sync push` work with Phrase, and with Smartling as far as its API allows. In files mode, a Smartling push uploaded translations over the source file. It now imports each locale and leaves the source alone ([#4375](https://github.com/hyperlocalise/hyperlocalise/pull/4375)).
+- `hl run` retries after a 500, 502 or 529 from the provider, and no longer retries when the account's quota is used up ([#4292](https://github.com/hyperlocalise/hyperlocalise/pull/4292)).
+- `hl run` asks DeepL and Google Translate for the variant your locale names. Before, Google Translate returned Brazilian Portuguese for `pt-PT` and French of France for `fr-CA`, and DeepL returned Simplified Chinese for `zh-TW` and `zh-HK` ([#4721](https://github.com/hyperlocalise/hyperlocalise/pull/4721)).
+- Downloads keep the file's byte order mark and Windows line endings, and YAML files keep emoji ([#4548](https://github.com/hyperlocalise/hyperlocalise/pull/4548), [#4553](https://github.com/hyperlocalise/hyperlocalise/pull/4553)).
+- The first string of a PO file with a byte order mark and no header is no longer skipped ([#4548](https://github.com/hyperlocalise/hyperlocalise/pull/4548)).
+- Markdown images inside links, HTML and Liquid files with an unclosed tag, JSON strings under an empty name, and Excel cells hidden by a merged range are read and written correctly ([#4363](https://github.com/hyperlocalise/hyperlocalise/pull/4363)).
+- `hl validate` and `hl check` accept the plural case `many` in French, Spanish, Italian, Portuguese and Catalan, and full-width and Hindi end marks ([#4527](https://github.com/hyperlocalise/hyperlocalise/pull/4527)).
+
+## Performance
+
+- Glossary checks no longer compare every string with every term ([#4292](https://github.com/hyperlocalise/hyperlocalise/pull/4292)).
+- Spelling is checked in several languages at once ([#4462](https://github.com/hyperlocalise/hyperlocalise/pull/4462)).
+- Large Markdown, `.xcstrings`, Excel and PDF files are read and written faster ([#4292](https://github.com/hyperlocalise/hyperlocalise/pull/4292), [#4382](https://github.com/hyperlocalise/hyperlocalise/pull/4382), [#4376](https://github.com/hyperlocalise/hyperlocalise/pull/4376)).
+
+## Maintenance
+
+- Update Go dependencies ([#4108](https://github.com/hyperlocalise/hyperlocalise/pull/4108), [#4114](https://github.com/hyperlocalise/hyperlocalise/pull/4114)).

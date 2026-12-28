@@ -53,7 +53,7 @@ function Collapsible({ onOpenChange, ...props }: CollapsibleProps) {
 }
 
 const collapsibleTriggerVariants = cva(
-  "group min-w-0 items-center text-start transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+  "group touch-area relative min-w-0 items-center text-start transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
   {
     variants: {
       variant: {

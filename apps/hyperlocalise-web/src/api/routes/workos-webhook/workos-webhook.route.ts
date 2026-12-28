@@ -12,6 +12,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { NotFoundException } from "@workos-inc/node";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -107,18 +108,50 @@ function readString(data: Record<string, unknown>, ...keys: string[]): string | 
   return undefined;
 }
 
-async function isAuthoritativeWorkosMembershipActive(workosMembershipId: string) {
+/**
+ * The membership's status as WorkOS has it now, because events can arrive late or out of order.
+ * Null when it can't be read, so nothing is changed. When the event itself says that the person
+ * was deactivated, a failed read is thrown instead: WorkOS sends the event again.
+ */
+async function readWorkosMembershipStatus(
+  workosMembershipId: string,
+  data: Record<string, unknown>,
+) {
+  const eventStatus = readString(data, "status");
   const workos = getWorkosServerClient();
   if (!workos) {
-    return true;
+    return eventStatus ?? "active";
   }
 
   try {
     const membership = await workos.userManagement.getOrganizationMembership(workosMembershipId);
-    return membership.status === "active";
-  } catch {
-    return false;
+    return membership.status;
+  } catch (error) {
+    if (eventStatus !== "inactive") {
+      return null;
+    }
+    if (error instanceof NotFoundException) {
+      return "inactive";
+    }
+    throw error;
   }
+}
+
+async function revokeMembership(membership: {
+  workosMembershipId: string | undefined;
+  workosOrganizationId: string | undefined;
+  workosUserId: string | undefined;
+}) {
+  const { db } = await import("@/lib/database/client");
+  const activityLogEvents: ActivityLogEventInput[] = [];
+  await db.transaction((tx) =>
+    revokeOrganizationMembershipAccess(tx, {
+      ...membership,
+      actor: { type: "system", id: "workos_webhook" },
+      activityLogEvents,
+    }),
+  );
+  await enqueueActivityLogEvents(activityLogEvents);
 }
 
 async function handleWorkosEvent(event: WorkosWebhookEvent): Promise<void> {
@@ -197,20 +230,11 @@ async function handleWorkosEvent(event: WorkosWebhookEvent): Promise<void> {
   }
 
   if (event.event === "organization_membership.deleted") {
-    const workosOrganizationId = readString(data, "organization_id");
-    const workosUserId = readString(data, "user_id");
-
-    const activityLogEvents: ActivityLogEventInput[] = [];
-    await db.transaction((tx) =>
-      revokeOrganizationMembershipAccess(tx, {
-        workosMembershipId: readString(data, "id", "membership_id"),
-        workosOrganizationId,
-        workosUserId,
-        actor: { type: "system", id: "workos_webhook" },
-        activityLogEvents,
-      }),
-    );
-    await enqueueActivityLogEvents(activityLogEvents);
+    await revokeMembership({
+      workosMembershipId: readString(data, "id", "membership_id"),
+      workosOrganizationId: readString(data, "organization_id"),
+      workosUserId: readString(data, "user_id"),
+    });
 
     return;
   }
@@ -258,7 +282,14 @@ async function handleWorkosEvent(event: WorkosWebhookEvent): Promise<void> {
       return;
     }
 
-    if (!(await isAuthoritativeWorkosMembershipActive(workosMembershipId))) {
+    const membershipStatus = await readWorkosMembershipStatus(workosMembershipId, data);
+    if (membershipStatus === "inactive") {
+      // The company's directory (SCIM) or an admin in WorkOS deactivated the person. WorkOS keeps
+      // the membership, so there is no deleted event.
+      await revokeMembership({ workosMembershipId, workosOrganizationId, workosUserId });
+      return;
+    }
+    if (membershipStatus !== "active") {
       return;
     }
 
@@ -287,17 +318,7 @@ async function handleWorkosEvent(event: WorkosWebhookEvent): Promise<void> {
           workosMembershipId,
           workosOrganizationId,
         });
-        const activityLogEvents: ActivityLogEventInput[] = [];
-        await db.transaction((tx) =>
-          revokeOrganizationMembershipAccess(tx, {
-            workosMembershipId,
-            workosOrganizationId,
-            workosUserId,
-            actor: { type: "system", id: "workos_webhook" },
-            activityLogEvents,
-          }),
-        );
-        await enqueueActivityLogEvents(activityLogEvents);
+        await revokeMembership({ workosMembershipId, workosOrganizationId, workosUserId });
         return;
       }
 

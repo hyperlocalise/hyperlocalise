@@ -55,10 +55,14 @@ func TestCrowdinCreateTaskScopes(t *testing.T) {
 		{"files", func(in *TaskCreateInput) {
 			in.FilePaths, in.Description, in.Deadline = []string{"/src/messages.json"}, "D", "2026-01-31T17:00:00+00:00"
 		}, map[string]any{"title": "Launch", "languageId": "fr", "type": 0, "fileIds": []int{17}, "description": "D", "deadline": "2026-01-31T17:00:00+00:00"}},
-		{"strings", func(in *TaskCreateInput) { in.StringIDs, in.Type = []int{4, 5}, "proofread" },
-			map[string]any{"title": "Launch", "languageId": "fr", "type": 1, "stringIds": []int{4, 5}}},
-		{"branch", func(in *TaskCreateInput) { in.Branch = "dev" },
-			map[string]any{"title": "Launch", "languageId": "fr", "type": 0, "branchIds": []int{9}}},
+		{
+			"strings", func(in *TaskCreateInput) { in.StringIDs, in.Type = []int{4, 5}, "proofread" },
+			map[string]any{"title": "Launch", "languageId": "fr", "type": 1, "stringIds": []int{4, 5}},
+		},
+		{
+			"branch", func(in *TaskCreateInput) { in.Branch = "dev" },
+			map[string]any{"title": "Launch", "languageId": "fr", "type": 0, "branchIds": []int{9}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

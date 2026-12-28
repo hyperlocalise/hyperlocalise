@@ -10,12 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { customerIoErrorForResponse } from "./client";
-import {
-  resolveCustomerIoBaseUrl,
-  type CustomerIoRegion,
-  type CustomerIoResourceKind,
-} from "./constants";
+import { customerIoErrorForResponse, customerIoFetch } from "./client";
+import type { CustomerIoRegion, CustomerIoResourceKind } from "./constants";
 
 /**
  * Customer.io Design Studio API client (email translations).
@@ -63,29 +59,6 @@ export type CustomerIoDesignStudioTranslation = {
   content: CustomerIoDesignStudioEmailContent;
   updatedAt: string | null;
 };
-
-async function designStudioFetch(input: {
-  apiKey: string;
-  region: CustomerIoRegion;
-  path: string;
-  method?: string;
-  body?: DesignStudioRequestBody;
-  fetchImpl: typeof fetch;
-}): Promise<Response> {
-  return input.fetchImpl(`${resolveCustomerIoBaseUrl(input.region)}${input.path}`, {
-    method: input.method ?? "GET",
-    headers: {
-      Authorization: `Bearer ${input.apiKey.trim()}`,
-      Accept: "application/json",
-      ...(input.body !== undefined ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(input.body !== undefined ? { body: JSON.stringify(input.body) } : {}),
-  });
-}
-
-type DesignStudioRequestBody =
-  | { language: string }
-  | { content: CustomerIoDesignStudioTranslationContent };
 
 type DesignStudioListItem = {
   id?: string;
@@ -142,7 +115,7 @@ export async function listCustomerIoDesignStudioEmails(input: {
       params.set("is_linked", String(input.isLinked));
     }
     const path = `/design_studio/emails?${params.toString()}`;
-    const response = await designStudioFetch({
+    const response = await customerIoFetch({
       apiKey: input.apiKey,
       region: input.region,
       path,
@@ -243,7 +216,7 @@ export async function getCustomerIoDesignStudioEmail(input: {
 }): Promise<CustomerIoDesignStudioEmail | null> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const path = `/design_studio/emails/${encodeURIComponent(input.emailId)}`;
-  const response = await designStudioFetch({
+  const response = await customerIoFetch({
     apiKey: input.apiKey,
     region: input.region,
     path,
@@ -271,7 +244,7 @@ export async function getCustomerIoDesignStudioTranslation(input: {
 }): Promise<CustomerIoDesignStudioTranslation | null> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const path = `/design_studio/emails/${encodeURIComponent(input.emailId)}/languages/${encodeURIComponent(input.language)}`;
-  const response = await designStudioFetch({
+  const response = await customerIoFetch({
     apiKey: input.apiKey,
     region: input.region,
     path,
@@ -293,16 +266,17 @@ export async function getCustomerIoDesignStudioTranslation(input: {
   return translation ? readDesignStudioTranslation(translation, input.language) : null;
 }
 
+/** Returns the language as Customer.io saved it (`fr-fr`), which is how later calls must name it. */
 export async function createCustomerIoDesignStudioTranslation(input: {
   apiKey: string;
   region: CustomerIoRegion;
   emailId: string;
   language: string;
   fetchImpl?: typeof fetch;
-}): Promise<void> {
+}): Promise<string> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const path = `/design_studio/emails/${encodeURIComponent(input.emailId)}/languages`;
-  const response = await designStudioFetch({
+  const response = await customerIoFetch({
     apiKey: input.apiKey,
     region: input.region,
     path,
@@ -315,6 +289,10 @@ export async function createCustomerIoDesignStudioTranslation(input: {
   if (!response.ok) {
     throw await customerIoErrorForResponse(response, path);
   }
+  const body = (await response.json().catch(() => null)) as {
+    email_translation?: DesignStudioEmailPayload;
+  } | null;
+  return body?.email_translation?.language || input.language;
 }
 
 export type CustomerIoDesignStudioTranslationContent = {
@@ -333,7 +311,7 @@ export async function updateCustomerIoDesignStudioTranslation(input: {
 }): Promise<void> {
   const fetchImpl = input.fetchImpl ?? fetch;
   const path = `/design_studio/emails/${encodeURIComponent(input.emailId)}/languages/${encodeURIComponent(input.language)}`;
-  const response = await designStudioFetch({
+  const response = await customerIoFetch({
     apiKey: input.apiKey,
     region: input.region,
     path,
@@ -398,7 +376,8 @@ export function customerIoDesignStudioEmailNameCandidates(
   return [...new Set(candidates.map((entry) => entry.trim()).filter((entry) => entry.length > 0))];
 }
 
-function matchCustomerIoDesignStudioEmailsByName<T extends { name: string }>(input: {
+/** The emails that can belong to the action. The API does not say which one does. */
+export function matchCustomerIoDesignStudioEmailsByName<T extends { name: string }>(input: {
   resource: CustomerIoDesignStudioLinkTarget;
   action: CustomerIoDesignStudioLinkAction;
   emails: readonly T[];

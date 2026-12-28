@@ -15,7 +15,7 @@ import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
   type ContentEditorMessageParityIssue,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentTranslationUpdatedActivity,
@@ -31,6 +31,11 @@ import {
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { getRepositorySourceFileMessageFormat } from "@/lib/projects/files/source-file-message-format";
 import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
+import {
+  isAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import { findTranslationMustFixViolation } from "@/lib/qa/translation-must-fix";
 
 const log = createLogger("mcp-update-translation");
@@ -62,7 +67,7 @@ type McpTranslationMutationError =
     }
   | {
       ok: false;
-      error: "qa_must_fix_failed" | "qa_check_unavailable";
+      error: "qa_must_fix_failed" | "qa_check_unavailable" | typeof SOURCE_REVIEW_PENDING_CODE;
       message: string;
     };
 
@@ -85,6 +90,12 @@ type McpSetTranslationStatusResult =
       value: McpSetTranslationStatusDetail;
     }
   | McpTranslationMutationError;
+
+const sourceReviewPending: McpTranslationMutationError = {
+  ok: false,
+  error: SOURCE_REVIEW_PENDING_CODE,
+  message: SOURCE_REVIEW_PENDING_MESSAGE,
+};
 
 /** Same empty-text and placeholder/ICU checks used before save or approve. */
 export function validateMcpTranslationTarget(input: {
@@ -201,6 +212,10 @@ export async function updateMcpTranslation(input: {
       ok: false,
       error: "translation_locked",
     };
+  }
+
+  if (await isAwaitingSourceReview(input)) {
+    return sourceReviewPending;
   }
 
   const issues = await collectMcpTranslationValidationIssues({
@@ -341,6 +356,10 @@ export async function setMcpTranslationStatus(input: {
   }
 
   if (input.status === "approved") {
+    if (await isAwaitingSourceReview(input)) {
+      return sourceReviewPending;
+    }
+
     const issues = await collectMcpTranslationValidationIssues({
       organizationId: input.organizationId,
       projectId: input.projectId,

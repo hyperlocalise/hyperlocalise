@@ -14,20 +14,15 @@
  */
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
   bulkActions: vi.fn(),
-  success: vi.fn(),
-  warning: vi.fn(),
-  error: vi.fn(),
-  info: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: mocks }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { issueSheet: { bulkActions: mocks.bulkActions } } }),
 }));
@@ -81,12 +76,13 @@ it("sends ten issues at a time, counts them, and keeps only what failed selected
   );
   second.resolve();
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_3"]));
+  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_3"], expect.any(Array)));
   expect(mocks.bulkActions.mock.calls.map(([, body]) => body.issues.length)).toEqual([10, 2]);
-  expect(mocks.warning).toHaveBeenCalledWith(
-    "Updated 11 of 12 issues. 1 failed.",
-    expect.anything(),
-  );
+  expect(result.current.actionResult.shown).toEqual({
+    title: "11 queries updated",
+    reasons: ["1 query couldn't take this change and is still selected"],
+  });
+  expect(result.current.actionFailure).toBeNull();
 });
 
 it("keeps the issues it never got to when it is stopped", async () => {
@@ -102,10 +98,13 @@ it("keeps the issues it never got to when it is stopped", async () => {
   act(() => result.current.countedProgress.onStop?.());
   first.resolve();
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith(["issue_10", "issue_11"]));
-  expect(mocks.info).toHaveBeenCalledWith(
-    "Stopped. Updated 10 of 12 issues. The rest are still selected.",
+  await waitFor(() =>
+    expect(onSettled).toHaveBeenCalledWith(["issue_10", "issue_11"], expect.any(Array)),
   );
+  expect(result.current.actionResult.shown).toEqual({
+    title: undefined,
+    reasons: ["Stopped. 10 queries were changed. The rest are still selected."],
+  });
 });
 
 it("shows no count for one request and says nothing when no issue needed the change", async () => {
@@ -117,6 +116,34 @@ it("shows no count for one request and says nothing when no issue needed the cha
   act(() => result.current.runBulkAction({ action: "unassign", issues: issues(3) }));
   expect(result.current.countedProgress).toEqual({});
 
-  await waitFor(() => expect(onSettled).toHaveBeenCalledWith([]));
-  expect(mocks.success).not.toHaveBeenCalled();
+  await waitFor(() => expect(onSettled).toHaveBeenCalledWith([], expect.any(Array)));
+  expect(result.current.actionResult.shown).toBeNull();
+});
+
+it("offers to try again only what the server never answered about", async () => {
+  mocks.bulkActions.mockImplementation(async (_slug: string, body: Body) => {
+    if (body.issues[0]!.issueId === "issue_10") throw new Error("offline");
+    return respond(body, (id) => (id === "issue_3" ? "failed" : "updated"));
+  });
+  const { result, onSettled } = setup();
+
+  act(() => result.current.runBulkAction({ action: "unassign", issues: issues(12) }));
+  await waitFor(() =>
+    expect(onSettled).toHaveBeenCalledWith(["issue_3", "issue_10", "issue_11"], expect.any(Array)),
+  );
+  await waitFor(() => expect(result.current.actionResult.shown?.title).toBe("9 queries updated"));
+
+  mocks.bulkActions.mockClear();
+  mocks.bulkActions.mockImplementation(async (_slug: string, body: Body) =>
+    respond(body, () => "updated"),
+  );
+  render(<IntlProvider locale="en">{result.current.actionFailure}</IntlProvider>);
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn't update the selected queries");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  await waitFor(() =>
+    expect(result.current.actionResult.shown).toEqual({ title: "2 queries updated", reasons: [] }),
+  );
+  expect(mocks.bulkActions.mock.calls[0]![1].issues).toEqual(issues(12).slice(10));
+  expect(result.current.actionFailure).toBeNull();
 });

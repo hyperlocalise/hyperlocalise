@@ -21,16 +21,12 @@ import { livePollInterval } from "@/lib/harmonia/use-project-status";
 import { useSyncedQuery } from "@/lib/harmonia/use-synced-queries";
 
 import { feedWithReplies } from "./synced-issue";
-import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
-import type { IssueActivity } from "./use-issue-activities";
-
-export type IssueFeedItem =
-  | { kind: "activity"; activity: IssueActivity }
-  | {
-      kind: "comment_thread";
-      root: IssueComment;
-      replies: IssueComment[];
-    };
+import type {
+  IssueComment,
+  IssueCommentAgentReply,
+  IssueCurrentAgentReply,
+  IssueFeedItem,
+} from "@/packages/queries/answering-queries/issue-feed";
 
 export type IssueFeedPage = {
   items: IssueFeedItem[];
@@ -60,11 +56,6 @@ export function feedComments(pages: readonly IssueFeedPage[]): IssueComment[] {
 export function isAgentReplyRunning({ agentReply }: IssueComment) {
   return agentReply?.status === "queued" || agentReply?.status === "running";
 }
-
-export type IssueCurrentAgentReply = IssueCommentAgentReply & {
-  /** The comment that asked for it. */
-  askedInCommentId: string;
-};
 
 /**
  * The agent's reply to show for the query as a whole: one it is working on, or else the one asked
@@ -115,7 +106,7 @@ export function useIssueFeedQuery({
   const queryClient = useQueryClient();
   const reads = useHarmoniaReads();
   const queryKey = issueFeedQueryKey(organizationSlug, projectId, issueId);
-  const { isLive, repliesAfter } = useSyncedQuery({
+  const { isLive, repliesAfter, hasAllReplies } = useSyncedQuery({
     projectId,
     queryId: issueId,
     enabled,
@@ -130,11 +121,8 @@ export function useIssueFeedQuery({
     select: (data: InfiniteData<IssueFeedPage, string | null>) => {
       const replies = repliesAfter(queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0);
       if (!replies || !reads) return data;
-      return feedWithReplies(data, replies, {
-        ...reads.owner,
-        projectId,
-        userName: reads.userName,
-      });
+      const context = { ...reads.owner, projectId, userName: reads.userName };
+      return feedWithReplies(data, replies, context, hasAllReplies);
     },
     queryFn: async ({ pageParam }) => {
       try {
@@ -143,7 +131,7 @@ export function useIssueFeedQuery({
           ...(pageParam ? { cursor: pageParam } : {}),
         })) as IssueFeedPage;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue feed"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue feed"), { cause: error });
       }
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

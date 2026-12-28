@@ -1,0 +1,16 @@
+{
+  "src/packages/glossaries/browsing-concepts/filtering-concepts/glossary-term-status-chips.tsx": 1,
+  "src/packages/glossaries/browsing-concepts/glossary-concept-list.tsx": 1,
+  "src/packages/glossaries/browsing-concepts/listing-concepts/glossary-concept-table.tsx": 4,
+  "src/packages/glossaries/browsing-glossaries/glossaries-page-view.tsx": 1,
+  "src/packages/glossaries/describing-terms/glossary-term-property-pickers.tsx": 3,
+  "src/packages/glossaries/editing-concepts/describing-concepts/concept-fields.tsx": 1,
+  "src/packages/glossaries/editing-concepts/glossary-concept-editor.tsx": 2,
+  "src/packages/glossaries/editing-concepts/glossary-concept-skeleton.tsx": 4,
+  "src/packages/glossaries/editing-glossaries/glossary-page-skeleton.tsx": 3,
+  "src/packages/glossaries/editing-glossaries/glossary-projects-dialog.tsx": 2,
+  "src/packages/glossaries/tracking-glossary-changes/describing-changes/glossary-change-visuals.tsx": 1,
+  "src/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.tsx": 4,
+  "src/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog.tsx": 1,
+  "src/packages/glossaries/tracking-glossary-changes/glossary-concept-history.tsx": 1
+}

@@ -23,12 +23,14 @@ import type {
 } from "@/lib/workflow/types";
 import { createApiTranslationJobQueue } from "./queues/api-translation-job-queue";
 import { handleUnexpectedError, notFoundHandler } from "./errors";
+import { requestLog } from "./request-log";
 import { createCanvaIntegrationRoutes } from "./routes/canva-integration/canva-integration.route";
 import { createCanvaOauthRoutes } from "./routes/canva-oauth/canva-oauth.route";
 import { createFigmaOauthRoutes } from "./routes/figma-oauth/figma-oauth.route";
 import { createFigmaIntegrationRoutes } from "./routes/figma-integration/figma-integration.route";
 import { createSanityIntegrationRoutes } from "./routes/sanity-integration/sanity-integration.route";
 import { createContentfulWebhookRoutes } from "./routes/contentful-webhook/contentful-webhook.route";
+import { createGitLabWebhookRoutes } from "./routes/gitlab-webhook/gitlab-webhook.route";
 import { createBitbucketWebhookRoutes } from "./routes/bitbucket-webhook/bitbucket-webhook.route";
 import { createGithubWebhookRoutes } from "./routes/github-webhook/github-webhook.route";
 import { healthRoutes } from "./routes/health";
@@ -47,6 +49,7 @@ import { createSnapshotCleanupRoutes } from "./routes/cron/snapshot-cleanup.rout
 import { createSyncChangesRetentionRoutes } from "./routes/cron/sync-changes-retention.route";
 import { createWorkLedgerPartitionsRoutes } from "./routes/cron/work-ledger-partitions.route";
 import { createIssueNotificationDigestRoutes } from "./routes/cron/issue-notification-digest.route";
+import { createReportEmailsRoutes } from "./routes/cron/report-emails.route";
 import { createReportingCaptureRoutes } from "./routes/cron/reporting-capture.route";
 import { createTranslationQaScanRoutes } from "./routes/cron/translation-qa-scan.route";
 import { createGuidelineIngestSweepRoutes } from "./routes/cron/guideline-ingest-sweep.route";
@@ -56,6 +59,8 @@ import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
@@ -64,6 +69,7 @@ import type {
   EngineSetupQueue,
   LocalisationAuditQueue,
   LocalisationDeepAuditQueue,
+  UxAuditQueue,
   ProjectContentSyncQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
@@ -73,6 +79,7 @@ import { createInternalFigmaRoutes } from "@/api/routes/internal-figma/internal-
 import { createInternalTmsRoutes } from "./routes/internal-tms/internal-tms.route";
 import { createIrisProjectActionRoutes } from "./routes/internal-iris/iris-project-action.route";
 import { createInternalDeepAuditRoutes } from "./routes/internal-deep-audits/internal-deep-audits.route";
+import { createInternalUxAuditRoutes } from "./routes/internal-ux-audits/internal-ux-audits.route";
 import { createInternalWebhookRoutes } from "./routes/internal-webhooks/internal-webhooks.route";
 
 export type CreateAppOptions = {
@@ -87,6 +94,7 @@ export type CreateAppOptions = {
   projectContentSyncQueue?: ProjectContentSyncQueue;
   engineSetupQueue?: EngineSetupQueue;
   localisationDeepAuditQueue?: LocalisationDeepAuditQueue;
+  uxAuditQueue?: UxAuditQueue;
 };
 
 export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> {
@@ -95,6 +103,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
     .use("*", evlog())
+    .use("*", requestLog())
     .basePath("/api")
     .onError(handleUnexpectedError)
     .notFound(notFoundHandler)
@@ -144,6 +153,8 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
@@ -151,6 +162,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
       "/internal/deep-audits",
       createInternalDeepAuditRoutes({ queue: options.localisationDeepAuditQueue }),
     )
+    .route("/internal/ux-audits", createInternalUxAuditRoutes({ queue: options.uxAuditQueue }))
     .route(
       "/cron/github-repository-automation-dispatch",
       createGithubRepositoryAutomationDispatchRoutes(),
@@ -167,6 +179,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
     )
     .route("/cron/issue-notification-digest", createIssueNotificationDigestRoutes())
     .route("/cron/reporting-capture", createReportingCaptureRoutes())
+    .route("/cron/report-emails", createReportEmailsRoutes())
     .route("/cron/guideline-ingest-sweep", createGuidelineIngestSweepRoutes())
     .route("/cron/source-ingest-sweep", createSourceIngestSweepRoutes())
     .route("/cron/job-change-events", createJobChangeEventsCronRoutes())
@@ -196,6 +209,10 @@ function createWebhookRoutes(options: CreateAppOptions) {
         githubWebhookHandler: options.githubWebhookHandler,
       }),
     )
+    .route(
+      "/gitlab",
+      createGitLabWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/workos", workosWebhookRoutes)
     .route(
       "/resend",
@@ -203,7 +220,10 @@ function createWebhookRoutes(options: CreateAppOptions) {
         emailAgentTaskQueue: options.emailAgentTaskQueue,
       }),
     )
-    .route("/contentful", createContentfulWebhookRoutes())
+    .route(
+      "/contentful",
+      createContentfulWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),
+    )
     .route("/slack", createSlackWebhookRoutes())
     .route("/visual-workflows", createVisualWorkflowWebhookRoutes());
 }

@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  projectFileCatQueueFilterSchema,
+  projectFileCatQueueSortSchema,
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { z } from "zod";
 
 import {
@@ -21,7 +25,7 @@ import { successEnvelopeSchema } from "@/api/response.schema";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { optionalProjectIdSchema, projectIdSchema } from "@/lib/projects/identity/project-id";
 import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 import {
   localeInputSchema,
   maxProjectTargetLocales,
@@ -29,7 +33,11 @@ import {
 } from "@/lib/i18n/locales";
 import { messageFormatSchema } from "@/lib/i18n/message-format";
 import { translationImportStatusSchema } from "@/lib/projects/files/translation-file-import-state-schema";
-import { translationExportOptionsQuerySchema } from "@/api/routes/public-translations/public-translations.schema";
+import {
+  booleanFlagSchema,
+  translationExportOptionsQuerySchema,
+} from "@/api/routes/public-translations/public-translations.schema";
+import { PSEUDO_LOCALE_PATTERN } from "@/lib/projects/files/pseudo-translation";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -264,13 +272,18 @@ export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
     locale: z.string().trim().min(1).max(32),
+    /** Write a pseudo-translation of the source text; `locale` is then a pseudo-locale. */
+    pseudo: booleanFlagSchema,
     /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
     preview: z
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .optional(),
   })
-  .extend(translationExportOptionsQuerySchema.shape);
+  .extend(translationExportOptionsQuerySchema.shape)
+  .refine((query) => !query.pseudo || PSEUDO_LOCALE_PATTERN.test(query.locale), {
+    path: ["locale"],
+  });
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),
@@ -308,7 +321,7 @@ export const projectFileProgressQuerySchema = z.object({
   locale: z.string().trim().min(1).max(32),
 });
 
-/** Per-file progress for one target locale. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
+/** Per-file progress for one target locale, or for all of them together. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
 export const projectFileProgressRecordSchema = z.object({
   sourcePath: z.string().optional(),
   externalResourceId: z.string().optional(),
@@ -319,6 +332,15 @@ export const projectFileProgressRecordSchema = z.object({
     translated: z.number(),
     approved: z.number(),
   }),
+  words: z
+    .object({
+      total: z.number(),
+      translated: z.number(),
+      approved: z.number(),
+    })
+    .optional(),
+  /** The size of the file itself, when the counts above add up several locales. */
+  source: z.object({ words: z.number(), phrases: z.number() }).optional(),
 });
 
 export const projectFileProgressResponseSchema = z.object({
@@ -338,38 +360,6 @@ export const projectFileDetailQuerySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   externalResourceId: z.string().trim().min(1).max(128).optional(),
 });
-
-export const projectFileCatQueueFilterSchema = z.enum([
-  "all",
-  "untranslated",
-  "needs_review",
-  "reviewed",
-  "has_issues",
-  "hidden",
-  "not_hidden",
-  "qa_issues",
-  "machine_translated",
-  "origin",
-  "translated_by",
-  "with_comments",
-  "source_changed",
-  "changed_since_sync",
-]);
-
-export const projectFileCatQueueSortSchema = z.enum([
-  "file_order",
-  "file_order_desc",
-  "untranslated_first",
-  "key_asc",
-  "key_desc",
-  "source_length_asc",
-  "source_length_desc",
-  "updated_desc",
-  "updated_asc",
-  "created_desc",
-  "created_asc",
-  "qa_issues_desc",
-]);
 
 export const projectFileCatQuerySchema = z.object({
   /** Use `"*"` to load strings across every file in scope. */
@@ -396,6 +386,11 @@ export const projectFileCatQuerySchema = z.object({
   /** The IANA zone the advanced filter's days are counted in. go-svc reads it; UTC otherwise. */
   timeZone: z.string().trim().min(1).max(64).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  /**
+   * go-svc only: the last string of the page before this one. A list in file order then starts
+   * after it, instead of going over the whole list to count `offset` rows.
+   */
+  afterId: z.string().trim().min(1).max(256).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   phraseScanPage: z.coerce.number().int().min(1).optional(),
   phraseScanSkip: z.coerce.number().int().min(0).optional(),
@@ -457,6 +452,13 @@ export const projectFileCatPaginationSchema = z.object({
   returnedCount: z.number().int().min(0),
   totalCount: z.number().int().min(0),
   hasMore: z.boolean(),
+  /**
+   * go-svc read the page by `afterId` and did not count the list: `totalCount` is the rows up to
+   * this page's end, and `wordCount` is left out.
+   */
+  isTotalPartial: z.boolean().optional(),
+  /** Source words of every string that matches a search or filter. Our own projects only. */
+  wordCount: z.number().int().min(0).optional(),
   nextPhraseScanPage: z.number().int().min(1).optional(),
   nextPhraseScanSkip: z.number().int().min(0).optional(),
   nextSortBucket: z.number().int().min(0).max(2).optional(),
@@ -833,6 +835,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   maxLength: z.number().int().positive().optional(),
   /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
   acceptsMachineTranslation: z.boolean().optional(),
+  /** Changes `sourceText`, a passage already translated, so it is billed as AI tokens. */
+  rewrite: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -892,12 +896,31 @@ export const projectFileCatConcordanceTranslationMemoryMatchSchema = z.object({
   id: z.string(),
   sourceText: z.string(),
   targetText: z.string(),
+  originalTargetText: z.string().optional(),
   matchPercent: z.number(),
+  matchPenalty: z.number().optional(),
+  matchLocale: z.string().optional(),
   contextLabel: z.string().optional(),
   needsReview: z.boolean().optional(),
+  provenance: z
+    .object({
+      lastChangedAt: z.string().optional(),
+      approvedBy: z.string().optional(),
+      addedBy: z.string().optional(),
+      projectName: z.string().optional(),
+    })
+    .optional(),
   canEdit: z.boolean().optional(),
   canDelete: z.boolean().optional(),
   segmentRef: projectFileCatTmSegmentRefSchema.optional(),
+});
+
+export const projectFileCatConcordanceTranslationMemoryFragmentSchema = z.object({
+  id: z.string(),
+  sourceText: z.string(),
+  targetText: z.string(),
+  contextLabel: z.string().optional(),
+  needsReview: z.boolean().optional(),
 });
 
 export const projectFileCatTmSegmentRecordSchema = z.object({
@@ -955,6 +978,9 @@ export const projectFileCatConcordanceResponseSchema = z.object({
   concordance: z.object({
     glossaryTerms: z.array(projectFileCatConcordanceGlossaryTermSchema),
     translationMemoryMatches: z.array(projectFileCatConcordanceTranslationMemoryMatchSchema),
+    translationMemoryFragments: z
+      .array(projectFileCatConcordanceTranslationMemoryFragmentSchema)
+      .optional(),
   }),
 });
 
@@ -1119,6 +1145,10 @@ export const projectFileCatCommentSchema = z.object({
   parentCommentId: z.string().nullable().optional(),
   /** Whether the person asking may resolve or reopen it (go-svc). */
   canResolve: z.boolean().optional(),
+  /** When its author last changed the text, and whether the person asking may change it (go-svc). */
+  editedAt: z.string().nullable().optional(),
+  canEdit: z.boolean().optional(),
+  canDelete: z.boolean().optional(),
   mentionedUserIds: z.array(z.string()).optional(),
   resolvedAt: z.string().nullable().optional(),
   resolvedBy: z.string().nullable().optional(),
@@ -1271,6 +1301,8 @@ export const projectFileCatSegmentSchema = z.object({
   isHidden: z.boolean().optional(),
   /** Explicit CAT lock. Not derived from approved or hidden. */
   isLocked: z.boolean().optional(),
+  /** Who locked the string, and when. Missing for a lock that no member set. */
+  lockedBy: z.object({ name: z.string(), at: z.string() }).optional(),
   /** Translators only: no open task of theirs covers this string in the queue's language. */
   outsideTask: z.boolean().optional(),
   contentKind: projectFileCatContentKindSchema.optional(),
@@ -1280,6 +1312,8 @@ export const projectFileCatSegmentSchema = z.object({
   looksLikeImageUrl: z.boolean().optional(),
   looksLikeVideoUrl: z.boolean().optional(),
   sourceTextEditable: z.boolean().optional(),
+  /** The source text waits for approval, and nobody can translate the string until then. */
+  sourceReviewPending: z.boolean().optional(),
   /** Native files: the tag behind each inline-tag placeholder in `sourceText`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */
@@ -1390,6 +1424,8 @@ export const projectFileCatResponseSchema = z.object({
         imageVariantId: z.string().nullable().optional(),
       })
       .optional(),
+    /** A string file and its translated copy, to look at. A file with a documentView has them there. */
+    filePreview: z.object({ sourceAssetUrl: z.string(), targetAssetUrl: z.string() }).optional(),
     ingestState: sourceFileIngestStateSchema.optional(),
     ingestError: z.string().nullable().optional(),
     /** Placeholder syntax for single-file queues. All Files queues set it per segment. */
@@ -1434,8 +1470,6 @@ export type ProjectFileContentEditorQuery = z.infer<typeof projectFileCatQuerySc
 export type ProjectFileContentEditorActivityLogQuery = z.infer<
   typeof projectFileCatActivityLogQuerySchema
 >;
-export type ProjectFileContentEditorQueueFilter = z.infer<typeof projectFileCatQueueFilterSchema>;
-export type ProjectFileContentEditorQueueSort = z.infer<typeof projectFileCatQueueSortSchema>;
 export type ProjectFileContentEditorTranslationBody = z.infer<
   typeof projectFileCatTranslationBodySchema
 >;

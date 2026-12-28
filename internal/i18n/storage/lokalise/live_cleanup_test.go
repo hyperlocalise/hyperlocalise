@@ -2,10 +2,9 @@ package lokalise
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
-
-	lokaliseapi "github.com/lokalise/go-lokalise-api/v5"
 )
 
 // liveTestKeyRegistry tracks key names created during a single live test run and
@@ -39,37 +38,21 @@ func (r *liveTestKeyRegistry) cleanup(t *testing.T, client *HTTPClient, projectI
 	}
 
 	ctx := context.Background()
-	keysSvc := client.api.Keys()
-	keysSvc.SetContext(ctx)
-
+	keys, err := client.listRemoteKeys(ctx, projectID, false)
+	if err != nil {
+		t.Logf("live cleanup: list keys: %v", err)
+		return
+	}
 	var ids []int64
-	cursor := ""
-	for {
-		keysSvc.SetListOptions(lokaliseapi.KeyListOptions{
-			Limit:      500,
-			Pagination: "cursor",
-			Cursor:     cursor,
-		})
-		resp, err := keysSvc.List(projectID)
-		if err != nil {
-			t.Logf("live cleanup: list keys: %v", err)
-			return
+	for _, key := range keys {
+		if _, ok := r.names[string(key.Name)]; ok {
+			ids = append(ids, key.ID)
 		}
-		for _, key := range resp.Keys {
-			name := extractKeyName(key.KeyName)
-			if _, ok := r.names[name]; ok {
-				ids = append(ids, key.KeyID)
-			}
-		}
-		if !resp.HasNextCursor() {
-			break
-		}
-		cursor = resp.NextCursor()
 	}
 	if len(ids) == 0 {
 		return
 	}
-	if _, err := keysSvc.BulkDelete(projectID, ids); err != nil {
+	if err := client.tms.Send(ctx, http.MethodDelete, lokaliseProjectPath(projectID, "keys"), map[string]any{"keys": ids}, nil); err != nil {
 		t.Logf("live cleanup: delete %d keys: %v", len(ids), err)
 	}
 }

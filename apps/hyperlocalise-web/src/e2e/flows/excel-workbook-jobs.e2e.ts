@@ -20,17 +20,20 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
+import JSZip from "jszip";
 import * as XLSX from "xlsx";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { columnLetters } from "@/packages/files/changing-files/import-filters-draft";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   excelTargetColumnMissingMessage,
   formatJobFailureReason,
 } from "@/lib/projects/jobs/job-failure-details";
+import { withXlsxHeadersFooters } from "@/lib/translation/xlsx/xlsx-workbook.fixture";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -40,11 +43,13 @@ import {
   SAVED,
 } from "../helpers/content-editor-fixture";
 import {
+  addTargetColumn,
   openFileSetting,
   readFileSettings,
   readFileStrings,
   readVisibleSourceTexts,
   saveFileSetting,
+  saveSettingButton,
 } from "../helpers/file-settings";
 import {
   provisionNativeProjectFixture,
@@ -65,6 +70,7 @@ import {
   publicApiRequest,
 } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Imports, jobs and downloads in each test, and most of them wait for background work. */
 const TEST_TIMEOUT_MS = 480_000;
@@ -100,6 +106,18 @@ function readWorkbook(content: Buffer) {
     rows: XLSX.utils.sheet_to_json<Cell[]>(sheet, { header: 1, defval: "" }),
     merges: (sheet["!merges"] ?? []).map((range) => XLSX.utils.encode_range(range)),
   };
+}
+
+/** The page header and footer of the first sheet, as Excel stores them. */
+async function readHeaderFooter(content: Buffer) {
+  const zip = await JSZip.loadAsync(content);
+  const xml = await zip.file("xl/worksheets/sheet1.xml")!.async("string");
+  const field = (name: string) =>
+    new RegExp(`<${name}[^>]*>([^<]*)</${name}>`)
+      .exec(xml)?.[1]
+      ?.replaceAll("&quot;", '"')
+      .replaceAll("&amp;", "&");
+  return { header: field("oddHeader"), footer: field("oddFooter") };
 }
 
 /** The uploaded rows with one column filled in, from `firstRow` down. */
@@ -150,16 +168,13 @@ async function mapHeaderlessColumns(
 ) {
   const dialog = await openFileSetting(page, project, path, "importFilters");
   const field = (label: Parameters<typeof uiText>[0]) =>
-    dialog.getByLabel(uiText(label), { exact: true });
-  // Its name goes on with a hint.
-  await dialog.getByRole("checkbox", { name: uiText(importMessages.excelHeaderLabel) }).uncheck();
-  await field(importMessages.excelSourceLabel).fill(String(columns.source));
-  await field(importMessages.excelContextLabel).fill(String(columns.context));
-  await field(importMessages.excelTargetsLabel).fill(
-    Object.entries(columns.targets)
-      .map(([locale, column]) => `${locale}=${column}`)
-      .join("\n"),
-  );
+    dialog.getByRole("textbox", { name: uiText(label), exact: true });
+  await dialog.getByRole("checkbox", { name: uiText(importMessages.excelHeaderHint) }).uncheck();
+  await field(importMessages.excelSourceLabel).fill(columnLetters(columns.source));
+  await field(importMessages.excelContextLabel).fill(columnLetters(columns.context));
+  for (const [locale, column] of Object.entries(columns.targets)) {
+    await addTargetColumn(dialog, locale, columnLetters(column));
+  }
   await saveFileSetting(dialog, "importFilters");
   expect((await readFileSettings(project.projectId, path)).importSettings.excel).toMatchObject({
     firstLineContainsHeader: false,
@@ -283,10 +298,7 @@ async function expectJobRefused(
   dialog: Locator,
   reason: string,
 ) {
-  await page
-    .locator('[data-sonner-toast][data-type="error"]')
-    .getByText(reason, { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await expectFailure(page, reason);
   expect(await dialog.isVisible()).toBe(true);
   expect(await readJobIds(project.projectId)).toEqual([]);
 }
@@ -433,6 +445,131 @@ describe("jobs on a multilingual workbook", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.excel.headers
+  it(
+    "translates page headers and footers once the import filters ask for it, and keeps their codes",
+    async () => {
+      const { page, secret, project } = await signInWithProject("Workbook headers E2E");
+      const { projectId } = project;
+      const path = "price-list.xlsx";
+      const rows: Cell[][] = [
+        ["Garden tools", 12],
+        ["Delivery to your door", 5],
+      ];
+      const cellTexts = rows.map((row) => String(row[0]));
+      const headerFooter = {
+        header: '&L&"Arial,Bold"Spring price list&R&D',
+        footer: "&CPrices include tax",
+      };
+      const content = Buffer.from(
+        await withXlsxHeadersFooters(workbook(rows), {
+          oddHeader: headerFooter.header,
+          oddFooter: headerFooter.footer,
+        }),
+      );
+      await uploadWorkbook(page, project, path, content);
+      // Only the cells, so files already in a project get no new strings.
+      await waitForSourceTexts(projectId, path, cellTexts);
+
+      const dialog = await openFileSetting(page, project, path, "importFilters");
+      await dialog
+        .getByRole("checkbox", { name: uiText(importMessages.excelHeadersFootersHint) })
+        .check();
+      await saveFileSetting(dialog, "importFilters");
+      const { importSettings } = await readFileSettings(projectId, path);
+      expect(importSettings.excel).toMatchObject({ headersFooters: true });
+      const sources = [...cellTexts, "Spring price list", "Prices include tax"];
+      await waitForSourceTexts(projectId, path, sources);
+
+      const outcome = await translateWorkbook(page, project, path);
+      for (const locale of LOCALES) {
+        const translate = (text: string) => mockTranslation(locale, text);
+        const translatedRows = rows.map(([text, price]) => [translate(String(text)), price!]);
+        const translatedHeaderFooter = {
+          header: `&L&"Arial,Bold"${translate("Spring price list")}&R&D`,
+          footer: `&C${translate("Prices include tax")}`,
+        };
+        const output = await downloadOutput(secret, outcome, locale);
+        expect(readWorkbook(output).rows, `${locale} job output`).toEqual(translatedRows);
+        expect(await readHeaderFooter(output)).toEqual(translatedHeaderFooter);
+
+        await openContentEditor(page, project, path, undefined, locale);
+        await editorRow(page, "Spring price list")
+          .filter({ hasText: translate("Spring price list") })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await approveAll(page, projectId, path, locale);
+        await openFilesPage(page, project, path);
+        const download = await downloadApprovedTranslations(page, path, locale);
+        expect(readWorkbook(download.content).rows, `${locale} download`).toEqual(translatedRows);
+        expect(await readHeaderFooter(download.content)).toEqual(translatedHeaderFooter);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.format.excel.sheets
+  it(
+    "translates only the sheets that are ticked, and leaves the others as they are",
+    async () => {
+      const { page, secret, project } = await signInWithProject("Workbook sheets E2E");
+      const { projectId } = project;
+      const path = "catalogue.xlsx";
+      const texts = { Products: "Garden bench", "Internal notes": "Ask the supplier first" };
+      const build = (sheets: Record<string, string>) => {
+        const book = XLSX.utils.book_new();
+        for (const [name, text] of Object.entries(sheets)) {
+          XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([[text]]), name);
+        }
+        return XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer;
+      };
+      const readSheets = (content: Buffer) => {
+        const book = XLSX.read(content, { type: "buffer" });
+        return Object.fromEntries(book.SheetNames.map((name) => [name, book.Sheets[name]!.A1?.v]));
+      };
+      await uploadWorkbook(page, project, path, build(texts));
+      await waitForSourceTexts(projectId, path, Object.values(texts));
+
+      let dialog = await openFileSetting(page, project, path, "importFilters");
+      const sheet = (name: string) => dialog.getByRole("checkbox", { name, exact: true });
+      const allSheets = sheet(uiText(importMessages.excelSheetsAll));
+      expect(await allSheets.isChecked()).toBe(true);
+      // A file always keeps a sheet to translate.
+      await allSheets.click();
+      await saveSettingButton(dialog, "importFilters").click();
+      await dialog
+        .getByText(uiText(importMessages.noSheet))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await sheet("Products").check();
+      await saveFileSetting(dialog, "importFilters");
+      const { importSettings } = await readFileSettings(projectId, path);
+      expect(importSettings.excel).toMatchObject({ skippedSheets: ["Internal notes"] });
+      await waitForSourceTexts(projectId, path, [texts.Products]);
+
+      const outcome = await translateWorkbook(page, project, path);
+      for (const locale of LOCALES) {
+        const translated = { ...texts, Products: mockTranslation(locale, texts.Products) };
+        const output = await downloadOutput(secret, outcome, locale);
+        expect(readSheets(output), `${locale} job output`).toEqual(translated);
+
+        await openContentEditor(page, project, path, undefined, locale);
+        await editorRow(page, texts.Products).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await approveAll(page, projectId, path, locale);
+        await openFilesPage(page, project, path);
+        const download = await downloadApprovedTranslations(page, path, locale);
+        expect(readSheets(download.content), `${locale} download`).toEqual(translated);
+      }
+
+      // A sheet that is added later is translated, and the choice stays.
+      const added = { ...texts, Deliveries: "Free delivery in May" };
+      await uploadWorkbook(page, project, path, build(added));
+      await waitForSourceTexts(projectId, path, [added.Products, added.Deliveries]);
+      dialog = await openFileSetting(page, project, path, "importFilters");
+      expect(await sheet("Deliveries").isChecked()).toBe(true);
+      expect(await sheet("Internal notes").isChecked()).toBe(false);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey files.format.excel
   it(
     "names the language and the setting when a sheet with no header row has no column for it",
@@ -458,10 +595,10 @@ describe("jobs on a multilingual workbook", () => {
       await openFilesPage(page, project, path);
       await chooseFileAction(page, path, projectFileTreeContextMenuMessages.translateWithAgent);
       const translateDialog = page.getByRole("dialog", {
-        name: uiText(createTranslationJobDialogMessages.title),
+        name: uiText(translateFileDialogMessages.title),
       });
       await translateDialog
-        .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
+        .getByRole("button", { name: uiText(translateFileDialogMessages.submit) })
         .click();
       await expectJobRefused(page, project, translateDialog, reason);
 

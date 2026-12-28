@@ -226,14 +226,12 @@ func runEvalDashboard(w io.Writer, opts evalDashboardOptions) error {
 	)
 
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		report, err := evalRunWithProgressFunc(ctx, opts.Input, func(event evalsvc.ProgressEvent) {
 			program.Send(evalProgressMsg{event: event})
 		})
 		program.Send(evalFinishedMsg{report: report, err: err})
-	}()
+	})
 
 	finalModel, err := program.Run()
 	cancel()
@@ -493,13 +491,7 @@ func (m *evalDashboardModel) setProgressCmd() tea.Cmd {
 	if m.totalRuns <= 0 {
 		return nil
 	}
-	completed := m.completedRuns
-	if completed < 0 {
-		completed = 0
-	}
-	if completed > m.totalRuns {
-		completed = m.totalRuns
-	}
+	completed := min(max(m.completedRuns, 0), m.totalRuns)
 	return m.bar.SetPercent(float64(completed) / float64(m.totalRuns))
 }
 
@@ -792,8 +784,8 @@ func (m *evalDashboardModel) caseRows() ([]table.Column, []table.Row, []evalTabl
 			run.ExperimentID,
 			m.renderDecision(run.Decision),
 			m.renderCaseStatus(status),
-			m.renderScore(floatPtr(run.FinalScore)),
-			m.renderScore(floatPtr(run.Quality.WeightedAggregate)),
+			m.renderScore(new(run.FinalScore)),
+			m.renderScore(new(run.Quality.WeightedAggregate)),
 			fmt.Sprintf("%.1f", run.LatencyMS),
 			evalTrim(reasonForRun(run), 22),
 		})
@@ -1053,18 +1045,12 @@ func (m evalDashboardModel) etaString() string {
 	}
 	elapsed := time.Since(m.startedAt)
 	perRun := elapsed / time.Duration(m.completedRuns)
-	remaining := m.totalRuns - m.completedRuns
-	if remaining < 0 {
-		remaining = 0
-	}
+	remaining := max(m.totalRuns-m.completedRuns, 0)
 	return formatEvalDuration(perRun * time.Duration(remaining))
 }
 
 func formatEvalDuration(d time.Duration) string {
-	totalSeconds := int(d.Seconds())
-	if totalSeconds < 0 {
-		totalSeconds = 0
-	}
+	totalSeconds := max(int(d.Seconds()), 0)
 	minutes := totalSeconds / 60
 	seconds := totalSeconds % 60
 	if minutes >= 60 {
@@ -1152,7 +1138,7 @@ func (m evalDashboardModel) compareRuns(left, right evalsvc.RunResult) int {
 	var order int
 	switch m.sortMode {
 	case evalDashboardSortScore:
-		order = compareFloatPtrDesc(floatPtr(left.FinalScore), floatPtr(right.FinalScore))
+		order = compareFloatPtrDesc(new(left.FinalScore), new(right.FinalScore))
 	case evalDashboardSortFailures:
 		order = cmp.Compare(severityForRun(right), severityForRun(left))
 	case evalDashboardSortLatency:
@@ -1319,8 +1305,6 @@ func evalDashboardAssertions(assertions []string) string {
 	return strings.Join(assertions, ",")
 }
 
-func floatPtr(v float64) *float64 { return &v }
-
 func runKey(run evalsvc.RunResult) string { return run.CaseID + "|" + run.ExperimentID }
 
 func evalTrim(value string, maxWidth int) string {
@@ -1335,10 +1319,5 @@ func evalTrim(value string, maxWidth int) string {
 }
 
 func slicesContains(values []string, want string) bool {
-	for _, value := range values {
-		if value == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, want)
 }

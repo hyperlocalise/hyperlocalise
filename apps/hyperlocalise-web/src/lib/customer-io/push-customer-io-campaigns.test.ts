@@ -17,6 +17,7 @@ import {
   buildCustomerIoResourceSourcePath,
   isCustomerIoDesignStudioManagedError,
   isCustomerIoPushSkippedError,
+  isRemoteNewer,
 } from "./push-customer-io-campaigns";
 import { CustomerIoApiError } from "./client";
 
@@ -121,5 +122,22 @@ describe("buildCustomerIoDesignStudioTranslationContent", () => {
       preheader_text: "",
       html: "",
     });
+  });
+});
+
+describe("isRemoteNewer", () => {
+  const at = (time: string) => new Date(`2026-12-01T${time}Z`);
+
+  it("protects a variant that changed after the import and the approvals", () => {
+    expect(isRemoteNewer("2026-12-01T12:00:00Z", [at("10:00:00"), at("11:00:00")])).toBe(true);
+    expect(isRemoteNewer("2026-12-01T12:00:00Z", [at("10:00:00"), null])).toBe(true);
+  });
+
+  it("lets a correction out that was approved after the last push", () => {
+    expect(isRemoteNewer("2026-12-01T12:00:00Z", [at("10:00:00"), at("13:00:00")])).toBe(false);
+  });
+
+  it("does not protect a variant without a time", () => {
+    expect(isRemoteNewer(null, [at("10:00:00")])).toBe(false);
   });
 });

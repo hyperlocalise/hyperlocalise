@@ -44,6 +44,17 @@ func TestVendorTeamManagerRemoveMember(t *testing.T) {
 		})
 	}
 
+	t.Run("shows when someone is away", func(t *testing.T) {
+		userID, _ := addToTeam(t, "translator")
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into user_availability_periods (user_id, kind, starts_on, ends_on, timezone)
+            values ($1, 'away', current_date + 1, current_date + 2, 'UTC')`, userID)
+		require.NoError(t, err)
+		list := memberRequest(api, scope, http.MethodGet, scope.OrgPath("/vendor-team/members"), "")
+		require.Equal(t, http.StatusOK, list.Code, list.Body.String())
+		require.Contains(t, list.Body.String(), `"kind":"away"`)
+	})
+
 	t.Run("removes a translator they brought in", func(t *testing.T) {
 		userID, workosUserID := addToTeam(t, "translator")
 		rec := memberRequest(api, scope, http.MethodDelete, scope.OrgPath("/vendor-team/members/"+workosUserID), "")

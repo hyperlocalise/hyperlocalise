@@ -20,7 +20,7 @@ import {
   buildReportsHref,
   parseReportsSearchParams,
   type ReportsUrlState,
-} from "./reports-url-state";
+} from "@/packages/reports/filtering-reports/reports-url-state";
 
 /**
  * The Reports page's state, read from the URL and written back to it as it changes. The URL is

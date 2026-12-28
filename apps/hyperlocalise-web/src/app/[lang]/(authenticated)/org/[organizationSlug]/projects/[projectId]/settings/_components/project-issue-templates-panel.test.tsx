@@ -29,10 +29,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
-
 const organizationSlug = "acme";
 const projectId = "project_1";
 
@@ -82,10 +78,7 @@ function mockFetch(getBody: ReturnType<typeof templateConfigResponse> = template
   return { fetchMock, putCalls };
 }
 
-function renderPanel(
-  getBody?: ReturnType<typeof templateConfigResponse>,
-  options?: { onDirtyChange?: (dirty: boolean) => void },
-) {
+function renderPanel(getBody?: ReturnType<typeof templateConfigResponse>) {
   const { fetchMock, putCalls } = mockFetch(getBody);
   vi.stubGlobal("fetch", fetchMock);
 
@@ -95,11 +88,7 @@ function renderPanel(
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <ProjectIssueTemplatesPanel
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          onDirtyChange={options?.onDirtyChange}
-        />
+        <ProjectIssueTemplatesPanel organizationSlug={organizationSlug} projectId={projectId} />
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -140,31 +129,10 @@ describe("ProjectIssueTemplatesPanel", () => {
     );
 
     expect(
-      await screen.findByText("Issue template settings couldn’t be loaded.", {}, { timeout: 5000 }),
+      await screen.findByText("Couldn't load the query template settings.", {}, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Issue templates")).toBeInTheDocument();
+    expect(screen.getByText("Query templates")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-  });
-
-  it("reports dirty state when the default template changes", async () => {
-    const onDirtyChange = vi.fn();
-    const user = userEvent.setup();
-    renderPanel(undefined, { onDirtyChange });
-
-    await waitFor(() => {
-      expect(onDirtyChange).toHaveBeenCalledWith(false);
-    });
-
-    await waitFor(() => {
-      expect(screen.getByLabelText("Default template")).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByLabelText("Default template"));
-    await user.click(await screen.findByRole("option", { name: "QA failure" }));
-
-    await waitFor(() => {
-      expect(onDirtyChange).toHaveBeenLastCalledWith(true);
-    });
   });
 
   it("shows no default template when the config is empty", async () => {
@@ -182,46 +150,33 @@ describe("ProjectIssueTemplatesPanel", () => {
   });
 
   it("flags a bound assignee who is no longer assignable, without dropping the binding silently", async () => {
-    const onDirtyChange = vi.fn();
     renderPanel(
       templateConfigResponse({
         assigneeByTemplate: [
           { templateKey: "tpl_qa_failure", userId: "user_departed", assignable: false },
         ],
       }),
-      { onDirtyChange },
     );
     await waitFor(() => {
       expect(screen.getByText("No longer has access")).toBeInTheDocument();
     });
-    await waitFor(() => {
-      expect(onDirtyChange).toHaveBeenCalledWith(false);
-    });
-    expect(onDirtyChange).not.toHaveBeenCalledWith(true);
-    expect(screen.getByRole("button", { name: "Save template settings" })).toBeDisabled();
   });
 
   it("does not flag a bound assignee who is still assignable", async () => {
-    const onDirtyChange = vi.fn();
     renderPanel(
       templateConfigResponse({
         assigneeByTemplate: [
           { templateKey: "tpl_qa_failure", userId: "user_mina", assignable: true },
         ],
       }),
-      { onDirtyChange },
     );
     await waitFor(() => {
       expect(screen.getByLabelText("Default template")).toBeInTheDocument();
     });
     expect(screen.queryByText("No longer has access")).not.toBeInTheDocument();
-    await waitFor(() => {
-      expect(onDirtyChange).toHaveBeenLastCalledWith(false);
-    });
-    expect(screen.getByRole("button", { name: "Save template settings" })).toBeDisabled();
   });
 
-  it("sends the full config object on save, not just the changed field", async () => {
+  it("sends the full config object when one setting is chosen, not just the changed field", async () => {
     const user = userEvent.setup();
     const { putCalls } = renderPanel(
       templateConfigResponse({
@@ -237,7 +192,6 @@ describe("ProjectIssueTemplatesPanel", () => {
 
     await user.click(screen.getByLabelText("Default template"));
     await user.click(await screen.findByRole("option", { name: "QA failure" }));
-    await user.click(screen.getByRole("button", { name: "Save template settings" }));
 
     await waitFor(() => expect(putCalls).toHaveLength(1));
     const body = JSON.parse(putCalls[0]?.body as string) as {
@@ -254,7 +208,7 @@ describe("ProjectIssueTemplatesPanel", () => {
 
   it("drops a still-stale binding from the save payload instead of re-sending the rejected user", async () => {
     // The picker displays a stale binding as unassigned but the draft keeps the userId around so
-    // isStale can detect it (see the panel's mutationFn comment). A save that never touched this
+    // isStale can detect it (see the panel's onSave). A save that never touched this
     // field must match what's displayed, or the server rejects the same departed user again and
     // blocks an otherwise-unrelated edit.
     const user = userEvent.setup();
@@ -272,7 +226,6 @@ describe("ProjectIssueTemplatesPanel", () => {
 
     await user.click(screen.getByLabelText("Default template"));
     await user.click(await screen.findByRole("option", { name: "QA failure" }));
-    await user.click(screen.getByRole("button", { name: "Save template settings" }));
 
     await waitFor(() => expect(putCalls).toHaveLength(1));
     const body = JSON.parse(putCalls[0]?.body as string) as {
@@ -286,7 +239,6 @@ describe("ProjectIssueTemplatesPanel", () => {
   });
 
   it("lets an admin persist clearing a no-longer-assignable assignee without another edit", async () => {
-    const onDirtyChange = vi.fn();
     const user = userEvent.setup();
     const { putCalls } = renderPanel(
       templateConfigResponse({
@@ -294,25 +246,17 @@ describe("ProjectIssueTemplatesPanel", () => {
           { templateKey: "tpl_qa_failure", userId: "user_departed", assignable: false },
         ],
       }),
-      { onDirtyChange },
     );
 
     await waitFor(() => {
       expect(screen.getByText("No longer has access")).toBeInTheDocument();
     });
-    expect(screen.getByRole("button", { name: "Save template settings" })).toBeDisabled();
 
     const staleRow = screen.getByText("No longer has access").closest("div")?.parentElement;
     expect(staleRow).not.toBeNull();
     await user.click(within(staleRow!).getByRole("button", { name: /Select assignee/ }));
     await user.click(await screen.findByRole("option", { name: "Unassigned" }));
 
-    await waitFor(() => {
-      expect(onDirtyChange).toHaveBeenLastCalledWith(true);
-    });
-    expect(screen.getByRole("button", { name: "Save template settings" })).toBeEnabled();
-
-    await user.click(screen.getByRole("button", { name: "Save template settings" }));
     await waitFor(() => expect(putCalls).toHaveLength(1));
     const body = JSON.parse(putCalls[0]?.body as string) as {
       defaultTemplateKey: string | null;

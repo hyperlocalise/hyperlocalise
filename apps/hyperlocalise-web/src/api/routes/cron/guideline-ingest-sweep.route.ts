@@ -36,6 +36,16 @@ async function updateSetupGuidance() {
   }
 }
 
+/** Reads the pages that linked guidelines follow. The ingest sweep must not depend on it. */
+async function checkLinkedPages() {
+  try {
+    const sources = await createGoSvcServerClient().guidelines.sweepSources();
+    if (sources.checked > 0) logger.info(sources, "linked guidelines checked");
+  } catch (error) {
+    logger.error({ code: goSvcErrorCode(error) }, "linked guideline check failed");
+  }
+}
+
 export function createGuidelineIngestSweepRoutes() {
   return new Hono().get("/", async (c) => {
     const auth = verifyCronRequest(c.req.raw);
@@ -57,6 +67,7 @@ export function createGuidelineIngestSweepRoutes() {
     }
 
     await updateSetupGuidance();
+    await checkLinkedPages();
 
     try {
       const results = await createGoSvcServerClient().guidelines.sweep();

@@ -170,7 +170,7 @@ describe("List work to review", () => {
     expect(new Set(listed.items.map((item) => item.projectId))).toEqual(
       new Set([s.scope.projectId]),
     );
-    // Each item names the file by its upload, which is what Assign task takes.
+    // Each item names the file by its upload, which is what Assign job takes.
     expect(listed.items.map((item) => item.sourceFileId)).toEqual([
       app.storedFileId,
       app.storedFileId,

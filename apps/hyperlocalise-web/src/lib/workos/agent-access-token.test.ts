@@ -60,6 +60,8 @@ describe("agent access tokens", () => {
         "memories:read",
         "memories:write",
         "reports:read",
+        "evals:read",
+        "evals:write",
         "mcp",
       ],
     });

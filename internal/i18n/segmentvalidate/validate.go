@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/htmltagparity"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
@@ -24,6 +23,8 @@ type Request struct {
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	Modes               []string `json:"modes,omitempty"`
+	// CustomChecks are the project's own rules, compiled once for all its strings.
+	CustomChecks []CompiledCustomCheck `json:"-"`
 }
 
 type Check struct {
@@ -55,7 +56,7 @@ func ValidateSegment(req Request) []Check {
 	// Sizing initial capacity to 1 allocates 112 bytes instead of 224 bytes.
 	checks := make([]Check, 0, 1)
 
-	if req.MaxLength > 0 && utf8.RuneCountInString(req.TargetText) > req.MaxLength {
+	if req.MaxLength > 0 && TranslationLength(req.TargetText, req.MessageFormat) > req.MaxLength {
 		checks = append(checks, Check{
 			ID:       "length",
 			Label:    "Length",
@@ -119,6 +120,10 @@ func ValidateSegment(req Request) []Check {
 	if formatErr == nil && strings.TrimSpace(req.TargetText) != "" {
 		if check, include := missingPluralCheck(req.TargetLocale, req.TargetText); include {
 			checks = append(checks, check)
+		} else if kind == FormatICUInvariant {
+			if check, include := gamePluralCheck(format, req.TargetLocale, req.SourceText, req.TargetText); include {
+				checks = append(checks, check)
+			}
 		}
 	}
 
@@ -129,6 +134,8 @@ func ValidateSegment(req Request) []Check {
 	if check := joinMarkerCheck(req.SourceText, req.TargetText); check != nil {
 		checks = append(checks, *check)
 	}
+
+	checks = append(checks, RunCustomChecks(req.CustomChecks, req.SourceText, req.TargetText, req.TargetLocale)...)
 
 	return qaChecks(checks, req)
 }
@@ -265,7 +272,9 @@ func validateForKindWithTokens(kind FormatKind, format MessageFormat, source, tr
 		if err = translationfileparser.ValidateUnrealRichTextPlaceholders(source, translated); err != nil {
 			return false, err
 		}
-		hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		if hasICUTokens, err = validateGameMessageWithTokens(format, source, translated); !hasICUTokens {
+			hasICUTokens, err = validateICUInvariantWithTokens(format, source, translated)
+		}
 	}
 	if err != nil {
 		return false, err
@@ -320,9 +329,8 @@ func checkFromError(err error) Check {
 			Category: "syntax",
 		}
 	case strings.Contains(lower, "placeholder count mismatch"):
-		var countErr *placeholderCountError
 		var tokens []string
-		if errors.As(err, &countErr) {
+		if countErr, ok := errors.AsType[*placeholderCountError](err); ok {
 			tokens = countErr.tokens
 		}
 		return Check{

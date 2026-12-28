@@ -14,7 +14,6 @@
  */
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArrowRightIcon,
   ArrowUpRightIcon,
   BrainIcon,
   ChartLineUpIcon,
@@ -64,6 +63,7 @@ import { TRUSTED_BY_LOGOS } from "@/components/marketing/trusted-by-logos";
 import { contactUrl } from "@/components/marketing/marketing-page-content";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { UseCaseMockVisualView } from "@/components/marketing/use-case/use-case-mock-kit";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { Button } from "@/components/ui/button";
@@ -92,9 +92,6 @@ function localePath(path: string, locale: string) {
   return rewriteAppLocalePath(path, normalizeAppLocale(locale) ?? DEFAULT_APP_LOCALE);
 }
 const MIGRATION_STEP_MS = 6500;
-
-export const ON_MESH_SECONDARY_BUTTON_CLASS =
-  "rounded-full border-white/30 bg-white/10 px-5 text-white backdrop-blur-md hover:bg-white/20 hover:text-white dark:border-white/30 dark:bg-white/10 dark:hover:bg-white/20";
 
 const EYEBROW_CLASS = "text-xs font-semibold tracking-[0.16em] text-primary uppercase";
 const SECTION_TITLE_CLASS =
@@ -239,8 +236,8 @@ export function AlternativeHero({
           </p>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+            shape="pill"
+            surface="dark"
           />
           <HeroLogoStrip />
         </motion.div>
@@ -343,7 +340,7 @@ export function AlternativeShiftSection({
           aria-hidden
           className="absolute top-1/2 left-1/2 z-10 hidden size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-raised lg:flex"
         >
-          <ArrowRightIcon weight="bold" className="size-5" />
+          <ForwardIcon weight="bold" className="size-5" />
         </span>
 
         <div className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[1.75rem] border border-primary-border bg-background p-6 shadow-[0_24px_60px_-32px_rgba(37,99,235,0.45)] sm:p-8">
@@ -442,7 +439,7 @@ export function AlternativeComparisonSection({
             className="group inline-flex items-center gap-1.5 self-start text-sm font-semibold text-primary lg:self-end"
           >
             <FormattedMessage {...shared.compareFullLink} values={values} />
-            <ArrowRightIcon
+            <ForwardIcon
               aria-hidden
               weight="bold"
               className="size-3.5 transition-transform group-hover:translate-x-0.5"
@@ -557,7 +554,8 @@ export function AlternativeMigrationSection({
             size="icon-lg"
             onClick={() => setPlaying((value) => !value)}
             aria-label={intl.formatMessage(playing ? shared.migrationPause : shared.migrationPlay)}
-            className="self-start text-foreground lg:self-end"
+            tone="content"
+            selfAlign="end"
           >
             {playing ? (
               <PauseIcon aria-hidden weight="fill" className="size-4" />
@@ -645,7 +643,7 @@ export function AlternativeMigrationSection({
                     <motion.span
                       key={`progress-${active}`}
                       aria-hidden
-                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary-solid"
+                      className="absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right bg-primary-solid"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: MIGRATION_STEP_MS / 1000, ease: "linear" }}
@@ -872,7 +870,7 @@ export function AlternativePricingSection({
             className="group mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-primary"
           >
             <FormattedMessage {...shared.pricingLink} />
-            <ArrowRightIcon
+            <ForwardIcon
               aria-hidden
               weight="bold"
               className="size-3.5 transition-transform group-hover:translate-x-0.5"
@@ -1053,8 +1051,8 @@ export function AlternativeCtaSection({
       </p>
       <MarketingConversionCtaButtons
         className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
-        primaryButtonClassName="rounded-full px-5"
-        secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+        shape="pill"
+        surface="dark"
       />
     </section>
   );
@@ -1333,8 +1331,8 @@ function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
       </Rows>
       <MarketingConversionCtaButtons
         className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center"
-        primaryButtonClassName="rounded-full px-5"
-        secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+        shape="pill"
+        surface="dark"
       />
     </div>
   );
@@ -1382,8 +1380,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           </List>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
-            primaryButtonClassName="rounded-full px-5"
-            secondaryButtonClassName="rounded-full px-5"
+            shape="pill"
           />
         </Rows>
       </div>

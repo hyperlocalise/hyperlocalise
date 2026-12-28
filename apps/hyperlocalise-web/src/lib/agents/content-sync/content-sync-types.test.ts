@@ -10,10 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
+import { parse } from "yaml";
 
 import {
   buildDefaultContentSyncTriggerMode,
+  contentSyncProviderSchema,
   contentSyncNeedsPathTemplate,
   contentSyncNeedsProviderFolder,
   defaultContentSyncName,
@@ -48,5 +53,18 @@ describe("content sync defaults", () => {
     );
     expect(buildDefaultContentSyncTriggerMode("gitlab")).toBe("manual");
     expect(buildDefaultContentSyncTriggerMode("github")).toBe("github");
+  });
+});
+
+describe("the public API", () => {
+  it("lists every provider in its description of a content sync", () => {
+    const spec = parse(
+      readFileSync(
+        path.resolve(import.meta.dirname, "../../../../../public-api/openapi.yaml"),
+        "utf8",
+      ),
+    );
+    const { provider } = spec.components.schemas.ContentSync.properties.sync.properties;
+    expect(new Set(provider.enum)).toEqual(new Set([...contentSyncProviderSchema.options, null]));
   });
 });

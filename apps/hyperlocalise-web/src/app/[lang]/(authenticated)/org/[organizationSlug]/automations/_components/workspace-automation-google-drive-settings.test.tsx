@@ -103,7 +103,7 @@ describe("WorkspaceAutomationGoogleDriveSettings", () => {
   it("shows an error when folders do not load", async () => {
     mocks.listFolders.mockRejectedValue(new Error("boom"));
     renderSettings();
-    expect(await screen.findByText("Could not load Google Drive folders.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Google Drive folders.")).toBeInTheDocument();
   });
 
   it("shows the field error and saves the translated files choice", async () => {

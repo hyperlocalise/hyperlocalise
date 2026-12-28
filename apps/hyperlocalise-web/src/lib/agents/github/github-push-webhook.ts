@@ -126,6 +126,28 @@ export async function handleGithubPushWebhook(
     );
   }
 
+  try {
+    const { startGithubPushContentSyncs } =
+      await import("@/lib/projects/content-sync/project-content-sync");
+    const { createProjectContentSyncQueue } = await import("@/workflows/adapters");
+    await startGithubPushContentSyncs({
+      organizationId: input.organizationId,
+      githubInstallationRepositoryId: input.githubInstallationRepositoryId,
+      branch,
+      defaultBranch: input.payload.repository?.default_branch?.trim() || undefined,
+      queue: createProjectContentSyncQueue(),
+    });
+  } catch (error) {
+    logger.error(
+      {
+        deliveryId: input.deliveryId,
+        repositoryId: input.githubRepositoryId,
+        error: error instanceof Error ? error.message : String(error),
+      },
+      "project content syncs for a github push failed",
+    );
+  }
+
   if (dispatchResult.outcome === "skipped") {
     return {
       ignored: false,

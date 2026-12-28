@@ -26,6 +26,21 @@ export const contentOpsMockStageMessages = defineMessages({
     description: "Accessible label for resuming content ops tab autoplay",
   },
 
+  mockFooterGlossary: {
+    defaultMessage: "Glossary guidance",
+    id: "w7J+PHlma7",
+    description: "Label for the glossary guidance button in the app shell footer",
+  },
+  mockFooterQueries: {
+    defaultMessage: "Queries",
+    id: "Y1cFr7sG1J",
+    description: "Label for the Queries button in the app shell footer",
+  },
+  mockFooterSupport: {
+    defaultMessage: "Support",
+    id: "VvLbwcYPHK",
+    description: "Label for the support email button in the app shell footer",
+  },
   mockWorkspaceName: {
     defaultMessage: "Acme Corp",
     id: "ZpIy+48cVo",

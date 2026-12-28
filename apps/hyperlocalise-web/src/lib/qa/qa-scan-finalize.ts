@@ -23,7 +23,7 @@ import {
   qaPolicyForAnyLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
-} from "./qa-policy";
+} from "@/packages/qa/setting-checks/qa-policy";
 import { notifyQaScanSucceeded } from "./qa-scan-notifications";
 import {
   commitTranslationQaScanStep,
@@ -39,16 +39,19 @@ import {
   scopedKeyFilter,
   scopedLocales,
 } from "./qa-scan-shared";
-import { countSourceWords } from "./qa-scoring";
-import { effectiveEstimationThreshold, type QaDomain } from "./quality-domains";
+import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
+import {
+  effectiveEstimationThreshold,
+  type QaDomain,
+} from "@/packages/qa/setting-checks/quality-domains";
 import { QUALITY_ESTIMATOR_VERSION } from "./quality-estimation";
 import { QA_CHECK_VERSION } from "./scan-segment-validation";
+import type { TranslationQaScanScope } from "./types";
 import type {
   TranslationQaCheckType,
-  TranslationQaEstimationSummary,
-  TranslationQaScanScope,
   TranslationQaSeverity,
-} from "./types";
+} from "@/packages/qa/setting-checks/qa-check";
+import type { TranslationQaEstimationSummary } from "@/packages/qa/following-scans/qa-report";
 
 const logger = createLogger("translation-qa-scan-finalize");
 
@@ -434,8 +437,8 @@ export type SupersededFindingsContext = {
 /**
  * Closes older findings this run rechecked and no longer finds. Only findings of published
  * scans count. Left open: checks the policy turned off, spelling a locale skipped, guideline
- * checks that halted, were incomplete or did not run because Knowledge was off, estimates that
- * did not finish, checks outside a scoped scan, and keys this run could not check.
+ * checks that halted, were incomplete or did not run because Knowledge was off, estimates and
+ * grammar checks that did not finish, checks outside a scoped scan, and keys this run could not check.
  */
 export async function resolveSupersededTranslationQaFindings(
   executor: Pick<DatabaseTransaction, "execute">,
@@ -469,6 +472,7 @@ export async function resolveSupersededTranslationQaFindings(
       and not (old.check_type = 'spelling' and ${JSON.stringify(summary.skippedChecksByLocale ?? {})}::jsonb ? old.target_locale)
       and not (old.check_type = 'guideline' and ${guidelineUnchecked})
       and not (old.check_type = 'quality_estimate' and ${Boolean(summary.estimationIncomplete)})
+      and not (old.check_type = 'grammar' and ${Boolean(summary.grammarIncomplete)})
       and ${scopedFindingFilter(summary.scope)}
       ${uncheckedKeysFilter}
       and not exists (select 1 from translation_qa_findings current

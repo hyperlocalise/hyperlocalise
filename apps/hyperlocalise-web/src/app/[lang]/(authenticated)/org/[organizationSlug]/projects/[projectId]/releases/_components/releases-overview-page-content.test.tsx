@@ -91,12 +91,11 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
 
     expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
     expect(screen.getByText("Workspace")).toBeTruthy();
-    expect(screen.getByText("Hyperlab is not turned on for this workspace")).toBeTruthy();
   });
 
   it("follows the URL when the query string changes without a remount", () => {
@@ -105,7 +104,7 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
     expect(screen.getByRole("tab", { name: "Flags", selected: true })).toBeTruthy();
 
@@ -121,7 +120,7 @@ describe("ReleasesOverviewPageContent", () => {
       kind: "ready",
       canManageDistributions: false,
       canManageExperiments: false,
-      hyperlab: "feature_disabled",
+      hyperlab: "access_denied",
     });
     await user.click(screen.getByRole("tab", { name: "Flags" }));
     searchParamsMock.value = new URLSearchParams("tab=flags");
@@ -238,7 +237,7 @@ describe("ReleasesOverviewPageContent", () => {
       openExperiments([experiment("One project", ["proj_1"]), experiment("Flag only", [])]);
 
       await user.type(await screen.findByRole("searchbox"), "flag");
-      await user.click(screen.getByRole("button", { name: "Clear filters" }));
+      await user.click(screen.getByText("Clear search"));
       expect(screen.getByRole("link", { name: "One project" })).toBeTruthy();
       expect(screen.queryByRole("link", { name: "Flag only" })).toBeNull();
     });

@@ -2,8 +2,6 @@ package memoryinterchange
 
 import "testing"
 
-func strPtr(value string) *string { return &value }
-
 func candidateImportPlan(overrides Candidate) Candidate {
 	base := Candidate{
 		SourceLocale: "en-US",
@@ -40,14 +38,14 @@ func TestPlanImportActionsDuplicateTuidInFile(t *testing.T) {
 	first := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Bonjour",
-		ExternalKey: strPtr("tmx:dup-1:fr-FR"),
-		Tuid:        strPtr("dup-1"),
+		ExternalKey: new("tmx:dup-1:fr-FR"),
+		Tuid:        new("dup-1"),
 	})
 	second := candidateImportPlan(Candidate{
 		SourceText:  "Hello again",
 		TargetText:  "Bonjour encore",
-		ExternalKey: strPtr("tmx:dup-1:fr-FR"),
-		Tuid:        strPtr("dup-1"),
+		ExternalKey: new("tmx:dup-1:fr-FR"),
+		Tuid:        new("dup-1"),
 		UnitIndex:   1,
 	})
 
@@ -61,15 +59,15 @@ func TestPlanImportActionsSkipsExternalKeyUpdateSourceCollision(t *testing.T) {
 	next := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Salut",
-		ExternalKey: strPtr("tmx:existing-1:fr-FR"),
-		Tuid:        strPtr("existing-1"),
+		ExternalKey: new("tmx:existing-1:fr-FR"),
+		Tuid:        new("existing-1"),
 	})
 	collisionKey := SourceLookupKey("en-US", "fr-FR", "Hello")
 	existingByExternalKey := map[string]ExistingEntry{
-		"tmx:existing-1:fr-FR": {ID: "entry-1", ExternalKey: strPtr("tmx:existing-1:fr-FR")},
+		"tmx:existing-1:fr-FR": {ID: "entry-1", ExternalKey: new("tmx:existing-1:fr-FR")},
 	}
 	existingBySourceKey := map[string]ExistingEntry{
-		collisionKey: {ID: "entry-2", ExternalKey: strPtr("tmx:other:fr-FR")},
+		collisionKey: {ID: "entry-2", ExternalKey: new("tmx:other:fr-FR")},
 	}
 
 	planned := PlanImportActions([]Candidate{next}, existingByExternalKey, existingBySourceKey)
@@ -82,11 +80,11 @@ func TestPlanImportActionsUpdatesExistingExternalKey(t *testing.T) {
 	next := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Salut",
-		ExternalKey: strPtr("tmx:existing-1:fr-FR"),
-		Tuid:        strPtr("existing-1"),
+		ExternalKey: new("tmx:existing-1:fr-FR"),
+		Tuid:        new("existing-1"),
 	})
 	existingByExternalKey := map[string]ExistingEntry{
-		"tmx:existing-1:fr-FR": {ID: "entry-1", ExternalKey: strPtr("tmx:existing-1:fr-FR")},
+		"tmx:existing-1:fr-FR": {ID: "entry-1", ExternalKey: new("tmx:existing-1:fr-FR")},
 	}
 
 	planned := PlanImportActions([]Candidate{next}, existingByExternalKey, map[string]ExistingEntry{})
@@ -99,8 +97,8 @@ func TestPlanImportActionsAttachesExternalKeyToSourceMatch(t *testing.T) {
 	next := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Bonjour",
-		ExternalKey: strPtr("tmx:attach-1:fr-FR"),
-		Tuid:        strPtr("attach-1"),
+		ExternalKey: new("tmx:attach-1:fr-FR"),
+		Tuid:        new("attach-1"),
 	})
 	sourceKey := SourceLookupKey("en-US", "fr-FR", "Hello")
 	existingBySourceKey := map[string]ExistingEntry{
@@ -118,8 +116,8 @@ func TestPlanImportActionsKeepsDifferentTranslationWithoutExternalKey(t *testing
 	next := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Salut",
-		ExternalKey: strPtr("tmx:attach-1:fr-FR"),
-		Tuid:        strPtr("attach-1"),
+		ExternalKey: new("tmx:attach-1:fr-FR"),
+		Tuid:        new("attach-1"),
 	})
 	existingBySourceKey := map[string]ExistingEntry{
 		SourceLookupKey("en-US", "fr-FR", "Hello"): {ID: "entry-2", TargetText: "Bonjour"},
@@ -143,7 +141,7 @@ func TestPlanImportActionsSkipsSourceDuplicateWithExternalKey(t *testing.T) {
 	})
 	sourceKey := SourceLookupKey("en-US", "fr-FR", "Hello")
 	existingBySourceKey := map[string]ExistingEntry{
-		sourceKey: {ID: "entry-3", ExternalKey: strPtr("tmx:other:fr-FR")},
+		sourceKey: {ID: "entry-3", ExternalKey: new("tmx:other:fr-FR")},
 	}
 
 	planned := PlanImportActions([]Candidate{next}, map[string]ExistingEntry{}, existingBySourceKey)
@@ -156,8 +154,8 @@ func TestPlanImportActionsVariantCreate(t *testing.T) {
 	next := candidateImportPlan(Candidate{
 		SourceText:  "Hello",
 		TargetText:  "Bonjour alt",
-		ExternalKey: strPtr("tmx:var-1:fr-FR"),
-		Tuid:        strPtr("var-1"),
+		ExternalKey: new("tmx:var-1:fr-FR"),
+		Tuid:        new("var-1"),
 		IsVariant:   true,
 	})
 
@@ -168,7 +166,7 @@ func TestPlanImportActionsVariantCreate(t *testing.T) {
 }
 
 func TestPlanImportActionsReportsSkippedDifferentTranslation(t *testing.T) {
-	changed := candidateImportPlan(Candidate{SourceText: "Save", TargetText: "Sauvegarder", UnitIndex: 1, Tuid: strPtr("tu-1")})
+	changed := candidateImportPlan(Candidate{SourceText: "Save", TargetText: "Sauvegarder", UnitIndex: 1, Tuid: new("tu-1")})
 	same := candidateImportPlan(Candidate{SourceText: "Open", TargetText: "Ouvrir", UnitIndex: 2})
 	repeated := candidateImportPlan(Candidate{SourceText: "New", TargetText: "Nouveau", UnitIndex: 3})
 	repeatedAgain := candidateImportPlan(Candidate{SourceText: "New", TargetText: "Neuf", UnitIndex: 4})
@@ -179,7 +177,7 @@ func TestPlanImportActionsReportsSkippedDifferentTranslation(t *testing.T) {
 
 	planned := PlanImportActions([]Candidate{changed, same, repeated, repeatedAgain}, map[string]ExistingEntry{}, existingBySource)
 
-	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, "", "", ""}
+	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, SkipReasonUnchanged, "", SkipReasonRepeated}
 	for index, item := range planned {
 		if item.SkipReason != wantReasons[index] {
 			t.Fatalf("unit %d: skip reason %q, want %q", index, item.SkipReason, wantReasons[index])

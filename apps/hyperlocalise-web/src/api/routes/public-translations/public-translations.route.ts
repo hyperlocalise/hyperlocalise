@@ -71,6 +71,7 @@ import {
 } from "./public-translations.schema";
 import {
   branchNotFoundResponse,
+  callerAllowsBuild,
   callerAllowsLocales,
   invalidTranslationPayloadResponse,
   localeForbiddenResponse,
@@ -198,7 +199,7 @@ export function createPublicTranslationRoutes(
 
         const locales: string[] = [];
         for (const requested of body.locales ?? []) {
-          const locale = resolveProjectTargetLocale(project, requested);
+          const locale = body.pseudo ? requested : resolveProjectTargetLocale(project, requested);
           if (!locale) {
             return localeNotInProjectResponse(c);
           }
@@ -206,7 +207,11 @@ export function createPublicTranslationRoutes(
         }
         // Without locales the build writes every language, so it needs access to each of them.
         const builtLocales = locales.length > 0 ? locales : project.targetLocales;
-        if (!(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", builtLocales))) {
+        const allowed = await callerAllowsBuild(c.var.auth.teamAccess, project.id, {
+          locales: builtLocales,
+          pseudo: body.pseudo,
+        });
+        if (!allowed) {
           return localeForbiddenResponse(c);
         }
         const branchName = await resolveExportBranch(project.id, body.branch);
@@ -217,6 +222,7 @@ export function createPublicTranslationRoutes(
         const created = await createProjectTranslationBuild({
           organizationId,
           projectId: project.id,
+          projectSourceLocale: project.sourceLocale,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.teamAccess.user.localUserId,
           locales,
@@ -225,6 +231,7 @@ export function createPublicTranslationRoutes(
           approvedOnly: body.approvedOnly,
           skipUntranslatedStrings: body.skipUntranslatedStrings,
           skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pseudo: body.pseudo,
           pathTemplate: body.pathTemplate,
         });
         if (isErr(created)) {
@@ -264,9 +271,7 @@ export function createPublicTranslationRoutes(
         if (!build) {
           return notFoundResponse(c, "build_not_found", "Build not found.");
         }
-        if (
-          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
-        ) {
+        if (!(await callerAllowsBuild(c.var.auth.teamAccess, project.id, build))) {
           return localeForbiddenResponse(c);
         }
         return c.json({ build }, 200);
@@ -292,10 +297,7 @@ export function createPublicTranslationRoutes(
         };
         // The zip may be a colleague's, with languages this person may not read.
         const build = await getProjectTranslationBuild(buildRef);
-        if (
-          build &&
-          !(await callerAllowsLocales(c.var.auth.teamAccess, project.id, "read", build.locales))
-        ) {
+        if (build && !(await callerAllowsBuild(c.var.auth.teamAccess, project.id, build))) {
           return localeForbiddenResponse(c);
         }
         const archive = await loadProjectTranslationBuildArchive({

@@ -12,27 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { observer } from "mobx-react-lite";
+import Link from "next/link";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
+import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
-import {
-  ChatCircleDotsIcon,
-  DatabaseIcon,
-  ImagesIcon,
-  RulerIcon,
-  TagIcon,
-  TextAaIcon,
-} from "@phosphor-icons/react";
+import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
-import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
+import { ContentEditorSegmentMaxLengthEditor } from "@/packages/content-editor/changing-strings/length-limit";
 import {
   ContentEditorSourceTextEditor,
   useContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useAfterReload } from "@/hooks/use-after-reload";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import type { ContentEditorTmSegmentChange } from "@/packages/content-editor/reusing-translations/edit-tm-segment";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -45,55 +47,58 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { countRunes } from "@/lib/qa/count-runes";
+import { stringLength } from "@/packages/strings/describing-strings/length-limit";
 import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
 import type {
   ContentEditorVisualContextPreviewLoader,
   ContentEditorVisualContextVideoLoader,
-} from "@/components/content-editor/shared/dependencies";
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
 import { listVideoCaptures } from "@/lib/visual-context/video-captions";
 
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorVisualContextPanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorVisualContextPanelMessages } from "@/packages/content-editor/previewing-strings/visual-context-panel.messages";
+import { isContentEditorAssetContentKind } from "@/packages/strings/describing-strings/content-kind";
 import type {
   ContentEditorContentKind,
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
-import type { ContentEditorDetailsSectionId } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
+} from "@/packages/strings/describing-strings/string-types";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 
 import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
   useDetailsHeadingTag,
-} from "./content-editor-details-sections";
-import { ContentEditorAgentContext } from "./content-editor-agent-context";
-import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
-import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
-import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
+} from "@/packages/content-editor/describing-keys/details-sections";
+import { ContentEditorAgentContext } from "@/packages/content-editor/describing-keys/agent-context";
+import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
+import type { MemoryComparedTranslation } from "@/packages/content-editor/reusing-translations/memory-difference";
+import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
+import { ContentEditorTmMatchDetailsMenu } from "@/packages/content-editor/reusing-translations/tm-match-details-menu";
+import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
+import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
+import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
   hasKeyPlaces,
   useContentEditorKeyDetailsVisible,
-} from "./content-editor-key-details";
-import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
-import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
-import { ContentEditorStringQuestionsSection } from "./content-editor-string-questions";
-import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
-import { splitAgentContext } from "./split-agent-context";
+} from "@/packages/content-editor/describing-keys/key-details";
+import { contentEditorKeyDetailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
+import { ContentEditorKeyContextEditor } from "@/packages/content-editor/describing-keys/key-context-editor";
+import { ContentEditorWorkspaceStringQuestions } from "./content-editor-workspace-string-questions";
+import { ExpandableContent } from "@/components/ui/expandable-content";
+import { splitAgentContext } from "@/packages/content-editor/describing-keys/split-agent-context";
+import { ContentEditorWorkspaceEditTmSegment } from "./content-editor-workspace-edit-tm-segment";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
-} from "./content-editor-html-preview";
-import { ContentEditorVideoPreview } from "./content-editor-video-preview";
+} from "@/packages/content-editor/previewing-strings/html-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/previewing-strings/video-preview";
 import {
   ContentEditorVisualContextAddRow,
   ContentEditorVisualContextPanel,
-} from "./content-editor-visual-context-panel";
+} from "@/packages/content-editor/previewing-strings/visual-context-panel";
 
 /** What people have asked the team about a string, and how to ask. */
 export type ContentEditorStringQueries = {
@@ -114,6 +119,8 @@ export type ContentEditorDetailsSectionProps = {
   targetLocale?: string;
   contentKind?: ContentEditorContentKind;
   targetText?: string;
+  /** What exact memory matches are compared with. Left out where they are not compared. */
+  memoryComparedTranslation?: MemoryComparedTranslation;
   /** Shown, and editable where the project allows it, when given. */
   sourceText?: string;
   /** The string's file is one whose source text the platform can write back. */
@@ -137,12 +144,19 @@ export type ContentEditorDetailsSectionProps = {
   isMaxLengthSaving?: boolean;
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
+  /**
+   * The source text cannot be edited here either. A string whose source text waits for review
+   * has a locked translation only.
+   */
+  isSourceLocked?: boolean;
   onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
+  /** Adds text at the end of the target, for when no target field is open to insert into. */
+  onInsertCharacter?: (character: string) => void;
   onSetMaxLength?: (maxLength: number | null) => void | Promise<void>;
   onTmSegmentMutated?: () => void;
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (file: File) => void | Promise<void>;
+  onUploadVisualContext?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
   loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
   /** Loads a video capture for the player. Without it, videos do not show. */
@@ -160,13 +174,20 @@ export function tmMatchesForDisplay(props: ContentEditorDetailsSectionProps) {
   return props.isConcordanceLoading ? [] : (props.intelligence.translationMemoryMatches ?? []);
 }
 
+export function tmFragmentsForDisplay(props: ContentEditorDetailsSectionProps) {
+  return props.isConcordanceLoading ? [] : (props.intelligence.translationMemoryFragments ?? []);
+}
+
 /** Which sections have something to show for the string, in the same terms the sections use. */
 export function useContentEditorDetailsSectionVisibility(
   props: ContentEditorDetailsSectionProps,
 ): Record<ContentEditorDetailsSectionId, boolean> {
   const sourceTextEditing = useContentEditorSourceTextEditing();
   return {
-    tm: Boolean(props.isConcordanceLoading) || tmMatchesForDisplay(props).length > 0,
+    tm:
+      Boolean(props.isConcordanceLoading) ||
+      tmMatchesForDisplay(props).length > 0 ||
+      tmFragmentsForDisplay(props).length > 0,
     key: true,
     visual: Boolean(props.showVisualContext),
     source:
@@ -177,6 +198,8 @@ export function useContentEditorDetailsSectionVisibility(
       !isContentEditorAssetContentKind(props.contentKind),
   };
 }
+
+const matchKey = (match: ContentEditorTranslationMemoryMatch) => match.id;
 
 function ConcordanceSkeleton() {
   return (
@@ -189,7 +212,9 @@ function ConcordanceSkeleton() {
 }
 
 /** Translation memory matches, with the 1–3 shortcuts and the low-match confirmation. */
-export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSectionProps) {
+export const ContentEditorDetailsTmSection = observer(function ContentEditorDetailsTmSection(
+  props: ContentEditorDetailsSectionProps,
+) {
   const {
     intelligence,
     sourceText,
@@ -205,7 +230,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const intl = useIntl();
   // Inside the workspace, ContentEditorTmMatchShortcuts owns 1–3 so they work while this
   // panel is hidden; elsewhere (the visual editor) this section registers them.
-  const inWorkspace = useOptionalCatWorkspace() !== null;
+  const workspaceUi = useOptionalCatWorkspace()?.ui;
+  const inWorkspace = workspaceUi !== undefined;
   const canUseTmMatches = canEditTranslations && !isTranslationLocked && Boolean(onUseTmMatch);
   const { applyMatch: handleUseTmMatch, confirmDialog } = useContentEditorTmMatchUse({
     matches: intelligence.translationMemoryMatches,
@@ -214,12 +240,42 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   });
 
   const canUseMatches = canEditTranslations && !isTranslationLocked;
-  const tmMatchList = tmMatchesForDisplay(props);
+  const scope = sectionKey(props);
+  const saved = useDoneMark();
+  const loadedMatches = tmMatchesForDisplay(props);
+  // An edited entry loads all matches again. Until then the old ones stay, instead of a skeleton.
+  const reload = useAfterReload<{
+    matchId: string;
+    change: ContentEditorTmSegmentChange;
+    matches: ContentEditorTranslationMemoryMatch[];
+    fragments: ReturnType<typeof tmFragmentsForDisplay>;
+  }>({
+    isLoading: isConcordanceLoading,
+    scope,
+    onLoaded: ({ matchId, change }) => {
+      if (change !== "saved") return;
+      // A new source text can make the entry match no longer.
+      const place = loadedMatches.some(({ id }) => id === matchId) ? matchId : "";
+      saved.show(intl.formatMessage(doneMarkMessages.saved), place);
+    },
+  });
+  const shownMatches = reload.change?.matches ?? loadedMatches;
+  const removed = useRemovedRow(shownMatches, matchKey, scope);
+  const tmMatchList = removed.rows;
   const hasTmMatches = tmMatchList.length > 0;
-  const showTmSection = isConcordanceLoading || hasTmMatches;
+  const fragments = reload.change?.fragments ?? tmFragmentsForDisplay(props);
+  const differentMatchIds = useMemoryDifference({
+    matches: shownMatches,
+    translation: props.memoryComparedTranslation,
+    scope: `${scope}:${props.targetLocale ?? ""}`,
+  });
+  const isFirstLoad = isConcordanceLoading && !reload.change;
+  const savedElsewhere = saved.markAt();
+  const showTmSection =
+    isConcordanceLoading || hasTmMatches || fragments.length > 0 || savedElsewhere !== null;
   const tmMatchCountLabel = intl.formatMessage(
     contentEditorIntelligencePanelMessages.translationMemoryMatchCount,
-    { count: tmMatchList.length },
+    { count: shownMatches.length },
   );
 
   return (
@@ -228,55 +284,103 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
         <ContentEditorDetailsSection
           sectionId="tm"
           title={intl.formatMessage(contentEditorIntelligencePanelMessages.translationMemory)}
-          icon={DatabaseIcon}
+          icon={TranslationMemoriesIcon}
           padded={false}
+          action={
+            workspaceUi && hasTmMatches ? (
+              <ContentEditorTmMatchDetailsMenu
+                hidden={workspaceUi.hiddenTmMatchDetails}
+                onShownChange={(detail, shown) => workspaceUi.setTmMatchDetailShown(detail, shown)}
+              />
+            ) : null
+          }
           badge={
-            hasTmMatches ? (
+            shownMatches.length > 0 ? (
               // Just the number, so the section title keeps the room in a narrow panel.
               <Tooltip>
                 <TooltipTrigger
                   render={
                     <Badge
-                      variant="success"
+                      intent="success"
+                      appearance="muted"
                       size="sm"
                       numeric="tabular"
                       aria-label={tmMatchCountLabel}
                     />
                   }
                 >
-                  {tmMatchList.length}
+                  {shownMatches.length}
                 </TooltipTrigger>
                 <TooltipContent>{tmMatchCountLabel}</TooltipContent>
               </Tooltip>
             ) : null
           }
         >
-          {isConcordanceLoading ? (
-            <ConcordanceSkeleton />
-          ) : (
+          {isFirstLoad ? <ConcordanceSkeleton /> : null}
+          {savedElsewhere ? (
+            <Box paddingX="1.5u" paddingY="1u">
+              {savedElsewhere}
+            </Box>
+          ) : null}
+          {hasTmMatches ? (
             <ContentEditorTmMatchList
-              key={sectionKey(props)}
+              key={scope}
               matches={tmMatchList}
+              hiddenDetails={workspaceUi?.hiddenTmMatchDetails}
               currentSourceText={sourceText}
+              currentTranslation={props.memoryComparedTranslation?.text}
+              differentMatchIds={differentMatchIds}
+              sourceLocale={sourceLocale}
+              targetLocale={props.targetLocale}
               pluralTarget={
                 sourceText !== undefined && props.targetLocale
                   ? { sourceText, locale: props.targetLocale }
                   : undefined
               }
-              organizationSlug={canUseMatches ? organizationSlug : undefined}
-              projectId={canUseMatches ? projectId : undefined}
-              sourceLocale={canUseMatches ? sourceLocale : undefined}
-              onTmSegmentMutated={onTmSegmentMutated}
+              renderEditDialog={
+                canUseMatches && organizationSlug && projectId && sourceLocale
+                  ? (dialog) => (
+                      <ContentEditorWorkspaceEditTmSegment
+                        {...dialog}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        sourceLocale={sourceLocale}
+                      />
+                    )
+                  : undefined
+              }
+              onTmSegmentMutated={(match, change) => {
+                if (change === "deleted") {
+                  removed.remove(match, intl.formatMessage(doneMarkMessages.deleted));
+                }
+                reload.start({
+                  matchId: match.id,
+                  change,
+                  matches: loadedMatches,
+                  fragments: tmFragmentsForDisplay(props),
+                });
+                onTmSegmentMutated?.();
+              }}
+              markAt={(id) => removed.markAt(id) ?? saved.markAt(id)}
+              removedMatchId={tmMatchList.find(({ id }) => removed.markAt(id))?.id}
               onUse={canUseMatches && onUseTmMatch ? handleUseTmMatch : undefined}
             />
-          )}
+          ) : null}
+          {fragments.length > 0 ? (
+            <ContentEditorTmFragmentList
+              fragments={fragments}
+              sourceLocale={sourceLocale}
+              targetLocale={props.targetLocale}
+              onInsert={canUseMatches ? props.onInsertCharacter : undefined}
+            />
+          ) : null}
         </ContentEditorDetailsSection>
       ) : null}
 
       {confirmDialog}
     </>
   );
-}
+});
 
 /**
  * For a string that nothing explains: asks the team about it, or shows what was already asked, so
@@ -286,14 +390,14 @@ function AskAboutString({ openCount, onOpen, onAsk }: ContentEditorStringQueries
   if (openCount > 0) {
     return (
       <Button type="button" variant="outline" size="xs" onClick={onOpen}>
-        <ChatCircleDotsIcon />
+        <QueriesIcon />
         <FormattedMessage {...contentEditorKeyDetailsMessages.openQueries} values={{ openCount }} />
       </Button>
     );
   }
   return onAsk ? (
     <Button type="button" variant="outline" size="xs" onClick={onAsk}>
-      <ChatCircleDotsIcon />
+      <QueriesIcon />
       <FormattedMessage {...contentEditorKeyDetailsMessages.askQuestion} />
     </Button>
   ) : null;
@@ -322,7 +426,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
         </StatusPanelTitle>
       }
     >
-      <ContentEditorExpandableContent>
+      <ExpandableContent>
         <ContentEditorMergedRowContext
           segmentId={props.segmentId}
           occurrenceCount={props.occurrenceCount}
@@ -343,7 +447,7 @@ function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
             )
           }
         />
-      </ContentEditorExpandableContent>
+      </ExpandableContent>
     </ContentEditorKeyContextEditor>
   );
 }
@@ -388,11 +492,12 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
   const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
   const limit = showLimit ? (
     <ContentEditorSegmentMaxLengthEditor
+      scope={sectionKey(props)}
       maxLength={intelligence.maxLength}
       canEdit={canEditMaxLength}
       isSaving={isMaxLengthSaving}
       // With a limit set, the row shows how much of it the translation uses.
-      characterCount={hasLimit ? countRunes(targetText) : undefined}
+      characterCount={hasLimit ? stringLength(targetText) : undefined}
       compact
       onSave={async (maxLength) => {
         await (onSetMaxLength ?? (async () => undefined))(maxLength);
@@ -437,7 +542,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
           {limitRow}
         </Rows>
 
-        <ContentEditorStringQuestionsSection segmentId={props.segmentId} />
+        <ContentEditorWorkspaceStringQuestions segmentId={props.segmentId} />
 
         {showCodeContext ? (
           <ContentEditorAgentContext
@@ -461,9 +566,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
                   size="xs"
                   showShortcut={false}
                   // Finding is the one thing to do here; once it has run, trying again is not.
-                  {...(intelligence.agentContext === undefined
-                    ? null
-                    : { variant: "quiet", className: "-me-2.5" })}
+                  {...(intelligence.agentContext === undefined ? null : { variant: "quiet" })}
                 />
               ) : null
             }
@@ -606,10 +709,14 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
               canUpload={visualCanUpload}
               isUploading={isUploadingVisualContext}
               onUpload={onUploadVisualContext}
-              editTagsHref={
+              renderEditTagsLink={
                 canUploadVisualContext && organizationSlug && projectId
-                  ? (screenshotId) =>
-                      `${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`
+                  ? ({ screenshotId, ...link }) => (
+                      <Link
+                        href={`${buildProjectPath(organizationSlug, projectId, "screenshots")}?screenshot=${encodeURIComponent(screenshotId)}`}
+                        {...link}
+                      />
+                    )
                   : undefined
               }
             />
@@ -643,7 +750,8 @@ export function ContentEditorDetailsSourceSection(props: ContentEditorDetailsSec
         key={segmentId}
         segmentId={segmentId}
         sourceText={sourceText}
-        isLocked={Boolean(props.isTranslationLocked)}
+        locale={props.sourceLocale}
+        isLocked={Boolean(props.isSourceLocked)}
         readOnly={props.canEditTranslations === false}
         editing={sourceTextEditing}
       />

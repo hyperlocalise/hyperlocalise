@@ -32,6 +32,8 @@ describe("public API OAuth protected resource metadata", () => {
         "memories:read",
         "memories:write",
         "reports:read",
+        "evals:read",
+        "evals:write",
         "mcp",
       ],
     });

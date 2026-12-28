@@ -52,12 +52,13 @@ func TestUpdateProjectRoute(t *testing.T) {
 	t.Run("passes pre-translation settings", func(t *testing.T) {
 		store := &fakeResourceStore{}
 		w := sendResource(t, resourcePrincipal(projectWriteScopes...), store, http.MethodPatch, "/v1/projects/project-1",
-			`{"pretranslation":{"memoryThreshold":80,"aiFill":false,"strictTerminology":true}}`)
+			`{"pretranslation":{"memoryThreshold":80,"aiFill":false,"strictTerminology":true,"memoryExamples":true}}`)
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		require.NotNil(t, store.projectPatch.Pretranslation)
 		require.Equal(t, 80, *store.projectPatch.Pretranslation.MemoryThreshold)
 		require.False(t, *store.projectPatch.Pretranslation.AIFill)
 		require.True(t, *store.projectPatch.Pretranslation.StrictTerminology)
+		require.True(t, *store.projectPatch.Pretranslation.MemoryExamples)
 		require.Nil(t, store.projectPatch.Pretranslation.ConfirmExactMatches)
 		require.Equal(t, []string{"pretranslation"}, store.projectPatch.changedFields())
 	})

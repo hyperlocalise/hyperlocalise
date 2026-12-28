@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { preferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
+import { preferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/app-preferences-form.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
@@ -32,11 +32,18 @@ export type SavedPreferences = {
   locale: string;
   timezone: string;
   hourCycle: string;
+  weekStart: string;
   editorDensity: string;
   editorOneLine: boolean;
+  editorTextSize: number;
 };
 
-type SelectSetting = "themeLabel" | "clockLabel" | "densityLabel";
+type SelectSetting =
+  | "themeLabel"
+  | "clockLabel"
+  | "weekStartLabel"
+  | "densityLabel"
+  | "textSizeLabel";
 
 /** What a person has saved in Settings → Preferences, or null before the app first saves it. */
 export async function readPreferences(userId: string): Promise<SavedPreferences | null> {
@@ -46,8 +53,10 @@ export async function readPreferences(userId: string): Promise<SavedPreferences 
       locale: schema.userPreferences.locale,
       timezone: schema.userPreferences.timezone,
       hourCycle: schema.userPreferences.hourCycle,
+      weekStart: schema.userPreferences.weekStart,
       editorDensity: schema.userPreferences.editorDensity,
       editorOneLine: schema.userPreferences.editorOneLine,
+      editorTextSize: schema.userPreferences.editorTextSize,
     })
     .from(schema.userPreferences)
     .where(eq(schema.userPreferences.userId, userId))

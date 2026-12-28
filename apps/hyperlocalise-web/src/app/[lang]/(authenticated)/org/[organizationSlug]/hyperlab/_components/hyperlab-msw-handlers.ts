@@ -32,17 +32,19 @@ import {
   hyperlabThemeFlag,
   hyperlabToggleExperiment,
   hyperlabToggleExperimentDetail,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import type {
   HyperlabAssignment,
-  HyperlabAudienceListItem,
-  HyperlabClientKey,
-  HyperlabExperimentListItem,
   HyperlabFlag,
   HyperlabFlagConfig,
+} from "@/packages/hyperlab/editing-flags/flag";
+import type {
+  HyperlabAudienceListItem,
   HyperlabFlagListItem,
-  HyperlabUsage,
-} from "./hyperlab-api";
+} from "@/packages/hyperlab/browsing-library/library-item";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import type { HyperlabExperimentListItem } from "@/packages/hyperlab/running-experiments/experiment";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 
 const experimentDetails = {
   [hyperlabAbExperiment.id]: hyperlabAbExperimentDetail,

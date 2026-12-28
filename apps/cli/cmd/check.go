@@ -1171,7 +1171,8 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 		return checkReport{}, checkContextError(ctx, err)
 	}
 
-	var findings []checkFinding
+	// Not nil: reports without findings have an empty list in JSON.
+	findings := []checkFinding{}
 	var qaSegments []qavalidate.Segment
 	var qaLocations []cloudQALocation
 	for _, result := range results {
@@ -1905,8 +1906,8 @@ func advanceDiffKeyStack(content string, stack []string) []string {
 }
 
 func normalizeChangedDiffKey(key string) string {
-	if strings.HasSuffix(key, ".defaultMessage") {
-		return strings.TrimSuffix(key, ".defaultMessage")
+	if before, ok := strings.CutSuffix(key, ".defaultMessage"); ok {
+		return before
 	}
 	return key
 }

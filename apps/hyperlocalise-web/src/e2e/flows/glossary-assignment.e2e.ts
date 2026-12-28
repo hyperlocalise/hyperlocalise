@@ -10,15 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
-import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
+import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
+import { glossariesTableMessages } from "@/packages/glossaries/browsing-glossaries/listing-glossaries/glossaries-table.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -163,7 +166,7 @@ async function expectUsedIn(
   if (used.length === 0) {
     await page
       .getByTestId("page-glossary")
-      .getByText(uiText(messages.noProjectsAssigned), { exact: true })
+      .getByText(uiText(glossaryHeaderMessages.noProjectsAssigned), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });
   }
   for (const project of used) {
@@ -324,7 +327,7 @@ describe("glossary assignment to projects", () => {
       await expectTermOnlyIn(auth, world, [world.projectA]);
 
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectA, world.projectB]);
       await expectUsageCount(page, world, 2);
@@ -333,7 +336,7 @@ describe("glossary assignment to projects", () => {
 
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
@@ -367,7 +370,7 @@ describe("glossary assignment to projects", () => {
       }
       await addProjectButton(dialog, world.projectB).click();
       await saveProjects(dialog);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // With A and B attached, only C is left, and it has another source language.
@@ -433,7 +436,7 @@ describe("glossary assignment to projects", () => {
       // The retry attaches it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // Detach A fails once.
@@ -458,7 +461,7 @@ describe("glossary assignment to projects", () => {
       // The retry removes it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
       await expectTermOnlyIn(auth, world, [world.projectB]);

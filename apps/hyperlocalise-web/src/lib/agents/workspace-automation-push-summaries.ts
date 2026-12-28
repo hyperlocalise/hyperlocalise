@@ -23,6 +23,8 @@ import {
   hasWorkspaceAutomationSanityTool,
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
+  hasWorkspaceAutomationZendeskTool,
+  hasWorkspaceAutomationNotionTool,
   type WorkspaceAutomationRecord,
   type WorkspaceAutomationRunRecord,
 } from "@/lib/agents/workspace-automation-types";
@@ -82,6 +84,10 @@ import {
   isStoryblokPushRunActive,
   type StoryblokPushItem,
 } from "@/lib/storyblok/push-eligibility";
+import { getZendeskPushEligibility } from "@/lib/zendesk/push-eligibility";
+import { getNotionPushEligibility } from "@/lib/notion/push-eligibility";
+import type { NotionPushItem } from "@/lib/notion/notion-push-item";
+import type { ZendeskPushItem } from "@/lib/zendesk/zendesk-push-item";
 
 export type WorkspaceAutomationPushSummaries = {
   intercomPush: {
@@ -113,6 +119,18 @@ export type WorkspaceAutomationPushSummaries = {
     mappedStoryCount: number;
     pushRunInProgress: boolean;
     items?: StoryblokPushItem[];
+  } | null;
+  zendeskPush: {
+    eligibleLocaleCount: number;
+    mappedArticleCount: number;
+    pushRunInProgress: boolean;
+    items?: ZendeskPushItem[];
+  } | null;
+  notionPush: {
+    eligibleLocaleCount: number;
+    mappedPageCount: number;
+    pushRunInProgress: boolean;
+    items?: NotionPushItem[];
   } | null;
   googleDrivePush: {
     eligibleLocaleCount: number;
@@ -249,6 +267,36 @@ export async function buildWorkspaceAutomationPushSummaries(
     };
   }
 
+  let zendeskPush: WorkspaceAutomationPushSummaries["zendeskPush"] = null;
+  if (hasWorkspaceAutomationZendeskTool(automation.toolConfig)) {
+    const eligibility = await getZendeskPushEligibility({
+      organizationId,
+      automation,
+      includeLocaleProgress: includePushArticles,
+    });
+    zendeskPush = {
+      eligibleLocaleCount: eligibility?.eligibleLocaleCount ?? 0,
+      mappedArticleCount: eligibility?.mappedArticleCount ?? 0,
+      pushRunInProgress: isStoryblokPushRunActive(recentRuns),
+      ...(includePushArticles ? { items: eligibility?.items ?? [] } : {}),
+    };
+  }
+
+  let notionPush: WorkspaceAutomationPushSummaries["notionPush"] = null;
+  if (hasWorkspaceAutomationNotionTool(automation.toolConfig)) {
+    const eligibility = await getNotionPushEligibility({
+      organizationId,
+      automation,
+      includeLocaleProgress: includePushArticles,
+    });
+    notionPush = {
+      eligibleLocaleCount: eligibility?.eligibleLocaleCount ?? 0,
+      mappedPageCount: eligibility?.mappedPageCount ?? 0,
+      pushRunInProgress: isStoryblokPushRunActive(recentRuns),
+      ...(includePushArticles ? { items: eligibility?.items ?? [] } : {}),
+    };
+  }
+
   let googleDrivePush: WorkspaceAutomationPushSummaries["googleDrivePush"] = null;
   if (hasWorkspaceAutomationGoogleDriveTool(automation.toolConfig)) {
     const eligibility = await getGoogleDrivePushEligibility({
@@ -344,6 +392,8 @@ export async function buildWorkspaceAutomationPushSummaries(
     sanityPush,
     webflowPush,
     storyblokPush,
+    zendeskPush,
+    notionPush,
     brazePush,
     googleDrivePush,
     customerIoPush,

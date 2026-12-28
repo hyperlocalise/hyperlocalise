@@ -231,7 +231,7 @@ describe("ContentEditorWorkspaceContainer queue navigation", () => {
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Approved" }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Filter queue/ })).toHaveTextContent("Approved");
+    expect(screen.getByRole("button", { name: "Status: Approved. Change" })).toBeInTheDocument();
   });
 });
 

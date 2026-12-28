@@ -12,19 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import { OptionSection } from "@/components/ui/option-row";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import {
   MailchimpResourceTree,
@@ -32,17 +27,6 @@ import {
   toggleMailchimpTreeSelection,
 } from "./mailchimp-resource-tree";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-type MailchimpExistingTranslationPolicy = "seed_empty" | "refresh_imported" | "overwrite_all";
-
-const MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS: Record<
-  MailchimpExistingTranslationPolicy,
-  MessageDescriptor
-> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
 
 export function WorkspaceAutomationMailchimpSettings({
   organizationSlug,
@@ -57,13 +41,9 @@ export function WorkspaceAutomationMailchimpSettings({
   disabled?: boolean;
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
-  const intl = useIntl();
   return (
     <Rows spacing="2u">
-      <Rows spacing="1u">
-        <Text tagName="span" size="small" weight="medium">
-          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
-        </Text>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
         <MailchimpResourceTree
           organizationSlug={organizationSlug}
           enabled={form.mailchimpEnabled && mailchimpConnected}
@@ -76,59 +56,27 @@ export function WorkspaceAutomationMailchimpSettings({
           onToggle={(kind, id) => onChange(toggleMailchimpTreeSelection(form, kind, id))}
           onPruneSelection={(kind, ids) => onChange(pruneMailchimpTreeSelection(form, kind, ids))}
         />
-        <Text size="small" tone="subtle">
+        <Text size="small" tone="subtle" wrapStyle="pretty">
           <FormattedMessage {...connectorSettingsMessages.mailchimpContentHint} />
         </Text>
-      </Rows>
-
-      <Rows spacing="1u">
-        <Label htmlFor="mailchimp-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingMailchimpTranslations} />
-        </Label>
-        <Select
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={
+            <FormattedMessage
+              {...connectorSettingsMessages.mailchimpExistingHint}
+              values={{
+                pattern: "{source} [locale]",
+                code: (chunks) => <code className="text-xs">{chunks}</code>,
+              }}
+            />
+          }
           value={form.mailchimpExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, mailchimpExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="mailchimp-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS[
-                  form.mailchimpExistingTranslationPolicy
-                ],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(MAILCHIMP_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [MailchimpExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage
-            {...connectorSettingsMessages.mailchimpExistingHint}
-            values={{
-              pattern: "{source} [locale]",
-              code: (chunks) => <code className="text-xs">{chunks}</code>,
-            }}
-          />
-        </Text>
-      </Rows>
+          onChange={(policy) => onChange({ ...form, mailchimpExistingTranslationPolicy: policy })}
+        />
+      </OptionSection>
     </Rows>
   );
 }

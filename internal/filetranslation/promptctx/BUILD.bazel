@@ -28,6 +28,7 @@ go_library(
 go_integration_test(
     name = "promptctx_test",
     srcs = [
+        "examples_test.go",
         "glossary-priority_test.go",
         "glossary_db_test.go",
         "golden_test.go",

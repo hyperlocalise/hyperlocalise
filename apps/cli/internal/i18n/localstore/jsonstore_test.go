@@ -303,3 +303,88 @@ func mustNewStore(t *testing.T, pattern string) *JSONStore {
 	}
 	return store
 }
+
+func TestJSONStoreRecordSyncedKeepsProvenanceAndLocaleFile(t *testing.T) {
+	dir := t.TempDir()
+	store := mustNewStore(t, filepath.Join(dir, "lang", "[locale].json"))
+	ctx := context.Background()
+	localePath := filepath.Join(dir, "lang", "fr.json")
+	metaPath := filepath.Join(dir, "lang", "fr.meta.json")
+	if err := os.MkdirAll(filepath.Dir(localePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const locale = `{"hello": "bonjour", "bye": "salut"}`
+	const meta = `{"hello\u001f": {"provenance": {"origin": "llm", "state": "draft"}}}`
+	for path, content := range map[string]string{localePath: locale, metaPath: meta} {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	req := syncsvc.LocalReadRequest{Locales: []string{"fr"}}
+	before, err := store.ReadSnapshot(ctx, req)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if err := store.RecordSynced(ctx, before.Entries); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+
+	after, err := store.ReadSnapshot(ctx, req)
+	if err != nil {
+		t.Fatalf("read again: %v", err)
+	}
+	if len(after.Entries) != 2 {
+		t.Fatalf("entries = %+v", after.Entries)
+	}
+	for _, entry := range after.Entries {
+		if entry.SyncedHash != syncsvc.SyncedHash(entry.Value) {
+			t.Errorf("%s: synced hash = %q", entry.Key, entry.SyncedHash)
+		}
+		if entry.Key == "hello" && entry.Provenance.Origin != storage.OriginLLM {
+			t.Errorf("provenance was lost: %+v", entry.Provenance)
+		}
+	}
+	content, err := os.ReadFile(localePath)
+	if err != nil || string(content) != locale {
+		t.Fatalf("locale file changed: %s (%v)", content, err)
+	}
+	sidecar, err := os.ReadFile(metaPath)
+	if err != nil || strings.Contains(string(sidecar), "salut") {
+		t.Fatalf("unexpected sidecar: %s (%v)", sidecar, err)
+	}
+}
+
+func TestJSONStoreReadSnapshotGivesSourceTexts(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store, err := NewJSONStoreInRoot(&config.I18NConfig{
+		Locales: config.LocaleConfig{Source: "en", Targets: []string{"fr"}},
+		Buckets: map[string]config.BucketConfig{"app": {Files: []config.BucketFileMapping{{From: "{{source}}.json", To: "{{target}}.json"}}}},
+	}, root)
+	if err != nil {
+		t.Fatalf("new store: %v", err)
+	}
+	write("fr.json", `{"title": "Panier", "old": "Vieux"}`)
+	// The source file is optional for other TMSs, so a nested one is no error.
+	for source, want := range map[string]string{
+		`{"title": "Cart"}`:            "Cart",
+		`{"title": {"short": "Cart"}}`: "",
+	} {
+		write("en.json", source)
+		snapshot, err := store.ReadSnapshot(context.Background(), syncsvc.LocalReadRequest{})
+		if err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		for _, entry := range snapshot.Entries {
+			if entry.Key == "title" && entry.Source != want || entry.Key == "old" && entry.Source != "" {
+				t.Errorf("%s: %s has source %q", source, entry.Key, entry.Source)
+			}
+		}
+	}
+}

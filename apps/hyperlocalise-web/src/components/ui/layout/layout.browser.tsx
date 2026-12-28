@@ -150,8 +150,8 @@ describe("computed layout in Chromium", () => {
           <Badge multiline>Demnächst verfügbar</Badge>
         </Row>
         <Row spacing="1u" width="content" wrap="wrap" alignX="start" alignY="center">
-          <Button className="h-auto min-h-8">{longLabel}</Button>
-          <Button className="h-auto min-h-8">Alle Integrationen</Button>
+          <Button height="content">{longLabel}</Button>
+          <Button height="content">Alle Integrationen</Button>
         </Row>
         <Row spacing="1u" width="content">
           <span>Short</span>

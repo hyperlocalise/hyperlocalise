@@ -100,11 +100,13 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
     expect(result).toEqual({
       prefilled: {},
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: [],
       truncated: false,
       loadedKeyCount: 0,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      openKeyCount: 0,
       editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(1);
@@ -113,9 +115,9 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
   it("maps existing project translations to entry keys", async () => {
     repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
     offsetMock.mockResolvedValueOnce([
-      { id: "key_1", key: "greeting", sourceText: "Hello" },
-      { id: "key_2", key: "farewell", sourceText: "Goodbye" },
-      { id: "key_3", key: "empty", sourceText: "Pending" },
+      { id: "key_1", key: "greeting", sourceText: "Hello", hiddenBySyncAt: null },
+      { id: "key_2", key: "farewell", sourceText: "Goodbye", hiddenBySyncAt: null },
+      { id: "key_3", key: "empty", sourceText: "Pending", hiddenBySyncAt: null },
     ]);
 
     whereMock.mockImplementationOnce(() => ({
@@ -148,11 +150,13 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Au revoir",
       },
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: ["greeting"],
       truncated: false,
       loadedKeyCount: 3,
       maxKeyCount: 5_000,
       translatedKeyCount: 2,
+      openKeyCount: 1,
       editedSegmentSources: {},
     });
     expect(selectMock).toHaveBeenCalledTimes(3);
@@ -604,8 +608,8 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
   it("exports source fallback entries when no target translations exist", async () => {
     repoLimitMock.mockResolvedValueOnce([{ id: "repo_file_1", sourcePath: "locales/en.json" }]);
     offsetMock.mockResolvedValueOnce([
-      { id: "key_1", key: "greeting", sourceText: "Hello" },
-      { id: "key_2", key: "farewell", sourceText: "Goodbye" },
+      { id: "key_1", key: "greeting", sourceText: "Hello", hiddenBySyncAt: null },
+      { id: "key_2", key: "farewell", sourceText: "Goodbye", hiddenBySyncAt: null },
     ]);
 
     whereMock.mockImplementationOnce(() => ({
@@ -638,11 +642,13 @@ describe("loadProjectTranslationsAsPrefilledEntries", () => {
         farewell: "Goodbye",
       },
       retryKeys: [],
+      waitingKeys: [],
       approvedKeys: [],
       truncated: false,
       loadedKeyCount: 2,
       maxKeyCount: 5_000,
       translatedKeyCount: 0,
+      openKeyCount: 2,
       editedSegmentSources: {},
     });
   });

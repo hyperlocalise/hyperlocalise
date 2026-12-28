@@ -73,9 +73,18 @@ export function useTmEntryListUrlState() {
     setState((current) => applyTmEntryListStatePatch(current, patch));
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setState((current) => clearTmEntryListFilters(current));
-    setSearchDraft("");
+  const clearFilters = useCallback(({ keepSearch = false } = {}) => {
+    setState((current) => ({
+      ...clearTmEntryListFilters(current),
+      ...(keepSearch ? { search: current.search } : {}),
+    }));
+    if (!keepSearch) setSearchDraft("");
+  }, []);
+
+  /** Shows a saved view's filters from the first page. An open entry stays open. */
+  const openView = useCallback((view: TmEntryListUrlState) => {
+    setState((current) => ({ ...view, entry: current.entry }));
+    setSearchDraft(view.search);
   }, []);
 
   return {
@@ -84,5 +93,6 @@ export function useTmEntryListUrlState() {
     setSearchDraft,
     updateState,
     clearFilters,
+    openView,
   };
 }

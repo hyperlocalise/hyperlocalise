@@ -16,7 +16,7 @@ import { db, type DatabaseClient } from "@/lib/database/client";
 
 /** Days `sync_changes` keeps a row. A client whose cursor is older re-snapshots. */
 export const SYNC_CHANGES_RETENTION_DAYS = 30;
-/** Rows one `prune_sync_changes` call deletes, so no single statement runs long. */
+/** Oldest rows one `prune_sync_changes` call checks, so no single statement runs long. */
 export const SYNC_CHANGES_PRUNE_BATCH_SIZE = 10_000;
 /** Batches one cron tick runs at most; the next tick carries on. */
 export const SYNC_CHANGES_PRUNE_MAX_BATCHES = 50;

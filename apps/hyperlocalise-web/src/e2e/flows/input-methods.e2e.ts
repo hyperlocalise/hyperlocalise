@@ -18,15 +18,13 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
-import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorKeyContextEditorMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorTagSearchMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
+import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorKeyContextEditorMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 
 import { e2eBrowserName } from "../fixtures/browser-type";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -54,6 +52,7 @@ import { expectQueueRows, openPanel } from "../helpers/editor-actions";
 import { openInputMethod, type InputMethod } from "../helpers/input-method";
 import { openJobPage, readJob } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { removeFilterButton } from "../helpers/editor-filters";
 
 const TEST_TIMEOUT = 180_000;
 const UI_TIMEOUT = 30_000;
@@ -232,9 +231,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await ime.accept("日本語");
       expect(await rowText(row)).toBe("日本語");
       await row
-        .getByLabel(
-          uiText(contentEditorTargetEditorMessages.characterCountAria, { count: 3, maxLength: 3 }),
-        )
+        .getByLabel(uiText(characterMeterMessages.characterCountAria, { count: 3, maxLength: 3 }))
         .first()
         .waitFor({ timeout: UI_TIMEOUT });
 
@@ -255,7 +252,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await seedTranslations(project, JAPANESE, { pay: { text: "支払う", status: "draft" } });
       await openJapaneseEditor(world);
       await openRow(editorRow(page, PAY.sourceText));
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       await search.click();
 
       await ime.compose("しはらう");
@@ -274,11 +271,9 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await page.waitForTimeout(NOTHING_HAPPENS_MS);
       expect(await search.inputValue()).toBe("tag:anniu");
       await page.keyboard.press("Enter");
-      await page
-        .getByRole("button", {
-          name: uiText(contentEditorTagSearchMessages.removeTag, { tag: "anniu" }),
-        })
-        .waitFor({ timeout: UI_TIMEOUT });
+      await removeFilterButton(page, contentEditorQueueFilterCategoryMessages.labels).waitFor({
+        timeout: UI_TIMEOUT,
+      });
     },
   );
 
@@ -307,7 +302,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       expect(await hasFocus(comment)).toBe(true);
       await page
         .getByRole("button", {
-          name: uiText(contentEditorEditorPanelMessages.addComment),
+          name: uiText(commentsMessages.addComment),
           exact: true,
         })
         .click();

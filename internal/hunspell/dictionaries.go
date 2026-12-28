@@ -31,10 +31,16 @@ type lazyDictionary struct {
 // missing, because the words of that locale would go unchecked.
 func OpenDictionaries(dir string, registry *spellcheck.Registry) (*Dictionaries, error) {
 	dictionaries := &Dictionaries{byLocale: map[string]*lazyDictionary{}}
+	// Locales with the same files share one dictionary, so it is in memory once.
+	byFiles := map[spellcheck.DictionaryFiles]*lazyDictionary{}
 	for _, locale := range registry.SupportedLocales() {
 		files, err := registry.Resolve(locale)
 		if err != nil {
 			return nil, err
+		}
+		if shared := byFiles[files]; shared != nil {
+			dictionaries.byLocale[locale] = shared
+			continue
 		}
 		dictionary := &lazyDictionary{affPath: filepath.Join(dir, files.AffFile), dicPath: filepath.Join(dir, files.DicFile)}
 		for _, path := range []string{dictionary.affPath, dictionary.dicPath} {
@@ -42,7 +48,7 @@ func OpenDictionaries(dir string, registry *spellcheck.Registry) (*Dictionaries,
 				return nil, fmt.Errorf("hunspell: dictionary of %s: %w", locale, err)
 			}
 		}
-		dictionaries.byLocale[locale] = dictionary
+		dictionaries.byLocale[locale], byFiles[files] = dictionary, dictionary
 	}
 	return dictionaries, nil
 }

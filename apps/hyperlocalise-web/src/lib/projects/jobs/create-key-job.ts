@@ -124,13 +124,13 @@ export async function createKeyJob(
   if (input.audience && !isPersonTask) {
     return err({
       code: "invalid_task_audience",
-      message: "Only a task for people can be given to several people or teams",
+      message: "Only a job for people can be given to several people or teams",
     });
   }
   if (input.afterJobId && !isProofread) {
     return err({
       code: "translate_task_cannot_wait",
-      message: "Only a proofread task can come after another job",
+      message: "Only a proofread job can come after another job",
     });
   }
 
@@ -160,7 +160,9 @@ export async function createKeyJob(
   if (!isPersonTask) {
     const aiFeatures = await ensureTranslationAiFeaturesAllowed({
       organizationId: input.organizationId,
+      projectId: input.projectId,
       metadata: input.keysInput.metadata,
+      targetLocales: input.keysInput.targetLocales,
     });
     if (!aiFeatures.ok) return err(aiFeatures.error);
   }
@@ -213,7 +215,7 @@ export async function createKeyJob(
     ) {
       return err({
         code: "owner_cannot_work_in_project",
-        message: "The owner of a task on chosen strings must be able to work in the project.",
+        message: "The owner of a job on chosen strings must be able to work in the project.",
       });
     }
   }
@@ -227,7 +229,7 @@ export async function createKeyJob(
     if (earlierOwners.includes(ownerUserId)) {
       return err({
         code: "assignee_same_as_previous_review",
-        message: "The assignee owns an earlier task this one comes after. Choose someone else.",
+        message: "The assignee owns an earlier job this one comes after. Choose someone else.",
       });
     }
   }
@@ -292,6 +294,7 @@ export async function createKeyJob(
         projectId: input.projectId,
         jobId,
         selection: input.keysInput,
+        translatesByAi: !isPersonTask,
       });
       if (isErr(linked)) throw new KeyJobSelectionFailure(linked.error);
       // One unfinished task per string, step and language (`task-overlap.ts`).

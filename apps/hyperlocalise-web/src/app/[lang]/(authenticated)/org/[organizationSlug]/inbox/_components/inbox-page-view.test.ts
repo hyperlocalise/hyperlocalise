@@ -16,18 +16,20 @@ import { inboxChatSplitPaneClassName } from "./inbox-chat-split-pane";
 
 describe("inboxChatSplitPaneClassName", () => {
   it("gives the chat pane a shrinkable remaining-height track", () => {
-    const className = inboxChatSplitPaneClassName(false);
+    const className = inboxChatSplitPaneClassName({
+      isSparseInbox: false,
+      itemOpen: false,
+    });
 
     expect(className).toContain("grid");
     expect(className).toContain("h-full");
     expect(className).toContain("min-h-0");
     expect(className).toContain("overflow-hidden");
-    expect(className).toContain("grid-rows-[auto_minmax(0,1fr)]");
     expect(className).toContain("lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]");
   });
 
   it("narrows the list column when the inbox is sparse", () => {
-    expect(inboxChatSplitPaneClassName(true)).toContain(
+    expect(inboxChatSplitPaneClassName({ isSparseInbox: true, itemOpen: true })).toContain(
       "lg:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)]",
     );
   });

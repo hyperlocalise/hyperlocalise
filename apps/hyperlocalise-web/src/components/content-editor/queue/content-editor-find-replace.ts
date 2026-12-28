@@ -10,44 +10,15 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  CatReplaceApplyResponse,
-  CatReplaceBody,
-  CatReplaceFindIn,
-  CatReplacePreviewResponse,
-  CatReplaceSkipped,
-} from "@/lib/go-svc/go-svc-cat-replace.types";
+import type { CatReplaceBody } from "@/lib/go-svc/go-svc-cat-replace.types";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+import {
+  InvalidFindPatternError,
+  type ContentEditorFindReplaceInput,
+  type ContentEditorFindReplaceScope,
+} from "@/packages/content-editor/replacing-text/find-replace";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { advancedQueueTimeZoneParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-
-/**
- * Where a find and replace looks, always in the queue's locale: the open file, every file the
- * queue can show, or the queue as it is searched and filtered now.
- */
-export type ContentEditorFindReplaceScope = "file" | "allFiles" | "filtered";
-
-export type ContentEditorFindReplaceInput = {
-  find: string;
-  replace: string;
-  findIn: CatReplaceFindIn;
-  matchCase: boolean;
-  wholeWord: boolean;
-  regex: boolean;
-  scope: ContentEditorFindReplaceScope;
-};
-
-/** What the workspace gives the find and replace dialog. */
-export type ContentEditorFindReplaceHandlers = {
-  /** Scopes this queue offers, in the order the dialog lists them. */
-  scopes: readonly ContentEditorFindReplaceScope[];
-  preview: (input: ContentEditorFindReplaceInput) => Promise<CatReplacePreviewResponse>;
-  apply: (
-    input: ContentEditorFindReplaceInput,
-    externalStringIds: string[],
-  ) => Promise<CatReplaceApplyResponse>;
-  /** Undoes a replace of several strings. */
-  undo?: (operationId: string) => Promise<void>;
-};
 
 /** The queue the dialog opened over: its file scope, search and filters. */
 export type ContentEditorFindReplaceQueueContext = {
@@ -60,16 +31,6 @@ export type ContentEditorFindReplaceQueueContext = {
   queueFilterQualifier?: string;
   /** The advanced filter, serialized as the queue sends it. */
   queueAdvanced?: string;
-};
-
-export const defaultContentEditorFindReplaceInput: ContentEditorFindReplaceInput = {
-  find: "",
-  replace: "",
-  findIn: "target",
-  matchCase: false,
-  wholeWord: false,
-  regex: false,
-  scope: "file",
 };
 
 /**
@@ -141,16 +102,14 @@ export function buildContentEditorReplaceBody(
   }
 }
 
-/** The strings a Replace all writes: every match a replace would not leave alone. */
-export function replaceableContentEditorMatchIds(preview: CatReplacePreviewResponse): string[] {
-  if (!preview.canReplace) {
-    return [];
+/** Says so when go-svc refused the find because its regular expression is not valid. */
+export async function withFindPatternError<Result>(request: Promise<Result>): Promise<Result> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof GoSvcClientError && error.code === "invalid_find_pattern") {
+      throw new InvalidFindPatternError({ cause: error });
+    }
+    throw error;
   }
-  return preview.matches
-    .filter((match) => match.replacedText !== undefined && !match.skip)
-    .map((match) => match.externalStringId);
-}
-
-export function countContentEditorReplaceSkipped(skipped: CatReplaceSkipped): number {
-  return skipped.locked + skipped.hidden + skipped.approved + skipped.qa;
 }

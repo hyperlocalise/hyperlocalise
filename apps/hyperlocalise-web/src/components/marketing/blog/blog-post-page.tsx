@@ -13,12 +13,8 @@
  * Version 2.0 or later.
  */
 import { Row } from "@/components/ui/layout/row";
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyLead,
-  TypographyP,
-} from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyLead } from "@/components/ui/typography";
 import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -92,14 +88,12 @@ export function BlogPostPage({
             </Link>
             <ArticleMeta post={post} />
           </Row>
-          <TypographyH1
-            weight="medium"
-            wrapStyle="unset"
-            className="max-w-[1100px] text-4xl leading-[1.06] tracking-tighter sm:text-5xl lg:text-[4.125rem]"
-          >
-            {post.title}
-          </TypographyH1>
-          <TypographyLead tone="subtlest" className="max-w-[870px] sm:text-[1.4375rem]">
+          <div className="max-w-[1100px]">
+            <Title weight="medium" tagName="h1" typographyRole="marketing-page">
+              {post.title}
+            </Title>
+          </div>
+          <TypographyLead maxWidth="54rem" tone="subtlest">
             {post.excerpt}
           </TypographyLead>
         </header>
@@ -118,9 +112,11 @@ export function BlogPostPage({
                 className="xl:sticky xl:top-28 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-9rem)] xl:overflow-y-auto"
                 aria-label={intl.formatMessage(blogMessages.contents)}
               >
-                <TypographyH2 size="small" className="mb-4 pb-0 tracking-normal">
-                  {intl.formatMessage(blogMessages.contents)}
-                </TypographyH2>
+                <Box paddingBottom="2u">
+                  <Title tagName="h2" typographyRole="section-title">
+                    {intl.formatMessage(blogMessages.contents)}
+                  </Title>
+                </Box>
                 <ul className="space-y-3 text-subtle-foreground lg:space-y-4">
                   {headings.map(({ id, title }) => (
                     <li key={id}>
@@ -136,11 +132,8 @@ export function BlogPostPage({
               <CopyArticleLink />
             </div>
           </aside>
-          <TypographyP
-            tagName="div"
-            size="large"
-            tone="subtle"
-            className={`${markdownStyles.markdown} sm:text-xl sm:leading-8 lg:col-start-2 lg:row-start-1`}
+          <div
+            className={`${markdownStyles.markdown} text-lg text-muted-foreground sm:text-xl sm:leading-8 lg:col-start-2 lg:row-start-1`}
             dangerouslySetInnerHTML={{ __html: htmlContent }}
           />
         </div>
@@ -148,12 +141,9 @@ export function BlogPostPage({
       {relatedPosts.length > 0 && (
         <section className="mt-14 border-t pt-12 lg:mt-[100px] lg:pt-[60px]">
           <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
-            <TypographyH2
-              weight="medium"
-              className="pb-0 text-3xl tracking-tighter md:text-[2.625rem]"
-            >
+            <Title weight="medium" tagName="h2" typographyRole="marketing-subsection">
               {intl.formatMessage(blogMessages.relatedPostsTitle)}
-            </TypographyH2>
+            </Title>
             <Link href={indexHref} className="font-medium text-primary hover:underline">
               {intl.formatMessage(blogMessages.allArticles)}{" "}
               <span aria-hidden className="inline-block rtl:rotate-180">

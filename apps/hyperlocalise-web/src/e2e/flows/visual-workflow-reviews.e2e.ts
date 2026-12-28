@@ -22,13 +22,13 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationsCreatePageViewMessages as createPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-create-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
-import type { QaDomain } from "@/lib/qa/quality-domains";
+import type { QaDomain } from "@/packages/qa/setting-checks/quality-domains";
+import { workflowTemplateCardsMessages } from "@/packages/automations/starting-automations/workflow-template-cards.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { readTranslations, seedSourceFile } from "../helpers/content-editor-fixture";
@@ -122,7 +122,11 @@ const byLanguage = (locales: string, person: Teammate) => ({
 
 /** Publishes the MTPE template: French goes to one person, every other language to another. */
 async function publishMtpe({ page, project }: Setup, french: Teammate, others: Teammate) {
-  const id = await startFromTemplate(page, project, createPageMessages.workflowTemplateMtpeTitle);
+  const id = await startFromTemplate(
+    page,
+    project,
+    workflowTemplateCardsMessages.workflowTemplateMtpeTitle,
+  );
   await finishTemplate(page, project, id, {
     create_task: {
       rules: [byLanguage("fr", french)],
@@ -136,7 +140,7 @@ async function publishReviewDone({ page, project }: Setup) {
   const id = await startFromTemplate(
     page,
     project,
-    createPageMessages.workflowTemplateReviewDoneTitle,
+    workflowTemplateCardsMessages.workflowTemplateReviewDoneTitle,
   );
   await finishTemplate(page, project, id);
   return id;
@@ -321,7 +325,7 @@ describe("workflow templates that give people work", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateMtpeTitle,
+        workflowTemplateCardsMessages.workflowTemplateMtpeTitle,
       );
       // The template has nobody to post-edit and no channel yet, so it cannot be turned on.
       await openWorkflowEditor(page, project.organizationSlug, workflowId);
@@ -429,7 +433,7 @@ describe("workflow templates that give people work", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateTepTitle,
+        workflowTemplateCardsMessages.workflowTemplateTepTitle,
       );
       const assignTo = [{ id: "team", kind: "team", value: teamId }];
       await finishTemplate(page, project, workflowId, {
@@ -554,7 +558,7 @@ describe("workflow templates that give people work", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateTwoStepReviewTitle,
+        workflowTemplateCardsMessages.workflowTemplateTwoStepReviewTitle,
       );
       const assignTo = [{ id: "team", kind: "team", value: teamId }];
       await finishTemplate(page, project, workflowId, {
@@ -740,7 +744,7 @@ describe("workflow templates that give people work", () => {
       const workflowId = await startFromTemplate(
         page,
         project,
-        createPageMessages.workflowTemplateQaGateTitle,
+        workflowTemplateCardsMessages.workflowTemplateQaGateTitle,
       );
       await finishTemplate(page, project, workflowId, {
         pick_assignee: {

@@ -39,3 +39,8 @@ export const Default: Story = {
     await expect(canvas.getByText("Remove locale")).toHaveStyle({ width: "1px" });
   },
 };
+
+/** `below` hides the text only in a narrow window, where a button keeps just its icon. */
+export const OnlyInNarrowWindows: Story = {
+  args: { below: "large", children: "History" },
+};

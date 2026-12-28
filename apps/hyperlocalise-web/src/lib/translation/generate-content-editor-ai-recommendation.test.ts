@@ -17,6 +17,12 @@ const loadContentEditorSuggestionModelMock = vi.fn();
 const assembleStringTranslationContextSnapshotMock = vi.fn();
 const trackAiCallTokenUsageMock = vi.fn();
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ai")>();
   return {
@@ -98,11 +104,26 @@ describe("generateContentEditorAiRecommendation metering", () => {
       {
         organizationId: "org_1",
         source: "content_editor_ai_suggestion",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
         modelId: "anthropic/claude-sonnet-5.5",
         credentialSource: "byok",
         projectId: "proj_1",
       },
+      { defer: undefined },
+    );
+  });
+
+  it("records a rewrite as AI tokens", async () => {
+    generateTextMock.mockResolvedValue({
+      output: { suggestion: "Speichern", reasoning: "Shorter." },
+      usage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
+    });
+
+    await generateContentEditorAiRecommendation({ ...meteringInput, rewrite: true });
+
+    expect(trackAiCallTokenUsageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ lineItemId: "ai.agent.tokens" }),
       { defer: undefined },
     );
   });

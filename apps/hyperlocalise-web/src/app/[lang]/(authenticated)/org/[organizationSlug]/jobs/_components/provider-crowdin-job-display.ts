@@ -38,14 +38,6 @@ export function formatLocaleLabel(localeId: string) {
   return `${getLocaleLabel(localeId)} (${localeId})`;
 }
 
-export function formatLocaleList(localeIds: string[]) {
-  if (localeIds.length === 0) {
-    return "—";
-  }
-
-  return localeIds.map((localeId) => formatLocaleLabel(localeId)).join(", ");
-}
-
 export function getCrowdinTaskTypeLabel(payload: Record<string, unknown> | null) {
   switch (getProviderPayloadNumber(payload, "type")) {
     case 0:
@@ -190,15 +182,6 @@ export function getReadinessWords(readiness: Record<string, unknown> | null) {
   const words = readiness?.words;
   if (!words || typeof words !== "object" || Array.isArray(words)) return null;
   return words as Record<string, unknown>;
-}
-
-export function formatReadinessProgress(readiness: Record<string, unknown> | null) {
-  const translationProgress = getReadinessNumber(readiness, "translationProgress");
-  const approvalProgress = getReadinessNumber(readiness, "approvalProgress");
-  if (translationProgress === null && approvalProgress === null) return null;
-  if (approvalProgress === null) return `${Math.round(translationProgress ?? 0)}% translated`;
-  if (translationProgress === null) return `${Math.round(approvalProgress)}% approved`;
-  return `${Math.round(translationProgress)}% translated · ${Math.round(approvalProgress)}% approved`;
 }
 
 export function formatWordsToDo(readiness: Record<string, unknown> | null) {

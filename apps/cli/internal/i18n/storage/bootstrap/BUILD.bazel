@@ -13,7 +13,11 @@ go_library(
         "//internal/i18n/storage/lokalise",
         "//internal/i18n/storage/phrase",
         "//internal/i18n/storage/poeditor",
+        "//internal/i18n/storage/pontoon",
         "//internal/i18n/storage/smartling",
+        "//internal/i18n/storage/tolgee",
+        "//internal/i18n/storage/transifex",
+        "//internal/i18n/storage/weblate",
     ],
 )
 

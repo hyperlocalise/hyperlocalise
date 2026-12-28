@@ -13,14 +13,28 @@
 import { makeAutoObservable } from "mobx";
 
 import {
+  toggleFieldFilter,
+  type FieldFilter,
+} from "@/packages/custom-fields/listing-by-fields/field-list";
+import type { FieldTableView } from "@/packages/custom-fields/listing-by-fields/field-table-view";
+import {
+  hasJobPlanFilter,
+  NO_JOB_PLAN_FILTER,
+  type JobPlanFilter,
+} from "@/packages/jobs/tracking-jobs/job-plan-filter";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { isJobSortColumn } from "@/packages/jobs/tracking-jobs/job-sort";
+import type { JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
+import {
   clearJobsListFilters,
   parseJobsListSearchParams,
-  type JobsListStatusFilter,
   type JobsListUrlState,
   type JobsSource,
-  type MyJobsTab,
 } from "./jobs-list-url-state";
 import { readJobsViewMode, writeJobsViewMode, type JobsViewMode } from "./jobs-view-helpers";
+
+const NO_FIELD_FILTERS: readonly FieldFilter[] = [];
 
 export class JobsPageStore {
   readonly isProject: boolean;
@@ -57,17 +71,16 @@ export class JobsPageStore {
   }
 
   restoreViewMode() {
-    if (!this.isProject) return;
-    this.viewMode = readJobsViewMode();
+    this.viewMode = readJobsViewMode(this.isProject);
     this.viewModeRestored = true;
     if (this.isBoardView) this.setStatusFilter("all");
   }
 
   selectViewMode(mode: JobsViewMode) {
-    if (!this.isProject) return;
+    if (!this.isProject && mode === "kanban") return;
     this.viewMode = mode;
     if (mode === "kanban") this.setStatusFilter("all");
-    writeJobsViewMode(mode);
+    writeJobsViewMode(mode, this.isProject);
   }
 
   applyUrl(searchParams: URLSearchParams) {
@@ -78,7 +91,7 @@ export class JobsPageStore {
     if (this.viewModeRestored && this.isBoardView) this.setStatusFilter("all");
   }
 
-  setStatusFilter(status: JobsListStatusFilter) {
+  setStatusFilter(status: JobStatusFilter) {
     this.state = { ...this.state, status };
   }
 
@@ -88,6 +101,58 @@ export class JobsPageStore {
 
   setAvailableOnly(availableOnly: boolean) {
     this.state = { ...this.state, availableOnly };
+  }
+
+  /** The languages, people, due dates and progress the list is narrowed to. */
+  get plan(): JobPlanFilter {
+    return this.state.plan ?? NO_JOB_PLAN_FILTER;
+  }
+
+  setPlan(plan: JobPlanFilter) {
+    this.state = { ...this.state, plan: hasJobPlanFilter(plan) ? plan : undefined };
+  }
+
+  get fieldFilters(): readonly FieldFilter[] {
+    return this.state.fieldFilters ?? NO_FIELD_FILTERS;
+  }
+
+  toggleFieldFilter(fieldId: string, value: string) {
+    this.state = {
+      ...this.state,
+      fieldFilters: toggleFieldFilter(this.fieldFilters, fieldId, value),
+    };
+  }
+
+  clearFieldFilter(fieldId: string) {
+    this.state = {
+      ...this.state,
+      fieldFilters: this.fieldFilters.filter((filter) => filter.fieldId !== fieldId),
+    };
+  }
+
+  /** What the table is sorted and grouped by. */
+  get tableView(): Pick<FieldTableView, "sort" | "groupFieldId"> {
+    return { sort: this.state.fieldSort ?? null, groupFieldId: this.state.groupFieldId ?? null };
+  }
+
+  setTableView(change: Partial<Pick<FieldTableView, "sort" | "groupFieldId">>) {
+    const { sort, groupFieldId } = { ...this.tableView, ...change };
+    this.state = {
+      ...this.state,
+      fieldSort: sort ?? undefined,
+      groupFieldId: groupFieldId ?? undefined,
+    };
+  }
+
+  /** What the list is sorted by. A field is only a column of the table. */
+  get listSort(): TableSort | null {
+    const { fieldSort } = this.state;
+    if (!isJobSortColumn(fieldSort?.fieldId)) return null;
+    return { columnId: fieldSort.fieldId, descending: fieldSort.descending };
+  }
+
+  setListSort(sort: TableSort | null) {
+    this.setTableView({ sort: sort && { fieldId: sort.columnId, descending: sort.descending } });
   }
 
   get jobSource(): JobsSource {
@@ -112,9 +177,26 @@ export class JobsPageStore {
     }
   }
 
-  clearFilters() {
-    this.state = clearJobsListFilters(this.state);
-    this.searchDraft = "";
+  clearFilters({ keepSearch = false } = {}) {
+    const { search } = this.state;
+    this.state = { ...clearJobsListFilters(this.state), search: keepSearch ? search : "" };
+    if (!keepSearch) this.searchDraft = "";
+  }
+
+  /** What the list shows, with a search that is still being typed. */
+  get shownState(): JobsListUrlState {
+    return { ...this.state, search: this.searchDraft.trim() };
+  }
+
+  /** Shows the filters of a saved view. */
+  openView(state: JobsListUrlState) {
+    // The board has a column for each status and an order of its own, so it takes neither.
+    const { fieldSort } = state;
+    const sortsByField = fieldSort !== undefined && !isJobSortColumn(fieldSort.fieldId);
+    if (sortsByField || state.groupFieldId) this.selectViewMode("table");
+    else if (this.isBoardView && (state.status !== "all" || fieldSort)) this.selectViewMode("row");
+    this.state = state;
+    this.searchDraft = state.search;
   }
 
   setCreateJobOpen(open: boolean) {

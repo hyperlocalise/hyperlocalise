@@ -36,6 +36,10 @@ func (r *wordRules) norwegianCompound(word string) bool {
 // comma. They look alike, and many keyboards still type the old ones.
 var romanianCommas = strings.NewReplacer("ş", "ș", "Ş", "Ș", "ţ", "ț", "Ţ", "Ț")
 
+// catalanDots replaces the old single character for "l·" by the two that the
+// dictionary has.
+var catalanDots = strings.NewReplacer("ŀ", "l·", "Ŀ", "L·")
+
 var greekAccents = map[rune]rune{'α': 'ά', 'ε': 'έ', 'η': 'ή', 'ι': 'ί', 'ο': 'ό', 'υ': 'ύ', 'ω': 'ώ'}
 
 // greekCapitals returns the lower-case words that word can be when it is all

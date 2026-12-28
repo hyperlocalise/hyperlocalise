@@ -190,7 +190,7 @@ func glossaryCSVLocales(terms []glossaryTerm, languageByID map[int64]string, req
 func splitGlossaryLocales(values []string) []string {
 	locales := make([]string, 0, len(values))
 	for _, value := range values {
-		for _, part := range strings.Split(value, ",") {
+		for part := range strings.SplitSeq(value, ",") {
 			if locale := strings.TrimSpace(part); locale != "" {
 				locales = append(locales, locale)
 			}

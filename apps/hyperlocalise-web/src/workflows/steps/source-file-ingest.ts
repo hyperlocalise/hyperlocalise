@@ -58,19 +58,25 @@ export async function prepareSourceIngestSandboxStep(sandboxId: string) {
   return prepareSandbox(sandboxId);
 }
 
+/**
+ * Writes a stored file into the sandbox. The content is read here, not passed in, because a
+ * workflow saves every step's input and result, and stops at 50 MB.
+ */
 export async function writeSourceIngestFileStep(
   sandboxId: string,
   filename: string,
-  content: Buffer,
+  storedFile: { id: string; organizationId: string },
   /** For a source file: `hl entries` then reads an XLIFF file's source text, not its targets. */
   options?: { sourceTextOnly?: boolean },
 ): Promise<{ unreadableText: boolean }> {
   "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
   const { isXliffFilename, removeXliffTargets } =
     await import("@/lib/projects/files/bilingual-file-inspection");
   const { isUnreadableTextFile, withoutGettextByteOrderMark } =
     await import("@/lib/projects/files/text-file-encoding");
+  const content = await getStoredFileContentStep(storedFile.id, storedFile.organizationId);
   await writeFileToSandbox(
     sandboxId,
     filename,
@@ -81,6 +87,62 @@ export async function writeSourceIngestFileStep(
   return { unreadableText: isUnreadableTextFile(filename, content) };
 }
 
+/** Reads the source text of a Trados or memoQ file, which the sandbox's `hl` can't. */
+export async function extractBilingualDocumentEntriesStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readBilingualDocument } = await import("@/lib/projects/files/bilingual-document");
+  const content = await getStoredFileContentStep(input.storedFileId, input.organizationId);
+  const { entries } = await readBilingualDocument({ filename: input.sourcePath, content });
+  return entries;
+}
+
+/** Reads a workbook whose import settings the sandbox's `hl` does not know. */
+export async function extractWorkbookStringsStep(input: {
+  organizationId: string;
+  projectId: string;
+  storedFileId: string;
+  /** Set for a translated copy of the source. */
+  targetLocale?: string;
+  importSettings: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readWorkbookStrings } = await import("@/lib/projects/files/workbook-strings");
+  const [content, sourceLocale] = await Promise.all([
+    getStoredFileContentStep(input.storedFileId, input.organizationId),
+    getProjectSourceLocaleStep(input),
+  ]);
+  return readWorkbookStrings({
+    content,
+    sourceLocale,
+    importSettings: input.importSettings,
+    ...(input.targetLocale ? { targetLocale: input.targetLocale } : {}),
+  });
+}
+
+/** Reads a Word or PowerPoint file, or a translated copy of it, with its picture descriptions. */
+export async function extractOfficeWithAltTextStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+  importSettings: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readOfficeWithAltText } = await import("@/lib/projects/files/office-alt-text");
+  return readOfficeWithAltText({
+    content: await getStoredFileContentStep(input.storedFileId, input.organizationId),
+    sourcePath: input.sourcePath,
+    importSettings: input.importSettings,
+  });
+}
+
+/** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
   filePath: string,
@@ -92,7 +154,7 @@ export async function extractSourceIngestEntriesStep(
     /** The file is not UTF-8: refuse it when a string lost letters, instead of saving it. */
     unreadableText?: boolean;
   },
-) {
+): Promise<HlEntriesPayload | "scanned_pdf"> {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
   const extract = (importSettingsPath?: string) =>
@@ -117,6 +179,10 @@ export async function extractSourceIngestEntriesStep(
     );
   }
   if (!result.ok) {
+    const { isScannedPdfCliOutput } = await import("@/lib/projects/files/scanned-pdf-entries");
+    if (isScannedPdfCliOutput(result.output)) {
+      return "scanned_pdf";
+    }
     const { cliParserFailureReason, PARSER_ERROR_MARKER } =
       await import("@/lib/projects/files/cli-parser-failure-reason");
     const reason = cliParserFailureReason(result.output);
@@ -255,6 +321,7 @@ export async function extractOfficeSourceEntriesStep(input: {
   storedFileId: string;
   sourcePath: string;
   excelImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").ExcelImportSettings;
+  officeImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").OfficeImportSettings;
 }): Promise<ProjectSourceStringEntry[]> {
   "use step";
   const { loadProjectOfficeSourceEntries } =
@@ -294,20 +361,23 @@ export async function reconcileSourceFileTranslationKeysStep(input: {
   entries: ProjectSourceStringEntry[];
   /** Lets positional document keys (HTML, Markdown, AsciiDoc, text, PDF) follow their text. */
   sourcePath?: string;
-  /** Native HTML source, so split-key translations can move onto sentence keys. */
-  sourceContent?: unknown;
+  /** The stored source file. HTML is read, so split-key translations can move onto sentence keys. */
+  storedFileId?: string;
 }) {
   "use step";
   const { reconcileSourceFileTranslationKeys } =
     await import("@/lib/projects/files/reconcile-source-file-translation-keys");
-  const { sourcePath, sourceContent, ...rest } = input;
+  const { sourcePath, storedFileId, ...rest } = input;
   let sourceHtml: string | undefined;
-  if (sourcePath && sourceContent) {
+  if (sourcePath && storedFileId) {
     const { isHtmlTranslationSourcePath, utf8FromStoredFileContent } =
       await import("@/lib/projects/files/html-ingest-entries");
-    sourceHtml = isHtmlTranslationSourcePath(sourcePath)
-      ? utf8FromStoredFileContent(sourceContent)
-      : undefined;
+    if (isHtmlTranslationSourcePath(sourcePath)) {
+      const { getStoredFileContentStep } = await import("./translation-job");
+      sourceHtml = utf8FromStoredFileContent(
+        await getStoredFileContentStep(storedFileId, input.organizationId),
+      );
+    }
   }
   return reconcileSourceFileTranslationKeys({
     ...rest,

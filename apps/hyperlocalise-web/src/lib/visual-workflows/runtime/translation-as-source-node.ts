@@ -79,10 +79,10 @@ const REFUSAL_MESSAGES: Record<Refusal, string> = {
   already_sent: "The project to send to already has this file with these translations.",
   sent_from_destination:
     "The file's content came from the project to send to, so it is not sent back.",
-  task_has_no_file: "The task is not about one file, so there is nothing to send.",
+  task_has_no_file: "The job is not about one file, so there is nothing to send.",
   task_in_other_language:
-    "The task is not in the source language of the project to send to, so nothing was sent for it.",
-  source_file_not_found: "The task's file is not in the project any more.",
+    "The job is not in the source language of the project to send to, so nothing was sent for it.",
+  source_file_not_found: "The job's file is not in the project any more.",
   unsupported_file_format: "Only Word, Excel, JSON and HTML files can be sent to another project.",
   no_strings: "The file has no strings to send.",
   not_on_default_branch:
@@ -186,7 +186,7 @@ export async function runTranslationAsSourceAction(
     )
     .limit(1);
   if (!job) {
-    return failure("job_not_found", "The task to send from was not found.");
+    return failure("job_not_found", "The job to send from was not found.");
   }
   const { sourceFileId, targetLocales } = (job.inputPayload ?? {}) as {
     sourceFileId?: unknown;

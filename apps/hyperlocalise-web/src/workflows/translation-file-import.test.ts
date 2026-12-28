@@ -14,6 +14,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const ingestSteps = vi.hoisted(() => ({
   createSourceIngestSandboxStep: vi.fn(),
+  extractWorkbookStringsStep: vi.fn(),
+  extractOfficeWithAltTextStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   getStoredFileMetadataStep: vi.fn(),
   loadSourceFileImportSettingsByPathStep: vi.fn(),
@@ -27,6 +29,7 @@ const importSteps = vi.hoisted(() => ({
   extractTranslationImportEntriesStep: vi.fn(),
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
+  importBilingualDocumentStep: vi.fn(),
   readXliffUnitKeyAliasesStep: vi.fn(),
   readYamlSourceLocaleRootStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
@@ -38,9 +41,6 @@ const workflowRuntime = vi.hoisted(() => ({ sleep: vi.fn() }));
 vi.mock("workflow", () => workflowRuntime);
 vi.mock("./steps/source-file-ingest", () => ingestSteps);
 vi.mock("./steps/translation-file-import", () => importSteps);
-vi.mock("./steps/translation-job", () => ({
-  getStoredFileContentStep: vi.fn(async () => Buffer.from("workbook")),
-}));
 vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/sandbox-cli-version")>()),
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
@@ -333,6 +333,45 @@ describe("translationFileImportWorkflow workbooks", () => {
     );
   });
 
+  it("reads the page headers and footers of a workbook whose import settings translate them", async () => {
+    cliRelease.parsesOffice = true;
+    const importSettings = { excel: { columns: {}, headersFooters: true } };
+    ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(importSettings);
+    ingestSteps.extractWorkbookStringsStep.mockResolvedValue({
+      "Sheet1!header:left": { text: "Rapport" },
+    });
+
+    await translationFileImportWorkflow(event);
+    expect(ingestSteps.extractWorkbookStringsStep).toHaveBeenCalledWith(
+      expect.objectContaining({ storedFileId: "stored", targetLocale: "fr-FR", importSettings }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { "Sheet1!header:left": "Rapport" } }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
+  });
+
+  it("reads the picture descriptions of a deck whose import settings translate them", async () => {
+    cliRelease.parsesOffice = true;
+    const importSettings = { excel: { columns: {} }, office: { altText: true } };
+    ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(importSettings);
+    ingestSteps.extractOfficeWithAltTextStep.mockResolvedValue({
+      "ppt/slides/slide1.xml#alt:2": { text: "Un plan" },
+    });
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "decks/launch.pptx" });
+    expect(ingestSteps.extractOfficeWithAltTextStep).toHaveBeenCalledWith({
+      organizationId: "org",
+      storedFileId: "stored",
+      sourcePath: "decks/launch.pptx",
+      importSettings,
+    });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { "ppt/slides/slide1.xml#alt:2": "Un plan" } }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
+  });
+
   it("reads an XLIFF upload for a workbook source in the sandbox, not as a workbook", async () => {
     await translationFileImportWorkflow({ ...event, translationFilename: "strings-fr.xlf" });
     expect(importSteps.extractOfficeTranslationImportEntriesStep).not.toHaveBeenCalled();
@@ -393,5 +432,36 @@ describe("translationFileImportWorkflow workbooks", () => {
         branchName: "feature-checkout",
       }),
     );
+  });
+});
+
+describe("translationFileImportWorkflow for a Trados or memoQ file", () => {
+  it("imports it with the status and lock of each segment", async () => {
+    importSteps.importBilingualDocumentStep.mockResolvedValue({
+      matched: 2,
+      imported: 2,
+      unchanged: 0,
+      skipped: 0,
+      empty: 0,
+      unmatched: 0,
+    });
+
+    await expect(
+      translationFileImportWorkflow({
+        ...event,
+        sourcePath: "docs/menu.mqxliff",
+        translationFilename: "menu.mqxlz",
+        importStatus: "approve_changed",
+      }),
+    ).resolves.toMatchObject({ status: "imported", imported: 2 });
+
+    expect(importSteps.importBilingualDocumentStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filename: "menu.mqxlz",
+        sourcePath: "docs/menu.mqxliff",
+        status: "approve_changed",
+      }),
+    );
+    expect(ingestSteps.createSourceIngestSandboxStep).not.toHaveBeenCalled();
   });
 });

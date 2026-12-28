@@ -157,20 +157,26 @@ function requestedFields(query, list) {
 }
 
 const SEARCH_TERMS = [
-  [/^'((?:[^'\\]|\\.)*)' in parents$/, (value) => ({ parent: value })],
-  [/^name\s*=\s*'((?:[^'\\]|\\.)*)'$/, (value) => ({ name: value })],
-  [/^mimeType\s*=\s*'((?:[^'\\]|\\.)*)'$/, (value) => ({ mimeType: value })],
-  [/^trashed\s*=\s*(true|false)$/, (value) => ({ trashed: value === "true" })],
+  [/^'((?:[^'\\]|\\.)*)' in parents/, (value) => ({ parent: value })],
+  [/^name\s*=\s*'((?:[^'\\]|\\.)*)'/, (value) => ({ name: value })],
+  [/^mimeType\s*=\s*'((?:[^'\\]|\\.)*)'/, (value) => ({ mimeType: value })],
+  [/^trashed\s*=\s*(true|false)/, (value) => ({ trashed: value === "true" })],
 ];
 
 /** Reads a search such as `'id' in parents and trashed=false`, or undefined for one it does not know. */
 function parseSearch(q) {
-  const terms = q.match(/(?:'(?:[^'\\]|\\.)*'|[^'])+?(?=\s+and\s+|$)/g) ?? [];
   const search = {};
-  for (const term of terms.map((text) => text.replace(/^\s*and\s+/, "").trim())) {
-    const known = SEARCH_TERMS.find(([pattern]) => pattern.test(term));
+  let rest = q.trim();
+  while (rest) {
+    const known = SEARCH_TERMS.find(([pattern]) => pattern.test(rest));
     if (!known) return undefined;
-    Object.assign(search, known[1](known[0].exec(term)[1].replace(/\\(.)/g, "$1")));
+    const [term, value] = known[0].exec(rest);
+    Object.assign(search, known[1](value.replace(/\\(.)/g, "$1")));
+    rest = rest.slice(term.length);
+    if (!rest) break;
+    const and = /^\s+and\s+/.exec(rest);
+    if (!and) return undefined;
+    rest = rest.slice(and[0].length);
   }
   return search;
 }

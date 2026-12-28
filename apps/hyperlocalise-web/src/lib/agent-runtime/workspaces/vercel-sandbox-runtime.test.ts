@@ -118,7 +118,7 @@ describe("VercelSandboxRuntime", () => {
         argFlags: ["--vimgrep", "--glob"],
         responseStatus: 400,
         responseStatusText: "Bad Request",
-        responseUrl: "https://vercel.com/api/v2/sandboxes/sessions/sbx_123/cmd?teamId=team_123",
+        responseHost: "vercel.com",
         providerErrorCode: "bad_request",
         providerErrorMessage: "Invalid command payload",
         providerRequestId: "req_123",
@@ -288,8 +288,7 @@ describe("VercelSandboxRuntime", () => {
         argCount: 1,
         responseStatus: 400,
         responseStatusText: "Bad Request",
-        responseUrl:
-          "https://vercel.com/api/v2/sandboxes/sessions/sbx_123/fs/write?teamId=team_123",
+        responseHost: "vercel.com",
         providerErrorCode: "command_failed",
         providerErrorMessage: "Invalid command payload",
         providerRequestId: "req_123",

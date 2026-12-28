@@ -17,8 +17,9 @@ import * as SDK from "@ui-sdk/react/select";
 import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
+import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
@@ -46,11 +47,13 @@ const TRIGGER_VARIANTS = {
   outline: "justify-between border-input bg-input/30 dark:hover:bg-input/50",
   ghost:
     "justify-start border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
+  pill: "justify-start gap-2 rounded-full border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
 } as const;
 
 const CONTENT_WIDTHS = {
   trigger: "w-(--anchor-width) min-w-36",
   content: "w-max min-w-68 max-w-[min(22rem,calc(100vw-2rem))]",
+  contentLarge: "w-max min-w-68 max-w-[min(28rem,calc(100vw-2rem))]",
   wide: "w-88 max-w-(--available-width)",
 } as const;
 
@@ -103,7 +106,10 @@ function SelectTrigger({
    * fills the line on phones.
    */
   width?: keyof typeof TRIGGER_WIDTHS;
-  /** `ghost` reads as text until it is hovered, for a value that is edited in place. */
+  /**
+   * `ghost` reads as text until it is hovered, for a value that is edited in place. `pill` is one
+   * that stands between `PropertyPill`s.
+   */
   variant?: keyof typeof TRIGGER_VARIANTS;
   tone?: "default" | "subtle";
   textSize?: "small" | "xsmall";
@@ -115,17 +121,25 @@ function SelectTrigger({
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]} icon={leading} font={font}>
+        {children}
+      </ViewOnlyValue>
+    );
+  }
   const sizing = CONTROL_SIZES[size];
   return (
     <SDK.SelectTrigger
       {...withoutLayoutOverrides(props)}
       data-size={size}
       className={cn(
-        "flex items-center rounded-lg border py-2 whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative touch-area flex items-center rounded-lg border py-2 whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         TRIGGER_WIDTHS[width],
         sizing.height,
         sizing.padding,
-        sizing.icon,
+        textSize === "xsmall" ? CONTROL_ICONS.compact : CONTROL_ICONS.default,
         size === "sm" ? CONTROL_SIZES.default.gap : sizing.gap,
         size === "compact" && "py-1 *:data-[slot=select-value]:gap-1",
         TRIGGER_VARIANTS[variant],
@@ -162,7 +176,10 @@ function SelectContent({
   alignItemWithTrigger,
   ...props
 }: SlotProps<typeof SDK.SelectContent> & {
-  /** `trigger` matches the trigger, `content` fits the options, `wide` suits a searchable list. */
+  /**
+   * `trigger` matches the trigger, `content` fits the options, `contentLarge` leaves them more room,
+   * and `wide` suits a searchable list.
+   */
   width?: keyof typeof CONTENT_WIDTHS;
   /** Shortens a long list that would otherwise fill the height of the screen. */
   maxHeight?: "medium" | "large";

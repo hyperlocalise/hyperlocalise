@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -35,14 +36,15 @@ func NewLokalise(cfg Config) *Lokalise {
 
 // LokaliseProject is a path under a project, and under its branch when there is one.
 func LokaliseProject(projectID, branch string, segments ...string) string {
-	path := "/projects/" + url.PathEscape(strings.TrimSpace(projectID))
+	var path strings.Builder
+	path.WriteString("/projects/" + url.PathEscape(strings.TrimSpace(projectID)))
 	if branch = strings.TrimSpace(branch); branch != "" {
-		path += ":" + url.PathEscape(branch)
+		path.WriteString(":" + url.PathEscape(branch))
 	}
 	for _, segment := range segments {
-		path += "/" + url.PathEscape(strings.TrimSpace(segment))
+		path.WriteString("/" + url.PathEscape(strings.TrimSpace(segment)))
 	}
-	return path
+	return path.String()
 }
 
 // Get reads one resource.
@@ -99,9 +101,7 @@ func lokaliseItems[T any](body map[string]json.RawMessage, fields []string) ([]T
 // many items there were and the cursor to go on with, or "" to stop.
 func lokaliseCursor[B any](ctx context.Context, l *Lokalise, path string, list List, each func(body B, next string) (count int, cursor string)) error {
 	query := url.Values{}
-	for name, values := range list.Query {
-		query[name] = values
-	}
+	maps.Copy(query, list.Query)
 	limit := list.Limit
 	if limit <= 0 {
 		limit = lokaliseCursorLimit
@@ -135,9 +135,7 @@ func lokaliseCursor[B any](ctx context.Context, l *Lokalise, path string, list L
 // list.Query.
 func LokaliseKeys[T any](ctx context.Context, l *Lokalise, project string, list List) ([]T, error) {
 	query := url.Values{"pagination": {"cursor"}}
-	for name, values := range list.Query {
-		query[name] = values
-	}
+	maps.Copy(query, list.Query)
 	list.Query = query
 	type page struct {
 		Keys []T `json:"keys"`

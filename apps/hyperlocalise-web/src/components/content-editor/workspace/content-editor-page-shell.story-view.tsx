@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import { readStoryAddedGlossaryConcepts } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import {
@@ -28,17 +28,19 @@ import {
 import {
   ContentEditorKeyDetailsEditingContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 import {
   ContentEditorTmSearchContext,
   type ContentEditorTmSearch,
-} from "@/components/content-editor/intelligence/content-editor-tm-search-context";
+} from "@/packages/content-editor/reusing-translations/tm-search-context";
 import {
   contentEditorIntelligenceFixture,
   contentEditorSegmentsFixture,
 } from "@/components/content-editor/shared/content-editor.fixture";
 
+import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
+import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
 import { ContentEditorWorkspaceContainer } from "./content-editor-workspace-container";
 import { useOptionalCatWorkspace } from "./content-editor-workspace-context";
 
@@ -58,6 +60,9 @@ type ContentEditorPageShellStoryViewProps = {
   headerTrailing?: ReactNode;
   /** Opens the files as part of a project, for panels that read the project (Activity). */
   inProject?: boolean;
+  onSetFileHidden?: ContentEditorPageActions["onSetFileHidden"];
+  /** Who wrote each saved translation, which a project page loads with the text. */
+  originOf?: (segmentId: string) => Pick<ProjectFileContentEditorTranslation, "origin" | "version">;
 } & Omit<ComponentProps<typeof ContentEditorWorkspaceContainer>, "initialState">;
 
 export function ContentEditorPageShellStoryView({
@@ -69,6 +74,8 @@ export function ContentEditorPageShellStoryView({
   className,
   simulateLoad = false,
   inProject = false,
+  onSetFileHidden,
+  originOf,
   ...workspaceProps
 }: ContentEditorPageShellStoryViewProps) {
   const [selectedSourcePath, setSelectedSourcePath] = useState(initialSelectedSourcePath);
@@ -134,10 +141,12 @@ export function ContentEditorPageShellStoryView({
         showFileSidebar: true,
         showActivityLog: false,
       }}
-      backHref="#"
+      back={{ to: "files", href: "#files" }}
       actions={{
+        filesHref: "#files",
         onSelectFile: setSelectedSourcePath,
         onLocaleChange: setTargetLocale,
+        onSetFileHidden,
       }}
       headerTrailing={headerTrailing}
       className="mx-0 my-0 h-svh sm:mx-0 lg:mx-0"
@@ -146,7 +155,9 @@ export function ContentEditorPageShellStoryView({
         <ContentEditorWorkspaceSkeleton />
       ) : (
         <ContentEditorTmSearchContext.Provider value={inProject ? storyTmSearch : null}>
-          {simulateLoad && phase === "ready" ? <StoryTargets state={state} /> : null}
+          {(simulateLoad || originOf) && phase === "ready" ? (
+            <StoryTargets state={state} originOf={originOf} />
+          ) : null}
           <StoryKeyDetailsEditing enabled={inProject}>
             <StoryWorkspaceContainer
               inProject={inProject}
@@ -180,6 +191,7 @@ export function ContentEditorPageShellStoryView({
                       // Reads go to the app route the story mocks.
                       externalResourceId: "story-file",
                       canEdit: true,
+                      onOpenTranslation: (_segment, locale) => setTargetLocale(locale),
                       onSaveTranslation: async (segment, locale, text) => {
                         saveStoryTranslation(segment.id, locale, text);
                       },
@@ -196,12 +208,18 @@ export function ContentEditorPageShellStoryView({
 }
 
 /** The project fetches targets separately when the store starts with an empty queue. */
-function StoryTargets({ state }: { state: ContentEditorWorkspaceState }) {
+function StoryTargets({
+  state,
+  originOf,
+}: {
+  state: ContentEditorWorkspaceState;
+  originOf?: ContentEditorPageShellStoryViewProps["originOf"];
+}) {
   const store = useOptionalCatWorkspace();
   useEffect(() => {
     if (!store) return;
     for (const segment of state.segments ?? []) {
-      if (!store.hasHydratedTarget(segment.id)) {
+      if (originOf || !store.hasHydratedTarget(segment.id)) {
         store.applySegmentTarget(
           segment.id,
           segment.targetText
@@ -209,12 +227,14 @@ function StoryTargets({ state }: { state: ContentEditorWorkspaceState }) {
                 text: segment.targetText,
                 externalTranslationId: null,
                 isApproved: segment.status === "reviewed",
+                ...(segment.status === "reviewed" ? { status: "approved" as const } : {}),
+                ...originOf?.(segment.id),
               }
             : null,
         );
       }
     }
-  }, [state, store]);
+  }, [originOf, state, store]);
   return null;
 }
 

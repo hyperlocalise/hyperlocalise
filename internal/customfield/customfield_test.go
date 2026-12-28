@@ -1,6 +1,7 @@
 package customfield
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -84,5 +85,30 @@ func TestNormalizeCreate(t *testing.T) {
 			_, err := NormalizeCreate(bad)
 			require.ErrorAs(t, err, &ValidationError{})
 		})
+	}
+}
+
+func TestKeyFromName(t *testing.T) {
+	for name, want := range map[string]string{
+		"PO number":       "po_number",
+		"  Go-live / day": "go_live_day",
+		"2nd client":      "nd_client",
+		"客户":              "field",
+		"???":             "field",
+	} {
+		require.Equal(t, want, keyFromName(name), name)
+	}
+	long := keyFromName(strings.Repeat("a", 200))
+	require.LessOrEqual(t, len(long)+4, MaxKeyLength, "leaves room for a number")
+}
+
+func TestNormalizeUsedOn(t *testing.T) {
+	got, err := normalizeUsedOn([]string{"job", "project", "job"})
+	require.NoError(t, err)
+	require.Equal(t, usedOnPlaces, got)
+
+	for _, places := range [][]string{nil, {}, {"job", "team"}} {
+		_, err := normalizeUsedOn(places)
+		require.ErrorAs(t, err, &ValidationError{}, places)
 	}
 }

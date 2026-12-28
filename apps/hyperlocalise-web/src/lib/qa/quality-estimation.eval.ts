@@ -22,7 +22,7 @@ import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-wi
 import { isErr } from "@/lib/primitives/result/results";
 
 import type { QeDecide, QeVisualContext } from "./quality-decision";
-import { isQaDomain, type QaDomain } from "./quality-domains";
+import { isQaDomain, type QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import {
   estimateQualityClassifyThenExplain,
   type QePipelineSegment,

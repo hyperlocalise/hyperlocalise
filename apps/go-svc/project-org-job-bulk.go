@@ -31,6 +31,9 @@ const (
 	ownerWorkosUserIDMaxLen = 256
 	// maxKeyJobStrings is the most strings one request adds to a key job (job.schema.ts).
 	maxKeyJobStrings = 5_000
+	// As updateJobBodySchema in the web app.
+	jobTitleMax       = 256
+	jobDescriptionMax = 20_000
 )
 
 type bulkJobChanges struct {
@@ -39,17 +42,36 @@ type bulkJobChanges struct {
 	ownerTeamID       *string
 	dueAtSet          bool
 	dueAt             *time.Time
+	// urgent marks the whole job as urgent or not.
+	urgent *bool
+	// urgentFile marks one file of a job on chosen strings.
+	urgentFile *jobFileUrgency
+	title      *string
+	// description is the new text; an empty one takes the description away.
+	description *string
 }
+
+// changesText reports whether the update writes what the job is called or says.
+func (c bulkJobChanges) changesText() bool { return c.title != nil || c.description != nil }
 
 // changedFields names the fields an update sets, as jobUpdatedFields does: the owner is reported
 // as "owner", so no user id reaches the activity log.
 func (c bulkJobChanges) changedFields() []string {
 	fields := []string{}
+	if c.title != nil {
+		fields = append(fields, "title")
+	}
+	if c.description != nil {
+		fields = append(fields, "description")
+	}
 	if c.dueAtSet {
 		fields = append(fields, "dueAt")
 	}
 	if c.ownerSet || c.ownerTeamID != nil {
 		fields = append(fields, "owner")
+	}
+	if c.urgent != nil || c.urgentFile != nil {
+		fields = append(fields, "urgent")
 	}
 	return fields
 }
@@ -150,7 +172,12 @@ func parseBulkJobRequest(r *http.Request) (bulkJobRequest, error) {
 			changes.dueAt = &parsed
 		}
 	}
-	if !changes.ownerSet && changes.ownerTeamID == nil && !changes.dueAtSet {
+	if raw, ok := body.Changes["urgent"]; ok {
+		if err := json.Unmarshal(raw, &changes.urgent); err != nil || changes.urgent == nil {
+			return bulkJobRequest{}, invalidBulkJobAction()
+		}
+	}
+	if len(changes.changedFields()) == 0 {
 		return bulkJobRequest{}, invalidBulkJobAction()
 	}
 	// A task goes to a person or to a vendor team, not both.
@@ -198,8 +225,7 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	fields := changes.changedFields()
 	for _, jobID := range jobIDs {
 		updated, err := api.updateNativeJob(ctx, actor, jobID, changes)
-		var failure jobUpdateFailure
-		if errors.As(err, &failure) {
+		if failure, ok := errors.AsType[jobUpdateFailure](err); ok {
 			results = append(results, bulkJobResult{ID: jobID, Outcome: "failed", Error: failure.code})
 			continue
 		}
@@ -213,8 +239,9 @@ func (api *projectAPI) bulkUpdateJobs(ctx context.Context, actor projectActor, j
 	return results, nil
 }
 
-// updateNativeJob changes a native job's owner, vendor team or due date in its own transaction.
-// A finished job (done, failed or cancelled) is left as it is and fails as job_finished.
+// updateNativeJob changes a native job's title, description, owner, vendor team, due date or
+// urgency in its own transaction. A finished job (done, failed or cancelled) keeps everything but
+// its title and description, and fails as job_finished.
 func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, jobID string, changes bulkJobChanges) (trackedJobRow, error) {
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
@@ -225,8 +252,11 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	var projectID, currentOwner *string
 	var kind, assignmentMode, status string
 	var fileTask, external bool
+	var before jobDetailsBefore
 	err = tx.QueryRow(ctx, `
-        select j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text, j.status::text,
+        select coalesce(j.input_payload->'metadata'->>'title', ''),
+            coalesce(j.input_payload->'metadata'->>'description', ''), j.due_at,
+            j.project_id, j.kind::text, j.owner_user_id::text, j.assignment_mode::text, j.status::text,
             e.job_id is not null,
             (`+taskaudience.FileTaskStepSQL(true)+` and coalesce(j.input_payload->>'sourceFileId', '') <> '')
         from jobs j
@@ -234,7 +264,8 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
         where j.id = $4 and `+accessibleJobSQL()+`
         for update of j`,
 		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID,
-	).Scan(&projectID, &kind, &currentOwner, &assignmentMode, &status, &external, &fileTask)
+	).Scan(&before.title, &before.description, &before.dueAt,
+		&projectID, &kind, &currentOwner, &assignmentMode, &status, &external, &fileTask)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return trackedJobRow{}, jobUpdateFailure{"job_not_found"}
 	}
@@ -247,7 +278,10 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	if projectID == nil {
 		return trackedJobRow{}, jobUpdateFailure{"project_required"}
 	}
-	if status == "succeeded" || status == "failed" || status == "cancelled" {
+	onlyText := changes.changesText() && len(changes.changedFields()) == len(bulkJobChanges{
+		title: changes.title, description: changes.description,
+	}.changedFields())
+	if !onlyText && (status == "succeeded" || status == "failed" || status == "cancelled") {
 		return trackedJobRow{}, jobUpdateFailure{"job_finished"}
 	}
 
@@ -260,7 +294,40 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	if changes.dueAtSet {
 		set = append(set, "due_at = "+arg(changes.dueAt)+"::timestamptz")
 	}
+	if changes.urgent != nil {
+		set = append(set, "is_urgent = "+arg(*changes.urgent))
+	}
+	if changes.urgentFile != nil {
+		has, err := jobHasFile(ctx, tx, jobID, changes.urgentFile.id)
+		if err != nil {
+			return trackedJobRow{}, err
+		}
+		if !has {
+			return trackedJobRow{}, jobUpdateFailure{"file_not_in_job"}
+		}
+		set = append(set, "urgent_source_file_ids = "+changes.urgentFile.setSQL(arg(changes.urgentFile.id)))
+	}
 
+	if changes.changesText() {
+		metadata := "coalesce(j.input_payload->'metadata', '{}'::jsonb)"
+		if changes.title != nil {
+			metadata += " || jsonb_build_object('title', " + arg(*changes.title) + "::text)"
+		}
+		if changes.description != nil && *changes.description != "" {
+			metadata += " || jsonb_build_object('description', " + arg(*changes.description) + "::text)"
+		} else if changes.description != nil {
+			metadata = "(" + metadata + ") - 'description'"
+		}
+		set = append(set, "input_payload = jsonb_set(coalesce(j.input_payload, '{}'::jsonb), '{metadata}', "+metadata+")")
+	}
+
+	var assigneeBefore *jobAssignee
+	assigneeChanging := changes.ownerSet || changes.ownerTeamID != nil
+	if assigneeChanging {
+		if assigneeBefore, err = readJobAssignee(ctx, tx, jobID); err != nil {
+			return trackedJobRow{}, err
+		}
+	}
 	var teamAudience *string
 	switch {
 	case changes.ownerTeamID != nil:
@@ -305,6 +372,14 @@ func (api *projectAPI) updateNativeJob(ctx context.Context, actor projectActor, 
 	if teamAudience != nil {
 		if err := replaceTaskAudience(ctx, tx, actor.organizationID, jobID,
 			[]taskAudienceEntry{{Kind: "team", ID: *teamAudience}}); err != nil {
+			return trackedJobRow{}, err
+		}
+	}
+	if err := recordJobFieldChanges(ctx, tx, actor, jobID, before, changes); err != nil {
+		return trackedJobRow{}, err
+	}
+	if assigneeChanging {
+		if err := recordJobAssigneeChange(ctx, tx, actor, jobID, assigneeBefore); err != nil {
 			return trackedJobRow{}, err
 		}
 	}
@@ -490,11 +565,22 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 		projectID *string
 	}
 	deleted := []deletedJob{}
+	var referenceFileIDs []string
 	if len(ids) > 0 {
 		if _, err := updateJobsTracked(ctx, tx, "", `status = 'waiting_for_review', updated_at = now()`,
 			`j.after_job_id = any($1::text[]) and not (j.id = any($1::text[]))
                 and j.status = 'queued' and j.kind = 'proofread'`, ids); err != nil {
 			return nil, err
+		}
+		if err := keepReferenceFilesOfDeletedJobs(ctx, tx, ids); err != nil {
+			return nil, err
+		}
+		fileRows, err := tx.Query(ctx, `select distinct stored_file_id from job_reference_files where job_id = any($1::text[])`, ids)
+		if err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
+		}
+		if referenceFileIDs, err = pgx.CollectRows(fileRows, pgx.RowTo[string]); err != nil {
+			return nil, fmt.Errorf("list reference files of deleted jobs: %w", err)
 		}
 		rows, err := tx.Query(ctx, `delete from jobs where id = any($1::text[])
             returning id, kind::text, project_id`, ids)
@@ -537,6 +623,7 @@ func (api *projectAPI) bulkDeleteJobs(ctx context.Context, actor projectActor, j
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job delete: %w", err)
 	}
+	api.removeUnusedReferenceFiles(ctx, actor.organizationID, referenceFileIDs)
 
 	for _, job := range deleted {
 		api.publishJobActivity(ctx, actor, "job_deleted", job.id, job.kind, job.projectID, nil)

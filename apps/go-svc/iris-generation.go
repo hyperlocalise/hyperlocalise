@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
@@ -73,9 +74,13 @@ type irisGenerationAPI struct {
 	text     irisTextModel
 	meter    irisUsageMeter
 	credits  irisCreditConfig
+	// usageBilling is the flag for the new billing; nil charges the old way.
+	usageBilling usageBillingFlag
 	// gatewayCosts reads what AI Gateway charged for a job and its published
 	// prices; nil without AI_GATEWAY_API_KEY.
 	gatewayCosts irisGatewayCosts
+	// dictation hears translations spoken in the editor; nil without AI_GATEWAY_API_KEY.
+	dictation dictationModel
 	// sleep waits between Gateway cost lookups; nil waits on a timer.
 	sleep      func(context.Context, time.Duration) error
 	pool       dictionaryPool
@@ -151,6 +156,7 @@ func (api *irisGenerationAPI) scope(w http.ResponseWriter, r *http.Request) (iri
 			writeJSON(w, access.Status, map[string]string{"error": access.Code, "message": access.Message})
 			return irisOrgScope{}, false
 		}
+		logRequestFailure(r, "iris_generation_resolve_workspace_failed", "authorize", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not resolve the workspace"})
 		return irisOrgScope{}, false
 	}
@@ -188,7 +194,12 @@ func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, 
 // ensureAIAllowed gates iris generate, localise, and chat on Autumn ai_features
 // and the USD ai_tokens wallet. Platform Fal and ElevenLabs keys always consume AI credit.
 // Org LLM BYOK is not consulted: those credentials do not pay Fal or ElevenLabs.
-func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID string) (int, string, string, bool) {
+// AI switched off for the workspace or the project is refused first; projectID is
+// empty for work on no project.
+func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID, projectID string) (int, string, string, bool) {
+	if status, code, message, ok := api.ensureAISwitchedOn(ctx, orgID, projectID); !ok {
+		return status, code, message, false
+	}
 	if api.meter == nil {
 		return 0, "", "", true
 	}
@@ -206,6 +217,23 @@ func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID string)
 	}
 	if !credit.Allowed {
 		return http.StatusPaymentRequired, "ai_credit_exhausted", "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.", false
+	}
+	return 0, "", "", true
+}
+
+// ensureAISwitchedOn refuses when AI is switched off for the workspace, the project's team or the
+// project, and when that cannot be read.
+func (api *irisGenerationAPI) ensureAISwitchedOn(ctx context.Context, orgID, projectID string) (int, string, string, bool) {
+	if api.pool == nil {
+		return 0, "", "", true
+	}
+	disabledBy, err := aipolicy.Read(ctx, api.pool, orgID, projectID)
+	if err != nil {
+		slog.WarnContext(ctx, "iris_ai_policy_read_failed", "organization_id", orgID, "error", err)
+		return http.StatusServiceUnavailable, "ai_features_check_failed", "Unable to verify AI feature access", false
+	}
+	if disabledBy != aipolicy.On {
+		return http.StatusForbidden, aipolicy.CodeDisabled, disabledBy.Message(), false
 	}
 	return 0, "", "", true
 }
@@ -243,9 +271,36 @@ func (api *irisGenerationAPI) trackUsage(ctx context.Context, job irisJobRecord)
 		slog.WarnContext(trackCtx, "iris_generation_usage_track_failed", "organization_id", job.OrgID, "job_id", job.ID, "error", err)
 	}
 	scope := irisOrgScope{OrganizationID: job.OrgID, UserID: job.UserID, ThreadID: job.ThreadID, ThreadTitle: job.ThreadTitle}
-	for _, charge := range api.jobCharges(ctx, job) {
-		api.charge(ctx, scope, charge)
+	charger := usageCharger{meter: api.meter, pool: api.pool, metered: api.metered(ctx, job.OrgID)}
+	if charger.metered && charger.meterJob(ctx, scope, irisJobCharges(job, api.creditModels())) {
+		return
 	}
+	for _, charge := range api.jobCharges(ctx, job) {
+		charger.charge(ctx, scope, charge)
+	}
+}
+
+// metered reports whether the billing service charges the workspace. Read it once for a piece of
+// work.
+func (api *irisGenerationAPI) metered(ctx context.Context, organizationID string) bool {
+	return usageBillingEnabled(ctx, api.usageBilling, organizationID)
+}
+
+// meterJob records a job with the usage meter, without waiting for its
+// price as the old way does. It returns false, with nothing written, when the
+// meter does not take it.
+func (c usageCharger) meterJob(ctx context.Context, scope irisOrgScope, charges []irisCharge) bool {
+	if len(charges) == 0 || len(charges[0].Records) == 0 {
+		return false
+	}
+	charges[0].MeterOnly = true
+	for i, charge := range charges {
+		// Once the first is recorded the rest follow one by one.
+		if !c.charge(ctx, scope, charge) && i == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // jobCharges bills a Gateway job what Gateway charged for it, else the tokens
@@ -287,6 +342,7 @@ func irisCostCharge(job irisJobRecord, model irisModelInfo, credits irisCreditCo
 		CostUSD:     cost,
 		CostSource:  source,
 		Dimensions:  irisJobDimensions(job, model),
+		Records:     irisJobRecords(job),
 	}
 }
 
@@ -299,6 +355,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		return nil
 	}
 	source := irisGenerationSource(model)
+	records := irisJobRecords(job)
 	if len(job.TokenUsage) > 0 {
 		charges := make([]irisCharge, 0, len(job.TokenUsage))
 		for i, usage := range job.TokenUsage {
@@ -314,6 +371,11 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 				Dimensions: irisJobDimensions(job, model),
 			})
 		}
+		// A job billed on tokens has a record for each. A media job has one.
+		for i, record := range records {
+			charge := &charges[min(i, len(charges)-1)]
+			charge.Records = append(charge.Records, record)
+		}
 		return charges
 	}
 	tokens, ok := irisSyntheticCredit(job, credits)
@@ -326,6 +388,7 @@ func irisJobCharges(job irisJobRecord, credits irisCreditConfig) []irisCharge {
 		Track:        tokens,
 		Units:        true,
 		Dimensions:   irisJobDimensions(job, model),
+		Records:      records,
 	}}
 }
 
@@ -575,6 +638,7 @@ func (api *irisGenerationAPI) createUpload(w http.ResponseWriter, r *http.Reques
 	}
 	signer, _, err := api.presigner(r.Context())
 	if err != nil {
+		logRequestFailure(r, "iris_generation_presign_failed", "upload", err)
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "object_storage_not_configured", "message": "S3 object storage is not configured"})
 		return
 	}
@@ -657,7 +721,7 @@ func (api *irisGenerationAPI) generate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid_input", "message": err.Error()})
 		return
 	}
-	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !ok {
+	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID, ""); !ok {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}
@@ -718,6 +782,9 @@ func (api *irisGenerationAPI) getJob(w http.ResponseWriter, r *http.Request) {
 	jobID := strings.TrimSpace(r.PathValue("jobId"))
 	job, err := api.loadJob(r.Context(), scope.OrganizationID, jobID)
 	if err != nil {
+		if !errors.Is(err, objectstore.ErrNotFound) {
+			logRequestFailure(r, "iris_generation_load_job_failed", "load", err)
+		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job_not_found", "message": "Job not found"})
 		return
 	}
@@ -733,11 +800,15 @@ func (api *irisGenerationAPI) cancelJob(w http.ResponseWriter, r *http.Request) 
 	jobID := strings.TrimSpace(r.PathValue("jobId"))
 	job, err := api.loadJob(r.Context(), scope.OrganizationID, jobID)
 	if err != nil {
+		if !errors.Is(err, objectstore.ErrNotFound) {
+			logRequestFailure(r, "iris_generation_load_job_failed", "load", err)
+		}
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job_not_found", "message": "Job not found"})
 		return
 	}
 	if job.Status == "queued" || job.Status == "running" {
 		if err := api.requestCancel(r.Context(), job.OrgID, job.ID); err != nil {
+			logRequestFailure(r, "iris_generation_cancel_failed", "cancel", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not cancel the job"})
 			return
 		}
@@ -747,6 +818,7 @@ func (api *irisGenerationAPI) cancelJob(w http.ResponseWriter, r *http.Request) 
 		job.Error = &irisJobError{Code: "CANCELED", Message: "The generation was canceled."}
 		job.ETARemainingSeconds = nil
 		if err := api.saveJob(r.Context(), job); err != nil {
+			logRequestFailure(r, "iris_generation_cancel_failed", "cancel", err)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal_error", "message": "Could not cancel the job"})
 			return
 		}
@@ -895,6 +967,11 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 		api.failJob(ctx, job, "PROVIDER_ERROR", "Generation provider is not configured (set AI_GATEWAY_API_KEY, OPENAI_API_KEY, ELEVENLABS_API_KEY, or FAL_KEY)")
 		return
 	}
+	// The switch can go off while the job waits, or before a restarted service picks it up again.
+	if _, _, message, ok := api.ensureAISwitchedOn(ctx, job.OrgID, ""); !ok {
+		api.failJob(ctx, job, "AI_DISABLED", message)
+		return
+	}
 	model, ok := irisModelByID(job.Model)
 	if !ok {
 		api.failJob(ctx, job, "INVALID_INPUT", "Unknown model")
@@ -923,7 +1000,7 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 			aspect = irisNearestAspect(matchW, matchH)
 		}
 	}
-	outputs, err := api.provider.Generate(ctx, irisProviderRequest{
+	providerRequest := irisProviderRequest{
 		Model:          model,
 		Prompt:         prompt,
 		Voice:          irisProviderVoice(job.Voices, job.Request.voice()),
@@ -937,11 +1014,14 @@ func (api *irisGenerationAPI) runJob(ctx context.Context, job irisJobRecord) {
 		Pronunciations: job.Pronunciations,
 		Keyterms:       job.Keyterms,
 		Voices:         job.Voices,
-	})
+	}
+	outputs, err := api.provider.Generate(ctx, providerRequest)
 	if err != nil {
 		api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())
 		return
 	}
+	// Measured before matchSize changes the outputs.
+	job.MeterRecords = irisGenerationRecords(providerRequest, outputs)
 	if matchSize {
 		if outputs, err = irisMatchOutputsToSize(outputs, matchW, matchH); err != nil {
 			api.failJob(ctx, job, "PROVIDER_ERROR", err.Error())

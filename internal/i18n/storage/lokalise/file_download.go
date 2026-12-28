@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/locales"
-	lokaliseapi "github.com/lokalise/go-lokalise-api/v5"
 )
 
 const defaultTranslationBundleStructure = "%LANG_ISO%.%FORMAT%"
@@ -45,7 +44,7 @@ type TranslationFileDownloadResult struct {
 
 // DownloadTranslationFiles downloads a Lokalise file export and extracts one file per requested locale.
 func (c *HTTPClient) DownloadTranslationFiles(ctx context.Context, req TranslationFileDownloadRequest) (TranslationFileDownloadResult, error) {
-	if c == nil || c.api == nil {
+	if c == nil || c.tms == nil {
 		return TranslationFileDownloadResult{}, fmt.Errorf("lokalise translation download: client is nil")
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
@@ -68,23 +67,19 @@ func (c *HTTPClient) DownloadTranslationFiles(ctx context.Context, req Translati
 		return TranslationFileDownloadResult{}, fmt.Errorf("lokalise translation download: bundle structure must include %%LANG_ISO%%")
 	}
 
-	filesSvc := c.api.Files()
-	filesSvc.SetContext(ctx)
-	originalFilenames := false
-	download, err := filesSvc.Download(projectID, lokaliseapi.FileDownload{
-		Format:            format,
-		OriginalFilenames: &originalFilenames,
-		BundleStructure:   bundleStructure,
-		FilterLangs:       targetLocales,
+	bundleURL, warning, err := c.exportBundle(ctx, projectID, exportOptions{
+		Format:          format,
+		BundleStructure: bundleStructure,
+		FilterLangs:     targetLocales,
 	})
 	if err != nil {
 		return TranslationFileDownloadResult{}, fmt.Errorf("request lokalise translation download: %w", err)
 	}
-	if strings.TrimSpace(download.BundleURL) == "" {
+	if bundleURL == "" {
 		return TranslationFileDownloadResult{}, fmt.Errorf("lokalise translation download: response did not include bundle URL")
 	}
 
-	payload, err := c.downloadURL(ctx, download.BundleURL)
+	payload, err := c.downloadURL(ctx, bundleURL)
 	if err != nil {
 		return TranslationFileDownloadResult{}, err
 	}
@@ -94,8 +89,8 @@ func (c *HTTPClient) DownloadTranslationFiles(ctx context.Context, req Translati
 	}
 	return TranslationFileDownloadResult{
 		Files:     files,
-		BundleURL: download.BundleURL,
-		Warning:   download.Warning,
+		BundleURL: bundleURL,
+		Warning:   warning,
 	}, nil
 }
 

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // PowerPoint decks (.pptx) are read one slide at a time in presentation order.
@@ -38,6 +39,12 @@ func (p PPTXParser) ParseWithContext(content []byte) (map[string]string, map[str
 
 // ReadPPTXEntries lists a deck's paragraphs with text, in slide order.
 func ReadPPTXEntries(content []byte) ([]OOXMLEntry, error) {
+	return ReadPPTXEntriesWithOptions(content, OfficeImportOptions{})
+}
+
+// ReadPPTXEntriesWithOptions is ReadPPTXEntries that also lists alternative texts when opts asks
+// for them, each at its place among the paragraphs.
+func ReadPPTXEntriesWithOptions(content []byte, opts OfficeImportOptions) ([]OOXMLEntry, error) {
 	pkg, err := openOOXMLPackage(content, pptxFormat)
 	if err != nil {
 		return nil, err
@@ -48,17 +55,21 @@ func ReadPPTXEntries(content []byte) ([]OOXMLEntry, error) {
 	}
 	var entries []OOXMLEntry
 	for number, slide := range slides {
-		_, paragraphs, err := scanPPTXSlide(slide, number+1)
+		root, paragraphs, err := scanPPTXSlide(slide, number+1)
 		if err != nil {
 			return nil, err
+		}
+		if opts.AltText {
+			entries = append(entries, ooxmlPartEntriesWithAltText(slide, root, paragraphs, "Slide "+strconv.Itoa(number+1))...)
+			continue
 		}
 		entries = append(entries, ooxmlPartEntries(slide.name, paragraphs)...)
 	}
 	return entries, nil
 }
 
-// MarshalPPTX writes values into a copy of template. Paragraphs without a
-// value keep their source text, and every other part is carried over.
+// MarshalPPTX writes values into a copy of template. Paragraphs and
+// alternative texts without a value keep their source text, and every other part is carried over.
 func MarshalPPTX(template []byte, values map[string]string) ([]byte, error) {
 	return marshalPPTX(template, values, "")
 }
@@ -211,16 +222,16 @@ func buildPPTXParagraph(paragraph *ooxmlParagraph) {
 			paragraph.tail = append(paragraph.tail, child)
 		case "r":
 			var props []byte
-			text := ""
+			var text strings.Builder
 			for _, c := range child.children {
 				switch {
 				case c.is(ooxmlNamespaceDrawing, "rPr"):
 					props = c.raw()
 				case c.is(ooxmlNamespaceDrawing, "t"):
-					text += decodeOOXMLText(c.inner())
+					text.WriteString(decodeOOXMLText(c.inner()))
 				}
 			}
-			paragraph.addText(normalizeOOXMLSourceRunText(text), props, nil, false)
+			paragraph.addText(normalizeOOXMLSourceRunText(text.String()), props, nil, false)
 		case "br":
 			paragraph.addText(ooxmlLineBreak, nil, nil, true)
 		default:

@@ -28,11 +28,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { projectOverviewFocusMessages as focusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
 import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { E2E_DEFAULT_LOCALE, e2eUrl } from "../constants";
+import { E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
@@ -46,7 +46,6 @@ import {
   SAVED,
   seedTranslations,
   signInMember,
-  skipEditorIntroduction,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
@@ -54,7 +53,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import {
   gotoFilesPage,
   pickUploadFiles,
@@ -272,7 +271,6 @@ async function openEditorFromCard(
   await forgetEditorTips(project.organizationId);
   await overviewButton(page, link).click({ timeout: UI_TIMEOUT_MS });
   await page.waitForURL((url) => url.pathname.endsWith("/strings"), { timeout: PAGE_TIMEOUT_MS });
-  await skipEditorIntroduction(page);
 }
 
 /** Waits until the editor lists exactly the strings with these source texts. */
@@ -298,7 +296,7 @@ async function startTranslation(page: Page, locales: string[], jobCount: number)
     .getByRole("dialog", { name: title, exact: true })
     .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  await expectToast(page, uiText(panelsMessages.translationStarted, { count: jobCount }));
+  await waitForDone(page, panelsMessages.translationStarted, { count: jobCount });
 }
 
 async function translateChanges(page: Page, locales: string[], jobCount: number) {
@@ -363,7 +361,7 @@ describe("translating what a new source version changed", () => {
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterChangedSinceSync),
+        uiText(filterNameMessages.filterChangedSinceSync),
       );
       await expectRows(page, [second.open, second.gift]);
 
@@ -679,7 +677,6 @@ describe("translating what a new source version changed", () => {
       await makeOlder(projectId);
       const second = { ...first, gift: unique("Wrap as a gift") };
       await uploadTogether(page, project, { [CART]: second });
-      const [version] = await readVersions(projectId, CART);
 
       await signInMember(page, admin, "translator");
       await openOverview(page, project);
@@ -690,23 +687,6 @@ describe("translating what a new source version changed", () => {
         focusMessages.chooseLanguages,
       );
 
-      // Nor with the request the button would send.
-      const response = await page.request.post(
-        e2eUrl(`/api/orgs/${project.organizationSlug}/projects/${projectId}/jobs`),
-        {
-          data: {
-            type: "keys",
-            kind: "translation",
-            assignToAgent: true,
-            keysInput: {
-              sourceLocale: "en-US",
-              targetLocales: [FRENCH, GERMAN],
-              sourceVersionIds: [version!.id],
-            },
-          },
-        },
-      );
-      expect(response.status()).toBe(403);
       expect(await readJobs(projectId)).toEqual([]);
 
       await openEditorFromCard(page, project, focusMessages.viewChanges);

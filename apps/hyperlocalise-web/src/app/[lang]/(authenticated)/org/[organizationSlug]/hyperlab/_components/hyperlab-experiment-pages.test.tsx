@@ -27,7 +27,7 @@ import {
   hyperlabDistributionsFixture,
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { HyperlabCreateExperimentPage } from "./hyperlab-create-experiment-page";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 import { HyperlabExperimentsPage } from "./hyperlab-experiments-page";
@@ -52,6 +52,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -153,10 +156,10 @@ describe("HyperlabExperimentsPage", () => {
     expect(screen.queryByRole("link", { name: "New experiment" })).toBeNull();
 
     await user.click(screen.getByText("Archived"));
-    expect(await screen.findByText("No experiments match")).toBeTruthy();
+    expect(await screen.findByText("No experiments match your filters")).toBeTruthy();
     expect(window.location.search).toBe("?view=archived");
 
-    await user.click(screen.getByRole("button", { name: "Show all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await screen.findByRole("link", { name: experiment.name })).toBeTruthy();
     expect(window.location.search).toBe("");
   });
@@ -302,7 +305,7 @@ describe("HyperlabExperimentDetail", () => {
 
   it("lets someone without write access look and test, but not change", async () => {
     renderDetail(false);
-    expect(await screen.findByText(/You can view this experiment/)).toBeTruthy();
+    expect(await screen.findByText(/^View only/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Test visitor" })).toBeTruthy();
     expect(screen.getAllByText(variants[0].key).length).toBeGreaterThan(0);
     for (const name of ["Rename", "Add flag", "Make control", "Return to draft", "Archive"]) {
@@ -344,8 +347,8 @@ describe("HyperlabExperimentDetail", () => {
     mocks.testVisitor.mockImplementation(async () => mocks.json({ result }));
     renderDetail();
     await user.click(await screen.findByRole("button", { name: "Test visitor" }));
-    await user.type(await screen.findByLabelText("Visitor ID"), "visitor-1");
-    await user.type(screen.getByLabelText("App language"), "fr-FR");
+    await user.type(await screen.findByRole("textbox", { name: "Visitor ID" }), "visitor-1");
+    await user.type(screen.getByRole("textbox", { name: "App language" }), "fr-FR");
     await user.click(screen.getByRole("button", { name: "Check" }));
     expect(within(await screen.findByTestId("visitor-result")).getByText(text)).toBeTruthy();
   });

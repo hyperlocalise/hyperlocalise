@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "pontoon",
+    srcs = ["adapter.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/pontoon",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/storage",
+        "//internal/i18n/storage/remote",
+    ],
+)
+
+go_test(
+    name = "pontoon_test",
+    srcs = ["adapter_test.go"],
+    embed = [":pontoon"],
+    deps = ["//internal/i18n/storage"],
+)

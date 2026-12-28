@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { DEFAULT_QA_POLICY } from "./qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 import {
   GUIDELINE_CHECK_MAX_RUNES,
   mapGuidelineFindingToQaCheck,
@@ -111,25 +111,28 @@ describe("runScanGuidelineChecks", () => {
     expect(result.findings).toEqual([]);
   });
 
-  it("halts after a limit error", async () => {
-    internalCheck.mockRejectedValueOnce(
-      new GoSvcClientError({
-        code: "guideline_check_limit_reached",
-        message: "limit",
-        status: 402,
-      }),
-    );
-    const result = await runScanGuidelineChecks({
-      organizationId: "org",
-      projectId: "proj",
-      sourceLocale: "en-US",
-      policy: enabledPolicy,
-      segments: [segment("key-1")],
-    });
-    expect(result.ok).toBe(false);
-    expect(result.haltCode).toBe("guideline_check_limit_reached");
-    expect(result.findings).toEqual([]);
-  });
+  it.each(["guideline_check_limit_reached", "ai_credit_exhausted"])(
+    "halts after %s",
+    async (code) => {
+      internalCheck.mockRejectedValueOnce(
+        new GoSvcClientError({
+          code,
+          message: "limit",
+          status: 402,
+        }),
+      );
+      const result = await runScanGuidelineChecks({
+        organizationId: "org",
+        projectId: "proj",
+        sourceLocale: "en-US",
+        policy: enabledPolicy,
+        segments: [segment("key-1")],
+      });
+      expect(result.ok).toBe(false);
+      expect(result.haltCode).toBe(code);
+      expect(result.findings).toEqual([]);
+    },
+  );
 
   it("maps explained findings from internalCheck", async () => {
     internalCheck.mockResolvedValueOnce({

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,7 +18,9 @@ func liveResourceTMS(t *testing.T, routes map[string]func(r *http.Request) strin
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		route, ok := routes[r.URL.Path]
-		if !ok || r.Method != http.MethodGet {
+		// Smartling's searches are POSTs.
+		reads := r.Method == http.MethodGet || strings.HasSuffix(r.URL.Path, "/search") || strings.HasSuffix(r.URL.Path, "/graphql")
+		if !ok || !reads {
 			http.NotFound(w, r)
 			return
 		}
@@ -228,13 +231,17 @@ func TestLiveSmartlingResources(t *testing.T) {
 		return fixed(`{"response":{"code":"SUCCESS","data":` + body + `}}`)
 	}
 	routes := map[string]func(*http.Request) string{
-		"/projects-api/v2/projects/p1":                                 data(`{"projectId":"p1","projectName":"App","accountUid":"acc","sourceLocaleId":"en-US","targetLocales":[{"localeId":"de-DE","enabled":true}]}`),
-		"/glossary-api/v2/accounts/acc/glossaries":                     data(`{"totalCount":1,"items":[{"glossaryUid":"g1","glossaryName":"Brand","description":"Names","localeIds":["fr-FR","en-US"]}]}`),
-		"/translation-memory-api/v2/accounts/acc/translation-memories": data(`{"totalCount":2,"items":[{"translationMemoryUid":"t1","name":"Main","sourceLocaleId":"en-US","localeIds":["de-DE"]},{"translationMemoryUid":"t2","name":"No entries"}]}`),
-		"/translation-memory-api/v2/accounts/acc/translation-memories/t1/entries": func(r *http.Request) string {
-			require.Equal(t, "1", r.URL.Query().Get("limit"))
-			require.Equal(t, "en-US", r.URL.Query().Get("sourceLocaleId"))
-			return `{"response":{"code":"SUCCESS","data":{"totalCount":250,"items":[{"entryUid":"e"}]}}}`
+		"/projects-api/v2/projects/p1":                    data(`{"projectId":"p1","projectName":"App","accountUid":"acc","sourceLocaleId":"en-US","targetLocales":[{"localeId":"de-DE","enabled":true}]}`),
+		"/glossary-api/v3/accounts/acc/glossaries/search": data(`{"totalCount":1,"items":[{"glossaryUid":"g1","glossaryName":"Brand","description":"Names","localeIds":["fr-FR","en-US"]}]}`),
+		"/tm-graphql-api/v2/accounts/acc/graphql": func(r *http.Request) string {
+			body, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			if !strings.Contains(string(body), `"offset":0`) {
+				return `{"data":{"searchTms":[]}}`
+			}
+			return `{"data":{"searchTms":[
+				{"tmUid":"t1","name":"Main","sourceLocaleId":"en-US","localeSummary":[{"translationLocaleId":"de-DE","stringCount":150},{"translationLocaleId":"fr-FR","stringCount":100}]},
+				{"tmUid":"t2","name":"No counts","sourceLocaleId":"en-US","localeSummary":null}]}}`
 		},
 	}
 	glossaries, glossaryScope := glossaryTestAPI(t, "translator")
@@ -253,7 +260,7 @@ func TestLiveSmartlingResources(t *testing.T) {
 	list := getLiveMemories(t, memories, memoryScope, "p1")
 	require.Len(t, list, 2)
 	require.Equal(t, 250, *list[0].SegmentCount)
-	require.Nil(t, list[1].SegmentCount, "a memory whose entries can't be read still lists")
+	require.Nil(t, list[1].SegmentCount, "a memory without counts still lists")
 }
 
 func TestSafeExternalURL(t *testing.T) {

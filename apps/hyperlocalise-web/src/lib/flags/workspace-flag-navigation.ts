@@ -15,11 +15,11 @@ import type { NavigationGroup, NavigationItem } from "@/components/app-shell/nav
 import {
   WORKSPACE_AUTOMATIONS_FLAG,
   WORKSPACE_AUTOMATION_WORKFLOW_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkspaceFeatureFlagState,
 } from "./workos-flag-entities";
@@ -31,10 +31,28 @@ function workspaceFlagEnabledByKey(flags: WorkspaceFeatureFlagState): Record<str
     [WORKSPACE_VISUAL_MOCK_FLAG]: flags.visualMock,
     [WORKSPACE_AUTOMATION_WORKFLOW_FLAG]: flags.visualWorkflows,
     [WORKSPACE_QUERIES_BOARD_FLAG]: flags.queriesBoard,
-    [WORKSPACE_DOMAINS_FLAG]: flags.domains,
+    [WORKSPACE_DOMAIN_SEARCH_DATA_FLAG]: flags.domainSearchData,
     [WORKSPACE_GLOSSARY_SEARCH_FLAG]: flags.glossarySearch,
-    [WORKSPACE_HYPERLAB_FLAG]: flags.hyperlab,
+    [WORKSPACE_UX_AUDIT_FLAG]: flags.uxAudit,
   };
+}
+
+/**
+ * Pages of features that aren't released. Without the flag their item is left out, where other
+ * items stay as a preview of what a plan adds.
+ */
+const UNRELEASED_FLAGS: ReadonlySet<string> = new Set([WORKSPACE_UX_AUDIT_FLAG]);
+
+function annotateNavigationItems(
+  items: readonly NavigationItem[],
+  enabledByKey: Record<string, boolean>,
+): readonly NavigationItem[] {
+  return items
+    .filter(
+      ({ featureFlagKey }) =>
+        !featureFlagKey || !UNRELEASED_FLAGS.has(featureFlagKey) || enabledByKey[featureFlagKey],
+    )
+    .map((item) => annotateNavigationItemWithWorkspaceFlags(item, enabledByKey));
 }
 
 function annotateNavigationItemWithWorkspaceFlags(
@@ -57,8 +75,7 @@ export function annotateNavigationItemsWithWorkspaceFlags(
   items: readonly NavigationItem[],
   flags: WorkspaceFeatureFlagState,
 ): readonly NavigationItem[] {
-  const enabledByKey = workspaceFlagEnabledByKey(flags);
-  return items.map((item) => annotateNavigationItemWithWorkspaceFlags(item, enabledByKey));
+  return annotateNavigationItems(items, workspaceFlagEnabledByKey(flags));
 }
 
 export function annotateNavigationByWorkspaceFlags(
@@ -69,7 +86,7 @@ export function annotateNavigationByWorkspaceFlags(
 
   return groups.map((group) => ({
     ...group,
-    items: group.items.map((item) => annotateNavigationItemWithWorkspaceFlags(item, enabledByKey)),
+    items: annotateNavigationItems(group.items, enabledByKey),
   }));
 }
 

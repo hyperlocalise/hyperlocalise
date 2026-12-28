@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlagEmoji } from "@/components/ui/language";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
@@ -39,12 +39,10 @@ export function LocaleToggle() {
               variant="outline"
               size="icon-sm"
               shape="pill"
-              className="text-base leading-none"
+
               onClick={() => setDialogOpen(true)}
             >
-              <Text tagName="span" size="inherit" aria-hidden="true">
-                {getAppLocaleFlagEmoji(activeLocale)}
-              </Text>
+              <FlagEmoji>{getAppLocaleFlagEmoji(activeLocale)}</FlagEmoji>
               <VisuallyHidden>
                 <FormattedMessage {...localeToggleMessages.changeLanguage} />
               </VisuallyHidden>

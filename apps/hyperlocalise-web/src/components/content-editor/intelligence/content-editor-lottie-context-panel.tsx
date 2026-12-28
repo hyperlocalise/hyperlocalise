@@ -15,20 +15,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useDeferredValue, useMemo } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
 
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { contentEditorLottieContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
   applyLottiePreviewValues,
   buildLottiePreviewValuesFromSegments,
   fetchLottieSourceBytes,
   loadLottiePreviewBase,
 } from "@/lib/translation/lottie/lottie-preview-load";
-import { Text, Title } from "@/components/ui/typography";
-import { Rows } from "@/components/ui/layout/rows";
 
-import { ContentEditorLottiePlayer } from "./content-editor-lottie-player";
+import { ContentEditorLottiePreview } from "@/packages/content-editor/previewing-strings/lottie-preview";
 
 function ContentEditorLottieContextPanelContent({
   lottieSourceUrl,
@@ -45,8 +41,6 @@ function ContentEditorLottieContextPanelContent({
   activeSegmentKey?: string;
   previewSegments: ReadonlyArray<{ key: string; sourceText: string; targetText: string }>;
 }) {
-  const intl = useIntl();
-
   const sourceValues = buildLottiePreviewValuesFromSegments(previewSegments, "source");
   const targetValues = buildLottiePreviewValuesFromSegments(previewSegments, "target");
   const deferredTargetValues = useDeferredValue(targetValues);
@@ -88,49 +82,15 @@ function ContentEditorLottieContextPanelContent({
   );
 
   const isLoading = sourceBytesQuery.isLoading || previewBaseQuery.isLoading;
-  const emptyLabel = intl.formatMessage(contentEditorLottieContextPanelMessages.previewUnavailable);
 
   return (
-    <Rows tagName="section" spacing="3u">
-      <Rows spacing="0.5u">
-        <Title tagName="h3" typographyRole="label-title" tone="subtle">
-          <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
-        </Title>
-        <Text size="small" lineHeight="relaxed" tone="subtle">
-          <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
-        </Text>
-      </Rows>
-
-      <Rows spacing="1.5u">
-        <figure className="space-y-2">
-          <figcaption className="text-xs font-medium text-muted-foreground">
-            <FormattedMessage
-              {...contentEditorLottieContextPanelMessages.sourcePreview}
-              values={{ locale: sourceLocale }}
-            />
-          </figcaption>
-          <ContentEditorLottiePlayer
-            animationData={sourcePreview}
-            isLoading={isLoading}
-            emptyLabel={emptyLabel}
-          />
-        </figure>
-
-        <figure className="space-y-2">
-          <figcaption className="text-xs font-medium text-muted-foreground">
-            <FormattedMessage
-              {...contentEditorLottieContextPanelMessages.targetPreview}
-              values={{ locale: targetLocale }}
-            />
-          </figcaption>
-          <ContentEditorLottiePlayer
-            animationData={targetPreview}
-            isLoading={isLoading}
-            emptyLabel={emptyLabel}
-          />
-        </figure>
-      </Rows>
-    </Rows>
+    <ContentEditorLottiePreview
+      sourceAnimation={sourcePreview}
+      targetAnimation={targetPreview}
+      sourceLocale={sourceLocale}
+      targetLocale={targetLocale}
+      isLoading={isLoading}
+    />
   );
 }
 

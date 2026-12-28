@@ -12,15 +12,31 @@
  */
 import * as React from "react";
 
+import type { LayoutBreakpoint } from "./layout/tokens";
+
 export type VisuallyHiddenTagName = "span" | "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
 export type VisuallyHiddenProps = Omit<React.HTMLAttributes<HTMLElement>, "className" | "style"> & {
   tagName?: VisuallyHiddenTagName;
+  /** Hides the text only in narrower windows, such as the label of a button that keeps its icon. */
+  below?: LayoutBreakpoint;
 };
 
+const belowClassNames = {
+  small: "max-sm:sr-only",
+  medium: "max-md:sr-only",
+  large: "max-lg:sr-only",
+} as const satisfies Record<LayoutBreakpoint, string>;
+
 /** Text for screen readers only, such as a label for an icon or a heading for a region. */
-function VisuallyHidden({ tagName: Tag = "span", ...props }: VisuallyHiddenProps) {
-  return <Tag data-slot="visually-hidden" {...props} className="sr-only" />;
+function VisuallyHidden({ tagName: Tag = "span", below, ...props }: VisuallyHiddenProps) {
+  return (
+    <Tag
+      data-slot="visually-hidden"
+      {...props}
+      className={below ? belowClassNames[below] : "sr-only"}
+    />
+  );
 }
 
 export { VisuallyHidden };

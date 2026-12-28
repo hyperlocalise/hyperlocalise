@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
-import { projectFileCatQueueFilterSchema } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
+import { projectFileCatQueueFilterSchema } from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   canOpenNativeJobContentEditor,
   canOpenProviderJobContentEditor,

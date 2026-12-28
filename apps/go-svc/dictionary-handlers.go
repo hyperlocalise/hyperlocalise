@@ -242,14 +242,28 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 	if err := payload.validate(false); err != nil {
 		return nil, 0, err
 	}
-	updated, err := scanDictionary(api.pool.QueryRow(r.Context(), `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), shared_locales=coalesce($6::text[],shared_locales), words_version=words_version+(case when coalesce($6::text[],shared_locales)<>shared_locales then 1 else 0 end), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, payload.SharedLocales))
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	updated, err := scanDictionary(tx.QueryRow(ctx, `update spellcheck_word_libraries as d set name=coalesce($3,name), description=coalesce($4,description), status=coalesce($5::asset_status,status), shared_locales=coalesce($6::text[],shared_locales), words_version=words_version+(case when coalesce($6::text[],shared_locales)<>shared_locales then 1 else 0 end), updated_at=now() where id=$1 and organization_id=$2 returning `+dictionaryColumns, d.ID, actor.organizationID, payload.Name, payload.Description, payload.Status, payload.SharedLocales))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingDictionary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	updated.WordCount, err = dictionaryCount(r.Context(), api.pool, updated.ID)
+	if updated.Status != d.Status || !slices.Equal(updated.SharedLocales, d.SharedLocales) {
+		if err := actor.languageLog().Dictionary(ctx, tx, updated.ID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
+	updated.WordCount, err = dictionaryCount(ctx, api.pool, updated.ID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -295,9 +309,20 @@ func (api *dictionaryAPI) patchDictionary(r *http.Request, actor dictionaryActor
 }
 
 func (api *dictionaryAPI) deleteDictionary(r *http.Request, actor dictionaryActor, d dictionaryRecord) (any, int, error) {
-	_, err := api.pool.Exec(r.Context(), `delete from spellcheck_word_libraries where id=$1 and organization_id=$2`, d.ID, actor.organizationID)
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
 	if err != nil {
-		return nil, 204, err
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `delete from spellcheck_word_libraries where id=$1 and organization_id=$2`, d.ID, actor.organizationID); err != nil {
+		return nil, 0, err
+	}
+	if err := actor.languageLog().Dictionary(ctx, tx, d.ID); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{
 		ActorUserID:    actor.userID,

@@ -13,15 +13,45 @@
 /**
  * Takes Playwright's place in the website audit's script (see audit-browser.ts). It has the calls
  * that the script makes, and reads a page as the server sends it, without running its JavaScript.
- * It cannot measure a layout, so the audit's visual checks do not apply here.
+ * To measure a page's layout it draws that HTML in a real browser, which has no network: a page of a
+ * test website keeps its styles in the page.
  */
+const { chromium } = require("playwright");
+
+/** Draws pages. It starts with the first page that is measured. */
+class LayoutBrowser {
+  #browser;
+
+  async open(viewport, html) {
+    this.#browser ??= chromium.launch({
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+      // Chromium's own sandbox does not start as root, which the container runs as.
+      args: ["--no-sandbox"],
+    });
+    const browser = await this.#browser;
+    const context = await browser.newContext({ viewport, offline: true, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.setContent(html);
+    return page;
+  }
+
+  async close() {
+    await (await this.#browser)?.close();
+  }
+}
+
 class Page {
   #headers;
+  #viewport;
+  #layoutBrowser;
+  #layout;
   #url = "about:blank";
   #html = "";
 
-  constructor(userAgent) {
+  constructor(layoutBrowser, { userAgent, viewport }) {
     this.#headers = { "user-agent": userAgent };
+    this.#viewport = viewport;
+    this.#layoutBrowser = layoutBrowser;
   }
 
   /** The script refuses private addresses with this, and again for the address a page ends at. */
@@ -52,16 +82,28 @@ class Page {
   async waitForTimeout() {}
   url = () => this.#url;
   content = async () => this.#html;
-  async close() {}
 
-  async evaluate() {
-    throw new Error("The stand-in for the browser does not lay pages out.");
+  async setViewportSize(viewport) {
+    this.#viewport = viewport;
+    await (await this.#layout)?.setViewportSize(viewport);
+  }
+
+  async evaluate(measure, argument) {
+    this.#layout ??= this.#layoutBrowser.open(this.#viewport, this.#html);
+    return (await this.#layout).evaluate(measure, argument);
+  }
+
+  async close() {
+    await (await this.#layout)?.context().close();
   }
 }
 
 exports.chromium = {
-  launch: async () => ({
-    newContext: async ({ userAgent }) => ({ newPage: async () => new Page(userAgent) }),
-    close: async () => {},
-  }),
+  launch: async () => {
+    const layoutBrowser = new LayoutBrowser();
+    return {
+      newContext: async (options) => ({ newPage: async () => new Page(layoutBrowser, options) }),
+      close: () => layoutBrowser.close(),
+    };
+  },
 };

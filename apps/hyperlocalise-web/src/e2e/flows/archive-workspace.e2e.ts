@@ -153,6 +153,31 @@ describe("archiving a workspace", () => {
         ).toBe(0);
         expect(await (await fetch(chatUrl)).json()).toMatchObject({ agent: { status: "paused" } });
 
+        // A workspace archived before archiving did that is stopped by the next scheduled run.
+        await db
+          .update(schema.workspaceAutomations)
+          .set({ status: "active", nextRunAt: new Date(Date.now() - 60_000) })
+          .where(eq(schema.workspaceAutomations.organizationId, organizationId));
+        const [workflow] = await db
+          .insert(schema.visualWorkflows)
+          .values({ organizationId, name: "Still on", status: "active" })
+          .returning({ id: schema.visualWorkflows.id });
+        await runCron("github-repository-automation-dispatch");
+        const [stopped] = await db
+          .select({ status: schema.visualWorkflows.status })
+          .from(schema.visualWorkflows)
+          .where(eq(schema.visualWorkflows.id, workflow!.id));
+        expect(stopped).toEqual({ status: "paused" });
+        for (const id of [scheduledId, chatId]) {
+          expect((await readAutomation(id)).status).toBe("paused");
+        }
+        expect(
+          await db.$count(
+            schema.workspaceAutomationRuns,
+            eq(schema.workspaceAutomationRuns.organizationId, organizationId),
+          ),
+        ).toBe(0);
+
         // People who are signed in are sent away: to a page that says why, or to their other
         // workspace.
         for (const deniedPage of [page, memberBrowser.page]) {

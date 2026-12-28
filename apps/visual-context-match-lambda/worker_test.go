@@ -6,6 +6,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/stretchr/testify/require"
@@ -277,4 +278,16 @@ func TestProcessFailsPermanentlyForUnsupportedImageBytes(t *testing.T) {
 	err = processError(testWorker(t, repo, &fakeDetector{}, registry), "proc-1")
 	require.NoError(t, err)
 	require.Equal(t, errorCodeUnsupportedImage, repo.failCode)
+}
+
+func TestProcessReadsNoImageWhenAIIsSwitchedOff(t *testing.T) {
+	repo := &fakeMatchRepo{
+		ok:         true,
+		process:    claimedProcess{ID: "proc-1", Attempts: 1, ScreenshotStatus: "ready", AIDisabledBy: aipolicy.Project},
+		candidates: []matchCandidate{{}},
+	}
+	detector := &fakeDetector{}
+	require.NoError(t, processError(testWorker(t, repo, detector, nil), "proc-1"))
+	require.Zero(t, detector.calls)
+	require.Equal(t, aipolicy.CodeDisabled, repo.failCode)
 }

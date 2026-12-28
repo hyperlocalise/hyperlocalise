@@ -10,26 +10,56 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  Body,
-  Button,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Img,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Text,
-} from "react-email";
-import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
-import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import type { ReactNode } from "react";
+import { Text } from "react-email";
 
-export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string" | "glossary";
+import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
+
+import {
+  createEmailCopy,
+  type EmailCopy,
+  type EmailReader,
+} from "./issue-inbox-notifications-copy";
+import {
+  arrangeNotifications,
+  LANGUAGES_IN_LIST,
+  NOTIFICATION_ICONS,
+  showsDueDate,
+  visibleLanguages,
+} from "./notification-looks";
+import {
+  EmailButton,
+  EmailFacts,
+  EmailFrame,
+  EmailHeading,
+  EmailHero,
+  EmailLanguage,
+  EmailLines,
+  EmailLink,
+  EmailQuote,
+  EmailStatus,
+  emailText,
+  emailTitle,
+  EmailUpdate,
+  type EmailFact,
+} from "./parts/email-parts";
+import { toneOfIcon } from "./parts/email-icons";
+
+export type EmailNotificationSubjectKind =
+  | "issue"
+  | "qa"
+  | "job"
+  | "string"
+  | "strings"
+  | "glossary"
+  | "approval"
+  | "run"
+  | "guideline"
+  | "project"
+  | "aiCredit"
+  | "plan"
+  | "webhook"
+  | "contentSync";
 
 export type EmailNotificationItem = {
   id: string;
@@ -46,167 +76,52 @@ export type EmailNotificationItem = {
   actorAvatarUrl?: string | null;
   actorInitials: string;
   actionHref: string;
+  /** The project it belongs to. Null for what belongs to the workspace. */
+  projectName?: string | null;
+  /** The languages of the job or string. */
+  targetLocales?: string[];
   excerpt?: string | null;
   errorsChange?: number | null;
+  /** How many strings changed source text puts back in review. */
+  stringCount?: number | null;
+  /** Glossary terms that wait for the reader's review. */
+  proposalCount?: number | null;
+  /** Jobs that are not done yet in a project with a due date. */
+  openJobCount?: number | null;
+  /** `plan_change_requested`: what is asked for. */
+  planFeatureId?: string | null;
+  /** Source words of a task that is new to the reader. */
+  wordCount?: number | null;
+  dueAt?: string | null;
+  previousDueAt?: string | null;
+  /** `job_marked_urgent`: its urgent files, when only those are urgent. */
+  urgentFiles?: string[];
+  /** The workspace's own words for this email, filled in. Null for what it left as ours. */
+  ownText?: { subject: string | null; message: string | null };
 };
 
 export type IssueInboxNotificationsEmailProps = {
-  unreadCount: number;
+  /** From old to new. */
   notifications: EmailNotificationItem[];
+  workspaceName: string;
   inboxUrl: string;
-  /** What the button to `inboxUrl` says, for people who have another page in place of the Inbox. */
-  inboxLabel?: string;
+  /** What the button to `inboxUrl` says. */
+  inboxLabel: string;
+  /** Whose language and time zone the email is in. English and UTC by default. */
+  reader?: EmailReader;
+  /** This is the email that comes once a day. */
+  daily?: boolean;
   unsubscribeUrl: string;
-  brandLogoUrl: string;
+  /** Where the pictures are: the app's address and `EMAIL_IMAGES_PATH`. */
+  imagesUrl: string;
+  /** When the email is written. */
+  now?: Date;
 };
 
-const DEFAULT_INBOX_LABEL = "Open your Inbox";
-
-const PAGE_BG = "#F7F7F7";
-const CARD_BG = "#FFFFFF";
-const TEXT = "#000000";
-const MUTED = "#6B7280";
-const LINK = "#2563EB";
-const EXCERPT_BG = "#F4F4F5";
-const DIVIDER = "#E5E7EB";
-const PRIMARY = "#006BFF";
-const AVATAR_BG = "#F0A070";
-
-function unreadHeading(count: number): string {
-  if (count === 1) {
-    return "You have 1 unread notification on Hyperlocalise.";
-  }
-  return `You have ${count} unread notifications on Hyperlocalise.`;
-}
-
-export function issueInboxNotificationsSubject(count: number): string {
-  return unreadHeading(count);
-}
-
-export function actionVerb(type: IssueNotificationType): string {
-  switch (type) {
-    case "comment":
-      return "commented on";
-    case "mentioned":
-      return "mentioned you in";
-    case "assigned":
-      return "assigned the issue to you";
-    case "assignee_changed":
-      return "changed the assignee on";
-    case "source_mistake_raised":
-      return "raised a source mistake:";
-    case "status_changed":
-      return "changed the status of";
-    case "qa_errors_increased":
-      return "found new QA errors in";
-    case "qa_scan_failed":
-      return "could not finish a QA scan of";
-    case "job_assigned":
-      return "assigned you the task";
-    case "job_ready_for_review":
-      return "sent you the task for review";
-    case "job_opened":
-      return "is open:";
-    case "job_available":
-      return "can be claimed:";
-    case "job_unclaimed":
-      return "is still unclaimed:";
-    case "job_declined":
-      return "was declined:";
-    case "job_completed":
-      return "is done:";
-    case "job_cancelled":
-      return "was cancelled:";
-    case "job_due_soon":
-      return "is due soon:";
-    case "job_overdue":
-      return "is overdue:";
-    case "sent_back":
-      return "sent you back";
-    case "query_answered":
-      return "answered your query";
-    case "glossary_proposal_approved":
-      return "approved the term you proposed:";
-    case "glossary_proposal_rejected":
-      return "rejected the term you proposed:";
-    default:
-      return assertNever(type);
-  }
-}
-
-function isQaNotification(item: EmailNotificationItem): boolean {
-  return item.type === "qa_errors_increased" || item.type === "qa_scan_failed";
-}
-
-function isJobNotification(item: EmailNotificationItem): boolean {
-  return (
-    item.type === "job_assigned" ||
-    item.type === "job_ready_for_review" ||
-    item.type === "job_opened" ||
-    item.type === "job_available" ||
-    item.type === "job_unclaimed" ||
-    item.type === "job_declined" ||
-    item.type === "job_completed" ||
-    item.type === "job_cancelled" ||
-    item.type === "job_due_soon" ||
-    item.type === "job_overdue"
-  );
-}
-
-/** The words after the verb, or nothing where the verb already says what it is about. */
-function subjectPhrase(item: EmailNotificationItem): string {
-  if (item.type === "query_answered") {
-    return "";
-  }
-  return ` ${subjectNoun(item)}`;
-}
-
-function subjectNoun(item: EmailNotificationItem): string {
-  if (item.subjectKind === "glossary") {
-    return item.issueTitle;
-  }
-  // A string sent back to someone who reaches it only through their task is about that task.
-  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
-}
-
-export function jobNotificationSummary(item: EmailNotificationItem): string {
-  switch (item.type) {
-    case "job_assigned":
-      return "You have a new task.";
-    case "job_ready_for_review":
-      return "A task is ready for your review.";
-    case "job_opened":
-      return "The task before this one is done. You can start now.";
-    case "job_available":
-      return "You can claim this task. The first to claim it does it.";
-    case "job_unclaimed":
-      return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
-    case "job_declined":
-      return item.excerpt
-        ? `${item.actorName} declined this task: ${item.excerpt}`
-        : `${item.actorName} declined this task. Give it to someone else.`;
-    case "job_completed":
-      return "This task is marked done.";
-    case "job_cancelled":
-      return "This task was cancelled. Tasks that come after it keep waiting until they are cancelled too, or this task is deleted.";
-    case "job_due_soon":
-      return "This task is due within a day.";
-    case "job_overdue":
-      return "This task is past its due date.";
-    default:
-      return actionVerb(item.type);
-  }
-}
-
-export function qaNotificationSummary(item: EmailNotificationItem): string {
-  if (item.type === "qa_scan_failed") {
-    return "QA scan failed. Results may be out of date until a scan completes.";
-  }
-  const change = item.errorsChange ?? 0;
-  return change === 1
-    ? "1 new QA error since the previous scan"
-    : `${change} new QA errors since the previous scan`;
-}
+/** How many languages are named before "14 more". */
+const SHOWN_LANGUAGES = 4;
+/** Gmail cuts off an email over 102 KB. The Inbox has the rest. */
+const SHOWN_UPDATES = 30;
 
 function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   groupKey: string;
@@ -239,281 +154,278 @@ function groupByIssue(notifications: EmailNotificationItem[]): Array<{
   return groups;
 }
 
-function Avatar({
-  actorAvatarUrl,
-  actorInitials,
-  actorName,
-}: {
-  actorAvatarUrl?: string | null;
-  actorInitials: string;
-  actorName: string;
-}) {
-  if (actorAvatarUrl) {
-    return (
-      <Img
-        src={actorAvatarUrl}
-        width={28}
-        height={28}
-        alt={actorName}
-        style={{
-          borderRadius: "999px",
-          display: "block",
-          objectFit: "cover",
-        }}
-      />
-    );
+/**
+ * The workspace's own messages, by notification. Several updates with the same message, such as
+ * "Read the brief first", say it once.
+ */
+function ownMessages(notifications: EmailNotificationItem[]): Map<string, string> {
+  const messages = new Map<string, string>();
+  const said = new Set<string>();
+  for (const { id, ownText } of notifications) {
+    if (!ownText?.message || said.has(ownText.message)) continue;
+    said.add(ownText.message);
+    messages.set(id, ownText.message);
   }
+  return messages;
+}
 
+/** Words of a manager. Their line breaks stay. */
+function OwnMessage({ message, above }: { message: string; above: number }) {
   return (
-    <Section
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: "999px",
-        backgroundColor: AVATAR_BG,
-        textAlign: "center",
-      }}
+    <Text
+      className="hl-text"
+      style={{ ...emailText, marginTop: above, overflowWrap: "anywhere", wordBreak: "break-word" }}
     >
-      <Text
-        style={{
-          margin: 0,
-          color: "#FFFFFF",
-          fontSize: 11,
-          fontWeight: 600,
-          lineHeight: "28px",
-        }}
-      >
-        {actorInitials}
-      </Text>
-    </Section>
+      <EmailLines>{message}</EmailLines>
+    </Text>
   );
 }
 
-function NotificationRow({ item }: { item: EmailNotificationItem }) {
-  if (isQaNotification(item) || isJobNotification(item)) {
-    return (
-      <Section style={{ marginBottom: 16 }}>
-        <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-          <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {isQaNotification(item) ? qaNotificationSummary(item) : jobNotificationSummary(item)}
-          </Link>
-        </Text>
-      </Section>
-    );
-  }
+type Look = { copy: EmailCopy; imagesUrl: string; now: Date };
 
-  const verb = actionVerb(item.type);
-  const showIssueLinkSuffix =
-    item.type === "assigned" || item.type === "assignee_changed" || item.type === "status_changed";
+function languagesOf(
+  item: EmailNotificationItem,
+  { copy, imagesUrl }: Look,
+  { limit, showCode }: { limit: number; showCode: boolean },
+): ReactNode[] {
+  const { shown, hidden } = visibleLanguages(item, limit);
+  return [
+    ...shown.map((locale) => (
+      <EmailLanguage
+        key={locale}
+        imagesUrl={imagesUrl}
+        locale={locale}
+        readerLocale={copy.locale}
+        name={copy.language(locale)}
+        showCode={showCode}
+      />
+    )),
+    ...(hidden > 0 ? [copy.more(hidden)] : []),
+  ];
+}
 
+const FROM_SOMEONE: ReadonlySet<IssueNotificationType> = new Set([
+  "job_assigned",
+  "job_due_changed",
+  "job_marked_urgent",
+]);
+
+const COUNTS_OPEN_JOBS: ReadonlySet<IssueNotificationType> = new Set([
+  "project_due_soon",
+  "project_overdue",
+]);
+
+function factsOf(item: EmailNotificationItem, look: Look): EmailFact[] {
+  const { copy, now } = look;
+  const { facts } = copy;
+  const languages = languagesOf(item, look, { limit: SHOWN_LANGUAGES, showCode: true });
+  const isAboutProject = item.subjectKind === "project" || item.subjectKind === "qa";
+  const all: (EmailFact | null)[] = [
+    languages.length > 0
+      ? {
+          label: facts.languages(item.targetLocales!.length),
+          value: languages.map((language, index) => <div key={index}>{language}</div>),
+        }
+      : null,
+    item.projectName && !isAboutProject ? { label: facts.project, value: item.projectName } : null,
+    item.wordCount ? { label: facts.words, value: copy.number(item.wordCount) } : null,
+    item.openJobCount && COUNTS_OPEN_JOBS.has(item.type)
+      ? { label: facts.openJobs, value: copy.number(item.openJobCount) }
+      : null,
+    item.dueAt && showsDueDate(item)
+      ? { label: facts.due, value: copy.nearDate(item.dueAt, now) }
+      : null,
+    item.previousDueAt && item.type === "job_due_changed"
+      ? { label: facts.wasDue, value: copy.nearDate(item.previousDueAt, now) }
+      : null,
+    FROM_SOMEONE.has(item.type) && !copy.isUnknownActor(item.actorName)
+      ? { label: facts.from, value: item.actorName }
+      : null,
+  ];
+  return all.filter((fact) => fact !== null);
+}
+
+/** One notification: a card about the thing itself. */
+function OneNotification({
+  item,
+  message,
+  look,
+}: {
+  item: EmailNotificationItem;
+  message: string | undefined;
+  look: Look;
+}) {
+  const { copy, imagesUrl } = look;
   return (
-    <Section style={{ marginBottom: 16 }}>
-      <Row>
-        <Column style={{ width: 36, verticalAlign: "top" }}>
-          <Avatar
-            actorAvatarUrl={item.actorAvatarUrl}
-            actorInitials={item.actorInitials}
-            actorName={item.actorName}
-          />
-        </Column>
-        <Column style={{ verticalAlign: "top" }}>
-          <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-            <span style={{ fontWeight: 600 }}>{item.actorName}</span>{" "}
-            <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-              {verb}
-            </Link>
-            {showIssueLinkSuffix ? (
-              <>
-                {": "}
-                <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-                  {item.issueLabel} {item.issueTitle}
-                </Link>
-              </>
-            ) : item.subjectKind === "glossary" ? (
-              ` ${subjectNoun(item)}`
-            ) : (
-              `${subjectPhrase(item)}:`
-            )}
-          </Text>
-          {item.excerpt ? (
-            <Section
-              style={{
-                marginTop: 8,
-                backgroundColor: EXCERPT_BG,
-                borderRadius: 6,
-                padding: "10px 12px",
-              }}
-            >
-              <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
-                {item.excerpt}
-              </Text>
-            </Section>
-          ) : null}
-        </Column>
-      </Row>
-    </Section>
+    <>
+      <EmailHero
+        imagesUrl={imagesUrl}
+        locale={copy.locale}
+        icon={NOTIFICATION_ICONS[item.type]}
+        status={copy.status(item)}
+        title={item.issueTitle}
+        note={copy.note(item)}
+      />
+      {message ? <OwnMessage message={message} above={16} /> : null}
+      {item.excerpt ? (
+        <div style={{ marginTop: 16 }}>
+          <EmailQuote locale={copy.locale}>{item.excerpt}</EmailQuote>
+        </div>
+      ) : null}
+      <EmailFacts facts={factsOf(item, look)} locale={copy.locale} />
+    </>
+  );
+}
+
+/** Several notifications: what needs the reader first, then the rest. */
+function NotificationList({
+  heading,
+  items,
+  messages,
+  look,
+}: {
+  heading: string;
+  items: EmailNotificationItem[];
+  messages: Map<string, string>;
+  look: Look;
+}) {
+  if (items.length === 0) return null;
+  const { copy, imagesUrl } = look;
+  const hidden = items.length - SHOWN_UPDATES;
+  return (
+    <>
+      <EmailHeading>{heading}</EmailHeading>
+      {items.slice(0, SHOWN_UPDATES).map((item) => {
+        const icon = NOTIFICATION_ICONS[item.type];
+        const message = messages.get(item.id);
+        return (
+          <EmailUpdate
+            key={item.id}
+            imagesUrl={imagesUrl}
+            locale={copy.locale}
+            icon={icon}
+            title={item.issueTitle}
+            href={item.actionHref}
+            facts={[
+              <EmailStatus key="status" tone={toneOfIcon(icon)}>
+                {copy.status(item)}
+              </EmailStatus>,
+              item.dueAt && showsDueDate(item) ? copy.dueOn(item.dueAt) : null,
+              ...languagesOf(item, look, { limit: LANGUAGES_IN_LIST, showCode: false }),
+              item.wordCount ? copy.words(item) : null,
+              item.subjectKind === "project" || item.subjectKind === "qa" ? null : item.projectName,
+            ].filter(Boolean)}
+          >
+            {message ? <OwnMessage message={message} above={8} /> : null}
+            {item.excerpt ? <EmailQuote locale={copy.locale}>{item.excerpt}</EmailQuote> : null}
+          </EmailUpdate>
+        );
+      })}
+      {hidden > 0 ? (
+        <Text className="hl-muted" style={emailText}>
+          {copy.more(hidden)}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
 export function IssueInboxNotificationsEmail({
-  unreadCount,
   notifications,
+  workspaceName,
   inboxUrl,
-  inboxLabel = DEFAULT_INBOX_LABEL,
+  inboxLabel,
+  reader,
+  daily = false,
   unsubscribeUrl,
-  brandLogoUrl,
+  imagesUrl,
+  now = new Date(),
 }: IssueInboxNotificationsEmailProps) {
-  const heading = unreadHeading(unreadCount);
-  const groups = groupByIssue(notifications);
+  const copy = createEmailCopy(reader);
+  const heading = copy.subject(notifications, now);
+  const messages = ownMessages(notifications);
+  const look = { copy, imagesUrl, now };
+  const only = notifications.length === 1 ? notifications[0]! : null;
+  const { needsYou, other } = arrangeNotifications(notifications, now);
+  // What has no page of its own for its reader opens where the button of several does.
+  const opensInbox = !only || only.actionHref === inboxUrl;
+  const reason = daily ? copy.onceADay : only ? copy.reason(only) : null;
 
   return (
-    <Html>
-      <Head />
-      <Preview>{heading}</Preview>
-      <Body
-        style={{
-          backgroundColor: PAGE_BG,
-          fontFamily:
-            '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-          margin: 0,
-          padding: "32px 12px",
-        }}
-      >
-        <Container
-          style={{
-            backgroundColor: CARD_BG,
-            borderRadius: 8,
-            maxWidth: 560,
-            padding: "40px 40px 32px",
-          }}
-        >
-          <Section>
-            <Row>
-              <Column style={{ width: 28, verticalAlign: "middle" }}>
-                <Img
-                  src={brandLogoUrl}
-                  width={24}
-                  height={24}
-                  alt="Hyperlocalise"
-                  style={{ display: "block" }}
-                />
-              </Column>
-              <Column style={{ verticalAlign: "middle", paddingLeft: 8 }}>
-                <Text
-                  style={{
-                    margin: 0,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    color: TEXT,
-                    lineHeight: "24px",
-                  }}
-                >
-                  Hyperlocalise
-                </Text>
-              </Column>
-            </Row>
-          </Section>
-
-          <Heading
-            as="h1"
-            style={{
-              margin: "28px 0 24px",
-              fontSize: 22,
-              fontWeight: 700,
-              lineHeight: "30px",
-              color: TEXT,
-            }}
-          >
+    <EmailFrame
+      imagesUrl={imagesUrl}
+      locale={copy.locale}
+      preview={heading}
+      sender={workspaceName}
+      senderNote={copy.onHyperlocalise}
+      footer={
+        <>
+          {reason ? `${reason} ` : null}
+          <EmailLink href={unsubscribeUrl}>{copy.changeEmails}</EmailLink>
+        </>
+      }
+    >
+      {only ? (
+        <OneNotification item={only} message={messages.get(only.id)} look={look} />
+      ) : (
+        <>
+          <h1 className="hl-text" style={emailTitle}>
             {heading}
-          </Heading>
-
-          <Hr style={{ borderColor: DIVIDER, margin: "0 0 24px" }} />
-
-          {groups.map((group) => (
-            <Section key={group.groupKey} style={{ marginBottom: 8 }}>
-              <Text
-                style={{
-                  margin: "0 0 12px",
-                  fontSize: 13,
-                  lineHeight: "18px",
-                  color: MUTED,
-                }}
-              >
-                {group.issueLabel} {group.issueTitle}
-              </Text>
-              {group.items.map((item) => (
-                <NotificationRow key={item.id} item={item} />
-              ))}
-            </Section>
-          ))}
-
-          <Hr style={{ borderColor: DIVIDER, margin: "16px 0 24px" }} />
-
-          <Section style={{ textAlign: "center" }}>
-            <Button
-              href={inboxUrl}
-              style={{
-                backgroundColor: PRIMARY,
-                borderRadius: 6,
-                color: "#FFFFFF",
-                display: "inline-block",
-                fontSize: 14,
-                fontWeight: 600,
-                lineHeight: "20px",
-                padding: "10px 18px",
-                textDecoration: "none",
-              }}
-            >
-              {inboxLabel}
-            </Button>
-          </Section>
-        </Container>
-
-        <Container style={{ maxWidth: 560, padding: "16px 8px 0" }}>
-          <Row>
-            <Column>
-              <Text style={{ margin: 0, fontSize: 12, color: MUTED }}>Hyperlocalise</Text>
-            </Column>
-            <Column align="right">
-              <Link
-                href={unsubscribeUrl}
-                style={{ color: LINK, fontSize: 12, textDecoration: "none" }}
-              >
-                Unsubscribe
-              </Link>
-            </Column>
-          </Row>
-        </Container>
-      </Body>
-    </Html>
+          </h1>
+          <Text className="hl-muted" style={{ ...emailText, marginTop: 4, color: "#4B4E53" }}>
+            {copy.today(now)}
+          </Text>
+          <NotificationList
+            heading={copy.needsYou}
+            items={needsYou}
+            messages={messages}
+            look={look}
+          />
+          <NotificationList heading={copy.other} items={other} messages={messages} look={look} />
+        </>
+      )}
+      <EmailButton href={only && !opensInbox ? only.actionHref : inboxUrl}>
+        {only && !opensInbox ? copy.openLabel(only) : inboxLabel}
+      </EmailButton>
+    </EmailFrame>
   );
 }
 
 export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsEmailProps): string {
-  const lines = [unreadHeading(props.unreadCount), ""];
+  const copy = createEmailCopy(props.reader);
+  const now = props.now ?? new Date();
+  const lines = [copy.subject(props.notifications, now), ""];
+  const messages = ownMessages(props.notifications);
+  const { needsYou, other } = arrangeNotifications(props.notifications, now);
 
-  for (const group of groupByIssue(props.notifications)) {
+  for (const group of groupByIssue([...needsYou, ...other])) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
+    const [{ targetLocales = [], projectName }] = group.items as [EmailNotificationItem];
+    const place = [...targetLocales.map(copy.language), projectName].filter(Boolean).join(", ");
+    if (place) lines.push(place);
     for (const item of group.items) {
-      if (isQaNotification(item)) {
-        lines.push(`- ${qaNotificationSummary(item)}`);
+      const message = messages.get(item.id);
+      if (message) lines.push(message);
+      const summary = copy.summary(item);
+      if (summary) {
+        lines.push(`- ${summary}`);
+        const detail = copy.detail(item);
+        if (detail) lines.push(`  ${detail}`);
+        lines.push(`  ${item.actionHref}`);
         continue;
       }
-      if (isJobNotification(item)) {
-        lines.push(`- ${jobNotificationSummary(item)}`);
-        continue;
-      }
-      const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb}${subjectPhrase(item)}`);
+      const words = (parts: string[]) => parts.join("");
+      lines.push(`- ${words([copy.sentence(item, { name: words, link: words })].flat())}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }
+      lines.push(`  ${item.actionHref}`);
     }
     lines.push("");
   }
 
-  lines.push(`${props.inboxLabel ?? DEFAULT_INBOX_LABEL}: ${props.inboxUrl}`);
-  lines.push(`Unsubscribe: ${props.unsubscribeUrl}`);
+  lines.push(`${props.inboxLabel}: ${props.inboxUrl}`);
+  lines.push(`${copy.changeEmails}: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }
 

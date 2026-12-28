@@ -15,6 +15,7 @@
 import { useParams } from "next/navigation";
 
 import { LocalizedErrorRecovery } from "@/components/error-recovery/localized-error-recovery";
+import { routeRetry } from "@/components/error-recovery/route-retry";
 import { useCaptureRouteError } from "@/lib/analytics/use-capture-route-error";
 
 type LocaleErrorProps = {
@@ -27,6 +28,10 @@ export default function LocaleError({ error, unstable_retry }: LocaleErrorProps)
   useCaptureRouteError(error, "locale");
 
   return (
-    <LocalizedErrorRecovery dashboardHref={`/${lang}/dashboard`} retry={unstable_retry} fullPage />
+    <LocalizedErrorRecovery
+      dashboardHref={`/${lang}/dashboard`}
+      retry={routeRetry(error, unstable_retry)}
+      fullPage
+    />
   );
 }

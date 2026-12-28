@@ -42,6 +42,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./breadcrumb";
+import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./button-group";
 import {
   Card,
@@ -59,7 +60,6 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "./carousel";
-import { ChartContainer, ChartLegendContent, ChartTooltipContent } from "./chart";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import {
@@ -131,7 +131,6 @@ import {
   DropdownMenuHint,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -224,7 +223,21 @@ import {
 } from "./select";
 import { Progress, ProgressLabel, ProgressValue } from "./progress";
 import { Separator } from "./separator";
-import { SidebarSeparator } from "./sidebar";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarSeparator,
+  SidebarTrigger,
+} from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
@@ -234,6 +247,14 @@ import {
   ViewToolbarControls,
   ViewToolbarIconButton,
 } from "./view-toolbar";
+import {
+  Text,
+  Title,
+  TypographyBlockquote,
+  TypographyH2,
+  TypographyInlineCode,
+  TypographyLead,
+} from "./typography";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -320,6 +341,89 @@ describe("components without className", () => {
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
   });
 
+  it("ignores styling passed to the parts of a sidebar", () => {
+    const { container } = render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error The provider takes no className */}
+        <SidebarProvider className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A sidebar takes no className */}
+          <Sidebar className="p-9" style={{ color: "red" }}>
+            {/* @ts-expect-error A header takes no className */}
+            <SidebarHeader className="p-9">Acme</SidebarHeader>
+            {/* @ts-expect-error The content takes no className */}
+            <SidebarContent className="p-9">
+              {/* @ts-expect-error A group takes no className */}
+              <SidebarGroup className="p-9">
+                {/* @ts-expect-error A group label takes no className */}
+                <SidebarGroupLabel className="p-9">Workspace</SidebarGroupLabel>
+                {/* @ts-expect-error A menu takes no className */}
+                <SidebarMenu className="p-9">
+                  {/* @ts-expect-error A menu item takes no className */}
+                  <SidebarMenuItem className="p-9">
+                    {/* @ts-expect-error A menu button takes no className */}
+                    <SidebarMenuButton className="p-9">Inbox</SidebarMenuButton>
+                    {/* @ts-expect-error A count takes no className */}
+                    <SidebarMenuBadge className="p-9">4</SidebarMenuBadge>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+            </SidebarContent>
+          </Sidebar>
+          {/* @ts-expect-error The area beside it takes no className */}
+          <SidebarInset className="p-9" style={{ color: "red" }}>
+            {/* @ts-expect-error The trigger takes no className */}
+            <SidebarTrigger className="p-9" />
+          </SidebarInset>
+        </SidebarProvider>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Inbox")).toBeInTheDocument();
+    expect(container.querySelector(".p-9")).toBeNull();
+    expect(container.querySelector('[style*="color"]')).toBeNull();
+  });
+
+  it("ignores styling passed to a title", () => {
+    render(
+      <>
+        {/* @ts-expect-error A title takes no className or style */}
+        <Title className="p-9" style={{ color: "red" }}>
+          Words
+        </Title>
+        {/* @ts-expect-error A heading takes no className */}
+        <TypographyH2 className="p-9">Pricing</TypographyH2>
+      </>,
+    );
+    const title = screen.getByRole("heading", { name: "Words" });
+    expect(title).not.toHaveClass("p-9");
+    expect(title.style.color).toBe("");
+    expect(screen.getByRole("heading", { name: "Pricing" })).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to text", () => {
+    render(
+      <>
+        {/* @ts-expect-error Text takes no className */}
+        <Text className="p-9" style={{ color: "red" }}>
+          Ready
+        </Text>
+        {/* @ts-expect-error A lead takes no className */}
+        <TypographyLead className="p-9">Lead</TypographyLead>
+        {/* @ts-expect-error Inline code takes no className */}
+        <TypographyInlineCode className="p-9" style={{ color: "red" }}>
+          en-AU
+        </TypographyInlineCode>
+        {/* @ts-expect-error A quote takes no className */}
+        <TypographyBlockquote className="p-9">Quote</TypographyBlockquote>
+      </>,
+    );
+
+    for (const text of ["Ready", "Lead", "en-AU", "Quote"]) {
+      expect(screen.getByText(text)).not.toHaveClass("p-9");
+      expect(screen.getByText(text).style.color).toBe("");
+    }
+  });
+
   it("ignores styling passed to a switch", () => {
     // @ts-expect-error A switch takes no className
     render(<Switch aria-label="Alerts" className="p-9" style={{ color: "red" }} />);
@@ -333,11 +437,11 @@ describe("components without className", () => {
       // @ts-expect-error A button group takes no className
       <ButtonGroup className="p-9" style={{ color: "red" }}>
         {/* @ts-expect-error Button group text takes no className */}
-        <ButtonGroupText className="p-9">Locales</ButtonGroupText>
+        <ButtonGroupText className="p-9">Languages</ButtonGroupText>
       </ButtonGroup>,
     );
 
-    expect(screen.getByText("Locales")).not.toHaveClass("p-9");
+    expect(screen.getByText("Languages")).not.toHaveClass("p-9");
     expect(screen.getByRole("group")).not.toHaveClass("p-9");
     expect(screen.getByRole("group").style.color).toBe("");
   });
@@ -391,29 +495,6 @@ describe("components without className", () => {
     expect(screen.getByText("Slide")).toBeInTheDocument();
     expect(document.querySelector(".p-9")).toBeNull();
     expect(screen.getByRole("region").style.color).toBe("");
-  });
-
-  it("ignores styling passed to the parts of a chart", () => {
-    // Recharts draws nothing in a box without a size.
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(224);
-    render(
-      <IntlProvider locale="en">
-        {/* @ts-expect-error A chart takes no className */}
-        <ChartContainer data-testid="chart" config={{}} className="p-9" style={{ color: "red" }}>
-          <div>
-            {/* @ts-expect-error A chart tooltip takes no className */}
-            <ChartTooltipContent active payload={[{ name: "Tip", value: 1 }]} className="p-9" />
-            {/* @ts-expect-error A chart legend takes no className */}
-            <ChartLegendContent payload={[{ value: "Legend" }]} className="p-9" />
-          </div>
-        </ChartContainer>
-      </IntlProvider>,
-    );
-
-    expect(screen.getByText("Tip")).toBeInTheDocument();
-    expect(document.querySelector(".p-9")).toBeNull();
-    expect(screen.getByTestId("chart").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a resizable group", () => {
@@ -776,7 +857,7 @@ describe("components without className", () => {
             French
           </ComboboxChip>
           {/* @ts-expect-error A combobox chips input takes no className */}
-          <ComboboxChipsInput aria-label="Locales" className="p-9" />
+          <ComboboxChipsInput aria-label="Languages" className="p-9" />
         </ComboboxChips>
         {/* @ts-expect-error Combobox content takes no className */}
         <ComboboxContent data-testid="content" className="p-9">
@@ -799,13 +880,13 @@ describe("components without className", () => {
     for (const id of ["chips", "chip", "content", "empty", "item"]) {
       expect(screen.getByTestId(id)).not.toHaveClass("p-9");
     }
-    expect(screen.getByRole("combobox", { name: "Locales" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("combobox", { name: "Languages" })).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to a toggle group and its items", () => {
     render(
       // @ts-expect-error A toggle group takes no className
-      <ToggleGroup aria-label="Locales" className="p-9">
+      <ToggleGroup aria-label="Languages" className="p-9">
         {/* @ts-expect-error A toggle group item takes no className */}
         <ToggleGroupItem value="fr" className="p-9" style={{ color: "red" }}>
           French
@@ -813,7 +894,7 @@ describe("components without className", () => {
       </ToggleGroup>,
     );
 
-    expect(screen.getByRole("group", { name: "Locales" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("group", { name: "Languages" })).not.toHaveClass("p-9");
     const item = screen.getByRole("button", { name: "French" });
     expect(item).not.toHaveClass("p-9");
     expect(item).not.toHaveAttribute("style");
@@ -1100,8 +1181,6 @@ describe("components without className", () => {
           {/* @ts-expect-error className is not a prop */}
           <DropdownMenuSeparator data-testid="separator" className="p-9" />
           {/* @ts-expect-error className is not a prop */}
-          <DropdownMenuPanel data-testid="panel" className="p-9" />
-          {/* @ts-expect-error className is not a prop */}
           <DropdownMenuCheckboxItem data-testid="checkbox" className="p-9">
             Check
           </DropdownMenuCheckboxItem>
@@ -1133,7 +1212,6 @@ describe("components without className", () => {
       "shortcut",
       "hint",
       "separator",
-      "panel",
       "checkbox",
       "radio-group",
       "radio",
@@ -1303,13 +1381,13 @@ describe("components without className", () => {
         <Spinner data-testid="class" className="size-9" />
         {/* @ts-expect-error style is not a prop */}
         <Spinner data-testid="style" style={{ color: "red" }} />
-        <Spinner data-testid="small" size="xs" tone="subtle" />
+        <Spinner data-testid="small" size="sm" tone="subtle" />
       </IntlProvider>,
     );
     expect(screen.getByTestId("class")).toHaveClass("size-4");
     expect(screen.getByTestId("class")).not.toHaveClass("size-9");
     expect(screen.getByTestId("style").style.color).toBe("");
-    expect(screen.getByTestId("small")).toHaveClass("size-3", "text-muted-foreground");
+    expect(screen.getByTestId("small")).toHaveClass("size-3.5", "text-muted-foreground");
   });
 
   it("ignores styling passed to the dialog parts", () => {
@@ -1518,5 +1596,31 @@ describe("Avatar", () => {
     expect(screen.getByText("LT").className).toBe(screen.getByText("Linh").className);
     expect(screen.getByText("LT")).not.toHaveClass("text-muted-foreground");
     expect(screen.getByText("MC")).toHaveClass("text-muted-foreground");
+  });
+});
+
+describe("Button", () => {
+  it("takes no className or style, in any part", () => {
+    render(
+      // @ts-expect-error -- a button takes no style
+      <Button data-testid="button" style={{ color: "red" }}>
+        Filter
+        {/* @ts-expect-error -- a chevron takes no className */}
+        <ButtonChevron className="p-9" />
+        {/* @ts-expect-error -- a count takes no className */}
+        <ButtonCount className="p-9">3</ButtonCount>
+        {/* @ts-expect-error -- an indicator takes no className */}
+        <ButtonIndicator className="p-9" />
+      </Button>,
+    );
+    const button = screen.getByTestId("button");
+    expect(button).not.toHaveAttribute("style");
+    expect(button.innerHTML).not.toContain("p-9");
+  });
+
+  it("drops a className that reaches it inside spread props", () => {
+    const spread = { className: "p-9" };
+    render(<Button {...spread}>Save</Button>);
+    expect(screen.getByRole("button")).not.toHaveClass("p-9");
   });
 });

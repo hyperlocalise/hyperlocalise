@@ -46,6 +46,7 @@ export type IntegrationIconKey =
   | "googlesearchconsole"
   | "webflow"
   | "storyblok"
+  | "zendesk"
   | "sanity";
 
 export type IntegrationCapabilityDescriptor = {

@@ -27,6 +27,7 @@ import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
 } from "@/lib/go-svc/go-svc-service-token";
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { upsertExternalTmsJobRecords } from "@/lib/projects/external-tms/external-tms-sync-service";
 import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
@@ -247,6 +248,7 @@ describe("project job create", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });
@@ -949,9 +951,18 @@ describe("project job create", () => {
         { headers },
       );
 
-    const translation = await create({ kind: "translation", assignToAgent: true });
+    const translation = await create({
+      kind: "translation",
+      assignToAgent: true,
+      estimatedAiCostUsd: 1.86,
+    });
     expect(translation.status).toBe(201);
     const translationJob = ((await translation.json()) as { job: { id: string } }).job;
+    const [estimated] = await db
+      .select({ usd: schema.jobs.estimatedAiCostUsd })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, translationJob.id));
+    expect(Number(estimated?.usd)).toBe(1.86);
 
     const review = await create({ kind: "proofread", afterJobId: translationJob.id });
     expect(review.status).toBe(201);
@@ -1154,6 +1165,119 @@ describe("project job create", () => {
     expect(reserved).toHaveLength(1);
   });
 
+  it("pins the workspace's model of each language, unless the job names one", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "ja-JP"] })
+      .where(eq(schema.projects.id, project.id));
+    const luna = { source: "managed", provider: "openai", id: "gpt-6-luna" } as const;
+    const claude = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+    await db.insert(schema.organizationModelPreferences).values({
+      organizationId: organization.id,
+      preferences: { ...initialPreferences(luna), translationByLocale: { ja: claude } },
+    });
+    const pinned = async (model?: typeof luna) => {
+      const response = await createClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model,
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR", "ja-JP"],
+            },
+          },
+        },
+        { headers },
+      );
+      expect(response.status).toBe(201);
+      const { job } = (await response.json()) as { job: { id: string } };
+      const [stored] = await db
+        .select({ inputPayload: schema.jobs.inputPayload })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, job.id));
+      return (stored!.inputPayload as { metadata: Record<string, string> }).metadata;
+    };
+
+    const mixed = await pinned();
+    expect(mixed.modelId).toBe("gpt-6-luna");
+    expect(JSON.parse(mixed.languageModels!)).toEqual([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["ja-JP"] },
+    ]);
+    const single = await pinned(luna);
+    expect(single).toMatchObject({ modelProvider: "openai", modelId: "gpt-6-luna" });
+    expect(single).not.toHaveProperty("languageModels");
+  });
+
+  it("creates a job for a machine translation engine only while the workspace has its key", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = () =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model: { source: "byok", provider: "google_translate", id: "google-translate" },
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    const withoutKey = await create();
+    expect(withoutKey.status).toBe(400);
+    await expect(withoutKey.json()).resolves.toMatchObject({
+      error: "translation_model_key_missing",
+    });
+
+    // Creating the job only asks whether there is a key, and never reads it.
+    await db.insert(schema.organizationMachineTranslationCredentials).values({
+      organizationId: organization.id,
+      provider: "google_translate",
+      maskedApiKeySuffix: "••••test",
+      encryptionAlgorithm: "aes-256-gcm",
+      ciphertext: "ciphertext",
+      iv: "iv",
+      authTag: "tag",
+      lastValidatedAt: new Date(),
+    });
+    expect((await create()).status).toBe(201);
+  });
+
   it("pins Lara on a job, and refuses the job when no AI credit is left", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
@@ -1209,6 +1333,7 @@ describe("project job create", () => {
     expect((await create()).status).toBe(402);
     expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });
@@ -2104,8 +2229,15 @@ describe("workspace job update", () => {
     const events = await readDetailEvents();
     expect(events).toEqual(
       expect.arrayContaining([
-        { actorUserId: user.id, payload: { field: "title" } },
+        {
+          actorUserId: user.id,
+          payload: { field: "title", from: null, to: "Updated launch copy" },
+        },
         { actorUserId: user.id, payload: { field: "description" } },
+        {
+          actorUserId: user.id,
+          payload: { field: "assignee", from: null, to: { kind: "user", userId: user.id } },
+        },
       ]),
     );
 
@@ -2171,6 +2303,16 @@ describe("workspace job update", () => {
     expect(clearDue.status).toBe(200);
     const clearedBody = (await clearDue.json()) as { job: { dueAt: string | null } };
     expect(clearedBody.job.dueAt).toBeNull();
+
+    const changes = await db
+      .select({ payload: schema.jobEvents.payload })
+      .from(schema.jobEvents)
+      .where(eq(schema.jobEvents.jobId, job.id))
+      .orderBy(schema.jobEvents.createdAt);
+    expect(changes.map(({ payload }) => payload)).toEqual([
+      { field: "due_date", from: null, to: dueAt },
+      { field: "due_date", from: dueAt, to: null },
+    ]);
   });
 
   it("rejects a due date that is not an offset datetime", async () => {

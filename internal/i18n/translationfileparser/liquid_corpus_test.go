@@ -34,7 +34,6 @@ func TestLiquidParserCanonicalCorpusMatchesGoldens(t *testing.T) {
 	slices.Sort(fixturePaths)
 
 	for _, fixturePath := range fixturePaths {
-		fixturePath := fixturePath
 		name := filepath.Base(fixturePath)
 		t.Run(name, func(t *testing.T) {
 			content, err := os.ReadFile(fixturePath)
@@ -101,8 +100,7 @@ func liquidGoldenErrorName(err error) string {
 	if err == nil {
 		return ""
 	}
-	var parseErr *LiquidParseError
-	if errors.As(err, &parseErr) {
+	if _, ok := errors.AsType[*LiquidParseError](err); ok {
 		return "LiquidParseError"
 	}
 	return "error"

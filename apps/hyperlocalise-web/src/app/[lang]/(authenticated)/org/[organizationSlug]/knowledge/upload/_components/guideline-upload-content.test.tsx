@@ -21,9 +21,9 @@ import { expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   attach: vi.fn(),
+  rememberAdded: vi.fn(),
   toastWarning: vi.fn(),
   store: {
-    organizationSlug: "acme",
     projectIdsToAttach: ["project_a", "project_b", "project_c"],
     stagedFile: new File(["# Tone"], "tone.md"),
     canUploadFile: true,
@@ -45,24 +45,25 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     loading: false,
   }),
 }));
-vi.mock("../store/guideline-upload-store-context", () => ({
-  GuidelineUploadPageStoreProvider: ({ children }: { children: React.ReactNode }) => children,
-  useGuidelineUploadPageStore: () => mocks.store,
+vi.mock("@/packages/guidelines/adding-guidelines/guideline-upload-store", () => ({
+  GuidelineUploadStore: function GuidelineUploadStore() {
+    return mocks.store;
+  },
 }));
 vi.mock("../../_components/guideline-documents", () => ({
-  useGuidelineDocumentUpload: () => ({
-    isPending: false,
-    mutate: (_input: unknown, options: { onSuccess: (document: { id: string }) => void }) =>
-      options.onSuccess({ id: "doc_1" }),
-  }),
+  guidelineAssignmentsQueryKey: () => ["assignments"],
+  rememberAddedGuidelines: mocks.rememberAdded,
+  useUploadGuideline: () => async () => ({ id: "doc_1" }),
 }));
-vi.mock("../../_components/guideline-text-document-dialog", () => ({
-  GuidelineTextDocumentDialog: () => null,
+vi.mock("../../_components/workspace-guideline-text-dialog", () => ({
+  WorkspaceGuidelineTextDialog: () => null,
 }));
-vi.mock("../../_components/knowledge-upload-section", () => ({
-  KnowledgeUploadSection: () => null,
+vi.mock("@/packages/guidelines/adding-guidelines/guideline-upload-section", () => ({
+  GuidelineUploadSection: () => null,
 }));
-vi.mock("./guideline-scope-fields", () => ({ GuidelineScopeToolbar: () => null }));
+vi.mock("@/packages/guidelines/adding-guidelines/guideline-scope-bar", () => ({
+  GuidelineScopeBar: () => null,
+}));
 
 import { GuidelineUploadContent } from "./guideline-upload-content";
 
@@ -79,6 +80,7 @@ it("adds the guideline to the other projects when one fails, and can't save it t
 
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/org/acme/knowledge"));
   expect(mocks.attach).toHaveBeenCalledTimes(3);
+  expect(mocks.rememberAdded).toHaveBeenCalledWith(expect.anything(), "acme", ["doc_1"]);
   expect(mocks.toastWarning).toHaveBeenCalledWith(
     "Guideline saved and added to 2 of 3 projects. Project is archived. You can add the rest from the guideline.",
   );

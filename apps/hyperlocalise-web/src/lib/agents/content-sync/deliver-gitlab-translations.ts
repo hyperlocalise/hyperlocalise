@@ -559,7 +559,7 @@ type FileKeys = {
   importSettings: RepositorySourceFileImportSettings | null;
 };
 
-async function loadFileKeys(
+export async function loadFileKeys(
   input: { organizationId: string; projectId: string },
   projectPath: string,
 ): Promise<FileKeys> {

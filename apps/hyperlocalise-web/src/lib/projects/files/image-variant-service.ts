@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import path from "node:path";
 
 import { imageEditPrompt, imageEditUsesMask, type ImageEditRequest } from "./image-edit";
@@ -40,6 +42,8 @@ import {
   type FileVariantBase,
   type StaleFileVariantError,
 } from "./file-variant-base";
+
+const logger = createLogger("image-variant-service");
 
 export type ProjectImageVariantStatus =
   (typeof schema.projectTranslationStatusEnum.enumValues)[number];
@@ -254,7 +258,11 @@ async function loadSourceImageBytes(input: {
         input.targetLocale,
       ),
     });
-  } catch {
+  } catch (error) {
+    logger.error(
+      { fileId: file.id, ...safeErrorLogFields(error) },
+      "source image could not be read",
+    );
     return err({ code: "source_bytes_missing" });
   }
 }
@@ -308,7 +316,11 @@ export async function readStoredImageText(input: {
       organizationId: input.organizationId,
       fileId: file.id,
     }));
-  } catch {
+  } catch (error) {
+    logger.error(
+      { fileId: file.id, ...safeErrorLogFields(error) },
+      "stored image could not be read",
+    );
     return err({ code: "image_text_unavailable" });
   }
 
@@ -472,6 +484,7 @@ export async function localizeAndStoreImageVariant(input: {
       prompt,
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-localization:variant:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),
@@ -705,6 +718,7 @@ export async function editAndStoreImageVariant(input: {
       imageEditPrompt(input.request),
       {
         organizationId: input.organizationId,
+        projectId: input.projectId,
         operationKey: mediaLocalizationOperationKey(
           `image-edit:${input.request.kind}:${input.projectId}:${input.sourcePath}:${input.targetLocale}`,
         ),

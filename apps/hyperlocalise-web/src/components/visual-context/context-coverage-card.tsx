@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CaretDownIcon, ImageIcon } from "@phosphor-icons/react";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import { StatusDot } from "@/components/ui/status-dot";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ArrowRightIcon, CaretDownIcon, ImageSquareIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -148,7 +149,7 @@ export function ContextCoverageCardView({
             </Text>
             {coverage.files.length > 0 ? (
               <Button
-                className="ms-auto"
+                selfAlign="end"
                 variant="ghost"
                 size="sm"
                 aria-expanded={filesOpen}
@@ -194,7 +195,7 @@ export function ContextCoverageCardView({
                   {...messages.pendingLink}
                   values={{ count: coverage.pendingStrings }}
                 />
-                <ArrowRightIcon />
+                <ForwardIcon />
               </Link>
             ) : null}
             {coverage.uncoveredStrings > 0 ? (
@@ -207,7 +208,7 @@ export function ContextCoverageCardView({
                   {...messages.uncoveredLink}
                   values={{ count: coverage.uncoveredStrings }}
                 />
-                <ArrowRightIcon />
+                <ForwardIcon />
               </Link>
             ) : null}
           </Row>
@@ -215,7 +216,7 @@ export function ContextCoverageCardView({
       ) : (
         <Row spacing="1.5u" alignY="start" width="auto">
           <IconTile>
-            <ImageSquareIcon className="size-4" />
+            <ImageIcon className="size-4" />
           </IconTile>
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Title tagName="h2" id={titleId} typographyRole="group-title" tone="content">

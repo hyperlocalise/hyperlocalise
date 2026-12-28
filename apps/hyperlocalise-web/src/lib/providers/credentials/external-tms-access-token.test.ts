@@ -231,7 +231,7 @@ describe("mintExternalTmsAccessToken", () => {
       userId: auth.user.localUserId,
       role: "admin",
       displayName: "Crowdin",
-      baseUrl: "https://api.crowdin.com/api/v2",
+      baseUrl: "https://crowdin.test/api/v2",
     });
     const upsert = await crowdinAuth.upsertUserPatConnection({
       organizationId: auth.organization.localOrganizationId,
@@ -255,7 +255,7 @@ describe("mintExternalTmsAccessToken", () => {
       headerName: "Authorization",
       headerValue: "Bearer crowdin-pat",
       expiresAt: null,
-      probeUrl: "https://api.crowdin.com/api/v2/user",
+      probeUrl: "https://crowdin.test/api/v2/user",
     });
   });
 });

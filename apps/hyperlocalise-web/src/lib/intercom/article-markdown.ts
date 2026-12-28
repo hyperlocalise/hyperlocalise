@@ -33,13 +33,17 @@ export function buildIntercomArticleSourcePath(input: {
   helpCenterId: string;
   articleId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articleTitle?: string | null;
 }): string {
   const helpCenterId = input.helpCenterId.trim();
   const articleId = input.articleId.trim();
-  const helpCenterSlug = slugifyIntercomPathSegment(input.helpCenterName ?? "", helpCenterId);
+  const folder =
+    input.projectFolder ??
+    `intercom/${slugifyIntercomPathSegment(input.helpCenterName ?? "", helpCenterId)}`;
   const articleSlug = slugifyIntercomPathSegment(input.articleTitle ?? "", articleId);
-  return normalizeSourcePath(`intercom/${helpCenterSlug}/${articleSlug}.md`);
+  return normalizeSourcePath(`${folder}/${articleSlug}.md`);
 }
 
 export function intercomArticleTitleFromSourcePath(sourcePath: string): string {
@@ -67,6 +71,8 @@ function nextUnusedIntercomArticleSourcePath(input: {
   helpCenterId: string;
   articleId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articleTitle?: string | null;
   usedPaths: ReadonlySet<string>;
 }): string {
@@ -76,6 +82,7 @@ function nextUnusedIntercomArticleSourcePath(input: {
       helpCenterId: input.helpCenterId,
       articleId: input.articleId,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle,
     });
     if (!input.usedPaths.has(sourcePath)) {
@@ -88,6 +95,7 @@ function nextUnusedIntercomArticleSourcePath(input: {
       helpCenterId: input.helpCenterId,
       articleId: input.articleId,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle: `${input.articleTitle ?? ""}-${input.articleId}-${suffix}`,
     });
     if (!input.usedPaths.has(sourcePath)) {
@@ -99,6 +107,8 @@ function nextUnusedIntercomArticleSourcePath(input: {
 export function assignIntercomArticleSourcePaths(input: {
   helpCenterId: string;
   helpCenterName?: string | null;
+  /** Used in place of a folder named after the Help Center. */
+  projectFolder?: string;
   articles: readonly IntercomArticlePathAssignment[];
   existingMappings?: readonly IntercomPersistedArticlePath[];
 }): Map<string, string> {
@@ -128,6 +138,7 @@ export function assignIntercomArticleSourcePaths(input: {
       helpCenterId: input.helpCenterId,
       articleId: article.id,
       helpCenterName: input.helpCenterName,
+      projectFolder: input.projectFolder,
       articleTitle: article.title,
       usedPaths,
     });

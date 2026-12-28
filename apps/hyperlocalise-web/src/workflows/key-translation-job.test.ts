@@ -80,6 +80,7 @@ describe("keyTranslationJobWorkflow", () => {
     mocks.planKeyTranslationJob.mockResolvedValue({
       organizationId: "org_1",
       sourceLocale: "en-US",
+      modelGroups: [{ model: null, locales: ["fr-FR", "de-DE"] }],
       targetLocales: ["fr-FR", "de-DE"],
       overwriteUnapproved: false,
       items: Array.from({ length: 20 }, (_, index) => ({
@@ -151,6 +152,7 @@ describe("keyTranslationJobWorkflow", () => {
     mocks.planKeyTranslationJob.mockResolvedValue({
       organizationId: "org_1",
       sourceLocale: "en-US",
+      modelGroups: [{ model: null, locales: ["fr-FR"] }],
       targetLocales: ["fr-FR"],
       overwriteUnapproved: false,
       items: itemsFor(20),
@@ -184,6 +186,49 @@ describe("keyTranslationJobWorkflow", () => {
       tokenUsage: expect.objectContaining({ inputTokens: 20, outputTokens: 10, totalTokens: 30 }),
       reason: "cancelled",
     });
+  });
+
+  it("translates each language on its model and charges each model apart", async () => {
+    const claude = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+    mocks.planKeyTranslationJob.mockResolvedValue({
+      organizationId: "org_1",
+      sourceLocale: "en-US",
+      modelGroups: [
+        { model: null, locales: ["fr-FR"] },
+        { model: claude, locales: ["ja-JP"] },
+      ],
+      targetLocales: ["fr-FR", "ja-JP"],
+      overwriteUnapproved: false,
+      items: [{ translationKeyId: "key_0", targetLocales: ["fr-FR", "ja-JP"] }],
+      stringCount: 1,
+      plannedAt: "2026-11-10 00:00:00+00",
+      knowledgeMemoryEnabled: false,
+      strictTerminology: false,
+    });
+    mocks.translateKeyBatch.mockImplementation(
+      async ({ model, items }: { model: unknown; items: { targetLocales: string[] }[] }) => ({
+        translated: { [items[0]!.targetLocales[0]!]: 1 },
+        failed: {},
+        tokenUsage: model ? { ...tokenUsage, modelId: "anthropic/claude-sonnet-4-6" } : tokenUsage,
+      }),
+    );
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await expect(keyTranslationJobWorkflow(event)).resolves.toEqual({ status: "succeeded" });
+
+    const batches = mocks.translateKeyBatch.mock.calls.map(([batch]) => batch);
+    expect(batches.map(({ model, items }) => ({ model, items }))).toEqual([
+      { model: null, items: [{ translationKeyId: "key_0", targetLocales: ["fr-FR"] }] },
+      { model: claude, items: [{ translationKeyId: "key_0", targetLocales: ["ja-JP"] }] },
+    ]);
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        tokenUsage: expect.objectContaining({ modelId: "openai/gpt-5", totalTokens: 15 }),
+        otherModelUsage: [
+          expect.objectContaining({ modelId: "anthropic/claude-sonnet-4-6", totalTokens: 15 }),
+        ],
+      }),
+    );
   });
 
   it("charges the tokens when the job is cancelled just before it completes", async () => {

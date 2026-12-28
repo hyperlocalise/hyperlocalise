@@ -5,11 +5,15 @@ go_library(
     srcs = ["qapolicy.go"],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/qapolicy",
     visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/segmentvalidate"],
 )
 
 go_test(
     name = "qapolicy_test",
     srcs = ["qapolicy_test.go"],
     embed = [":qapolicy"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "@com_github_stretchr_testify//require",
+    ],
 )

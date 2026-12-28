@@ -85,6 +85,7 @@ func EnsureSourceFileVersion(ctx context.Context, tx pgx.Tx, organizationID, pro
 var fileFormatsByExtension = map[string]string{
 	".json": "json", ".jsonc": "jsonc", ".yaml": "yaml", ".yml": "yaml", ".arb": "arb",
 	".xlf": "xliff", ".xlif": "xliff", ".xliff": "xliff", ".po": "po", ".pot": "po", ".ts": "qt-ts",
+	".sdlxliff": "xliff", ".mqxliff": "xliff", ".mqxlz": "xliff",
 	".html": "html", ".htm": "html", ".md": "markdown", ".markdown": "markdown", ".mdown": "markdown",
 	".mkdn": "markdown", ".mdwn": "markdown", ".mkd": "markdown", ".mdx": "mdx", ".adoc": "asciidoc",
 	".asciidoc": "asciidoc", ".asc": "asciidoc", ".txt": "txt", ".strings": "strings",

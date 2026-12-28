@@ -67,4 +67,23 @@ export interface CatUndoOperationResponse {
   restoredCount: number;
   skippedChangedCount: number;
   skippedLockedCount: number;
+  /** Strings whose source text waits for approval. */
+  skippedSourceReviewCount: number;
+  /** The first 50 translations left alone. Missing from an older server. */
+  skippedStrings?: {
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    targetLocale: string;
+    reason: "changed" | "locked" | "source_review";
+  }[];
+}
+
+/** What an operation wrote, and what an undo would still put back. Only for managers. */
+export interface CatOperationResponse {
+  operationId: string;
+  translationCount: number;
+  undoableCount: number;
+  /** It wrote more than can be undone at once. The counts then stop at that many. */
+  tooLarge: boolean;
 }

@@ -118,9 +118,15 @@ describe("email translation temporary config", () => {
     expect(config).toContain('source: "auto"');
   });
 
-  it("says that Lara can't run the file yet", () => {
+  it("says that AI is switched off", () => {
+    expect(userFacingFailureReason(new Error("AI is switched off for this workspace."))).toBe(
+      "AI is switched off for this workspace.",
+    );
+  });
+
+  it("says that the engine can't run the file", () => {
     expect(userFacingFailureReason(new Error("machine_translation_not_supported"))).toBe(
-      "Lara can't run this translation yet. Choose another model.",
+      "The translation engine can't run this translation. Choose another model.",
     );
   });
 
@@ -178,14 +184,12 @@ describe("translated file diagnostics", () => {
     );
 
     expect(diagnostics).toEqual({
-      filename: "vi.json",
       byteLength: 21,
       sha256: "c84a10b6c11b42e0e94cf12a7e0fb58fbee9640e8f1ff7b440b88d45a689ab86",
-      firstBytesHex: "7b2268656c6c6f223a2258696e206368",
+      firstBytesHex: "7b226865",
       contentType: "application/json; charset=utf-8",
       isUtf8: true,
       jsonParseOk: true,
-      jsonParseError: null,
     });
   });
 
@@ -193,7 +197,6 @@ describe("translated file diagnostics", () => {
     const diagnostics = await getTranslatedFileDiagnostics(Buffer.from('{"hello":'), "vi.json");
 
     expect(diagnostics.jsonParseOk).toBe(false);
-    expect(diagnostics.jsonParseError).toBeTruthy();
   });
 
   it("normalizes Uint8Array content before parsing or byte diagnostics", async () => {
@@ -202,9 +205,8 @@ describe("translated file diagnostics", () => {
       "en-US-vi.json",
     );
 
-    expect(diagnostics.firstBytesHex).toBe("7b0a202022617574682e7369676e496e");
+    expect(diagnostics.firstBytesHex).toBe("7b0a2020");
     expect(diagnostics.jsonParseOk).toBe(true);
-    expect(diagnostics.jsonParseError).toBeNull();
   });
 
   it("normalizes JSON-serialized Buffer content before parsing or byte diagnostics", async () => {
@@ -223,6 +225,5 @@ describe("translated file diagnostics", () => {
     const diagnostics = await getTranslatedFileDiagnostics(Buffer.from("translated"), "README");
 
     expect(diagnostics.jsonParseOk).toBeNull();
-    expect(diagnostics.jsonParseError).toBeNull();
   });
 });

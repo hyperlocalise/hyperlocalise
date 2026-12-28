@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID } from "@/packages/content-editor/arranging-panels/layout-slots";
+
 export const CONTENT_EDITOR_WORKSPACE_ID = "content-editor-workspace";
 
 /** The main window's workspace element, which lays out the docked panels. */
@@ -47,4 +49,27 @@ export function focusContentEditorLayoutTab(view: string, doc: Document = docume
 export function isRightToLeft(element: Element | null | undefined) {
   const view = element?.ownerDocument.defaultView;
   return !!element && !!view && view.getComputedStyle(element).direction === "rtl";
+}
+
+/** Wide enough for a page of a PDF or a Word document, in rem. */
+const READING_WIDTH = 27;
+/** Reading a file never takes more of the strings than this leaves them, in rem. */
+const CENTER_MIN_WIDTH = 36;
+
+/**
+ * How wide the area around a panel should be to read a file in it, in pixels. Null when it is wide
+ * enough, or when the strings have no room to give.
+ */
+export function readingWidthForPanel(panel: HTMLElement): number | null {
+  const area = panel.closest<HTMLElement>("[data-tabset-id]");
+  const center = panel
+    .closest(`#${CONTENT_EDITOR_WORKSPACE_ID}`)
+    ?.querySelector<HTMLElement>(`[data-tabset-id="${CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID}"]`);
+  if (!area || !center) return null;
+  const rem = Number.parseFloat(getComputedStyle(panel.ownerDocument.documentElement).fontSize);
+  const missing = READING_WIDTH * rem - panel.clientWidth;
+  const room = center.clientWidth - CENTER_MIN_WIDTH * rem;
+  const extra = Math.min(missing, room);
+  // A few pixels aren't worth moving everything.
+  return extra > 2 * rem ? area.offsetWidth + extra : null;
 }

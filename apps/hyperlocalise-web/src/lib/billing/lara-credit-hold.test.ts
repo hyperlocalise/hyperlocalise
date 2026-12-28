@@ -60,9 +60,7 @@ beforeEach(() => {
   // Not a real rate: it makes the expected cost easy to read.
   mocks.env[RATE] = 2;
   mocks.loadCredential.mockResolvedValue({
-    managed: true,
-    provider: "lara",
-    engineId: "lara-think-low",
+    engine: { source: "managed", provider: "lara", id: "lara-think-low" },
   });
   mocks.check.mockResolvedValue({ allowed: true });
 });
@@ -116,7 +114,11 @@ describe("holdLaraCredit", () => {
   });
 
   it.each([
-    ["standard Lara", { managed: true, provider: "lara", engineId: "lara" }],
+    ["standard Lara", { engine: { source: "managed", provider: "lara", id: "lara" } }],
+    [
+      "DeepL on the workspace's key",
+      { engine: { source: "byok", provider: "deepl", id: "deepl" } },
+    ],
     ["an LLM", { managed: true, provider: "openai", model: "gpt-5" }],
   ])("holds nothing for %s and does not count its characters", async (_name, credential) => {
     mocks.loadCredential.mockResolvedValue(credential);

@@ -19,46 +19,9 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
-import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
+import { AGENT_MENTION_HREF } from "@/packages/documents/editing-markdown/mention-links";
 
 import { issueFeedQueryKey } from "./use-issue-feed";
-
-export type IssueCommentAuthor = {
-  /** Absent from an older go-svc, which knows only people. */
-  kind?: "user" | "agent";
-  /** Null for the agent. */
-  userId: string | null;
-  displayName: string;
-  email: string | null;
-  avatarUrl: string | null;
-};
-
-/** Where the reply of the agent this comment mentions stands. */
-export type IssueCommentAgentReply = {
-  status: "queued" | "running" | "done" | "failed";
-  errorCode: string | null;
-  replyCommentId: string | null;
-};
-
-export type IssueComment = {
-  id: string;
-  issueId: string;
-  projectId: string;
-  organizationId: string;
-  parentId: string | null;
-  path: string;
-  depth: number;
-  body: string;
-  author: IssueCommentAuthor | null;
-  mentionedUserIds: string[];
-  mentionedIssueIds: string[];
-  createdAt: string;
-  updatedAt: string;
-  canEdit: boolean;
-  canDelete: boolean;
-  /** Present on a comment that asked the agent. */
-  agentReply?: IssueCommentAgentReply;
-};
 
 export function useIssueCommentMutations({
   organizationSlug,
@@ -105,7 +68,7 @@ export function useIssueCommentMutations({
       try {
         await goSvcClient.issueSheet.comments.create(organizationSlug, projectId, issueId, input);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to create comment"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't create the comment"), { cause: error });
       }
     },
     onSuccess: invalidate,
@@ -131,14 +94,20 @@ export function useIssueCommentMutations({
           },
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to update comment"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't update the comment"), { cause: error });
       }
     },
     onSuccess: invalidate,
   });
 
   const deleteComment = useMutation({
-    mutationFn: async (commentId: string) => {
+    mutationFn: async ({
+      commentId,
+    }: {
+      commentId: string;
+      /** Called once it is deleted, before the comments are fetched again. */
+      onDeleted: () => void;
+    }) => {
       try {
         await goSvcClient.issueSheet.comments.delete(
           organizationSlug,
@@ -147,10 +116,13 @@ export function useIssueCommentMutations({
           commentId,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to delete comment"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't delete the comment"), { cause: error });
       }
     },
-    onSuccess: invalidate,
+    onSuccess: (_, { onDeleted }) => {
+      onDeleted();
+      return invalidate();
+    },
   });
 
   const retryAgentReply = useMutation({
@@ -163,7 +135,7 @@ export function useIssueCommentMutations({
           commentId,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to ask the agent again"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't ask the agent again"), {
           cause: error,
         });
       }

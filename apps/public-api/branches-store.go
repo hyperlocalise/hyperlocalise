@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/branchops"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 )
 
 // branchMerge is a request to merge a version branch: onto TargetName, or its parent when nil.
@@ -80,26 +82,15 @@ func (s *postgresStore) previewBranchMerge(ctx context.Context, actor principal,
 	return nativeproject.PreviewMerge(ctx, s.pool, id, name, targetName)
 }
 
-func (s *postgresStore) mergeProjectBranch(ctx context.Context, actor principal, projectID, name string, merge branchMerge) (nativeproject.BranchRecord, error) {
+// mergeProjectBranch merges in the request. With an idempotency key, a repeated request gets the
+// operation that stands for the first one, and no branch.
+func (s *postgresStore) mergeProjectBranch(ctx context.Context, actor principal, projectID, name string, merge branchMerge, idempotencyKey string) (nativeproject.BranchRecord, *operations.Operation, error) {
 	id, err := s.nativeBranchProject(ctx, actor, projectID)
 	if err != nil {
-		return nativeproject.BranchRecord{}, err
+		return nativeproject.BranchRecord{}, nil, err
 	}
-	branch, removed, err := nativeproject.MergeBranch(ctx, s.pool, nativeproject.MergeBranchInput{
-		ProjectID:   id,
-		SourceName:  name,
-		TargetName:  merge.TargetName,
-		Strategy:    merge.Strategy,
-		DeleteAfter: merge.DeleteAfter,
-
-		PropagateRemovals: merge.PropagateRemovals,
-		ActorUserID:       actor.UserID,
-	})
-	if err != nil {
-		return nativeproject.BranchRecord{}, err
-	}
-	for _, object := range removed {
-		s.deleteScreenshotObject(ctx, object.Location, object.Key)
-	}
-	return branch, nil
+	request, input := branchMergeRequest(actor, id, name, merge, idempotencyKey)
+	branch, removed, earlier, err := branchops.MergeNow(ctx, s.pool, request, input)
+	branchops.DeleteScreenshots(ctx, s.objects, removed)
+	return branch, earlier, err
 }

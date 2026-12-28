@@ -23,6 +23,22 @@ func ParseTSVLocale(content []byte, locale string) (map[string]string, error) {
 func parseDelimitedLocale(content []byte, locale string, delimiter rune) (map[string]string, error) {
 	locale = strings.TrimSpace(locale)
 	parser := CSVParser{Delimiter: delimiter}
+	if table, err := readUnityTable(content, delimiter); err != nil {
+		return nil, err
+	} else if table != nil {
+		if locale == "" {
+			parser.ValueColumn = table.columns[0].header
+			return parser.Parse(content)
+		}
+		column := table.column(locale)
+		if column == "" {
+			// Unity's export has a column for each language, so a language without one has no
+			// text here. Another column would pass for a translation.
+			return map[string]string{}, nil
+		}
+		parser.ValueColumn = column
+		return parser.Parse(content)
+	}
 	if locale != "" {
 		hasColumn, err := delimitedHasLocaleColumn(content, locale, delimiter)
 		if err != nil {
@@ -78,10 +94,25 @@ func delimitedHasLocaleColumn(content []byte, column string, delimiter rune) (bo
 
 // MarshalCSVForLocale writes values into a CSV (delimiter 0) or TSV ('\t') template for a
 // target locale. A multi-language file with a column for the locale (fr-FR or fr_FR, or fr when
-// no column names the region, without case) gets the values in that column; any other file is written as MarshalCSV writes it, into
-// the column ingest reads.
+// no column names the region, without case) gets the values in that column. A Unity table
+// without the language gets a column for it; any other file is written as MarshalCSV writes it,
+// into the column ingest reads.
 func MarshalCSVForLocale(template []byte, values map[string]string, targetLocale string, delimiter rune) ([]byte, error) {
 	parser := CSVParser{Delimiter: delimiter}
+	table, err := readUnityTable(template, delimiter)
+	if err != nil {
+		return nil, err
+	}
+	if table != nil && strings.TrimSpace(targetLocale) != "" {
+		column := table.column(targetLocale)
+		if column == "" {
+			// Written into the source column, the translations would replace the source text
+			// when the file goes back into Unity.
+			template, column = withUnityColumn(template, targetLocale, delimiter)
+		}
+		parser.ValueColumn = column
+		return MarshalCSV(template, values, parser)
+	}
 	column, err := delimitedLocaleColumn(template, targetLocale, delimiter)
 	if err != nil {
 		return nil, err

@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/subscribe.proto.
  */
 export const file_harmonia_v1_subscribe: GenFile = /*@__PURE__*/
-  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIosBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZCJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCSqJAQoJU2NvcGVLaW5kEhoKFlNDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlTQ09QRV9LSU5EX1BST0pFQ1RfU1RBVFVTEAESHgoaU0NPUEVfS0lORF9QUk9KRUNUX1FVRVJJRVMQAhIhCh1TQ09QRV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxADQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw");
+  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIsUBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZBIPCgd1c2VyX2lkGAcgASgJEhYKDnJlY2VudF9xdWVyaWVzGAggASgIEg8KB2tleV9pZHMYCSADKAkiVwoJU3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCRIhCgVzY29wZRgCIAEoCzISLmhhcm1vbmlhLnYxLlNjb3BlEg4KBmN1cnNvchgDIAEoCSImCgtVbnN1YnNjcmliZRIXCg9zdWJzY3JpcHRpb25faWQYASABKAkqiAMKCVNjb3BlS2luZBIaChZTQ09QRV9LSU5EX1VOU1BFQ0lGSUVEEAASHQoZU0NPUEVfS0lORF9QUk9KRUNUX1NUQVRVUxABEh4KGlNDT1BFX0tJTkRfUFJPSkVDVF9RVUVSSUVTEAISIQodU0NPUEVfS0lORF9MQU5HVUFHRV9SRVNPVVJDRVMQAxIhCh1TQ09QRV9LSU5EX1dPUktTUEFDRV9QUk9KRUNUUxAEEhwKGFNDT1BFX0tJTkRfUFJPSkVDVF9GSUxFUxAFEh4KGlNDT1BFX0tJTkRfV09SS1NQQUNFX1RBU0tTEAYSGwoXU0NPUEVfS0lORF9QRVJTT05fVEFTS1MQBxIjCh9TQ09QRV9LSU5EX1dPUktTUEFDRV9HVUlERUxJTkVTEAgSHwobU0NPUEVfS0lORF9QUk9KRUNUX1BST0dSRVNTEAkSGwoXU0NPUEVfS0lORF9GSUxFX1NUUklOR1MQChIcChhTQ09QRV9LSU5EX0ZJTEVfQUNUSVZJVFkQC0JFWkNnaXRodWIuY29tL2h5cGVybG9jYWxpc2UvaHlwZXJsb2NhbGlzZS9wcm90by9oYXJtb25pYS92MTtoYXJtb25pYXYxYgZwcm90bzM");
 
 /**
  * Scope is the set of rows a subscription covers. Without a kind it is one
@@ -26,6 +26,8 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
   organizationId: string;
 
   /**
+   * Every kind but those of a workspace or a person.
+   *
    * @generated from field: string project_id = 2;
    */
   projectId: string;
@@ -56,6 +58,31 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
    * @generated from field: harmonia.v1.ScopeKind kind = 6;
    */
   kind: ScopeKind;
+
+  /**
+   * Person tasks only.
+   *
+   * @generated from field: string user_id = 7;
+   */
+  userId: string;
+
+  /**
+   * Project queries only. The snapshot leaves out queries that were closed long
+   * ago, with their replies. One of those comes with all its replies when any of
+   * it changes, so a query that the client has always has all its replies.
+   *
+   * @generated from field: bool recent_queries = 8;
+   */
+  recentQueries: boolean;
+
+  /**
+   * File strings only: the ids of the keys, in lower case and ascending order,
+   * each once. The server refuses more than 500. Ids that are not in the file
+   * have no rows.
+   *
+   * @generated from field: repeated string key_ids = 9;
+   */
+  keyIds: string[];
 };
 
 /**
@@ -122,8 +149,9 @@ export const UnsubscribeSchema: GenMessage<Unsubscribe> = /*@__PURE__*/
 /**
  * ScopeKind says which rows a scope covers, and so which of its fields are set.
  *
- * Every kind but a file leaves out branch and file_id. A server from before kinds existed
- * ignores the kind, and then refuses the scope because those are missing.
+ * Every kind but those of a file leaves out branch and file_id. A server from before kinds
+ * existed ignores the kind, and then refuses the scope because those are missing. The kinds of
+ * a file came later than that: a server that does not know them refuses the kind.
  *
  * @generated from enum harmonia.v1.ScopeKind
  */
@@ -155,6 +183,70 @@ export enum ScopeKind {
    * @generated from enum value: SCOPE_KIND_LANGUAGE_RESOURCES = 3;
    */
   LANGUAGE_RESOURCES = 3,
+
+  /**
+   * Whether the workspace's list of projects changed. It leaves out project_id too.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_PROJECTS = 4;
+   */
+  WORKSPACE_PROJECTS = 4,
+
+  /**
+   * Whether a project's list of files changed.
+   *
+   * @generated from enum value: SCOPE_KIND_PROJECT_FILES = 5;
+   */
+  PROJECT_FILES = 5,
+
+  /**
+   * Whether any of the workspace's tasks changed. It leaves out project_id too.
+   * Vendors are refused.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_TASKS = 6;
+   */
+  WORKSPACE_TASKS = 6,
+
+  /**
+   * Whether a task that one person has, can take, or manages for their vendor
+   * team changed. Only that person may follow it, a vendor included. It sets
+   * user_id, not project_id.
+   *
+   * @generated from enum value: SCOPE_KIND_PERSON_TASKS = 7;
+   */
+  PERSON_TASKS = 7,
+
+  /**
+   * Whether the workspace's guidelines, or the projects they apply to, changed.
+   * It leaves out project_id too.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_GUIDELINES = 8;
+   */
+  WORKSPACE_GUIDELINES = 8,
+
+  /**
+   * Whether a project's strings or translations changed, and with them how much
+   * of its files is translated. Vendors are refused.
+   *
+   * @generated from enum value: SCOPE_KIND_PROJECT_PROGRESS = 9;
+   */
+  PROJECT_PROGRESS = 9,
+
+  /**
+   * Some strings of one file in one target locale: those in key_ids, with their
+   * translations, comments and locks. For files too large to follow whole.
+   *
+   * @generated from enum value: SCOPE_KIND_FILE_STRINGS = 10;
+   */
+  FILE_STRINGS = 10,
+
+  /**
+   * What a client that follows only some of a file's strings has to know about
+   * the rest: who is in the file, how many strings it has, which were added, and
+   * whether any string or translation changed. It has the presence of the file.
+   *
+   * @generated from enum value: SCOPE_KIND_FILE_ACTIVITY = 11;
+   */
+  FILE_ACTIVITY = 11,
 }
 
 /**

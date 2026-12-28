@@ -259,11 +259,22 @@ func (api *glossaryAPI) createConceptTermHandler(r *http.Request, actor glossary
 	if payload.proposal, err = contributorProposal(actor, g); err != nil {
 		return nil, 0, err
 	}
-	term, err := insertGlossaryTerm(r.Context(), api.pool, g, conceptID, actor.userID, payload)
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	_ = appendGlossaryTermHistory(r.Context(), api.pool, actor, term, glossaryTermAddedEvent(term), "", false)
+	defer func() { _ = tx.Rollback(ctx) }()
+	term, err := insertGlossaryTerm(ctx, tx, g, conceptID, actor.userID, payload)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := appendGlossaryTermHistory(ctx, tx, actor, term, glossaryTermAddedEvent(term), "", false); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 	api.bumpGlossaryCache(r.Context(), actor, g.ID)
 	return map[string]any{"term": term}, 201, nil
 }
@@ -296,21 +307,32 @@ func (api *glossaryAPI) deleteTermHandler(r *http.Request, actor glossaryActor, 
 	if !validGlossaryID(conceptID) || !validGlossaryID(termID) {
 		return nil, 0, missingGlossary()
 	}
-	existing, err := scanGlossaryTerm(api.pool.QueryRow(r.Context(), `select `+glossaryTermColumns+` from glossary_terms t where t.id=$1 and t.concept_id=$2 and t.glossary_id=$3`, termID, conceptID, g.ID), g.SourceLocale)
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	existing, err := scanGlossaryTerm(tx.QueryRow(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.id=$1 and t.concept_id=$2 and t.glossary_id=$3`, termID, conceptID, g.ID), g.SourceLocale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `delete from glossary_terms where id=$1 and concept_id=$2 and glossary_id=$3`, termID, conceptID, g.ID)
+	tag, err := tx.Exec(ctx, `delete from glossary_terms where id=$1 and concept_id=$2 and glossary_id=$3`, termID, conceptID, g.ID)
 	if err != nil {
 		return nil, 0, err
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, 0, missingGlossary()
 	}
-	_ = appendGlossaryHistoryEvent(r.Context(), api.pool, actor.organizationID, g.ID, &conceptID, &existing.ID, "term", "deleted", actor.userID, existing.version, diffGlossaryHistoryFields(glossaryTermHistorySnapshot(existing), nil, glossaryTermHistoryFields))
+	if err := appendGlossaryHistoryEvent(ctx, tx, actor.organizationID, g.ID, &conceptID, &existing.ID, "term", "deleted", actor.userID, existing.version, diffGlossaryHistoryFields(glossaryTermHistorySnapshot(existing), nil, glossaryTermHistoryFields)); err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
+	}
 	api.bumpGlossaryCache(r.Context(), actor, g.ID)
 	return nil, 204, nil
 }
@@ -506,7 +528,11 @@ func (api *glossaryAPI) createConcept(r *http.Request, actor glossaryActor, g gl
 		}
 	}
 
-	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), emptyToNil(payload.Figure.Value), actor.userID, glossaryReviewStatusFor(proposal)))
+	figure := emptyToNil(payload.Figure.Value)
+	if err := checkGlossaryFigure(ctx, tx, g, figure); err != nil {
+		return nil, 0, err
+	}
+	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), figure, actor.userID, glossaryReviewStatusFor(proposal)))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -733,6 +759,11 @@ func (api *glossaryAPI) patchConcept(r *http.Request, actor glossaryActor, g glo
 	}
 	nextURL := resolveNullableStringUpdate(payload.URL, current.URL)
 	nextFigure := resolveNullableStringUpdate(payload.Figure, current.Figure)
+	if stringOrEmpty(nextFigure) != stringOrEmpty(current.Figure) {
+		if err := checkGlossaryFigure(ctx, tx, g, nextFigure); err != nil {
+			return nil, 0, err
+		}
+	}
 
 	nextConceptPreview := current
 	nextConceptPreview.PrimaryTerm = nextPrimary
@@ -933,6 +964,9 @@ func updateReconciledGlossaryTerm(
 		return existing, nil, nil
 	}
 	updated, err := scanGlossaryTerm(db.QueryRow(ctx, `update glossary_terms as t set locale=$4, term=$5, source_term=$5, target_term=$5, description=$6, note=$7, part_of_speech=$8, gender=$9, term_type=$10, url=$11, lemma=$12, pronunciation=$13, status=$14, case_sensitive=$15, forbidden=$16, modified_by_user_id=$17, include_word_forms=$18, version=version+1, updated_at=now() where id=$1 and concept_id=$2 and glossary_id=$3 and archived_at is null returning `+glossaryTermColumns, existing.ID, existing.ConceptID, g.ID, locale, text, description, note, pos, gender, termType, urlVal, lemma, pronunciation, status, caseSensitive, forbidden, userID, includeWordForms), g.SourceLocale)
+	if isUniqueViolation(err) {
+		return existing, nil, glossaryFailure(409, "duplicate_glossary_concept_term", "This concept already has this term in this language")
+	}
 	return updated, changes, err
 }
 
@@ -991,19 +1025,30 @@ func (api *glossaryAPI) patchTerm(r *http.Request, actor glossaryActor, g glossa
 	if err := readGlossaryBody(r, []string{"locale", "term", "partOfSpeech", "note", "gender", "termType", "url", "lemma", "pronunciation", "status", "description", "caseSensitive", "includeWordForms", "forbidden"}, &payload); err != nil {
 		return nil, 0, err
 	}
-	existing, err := scanGlossaryTerm(api.pool.QueryRow(r.Context(), `select `+glossaryTermColumns+` from glossary_terms t where t.id=$1 and t.concept_id=$2 and t.glossary_id=$3 and t.archived_at is null`, termID, conceptID, g.ID), g.SourceLocale)
+	ctx := r.Context()
+	tx, err := api.pool.Begin(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	existing, err := scanGlossaryTerm(tx.QueryRow(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.id=$1 and t.concept_id=$2 and t.glossary_id=$3 and t.archived_at is null`, termID, conceptID, g.ID), g.SourceLocale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
-	term, changes, err := updateReconciledGlossaryTerm(r.Context(), api.pool, g, existing, payload, actor.userID)
+	term, changes, err := updateReconciledGlossaryTerm(ctx, tx, g, existing, payload, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
 	if len(changes) > 0 {
-		_ = appendGlossaryHistoryEvent(r.Context(), api.pool, actor.organizationID, g.ID, &conceptID, &term.ID, "term", "updated", actor.userID, term.version, changes)
+		if err := appendGlossaryHistoryEvent(ctx, tx, actor.organizationID, g.ID, &conceptID, &term.ID, "term", "updated", actor.userID, term.version, changes); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, 0, err
 	}
 	api.bumpGlossaryCache(r.Context(), actor, g.ID)
 	return map[string]any{"term": term}, 200, nil

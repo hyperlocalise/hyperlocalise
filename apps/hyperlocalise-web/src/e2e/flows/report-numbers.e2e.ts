@@ -13,12 +13,15 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { activityTabMessages } from "@/components/reports/activity-tab.messages";
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { taskReportMessages } from "@/components/reports/task-report.messages";
-import { timeTabMessages } from "@/components/reports/time-tab.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { activityTabMessages } from "@/packages/reports/reading-reports/activity-tab.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
+import { wordCountsTabMessages } from "@/packages/reports/reading-reports/word-counts-tab.messages";
+import { timeTabMessages } from "@/packages/reports/reading-reports/time-tab.messages";
+import { logTimeDialogMessages } from "@/packages/reports/logging-time/log-time-dialog.messages";
 
 import {
   getE2ePage,
@@ -36,17 +39,24 @@ import {
   SAVED,
   seedSourceFile,
 } from "../helpers/content-editor-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { openJobPage } from "../helpers/job-page-fixture";
-import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
-import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
+import { attachMemory, localIds, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import {
+  choosePreference,
+  openPreferences,
+  waitForPreferences,
+} from "../helpers/preferences-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
   downloadPeople,
+  downloadRows,
   downloadTime,
   downloadWords,
   expectFigure,
@@ -68,6 +78,7 @@ import {
   type ReportAnswer,
   type WordLine,
 } from "../helpers/reporting-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 /**
@@ -101,14 +112,9 @@ async function signInAgain(page: Page, identity: EmulatorIdentity) {
   await loginAsIdentity(page, identity);
 }
 
-/** The Filters button. Its name ends with the number of filters in use. */
-function filtersButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.filters)}`) });
-}
-
 /** The dates button. Its name goes on with the dates chosen. */
 function datesButton(page: Page) {
-  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.dates)}`) });
+  return page.getByRole("button", { name: new RegExp(`^${uiText(reportsFiltersMessages.dates)}`) });
 }
 
 /** One of go-svc's reports, read as this person. */
@@ -185,36 +191,34 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
           .toEqual([total]);
       }
 
-      await openReport(page, project.organizationSlug, "contributors");
-      await expect
-        .poll(() => readPeopleTable(page), SHOWN)
-        .toEqual([
-          {
-            person: translator.displayName,
-            languages: [FRENCH],
-            finished: 7,
-            unchanged: 0,
-            minutes: 0,
-          },
-        ]);
+      const translated: PersonLine = {
+        person: translator.displayName,
+        languages: [FRENCH],
+        finished: 7,
+        unchanged: 0,
+        minutes: 0,
+      };
       // The reviewer kept the translator's text.
-      await openReport(page, project.organizationSlug, "contributors", { step: "review" });
-      await expect
-        .poll(() => readPeopleTable(page), SHOWN)
-        .toEqual([
-          {
-            person: reviewer.displayName,
-            languages: [FRENCH],
-            finished: 3,
-            unchanged: 3,
-            minutes: 0,
-          },
-        ]);
+      const reviewed: PersonLine = {
+        ...translated,
+        person: reviewer.displayName,
+        finished: 3,
+        unchanged: 3,
+      };
+      // The report opens on everybody's work, and narrows to a step.
+      for (const [query, people] of [
+        [{}, [translated, reviewed]],
+        [{ step: "translation" }, [translated]],
+        [{ step: "review" }, [reviewed]],
+      ] as const) {
+        await openReport(page, project.organizationSlug, "contributors", query);
+        await expect.poll(() => readPeopleTable(page), SHOWN).toEqual(people);
+      }
     },
     TIMEOUT,
   );
 
-  // @journey report.words.match
+  // @journey report.words.match > dev.report
   it(
     "puts strings in their match bands, and shows the same numbers on the page, in the CSV and in the API",
     async () => {
@@ -289,23 +293,16 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       await openReport(page, shop.organizationSlug, "words");
       await expectWords([manualFrench, shopGerman, shopFrench], {});
 
-      const chooseFilter = async (label: string, option: string) => {
-        await filtersButton(page).click();
-        const field = page.getByRole("combobox", { name: label, exact: true });
-        await chooseOption(page, field, option);
-        await page.keyboard.press("Escape");
-        await field.waitFor({ state: "hidden" });
-      };
-      await chooseFilter(uiText(reportsPageMessages.project), shop.projectName);
+      await toggleFilter(page, uiText(reportsFiltersMessages.project), shop.projectName);
       await expectWords([shopGerman, shopFrench], { projectId: shop.projectId });
 
-      await chooseFilter(uiText(reportsPageMessages.language), FRENCH);
+      await toggleFilter(page, uiText(reportsFiltersMessages.language), new RegExp(FRENCH));
       await expectWords([shopFrench], { projectId: shop.projectId, targetLocale: FRENCH });
 
       await datesButton(page).click();
       await page
         .getByRole("button", {
-          name: uiText(reportsPageMessages.presetLastDays, { days: 7 }),
+          name: uiText(reportsFiltersMessages.presetLastDays, { days: 7 }),
           exact: true,
         })
         .click();
@@ -349,7 +346,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
     TIMEOUT,
   );
 
-  // @journey report.time
+  // @journey report.time > dev.report
   it(
     "shows logged time on the Time report and the task, and a translator only their own numbers",
     async () => {
@@ -379,20 +376,19 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       const dialog = await openDialog(
         page,
         page.getByRole("button", { name: uiText(timeTabMessages.logTime), exact: true }),
-        uiText(timeTabMessages.dialogTitle),
+        uiText(logTimeDialogMessages.dialogTitle),
       );
       await dialog
-        .getByRole("combobox", { name: uiText(reportsPageMessages.task), exact: true })
+        .getByRole("combobox", { name: uiText(reportsFiltersMessages.task), exact: true })
         .click();
       await page.getByRole("option").filter({ hasText: title }).click();
-      await chooseOption(
-        page,
-        dialog.getByRole("combobox", { name: uiText(timeTabMessages.languageColumn), exact: true }),
-        FRENCH,
-      );
-      await dialog.getByLabel(uiText(timeTabMessages.hours), { exact: true }).fill("1");
-      await dialog.getByLabel(uiText(timeTabMessages.minutes), { exact: true }).fill("30");
-      await dialog.getByRole("button", { name: uiText(timeTabMessages.save), exact: true }).click();
+      await chooseProperty(dialog, uiText(logTimeDialogMessages.languageColumn), FRENCH);
+      await dialog
+        .getByRole("textbox", { name: uiText(logTimeDialogMessages.time), exact: true })
+        .fill("1h 30m");
+      await dialog
+        .getByRole("button", { name: uiText(logTimeDialogMessages.save), exact: true })
+        .click();
       await dialog.waitFor({ state: "hidden", timeout: 30_000 });
       const logged = [{ task: title, locale: FRENCH, minutes: 90, people: 1 }];
       await expect.poll(() => readTimeTable(page), SHOWN).toEqual(logged);
@@ -445,7 +441,7 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
       await page
         .getByRole("tab", { name: uiText(jobDetailTaskViewMessages.reportTab), exact: true })
         .click();
-      const duration = uiText(reportsPageMessages.duration, { hours: 1, minutes: 30 });
+      const duration = uiText(reportFormatMessages.duration, { hours: 1, minutes: 30 });
       const entry = page
         .getByRole("table", { name: uiText(taskReportMessages.timeLabel), exact: true })
         .getByRole("row")
@@ -462,6 +458,78 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
           { exact: true },
         )
         .waitFor({ state: "visible" });
+    },
+    TIMEOUT,
+  );
+
+  // @journey home.week > report.words.volume
+  it(
+    "counts a Sunday's and a Monday's work in weeks that start on the day the person chose",
+    async () => {
+      const { page, admin, project } = await openWorkspace();
+      const { userId } = await localIds(admin);
+      const ana = await addTeammate(admin, project.organizationId, "translator", ANA);
+      const file = await seedSourceFile(project, "locales/shop.json", [
+        { key: "sunday", sourceText: "Close the window" }, // 3 words
+        { key: "monday", sourceText: "Open the front door" }, // 4 words
+      ]);
+      // The last Sunday whose Monday is over too: 2 to 8 days ago.
+      const sundayAgo = utcTime(utcDay(2)).getUTCDay() + 2;
+      const [sunday, monday] = [utcDay(sundayAgo), utcDay(sundayAgo - 1)];
+      await seedSaves(project, [
+        { userId: ana.userId, keyId: file.keyIds.sunday!, at: utcTime(sunday) },
+        { userId: ana.userId, keyId: file.keyIds.monday!, at: utcTime(monday) },
+      ]);
+      await captureWork();
+
+      const weekOf = (day: string) =>
+        uiText(wordCountsTabMessages.weekOf, {
+          date: new Intl.DateTimeFormat("en", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(utcTime(day)),
+        });
+      const expectWeeks = async (
+        weekday: string,
+        weeks: readonly [day: string, words: number][],
+      ) => {
+        await openReport(page, project.organizationSlug, "words", {
+          mode: "finished",
+          group: "week",
+          per: "week",
+        });
+        await page
+          .getByText(uiText(wordCountsTabMessages.chartWeeks, { weekday }))
+          .waitFor({ state: "visible", timeout: SHOWN.timeout });
+        const table = page.getByRole("table", {
+          name: uiText(wordCountsTabMessages.tableLabel),
+          exact: true,
+        });
+        for (const [day, words] of weeks) {
+          await table
+            .getByRole("row")
+            .filter({ hasText: weekOf(day) })
+            .getByRole("cell", { name: String(words), exact: true })
+            .first()
+            .waitFor({ state: "visible", timeout: SHOWN.timeout });
+        }
+        expect(await table.getByText(/^Week of /).count()).toBe(weeks.length);
+      };
+
+      // Without a choice the weeks of Reports start on Monday, though English calendars do not.
+      await expectWeeks("Monday", [
+        [monday, 4],
+        [utcDay(sundayAgo + 6), 3],
+      ]);
+
+      await openPreferences(page, project.organizationSlug);
+      await choosePreference(page, "weekStartLabel", "Sunday");
+      await waitForPreferences(userId, { weekStart: "sunday" });
+      await expectWeeks("Sunday", [[sunday, 7]]);
+      const rows = await downloadRows(page);
+      expect(rows.map((row) => row.week)).toEqual([sunday]);
     },
     TIMEOUT,
   );

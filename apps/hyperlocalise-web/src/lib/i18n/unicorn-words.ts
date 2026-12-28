@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { languageOfTheDay } from "./language-of-the-day";
+
 export type DayPart = "morning" | "afternoon" | "evening";
 
 type UnicornWords = Record<DayPart | "done", string>;
@@ -94,20 +96,15 @@ export function unicornGreeting({
   now: number;
   timeZone?: string;
 }): { locale: string; text: string } | null {
-  const spoken = [...new Set(locales)].filter((locale) => wordsFor(locale)).toSorted();
-  if (spoken.length === 0) return null;
-
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const locale = languageOfTheDay({
+    locales: locales.filter((candidate) => wordsFor(candidate)),
+    now,
     timeZone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const read = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value);
-  const day = Date.UTC(read("year"), read("month") - 1, read("day")) / 86_400_000;
-  const locale = spoken[day % spoken.length]!;
-  return { locale, text: wordsFor(locale)![dayPartAt(read("hour"))] };
+  });
+  if (!locale) return null;
+
+  const hour = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" })
+    .formatToParts(now)
+    .find((part) => part.type === "hour")?.value;
+  return { locale, text: wordsFor(locale)![dayPartAt(Number(hour))] };
 }

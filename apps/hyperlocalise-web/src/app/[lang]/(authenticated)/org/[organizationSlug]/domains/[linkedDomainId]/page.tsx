@@ -12,10 +12,15 @@
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { hasCapability } from "@/api/auth/policy";
+import {
+  getWorkspaceFeatureFlagEnabled,
+  workspaceDomainSearchDataFlag,
+} from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
 
 import { DomainOverviewView } from "../_components/domain-overview-view";
 import { DomainResearchShell } from "../_components/domain-research-shell";
+import { DomainSearchDataOff } from "../_components/domain-search-data-off";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "domainOverview");
@@ -28,6 +33,7 @@ export default async function DomainDetailPage({
 }) {
   const { organizationSlug, linkedDomainId } = await params;
   const auth = await requireAppCapability("projects:read", { organizationSlug });
+  const searchDataOn = await getWorkspaceFeatureFlagEnabled(workspaceDomainSearchDataFlag, auth);
 
   return (
     <DomainResearchShell
@@ -36,11 +42,15 @@ export default async function DomainDetailPage({
       surface="overview"
       canEditLocales={hasCapability(auth.membership.role, "projects:create")}
     >
-      <DomainOverviewView
-        linkedDomainId={linkedDomainId}
-        organizationSlug={organizationSlug}
-        canRefresh={hasCapability(auth.membership.role, "projects:write")}
-      />
+      {searchDataOn ? (
+        <DomainOverviewView
+          linkedDomainId={linkedDomainId}
+          organizationSlug={organizationSlug}
+          canRefresh={hasCapability(auth.membership.role, "projects:write")}
+        />
+      ) : (
+        <DomainSearchDataOff />
+      )}
     </DomainResearchShell>
   );
 }

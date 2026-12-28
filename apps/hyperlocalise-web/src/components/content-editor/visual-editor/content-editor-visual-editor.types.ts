@@ -14,7 +14,7 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorVisualEditorDevice = "desktop" | "tablet" | "mobile";
 

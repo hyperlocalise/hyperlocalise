@@ -104,6 +104,13 @@ export const llmProviderEnum = pgEnum("llm_provider", [
   "mistral",
 ]);
 /**
+ * Lists the machine translation engines a workspace can connect with its own API key.
+ */
+export const machineTranslationProviderEnum = pgEnum("machine_translation_provider", [
+  "deepl",
+  "google_translate",
+]);
+/**
  * Lists supported external translation management systems that can back connected projects, files, memories, glossaries, jobs, and webhooks.
  */
 export const externalTmsProviderKindEnum = pgEnum("external_tms_provider_kind", [
@@ -196,20 +203,6 @@ export const providerSyncIntentStatusEnum = pgEnum("provider_sync_intent_status"
   "failed",
   "cancelled",
 ]);
-/**
- * Represents the setup and health status of provider webhook subscriptions, including automatic setup failures and manual fallback states.
- */
-export const providerWebhookSubscriptionStatusEnum = pgEnum(
-  "provider_webhook_subscription_status",
-  ["pending", "active", "permission_error", "provider_error", "disabled", "manual_required"],
-);
-/**
- * Tracks provider webhook event processing so accepted deliveries can be retried, skipped, or marked complete without losing dedupe history.
- */
-export const providerWebhookEventProcessingStatusEnum = pgEnum(
-  "provider_webhook_event_processing_status",
-  ["pending", "processing", "succeeded", "failed", "skipped"],
-);
 /**
  * Classifies provider-facing agent work such as translation, review, QA fixes, glossary suggestions, or comment-only actions.
  */

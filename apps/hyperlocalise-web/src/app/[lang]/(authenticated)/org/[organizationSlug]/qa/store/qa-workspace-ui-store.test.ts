@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 
 import { QaWorkspaceUiStore } from "./qa-workspace-ui-store";
 

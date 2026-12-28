@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { AccessTokenSummary } from "./access-token-lifecycle";
+import type { ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 
 const { listMock, updateMock } = vi.hoisted(() => ({
   updateMock: vi.fn(),
@@ -48,7 +48,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 
 import { ApiKeySettingsPageContent } from "./api-keys-page-content";
 
-function createKey(overrides: Partial<AccessTokenSummary> = {}): AccessTokenSummary {
+function createKey(overrides: Partial<ApiKey> = {}): ApiKey {
   return {
     id: "key_1",
     name: "Production CI",

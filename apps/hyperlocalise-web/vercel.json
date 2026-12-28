@@ -33,6 +33,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/report-emails",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/guideline-ingest-sweep",
       "schedule": "*/15 * * * *"
     },

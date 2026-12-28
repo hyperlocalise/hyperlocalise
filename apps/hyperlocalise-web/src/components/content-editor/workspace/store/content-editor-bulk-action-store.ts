@@ -10,9 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorBulkAction } from "@/packages/content-editor/changing-selected-strings/bulk-actions";
 import { makeAutoObservable } from "mobx";
-
-export type ContentEditorBulkAction = "approve" | "skip" | "hide" | "unhide" | "lock" | "unlock";
 
 /** Progress of the bulk action (approve, skip, hide, lock) running on checked rows. */
 export class ContentEditorBulkActionStore {

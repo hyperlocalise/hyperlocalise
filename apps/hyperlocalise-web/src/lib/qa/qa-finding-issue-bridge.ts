@@ -12,7 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
-import type { TranslationQaSeverity } from "./types";
+import type { TranslationQaSeverity } from "@/packages/qa/setting-checks/qa-check";
 
 export const QA_FINDING_ISSUE_METADATA_KEY = "qaFinding";
 

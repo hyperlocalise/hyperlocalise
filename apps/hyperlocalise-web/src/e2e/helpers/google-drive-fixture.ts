@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 
-import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
+import { googleDriveFolderManagementMessages as folderMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
 import { db, schema } from "@/lib/database/client";
 import { GOOGLE_DRIVE_PIPES_SLUG, GOOGLE_MIME } from "@/lib/google-drive/constants";
 
@@ -194,15 +194,15 @@ export async function renewDriveToken(identity: EmulatorIdentity, account: Drive
   await control("PUT", account, "/token", { token: await connectedToken(identity) });
 }
 
-/** Opens Google Drive's row on the Integrations page, with the browser of the person's drive. */
+/** Opens Google Drive's settings on the Integrations page, with the browser of the person's drive. */
 export async function openDriveSettings(page: Page, identity: EmulatorIdentity) {
   await openIntegrations(page, identity);
-  const { row, manage } = driveRow(page);
+  const { settings, manage } = driveRow(page);
   await manage.click(UI_WAIT);
-  await row
+  await settings
     .getByText(uiText(folderMessages.browseFoldersTitle), { exact: true })
     .waitFor({ state: "visible", ...UI_WAIT });
-  return row;
+  return settings;
 }
 
 /** A person with Google Drive connected without the page, and a folder of it added to the workspace. */

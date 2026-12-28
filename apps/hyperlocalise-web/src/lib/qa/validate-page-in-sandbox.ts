@@ -19,7 +19,7 @@ import {
 import { createLogger, serializeErrorForLog, type Logger } from "@/lib/log";
 import { installQaSpellingSandboxCommand } from "@/lib/vercel-sandbox-config";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
-import type { QaCheckPolicy } from "./qa-policy";
+import type { QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
 import { qaValidateReportSchema, type QaPageSegment } from "./qa-validate-report";
 import type { TranslationQaGlossaryTerm } from "./types";
 
@@ -95,19 +95,28 @@ function outputBytes(output: string | undefined) {
   return output ? utf8Bytes(output) : 0;
 }
 
+type CheckOutsideCli = "quality_estimate" | "custom_check" | "grammar" | "unedited_match";
+
 /**
  * Older sandbox CLIs reject an error severity on guidelines; go-svc runs that check, not the CLI.
- * The CLI rejects `quality_estimate` as an unknown check: the scan's estimate phase runs it.
+ * The CLI rejects the checks it does not know: the scan's estimate phase runs `quality_estimate` and
+ * `grammar`, go-svc `custom_check`, and the scan itself `unedited_match`.
  */
-function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, "quality_estimate"> {
-  const { quality_estimate: _qualityEstimate, ...checks } = policy;
+function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, CheckOutsideCli> {
+  const {
+    quality_estimate: _qualityEstimate,
+    custom_check: _customCheck,
+    grammar: _grammar,
+    unedited_match: _uneditedMatch,
+    ...checks
+  } = policy;
   // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.
   const levels = Object.fromEntries(
     Object.entries(checks).map(([checkType, setting]) => [
       checkType,
       { enabled: setting.enabled, severity: setting.severity },
     ]),
-  ) as Omit<QaCheckPolicy, "quality_estimate">;
+  ) as Omit<QaCheckPolicy, CheckOutsideCli>;
   return {
     ...levels,
     guideline: { enabled: policy.guideline.enabled, severity: "warning" },

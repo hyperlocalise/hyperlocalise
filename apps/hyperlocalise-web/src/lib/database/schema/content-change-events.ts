@@ -36,12 +36,17 @@ export const contentChangeEvents = pgTable(
     repositorySourceFileId: uuid("repository_source_file_id"),
     sourceFileVersionId: uuid("source_file_version_id"),
     targetLocale: text("target_locale"),
-    /** String IDs on string events; translation IDs on translation events. At most 100. */
+    /** The query that the comments of a `comment.added` event were written on. */
+    queryId: uuid("query_id"),
+    /** The IDs of the strings, translations, comments or queries. At most 100. */
     entityIds: uuid("entity_ids")
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
-    /** On translation events, the string of each translation in `entityIds`, in order. */
+    /**
+     * On translation, comment and query events, the string of each entry in `entityIds`, in order.
+     * Empty for comments and queries that are not about a string.
+     */
     translationKeyIds: uuid("translation_key_ids")
       .array()
       .notNull()

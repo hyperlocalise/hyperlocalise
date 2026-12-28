@@ -42,11 +42,25 @@ const ICON_CLASS =
   "col-start-1 row-start-1 transition-[opacity,scale] duration-feedback ease-out-quint motion-reduce:transition-none";
 const HIDDEN_ICON_CLASS = "opacity-0 motion-safe:scale-75";
 
-/** The copy icon, which turns into a tick for a moment. */
-function CopyStateIcon({ copied, ...props }: { copied: boolean; "data-icon"?: "inline-start" }) {
+/** The copy icon, or `children` in its place, which turns into a tick for a moment. */
+export function CopyStateIcon({
+  copied,
+  children,
+  ...props
+}: {
+  copied: boolean;
+  /** Another icon, for a button that opens the menu the text was copied from. */
+  children?: React.ReactNode;
+  "data-icon"?: "inline-start";
+}) {
+  const idleClassName = cn(ICON_CLASS, copied && HIDDEN_ICON_CLASS);
   return (
     <span aria-hidden="true" className="inline-grid" {...props}>
-      <CopyIcon className={cn(ICON_CLASS, copied && HIDDEN_ICON_CLASS)} />
+      {children ? (
+        <span className={cn("inline-grid", idleClassName)}>{children}</span>
+      ) : (
+        <CopyIcon className={idleClassName} />
+      )}
       <CheckIcon className={cn(ICON_CLASS, !copied && HIDDEN_ICON_CLASS)} />
     </span>
   );
@@ -108,24 +122,29 @@ function CopyButton({
 type CopyFieldProps = {
   label: string;
   value: string;
+  /** Shows a filled button with these words, when copying is what the dialog is for. */
+  copyLabel?: React.ReactNode;
   onCopied?: () => void;
 };
 
 /** A labelled value that people copy and don't edit, such as a URL, a hash or a new API key. */
-function CopyField({ label, value, onCopied }: CopyFieldProps) {
+function CopyField({ label, value, copyLabel, onCopied }: CopyFieldProps) {
   const intl = useIntl();
   return (
     <div data-slot="copy-field" className="grid gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="flex min-w-0 items-center justify-between gap-1 rounded-lg border border-border py-1 ps-3 pe-1">
-        <span className="min-w-0 font-mono text-xs break-all select-all" dir="ltr">
+      <div className="flex min-w-0 items-center justify-between gap-1 rounded-lg border border-border py-1 ps-3 pe-1 has-data-[variant=default]:gap-3">
+        <span className="min-w-0 font-mono text-xs wrap-anywhere select-all" dir="ltr">
           {value}
         </span>
         <CopyButton
           value={value}
-          label={intl.formatMessage(messages.copyValue, { label })}
+          label={copyLabel ? undefined : intl.formatMessage(messages.copyValue, { label })}
           onCopied={onCopied}
-        />
+          variant={copyLabel ? "default" : undefined}
+        >
+          {copyLabel}
+        </CopyButton>
       </div>
     </div>
   );

@@ -12,57 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  defaultSelectedIntercomPushSourcePaths,
-  intercomArticleTitleFromSourcePath,
-  type ContentEditorIntercomPushArticle,
-} from "./content-editor-intercom-push-queries";
-
-const articles: ContentEditorIntercomPushArticle[] = [
-  {
-    articleId: "1",
-    sourcePath: "intercom/help/open.md",
-    status: "active",
-    eligibleLocaleCount: 1,
-    targetLocaleCount: 2,
-    eligibleLocales: ["de"],
-    locales: [
-      { locale: "de", translationProgress: 100, approvalProgress: 100 },
-      { locale: "fr", translationProgress: 100, approvalProgress: 0 },
-    ],
-    lastPushedAt: null,
-    lastError: null,
-  },
-  {
-    articleId: "2",
-    sourcePath: "intercom/help/other.md",
-    status: "active",
-    eligibleLocaleCount: 0,
-    targetLocaleCount: 2,
-    eligibleLocales: [],
-    locales: [
-      { locale: "de", translationProgress: 50, approvalProgress: 0 },
-      { locale: "fr", translationProgress: 50, approvalProgress: 0 },
-    ],
-    lastPushedAt: null,
-    lastError: null,
-  },
-];
-
-describe("defaultSelectedIntercomPushSourcePaths", () => {
-  it("checks the open article when it is mapped", () => {
-    expect(defaultSelectedIntercomPushSourcePaths(articles, "intercom/help/open.md")).toEqual([
-      "intercom/help/open.md",
-    ]);
-  });
-
-  it("selects nothing when the open path is missing", () => {
-    expect(defaultSelectedIntercomPushSourcePaths(articles, null)).toEqual([]);
-    expect(defaultSelectedIntercomPushSourcePaths(articles, "intercom/help/missing.md")).toEqual(
-      [],
-    );
-  });
-});
+import { intercomArticleTitleFromSourcePath } from "./content-editor-intercom-push-queries";
 
 describe("intercomArticleTitleFromSourcePath", () => {
   it("uses the markdown filename", () => {

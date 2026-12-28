@@ -203,6 +203,10 @@ func deleteBranchScreenshots(ctx context.Context, db DB, branchID string) ([]Scr
 // deleteBranchCaptures removes a deleted branch's visual context captures and returns the
 // bytes of their revisions. Occurrences go with the revisions.
 func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]ScreenshotObject, error) {
+	removed, err := deleteScans(ctx, db, `c.branch_id = $1`, branchID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := db.Query(ctx, `
 		delete from project_visual_context_asset_revisions v
 		using project_visual_context_captures c
@@ -229,7 +233,6 @@ func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]Screen
 	if err != nil {
 		return nil, fmt.Errorf("scan branch capture revisions: %w", err)
 	}
-	var removed []ScreenshotObject
 	for _, found := range objects {
 		removed = append(removed, found...)
 	}
@@ -237,4 +240,27 @@ func deleteBranchCaptures(ctx context.Context, db DB, branchID string) ([]Screen
 		return nil, fmt.Errorf("delete branch captures: %w", err)
 	}
 	return removed, nil
+}
+
+// DeleteCaptureScans removes the string scans of a capture's videos and returns the uploaded
+// frames for the caller to delete after the commit.
+func DeleteCaptureScans(ctx context.Context, db DB, organizationID, projectID, captureID string) ([]ScreenshotObject, error) {
+	return deleteScans(ctx, db, `c.organization_id = $1 and c.project_id = $2 and c.id = $3`, organizationID, projectID, captureID)
+}
+
+func deleteScans(ctx context.Context, db DB, where string, args ...any) ([]ScreenshotObject, error) {
+	rows, err := db.Query(ctx, `
+		delete from project_visual_context_video_scans s
+		using project_visual_context_asset_revisions v
+		join project_visual_context_captures c on c.id = v.capture_id
+		where s.revision_id = v.id and `+where+`
+		returning s.object_location, s.object_key`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("delete video scans: %w", err)
+	}
+	frames, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ScreenshotObject])
+	if err != nil {
+		return nil, fmt.Errorf("read deleted video scans: %w", err)
+	}
+	return frames, nil
 }

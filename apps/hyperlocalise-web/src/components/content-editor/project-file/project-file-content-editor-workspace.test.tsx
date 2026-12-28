@@ -13,9 +13,8 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
 
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -188,7 +187,7 @@ function StoreProbe() {
 }
 
 // The page keeps one workspace store while the selected file changes.
-function page(sourcePath: string, canImportTranslations?: boolean) {
+function page(sourcePath: string, canImportTranslations?: boolean, initialSearch?: string) {
   return (
     <ContentEditorWorkspaceProvider
       initialState={createContentEditorLoadingWorkspaceState({
@@ -203,6 +202,7 @@ function page(sourcePath: string, canImportTranslations?: boolean) {
         projectId="p1"
         sourceLocale="en"
         sourcePath={sourcePath}
+        initialSearch={initialSearch}
         targetLocale="de"
         layout="fullscreen"
         canImportTranslations={canImportTranslations}
@@ -217,7 +217,14 @@ async function expectFileShown(sourcePath: string) {
     expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
-  expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+  expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
+}
+
+/** The notice with this title. A panel whose request fails here has an alert of its own. */
+async function failureCalled(title: string) {
+  const alert = (await screen.findByText(title)).closest<HTMLElement>('[role="alert"]');
+  if (!alert) throw new Error(`"${title}" is not in an alert`);
+  return alert;
 }
 
 describe("ProjectFileContentEditorWorkspace file switching", () => {
@@ -259,13 +266,30 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 
+  it("opens each file on the string that was open last in it", async () => {
+    window.localStorage.clear();
+    const view = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    act(() => store.setSelectedSegmentId("a-2"));
+
+    view.rerender(page("b.json"));
+    await expectFileShown("b.json");
+    expect(store.queue.selectedSegmentId).toBe("b-1");
+    view.rerender(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    view.unmount();
+
+    // A reload starts with a new store and an empty query cache.
+    renderWithContentEditorProviders(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    window.localStorage.clear();
+  });
+
   it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
     window.localStorage.clear();
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json", allowed));
     await expectFileShown("a.json");
-    // The first-run card is modal, so the page behind it takes no clicks.
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
 
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     await user.click(await screen.findByLabelText("More actions"));
@@ -293,7 +317,6 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await waitFor(() => expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(ids));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     act(() => store.selectAllVisible(ids));
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     const bar = await screen.findByLabelText("Bulk actions");
@@ -303,24 +326,20 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
   }
 
   it("says how many of the ticked strings it changed", async () => {
-    const told = vi.spyOn(toast, "success");
     server.hiddenIds = ["a-1"];
     const user = await openBulkActions();
     await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
-    await waitFor(() => expect(told).toHaveBeenCalledWith("1 string hidden."));
+    expect(await screen.findByText("1 string hidden.")).toBeInTheDocument();
   });
 
   it("says how many were saved when a later batch fails", async () => {
-    const told = vi.spyOn(toast, "error");
     server.extraIds = Array.from({ length: 200 }, (_, index) => `a-${index + 3}`);
     server.failHideAfter = 1;
     const user = await openBulkActions([...SEGMENT_IDS["a.json"], ...server.extraIds]);
     await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
-    await waitFor(() =>
-      expect(told).toHaveBeenCalledWith(
-        "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
-        { description: "Failed to update hidden strings" },
-      ),
+    const failure = await failureCalled("Couldn't update hidden strings");
+    expect(failure).toHaveTextContent(
+      "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
     );
     expect(store.queue.checkedSegmentIds.size).toBe(202);
   });
@@ -344,35 +363,29 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     await user.click(await screen.findByLabelText("More actions"));
     await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
     await user.click(await screen.findByRole("button", { name: "Download" }));
   }
 
   it("says that the file is cut when more strings match than it holds", async () => {
-    const warned = vi.spyOn(toast, "warning");
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockResolvedValue({
       exported: 5_000,
       truncated: true,
     });
     await download();
-    await waitFor(() =>
-      expect(warned).toHaveBeenCalledWith(
-        "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
-      ),
+    expect(await failureCalled("Couldn't download every string")).toHaveTextContent(
+      "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
     );
   });
 
   it("says why no file came", async () => {
-    const told = vi.spyOn(toast, "error");
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
-      new Error("No segments match the current filters."),
+      new Error("No strings match the current filters."),
     );
     await download();
-    await waitFor(() =>
-      expect(told).toHaveBeenCalledWith("No segments match the current filters."),
-    );
+    const failure = await failureCalled("Couldn't download the filtered view");
+    expect(failure).toHaveTextContent("No strings match the current filters.");
   });
 });
 
@@ -385,12 +398,13 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
 
   /** Opens the file, closes it, and opens it as a new page would while the server fails. */
   async function reopenWhileFailing(status: number | null) {
-    const told = vi.spyOn(toast, "error");
     server.harmonia = {
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
       subscribeToStatus: () => () => {},
       subscribeToQueries: () => () => {},
+      subscribeToLanguage: () => () => {},
+      subscribeToList: () => () => {},
       canEditQueries: () => false,
       editQueries: async () => "",
       setFocus: () => {},
@@ -398,6 +412,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       edit: () => Promise.reject(new Error("Not stored")),
       dismiss: () => Promise.resolve(),
       watchEdits: () => () => {},
+      wake: () => {},
       onSettled: () => () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));
@@ -405,22 +420,37 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     // The copy is written after the list shows.
     await new Promise((resolve) => setTimeout(resolve, 50));
     first.unmount();
-    told.mockClear();
     server.queueFailure = new GoSvcClientError({
       code: "failed",
       message: "Server is down",
       status,
     });
     renderWithContentEditorProviders(page("a.json"));
-    return told;
   }
 
   it("keeps the saved copy on screen and says so once", async () => {
-    const told = await reopenWhileFailing(503);
-    await waitFor(() => expect(told).toHaveBeenCalledWith("Server is down"));
+    await reopenWhileFailing(503);
+    const failure = await failureCalled("Couldn't refresh the strings");
+    expect(failure).toHaveTextContent("Server is down");
     await expectFileShown("a.json");
+    // The list is asked for again until the server answers. A closed notice stays closed.
+    fireEvent.click(within(failure).getByRole("button", { name: "Dismiss" }));
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(screen.queryByText("Server is down")).not.toBeInTheDocument();
-    expect(told.mock.calls.filter(([message]) => message === "Server is down")).toHaveLength(1);
+  });
+
+  it("leads back to the list from a regular expression that took too long", async () => {
+    server.queueFailure = new GoSvcClientError({
+      code: "search_pattern_too_slow",
+      message: "This regular expression takes too long",
+      status: 400,
+    });
+    renderWithContentEditorProviders(page("a.json", undefined, "a-1"));
+    const clear = await screen.findByRole("button", { name: "Clear search" });
+    expect(screen.getByText("This regular expression takes too long")).toBeInTheDocument();
+    server.queueFailure = null;
+    fireEvent.click(clear);
+    await expectFileShown("a.json");
   });
 
   it("does not keep it when the person may no longer read the file", async () => {

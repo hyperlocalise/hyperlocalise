@@ -12,7 +12,7 @@
  */
 import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 
 import type {
   ContentEditorVisualEditorFilePage,

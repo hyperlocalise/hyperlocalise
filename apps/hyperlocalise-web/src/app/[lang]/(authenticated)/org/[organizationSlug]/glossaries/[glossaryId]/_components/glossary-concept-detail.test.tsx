@@ -244,13 +244,13 @@ describe("GlossaryConceptDetail leave guard", () => {
     renderConcept("con_1");
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete concept" }));
-    let dialog = await screen.findByRole("alertdialog", { name: "Delete this concept?" });
+    let dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(mocks.deleteConcept).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Delete concept" }));
-    dialog = await screen.findByRole("alertdialog", { name: "Delete this concept?" });
+    dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete concept" }));
     await waitFor(() => {
       expect(mocks.deleteConcept).toHaveBeenCalledWith("acme", "glo_1", "con_1");

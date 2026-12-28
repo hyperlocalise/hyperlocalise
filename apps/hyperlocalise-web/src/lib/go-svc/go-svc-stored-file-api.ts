@@ -73,6 +73,7 @@ export type GoSvcUploadPurpose =
   | "project_source"
   | "translation_import"
   | "bilingual_import"
+  | "job_reference"
   | "conversation_attachment"
   | "editor_image"
   | "automation_file";

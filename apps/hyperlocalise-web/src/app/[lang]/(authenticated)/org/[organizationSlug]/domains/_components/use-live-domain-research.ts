@@ -35,7 +35,7 @@ export function useLiveDomainResearch(
       try {
         return await client.domains.getResearch(organizationSlug!, linkedDomainId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load domain research."));
+        throw new Error(goSvcErrorMessage(error, "Couldn't load domain research."));
       }
     },
   });

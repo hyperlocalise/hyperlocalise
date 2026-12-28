@@ -102,7 +102,7 @@ type BYOKModel struct {
 }
 
 // WithBillingMetadata ports withCliBillingMetadata: usage billed as the workspace's own model, or
-// as the gateway model when byok is nil.
+// as the gateway model it names, or else the default one, when byok is nil.
 func WithBillingMetadata(usage *TokenUsage, byok *BYOKModel) *TokenUsage {
 	if usage == nil {
 		return nil
@@ -112,7 +112,7 @@ func WithBillingMetadata(usage *TokenUsage, byok *BYOKModel) *TokenUsage {
 		billed.ModelID = GatewayModelID(byok.Provider, byok.Model)
 		billed.CredentialSource = CredentialSourceBYOK
 	} else {
-		billed.ModelID = sandboxGatewayModelID
+		billed.ModelID = firstNonEmpty(usage.ModelID, sandboxGatewayModelID)
 		billed.CredentialSource = CredentialSourceGateway
 	}
 	return &billed
@@ -205,6 +205,13 @@ type ReserveUsageInput struct {
 // ReserveUsageEvent ports reserveUsageEvent: it reserves the operation's row, or finds the one
 // already reserved, and returns its id. The first AI token row starts Reports for the workspace.
 func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsageInput) (string, error) {
+	id, _, err := s.reserveUsageEvent(ctx, db, input)
+	return id, err
+}
+
+// reserveUsageEvent also says whether this call wrote the row. It waits for another attempt that
+// is writing the same row.
+func (s *Store) reserveUsageEvent(ctx context.Context, db DB, input ReserveUsageInput) (id string, inserted bool, err error) {
 	quantity := input.Quantity
 	if quantity == 0 {
 		quantity = 1
@@ -215,9 +222,8 @@ func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsage
 	}
 	encoded, err := encodeJSON(dimensions)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
-	var id string
 	var createdAt time.Time
 	err = db.QueryRow(ctx, `
         insert into usage_events (organization_id, feature_id, operation_key, source, quantity, dimensions, model_id,
@@ -231,23 +237,24 @@ func (s *Store) ReserveUsageEvent(ctx context.Context, db DB, input ReserveUsage
 		if input.FeatureID == FeatureAITokens {
 			s.startReportingAtAIUse(ctx, db, input.OrganizationID, createdAt)
 		}
-		return id, nil
+		return id, true, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("reserve usage event: %w", err)
+		return "", false, fmt.Errorf("reserve usage event: %w", err)
 	}
 	err = db.QueryRow(ctx, `select id::text from usage_events where operation_key = $1`, input.OperationKey).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("%w: %s", ErrUsageReservationFailed, input.OperationKey)
+		return "", false, fmt.Errorf("%w: %s", ErrUsageReservationFailed, input.OperationKey)
 	}
 	if err != nil {
-		return "", fmt.Errorf("read usage event: %w", err)
+		return "", false, fmt.Errorf("read usage event: %w", err)
 	}
-	return id, nil
+	return id, false, nil
 }
 
 // startReportingAtAIUse ports startReportingAtAiUse: Reports starts at a workspace's first AI
-// token row. Billing calls it, so it never fails.
+// token row. The earliest records are looked for only while the workspace has no start: that reads
+// its whole Reports history. Billing calls it, so it never fails.
 func (s *Store) startReportingAtAIUse(ctx context.Context, db DB, organizationID string, recordedAt time.Time) {
 	if _, err := db.Exec(ctx, `
         insert into reporting_workspaces (organization_id, started_at)
@@ -257,6 +264,7 @@ func (s *Store) startReportingAtAIUse(ctx context.Context, db DB, organizationID
             (select min(created_at) from reporting_costs where organization_id = $1::uuid),
             $2::timestamptz
         ), now())
+        where not exists (select 1 from reporting_workspaces where organization_id = $1::uuid)
         on conflict (organization_id) do nothing`, organizationID, recordedAt); err != nil {
 		s.logger().ErrorContext(ctx, "reporting_start_failed", "organization_id", organizationID, "error", errorName(err))
 	}
@@ -394,6 +402,8 @@ func (s *Store) TrackUsageEvent(ctx context.Context, db DB, operationKey string)
 type AICreditInput struct {
 	OrganizationID     string
 	ParentOperationKey string
+	// OperationKeySuffix keeps the charges of one operation on several models apart.
+	OperationKeySuffix string
 	TokenUsage         TokenUsage
 	Source             string
 	ModelID            string
@@ -402,6 +412,8 @@ type AICreditInput struct {
 	JobID            string
 	InteractionID    string
 	Dimensions       map[string]any
+	// Metered leaves the charge to the billing service.
+	Metered bool
 }
 
 // TrackAICredit ports trackAiCreditUsageInAutumn: the tokens get a row of their own, keyed by the
@@ -411,6 +423,9 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		return TrackAlreadyTracked, nil
 	}
 	operationKey := input.ParentOperationKey + ":ai_tokens"
+	if input.OperationKeySuffix != "" {
+		operationKey += ":" + input.OperationKeySuffix
+	}
 	if input.ModelID == "" {
 		return "", fmt.Errorf("%w: AI credit pricing is not configured for %s", ErrAICreditPricingNotDefined, input.Source)
 	}
@@ -427,7 +442,7 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 	dimensions["input_tokens"] = input.TokenUsage.InputTokens
 	dimensions["output_tokens"] = input.TokenUsage.OutputTokens
 	dimensions["parent_operation_key"] = input.ParentOperationKey
-	if _, err := s.ReserveUsageEvent(ctx, db, ReserveUsageInput{
+	reservation := ReserveUsageInput{
 		OrganizationID:   input.OrganizationID,
 		FeatureID:        FeatureAITokens,
 		OperationKey:     operationKey,
@@ -438,8 +453,22 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 		CredentialSource: credentialSource,
 		JobID:            input.JobID,
 		InteractionID:    input.InteractionID,
-	}); err != nil {
+	}
+	if input.Metered {
+		if metered, err := s.meterAICredit(ctx, reservation, input.TokenUsage); err != nil {
+			return "", err
+		} else if metered {
+			return TrackSucceeded, nil
+		}
+	}
+	if _, err := s.ReserveUsageEvent(ctx, db, reservation); err != nil {
 		return "", err
+	}
+	// An earlier or overlapping attempt may have recorded the work when the flag was on.
+	if metered, err := isMetered(ctx, db, operationKey); err != nil {
+		return "", err
+	} else if metered {
+		return TrackSucceeded, nil
 	}
 	// Marking the row succeeded clears that it was charged, and Autumn's token charge has no
 	// idempotency key: a finished charge that is repeated has to stop here.
@@ -545,21 +574,42 @@ type BillableUsageInput struct {
 	Unit string
 	// TokenUsage, when it has tokens, is charged as AI credit. Its ModelID and CredentialSource
 	// say what it is billed as.
-	TokenUsage    *TokenUsage
+	TokenUsage *TokenUsage
+	// OtherModelUsage is the tokens of the other models, each charged apart.
+	OtherModelUsage []TokenUsage
+	// RunKey tells the runs of a retried operation apart: the operation counts once, but each run
+	// is charged for its own tokens. Empty for an operation that ran once.
+	RunKey        string
 	JobID         string
 	InteractionID string
 	// AICreditSource is the AI credit row's source. Empty means ai_token_usage.
 	AICreditSource string
 	Dimensions     map[string]any
+	// Metered leaves the AI credit charge to the billing service.
+	Metered bool
 }
 
 // CompleteAndTrackBillableUsage ports completeAndTrackBillableUsage: the reserved row is marked
 // succeeded (quantity 1) and tracked in Autumn by feature_id, and the tokens are charged as AI
 // credit. An AI credit failure is returned after the feature usage was tracked.
 func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input BillableUsageInput) (string, error) {
-	var tokens *TokenUsage
+	type charge struct {
+		usage  TokenUsage
+		suffix string
+	}
+	var charges []charge
 	if input.TokenUsage != nil && input.TokenUsage.TotalTokens > 0 {
-		tokens = input.TokenUsage
+		charges = append(charges, charge{usage: *input.TokenUsage})
+	}
+	for _, usage := range input.OtherModelUsage {
+		if usage.TotalTokens > 0 {
+			charges = append(charges, charge{usage: usage, suffix: modelUsageKeySuffix(usage)})
+		}
+	}
+	if input.RunKey != "" {
+		for i := range charges {
+			charges[i].suffix = strings.TrimSuffix("run:"+input.RunKey+":"+charges[i].suffix, ":")
+		}
 	}
 	unit := input.Unit
 	if unit == "" {
@@ -573,36 +623,63 @@ func (s *Store) CompleteAndTrackBillableUsage(ctx context.Context, db DB, input 
 	dimensions["unit"] = unit
 	dimensions["input_tokens"] = nil
 	dimensions["output_tokens"] = nil
-	if tokens != nil {
+	if len(charges) > 0 {
+		inputTokens, outputTokens := 0, 0
+		for _, charge := range charges {
+			inputTokens += charge.usage.InputTokens
+			outputTokens += charge.usage.OutputTokens
+		}
 		dimensions["unit"] = "model_tokens"
-		dimensions["input_tokens"] = tokens.InputTokens
-		dimensions["output_tokens"] = tokens.OutputTokens
+		dimensions["input_tokens"] = inputTokens
+		dimensions["output_tokens"] = outputTokens
 	}
-	if err := markUsageEventSucceeded(ctx, db, input.OperationKey, 1, dimensions); err != nil {
+	reserved, err := readUsageEvent(ctx, db, input.OperationKey)
+	if err != nil {
 		return "", err
 	}
-	status, trackErr := s.TrackUsageEvent(ctx, db, input.OperationKey)
-	if tokens != nil {
-		source := input.AICreditSource
-		if source == "" {
-			source = "ai_token_usage"
+	// Marking the row succeeded clears that it was counted: a retried operation counts only once.
+	status := TrackAlreadyTracked
+	var trackErr error
+	if reserved.status != TrackSucceeded {
+		if err := markUsageEventSucceeded(ctx, db, input.OperationKey, 1, dimensions); err != nil {
+			return "", err
 		}
+		status, trackErr = s.TrackUsageEvent(ctx, db, input.OperationKey)
+	}
+	source := input.AICreditSource
+	if source == "" {
+		source = "ai_token_usage"
+	}
+	// A charge that fails must not stop the ones for the other models.
+	var chargeErr error
+	for _, charge := range charges {
 		if _, err := s.TrackAICredit(ctx, db, AICreditInput{
 			OrganizationID:     input.OrganizationID,
 			ParentOperationKey: input.OperationKey,
-			TokenUsage:         *tokens,
+			OperationKeySuffix: charge.suffix,
+			TokenUsage:         charge.usage,
 			Source:             source,
-			ModelID:            tokens.ModelID,
-			CredentialSource:   tokens.CredentialSource,
+			ModelID:            charge.usage.ModelID,
+			CredentialSource:   charge.usage.CredentialSource,
 			JobID:              input.JobID,
 			InteractionID:      input.InteractionID,
+			Metered:            input.Metered,
 		}); err != nil {
 			s.logger().ErrorContext(ctx, "ai_credit_tracking_failed", "organization_id", input.OrganizationID,
 				"operation_key", input.OperationKey, "error", err)
-			return "", err
+			chargeErr = errors.Join(chargeErr, err)
 		}
 	}
+	if chargeErr != nil {
+		return "", chargeErr
+	}
 	return status, trackErr
+}
+
+// modelUsageKeySuffix ports modelUsageKeySuffix: it tells the charges of one operation on several
+// models apart.
+func modelUsageKeySuffix(usage TokenUsage) string {
+	return firstNonEmpty(usage.CredentialSource, CredentialSourceGateway) + ":" + firstNonEmpty(usage.ModelID, "unknown")
 }
 
 func firstNonEmpty(values ...string) string {

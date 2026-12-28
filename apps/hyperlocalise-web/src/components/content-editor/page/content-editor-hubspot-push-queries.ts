@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationHubspotTool } from "@/lib/agents/workspace-automation-types";
 import type { HubspotPushItem } from "@/lib/hubspot/push-eligibility";
@@ -168,16 +168,6 @@ export async function fetchContentEditorHubspotPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorHubspotPushCandidate => entry != null);
 }
 
-export function defaultSelectedHubspotPushSourcePaths(
-  items: readonly ContentEditorHubspotPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorHubspotPushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -192,7 +182,7 @@ export async function fetchContentEditorHubspotPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load HubSpot push items");
+    throw new Error("Couldn't load HubSpot push items");
   }
   const body = await response.json();
   return ("hubspotPush" in body ? body.hubspotPush?.items : undefined) ?? [];

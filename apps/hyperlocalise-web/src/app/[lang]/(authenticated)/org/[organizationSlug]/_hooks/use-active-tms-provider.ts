@@ -43,7 +43,7 @@ export async function fetchActiveTmsProviderConnection(
   }
 
   if (!response.ok) {
-    throw new Error(`Failed to load TMS connection (${response.status})`);
+    throw new Error(`Couldn't load TMS connection (${response.status})`);
   }
 
   const body = (await response.json()) as { connection: ActiveTmsProviderConnection };

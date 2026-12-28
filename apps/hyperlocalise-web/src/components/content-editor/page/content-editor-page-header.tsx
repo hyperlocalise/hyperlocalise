@@ -12,45 +12,47 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { SidebarIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
-import { resolveVisibleContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { BackIcon } from "@/components/ui/app-icons";
+import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
+import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
+import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { ContentEditorActivityLogButton } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
 import {
   getCatShortcutAriaKeys,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { ContentEditorPresenceHeaderAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
 import type { ContentEditorPageActions } from "./content-editor-page-shell";
 
+/** Where the strings were opened from: the project's Files page or a job. */
+export type ContentEditorPageBack = { to: "files" | "job"; href: string };
+
 export const ContentEditorPageHeader = observer(function ContentEditorPageHeader({
-  backHref,
+  back,
   actions,
   headerTrailing,
 }: {
-  backHref: string;
+  back?: ContentEditorPageBack;
   actions: ContentEditorPageActions;
   headerTrailing?: ReactNode;
 }) {
@@ -75,41 +77,26 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       paddingY="1u"
     >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
-        {page.showFileSidebar ? (
-          <ContentEditorPanelToggle
-            className="hidden lg:inline-flex"
-            pressed={!ui.filesPanelCollapsed}
-            label={intl.formatMessage(
-              ui.filesPanelCollapsed
-                ? contentEditorWorkspaceViewMessages.showFilesPanel
-                : contentEditorWorkspaceViewMessages.hideFilesPanel,
-            )}
-            shortcut="toggleFilesPanel"
-            isMac={isMac}
-            icon={<SidebarIcon className="size-4 text-foreground" />}
-            onToggle={() => ui.toggleFilesPanel()}
-          />
-        ) : null}
+        {back ? <BackLink back={back} iconOnly={page.showFileSidebar} /> : null}
 
-        <Box
-          tagName="nav"
-          aria-label={intl.formatMessage(messages.backToFilesLabel)}
-          display="flex"
-          flexSize="fixed"
-          alignY="center"
-          spacing="0.5u"
-          textSize="small"
-        >
-          <Link
-            href={backHref}
-            className="rounded-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {intl.formatMessage(messages.backToFiles)}
-          </Link>
-          <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
-            /
-          </Text>
-        </Box>
+        {/* Wide panels have their own rail to close and open the files. This narrower layout, in a
+            window wide enough for the files, has none. */}
+        {page.showFileSidebar && workspace.viewInputs.isCompact ? (
+          <Box hideBelow="large">
+            <ContentEditorPanelToggle
+              pressed={!ui.filesPanelCollapsed}
+              label={intl.formatMessage(
+                ui.filesPanelCollapsed
+                  ? contentEditorWorkspaceViewMessages.showFilesPanel
+                  : contentEditorWorkspaceViewMessages.hideFilesPanel,
+              )}
+              shortcut="toggleFilesPanel"
+              isMac={isMac}
+              icon={<SidebarSimpleIcon className="size-4 text-foreground rtl:-scale-x-100" />}
+              onToggle={() => ui.toggleFilesPanel()}
+            />
+          </Box>
+        ) : null}
 
         {showFilePicker ? (
           <Box minWidth="0" hideAbove="large">
@@ -131,7 +118,9 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
-            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            maxWidth="11rem"
+            font="mono"
+            hideBelow={page.showFileSidebar ? "large" : undefined}
             lineClamp={1}
             size="xsmall"
             tone="subtle"
@@ -145,6 +134,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             targetLocales={page.targetLocales}
             selectedTargetLocale={page.targetLocale}
             onTargetLocaleChange={actions.onLocaleChange}
+            progress={page.localeProgress}
           />
         ) : page.showFileSidebar && !showFilePicker ? (
           <Skeleton shape="control" height={8} width={32} hideBelow="large" />
@@ -174,7 +164,10 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         spacing="1u"
       >
         <ContentEditorSyncStatus />
-        <ContentEditorPresenceHeaderAvatars />
+        <ContentEditorPresenceHeaderAvatars
+          presence={workspace.presence}
+          targetLocale={workspace.page.targetLocale}
+        />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
@@ -183,6 +176,31 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   );
 });
 
+/**
+ * The way out of the editor. Beside a files panel only narrow windows show it, as an icon: wide ones
+ * have the job in the breadcrumbs, and the Files page in the panel's menu.
+ */
+function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: boolean }) {
+  const intl = useIntl();
+  const label = intl.formatMessage(back.to === "job" ? messages.backToJob : messages.backToFiles);
+  const icon = <BackIcon className="size-4" aria-hidden />;
+  if (!iconOnly) {
+    return (
+      <Button variant="ghost" size="sm" render={<Link href={back.href} />}>
+        {icon}
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Box hideAbove="large">
+      <Button variant="ghost" size="icon-sm" aria-label={label} render={<Link href={back.href} />}>
+        {icon}
+      </Button>
+    </Box>
+  );
+}
+
 /** A header button that shows or hides a side panel, with its shortcut in the tooltip. */
 function ContentEditorPanelToggle({
   pressed,
@@ -190,7 +208,6 @@ function ContentEditorPanelToggle({
   shortcut,
   isMac,
   icon,
-  className,
   onToggle,
 }: {
   pressed: boolean;
@@ -198,7 +215,6 @@ function ContentEditorPanelToggle({
   shortcut: ContentEditorShortcutId;
   isMac: boolean;
   icon: ReactNode;
-  className?: string;
   onToggle: () => void;
 }) {
   return (
@@ -209,7 +225,7 @@ function ContentEditorPanelToggle({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn("size-8 shrink-0", className)}
+
             aria-pressed={pressed}
             aria-label={label}
             aria-keyshortcuts={getCatShortcutAriaKeys(isMac, shortcut)}
@@ -223,7 +239,7 @@ function ContentEditorPanelToggle({
         <Text tagName="span" size="inherit">
           {label}
         </Text>
-        <kbd className="font-sans text-2xs opacity-70">{getCatShortcutLabel(isMac, shortcut)}</kbd>
+        <Kbd>{getCatShortcutLabel(isMac, shortcut)}</Kbd>
       </TooltipContent>
     </Tooltip>
   );

@@ -14,10 +14,8 @@ import type { IntlShape } from "react-intl";
 
 import {
   WORKSPACE_AUTOMATION_TEMPLATE_CATEGORIES,
-  listWorkspaceAutomationTemplateCategories,
   listWorkspaceAutomationTemplates,
   type WorkspaceAutomationTemplate,
-  type WorkspaceAutomationTemplateCategory,
 } from "@/lib/agents/workspace-automation-templates";
 import {
   hasWorkspaceAutomationAhrefsTool,
@@ -41,6 +39,7 @@ import {
 
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
+import type { AutomationStatus } from "@/packages/automations/tracking-automations/tracked-automation";
 
 import { automationsPageViewModelMessages } from "./automations-page-view-model.messages";
 
@@ -59,18 +58,13 @@ export function resolveVisibleAutomations(
   });
 }
 
-/** The two ways to build an automation: an agent that works out the steps, or drawn steps. */
-export type AutomationListType = "agent" | "workflow";
-
-export type AutomationListStatus = "draft" | "active" | "paused";
-
 export type AutomationListItem =
   | {
       type: "agent";
       id: string;
       name: string;
       projectId: string | null;
-      status: AutomationListStatus;
+      status: AutomationStatus;
       updatedAt: string;
       automation: WorkspaceAutomationRecord;
     }
@@ -79,16 +73,10 @@ export type AutomationListItem =
       id: string;
       name: string;
       projectId: string | null;
-      status: AutomationListStatus;
+      status: AutomationStatus;
       updatedAt: string;
       workflow: VisualWorkflowRecord;
     };
-
-export type AutomationListFilters = {
-  status: AutomationListStatus | "all";
-  type: AutomationListType | "all";
-  query: string;
-};
 
 /**
  * Agents and workflows as one list, most recently changed first. Content syncs and archived
@@ -134,60 +122,6 @@ export function resolveAutomationListItems(
   );
 }
 
-export function resolveAutomationListCounts(items: AutomationListItem[]) {
-  return {
-    all: items.length,
-    active: items.filter((item) => item.status === "active").length,
-    paused: items.filter((item) => item.status === "paused").length,
-    draft: items.filter((item) => item.status === "draft").length,
-  };
-}
-
-export type AutomationProjectLabel =
-  | { kind: "project"; name: string }
-  /** The automation belongs to the whole workspace, not one project. */
-  | { kind: "workspace" }
-  /** The project was deleted or is not visible to this person. */
-  | { kind: "unknown" }
-  /** Project names are still loading. */
-  | { kind: "loading" };
-
-export function resolveAutomationProjectLabel(
-  item: Pick<AutomationListItem, "projectId">,
-  projectNames: ReadonlyMap<string, string> | undefined,
-): AutomationProjectLabel {
-  if (!item.projectId) {
-    return { kind: "workspace" };
-  }
-  if (!projectNames) {
-    return { kind: "loading" };
-  }
-  const name = projectNames.get(item.projectId);
-  return name ? { kind: "project", name } : { kind: "unknown" };
-}
-
-export function filterAutomationListItems(
-  items: AutomationListItem[],
-  filters: AutomationListFilters,
-  projectNames?: ReadonlyMap<string, string>,
-) {
-  const query = filters.query.trim().toLocaleLowerCase();
-  const matchesQuery = (item: AutomationListItem) => {
-    if (!query || item.name.toLocaleLowerCase().includes(query)) {
-      return true;
-    }
-    const projectName = item.projectId ? projectNames?.get(item.projectId) : undefined;
-    return Boolean(projectName?.toLocaleLowerCase().includes(query));
-  };
-
-  return items.filter(
-    (item) =>
-      (filters.status === "all" || item.status === filters.status) &&
-      (filters.type === "all" || item.type === filters.type) &&
-      matchesQuery(item),
-  );
-}
-
 /** The templates that can be used today, in the order the template picker shows them. */
 export function resolveUsableAutomationTemplates(templates: WorkspaceAutomationTemplate[]) {
   return resolveSortedAutomationTemplates(templates).filter((template) => template.activatable);
@@ -211,17 +145,6 @@ export function resolveSortedAutomationTemplates(
 
     return left.name.localeCompare(right.name);
   });
-}
-
-export function resolveTemplateCategoryTabs(templates: WorkspaceAutomationTemplate[]) {
-  const counts = new Map<WorkspaceAutomationTemplateCategory, number>();
-  for (const template of templates) {
-    for (const category of listWorkspaceAutomationTemplateCategories(template)) {
-      counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-  }
-
-  return WORKSPACE_AUTOMATION_TEMPLATE_CATEGORIES.filter((category) => counts.has(category.id));
 }
 
 export function resolveAutomationTriggerLabel(

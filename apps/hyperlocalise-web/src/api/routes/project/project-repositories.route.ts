@@ -66,11 +66,11 @@ export function createProjectRepositoryRoutes() {
     .use("*", workosAuthMiddleware)
     .get("/", validateParams, async (c) => {
       const { projectId } = c.req.valid("param");
-      const accessible = await canAccessProject(c.var.auth, projectId);
+      const accessible = await canAccessProject(c.var.auth, projectId, { includeGrants: true });
       if (!accessible) {
         return projectNotFoundResponse(c);
       }
-      const project = await getOwnedProjectRecord(c.var.auth, projectId);
+      const project = await getOwnedProjectRecord(c.var.auth, projectId, { includeGrants: true });
       const scope = await projectRepositoryService.resolveScope({
         organizationId: c.var.auth.organization.localOrganizationId,
         projectId: project?.id ?? null,

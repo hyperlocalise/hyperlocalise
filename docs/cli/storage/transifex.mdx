@@ -1,0 +1,71 @@
+---
+title: "Transifex adapter"
+description: "Sync translations between flat JSON files and Transifex with the sync push and sync pull commands of Hyperlocalise CLI."
+---
+
+## Required config
+
+```jsonc
+{
+  "storage": {
+    "adapter": "transifex",
+    "config": {
+      "organization": "acme",
+      "project": "shop",
+      "resource": "web-app"
+    }
+  }
+}
+```
+
+These are the names in the resource's address: `https://app.transifex.com/acme/shop/web-app/`.
+
+Sync works with two kinds of resources:
+
+| Resource | What sync does |
+| --- | --- |
+| From a JSON file (`KEYVALUEJSON`), with a text for each key | Downloads and uploads the translation file of each language |
+| Without a file (`FILELESS`), as Transifex Native makes them | Reads and changes strings, and adds new ones |
+
+## Token resolution
+
+1. env var named by `storage.config.apiTokenEnv`
+2. fallback: `TRANSIFEX_API_TOKEN`
+
+`apiToken` inline in config is not supported. Use environment variables only.
+
+## Optional config fields
+
+- `targetLanguages`
+- `localeMapping`: Transifex's code for a locale, for example `{"zh-Hans": "zh_CN"}`
+- `timeoutSeconds` (defaults to `60`)
+- `pollIntervalMs` (defaults to `1000`)
+- `maxPolls` (defaults to `120`)
+
+You need no mapping for `pt-BR` and `pt_BR`, or for `fr-FR` when the project has only `fr`.
+
+## Push behavior
+
+- **JSON file:** sync downloads the translations of a language, adds yours, and uploads the file. A string that isn't in the resource's source file is left out with the warning `transifex_missing_string`. Upload the new source file to Transifex first.
+- **Without a file:** sync adds the strings that Transifex doesn't have with their source text, and saves translations 150 at a time. Source texts come from the bucket's `files[].from` file, which must be flat JSON.
+- Sync doesn't change a source text that Transifex has.
+
+## Pull behavior
+
+- brings each translation that is there, also those that nobody has reviewed yet
+- skips strings without a translation
+
+## Limits
+
+- Other file formats and nested JSON are not supported.
+- In a resource without a file, strings with Transifex's own plural forms are left out with the warning `transifex_plural`.
+
+## Common issues
+
+- `status 401`: the token is wrong
+- `status 404`: check the three names
+- `transifex is still working on a file`: run the command again later, or raise `maxPolls`
+
+<Note>
+This adapter follows Transifex's API documentation and has not been tried with a Transifex account yet. Try it with a small test resource first.
+</Note>

@@ -71,6 +71,27 @@ describe("applyApprovedHubspotTranslations", () => {
     expect(applied.fieldGroups?.[0]?.fields?.[0]?.label).toBe("Courriel");
     expect(applied.fieldGroups?.[0]?.fields?.[0]?.placeholder).toBe("vous@example.com");
   });
+
+  it("translates an option whose value has a dot", () => {
+    const definition = {
+      fieldGroups: [
+        {
+          fields: [
+            { name: "van", label: "Van", options: [{ value: "up to 3.5 t", label: "Camper" }] },
+          ],
+        },
+      ],
+    };
+    const source = buildFormDocument(definition);
+    const approved = Object.fromEntries(
+      Object.entries(flattenHubspotDocument(source)).map(([key, text]) => [key, `${text} (fr)`]),
+    );
+    const applied = applyFormDocument(
+      definition,
+      applyApprovedHubspotTranslations({ source, approved }),
+    );
+    expect(applied.fieldGroups?.[0]?.fields?.[0]?.options?.[0]?.label).toBe("Camper (fr)");
+  });
 });
 
 describe("applyApprovedHubspotHtmlTranslations", () => {

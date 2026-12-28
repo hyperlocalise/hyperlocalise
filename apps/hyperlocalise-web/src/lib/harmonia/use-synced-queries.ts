@@ -15,16 +15,15 @@ import { useEffect, useRef, useState } from "react";
 import type { Query, QueryReply } from "./gen/harmonia/v1/entities_pb";
 import type { ScopeView } from "./harmonia-client";
 import { useHarmoniaReads } from "./harmonia-provider";
-import type { Pending } from "./replica";
+import { changedQueryId, type Pending } from "./replica";
 
 /** Changes closer together than this are answered with one read of a list. */
 const MIN_REFRESH_INTERVAL_MS = 1000;
 
-/** The query that an unsent edit changes. */
-function editedQueryId({ mutation: { intent } }: Pending) {
-  return intent.case === "addQueryReply" || intent.case === "setQueryStatus"
-    ? intent.value.queryId
-    : undefined;
+/** The query that an unsent edit changes or replies to. */
+function editedQueryId(edit: Pending) {
+  const { intent } = edit.mutation;
+  return intent.case === "addQueryReply" ? intent.value.queryId : changedQueryId(edit);
 }
 
 /**
@@ -47,14 +46,20 @@ export type SyncedQuery = {
   isLive: boolean;
   /** The query, when it is newer than a REST answer from this time. */
   queryAfter: (restReadAt: number) => Query | undefined;
-  /** All replies to the query, when they are newer than a REST answer from this time. */
+  /** The synced replies to the query, when they are newer than a REST answer from this time. */
   repliesAfter: (restReadAt: number) => readonly QueryReply[] | undefined;
+  /**
+   * Whether the synced replies are all there are. A query that was closed long ago does not sync until
+   * it changes, and until then there are only the replies that the person just wrote.
+   */
+  hasAllReplies: boolean;
 };
 
 const NOT_SYNCED: SyncedQuery = {
   isLive: false,
   queryAfter: () => undefined,
   repliesAfter: () => undefined,
+  hasAllReplies: false,
 };
 
 /**
@@ -98,6 +103,11 @@ export function useSyncedQuery({
       const unsent = view.pending.filter((edit) => editedQueryId(edit) === id);
       const isLive = view.status === "live";
       const isFirstLive = isLive && previous?.view.status !== "live";
+      const isOldDeleted =
+        !query &&
+        isLive &&
+        previous !== undefined &&
+        previous.view.oldQueryDeletes !== view.oldQueryDeletes;
       const canChange = isNews(previous?.view, view, previous?.hadUnsent ?? false);
       const isQueryChanged = canChange && previous?.query !== query;
       const areRepliesChanged =
@@ -108,21 +118,22 @@ export function useSyncedQuery({
       if (isQueryChanged) queryChangedAt = Date.now();
       if (areRepliesChanged) repliesChangedAt = Date.now();
       previous = { view, query, replies, hadUnsent: unsent.length > 0 };
-      const isUnsent = (kind: "addQueryReply" | "setQueryStatus") =>
-        unsent.some(({ mutation }) => mutation.intent.case === kind);
-      const hasUnsentStatus = isUnsent("setQueryStatus");
-      const hasUnsentReply = isUnsent("addQueryReply");
+      const hasUnsentChange = unsent.some((edit) => changedQueryId(edit) !== undefined);
+      const hasUnsentReply = unsent.some((edit) => changedQueryId(edit) === undefined);
       const [queryAt, repliesAt] = [queryChangedAt, repliesChangedAt];
       if (isFirstLive || isQueryChanged || areRepliesChanged || unsent.length > 0 || !isLive)
         setSynced({
           isLive,
-          queryAfter: (readAt) => (isNewer(hasUnsentStatus, queryAt, readAt) ? query : undefined),
+          queryAfter: (readAt) => (isNewer(hasUnsentChange, queryAt, readAt) ? query : undefined),
           repliesAfter: (readAt) =>
             isNewer(hasUnsentReply, repliesAt, readAt) ? replies : undefined,
+          hasAllReplies: query !== undefined,
         });
       // REST has nothing new to say about an edit that the server does not have.
-      if ((isFirstLive || isQueryChanged) && !hasUnsentStatus) latest.current("query");
-      if ((isFirstLive || areRepliesChanged) && !hasUnsentReply) latest.current("replies");
+      if ((isFirstLive || isQueryChanged || isOldDeleted) && !hasUnsentChange)
+        latest.current("query");
+      if ((isFirstLive || areRepliesChanged || isOldDeleted) && !hasUnsentReply)
+        latest.current("replies");
     });
     return () => {
       unsubscribe();
@@ -180,6 +191,7 @@ export function useSyncedQueryList({
         }
         if (isNews(previous, view, false))
           for (const id of previous.queries.keys()) if (!view.queries.has(id)) isChanged = true;
+        if (previous.oldQueryDeletes !== view.oldQueryDeletes) isChanged = true;
       }
       const hadUnsent = (previous?.pending.length ?? 0) > 0;
       previous = view;

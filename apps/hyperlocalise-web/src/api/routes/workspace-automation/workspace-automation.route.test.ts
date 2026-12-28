@@ -153,6 +153,33 @@ async function seedGithubRepository(input: { organizationId: string }) {
 }
 
 describe("workspace automation routes", () => {
+  it("answers what an automation costs, and not to another workspace", async () => {
+    const identity = fixture.createWorkosIdentity();
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    const organizationId = await getOrganizationId(identity.organization.workosOrganizationId);
+    const [automation] = await db
+      .insert(schema.workspaceAutomations)
+      .values({ organizationId, name: "Check", instructions: "Check the copy." })
+      .returning();
+    const ask = (slug: string, askHeaders: typeof headers) =>
+      client.api.orgs[":organizationSlug"].automations[":automationId"]["ai-cost"].$get(
+        { param: { organizationSlug: slug, automationId: automation!.id } },
+        { headers: askHeaders },
+      );
+
+    const response = await ask(organizationSlug, headers);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ runs: 0, runsPerMonth: null });
+
+    const other = fixture.createWorkosIdentity();
+    const otherResponse = await ask(
+      other.organization.slug ?? "missing-slug",
+      await fixture.authHeadersFor(other),
+    );
+    expect(otherResponse.status).toBe(404);
+  });
+
   it("returns forbidden when the Automations plan feature is disabled", async () => {
     isAutumnBooleanFeatureEnabledMock.mockResolvedValue(false);
     const identity = fixture.createWorkosIdentityWithRole("admin");

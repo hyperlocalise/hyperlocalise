@@ -10,18 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import { QueryClient } from "@tanstack/react-query";
 import type { IntlShape } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { createCatTranslation } from "@/components/content-editor/shared/content-editor-api.fixture";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
@@ -37,6 +38,8 @@ import { concordanceFailedCheckId } from "./content-editor-lookup-failure-checks
 const intl = {
   formatMessage: (descriptor: { defaultMessage?: string }) => descriptor.defaultMessage ?? "",
 } as IntlShape;
+
+const failures = new ContentEditorFailures();
 
 function createTestWorkspace(
   overrides: Parameters<typeof createContentEditorWorkspaceState>[0] = {},
@@ -98,6 +101,7 @@ function createController(
   workspace.queue.setUsesServerFilter(usesServerQueueFilter);
   const controller = new ContentEditorReviewController(workspace, {
     intl,
+    failures,
     ...ports,
   });
   controller.start();
@@ -125,11 +129,39 @@ afterEach(() => {
 });
 
 describe("ContentEditorReviewController", () => {
+  it("reports a fixed QA check, but not problems that come and go while typing", async () => {
+    const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+    workspace.firstStrings.start(["qa-check"], { isNew: true });
+    const { controller } = createController(workspace, {
+      services: {
+        validateFormat: async (_segment, value) =>
+          value.includes("bad")
+            ? [{ id: "tone", label: "Tone", status: "warn", message: "Too casual" }]
+            : [],
+      },
+    });
+    const check = async (id: string, text: string) => {
+      workspace.setTargetText(id, text);
+      await controller.runChecks(workspace.getSegmentView(id)!, text);
+    };
+
+    await check("seg-01", "bad start");
+    await check("seg-01", "good end");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(false);
+
+    workspace.markSegmentSaved("seg-01", "bad saved", "needs_review");
+    await controller.runChecks(workspace.getSegmentView("seg-01")!, "bad saved");
+    await check("seg-01", "good now");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(true);
+    controller.dispose();
+  });
+
   it("stops selected-segment review reactions after disposal", async () => {
     const validateFormat = vi.fn().mockResolvedValue([]);
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat },
     });
     controller.start();
@@ -148,6 +180,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat: firstValidate },
     });
     controller.start();
@@ -155,6 +188,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat: secondValidate },
     });
 
@@ -173,6 +207,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace();
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat },
     });
     controller.start();
@@ -180,6 +215,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat },
     });
 
@@ -233,6 +269,7 @@ describe("ContentEditorReviewController", () => {
 
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         services: { validateFormat },
       });
       controller.start();
@@ -266,6 +303,7 @@ describe("ContentEditorReviewController", () => {
 
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         services: { validateFormat },
       });
       controller.start();
@@ -449,6 +487,27 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: "qa-1" })]),
       );
+    });
+
+    it("keeps a refused save reported when the checks run again, until the text is saved", async () => {
+      const onApprove = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Provider rejected the update."))
+        .mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        services: { validateFormat: vi.fn().mockResolvedValue([]) },
+        review: { onApprove },
+      });
+      const checkIds = () =>
+        (workspace.intelligenceState.segmentFormatChecks["seg-02"] ?? []).map((check) => check.id);
+
+      await controller.approve("seg-02", "Deuxième");
+      await controller.runChecks(workspace.getSegmentView("seg-02")!, "Deuxième");
+      expect(checkIds()).toContain("save-failed-seg-02");
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onApprove).toHaveBeenCalledTimes(2);
+      expect(checkIds()).not.toContain("save-failed-seg-02");
     });
 
     it("keeps a failed lookup reported when the checks run again", async () => {
@@ -653,11 +712,32 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.isApproving).toBe(false);
     });
 
+    it("says that the memory learned the translation, after moving on", async () => {
+      const openThen: string[] = [];
+      const onMemoryLearned = vi.fn(() => {
+        openThen.push(workspace.queue.selectedSegmentId);
+      });
+      const onApprove = vi.fn().mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        review: { onApprove },
+        onMemoryLearned,
+      });
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onMemoryLearned).toHaveBeenCalledExactlyOnceWith("seg-02", "Second");
+      expect(openThen).toEqual(["seg-03"]);
+
+      onApprove.mockRejectedValue(new Error("refused"));
+      await controller.approve("seg-03", "Troisième");
+      expect(onMemoryLearned).toHaveBeenCalledTimes(1);
+    });
+
     it("keeps the current selection when approving the last visible segment", async () => {
       const onApprove = vi.fn().mockResolvedValue("reviewed");
       const workspace = createTestWorkspace({ selectedSegmentId: "seg-03" });
       const controller = new ContentEditorReviewController(workspace, {
         intl,
+        failures,
         review: { onApprove },
       });
       controller.start();
@@ -1013,7 +1093,7 @@ describe("ContentEditorReviewController", () => {
     });
 
     it("adds save failure checks when saveDraft fails, and says why", async () => {
-      const errorToast = vi.spyOn(toast, "error");
+      const removePlace = failures.addPlace();
       const { controller, workspace } = createController(undefined, {
         review: {
           onSaveDraft: vi.fn().mockRejectedValue(new Error("Draft save failed.")),
@@ -1022,9 +1102,14 @@ describe("ContentEditorReviewController", () => {
 
       await controller.saveDraft("seg-02", "Deuxième");
 
-      // The failure check sits in the QA panel, which may be closed: the toast always shows.
-      expect(errorToast).toHaveBeenCalledWith("Draft save failed.");
-      errorToast.mockRestore();
+      // The string is not on screen, so its failure shows above the list.
+      expect(failures.page).toEqual({
+        title: "Couldn't save the translation.",
+        reason: "Draft save failed.",
+        segmentId: "seg-02",
+      });
+      failures.reset();
+      removePlace();
 
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]).toEqual(
         expect.arrayContaining([
@@ -1057,15 +1142,15 @@ describe("ContentEditorReviewController", () => {
     it("stores comment post errors and rethrows", async () => {
       const { controller, workspace } = createController(undefined, {
         review: {
-          onAddComment: vi.fn().mockRejectedValue(new Error("Failed to post comment.")),
+          onAddComment: vi.fn().mockRejectedValue(new Error("Couldn't post the comment.")),
         },
       });
 
       await expect(
         controller.addComment("seg-02", { text: "Needs context", type: "comment" }),
-      ).rejects.toThrow("Failed to post comment.");
+      ).rejects.toThrow("Couldn't post the comment.");
 
-      expect(workspace.segments.commentPostError).toBe("Failed to post comment.");
+      expect(workspace.segments.commentPostError).toBe("Couldn't post the comment.");
       expect(workspace.segments.isPostingComment).toBe(false);
     });
 
@@ -1610,6 +1695,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1632,6 +1718,197 @@ describe("ContentEditorReviewController", () => {
     controller.dispose();
   });
 
+  describe("live grammar", () => {
+    const row = (id: string, message: string) => ({
+      id,
+      label: "Grammar",
+      status: "warn" as const,
+      category: "qa" as const,
+      message,
+    });
+    const scanRow = row("qa-grammar:Old.", "Old.");
+    const liveRow = row("qa-grammar:Wrong case.", "Wrong case.");
+
+    type RunGrammarCheck = NonNullable<ContentEditorWorkspaceServices["runGrammarCheck"]>;
+    const grammarCheck = () => vi.fn<RunGrammarCheck>();
+
+    function start(runGrammarCheck: RunGrammarCheck) {
+      vi.useFakeTimers();
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+      const ports = {
+        intl,
+        failures,
+        services: {
+          validateFormat: vi.fn().mockResolvedValue([]),
+          runQaChecks: vi.fn().mockResolvedValue([scanRow]),
+          runGrammarCheck,
+        },
+      };
+      const controller = new ContentEditorReviewController(workspace, ports);
+      controller.start();
+      const ids = () =>
+        workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.id);
+      return { workspace, controller, ports, ids };
+    }
+
+    it("replaces what the scan found, also when the other checks run again", async () => {
+      const runGrammarCheck = grammarCheck().mockResolvedValue([liveRow]);
+      const { workspace, controller, ids } = start(runGrammarCheck);
+      await vi.advanceTimersByTimeAsync(1_499);
+      expect(runGrammarCheck).not.toHaveBeenCalled();
+      expect(ids()).toEqual([scanRow.id]);
+
+      await vi.advanceTimersByTimeAsync(1);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      expect(ids()).toEqual([liveRow.id]);
+
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "Premier");
+      expect(ids()).toEqual([liveRow.id]);
+      controller.dispose();
+    });
+
+    it("clears the scan's mistakes when the text has none now", async () => {
+      const { controller, ids } = start(grammarCheck().mockResolvedValue([]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it.each([
+      ["there is no answer", () => grammarCheck().mockResolvedValue(null)],
+      ["the request fails", () => grammarCheck().mockRejectedValue(new Error("offline"))],
+    ])("keeps the scan's mistakes when %s", async (_name, runGrammarCheck) => {
+      const { controller, ids } = start(runGrammarCheck());
+      await vi.advanceTimersByTimeAsync(1_500);
+      expect(ids()).toEqual([scanRow.id]);
+      controller.dispose();
+    });
+
+    it("asks once typing rests, and drops the answer for an older text", async () => {
+      let answer: (checks: (typeof liveRow)[]) => void = () => {};
+      const runGrammarCheck = grammarCheck()
+        .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+        .mockResolvedValue([]);
+      const { workspace, controller, ids } = start(runGrammarCheck);
+      await vi.advanceTimersByTimeAsync(1_500);
+      const segment = workspace.getSegmentView("seg-01")!;
+      controller.scheduleChecks(segment, "Premie");
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.scheduleChecks(segment, "Premier");
+      expect(runGrammarCheck.mock.calls[0]![2]?.signal?.aborted).toBe(true);
+      answer([liveRow]);
+      await vi.advanceTimersByTimeAsync(1_499);
+      expect(ids()).toEqual([scanRow.id]);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(2);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("shows the same text again at once when a dictionary changed", async () => {
+      const { controller, ports, ids } = start(grammarCheck().mockResolvedValue([liveRow]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      const runGrammarCheck = grammarCheck().mockResolvedValue([]);
+      controller.configure({ ...ports, services: { ...ports.services, runGrammarCheck } });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(runGrammarCheck).toHaveBeenCalledTimes(1);
+      expect(ids()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("removes the live mistakes when the check is turned off", async () => {
+      const { controller, ports, ids } = start(grammarCheck().mockResolvedValue([liveRow]));
+      await vi.advanceTimersByTimeAsync(1_500);
+      controller.configure({
+        ...ports,
+        services: { ...ports.services, runGrammarCheck: undefined },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ids()).not.toContain(liveRow.id);
+      controller.dispose();
+    });
+  });
+
+  describe("live unedited match", () => {
+    const row = (id: string, message: string) => ({
+      id,
+      label: "Check",
+      status: "warn" as const,
+      category: "qa" as const,
+      message,
+    });
+    const liveRow = row("qa-unedited-match", "Live.");
+    const scanRow = row("qa-unedited-match", "Scan.");
+    const match = { id: "m", sourceText: "One", targetText: "Un", matchPercent: 80 };
+    type CheckUneditedMatch = NonNullable<ContentEditorWorkspaceServices["checkUneditedMatch"]>;
+
+    async function start(scanChecks: (typeof scanRow)[] = []) {
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+      const checkUneditedMatch = vi.fn<CheckUneditedMatch>((_segment, value) =>
+        value === "Changed" ? null : liveRow,
+      );
+      const ports = {
+        intl,
+        failures,
+        services: {
+          validateFormat: vi.fn().mockResolvedValue([]),
+          runQaChecks: vi.fn().mockResolvedValue(scanChecks),
+          checkUneditedMatch,
+        },
+      };
+      const controller = new ContentEditorReviewController(workspace, ports);
+      controller.start();
+      const messages = () =>
+        workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.message);
+      await vi.waitFor(() => expect(messages()).toEqual(scanChecks.map((check) => check.message)));
+      const setMatches = (translationMemoryMatches: (typeof match)[] | undefined) =>
+        workspace.mergeSegmentIntelligence("seg-01", { translationMemoryMatches });
+      return { workspace, controller, ports, checkUneditedMatch, messages, setMatches };
+    }
+
+    it("shows once the matches load, and goes when they are forgotten", async () => {
+      const { controller, checkUneditedMatch, messages, setMatches } = await start();
+      expect(checkUneditedMatch).not.toHaveBeenCalled();
+      setMatches([match]);
+      expect(messages()).toEqual(["Live."]);
+      setMatches(undefined);
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("goes when the text is changed, and stays when the other checks run again", async () => {
+      const { workspace, controller, messages, setMatches } = await start();
+      setMatches([match]);
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "x");
+      expect(messages()).toEqual(["Live."]);
+      workspace.setTargetText("seg-01", "Changed");
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "Changed");
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("keeps the scan's row, with or without matches", async () => {
+      const { controller, messages, setMatches } = await start([scanRow]);
+      setMatches([match]);
+      expect(messages()).toEqual(["Scan."]);
+      setMatches(undefined);
+      expect(messages()).toEqual(["Scan."]);
+      controller.dispose();
+    });
+
+    it("goes when the check is turned off", async () => {
+      const { controller, ports, messages, setMatches } = await start();
+      setMatches([match]);
+      controller.configure({
+        ...ports,
+        services: { ...ports.services, checkUneditedMatch: undefined },
+      });
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+  });
+
   it("does not run a guideline check for an empty translation", async () => {
     vi.useFakeTimers();
     const validateFormat = vi.fn().mockResolvedValue([]);
@@ -1639,6 +1916,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-02" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1663,6 +1941,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck: firstGuideline },
     });
     controller.start();
@@ -1671,6 +1950,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck: secondGuideline },
     });
     expect(secondGuideline).not.toHaveBeenCalled();
@@ -1694,6 +1974,7 @@ describe("ContentEditorReviewController", () => {
     const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { validateFormat, runGuidelineCheck },
     });
     controller.start();
@@ -1705,6 +1986,7 @@ describe("ContentEditorReviewController", () => {
 
     controller.configure({
       intl,
+      failures,
       services: { validateFormat },
     });
 
@@ -1742,6 +2024,7 @@ describe("ContentEditorReviewController", () => {
     });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { runGuidelineExplain },
     });
 
@@ -1774,6 +2057,7 @@ describe("ContentEditorReviewController", () => {
     });
     const controller = new ContentEditorReviewController(workspace, {
       intl,
+      failures,
       services: { runGuidelineExplain },
     });
 

@@ -12,22 +12,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Fragment } from "react";
+import { Fragment, useEffect, type ComponentProps } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
+  BreadcrumbOrigin,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text } from "@/components/ui/typography";
 import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
@@ -35,8 +40,11 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
+import { appShellBreadcrumbMessages as messages } from "./app-shell-breadcrumb.messages";
 import {
   getAppShellBreadcrumbs,
   type AppShellBreadcrumb as AppShellBreadcrumbItem,
@@ -163,6 +171,25 @@ function resolveSelectorCrumbKind(
   return null;
 }
 
+/** A link back: it opens the page with the filters and at the place it was left with. */
+const TrailLink = observer(function TrailLink({
+  href,
+  onClick,
+  ...props
+}: ComponentProps<typeof OrgNavLink>) {
+  const { trail } = useAppShellStore();
+  return (
+    <OrgNavLink
+      {...props}
+      href={trail.hrefAsLeft(href)}
+      onClick={(event) => {
+        onClick?.(event);
+        trail.goBackTo(href);
+      }}
+    />
+  );
+});
+
 function BreadcrumbCrumbContent({
   crumb,
   isLast,
@@ -191,7 +218,7 @@ function BreadcrumbCrumbContent({
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger render={<BreadcrumbLink render={<OrgNavLink href={crumb.href} />} />}>
+      <TooltipTrigger render={<BreadcrumbLink render={<TrailLink href={crumb.href} />} />}>
         {crumb.label}
       </TooltipTrigger>
       <TooltipContent>{crumb.label}</TooltipContent>
@@ -266,6 +293,46 @@ function SelectorBreadcrumbCrumbContent({
   }
 
   return <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />;
+}
+
+function CrumbIcon({ crumb, current }: { crumb: AppShellBreadcrumbItem; current: boolean }) {
+  const Icon = crumb.icon;
+  return Icon ? <Icon aria-hidden weight={current ? "fill" : "regular"} /> : null;
+}
+
+/** An arrow and the name of the page it leads to, such as "← My Jobs". */
+function BackLink({
+  href,
+  name,
+  variant,
+  iconOnly = false,
+}: {
+  href: string;
+  /** Left out while it loads. */
+  name?: string;
+  variant: "secondary" | "ghost";
+  iconOnly?: boolean;
+}) {
+  const intl = useIntl();
+  const showsName = !iconOnly && Boolean(name);
+  const size = variant === "secondary" ? "xs" : "sm";
+  return (
+    <Button
+      variant={variant}
+      size={showsName ? size : `icon-${size}`}
+      aria-label={
+        name ? intl.formatMessage(messages.backTo, { name }) : intl.formatMessage(messages.back)
+      }
+      render={<TrailLink href={href} />}
+    >
+      <BackIcon data-icon="inline-start" />
+      {showsName ? (
+        <Text tagName="span" size="inherit" lineClamp={1}>
+          {name}
+        </Text>
+      ) : null}
+    </Button>
+  );
 }
 
 export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
@@ -361,7 +428,7 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
         organizationSlug: resolvedOrganizationSlug,
         memoryId: translationMemoryRoute!.memoryId,
         signal,
-        fallbackMessage: "Failed to load translation memory",
+        fallbackMessage: "Couldn't load the translation memory",
       }),
   });
 
@@ -383,6 +450,12 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
     }),
   );
 
+  const page = breadcrumbs.at(-1);
+  const pageName = page?.isLoading ? undefined : page?.label;
+  useEffect(() => {
+    if (pageName) store.trail.setName(pageName);
+  }, [pageName, pathname, store]);
+
   if (breadcrumbs.length === 1) {
     const crumb = breadcrumbs[0]!;
 
@@ -394,49 +467,100 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
       return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
-    return <BreadcrumbPage>{crumb.label}</BreadcrumbPage>;
+    return (
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem icon={<CrumbIcon crumb={crumb} current />}>
+            <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    );
   }
+
+  const project = projectQuery.data;
+  const projectIcon =
+    project && projectRoute ? (
+      <ProjectIconTile icon={resolveProjectIcon(project.icon, projectRoute.projectId)} size="2xs" />
+    ) : null;
+
+  const parent = breadcrumbs.slice(0, -1).findLast((crumb) => crumb.href);
+  const { origin } = store.trail;
+  const path = (
+    <BreadcrumbList>
+      {breadcrumbs.map((crumb, index) => {
+        const isLast = index === breadcrumbs.length - 1;
+        const selectorKind = resolveSelectorCrumbKind(
+          crumb,
+          index,
+          breadcrumbs,
+          resolvedOrganizationSlug,
+          projectRoute,
+          teamRoute,
+          domainRoute,
+        );
+
+        return (
+          <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
+            {index > 0 ? <BreadcrumbSeparator /> : null}
+            <BreadcrumbItem
+              icon={
+                selectorKind === "project" ? (
+                  projectIcon
+                ) : (
+                  <CrumbIcon crumb={crumb} current={isLast} />
+                )
+              }
+            >
+              {selectorKind ? (
+                <SelectorBreadcrumbCrumbContent
+                  crumb={crumb}
+                  isLast={isLast}
+                  selectorKind={selectorKind}
+                  organizationSlug={resolvedOrganizationSlug}
+                  projectRoute={projectRoute}
+                  teamRoute={teamRoute}
+                  domainRoute={domainRoute}
+                  projectName={projectQuery.data?.name}
+                  teamName={teamQuery.data?.name}
+                  domainName={domainQuery.data?.domainKey}
+                />
+              ) : (
+                <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />
+              )}
+            </BreadcrumbItem>
+          </Fragment>
+        );
+      })}
+    </BreadcrumbList>
+  );
 
   return (
     <Breadcrumb>
-      <BreadcrumbList>
-        {breadcrumbs.map((crumb, index) => {
-          const isLast = index === breadcrumbs.length - 1;
-          const selectorKind = resolveSelectorCrumbKind(
-            crumb,
-            index,
-            breadcrumbs,
-            resolvedOrganizationSlug,
-            projectRoute,
-            teamRoute,
-            domainRoute,
-          );
-
-          return (
-            <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
-              {index > 0 ? <BreadcrumbSeparator /> : null}
-              <BreadcrumbItem>
-                {selectorKind ? (
-                  <SelectorBreadcrumbCrumbContent
-                    crumb={crumb}
-                    isLast={isLast}
-                    selectorKind={selectorKind}
-                    organizationSlug={resolvedOrganizationSlug}
-                    projectRoute={projectRoute}
-                    teamRoute={teamRoute}
-                    domainRoute={domainRoute}
-                    projectName={projectQuery.data?.name}
-                    teamName={teamQuery.data?.name}
-                    domainName={domainQuery.data?.domainKey}
-                  />
-                ) : (
-                  <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />
-                )}
-              </BreadcrumbItem>
-            </Fragment>
-          );
-        })}
-      </BreadcrumbList>
+      {/* A phone has no room for the path, so one arrow leads back, or else to the page above. */}
+      {origin || parent?.href ? (
+        <Box hideAbove="small" minWidth="0">
+          <BackLink
+            variant="ghost"
+            iconOnly={Boolean(page?.icon)}
+            href={origin?.href ?? parent?.href ?? ""}
+            name={origin ? origin.name : parent?.isLoading ? undefined : parent?.label}
+          />
+        </Box>
+      ) : null}
+      {origin ? (
+        <BreadcrumbOrigin>
+          <BackLink variant="secondary" href={origin.href} name={origin.name} />
+        </BreadcrumbOrigin>
+      ) : null}
+      {/* A page of the app is named in the path only, while a thing has its name on its page. */}
+      {parent && !page?.icon ? (
+        <Box hideBelow="small" minWidth="0">
+          {path}
+        </Box>
+      ) : (
+        path
+      )}
     </Breadcrumb>
   );
 });

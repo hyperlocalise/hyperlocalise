@@ -21,17 +21,18 @@ import type { Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { imageViewerMessages } from "@/components/content-editor/file-view/content-editor-image-viewer.messages";
-import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import {
-  contentEditorLottieContextPanelMessages as lottieMessages,
-  contentEditorSourceChangedMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";
+import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
+import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
+import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
+import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
+import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
+import { savedStatusMessages } from "../../packages/strings/describing-strings/saved-status.messages";
+import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";
+import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
+import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -48,8 +49,15 @@ import {
   openSecondEditor,
   readTranslations,
 } from "../helpers/content-editor-fixture";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { applyLayoutPreset, languageName } from "../helpers/document-fixture";
 import { startFileJob, waitForFileJob } from "../helpers/file-job-fixture";
+import {
+  openKnowledge,
+  provisionGuidelineWorld,
+  seedAssignment,
+  seedGuideline,
+} from "../helpers/guideline-fixture";
 import { pngWithText } from "../helpers/image-file";
 import {
   provisionTranslatedImage,
@@ -59,6 +67,7 @@ import {
   readVariant,
   requestImage,
   sendImage,
+  uploadImage as uploadSourceImage,
 } from "../helpers/image-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
@@ -70,13 +79,14 @@ import {
 } from "../helpers/project-files";
 import {
   commentThread,
+  openResolvedThread,
   openPanel,
   postCommentOnOpen,
   replyAndResolve,
 } from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -89,7 +99,7 @@ const UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024;
 type TranslatedImage = Awaited<ReturnType<typeof provisionTranslatedImage>>;
 
 /** Opens an image with all its languages side by side. */
-async function openGallery(page: Page, image: TranslatedImage) {
+async function openGallery(page: Page, image: Pick<TranslatedImage, "project" | "sourcePath">) {
   await openContentEditor(page, image.project, image.sourcePath);
   await applyLayoutPreset(page, "all-languages");
   await galleryCard(page, FRENCH).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -99,7 +109,7 @@ async function openGallery(page: Page, image: TranslatedImage) {
 function galleryCard(page: Page, locale: string) {
   return page
     .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: languageName(locale), exact: true }) });
+    .filter({ has: page.getByRole("heading", { name: languageOptionText(locale), exact: true }) });
 }
 
 /** Starts an action on one language's image, in the gallery or on the open file. */
@@ -139,7 +149,11 @@ async function askForChange(page: Page, locale: string, instruction: string) {
 }
 
 /** Waits until a language has another image than this one, and returns it. */
-function waitForNewImage(image: TranslatedImage, locale: string, previousFileId: string) {
+function waitForNewImage(
+  image: Pick<TranslatedImage, "projectId">,
+  locale: string,
+  previousFileId: string,
+) {
   return vi.waitFor(async () => {
     const variant = await readVariant(image.projectId, locale);
     expect(variant.fileId).not.toBe(previousFileId);
@@ -162,8 +176,12 @@ async function expectAlert(scope: Page | Locator, message: MessageDescriptor) {
     .waitFor({ state: "visible", timeout: IMAGE_SAVED.timeout });
 }
 
+/** The one above the image: the string's own editor beside it has an Approve button too. */
 function approveImageButton(page: Page) {
-  return button(page, contentEditorFileViewMessages.approve);
+  return button(
+    page.getByTestId("content-editor-workspace:center"),
+    contentEditorFileViewMessages.approve,
+  );
 }
 
 /** Approves the image that is open in the editor. */
@@ -221,6 +239,7 @@ describe("translated images", () => {
   useE2eBrowser();
 
   // @journey document.image
+  // @journey document.image.list
   it(
     "shows an image in every language, and makes a new one with the wording a person writes",
     async () => {
@@ -246,11 +265,9 @@ describe("translated images", () => {
       });
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
-      await layers
-        .getByLabel(uiText(imageViewerMessages.replacement, { locale: GERMAN }), { exact: true })
-        .fill("Abmelden");
-      await button(page, imageViewerMessages.saveRegenerate).click();
-      await button(page.getByRole("dialog"), imageViewerMessages.saveRegenerate).click();
+      await layers.getByLabel(uiPattern(imageTextListMessages.replacement)).fill("Abmelden");
+      await button(page, generateImageMessages.saveRegenerate).click();
+      await button(page.getByRole("dialog"), generateImageMessages.saveRegenerate).click();
 
       const rewritten = await waitForNewImage(image, GERMAN, german.fileId);
       expect(rewritten.status).toBe("needs_review");
@@ -258,6 +275,93 @@ describe("translated images", () => {
         `Abmelden\n[${GERMAN}] See you soon`,
       );
       expect(await readVariant(projectId, FRENCH)).toEqual(french);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey document.image.original
+  it(
+    "shows the original over the translated image for as long as S or the button is held",
+    async () => {
+      const image = await provisionTranslatedImage("Spring sale", [FRENCH]);
+      const { page } = image;
+      await openContentEditor(page, image.project, image.sourcePath);
+      const editor = page.getByTestId("content-editor-workspace:center");
+      // The editor opens with both images side by side.
+      await button(editor, contentEditorFileViewMessages.closeComparison).click({
+        timeout: UI_TIMEOUT_MS,
+      });
+      const picture = (alt: MessageDescriptor) =>
+        editor.getByRole("img", { name: uiText(alt), exact: true });
+      const original = picture(imageViewerMessages.sourceAlt);
+      // The button also names its key.
+      const compare = editor.getByRole("button", {
+        name: uiPattern(imageViewerMessages.holdToCompare),
+      });
+      await picture(imageViewerMessages.targetAlt).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+      const expectOriginalWhile = async (
+        press: () => Promise<void>,
+        release: () => Promise<void>,
+      ) => {
+        await press();
+        await original.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await compare.getAttribute("aria-pressed")).toBe("true");
+        expect(await original.getAttribute("src")).not.toBe(
+          await picture(imageViewerMessages.targetAlt).getAttribute("src"),
+        );
+        await release();
+        await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect(await compare.getAttribute("aria-pressed")).toBe("false");
+      };
+      await expectOriginalWhile(
+        () => page.keyboard.down("s"),
+        () => page.keyboard.up("s"),
+      );
+      await compare.hover();
+      await expectOriginalWhile(
+        () => page.mouse.down(),
+        () => page.mouse.up(),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey guide.follow.image
+  it(
+    "gives AI the guideline that fits the text in an image when a person makes it again",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      const image = await uploadSourceImage(world.secret, world.projectA, world.sourceText, [
+        FRENCH,
+      ]);
+      const job = await waitForFileJob(await startFileJob(image));
+      expect(job).toMatchObject({ status: "succeeded", lastError: null });
+      const first = await readVariant(image.projectId, FRENCH);
+
+      // The guideline comes in after the image was translated, which is why a person makes it again.
+      const auth = await openKnowledge(page, world);
+      const documentId = await seedGuideline(auth, world);
+      await seedAssignment(auth, world, documentId, world.projectA);
+      const guidedRequests = () => aiRequestsWithText(world.content, `Target locale: ${FRENCH}`);
+      expect(await guidedRequests()).toEqual([]);
+
+      await openGallery(page, image);
+      await expectShown(page, FRENCH, first.fileId);
+      await button(page, generateImageActionMessages.regenerateAria, {
+        language: languageName(FRENCH),
+      }).click({ timeout: UI_TIMEOUT_MS });
+
+      const again = await waitForNewImage(image, FRENCH, first.fileId);
+      expect(await readImageText(page, image.project, again.fileId)).toBe(
+        `[${FRENCH}] ${world.sourceText}`,
+      );
+      expect(await guidedRequests()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );
@@ -316,6 +420,7 @@ describe("translated images", () => {
   );
 
   // @journey document.image.reference
+  // @journey document.image.notes
   it(
     "sends the reference images of a note with the edit, and leaves out other files",
     async () => {
@@ -381,7 +486,7 @@ describe("translated images", () => {
 
       await openGallery(page, image);
       await galleryCard(page, FRENCH)
-        .getByText(uiText(multilingualMessages.approved), { exact: true })
+        .getByText(uiText(savedStatusMessages.approved), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dialog = page
         .getByRole("alertdialog")
@@ -403,6 +508,7 @@ describe("translated images", () => {
 
       // The editor lists no earlier versions: a person puts one back by uploading it.
       await openContentEditor(page, project, image.sourcePath);
+      await applyLayoutPreset(page, "visual");
       await uploadImage(page, firstContent);
       const third = await waitForNewImage(image, FRENCH, second.fileId);
       expect(third.status).toBe("needs_review");
@@ -535,6 +641,7 @@ describe("translated images", () => {
 
       // Approving confirms the image as it is; another image replaces what was outdated.
       await openContentEditor(page, project, sourcePath);
+      await applyLayoutPreset(page, "visual");
       await approveImage(page, image, FRENCH);
       await openGallery(page, image);
       await sourceChanged(GERMAN).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -584,6 +691,7 @@ describe("translated images", () => {
       await openContentEditor(page, project, sourcePath);
       await openPanel(page, "comments");
       const thread = commentThread(page, question);
+      await openResolvedThread(thread);
       await button(thread, threadMessages.reopen).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
@@ -732,13 +840,14 @@ describe("translated animations", () => {
       await page.getByText(text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The player draws each letter by itself, and names the whole line for screen readers.
       await openPanel(page, "visual");
-      for (const [label, shown] of [
-        [uiText(lottieMessages.sourcePreview, { locale: "en-US" }), "Tap to start"],
-        [uiText(lottieMessages.targetPreview, { locale: FRENCH }), text],
+      for (const { label, locale, shown } of [
+        { label: lottieMessages.sourcePreview, locale: "en-US", shown: "Tap to start" },
+        { label: lottieMessages.targetPreview, locale: FRENCH, shown: text },
       ]) {
         await page
           .getByRole("figure")
-          .filter({ hasText: label })
+          .filter({ hasText: uiPattern(label) })
+          .filter({ hasText: locale })
           .locator(`[aria-label="${shown}"]`)
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }

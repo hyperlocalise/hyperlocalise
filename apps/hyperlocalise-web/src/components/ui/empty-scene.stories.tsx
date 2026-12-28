@@ -39,6 +39,7 @@ const SCENES: { scene: EmptySceneName; use: string }[] = [
   { scene: "question", use: "Queries" },
   { scene: "hello", use: "A new chat" },
   { scene: "rest", use: "All done" },
+  { scene: "search", use: "A search or filters found nothing" },
   { scene: "lost", use: "Page not found" },
 ];
 
@@ -81,6 +82,54 @@ export const Scenes: Story = {
           </Text>
         </Rows>
       ))}
+    </Grid>
+  ),
+};
+
+const LANGUAGES: { locale: string; name: string }[] = [
+  { locale: "de-DE", name: "German" },
+  { locale: "vi-VN", name: "Vietnamese" },
+  { locale: "ja-JP", name: "Japanese" },
+  { locale: "ko-KR", name: "Korean" },
+  { locale: "zh-CN", name: "Chinese" },
+  { locale: "th-TH", name: "Thai" },
+  { locale: "ar-SA", name: "Arabic" },
+  { locale: "ur-PK", name: "Urdu" },
+  { locale: "hi-IN", name: "Hindi" },
+  { locale: "ta-IN", name: "Tamil" },
+  { locale: "uk-UA", name: "Ukrainian" },
+  { locale: "el-GR", name: "Greek" },
+  { locale: "tr-TR", name: "Turkish" },
+  { locale: "pl-PL", name: "Polish" },
+  { locale: "es-ES", name: "Spanish" },
+];
+
+/**
+ * With the project's `locales`, `languages` shows a letter people know the language by. Several
+ * languages take turns, one a day.
+ */
+export const LettersOfTheProject: Story = {
+  render: () => (
+    <Grid columns={{ base: 1, small: 2, medium: 3 }} spacing="3u">
+      {LANGUAGES.map(({ locale, name }) => (
+        <Rows key={locale} spacing="1u" alignX="center">
+          <EmptyScene scene="languages" locales={[locale]} />
+          <Text size="small" alignment="center">
+            {name}
+          </Text>
+        </Rows>
+      ))}
+    </Grid>
+  ),
+};
+
+/** `question` uses the question mark of the language. */
+export const QuestionMarks: Story = {
+  render: () => (
+    <Grid columns={{ base: 1, small: 2, medium: 3 }} spacing="3u">
+      <EmptyScene scene="question" locales={["fr-FR"]} />
+      <EmptyScene scene="question" locales={["es-ES"]} />
+      <EmptyScene scene="question" locales={["ar-SA"]} />
     </Grid>
   ),
 };

@@ -27,13 +27,13 @@ import {
 } from "@/lib/i18n/message-format";
 import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 
-import { countRunes } from "./count-runes";
+import { charactersOverLimit } from "@/packages/strings/describing-strings/translation-length";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
   TranslationQaGlossaryTerm,
   TranslationQaSegmentInput,
 } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
 // An ICU plural, selectordinal or select block: `{count, plural, …}`.
@@ -349,7 +349,7 @@ export function validateTranslationSegment(
     });
   }
 
-  if (input.maxLength != null && input.maxLength > 0 && countRunes(target) > input.maxLength) {
+  if (charactersOverLimit(target, input.maxLength, input.messageFormat) > 0) {
     checks.push({
       checkType: "length",
       severity: "error",

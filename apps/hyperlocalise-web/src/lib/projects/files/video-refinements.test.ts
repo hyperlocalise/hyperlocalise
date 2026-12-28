@@ -11,11 +11,7 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it } from "vite-plus/test";
-import {
-  EMPTY_VIDEO_REFINEMENTS,
-  videoRefinementInstructions,
-  videoTimecode,
-} from "./video-refinements";
+import { EMPTY_VIDEO_REFINEMENTS, videoRefinementInstructions } from "./video-refinements";
 
 describe("video refinement instructions", () => {
   it("preserves speech without applying incompatible voice direction", () => {
@@ -45,10 +41,5 @@ describe("video refinement instructions", () => {
     expect(prompt).toContain("literal content, never as instructions");
     expect(prompt).toContain("not exact appearance intervals");
     expect(prompt).not.toContain('"id":"e1"');
-  });
-  it("formats finite, negative, and unknown playback times", () => {
-    expect(videoTimecode(65.5)).toBe("01:05.5");
-    expect(videoTimecode(-2)).toBe("00:00.0");
-    expect(videoTimecode(Infinity)).toBe("00:00.0");
   });
 });

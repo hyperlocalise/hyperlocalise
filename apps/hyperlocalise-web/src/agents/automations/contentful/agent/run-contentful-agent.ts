@@ -156,6 +156,7 @@ export async function runContentfulAgent(
 
     await withAgentRuntimeUsageMetering({
       organizationId: input.organizationId,
+      projectId: run.projectId,
       operationKey: `contentful-agent:${run.id}:agent_runs`,
       source: "contentful_agent",
       dimensions: {
@@ -163,6 +164,7 @@ export async function runContentfulAgent(
         agent_surface: "contentful",
         entry_id: run.entryId,
       },
+      meter: { lineItemId: "ai.agent.tokens" },
       extractTokenUsage: extractGenerateResultTokenUsage,
       run: () =>
         agent.generate({

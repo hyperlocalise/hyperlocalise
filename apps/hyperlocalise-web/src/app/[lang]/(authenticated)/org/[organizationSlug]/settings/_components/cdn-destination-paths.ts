@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { StorageProvider } from "./cdn-destination-form-model";
+import type { StorageProvider } from "@/packages/workspace/connecting-storage/destination-form";
 
 /** The shared S3 destinations. `destination` opens one, `add` opens the form for a provider. */
 export function storageSettingsPath(

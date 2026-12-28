@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
-import { ArrowRightIcon, ClockIcon } from "@phosphor-icons/react";
+import { ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -84,7 +85,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             values={{ percent: totals.translatedPercent }}
           />
         </Text>
-        <Text tagName="span" size="xsmall" tone="subtle">
+        <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...messages.translatedLower} />
         </Text>
       </div>
@@ -148,7 +149,7 @@ export function ProjectOverviewWordProgress({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-4" />
           </Link>
         ) : null}
       </Row>
@@ -215,7 +216,7 @@ export function ProjectOverviewWordProgressBar({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-3.5" />
           </Link>
         ) : null}
       </Row>
@@ -233,41 +234,32 @@ export function ProjectOverviewWordProgressBar({
         ]}
       />
       <Row spacing="1u" align="spaceBetween" alignY="center">
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="positive" />
-          <FormattedMessage
-            {...messages.compactApproved}
-            values={{ count: intl.formatNumber(totals.approved) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="positive" />
+            <FormattedMessage
+              {...messages.compactApproved}
+              values={{ count: intl.formatNumber(totals.approved) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="primary" />
-          <FormattedMessage
-            {...messages.compactInReview}
-            values={{ count: intl.formatNumber(totals.awaitingReview) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="primary" />
+            <FormattedMessage
+              {...messages.compactInReview}
+              values={{ count: intl.formatNumber(totals.awaitingReview) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="neutral" />
-          <FormattedMessage
-            {...messages.compactLeft}
-            values={{ count: intl.formatNumber(totals.untranslated) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="neutral" />
+            <FormattedMessage
+              {...messages.compactLeft}
+              values={{ count: intl.formatNumber(totals.untranslated) }}
+            />
+          </Row>
         </Text>
       </Row>
     </Rows>

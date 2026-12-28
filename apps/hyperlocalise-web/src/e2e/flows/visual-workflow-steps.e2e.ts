@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";
@@ -38,6 +38,7 @@ import {
   type WorkflowEdge,
   type WorkflowNode,
 } from "../helpers/visual-workflow-fixture";
+import { runStepRows } from "../helpers/workflow-editor";
 import { openWebhookInbox, readWebhooks } from "../helpers/webhook-fixture";
 import { provisionWorkflowWorkspace } from "../helpers/workflow-run-fixture";
 
@@ -570,11 +571,12 @@ describe("the steps of a visual workflow", () => {
         .filter({ hasText: "webhook" })
         .filter({ hasText: "failed" })
         .click();
-      for (const name of ["route succeeded", "fail failed", "translate cancelled"]) {
-        await page
-          .getByRole("table")
-          .getByRole("row", { name, exact: true })
-          .waitFor({ state: "visible", timeout: 30_000 });
+      for (const [step, status] of [
+        ["route", "succeeded"],
+        ["fail", "failed"],
+        ["translate", "cancelled"],
+      ] as const) {
+        await runStepRows(page, step, status).waitFor({ state: "visible", timeout: 30_000 });
       }
       await page
         .getByText("The batch says nothing about its size")

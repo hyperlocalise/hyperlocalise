@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { and, asc, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -29,6 +30,7 @@ import {
   type NormalizedGlossaryConceptTerm,
   type NormalizedGlossaryMatch,
 } from "@/lib/providers/contracts/glossary-match";
+import { recordGlossaryConceptChanges } from "@/lib/sync/language-changes";
 import { buildGlossaryTsQuery } from "./glossary";
 import { concordanceSourceContainsTerm, filterByGlossaryLocale } from "./glossary-term-match";
 
@@ -45,10 +47,10 @@ import {
   normalizeGlossaryPartOfSpeech,
   normalizeGlossaryTermStatus,
   normalizeGlossaryTermType,
-  selectGlossaryPrimaryTerm,
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
 } from "./glossary";
+import { selectGlossaryPrimaryTerm } from "./glossary-primary-term";
 import type {
   GlossaryConceptImportEntry,
   GlossaryConcept,
@@ -108,6 +110,7 @@ type NativeConceptSourceHit = {
   conceptId: string;
   glossaryId: string;
   glossaryName: string;
+  glossaryIcon: ProjectIcon | null;
   matchedSourceTermId: string;
   matchedSourceTerm: string;
   caseSensitive: boolean;
@@ -145,6 +148,7 @@ function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossar
     termType: row.termType,
     partOfSpeech: row.partOfSpeech,
     gender: row.gender,
+    note: row.note,
   };
 }
 
@@ -177,6 +181,8 @@ function buildNormalizedConcept(input: {
     primaryTerm: input.concept.primaryTerm,
     subject: input.concept.subject,
     definition: input.concept.definition,
+    note: input.concept.note,
+    figure: input.concept.figure,
     glossaryUrl: input.glossaryUrl ?? null,
     translatable: input.concept.translatable ?? true,
     sourceTerms: conceptTerms.filter((term) => term.locale === input.sourceLocale),
@@ -539,6 +545,14 @@ export class NativeGlossary extends Glossary {
     });
   }
 
+  /** go-svc keys its cached reads of a glossary to this time, so a change to its terms moves it. */
+  private async touchGlossary(tx: DatabaseClient) {
+    await tx
+      .update(schema.glossaries)
+      .set({ updatedAt: sql`now()` })
+      .where(eq(schema.glossaries.id, this.input.glossary.id));
+  }
+
   private async lockGlossaryRow(database: DatabaseClient = db) {
     const [glossaryRow] = await database
       .select({
@@ -812,6 +826,7 @@ export class NativeGlossary extends Glossary {
           ),
         });
       }
+      await this.touchGlossary(tx);
       return concept;
     });
     if (!created) {
@@ -1049,6 +1064,7 @@ export class NativeGlossary extends Glossary {
       }
 
       const importedIds: string[] = [];
+      const changedIds = new Set<string>();
       let skipped = 0;
       const grouped = new Map<string, GlossaryConceptImportEntry[]>();
       for (const entry of entries) {
@@ -1087,7 +1103,10 @@ export class NativeGlossary extends Glossary {
               .returning()
           )[0];
         if (!concept) continue;
-        if (!existing) importedIds.push(concept.id);
+        if (!existing) {
+          importedIds.push(concept.id);
+          changedIds.add(concept.id);
+        }
 
         for (const entry of group) {
           const [duplicate] = await tx
@@ -1123,7 +1142,17 @@ export class NativeGlossary extends Glossary {
             caseSensitive: false,
             forbidden: false,
           });
+          changedIds.add(concept.id);
         }
+      }
+      if (changedIds.size > 0) {
+        await recordGlossaryConceptChanges(tx, {
+          organizationId: this.input.auth.organization.localOrganizationId,
+          glossaryId: this.input.glossary.id,
+          conceptIds: [...changedIds],
+          actorUserId: this.input.actorUserId ?? this.input.auth.user.localUserId,
+        });
+        await this.touchGlossary(tx);
       }
       return { importedIds, skipped };
     });
@@ -1529,6 +1558,7 @@ export class NativeGlossary extends Glossary {
           conceptId: concordanceSourceTerms.conceptId,
           glossaryId: concordanceSourceTerms.glossaryId,
           glossaryName: schema.glossaries.name,
+          glossaryIcon: schema.glossaries.icon,
           matchedSourceTermId: concordanceSourceTerms.id,
           matchedSourceTerm: sql<string>`${concordanceSourceTerms.term}`,
           caseSensitive: concordanceSourceTerms.caseSensitive,
@@ -1584,6 +1614,7 @@ export class NativeGlossary extends Glossary {
           conceptId: row.conceptId,
           glossaryId: row.glossaryId,
           glossaryName: row.glossaryName,
+          glossaryIcon: row.glossaryIcon,
           matchedSourceTermId: row.matchedSourceTermId,
           matchedSourceTerm: row.matchedSourceTerm,
           caseSensitive: row.caseSensitive,
@@ -1674,6 +1705,7 @@ export class NativeGlossary extends Glossary {
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
               glossaryId: hit.glossaryId,
               glossaryName: hit.glossaryName,
+              glossaryIcon: hit.glossaryIcon,
               sourceTerm: hit.matchedSourceTerm,
               targetTerm: hit.matchedSourceTerm,
               sourceLocale,
@@ -1698,6 +1730,7 @@ export class NativeGlossary extends Glossary {
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
               glossaryId: hit.glossaryId,
               glossaryName: hit.glossaryName,
+              glossaryIcon: hit.glossaryIcon,
               sourceTerm: hit.matchedSourceTerm,
               targetTerm: preferredTarget.text,
               sourceLocale,
@@ -1721,6 +1754,7 @@ export class NativeGlossary extends Glossary {
             id: `${hit.matchedSourceTermId}:${targetLocale}`,
             glossaryId: hit.glossaryId,
             glossaryName: hit.glossaryName,
+            glossaryIcon: hit.glossaryIcon,
             sourceTerm: hit.matchedSourceTerm,
             targetTerm: "",
             sourceLocale,

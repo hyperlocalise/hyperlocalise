@@ -1,0 +1,160 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const myJobsMessages = defineMessages({
+  acceptOrDecline: {
+    defaultMessage: "Accept or decline",
+    id: "ny1A2QNpeX",
+    description:
+      "Badge on a row in My jobs: the job was given to the reader, who has not said yet whether they will do it",
+  },
+  availableTitle: {
+    defaultMessage: "Available to claim",
+    id: "43Yp250Wc1",
+    description:
+      "Heading of the My jobs list of jobs given to a group the reader is in that nobody has claimed",
+  },
+  availableDescription: {
+    defaultMessage: "The first to claim a job does it",
+    id: "o+7UrOlbIL",
+    description: "Short explanation next to the Available to claim heading on My jobs",
+  },
+  availableAction: {
+    defaultMessage: "View and claim",
+    id: "isOysgRcix",
+    description: "Link on an unclaimed job in My jobs to its page, where the reader can claim it",
+  },
+  tabsAriaLabel: {
+    defaultMessage: "My jobs lists",
+    id: "F6V26YfJpm",
+    description: "Accessible label for the tabs that switch between assigned and created jobs",
+  },
+  assignedTab: {
+    defaultMessage: "Assigned to me",
+    id: "qeeSJl75WM",
+    description: "Section heading for jobs assigned to the current user",
+  },
+  createdTab: {
+    defaultMessage: "Created by me",
+    id: "zirutH7PO0",
+    description: "Section heading for jobs created by the current user",
+  },
+  activeCountAria: {
+    defaultMessage: "{count, plural, one {# active job} other {# active jobs}}",
+    id: "FkCZDI3RHO",
+    description: "Accessible label for the active-job count badge on a My Jobs tab",
+  },
+  sectionAttention: {
+    defaultMessage: "Needs your attention",
+    id: "4h8GxehxiY",
+    description:
+      "My Jobs section for jobs that need the current user: failed, waiting for review, or assigned and not started",
+  },
+  sectionAttentionAssignedDescription: {
+    defaultMessage: "Not started, needs review, or failed.",
+    id: "BnRyn5+eVZ",
+    description: "Description under the Needs your attention section on the Assigned to me tab",
+  },
+  sectionAttentionCreatedDescription: {
+    defaultMessage: "Needs review or failed.",
+    id: "/yMP2/U7rc",
+    description: "Description under the Needs your attention section on the Created by me tab",
+  },
+  sectionInProgress: {
+    defaultMessage: "In progress",
+    id: "Us01Tn7QML",
+    description: "My Jobs section for queued and running jobs",
+  },
+  sectionStale: {
+    defaultMessage: "No recent activity",
+    id: "eyqUhIUZyO",
+    description: "My Jobs section for open jobs that have not been updated for a long time",
+  },
+  sectionStaleDescription: {
+    defaultMessage: "Open, but not updated for more than 30 days.",
+    id: "R0ikfURm/Q",
+    description: "Description under the No recent activity section on My Jobs",
+  },
+  sectionCompleted: {
+    defaultMessage: "Done",
+    id: "BFdg13zT8+",
+    description: "My Jobs section for succeeded and cancelled jobs",
+  },
+  showMore: {
+    defaultMessage: "Show {count} more",
+    id: "XN8jBQXyWF",
+    description: "Button that reveals more rows in a long My Jobs section",
+  },
+  allCaughtUpTitle: {
+    defaultMessage: "You're all caught up",
+    id: "o6PZPgzIe1",
+    description: "Title shown on a My Jobs tab when every job on it is finished",
+  },
+  allCaughtUpDescription: {
+    defaultMessage: "Nothing here needs you right now.",
+    id: "IuQ1AtE3ke",
+    description: "Line under the all caught up title on a My Jobs tab",
+  },
+  emptyAssigned: {
+    defaultMessage: "Nothing is assigned to you yet.",
+    id: "1YQsIz9Br4",
+    description: "Empty state on the Assigned to me tab",
+  },
+  emptyCreated: {
+    defaultMessage: "You haven't started any jobs yet.",
+    id: "8Wy5rIDIWg",
+    description: "Empty state on the Created by me tab",
+  },
+  loadingAria: {
+    defaultMessage: "Loading jobs",
+    id: "4+LRtrBx3P",
+    description: "Accessible label while a My Jobs tab is loading",
+  },
+  loadingProviderJobs: {
+    defaultMessage: "Loading jobs from your translation tool…",
+    id: "XC51hi3M4D",
+    description: "Shown on the Assigned to me tab while jobs from the connected TMS are loading",
+  },
+  relatedJobsCount: {
+    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
+    id: "8+fnEqTiGB",
+    description:
+      "Count of jobs folded into one My Jobs row for a source file translated into several locales",
+  },
+  actionReview: {
+    defaultMessage: "Review",
+    id: "E6Fn3+ogyC",
+    description: "Button to open a job waiting for review in the editor",
+  },
+  actionOpenEditor: {
+    defaultMessage: "Open editor",
+    id: "IFGHVN3Y8X",
+    description: "Button to open a job in the editor",
+  },
+  actionViewError: {
+    defaultMessage: "View error",
+    id: "7C8lHx0bgo",
+    description: "Button to open the details of a failed job",
+  },
+  actionDetails: {
+    defaultMessage: "Details",
+    id: "kKu6SyvS99",
+    description: "Button to open a job's details",
+  },
+  updatedMeta: {
+    defaultMessage: "Updated {time}",
+    id: "FhfJcoYtH4",
+    description: "Tooltip for when a job on My Jobs was last updated",
+  },
+});

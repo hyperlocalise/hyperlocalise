@@ -6,9 +6,9 @@ description: "Verify your website, then research search demand, rankings, and lo
 
 **Domains** connects a website you own to your Hyperlocalise workspace. Once the hostname is verified, you can see how each market searches for your topic, where you rank, and how healthy your localisation is. Then you can feed what you learn back into translation.
 
-If **Domains** is not available in your workspace, ask your administrator or [support](/platform/help/contact-support) about access.
-
 New to Domains? Follow the [tutorial: from audit to verified domain](/platform/research/audit-to-domain-tutorial).
+
+The overview, keyword research, rank tracking, and suggested markets use search data that is turned on per workspace. If yours doesn't have it, [contact support](/platform/help/contact-support). Everything else in Domains works without it.
 
 ## How Domains fits together
 
@@ -30,7 +30,7 @@ Setup has four steps:
 
 1. **Domain details.** Enter the root hostname without a path, such as `example.com`.
 2. **Connect.** Verify ownership with a DNS TXT record, an HTML file, or a meta tag. See [verify a website domain](/platform/research/verify-domain).
-3. **Research markets.** Hyperlocalise recommends markets where the domain already has search signals. Each recommendation shows its strength, ranking keywords, estimated visits, and top-10 rankings. Select at least one.
+3. **Research markets.** Hyperlocalise recommends markets where the domain already has search signals. Each recommendation shows its strength, ranking keywords, estimated visits, and top-10 rankings. Select at least one. Without search data, you choose from the full list of markets.
 4. **Project.** Create a project named after the domain, attach an existing project, or leave it unassigned and decide later.
 
 A hostname can be verified by only one organization at a time. The first organization to verify it owns it.
@@ -110,7 +110,7 @@ flowchart TD
 
 1. Select **Run deep audit**. Hyperlocalise reads your sitemaps and homepage links, then renders up to 100 pages. It covers every page template, such as `/pricing` or `/blog/*`, and keeps each page's locale versions together.
 2. Wait for the run to finish. Progress shows how many pages have rendered. You can cancel a run while it is in progress.
-3. Review the score, the dimension scores, and each check. A check shows how many pages and templates it failed on. Select **View findings** to filter the findings to that check.
+3. Review the score, the dimension scores, and each check. A check shows how many pages and templates it failed on. Select **View issues** to filter the findings to that check.
 4. Filter findings by severity, template, or locale. From the second run on, switch between **New**, **Unchanged**, and **Fixed** to see what changed since the previous audit.
 
 Only one deep audit runs per domain at a time. If the site blocks the crawler, allow ordinary browser traffic through your firewall, CDN, or bot protection and run the audit again. Running an audit requires permission to edit projects. Anyone who can see the domain can view results.

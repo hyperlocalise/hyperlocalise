@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
@@ -51,11 +51,13 @@ async function GuidelineUploadLoader({
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" />;
+    return <PlanFeaturePage feature="guidelines" organizationSlug={organizationSlug} />;
   }
 
   return (
     <GuidelineUploadContent
+      // Another project starts the form again.
+      key={initialProjectId}
       organizationSlug={organizationSlug}
       initialProjectId={initialProjectId}
       backHref={

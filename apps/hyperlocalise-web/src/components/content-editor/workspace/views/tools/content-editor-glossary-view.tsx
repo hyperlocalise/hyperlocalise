@@ -15,7 +15,7 @@ import { observer } from "mobx-react-lite";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
 import { ContentEditorWorkspaceGlossaryGuidance } from "../../content-editor-workspace-glossary-guidance";
-import { ContentEditorTmSearchBody } from "@/components/content-editor/intelligence/content-editor-tm-search";
+import { ContentEditorWorkspaceTmSearch } from "@/components/content-editor/workspace/content-editor-workspace-tm-search";
 import { Box } from "@/components/ui/layout/box";
 
 import {
@@ -43,10 +43,10 @@ const ContentEditorGlossaryView = observer(function ContentEditorGlossaryView() 
       <Box display="flex" height="full" minHeight="0" flexDirection="column">
         <Box flexSize="fixed" paddingX="2u" paddingTop="1u">
           <ContentEditorPanelLocaleNote segmentId={segment.id} />
-          <ContentEditorTmSearchBody panel="glossary" onInsert={onInsert} />
+          <ContentEditorWorkspaceTmSearch panel="glossary" onInsert={onInsert} />
         </Box>
         <Box minHeight="0" flexSize="grow">
-          <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="docked" />
+          <ContentEditorWorkspaceGlossaryGuidance segment={segment} />
         </Box>
       </Box>
     </ContentEditorPanelErrorBoundary>

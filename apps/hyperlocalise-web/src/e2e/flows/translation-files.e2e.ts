@@ -18,16 +18,14 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorImportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { translationImportProtectionOptionsMessages } from "@/packages/importing-translations/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/packages/importing-translations/translation-import-status-toggle.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -46,6 +44,7 @@ import {
   openFileMenu,
   openFilesPage,
   readPlaywrightDownload,
+  chooseApprovedOnly,
 } from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
@@ -53,7 +52,9 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { chooseImportOption, importOption } from "../helpers/bilingual-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
@@ -83,11 +84,6 @@ async function readSourceTexts(projectId: string) {
     .from(schema.projectTranslationKeys)
     .where(eq(schema.projectTranslationKeys.projectId, projectId));
   return Object.fromEntries(rows.map(({ key, sourceText }) => [key, sourceText]));
-}
-
-/** The toast sonner shows for this text. */
-function toast(page: Page, text: RegExp) {
-  return page.locator("[data-sonner-toast]").filter({ hasText: text });
 }
 
 describe("downloading translations", () => {
@@ -165,8 +161,10 @@ describe("downloading translations", () => {
       name: uiText(downloadTranslationsDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
+    if (options.approvedOnly) {
+      await chooseApprovedOnly(dialog);
+    }
     for (const [option, message] of [
-      ["approvedOnly", downloadTranslationsDialogMessages.approvedOnly],
       ["skipUntranslatedStrings", downloadTranslationsDialogMessages.skipUntranslatedStrings],
       ["skipUntranslatedFiles", downloadTranslationsDialogMessages.skipUntranslatedFiles],
     ] as const) {
@@ -276,7 +274,7 @@ describe("downloading translations", () => {
       });
       await download.click();
 
-      await page.locator('[data-sonner-toast][data-type="error"]').waitFor({ state: "visible" });
+      await expectFailure(page);
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -324,7 +322,7 @@ describe("importing a translation file", () => {
       name: uiText(importTranslationsDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
-    await dialog.locator('input[type="file"]').setInputFiles({
+    await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
       name: file.name,
       mimeType: file.mimeType,
       buffer: Buffer.from(file.content),
@@ -332,12 +330,14 @@ describe("importing a translation file", () => {
     return { page, dialog, ...fixture };
   }
 
+  function importButton(dialog: Locator) {
+    return dialog.getByRole("button", {
+      name: uiText(importTranslationsDialogMessages.importFiles, { count: 1 }),
+    });
+  }
+
   async function startImport(dialog: Locator) {
-    await dialog
-      .getByRole("button", {
-        name: uiText(importTranslationsDialogMessages.importFiles, { count: 1 }),
-      })
-      .click();
+    await importButton(dialog).click();
   }
 
   /** Waits for the dialog to say how the import ended and returns it. */
@@ -345,14 +345,6 @@ describe("importing a translation file", () => {
     const resultsDialog = page.getByRole("dialog", { name: uiText(title) });
     await resultsDialog.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
     return resultsDialog;
-  }
-
-  async function chooseApproval(dialog: Locator, choice: MessageDescriptor) {
-    await dialog.getByRole("button", { name: uiText(choice) }).click();
-  }
-
-  async function tick(dialog: Locator, option: MessageDescriptor) {
-    await dialog.getByRole("checkbox", { name: uiText(option) }).click();
   }
 
   // @journey offline.import
@@ -388,7 +380,7 @@ describe("importing a translation file", () => {
     "approves changed rows only, keeping approved text, when asked to approve changed rows",
     async () => {
       const { page, project, dialog } = await openImportDialog("admin");
-      await chooseApproval(dialog, translationImportStatusToggleMessages.approveChanged);
+      await chooseImportOption(dialog, "approve", "approveChanged");
 
       await startImport(dialog);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -407,7 +399,7 @@ describe("importing a translation file", () => {
     "approves unchanged rows too when asked to approve all rows",
     async () => {
       const { page, project, dialog } = await openImportDialog("admin");
-      await chooseApproval(dialog, translationImportStatusToggleMessages.approveAll);
+      await chooseImportOption(dialog, "approve", "approveAll");
 
       await startImport(dialog);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -426,8 +418,8 @@ describe("importing a translation file", () => {
     "replaces approved text when an approver asks",
     async () => {
       const { page, project, dialog } = await openImportDialog("admin");
-      await chooseApproval(dialog, translationImportStatusToggleMessages.approveChanged);
-      await tick(dialog, translationImportProtectionOptionsMessages.overwriteApproved);
+      await chooseImportOption(dialog, "approve", "approveChanged");
+      await chooseImportOption(dialog, "approvedText", "replaceApproved");
 
       await startImport(dialog);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -448,21 +440,10 @@ describe("importing a translation file", () => {
     async () => {
       const { page, project, dialog } = await openImportDialog("developer");
       await dialog
-        .getByText(uiText(translationImportProtectionOptionsMessages.reviewOnly))
+        .getByText(uiText(translationImportOptionsMessages.reviewOnly))
         .waitFor({ state: "visible" });
-      for (const name of [
-        uiText(translationImportStatusToggleMessages.approveChanged),
-        uiText(translationImportStatusToggleMessages.approveAll),
-      ]) {
-        expect(await dialog.getByRole("button", { name }).count()).toBe(0);
-      }
-      expect(
-        await dialog
-          .getByRole("checkbox", {
-            name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-          })
-          .count(),
-      ).toBe(0);
+      expect(await importOption(dialog, "approve").count()).toBe(0);
+      expect(await importOption(dialog, "approvedText").count()).toBe(0);
 
       await startImport(dialog);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -537,7 +518,7 @@ describe("importing a translation file", () => {
         GUARDED_FILE,
       );
       await hideStrings([file.keyIds.beta!]);
-      await tick(dialog, translationImportProtectionOptionsMessages.allowEqualToSource);
+      await chooseImportOption(dialog, "sameAsSource", "importSame");
 
       await startImport(dialog);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -565,11 +546,7 @@ describe("importing a translation file", () => {
         .getByText(uiPattern(importTranslationsDialogMessages.formatMismatch))
         .waitFor({ state: "visible" });
 
-      await startImport(dialog);
-
-      await dialog
-        .getByText(uiText(importTranslationsDialogMessages.fixFormatFirst))
-        .waitFor({ state: "visible" });
+      expect(await importButton(dialog).isDisabled()).toBe(true);
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
@@ -631,8 +608,11 @@ describe("editing a spreadsheet export", () => {
       name: uiText(contentEditorExportDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
-    // The format buttons show the file extension, which has no message.
-    await dialog.getByRole("radio", { name: "XLSX", exact: true }).click();
+    await dialog
+      .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+      .click();
+    // An option starts with the format's name, which has no message.
+    await page.getByRole("option", { name: /^XLSX\b/ }).click();
     const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
     await dialog
       .getByRole("button", {
@@ -687,7 +667,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({
@@ -712,7 +695,10 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual({
@@ -733,11 +719,7 @@ describe("editing a spreadsheet export", () => {
         Conditions: "Conditions générales",
       });
       const dialog = await openImport(page, edited);
-      await dialog
-        .getByRole("checkbox", {
-          name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-        })
-        .click();
+      await chooseImportOption(dialog, "approvedText", "replaceApproved");
 
       await startImport(dialog);
 
@@ -762,15 +744,9 @@ describe("editing a spreadsheet export", () => {
       });
       const dialog = await openImport(page, edited);
       await dialog
-        .getByText(uiText(translationImportProtectionOptionsMessages.reviewOnly))
+        .getByText(uiText(translationImportOptionsMessages.reviewOnly))
         .waitFor({ state: "visible" });
-      expect(
-        await dialog
-          .getByRole("checkbox", {
-            name: uiText(translationImportProtectionOptionsMessages.overwriteApproved),
-          })
-          .count(),
-      ).toBe(0);
+      expect(await importOption(dialog, "approvedText").count()).toBe(0);
 
       await startImport(dialog);
 
@@ -862,7 +838,12 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await page.locator("[data-sonner-toast]").first().waitFor({ state: "visible" });
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 0 }),
+      )
+        .first()
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
       expect(await readSourceTexts(project.projectId)).toEqual(sources);
     },
@@ -887,10 +868,7 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, workbook, "menu.xlsx"));
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"], [data-sonner-toast][data-type="warning"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

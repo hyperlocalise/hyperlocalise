@@ -16,34 +16,29 @@ import { defineMessages } from "react-intl";
 
 export const glossariesPageContentMessages = defineMessages({
   loadProjectsFailed: {
-    defaultMessage: "Failed to load projects",
-    id: "NZgVd5LQvT",
+    defaultMessage: "Couldn't load projects",
+    id: "KPqpLJEjis",
     description: "Fallback error when projects fail to load on the glossaries page",
   },
   loadCredentialsFailed: {
-    defaultMessage: "Failed to load provider credentials ({status})",
-    id: "3BQQgDQPHy",
+    defaultMessage: "Couldn't load provider credentials ({status})",
+    id: "dYF7V5YhzE",
     description: "Error when TMS provider credentials fail to load",
   },
   loadProviderGlossariesFailed: {
-    defaultMessage: "Failed to load provider glossaries ({status})",
-    id: "hiq+uFZtbL",
+    defaultMessage: "Couldn't load provider glossaries ({status})",
+    id: "qh8xzAQPo9",
     description: "Error when live provider glossaries fail to load",
   },
   loadGlossariesFailed: {
-    defaultMessage: "Failed to load glossaries ({status})",
-    id: "n1G2BUwEdJ",
+    defaultMessage: "Couldn't load glossaries ({status})",
+    id: "o6QSV8bbBt",
     description: "Error when workspace glossaries fail to load",
   },
   createGlossaryFailed: {
-    defaultMessage: "Unable to create glossary",
-    id: "gUXo9+5beH",
+    defaultMessage: "Couldn't create the glossary",
+    id: "eBejP9cYfu",
     description: "Fallback error when creating a glossary fails",
-  },
-  glossaryCreated: {
-    defaultMessage: "Glossary created",
-    id: "8pfmpD7Pez",
-    description: "Toast after a glossary is created successfully",
   },
   nameRequired: {
     defaultMessage: "Glossary name is required.",
@@ -51,8 +46,8 @@ export const glossariesPageContentMessages = defineMessages({
     description: "Validation error when the create glossary name field is empty",
   },
   targetLocaleRequired: {
-    defaultMessage: "Select one target locale.",
-    id: "e6smNOOIBO",
+    defaultMessage: "Select one target language.",
+    id: "28py6r6/rR",
     description: "Validation error when no target locale is selected for a new glossary",
   },
 });

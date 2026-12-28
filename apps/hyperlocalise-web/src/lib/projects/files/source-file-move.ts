@@ -64,11 +64,22 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
         "iterable_template_sync_states",
         "loops_email_sync_states",
         "sanity_document_sync_states",
+        "project_content_sync_entries",
       ].map(mapped),
       sql` union all `,
     )}
     union all
     select 1 from storyblok_story_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and m.source_path = ${sourcePath}
+    union all
+    select 1 from zendesk_item_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and m.source_path = ${sourcePath}
+    union all
+    select 1 from notion_page_sync_states m
       join workspace_automations a on a.id = m.automation_id
       where m.organization_id = ${organizationId} and a.project_id = ${projectId}
         and m.source_path = ${sourcePath}

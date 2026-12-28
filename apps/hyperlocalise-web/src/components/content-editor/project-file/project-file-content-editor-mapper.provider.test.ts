@@ -111,7 +111,7 @@ describe("requireProviderExternalResourceId", () => {
     const file = { ...contentEditorFile(), provider: null };
 
     expect(() => requireProviderExternalResourceId(file, testIntl)).toThrow(
-      "Cannot save translation because the provider file identifier is missing.",
+      "Couldn't save the translation. The provider's file identifier is missing.",
     );
   });
 });

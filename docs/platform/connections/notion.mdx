@@ -1,0 +1,68 @@
+---
+title: "Use Notion pages as guidelines"
+description: "Connect Notion, link a page as a guideline, and keep the guideline up to date when the page changes."
+---
+
+Link the style guide your team keeps in Notion, and translations and guideline checks follow it. Edit the page in Notion as before: the guideline takes over each change, so nobody uploads the file again.
+
+## Prerequisites
+
+| Requirement | Description |
+| --- | --- |
+| Admin or localization manager | Only they can open **Guideline** and link pages. See [Roles and permissions](/platform/workspace/roles). |
+| Notion account | Each person connects their own account. A linked page is read through the account of the person who linked it. |
+
+## Connect Notion
+
+1. Open **Integrations** and find **Notion** under **Guidelines**.
+2. Select **Connect** and sign in to Notion.
+3. Choose the pages to share with Hyperlocalise. Sharing a page also shares its subpages.
+
+To share another page later, open it in Notion and add Hyperlocalise under **Connections**.
+
+## Link a page
+
+1. Open workspace **Guideline**, or a project's **Guideline**, and select **Create Guideline**.
+2. Next to **Applies to**, choose the **Locales** and **Projects**.
+3. Select **Notion**, then tick the pages to use. Search by title, or paste a link to a page.
+4. Select **Add pages**. Each page becomes its own guideline, with the title of the page.
+5. If a page has subpages, choose the ones to use as guidelines too, or select **Continue without subpages**. The text of a subpage is never part of its parent's guideline.
+
+<Warning>
+Everyone who can see the guideline can read the text of the page, including people who can't open it in Notion.
+</Warning>
+
+A page can be linked once in a workspace. If it is linked already, the message leads to that guideline, where you can add more projects.
+
+## Follow changes
+
+Hyperlocalise checks each linked page every hour. When its text changed, the guideline gets a new revision and is indexed again. When only the title changed, the title is updated.
+
+Open the guideline to see its page, a link to Notion, and when it was last checked. Select **Check now** to take over a change right away.
+
+You can't edit the text or replace the file of a linked guideline in Hyperlocalise. Its title, projects, locales and **Always apply** work as for any other guideline.
+
+A changed guideline applies to new translations and checks. It doesn't rewrite existing translations.
+
+## Unlink a page
+
+Open the guideline and select **Unlink**. It keeps its text, stops following Notion, and can be edited like a guideline you wrote yourself. Deleting the guideline doesn't change the page in Notion.
+
+## If something goes wrong
+
+When a page can't be read, the guideline keeps its last text and translations still use it. The list shows the problem, and admins and localization managers get one notification in their **Inbox**.
+
+| Message | What to do |
+| --- | --- |
+| **The page was deleted, or it is no longer shared with Hyperlocalise.** | In Notion, open the page and add Hyperlocalise under **Connections**. If the page is gone, unlink it. |
+| **The page is in the trash in Notion.** | Restore the page, or unlink it. |
+| **The Notion connection that read the page no longer works.** | The person who linked the page connects Notion again. If they left, someone else with access to the page connects Notion and selects **Check now**. The page is then read through their account. |
+| **The page has no text. Images and databases can't be read as a guideline.** | Write the rules as text on the page, or link another page. |
+| **The page is too long for a guideline.** | Split it into several pages and link each one. |
+| **Notion gave only part of this page, so the end of its text is missing.** | Split the page, or share with Hyperlocalise the parts that it can't open. |
+
+After you fix the page, select **Check now**, or wait for the next hourly check.
+
+## What it doesn't do
+
+Hyperlocalise doesn't change a page that is a guideline. To translate pages, see [Translate Notion pages](/platform/connections/notion-pages). A guideline doesn't include the images, files, databases or comments of its page, and a Notion database can't become a glossary. To add terms, [import a glossary](/platform/knowledge/glossaries).

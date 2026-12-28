@@ -89,7 +89,7 @@ export function createSlackWebhookRoutes() {
       onError: (c) => c.json({ error: "payload_too_large" }, 413),
     }),
     async (c) => {
-      logger.info({ method: c.req.method, path: c.req.path }, "slack webhook received");
+      logger.info({ method: c.req.method }, "slack webhook received");
 
       const bodyBuffer = await c.req.raw.arrayBuffer();
       const bodyText = new TextDecoder().decode(bodyBuffer);

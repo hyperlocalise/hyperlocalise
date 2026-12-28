@@ -21,10 +21,13 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAgentContextMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-agent-context.messages";
-import { contentEditorKeyContextEditorMessages as noteMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorKeyDetailsMessages as detailsMessages } from "@/components/content-editor/intelligence/content-editor-key-details.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY } from "@/components/content-editor/workspace/content-editor-density";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorAgentContextMessages as contextMessages } from "@/packages/content-editor/describing-keys/agent-context.messages";
+import { contentEditorKeyContextEditorMessages as noteMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
+import { contentEditorKeyDetailsMessages as detailsMessages } from "@/packages/content-editor/describing-keys/key-details.messages";
+import { findContextButtonMessages } from "../../packages/content-editor/describing-keys/find-context-button.messages";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
@@ -199,10 +202,10 @@ describe("the context of a string", () => {
       ]);
       await openContentEditor(page, project, file.sourcePath);
       await openKeyDetails(page, text);
-      const find = keyDetailsButton(page, contentEditorEditorPanelMessages.findContext);
+      const find = keyDetailsButton(page, findContextButtonMessages.findContext);
       await find.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const reason = page.locator('[data-slot="tooltip-content"]').filter({
-        hasText: uiText(contentEditorEditorPanelMessages.findContextNoRepositoryTitle),
+        hasText: uiText(findContextButtonMessages.findContextNoRepositoryTitle),
       });
       await vi.waitFor(async () => {
         await page.mouse.move(0, 0);
@@ -318,6 +321,66 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.note.list
+  it(
+    "shows under the source of every string that has one, once the translator turns notes on",
+    async () => {
+      const { page, admin } = await signInAdmin();
+      const noted = unique("Charge");
+      const other = unique("Balance");
+      const plain = unique("Credit");
+      const { project, file } = await provisionEditorFixture(admin, [
+        { key: "noted", sourceText: noted },
+        { key: "other", sourceText: other },
+        { key: "plain", sourceText: plain },
+      ]);
+      const notes = page.locator('[data-segment-row] [data-slot="context-note"]');
+      const noteOf = (text: string) => editorRow(page, text).locator('[data-slot="context-note"]');
+      const showNotes = async () => {
+        await page
+          .getByRole("button", { name: uiText(viewMenuMessages.triggerAria), exact: true })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await page
+          .getByRole("switch", { name: uiText(contentEditorRowSizeMessages.contextNotes) })
+          .click();
+        await page.keyboard.press("Escape");
+      };
+
+      await openContentEditor(page, project, file.sourcePath);
+      await showNotes();
+      await writeContextNote(page, editorRow(page, noted), "A fee, not electricity.");
+      // The list gets the new note without a reload.
+      await noteOf(noted).getByText("A fee, not electricity.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await writeContextNote(page, editorRow(page, other), "Money left on the card.");
+      await vi.waitFor(
+        async () =>
+          expect((await readStringNote(project.projectId, "other"))?.context).toBe(
+            "Money left on the card.",
+          ),
+        SAVED,
+      );
+
+      // The choice is kept in the browser, so the translator starts without it.
+      await page.evaluate(
+        (key) => localStorage.removeItem(key),
+        CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY,
+      );
+      await signInMember(page, admin, "translator");
+      await openContentEditor(page, project, file.sourcePath);
+      await editorRow(page, plain).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(0);
+      await showNotes();
+      await noteOf(noted).getByText("A fee, not electricity.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await noteOf(other).getByText("Money left on the card.").waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(2);
+
+      await page.reload();
+      await noteOf(noted).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await notes.count()).toBe(2);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.note.ai
   it(
     "goes to the AI that translates it, but not a note that was removed or a search that found nothing",
@@ -368,7 +431,11 @@ describe("the context of a string", () => {
       expect(await aiRequestsWithText(cleared, "Money left on the card.")).toEqual([]);
       // Only the finished answers have these words, never the search itself.
       expect(await aiRequestsWithText(inCode, "Number of places that use it: 1.")).not.toEqual([]);
-      expect(await aiRequestsWithText(missing, "Searched every file for")).toEqual([]);
+      // The editor's own suggestion gets what the panel shows, so only that request may have it.
+      const nothingFound = [missing, "Searched every file for"] as const;
+      expect(await aiRequestsWithText(...nothingFound)).toEqual(
+        await aiRequestsWithText(...nothingFound, "Reviewer display locale"),
+      );
     },
     TEST_TIMEOUT_MS,
   );

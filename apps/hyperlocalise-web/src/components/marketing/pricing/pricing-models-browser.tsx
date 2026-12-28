@@ -181,7 +181,7 @@ export function PricingModelsBrowser({
             {accessOptions.map((option) => (
               <SegmentedControlItem key={option.id} value={option.id}>
                 {option.id === "included" ? (
-                  <UnicornIcon aria-hidden className="text-primary" weight="fill" />
+                  <UnicornIcon aria-hidden />
                 ) : option.id === "byok" ? (
                   <KeyIcon aria-hidden weight="duotone" />
                 ) : null}
@@ -305,7 +305,7 @@ function BillingBadge({ model }: { model: PricingBrowserModel }) {
       )}
     >
       {included ? (
-        <UnicornIcon aria-hidden className="size-3" weight="fill" />
+        <UnicornIcon aria-hidden className="size-3" />
       ) : (
         <KeyIcon aria-hidden className="size-3" weight="duotone" />
       )}

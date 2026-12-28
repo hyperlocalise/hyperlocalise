@@ -20,6 +20,7 @@ import (
 // as CSV instead.
 
 func (api *reportingAPI) registerInternal(mux *http.ServeMux) {
+	api.registerInternalEmails(mux)
 	mux.HandleFunc("POST /internal/reports/{kind}", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")

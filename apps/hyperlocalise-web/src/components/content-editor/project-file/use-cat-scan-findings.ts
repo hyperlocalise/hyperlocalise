@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
@@ -24,7 +24,7 @@ import {
   type TranslationQaFindingLike,
 } from "@/lib/qa/map-finding-to-format-check";
 import { withoutAcceptedSpelling } from "@/lib/qa/merge-format-checks";
-import type { TranslationQaSeverity } from "@/lib/qa/types";
+import type { TranslationQaSeverity } from "@/packages/qa/setting-checks/qa-check";
 
 type CatScanFinding = TranslationQaFindingLike;
 

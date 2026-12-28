@@ -114,7 +114,11 @@ async function openWebChat(c: Context) {
     return forbiddenResponse(c, "web_chat_unavailable", "This chat is currently unavailable.");
   }
 
-  const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(c, agent.organization.id);
+  const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
+    c,
+    agent.organization.id,
+    agent.automation.projectId,
+  );
   if (aiFeaturesDenied) {
     return aiFeaturesDenied;
   }
@@ -363,7 +367,11 @@ export function createWebChatRoutes(options: CreateWebChatRoutesOptions = {}) {
         return forbiddenResponse(c, "web_chat_unavailable", "This chat is currently unavailable.");
       }
 
-      const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(c, agent.organization.id);
+      const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
+        c,
+        agent.organization.id,
+        agent.automation.projectId,
+      );
       if (aiFeaturesDenied) {
         return aiFeaturesDenied;
       }

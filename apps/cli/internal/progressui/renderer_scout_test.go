@@ -48,7 +48,6 @@ func TestFormatElapsed_Scout(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			got := formatElapsed(tt.duration)
@@ -100,7 +99,6 @@ func TestClampBarWidth_Scout(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			got := clampBarWidth(tt.width)

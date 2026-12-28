@@ -20,16 +20,18 @@ import { and, count, desc, eq, isNull, or } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { webhooksPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
+import { webhooksPageContentMessages as messages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
 import { db, schema } from "@/lib/database/client";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
+import { errorAlerts } from "./alerts";
 import { runCron } from "./cron";
 import type { EmulatorIdentity } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { announceChanges, requestAs, seedPersonTasks } from "./person-task-fixture";
+import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
 
 /** The test controls of docker/webhook-receiver-e2e/server.mjs, published on the host. */
@@ -148,12 +150,7 @@ export async function openAddEndpointDialog(page: Page, identity: EmulatorIdenti
 
 /** Reads the signing secret from the dialog that shows it once, and closes the dialog. */
 export async function takeShownSecret(page: Page) {
-  const dialog = page.getByRole("dialog", { name: uiText(messages.secretDialogTitle) });
-  await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const secret = await dialog.locator("input").inputValue();
-  await dialog.getByRole("button", { name: uiText(messages.done), exact: true }).click();
-  await dialog.waitFor({ state: "hidden" });
-  return secret;
+  return takeShownOnce(page, uiText(messages.secretDialogTitle));
 }
 
 /** Adds an endpoint through go-svc, as the settings page does. */
@@ -273,16 +270,29 @@ export function retryDelayMinutes({
   return (nextAttemptAt.getTime() - lastAttemptAt!.getTime()) / 60_000;
 }
 
+/** The deliveries that the open settings page shows. */
+export function deliveryRows(page: Page) {
+  // The innermost items: the endpoint is a list item around them.
+  return page
+    .getByTestId("page-webhooks")
+    .getByRole("listitem")
+    .filter({ hasNot: page.getByRole("listitem") });
+}
+
+/** Waits until the open settings page says that the test event did not arrive, and why. */
+export async function expectTestFailed(page: Page, reason: string) {
+  await errorAlerts(page)
+    .filter({ hasText: uiText(messages.testFailed) })
+    .getByText(uiText(messages.testFailedReason, { reason }), { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
 /** Opens an endpoint's recent deliveries on the open settings page, and returns their rows. */
 export async function openRecentDeliveries(page: Page) {
   await page
     .getByRole("button", { name: uiText(messages.showDeliveries), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  // The innermost items: the endpoint is a list item around them.
-  const rows = page
-    .getByTestId("page-webhooks")
-    .getByRole("listitem")
-    .filter({ hasNot: page.getByRole("listitem") });
+  const rows = deliveryRows(page);
   await rows.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return rows;
 }

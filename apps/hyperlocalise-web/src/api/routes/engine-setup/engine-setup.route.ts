@@ -22,6 +22,7 @@ import {
   forbiddenResponse,
   notFoundResponse,
 } from "@/api/response.schema";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { applyEngineSetup } from "@/lib/engine-setup/apply-engine-setup";
 import {
   createEngineSetupRun,
@@ -173,6 +174,14 @@ export function createEngineSetupRoutes(options: { engineSetupQueue: EngineSetup
     .post("/", validateStartBody, async (c) => {
       if (!canManageEngineSetup(c.var.auth.membership.role)) {
         return forbiddenResponse(c, "forbidden", "Only workspace admins can run engine setup");
+      }
+      // Setup reads the website with a model. The run belongs to the workspace, not to a project.
+      const disabledBy = await readAiDisabledBy({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        projectId: null,
+      });
+      if (disabledBy) {
+        return forbiddenResponse(c, AI_DISABLED_CODE, aiDisabledMessage(disabledBy));
       }
 
       const payload = c.req.valid("json");

@@ -88,7 +88,12 @@ const tabsListVariants = cva(
       variant: {
         default: "bg-muted",
         // Without side padding the first tab lines up with what is below the list.
-        line: "justify-start gap-1 bg-transparent group-data-horizontal/tabs:px-0",
+        line: [
+          "justify-start gap-1 bg-transparent group-data-horizontal/tabs:px-0",
+          // On a phone the tabs slide sideways. The space above and below keeps the line under the
+          // open tab, which hangs out of the list, from being cut off.
+          "max-sm:group-data-horizontal/tabs:-my-1.5 max-sm:group-data-horizontal/tabs:box-content max-sm:group-data-horizontal/tabs:max-w-full max-sm:group-data-horizontal/tabs:overflow-x-auto max-sm:group-data-horizontal/tabs:overflow-y-hidden max-sm:group-data-horizontal/tabs:py-1.5 max-sm:group-data-horizontal/tabs:no-scrollbar",
+        ],
       },
       size: {
         default: "group-data-horizontal/tabs:h-9",
@@ -108,6 +113,15 @@ const tabsListVariants = cva(
   },
 );
 
+/** On a phone the open tab can start outside the list, when a link leads to it. */
+function showOpenTab(list: HTMLElement | null) {
+  const tab = list?.querySelector<HTMLElement>("[aria-selected='true']");
+  if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+  const [box, tabBox] = [list.getBoundingClientRect(), tab.getBoundingClientRect()];
+  if (tabBox.right > box.right) list.scrollLeft += tabBox.right - box.right;
+  else if (tabBox.left < box.left) list.scrollLeft -= box.left - tabBox.left;
+}
+
 function TabsList({
   variant = "default",
   size = "default",
@@ -116,6 +130,7 @@ function TabsList({
 }: SlotProps<typeof SDK.TabsList> & VariantProps<typeof tabsListVariants>) {
   return (
     <SDK.TabsList
+      ref={showOpenTab}
       {...withoutLayoutOverrides(props)}
       data-variant={variant}
       data-size={size}
@@ -136,7 +151,7 @@ function TabsTrigger({
     <SDK.TabsTab
       {...withoutLayoutOverrides(props)}
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-subtle-foreground transition-[color,background-color,border-color,box-shadow] group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start group-data-vertical/tabs:px-2.5 group-data-vertical/tabs:py-1.5 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative touch-area inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-xl border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-subtle-foreground transition-[color,background-color,border-color,box-shadow] group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start group-data-vertical/tabs:px-2.5 group-data-vertical/tabs:py-1.5 hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "group-data-[size=small]/tabs-list:px-2.5 group-data-[size=small]/tabs-list:text-xs",
         "group-data-[variant=line]/tabs-list:flex-none group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:aria-selected:bg-transparent dark:group-data-[variant=line]/tabs-list:aria-selected:border-transparent dark:group-data-[variant=line]/tabs-list:aria-selected:bg-transparent",
         "aria-selected:bg-background aria-selected:text-foreground dark:aria-selected:border-input dark:aria-selected:bg-input/30 dark:aria-selected:text-foreground",

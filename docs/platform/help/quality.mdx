@@ -50,7 +50,7 @@ In **Check settings**, open the **Quality score** tab, turn on **Score scans**, 
 | **Major** | A reader would notice, stumble or misunderstand. | 5 |
 | **Critical** | Could cause harm or legal exposure, or makes the text unusable. Fails the language. | 25 |
 
-Under **Points per finding**, change the points to match a scorecard you already use.
+Under **Points per issue**, change the points to match a scorecard you already use.
 
 #### Error types
 
@@ -91,7 +91,7 @@ Marking, reclassifying, ignoring or reopening a finding updates the latest scan'
 
 The **Estimated quality** check has AI score every translated segment from 0 to 100 for how ready it is to publish without edits, with a one-line reason. Turn it on in **Check settings** and set its severity. Segments scored below the **Estimate threshold** (70 by default) become findings, so they count toward the quality score and can send work to review.
 
-A scan only re-scores a segment when its source text, translation or content domain changed; unchanged segments keep their earlier score. Empty translations and very long segments are not scored. If the estimator stops part-way, the scan keeps the estimates it made, leaves older estimate findings open, and notes that estimates were incomplete. The QA overview shows the average estimate and how many segments fell below the threshold.
+A scan only re-scores a segment when its source text, translation or content domain changed; unchanged segments keep their earlier score. Empty translations and very long segments are not scored. Estimates use AI credit. A scan checks that you have some left before it scores new or changed segments; without it, the scan keeps earlier estimates and asks AI nothing. If your workspace uses its own model key for **Proofreading**, that model still scores them. If the estimator stops part-way, the scan keeps the estimates it made, leaves older estimate findings open, and notes that estimates were incomplete. The QA overview shows the average estimate and how many segments fell below the threshold.
 
 ### Content domain
 
@@ -109,9 +109,9 @@ On the project **QA** page or workspace **QA** overview, open the findings table
 2. Select **Open editor** on a row to fix the string in context.
 3. For an open **Guidelines** finding, choose **Explain** when you need the full reasoning before you change the translation.
 4. Select one or more rows, then **Ignore selected** and enter a reason when the finding is a false positive or accepted deviation. **Undo** on an ignored row reopens it.
-5. Select rows and **Create issues** to open Board items linked to the findings, or **Send to Linear** to file up to 25 findings at once [in a Linear team](/platform/connections/linear#file-qa-findings-in-linear).
+5. Select rows and **Create issues** to open Board items linked to the findings, or **Send to Linear** to file up to 25 findings at once [in a Linear team](/platform/connections/linear#file-qa-findings-in-linear), or **Send to Jira** to file them [in a Jira project](/platform/connections/jira#file-qa-findings-in-jira).
 
-Reviewers, localization managers, and admins can ignore findings and create issues. Translators can read findings and use **Explain** where it is shown. Filing Linear issues requires the same approve permission as ignoring findings.
+Reviewers, localization managers, and admins can ignore findings and create issues. Translators can read findings and use **Explain** where it is shown. Filing Linear or Jira issues requires the same approve permission as ignoring findings.
 
 ## Test the improvement
 

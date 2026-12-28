@@ -17,8 +17,6 @@ func (h *handler) registerDomainSearchConsole(mux *http.ServeMux, verifier Sessi
 	read := func(actor workspaceActor) bool { return actor.canReadProjects() }
 	route := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, h.workspaceHandle(
-			workspaceDomainsFlag,
-			"Workspace domains is not enabled for this organization",
 			"Insufficient permissions",
 			read,
 			fn,

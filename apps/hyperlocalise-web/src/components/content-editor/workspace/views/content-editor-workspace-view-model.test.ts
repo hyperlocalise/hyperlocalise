@@ -14,11 +14,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorQueueStore } from "../store/content-editor-queue-store";
 import {
   selectContextLookupError,
   selectEditorNavigation,
+  selectFilteredWordCount,
   selectPreviewStringLookup,
 } from "./content-editor-workspace-view-model";
 
@@ -109,6 +111,35 @@ describe("selectEditorNavigation", () => {
 
   it("counts every string a filter the server applies matches", () => {
     expect(selectEditorNavigation(pagedWorkspace("untranslated")).totalSegments).toBe(5000);
+  });
+});
+
+describe("selectFilteredWordCount", () => {
+  function filteredWorkspace(
+    filter: "all" | "skipped" | "untranslated",
+    inputs: { queueSearch?: string; queueAdvanced?: ContentEditorAdvancedQueueFilter } = {},
+  ) {
+    const workspace = pagedWorkspace(filter);
+    const all = workspace.viewInputs.inputs!;
+    Object.assign(all, { queueFilter: filter, queueSearch: "", ...inputs });
+    all.queuePagination = { ...all.queuePagination!, wordCount: 148 };
+    return workspace;
+  }
+
+  it("gives the words of a list that a filter or a search narrows", () => {
+    expect(selectFilteredWordCount(filteredWorkspace("untranslated"))).toBe(148);
+    expect(selectFilteredWordCount(filteredWorkspace("all", { queueSearch: "cart" }))).toBe(148);
+  });
+
+  it("gives none for the whole file, or for all strings of a task", () => {
+    expect(selectFilteredWordCount(filteredWorkspace("all"))).toBeUndefined();
+    const task = filteredWorkspace("all", { queueAdvanced: { jobId: "job_1" } });
+    expect(selectFilteredWordCount(task)).toBeUndefined();
+  });
+
+  it("gives none for a filter only the browser applies, which the server did not count", () => {
+    const workspace = filteredWorkspace("skipped", { queueSearch: "cart" });
+    expect(selectFilteredWordCount(workspace)).toBeUndefined();
   });
 });
 

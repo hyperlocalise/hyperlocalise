@@ -1,0 +1,9 @@
+{
+  "src/packages/dictionaries/adding-words/explaining-skipped-lines/skipped-line-row.tsx": 2,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-activity-sheet.tsx": 1,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-locale-picker.tsx": 1,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.tsx": 1,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-status.tsx": 1,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-variants-panel.tsx": 1,
+  "src/packages/dictionaries/editing-dictionaries/dictionary-words-panel.tsx": 5
+}

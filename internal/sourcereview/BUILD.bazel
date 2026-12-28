@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "sourcereview",
+    srcs = ["sourcereview.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/sourcereview",
+    visibility = ["//:__subpackages__"],
+    deps = ["@com_github_jackc_pgx_v5//:pgx"],
+)

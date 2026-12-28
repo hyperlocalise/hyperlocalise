@@ -32,17 +32,27 @@ export function identityTintClass(identity: string) {
   return IDENTITY_TINTS[hash % IDENTITY_TINTS.length];
 }
 
-/** Up to two initials for names and email addresses. */
+const NAME_SUFFIX = /^(?:jr|sr|ii|iii|iv|phd|md)$/i;
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** The first letter or digit as people see it, with its accents. An emoji is neither. */
+function initialOf(word: string) {
+  for (const { segment } of graphemes.segment(word)) {
+    if (/^[\p{L}\p{N}]/u.test(segment)) return segment.toLocaleUpperCase();
+  }
+  return "";
+}
+
+/** The initials of the first and last word of a name or email address: "MC" for Mina Chen. */
 export function identityInitials(value: string) {
   const label = value.trim().split("@")[0] ?? "";
-  const parts = label.split(/[\s._-]+/).filter(Boolean);
-
-  if (parts.length === 0) {
-    return "?";
-  }
-
-  return parts
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toLocaleUpperCase() ?? "")
-    .join("");
+  const words = label.split(/[\s._]+/).filter((word) => initialOf(word));
+  // A double surname is one word, but "mina-chen" in an email address is two.
+  const parts = words.length === 1 ? words[0]!.split("-").filter((word) => initialOf(word)) : words;
+  const names = parts.filter(
+    (word, index) => index === 0 || !NAME_SUFFIX.test(word.replace(/\W/g, "")),
+  );
+  const [first, last] = [names[0], names.length > 1 ? names.at(-1) : undefined];
+  return first ? initialOf(first) + (last ? initialOf(last) : "") : "?";
 }

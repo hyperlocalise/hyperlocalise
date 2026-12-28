@@ -103,6 +103,11 @@ vi.mock("@/lib/providers/organization-language-model", () => ({
   resolveHyperlocaliseAgentLanguageModel: resolveHyperlocaliseAgentLanguageModelMock,
 }));
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+}));
+
 vi.mock("@/lib/agent-runtime/tools/registry", () => ({ buildTools: buildToolsMock }));
 
 import { WORKFLOW_AGENT_TIMEOUT } from "@/lib/agent-runtime/subagents/constants";
@@ -191,6 +196,7 @@ describe("repositoryAgentWorkflow", () => {
     expect(resolveHyperlocaliseAgentLanguageModelMock).toHaveBeenCalledWith({
       capability: "coding",
       organizationId: "org_1",
+      projectId: null,
     });
     expect(toolLoopAgentCtor).toHaveBeenCalledWith(expect.objectContaining({ model: ownModel }));
     expect(meteringSpy).toHaveBeenCalledWith(

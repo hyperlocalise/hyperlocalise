@@ -69,7 +69,7 @@ function isoTime(time: Timestamp | undefined): string | null {
   return `${seconds}.${micros}Z`;
 }
 
-/** What decides who may resolve a comment; the same rules as go-svc's canResolveComment. */
+/** What decides who may do what with a comment; the same rules as go-svc's SetCommentRights. */
 export type ContentEditorCommentViewer = {
   userId: string;
   /** Names the person's own comments until the server has them. */
@@ -77,12 +77,31 @@ export type ContentEditorCommentViewer = {
   taskScoped: boolean;
   canEdit: boolean;
   canApprove: boolean;
+  /** Whether they may change and delete strings, and so delete anyone's comments. */
+  canManage: boolean;
 };
 
 function canResolve(comment: Comment, viewer: ContentEditorCommentViewer) {
   if (viewer.taskScoped || comment.parentId || !viewer.canEdit) return false;
   if (!comment.authorUserId && comment.type === CommentType.ISSUE) return true;
   return comment.authorUserId === viewer.userId || viewer.canApprove;
+}
+
+function canEdit(comment: Comment, viewer: ContentEditorCommentViewer) {
+  return (
+    // The server does not know a comment without a version yet.
+    comment.version > BigInt(0) &&
+    comment.type === CommentType.COMMENT &&
+    viewer.canEdit &&
+    comment.authorUserId === viewer.userId
+  );
+}
+
+function canDelete(comment: Comment, viewer: ContentEditorCommentViewer) {
+  return (
+    canEdit(comment, viewer) ||
+    (comment.type === CommentType.COMMENT && viewer.canManage && !viewer.taskScoped)
+  );
 }
 
 /**
@@ -112,6 +131,9 @@ export function commentsFromRecords(
       authorUserId: record.authorUserId || null,
       parentCommentId: record.parentId || null,
       canResolve: canResolve(record, viewer),
+      editedAt: isoTime(record.editedAt),
+      canEdit: canEdit(record, viewer),
+      canDelete: canDelete(record, viewer),
       mentionedUserIds: record.mentionedUserIds,
       resolvedAt: isoTime(record.resolvedAt),
       resolvedBy: record.resolvedByName || ownName(record.resolvedByUserId),
@@ -128,5 +150,6 @@ export function liveRowFromRecord(key: Key, isLocked: boolean): ContentEditorLiv
     designUrl: key.designUrl,
     isHidden: key.hidden,
     isLocked,
+    sourceReviewPending: key.sourceReviewPending,
   };
 }

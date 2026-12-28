@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -136,6 +137,16 @@ func decodeGuidelineDocument(t *testing.T, rec *httptest.ResponseRecorder) guide
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body), rec.Body.String())
 	return body.GuidelineDocument
+}
+
+func TestGuidelineUploadTellsTheWorkerToBillTheScan(t *testing.T) {
+	env := newGuidelineTestEnv(t, "admin")
+	for _, enabled := range []bool{true, false} {
+		env.handler.guidelineDocuments.usageBilling = fixedUsageBilling(enabled)
+		created := env.upload(t, http.MethodPost, env.scope.OrgPath("/guidelines/documents"), fmt.Sprintf("Billed %t.md", enabled), []byte("Use short sentences."), nil)
+		require.Equal(t, http.StatusAccepted, created.Code, created.Body.String())
+		require.Equal(t, enabled, env.publisher.last(t).Metered)
+	}
 }
 
 func TestGuidelineDocumentLifecycle(t *testing.T) {
@@ -622,6 +633,21 @@ func TestGuidelineDocumentSweepGivesUpOnDocumentsThatNeverFinish(t *testing.T) {
 	require.Equal(t, "ready", status)
 	require.Zero(t, attempts)
 	require.Equal(t, map[string]bool{unindexed: true}, sweep())
+
+	// Indexing needs a model, so a ready document waits until AI is switched on again.
+	_, err = pool.Exec(t.Context(), `update organizations set ai_disabled = true where id = $1`, env.scope.OrganizationID)
+	require.NoError(t, err)
+	require.Empty(t, sweep())
+	// So does a scan that only a model can read.
+	_, err = pool.Exec(t.Context(), `update guideline_documents set error_code = 'ai_disabled' where id = $1`, stuck)
+	require.NoError(t, err)
+	require.Empty(t, sweep())
+	_, err = pool.Exec(t.Context(), `update organizations set ai_disabled = false where id = $1`, env.scope.OrganizationID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]bool{stuck: true, unindexed: true}, sweep())
+	status, errorCode, _ = state(stuck)
+	require.Equal(t, "processing", status)
+	require.Empty(t, errorCode)
 
 	// A new file starts over.
 	replaced := env.upload(t, http.MethodPut, path+"/"+stuck, "stuck.txt", []byte("Always use tu."), nil)

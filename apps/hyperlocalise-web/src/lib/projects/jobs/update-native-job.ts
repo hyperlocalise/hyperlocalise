@@ -14,7 +14,7 @@ import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
-import type { JobDetailField } from "@/lib/job-events/job-events-contract";
+import type { JobDetailChange } from "@/lib/job-events/job-events-contract";
 import { assertAssignableIssueAssignee } from "@/lib/projects/issue-sheet/issue-sheet-assignee";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
@@ -25,7 +25,7 @@ import {
   readJobSourceFileId,
   refuseVendorOwnerUnlessFileTask,
 } from "./job-owner";
-import { assignmentChanged } from "./job-assignee-change";
+import { assignmentChanged, jobAssignee } from "./job-assignee-change";
 import { readWorkflowTaskStep } from "./person-task";
 import { listEligibleTaskOwnerIds, replaceTaskAudience } from "./task-audience";
 import { isAssignableVendorTeam } from "./team-task";
@@ -189,7 +189,7 @@ export async function updateNativeJob(input: {
         return err({
           code: "team_not_assignable" as const,
           message:
-            "Only an open translate task, or an open or waiting post-edit or proofread task, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
+            "Only an open translate job, or an open or waiting post-edit or proofread job, on a file can be given to a vendor team, and only to one with a manager who works on jobs",
         });
       }
       // The team becomes the task's audience, first to claim it, with no one on it yet, even
@@ -243,7 +243,7 @@ export async function updateNativeJob(input: {
           if (!eligible.includes(resolvedOwnerId)) {
             return err({
               code: "assignee_not_in_task_audience" as const,
-              message: "This task can only be given to someone in its audience",
+              message: "This job can only be given to someone in its audience",
             });
           }
         }
@@ -263,7 +263,7 @@ export async function updateNativeJob(input: {
             return err({
               code: "assignee_same_as_previous_review" as const,
               message:
-                "This person is left out of the task, or has another step of the same work. Choose someone else.",
+                "This person is left out of the job, or has another step of the same work. Choose someone else.",
             });
           }
         }
@@ -294,12 +294,16 @@ export async function updateNativeJob(input: {
     }
 
     // What the job's Activity says changed: only fields whose value is different now.
-    const changedFields: JobDetailField[] = [];
+    const detailChanges: JobDetailChange[] = [];
     if (
       updates.dueAt !== undefined &&
       (updates.dueAt?.getTime() ?? null) !== (existing.dueAt?.getTime() ?? null)
     ) {
-      changedFields.push("due_date");
+      detailChanges.push({
+        field: "due_date",
+        from: existing.dueAt?.toISOString() ?? null,
+        to: updates.dueAt?.toISOString() ?? null,
+      });
     }
     if (teamAudience !== null || ownerChanging) {
       const audienceBefore = await tx
@@ -326,7 +330,11 @@ export async function updateNativeJob(input: {
             : [{ kind: "team", userId: null, teamId: teamAudience }],
       };
       if (assignmentChanged(before, after)) {
-        changedFields.push("assignee");
+        detailChanges.push({
+          field: "assignee",
+          from: jobAssignee(before),
+          to: jobAssignee(after),
+        });
       }
     }
 
@@ -351,8 +359,12 @@ export async function updateNativeJob(input: {
         ...currentPayload,
         metadata,
       };
-      if (metadata.title !== before.title) changedFields.push("title");
-      if (metadata.description !== before.description) changedFields.push("description");
+      if (metadata.title !== before.title) {
+        detailChanges.push({ field: "title", from: before.title ?? null, to: metadata.title });
+      }
+      if (metadata.description !== before.description) {
+        detailChanges.push({ field: "description" });
+      }
     }
 
     const [updated] = await updateJobs(tx, {
@@ -368,14 +380,14 @@ export async function updateNativeJob(input: {
     if (!updated) {
       return err({ code: "job_not_found" as const });
     }
-    if (changedFields.length > 0) {
+    if (detailChanges.length > 0) {
       await tx.insert(schema.jobEvents).values(
-        changedFields.map((field) => ({
+        detailChanges.map((payload) => ({
           jobId: updated.id,
           organizationId: input.organizationId,
           actorUserId: input.actorUserId ?? null,
           type: "job_details_changed" as const,
-          payload: { field },
+          payload,
         })),
       );
     }

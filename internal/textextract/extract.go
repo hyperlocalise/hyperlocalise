@@ -21,6 +21,9 @@ var (
 	ErrNoText            = errors.New("document contains no extractable text")
 	ErrEncrypted         = errors.New("document is encrypted")
 	ErrMalformed         = errors.New("document is malformed")
+	// ErrVisionOff means only the vision recognizer can read the document, and the caller kept
+	// the document from it. The same document may be readable later.
+	ErrVisionOff = errors.New("document needs vision, which is switched off")
 )
 
 // Format is the detected document type, independent of the declared MIME type.
@@ -56,6 +59,9 @@ type Input struct {
 	Filename    string
 	ContentType string
 	Body        io.Reader
+	// NoVision keeps the document from the vision recognizer. An image, or a PDF whose native text
+	// is blank, then returns ErrVisionOff. Sparse native PDF text is kept.
+	NoVision bool
 }
 
 // Result is normalized UTF-8 text with LF line endings.
@@ -66,6 +72,21 @@ type Result struct {
 	Method    Method `json:"method"`
 	Pages     int    `json:"pages,omitempty"`
 	Truncated bool   `json:"truncated"`
+	// VisionUsage is what the recognizer's model call used. It is nil for native text, and when the
+	// model did not report it.
+	VisionUsage *VisionUsage `json:"-"`
+}
+
+// VisionUsage is the tokens of one recognizer call. CachedTokens are part of InputTokens, and
+// ReasoningTokens are part of OutputTokens.
+type VisionUsage struct {
+	Model string
+	// ResponseID is the provider's ID of the call.
+	ResponseID      string
+	InputTokens     int64
+	OutputTokens    int64
+	CachedTokens    int64
+	ReasoningTokens int64
 }
 
 // Media is a binary document passed to a vision recognizer.
@@ -78,7 +99,15 @@ type Media struct {
 // Recognizer transcribes images and scanned PDFs. Implementations must not
 // retain Data after returning.
 type Recognizer interface {
-	Recognize(context.Context, Media) (text string, truncated bool, err error)
+	Recognize(context.Context, Media) (Recognition, error)
+}
+
+// Recognition is a recognizer's answer.
+type Recognition struct {
+	Text string
+	// Truncated means the model ran out of output tokens before the end of the document.
+	Truncated bool
+	Usage     *VisionUsage
 }
 
 // Options bounds untrusted input. Zero values select the package defaults.
@@ -157,11 +186,18 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 		// One sparse page is enough: a text-heavy neighbour must not hide it.
 		// Replace the layer only when a recognizer can transcribe the scan.
 		if err == nil && e.vision != nil && scanned {
-			text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
-			result.Method = MethodVision
+			if !in.NoVision {
+				text, cut, result.VisionUsage, err = e.recognize(ctx, in.Filename, mediaType, data)
+				result.Method = MethodVision
+			} else if strings.TrimSpace(normalize(text)) == "" {
+				return Result{}, ErrVisionOff
+			}
 		}
 	case FormatImage:
-		text, cut, err = e.recognize(ctx, in.Filename, mediaType, data)
+		if in.NoVision && e.vision != nil {
+			return Result{}, ErrVisionOff
+		}
+		text, cut, result.VisionUsage, err = e.recognize(ctx, in.Filename, mediaType, data)
 		result.Method = MethodVision
 	}
 	if err != nil {
@@ -175,15 +211,15 @@ func (e *Extractor) Extract(ctx context.Context, in Input) (Result, error) {
 	return result, nil
 }
 
-func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, bool, error) {
+func (e *Extractor) recognize(ctx context.Context, filename, mediaType string, data []byte) (string, bool, *VisionUsage, error) {
 	if e.vision == nil {
-		return "", false, ErrNoText
+		return "", false, nil, ErrNoText
 	}
-	text, cut, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
+	recognized, err := e.vision.Recognize(ctx, Media{Filename: path.Base(filename), MediaType: mediaType, Data: data})
 	if err != nil {
-		return "", false, fmt.Errorf("recognize document: %w", err)
+		return "", false, nil, fmt.Errorf("recognize document: %w", err)
 	}
-	return text, cut, nil
+	return recognized.Text, recognized.Truncated, recognized.Usage, nil
 }
 
 var imageMediaTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/gif": true, "image/webp": true}

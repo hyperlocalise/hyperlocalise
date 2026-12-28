@@ -19,8 +19,11 @@ import {
   normalizeQaLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
-} from "./qa-policy";
-import { translationQaCheckTypes, type TranslationQaCheckType } from "./types";
+} from "@/packages/qa/setting-checks/qa-policy";
+import {
+  translationQaCheckTypes,
+  type TranslationQaCheckType,
+} from "@/packages/qa/setting-checks/qa-check";
 
 /** Checks that are must fix for at least one locale: blocking and not dismissible. */
 export function mustFixCheckTypes(policy: QaCheckPolicy): TranslationQaCheckType[] {

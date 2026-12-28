@@ -20,8 +20,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 
 import { tmsLiveFileToProjectFileRecord } from "./job-source-file-mappers";
-import { JobSourceFilesPanel } from "./job-source-files-panel";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { WorkspaceJobSourceFiles } from "./workspace-job-source-files";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { tmsLiveJobFilesSectionMessages as messages } from "./tms-live-job-files-section.messages";
 
 function tmsLiveJobFilesQueryKey(organizationSlug: string, encodedJobId: string) {
@@ -64,7 +64,7 @@ export function TmsLiveJobFilesSection({
   const files = (filesQuery.data ?? []).map(tmsLiveFileToProjectFileRecord);
 
   return (
-    <JobSourceFilesPanel
+    <WorkspaceJobSourceFiles
       organizationSlug={organizationSlug}
       projectId={projectId}
       encodedJobId={encodedJobId}

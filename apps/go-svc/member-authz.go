@@ -1,6 +1,10 @@
 package main
 
-import "github.com/hyperlocalise/hyperlocalise/internal/authz"
+import (
+	"slices"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+)
 
 func isOrganizationAdminRole(role string) bool {
 	return role == "admin"
@@ -23,12 +27,7 @@ func assignableRolesForActor(actorRole string) []string {
 }
 
 func canActorAssignRole(actorRole, role string) bool {
-	for _, assigned := range assignableRolesForActor(actorRole) {
-		if assigned == role {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(assignableRolesForActor(actorRole), role)
 }
 
 func canActorManageTarget(actorRole, targetRole string, nextRole *string) bool {

@@ -155,16 +155,20 @@ export type StringTranslationJobResult = {
    * placeholders, for each language in `translations`. Set only by Lara, which uses no tokens.
    */
   laraCharacters?: LaraCharacters;
-  tokenUsage?: {
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-    reasoningTokens?: number;
-    modelId?: string;
-    credentialSource?: "gateway" | "byok";
-  };
+  tokenUsage?: StringTranslationTokenUsage;
+  /** Tokens of the other models, when the languages use more than one. */
+  otherModelUsage?: StringTranslationTokenUsage[];
+};
+
+export type StringTranslationTokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
+  modelId?: string;
+  credentialSource?: "gateway" | "byok";
 };
 
 export type StringTranslationGenerator = (
@@ -185,6 +189,8 @@ export type ContentEditorAiRecommendationInput = {
    * when the request depends on instructions, the current draft or a reason, which need an LLM.
    */
   acceptsMachineTranslation?: boolean;
+  /** Changes `sourceText`, a passage already translated, so it is billed as AI tokens. */
+  rewrite?: boolean;
   /** Our user ID, a UUID. */
   actorUserId?: string;
   key: string;
@@ -221,6 +227,7 @@ export type ContentEditorAiRecommendationError = {
     | "machine_translation_not_supported"
     | "translation_context_assembly_failed"
     | "ai_recommendation_failed"
+    | "ai_disabled"
     | "ai_features_required"
     | "ai_features_check_failed"
     | "ai_credit_exhausted";

@@ -91,7 +91,12 @@ export async function estimateTranslationQaQualityStep(
 
 export async function markTranslationQaScanIncompleteStep(
   input: ScanStepInput & {
-    flags: Partial<Record<"estimationIncomplete" | "carryIncomplete" | "scoreUnavailable", true>>;
+    flags: Partial<
+      Record<
+        "estimationIncomplete" | "grammarIncomplete" | "carryIncomplete" | "scoreUnavailable",
+        true
+      >
+    >;
     advanceTo?: "finalizing";
   },
 ) {

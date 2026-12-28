@@ -26,8 +26,8 @@ export const googleDrivePushUiMessages = defineMessages({
     description: "Toast after a Google Drive push automation run is queued",
   },
   pushFailed: {
-    defaultMessage: "Could not queue Google Drive push",
-    id: "0vlTKdqpJ0",
+    defaultMessage: "Couldn't start the Google Drive push",
+    id: "TP2LG/GCzv",
     description: "Toast when queuing a Google Drive push automation run fails",
   },
   selectFilesTitle: {
@@ -41,30 +41,10 @@ export const googleDrivePushUiMessages = defineMessages({
     id: "KLQrtgraoy",
     description: "Description of the Google Drive file picker dialog",
   },
-  automationLabel: {
-    defaultMessage: "Automation",
-    id: "/3IebsnqkD",
-    description: "Label for choosing which Google Drive automation to push with",
-  },
-  searchFilesPlaceholder: {
-    defaultMessage: "Search files",
-    id: "zyYnZ9Lo4u",
-    description: "Placeholder for filtering mapped Google Drive files",
-  },
   searchFilesLabel: {
     defaultMessage: "Search files",
     id: "J6DRapAgvg",
     description: "Accessible label for the Google Drive file search field",
-  },
-  selectAllFiles: {
-    defaultMessage: "Select all",
-    id: "ZgK1ntJgO9",
-    description: "Select every mapped Google Drive file in the push dialog",
-  },
-  clearFileSelection: {
-    defaultMessage: "Clear",
-    id: "Xzir0UykNi",
-    description: "Clear the Google Drive file selection",
   },
   loadingFiles: {
     defaultMessage: "Loading files",
@@ -72,8 +52,8 @@ export const googleDrivePushUiMessages = defineMessages({
     description: "Shown while mapped Google Drive files load",
   },
   loadFilesError: {
-    defaultMessage: "Could not load files",
-    id: "jVKe+0rRwL",
+    defaultMessage: "Couldn't load files",
+    id: "Um4kVwe2jE",
     description: "Error when mapped Google Drive files fail to load",
   },
   noFiles: {
@@ -85,16 +65,6 @@ export const googleDrivePushUiMessages = defineMessages({
     defaultMessage: "No matching files",
     id: "PWg4LJvEJP",
     description: "Empty state when file search matches nothing",
-  },
-  lastPushFailed: {
-    defaultMessage: "Last push failed",
-    id: "ngGsi4lPve",
-    description: "Hint that the previous Google Drive push for this file failed",
-  },
-  cancelFileSelection: {
-    defaultMessage: "Cancel",
-    id: "7j8p6OASUd",
-    description: "Cancel the Google Drive file picker",
   },
   pushSelectedFiles: {
     defaultMessage: "Push {count, plural, one {# file} other {# files}}",

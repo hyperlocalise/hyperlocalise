@@ -14,21 +14,22 @@ import { eq } from "drizzle-orm";
 import type { Page, Locator, Route } from "playwright";
 import { describe, it, expect, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorLockedStringMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import {
   chooseAiTranslation,
+  replaceUnapproved,
   chooseStringAction,
   editorRow,
   filterQueue,
-  toggleQueueFilterChip,
+  openDisplayMenu,
   openContentEditor,
   openContentEditorWithAuth,
   openKeyTaskDialog,
@@ -43,14 +44,18 @@ import {
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { setTaskDueDate } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   downloadApprovedTranslations,
   openFilesPage,
   uploadFileInBrowser,
 } from "../helpers/project-files";
+import { chooseProperty, setProperties } from "../helpers/property-menu";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { clearFilters } from "../helpers/editor-filters";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TIMEOUT = 240_000;
 const FRENCH = "fr-FR";
@@ -109,16 +114,16 @@ function selectRows(page: Page, rows: SeededString[]) {
   );
 }
 
-/** Picks a status filter, or an option of Other (Hidden, Not hidden), from the filter menu. */
+/** Picks a status filter, or an option of Visibility (Hidden, Not hidden), from the filter menu. */
 function filter(page: Page, option: string) {
   const other = [
-    uiText(contentEditorQueuePanelMessages.filterHidden),
-    uiText(contentEditorQueuePanelMessages.filterNotHidden),
+    uiText(filterNameMessages.filterHidden),
+    uiText(filterNameMessages.filterNotHidden),
   ].includes(option);
   return filterQueue(
     page,
     other
-      ? contentEditorQueueFilterCategoryMessages.other
+      ? contentEditorAdvancedFilterMessages.visibility
       : contentEditorQueueFilterCategoryMessages.status,
     option,
   );
@@ -173,25 +178,21 @@ describe("localisation manager in the editor", () => {
             ]),
           SAVED,
         );
-        await row.getByText(/This string is locked/).waitFor();
+        await button(row, "Unlock string to allow edits").waitFor();
         await row.getByRole("img").first().hover();
         await page.locator('[data-slot="tooltip-content"]').filter({ hasText: "Locked" }).waitFor();
         const response = other.waitForResponse(
           (r) => r.request().method() === "POST" && r.url().endsWith("/cat/translations"),
         );
         const save = () =>
-          chooseStringAction(other, editing, contentEditorEditorPanelMessages.draftAction);
+          chooseStringAction(other, editing, translationActionsMessages.draftAction);
         await save();
         const refusal = await response;
         expect(refusal.status()).toBe(409);
         const refused = (await refusal.json()) as { error: string; message: string };
         expect(refused).toMatchObject({ error: "cat_segment_locked" });
-        // The toast shows go-svc's message, in English only. The row's save-failure notice can
-        // hold the same text while hidden, so look in the toasts only.
-        await other
-          .locator("[data-sonner-toast]")
-          .filter({ hasText: refused.message })
-          .waitFor({ state: "visible" });
+        // The page shows go-svc's message, in English only.
+        await expectFailure(other, refused.message);
         const input = editing.getByRole("textbox", {
           name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
         });
@@ -231,7 +232,7 @@ describe("localisation manager in the editor", () => {
       await tags.fill("checkout");
       await tags.press("Enter");
       await expectKey(project.projectId, "cart", { tags: ["checkout"] });
-      const search = page.getByRole("combobox", { name: /Search segments/ });
+      const search = page.getByRole("combobox", { name: /Search strings/ });
       await search.pressSequentially("tag:checkout ");
       const onlyCart = async () =>
         vi.waitFor(async () => {
@@ -239,16 +240,11 @@ describe("localisation manager in the editor", () => {
           expect(await editorRow(page, "Your cart").count()).toBe(1);
         }, SAVED);
       await onlyCart();
-      await button(page, "Remove tag filter checkout").click();
+      await button(page, "Remove Labels filter").click();
       await editorRow(page, "Pay now").waitFor();
-      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-      const dialog = page.getByRole("dialog");
-      await button(dialog, "Select labels").first().click();
-      await page.getByRole("checkbox", { name: "checkout" }).click();
-      await page.keyboard.press("Escape");
-      await button(dialog, "Apply").click();
+      await filterQueue(page, contentEditorQueueFilterCategoryMessages.labels, "checkout");
       await onlyCart();
-      await button(page, "Remove tag filter checkout").click();
+      await button(page, "Remove Labels filter").click();
       await editorRow(page, "Pay now").waitFor();
       await button(page, "Remove tag checkout").click();
       await expectKey(project.projectId, "cart", { tags: [] });
@@ -309,15 +305,16 @@ describe("localisation manager in the editor", () => {
         .where(eq(schema.projects.id, project.projectId));
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
-      const create = button(dialog, "Create task");
-      expect(await create.isDisabled()).toBe(true);
+      const create = button(dialog, "Create job");
+      await create.click();
+      await dialog.getByText("Enter a title.", { exact: true }).waitFor();
       await dialog.getByLabel("Title", { exact: true }).fill("Review checkout");
-      const language = (name: string) => dialog.getByRole("checkbox", { name, exact: true });
-      for (const locale of locales) await language(locale).click();
-      expect(await create.isDisabled()).toBe(true);
-      for (const locale of locales.slice(0, 2)) await language(locale).click();
+      await setProperties(dialog, "Target languages", locales, []);
+      await create.click();
+      await dialog.getByText("Choose at least one target language.", { exact: true }).waitFor();
+      await setProperties(dialog, "Target languages", locales, locales.slice(0, 2));
       const date = "2035-05-17";
-      await dialog.getByLabel("Due date (optional)").fill(date);
+      await setTaskDueDate(dialog, date);
       const dueAt = await page.evaluate((day) => new Date(day + "T23:59:59").toISOString(), date);
       await create.click();
       await dialog.waitFor({ state: "hidden" });
@@ -336,10 +333,9 @@ describe("localisation manager in the editor", () => {
           .sort();
       expect(await jobKeys(job.id)).toEqual(ids(3));
       await taskDialog(page, strings.slice(3, 5));
-      await dialog.getByRole("tab", { name: "Open task" }).click();
-      await dialog.getByRole("combobox").click();
-      await page.getByRole("option", { name: /Review checkout/ }).click();
-      await button(dialog, "Add to task").click();
+      await dialog.getByRole("radio", { name: "Open job" }).click();
+      await chooseProperty(dialog, "Job", "Review checkout");
+      await button(dialog, "Add to job").click();
       await dialog.waitFor({ state: "hidden" });
       expect(await jobKeys(job.id)).toEqual(ids(5));
       expect(await jobs(project.projectId)).toMatchObject([
@@ -410,10 +406,7 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       const dialog = await taskDialog(page, strings.slice(0, 3));
       await chooseAiTranslation(dialog);
-      if (replace)
-        await dialog
-          .getByRole("checkbox", { name: "Also replace translations that are not approved yet" })
-          .click();
+      if (replace) await replaceUnapproved(dialog);
       await button(dialog, "Translate").click();
       await dialog.waitFor({ state: "hidden" });
       await vi.waitFor(
@@ -535,10 +528,10 @@ describe("localisation manager in the editor", () => {
         pay: "Payer",
       });
       await openContentEditor(page, project, name);
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterNotHidden));
+      await filter(page, uiText(filterNameMessages.filterNotHidden));
       await editorRow(page, "Pay now").waitFor();
       await editorRow(page, "Your cart").waitFor({ state: "detached" });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterHidden));
+      await filter(page, uiText(filterNameMessages.filterHidden));
       await editorRow(page, "Pay now").waitFor({ state: "detached" });
       await selectRows(page, strings.slice(0, 1));
       await page.getByRole("menuitem", { name: "Unhide selected" }).click();
@@ -577,7 +570,7 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueFilter") === "untranslated"
         );
       });
-      await filter(page, uiText(contentEditorQueuePanelMessages.filterUntranslated));
+      await filter(page, uiText(filterNameMessages.filterUntranslated));
       const untranslatedBody = (await (await untranslatedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };
       };
@@ -594,7 +587,11 @@ describe("localisation manager in the editor", () => {
           url.searchParams.get("queueSort") === "untranslated_first"
         );
       });
-      await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAllUntranslatedFirst);
+      await clearFilters(page);
+      await openDisplayMenu(page);
+      await page
+        .getByRole("combobox", { name: uiText(viewToolbarMessages.orderingLabel) })
+        .selectOption("untranslated_first");
       await page.keyboard.press("Escape");
       const sortedBody = (await (await sortedResponse).json()) as {
         contentEditorQueue: { segments: { key: string }[] };

@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 import type { MessageDescriptor } from "react-intl";
 
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { db, schema } from "@/lib/database/client";
 

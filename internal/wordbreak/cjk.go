@@ -1,6 +1,7 @@
 package wordbreak
 
 import (
+	"slices"
 	"unicode/utf16"
 
 	"golang.org/x/text/unicode/norm"
@@ -180,8 +181,7 @@ func (e *cjkEngine) divide(t *utext, rangeStart, rangeEnd int, breaks *[]int) in
 
 	correctedNumBreaks := 0
 	prevUTextPos := -1
-	for i := len(tBoundary) - 1; i >= 0; i-- {
-		cpPos := tBoundary[i]
+	for _, cpPos := range slices.Backward(tBoundary) {
 		utextPos := cpPos + rangeStart
 		if inputMap != nil {
 			utextPos = inputMap[cpPos]

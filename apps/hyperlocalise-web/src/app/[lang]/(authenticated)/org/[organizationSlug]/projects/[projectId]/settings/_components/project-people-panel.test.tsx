@@ -60,7 +60,7 @@ describe("ProjectPeoplePanel", () => {
 
     await user.click(await screen.findByRole("button", { name: "Change" }));
     await screen.findByRole("dialog", { name: "Owning team languages" });
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await user.click(screen.getByRole("checkbox", { name: "German (Germany) de-DE" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>

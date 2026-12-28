@@ -150,6 +150,42 @@ export const PickerInPopover: Story = {
   },
 };
 
+/** Rows that people tick one after the other. The list stays open. */
+export const TickSeveral: Story = {
+  render: function TickSeveralStory() {
+    const [ticked, setTicked] = useState<readonly string[]>(["Japanese"]);
+    return (
+      <Command>
+        <CommandInput placeholder="Search languages" />
+        <CommandList>
+          <CommandGroup heading="Suggested">
+            {["French", "Japanese"].map((name) => (
+              <CommandItem
+                key={name}
+                value={name}
+                checked={ticked.includes(name)}
+                checkPosition="start"
+                onSelect={() =>
+                  setTicked((now) =>
+                    now.includes(name) ? now.filter((item) => item !== name) : [...now, name],
+                  )
+                }
+              >
+                {name}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("option", { name: "Japanese" })).toBeChecked();
+    await userEvent.click(canvas.getByRole("option", { name: "French" }));
+    await expect(canvas.getByRole("option", { name: "French" })).toBeChecked();
+  },
+};
+
 /** Escape clears the search, then closes the picker, then the dialog around it. */
 export const PickerInDialog: Story = {
   tags: ["!autodocs"],

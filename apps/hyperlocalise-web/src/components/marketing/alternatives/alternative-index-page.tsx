@@ -33,7 +33,6 @@ import {
   AlternativeCard,
   AlternativeCtaSection,
   CompetitorLogo,
-  ON_MESH_SECONDARY_BUTTON_CLASS,
   SectionIntro,
 } from "./alternative-sections";
 import { alternativeSharedMessages as shared } from "./alternative-shared.copy";
@@ -215,8 +214,8 @@ export function AlternativeIndexPage({ items }: AlternativeIndexPageProps) {
             </p>
             <MarketingConversionCtaButtons
               className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center"
-              primaryButtonClassName="rounded-full px-5"
-              secondaryButtonClassName={ON_MESH_SECONDARY_BUTTON_CLASS}
+              shape="pill"
+              surface="dark"
             />
           </motion.div>
           <ConvergeVisual entries={items.map((item) => item.entry)} />

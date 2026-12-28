@@ -72,6 +72,7 @@ func newRootCmd(version string) *cobra.Command {
 	cmd.AddCommand(newSyncPullCmd())       // pull shorthand
 	cmd.AddCommand(newSyncCmd())           // sync subcommands
 	cmd.AddCommand(newRunCmd())            // run subcommand
+	cmd.AddCommand(newPseudoCmd())         // pseudo-translation subcommand
 	cmd.AddCommand(newExtractCmd())        // extract subcommand
 	cmd.AddCommand(newPackCmd())           // pack subcommand
 	cmd.AddCommand(newEntriesCmd())        // entries subcommand

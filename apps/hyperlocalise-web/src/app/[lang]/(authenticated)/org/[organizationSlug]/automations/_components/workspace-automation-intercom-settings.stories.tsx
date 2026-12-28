@@ -22,6 +22,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useIntercomDefaults } from "./use-intercom-tool";
 import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
 
 function IntercomSettingsStory({
@@ -38,6 +39,12 @@ function IntercomSettingsStory({
     intercomEnabled: true,
     ...overrides,
   }));
+  useIntercomDefaults({
+    organizationSlug: "acme",
+    form,
+    intercomConnected: connected,
+    onChange: setForm,
+  });
   return (
     <WorkspaceAutomationIntercomSettings
       organizationSlug="acme"
@@ -91,7 +98,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Failed to load Intercom help centers.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load Intercom help centers.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

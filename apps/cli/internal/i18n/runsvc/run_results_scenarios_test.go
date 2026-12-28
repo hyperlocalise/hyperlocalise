@@ -161,8 +161,8 @@ func TestRunOutputEntriesAcrossFilesAndLocales(t *testing.T) {
 		t.Fatalf("entries:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	for key, value := range values {
-		if strings.HasPrefix(key, "fr-CA ") {
-			if fr := values["fr "+strings.TrimPrefix(key, "fr-CA ")]; value != fr {
+		if after, ok := strings.CutPrefix(key, "fr-CA "); ok {
+			if fr := values["fr "+after]; value != fr {
 				t.Errorf("%s = %q, want the fr value %q", key, value, fr)
 			}
 		}
@@ -329,8 +329,8 @@ func TestRunOutputEntriesConcurrentWorkers(t *testing.T) {
 	run := newHTMLResultsRun(t, b.String(), func(source string) string { return "FR " + source })
 	prefills := map[string]string{}
 	for key, source := range run.sources {
-		if strings.HasPrefix(source, "Plain ") {
-			prefills[key] = "Simple " + strings.TrimPrefix(source, "Plain ")
+		if after, ok := strings.CutPrefix(source, "Plain "); ok {
+			prefills[key] = "Simple " + after
 		}
 	}
 	report, err := run.svc.Run(context.Background(), Input{Workers: 8, CollectEntries: true, PrefilledByLocale: map[string]map[string]string{"fr": prefills}})

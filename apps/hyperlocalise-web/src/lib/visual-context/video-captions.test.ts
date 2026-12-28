@@ -12,17 +12,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
-import type { ProjectCaptureVideoCue } from "@/lib/visual-context/project-captures.types";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
+import type { ProjectCaptureVideoCue } from "@/packages/screenshots/describing-screenshots/capture";
 
+import { listVideoCaptures, plainCueText, videoCaptionLines, videoCuesAt } from "./video-captions";
 import {
   formatVideoTime,
-  listVideoCaptures,
   parseVideoTime,
-  plainCueText,
-  videoCaptionLines,
-  videoCuesAt,
-} from "./video-captions";
+} from "@/packages/screenshots/describing-screenshots/video-time";
 
 function cue(
   key: string,
@@ -139,9 +136,9 @@ describe("plainCueText", () => {
 
 describe("video times", () => {
   it.each([
-    [0, "0:00"],
+    [0, "0:00.0"],
     [5200, "0:05.2"],
-    [65_000, "1:05"],
+    [65_000, "1:05.0"],
     [3_661_900, "1:01:01.9"],
   ])("formats %i and reads it back", (ms, text) => {
     expect(formatVideoTime(ms)).toBe(text);

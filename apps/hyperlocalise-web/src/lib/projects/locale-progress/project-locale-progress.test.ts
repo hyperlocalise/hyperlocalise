@@ -17,7 +17,6 @@ import {
   buildLocaleProgressRow,
   emptyLocaleProgressRow,
   findLocaleProgressRecord,
-  localeBadgeCode,
   remainingCount,
   toProgressPercent,
 } from "./project-locale-progress";
@@ -49,14 +48,6 @@ describe("remainingCount", () => {
   it("returns unfinished work without going negative", () => {
     expect(remainingCount({ total: 34, translated: 5, approved: 0 })).toBe(29);
     expect(remainingCount({ total: 5, translated: 8, approved: 0 })).toBe(0);
-  });
-});
-
-describe("localeBadgeCode", () => {
-  it("uses the language subtag", () => {
-    expect(localeBadgeCode("vi-VN")).toBe("VI");
-    expect(localeBadgeCode("fr-FR")).toBe("FR");
-    expect(localeBadgeCode("zh-Hant-TW")).toBe("ZH");
   });
 });
 

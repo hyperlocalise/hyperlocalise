@@ -28,10 +28,8 @@ func (c *HTTPClient) ListBranches(ctx context.Context, projectID string) ([]Bran
 	offset := 0
 	for {
 		branches, _, err := c.client.Branches.List(ctx, projectInt, &model.BranchesListOptions{
-			ListOptions: model.ListOptions{
-				Limit:  pageLimit,
-				Offset: offset,
-			},
+			Limit:  pageLimit,
+			Offset: offset,
 		})
 		if err != nil {
 			return nil, fmt.Errorf("list crowdin branches: %w", err)

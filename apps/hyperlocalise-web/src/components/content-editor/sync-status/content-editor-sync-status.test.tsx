@@ -23,7 +23,7 @@ import { create } from "@bufbuild/protobuf";
 import { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorSegmentStore } from "../workspace/store/content-editor-segment-store";
-import { ContentEditorSyncStatus, UNSYNCED_NOTICE_DELAY_MS } from "./content-editor-sync-status";
+import { ContentEditorSyncStatus } from "./content-editor-sync-status";
 
 const dismiss = vi.fn(() => Promise.resolve());
 let edits: ContentEditorEditsStore | null;
@@ -41,24 +41,16 @@ const show = (state: Partial<EditsState>) =>
 
 describe("ContentEditorSyncStatus", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
     edits = new ContentEditorEditsStore(dismiss);
     renderWithContentEditorProviders(<ContentEditorSyncStatus />);
   });
   afterEach(() => {
     cleanup();
-    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
-  it("mentions a waiting edit only when it takes long", () => {
-    show({ pending: [edit] });
-    expect(screen.queryByRole("button")).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(UNSYNCED_NOTICE_DELAY_MS);
-    });
-    expect(screen.getByRole("button").textContent).toBe("1 unsynced change");
-    show({});
+  it("leaves edits that only wait to the sign in the app's header", () => {
+    show({ connection: "offline", pending: [edit] });
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -93,11 +85,6 @@ describe("ContentEditorSyncStatus", () => {
     expect(status.textContent).toBe("");
     save(false);
     expect(status.textContent).toBe("Saved");
-  });
-
-  it("says at once that the connection is down", () => {
-    show({ connection: "offline", pending: [edit] });
-    expect(screen.getByRole("button").textContent).toBe("Offline, 1 unsynced change");
   });
 
   it("lists refused text with the reason until it is dismissed", () => {

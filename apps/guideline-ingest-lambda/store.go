@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	guidelinepg "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,15 +32,31 @@ func (s postgresDocumentStore) Load(ctx context.Context, organizationID, documen
 	return doc, true, nil
 }
 
-func (s postgresDocumentStore) MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool) (bool, error) {
-	tag, err := s.pool.Exec(ctx, `
+func (s postgresDocumentStore) MarkReady(ctx context.Context, documentID, revisionID, content string, truncated bool, usage *scanUsage) (bool, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("mark guideline document ready: %w", err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
+	tag, err := tx.Exec(ctx, `
         update guideline_documents
         set content = $3, truncated = $4, status = 'ready', error_code = null, updated_at = now()
         where id = $1 and revision_id = $2 and status = 'processing'`, documentID, revisionID, content, truncated)
 	if err != nil {
 		return false, fmt.Errorf("mark guideline document ready: %w", err)
 	}
-	return tag.RowsAffected() == 1, nil
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	if usage != nil {
+		if err := recordScanUsage(ctx, tx, documentID, revisionID, *usage); err != nil {
+			return false, fmt.Errorf("record guideline scan usage: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, fmt.Errorf("mark guideline document ready: %w", err)
+	}
+	return true, nil
 }
 
 func (s postgresDocumentStore) MarkFailed(ctx context.Context, documentID, revisionID, errorCode string) error {
@@ -61,6 +78,10 @@ func (s postgresDocumentStore) MarkIndexed(ctx context.Context, documentID, revi
 		return fmt.Errorf("mark guideline document indexed: %w", err)
 	}
 	return nil
+}
+
+func (s postgresDocumentStore) AIDisabled(ctx context.Context, organizationID, documentID string) (bool, error) {
+	return guidelinepg.DocumentAIOff(ctx, s.pool, organizationID, documentID)
 }
 
 type registryObjectReader struct{ registry *objectstore.Registry }

@@ -52,6 +52,22 @@ describe("goSvcErrorMessage", () => {
     }
   });
 
+  it("uses the fallback when go-svc answered without a message", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    try {
+      const error = new GoSvcClientError({
+        code: "internal_error",
+        message: "go-svc request failed with status 500",
+        status: 500,
+      });
+
+      expect(goSvcErrorMessage(error, "Couldn't save the team")).toBe("Couldn't save the team");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("recognizes CAT routes that stay on the app", () => {
     expect(
       isCatDeferredToApp(

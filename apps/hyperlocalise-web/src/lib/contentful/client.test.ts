@@ -380,4 +380,40 @@ describe("ContentfulManagementClient", () => {
     );
     expect(result.error.contentfulErrorId).toBe("AccessTokenInvalid");
   });
+
+  it("lists published entries over several pages, smaller ones when an answer is too large", async () => {
+    const all = Array.from({ length: 60 }, (_, index) => ({
+      sys: {
+        id: `entry-${index}`,
+        version: 3,
+        publishedVersion: index === 1 ? undefined : 2,
+        contentType: { sys: { id: "blogPost" } },
+      },
+      fields: {},
+    }));
+    const limits: number[] = [];
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: (async (url: string) => {
+        const { searchParams } = new URL(url);
+        expect(searchParams.get("content_type")).toBe("blogPost");
+        const [skip, limit] = [Number(searchParams.get("skip")), Number(searchParams.get("limit"))];
+        limits.push(limit);
+        return limit > 25
+          ? Response.json({ message: "Response size too big." }, { status: 400 })
+          : Response.json({ total: all.length, items: all.slice(skip, skip + limit) });
+      }) as typeof fetch,
+    });
+
+    const listed = await client.listPublishedEntries({ contentTypeId: "blogPost" });
+    if (isErr(listed)) {
+      throw new Error("expected entries");
+    }
+    expect(listed.value.map(({ sys }) => sys.id)).toEqual(
+      all.filter(({ sys }) => sys.publishedVersion).map(({ sys }) => sys.id),
+    );
+    expect(limits).toEqual([100, 25, 25, 25]);
+  });
 });

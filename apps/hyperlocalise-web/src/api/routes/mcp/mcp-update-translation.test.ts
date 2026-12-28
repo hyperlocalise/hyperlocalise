@@ -18,6 +18,7 @@ const {
   findMustFixMock,
   getMessageFormatMock,
   getSegmentDetailMock,
+  isAwaitingSourceReviewMock,
   isLockedMock,
   saveTranslationMock,
   taskRuleAllowsMock,
@@ -28,6 +29,7 @@ const {
   findMustFixMock: vi.fn(),
   getMessageFormatMock: vi.fn(),
   getSegmentDetailMock: vi.fn(),
+  isAwaitingSourceReviewMock: vi.fn(async () => false),
   isLockedMock: vi.fn(),
   saveTranslationMock: vi.fn(),
   taskRuleAllowsMock: vi.fn(async () => true),
@@ -55,6 +57,12 @@ vi.mock("@/lib/projects/files/source-file-message-format", () => ({
 
 vi.mock("@/lib/projects/jobs/translator-task-strings", () => ({
   taskRuleAllowsStringWrite: taskRuleAllowsMock,
+}));
+
+vi.mock("@/lib/projects/source-review/source-review", () => ({
+  isAwaitingSourceReview: isAwaitingSourceReviewMock,
+  SOURCE_REVIEW_PENDING_CODE: "source_review_pending",
+  SOURCE_REVIEW_PENDING_MESSAGE: "The source text waits for review.",
 }));
 
 vi.mock("@/lib/qa/translation-must-fix", () => ({
@@ -113,6 +121,23 @@ describe("updateMcpTranslation message format", () => {
       projectId: INPUT.projectId,
       sourcePath: "locales/en.json",
     });
+  });
+
+  it("neither saves nor approves a string whose source text waits for review", async () => {
+    stubSegment("Hello", "Bonjour");
+    getMessageFormatMock.mockResolvedValue("auto");
+    isAwaitingSourceReviewMock.mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText: "Bonjour" })).toMatchObject({
+      ok: false,
+      error: "source_review_pending",
+    });
+    expect(await setMcpTranslationStatus({ ...INPUT, status: "approved" })).toMatchObject({
+      ok: false,
+      error: "source_review_pending",
+    });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+    expect(updateStatusMock).not.toHaveBeenCalled();
   });
 
   it("rejects a dropped i18next interpolation when the file is i18next", async () => {

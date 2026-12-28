@@ -17,30 +17,52 @@
  * "Comes after" showing *waiting* is covered in job-template.e2e.ts.
  */
 import { and, eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { providerJobDescriptionFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.messages";
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { jobDescriptionFieldMessages } from "@/packages/jobs/editing-jobs/job-description-field.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
-import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
+import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
+import { jobManagerNoteMessages } from "@/packages/jobs/editing-jobs/job-manager-note.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
+import { referenceFilesPanelMessages } from "@/packages/content-editor/reading-reference-files/reference-files-panel.messages";
+import { jobReferenceFileOpensMessages as opensMessages } from "@/packages/jobs/attaching-files/job-reference-file-opens.messages";
+import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { waitForActivityEvents } from "../helpers/activity-log-fixture";
+import { waitForDone } from "../helpers/done-mark";
+import { expectFailure } from "../helpers/failure-notice";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openPage,
+  useE2eBrowser,
+} from "../fixtures/browser";
 import {
   editorRow,
+  openContentEditor,
   openRow,
   openTaskContentEditor,
   seedPostEditTask,
   seedSourceFile,
   seedStringsTask,
+  showFilesPanel,
 } from "../helpers/content-editor-fixture";
+import { fillTitle, pickProofreader, pickTranslator } from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
@@ -51,9 +73,8 @@ import {
   confirmInDialog,
   displayNameOf,
   expectActivity,
-  expectToast,
-  expectToastCount,
   jobButton,
+  jobPath,
   openJobPage,
   openJobPageWithAuthorization,
   openStaleJobPage,
@@ -76,8 +97,10 @@ import {
   switchTo,
 } from "../helpers/job-template-fixture";
 import { orgRequest } from "../helpers/members";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { joinVendorTeam } from "../helpers/vendor-task-fixture";
 
 /** Time for a click to reach the database. */
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -96,9 +119,20 @@ async function seedStrings(project: NativeProjectFixture, prefix: string) {
   return Object.values(file.keyIds);
 }
 
+/** Adds a reference file with the button of the page or of the New job dialog. */
+async function pickReferenceFile(page: Page, scope: Page | Locator, name: string, text: string) {
+  const chooser = page.waitForEvent("filechooser");
+  await scope
+    .getByRole("button", { name: uiText(jobReferenceFilesMessages.add), exact: true })
+    .click();
+  await (
+    await chooser
+  ).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
+}
+
 /** Expects the page to offer none of Retry, Cancel and Mark as failed. */
 async function expectNoManagerActions(page: Page) {
-  for (const message of [jobMessages.retryJob, jobMessages.moreActions]) {
+  for (const message of [jobActionsMessages.retryJob, jobActionsMessages.moreActions]) {
     expect(await jobButton(page, message).count(), uiText(message)).toBe(0);
   }
 }
@@ -152,22 +186,22 @@ describe("the job page", () => {
       await page.keyboard.type("Keep prices in euros.");
       await page
         .getByRole("button", {
-          name: uiText(providerJobDescriptionFieldMessages.saveDescription),
+          name: uiText(jobDescriptionFieldMessages.saveDescription),
           exact: true,
         })
         .click();
-      await expectToast(page, uiText(providerJobDescriptionFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(taskId)).description).toBe("Keep prices in euros.");
       }, SAVED);
 
       // Due date: the end of that day, in the browser's time zone.
-      const dueDateLabel = uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel);
+      const dueDateLabel = uiText(jobDueDateInputMessages.dueDateAriaLabel);
       await page.getByRole("button", { name: dueDateLabel }).click();
       const typedDate = page.getByRole("textbox", { name: dueDateLabel, exact: true });
       await typedDate.fill("2027-03-15");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         const { dueAt } = await readJob(taskId);
         expect(dueAt).not.toBeNull();
@@ -186,7 +220,7 @@ describe("the job page", () => {
         .or(page.getByRole("option").filter({ hasText: second.identity.email }))
         .first()
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobDetailAssigneeFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(taskId)).ownerUserId).toBe(second.userId);
       }, SAVED);
@@ -291,9 +325,9 @@ describe("the job page", () => {
       // Only this step: the proofread after it keeps waiting, even once the scheduled job runs.
       const [postEdit, proofread] = await chain("only");
       await openJobPage(page, project, postEdit!);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.skipThisStep);
-      await expectToast(page, uiText(jobMessages.jobCancelled));
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
+      await waitForDone(page, jobMessages.jobCancelled);
       await vi.waitFor(async () => {
         expect(await readStatuses([postEdit!, proofread!])).toEqual(["cancelled", "queued"]);
       }, SAVED);
@@ -307,9 +341,10 @@ describe("the job page", () => {
       // This and later steps: both end, and the toast counts the later one.
       const [laterPostEdit, laterProofread] = await chain("later");
       await openJobPage(page, project, laterPostEdit!);
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelWithLaterSteps);
-      await expectToast(page, uiText(jobMessages.cancelledWithLaterSteps, { count: 1 }));
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await page.getByRole("alertdialog").getByRole("checkbox").check({ timeout: UI_TIMEOUT_MS });
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelAll);
+      await waitForDone(page, jobMessages.cancelledWithLaterSteps, { count: 1 });
       await vi.waitFor(async () => {
         expect(await readStatuses([laterPostEdit!, laterProofread!])).toEqual([
           "cancelled",
@@ -400,8 +435,8 @@ describe("the job page", () => {
           ),
         );
       expect(broken?.sourceText).toBe("Sign out");
-      await jobButton(page, jobMessages.retryJob).first().click();
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await jobButton(page, jobActionsMessages.retryJob).first().click();
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
 
       // The same job runs again and succeeds; Retry makes no new job.
       await vi.waitFor(async () => {
@@ -448,9 +483,9 @@ describe("the job page", () => {
       });
 
       await openJobPage(page, project, aiJob!);
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToast(page, uiText(jobMessages.jobMarkedAsFailed));
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
+      await waitForDone(page, jobMessages.jobMarkedAsFailed);
 
       await vi.waitFor(async () => {
         expect(await readJob(aiJob!)).toMatchObject({
@@ -538,8 +573,8 @@ describe("the job page", () => {
       const other = await page.context().newPage();
       try {
         await openJobPage(other, project, jobId!);
-        await chooseJobAction(other, jobMessages.cancelJob);
-        await confirmInDialog(other, jobMessages.cancelJob);
+        await chooseJobAction(other, jobStatusDialogsMessages.cancelJob);
+        await confirmInDialog(other, jobStatusDialogsMessages.cancelJob);
         await vi.waitFor(async () => {
           expect((await readJob(jobId!)).status).toBe("cancelled");
         }, SAVED);
@@ -548,16 +583,19 @@ describe("the job page", () => {
       }
 
       const closed = uiText(jobMessages.taskAlreadyClosed);
-      await jobButton(page, jobMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
-      await expectToastCount(page, closed, 1);
+      await jobButton(page, jobActionsMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
+      await expectFailure(page, uiText(jobMessages.failedToRetryJob));
+      await expectFailure(page, closed);
 
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToastCount(page, closed, 2);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
+      await expectFailure(page, uiText(jobMessages.failedToMarkJobFailed));
+      await expectFailure(page, closed);
 
-      await chooseJobAction(page, jobMessages.cancelJob);
-      await confirmInDialog(page, jobMessages.cancelJob);
-      await expectToastCount(page, closed, 3);
+      await chooseJobAction(page, jobStatusDialogsMessages.cancelJob);
+      await confirmInDialog(page, jobStatusDialogsMessages.cancelJob);
+      await expectFailure(page, uiText(jobMessages.failedToCancelJob));
+      await expectFailure(page, closed);
 
       // Nothing changed after the first cancel.
       expect(await readJob(jobId!)).toMatchObject({ status: "cancelled" });
@@ -568,6 +606,328 @@ describe("the job page", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await openJobPage(page, project, jobId!);
       await expectNoManagerActions(page);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey start.files.reference > edit.reference
+  it(
+    "gives a new job reference files, which an outside reviewer downloads and a manager changes",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference files E2E");
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const reviewer = await addTeammate(admin, project.organizationId, "reviewer", {
+        firstName: "Rui",
+        lastName: "Reviewer",
+      });
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const attached = async () => {
+        const rows = await db
+          .select({ jobId: schema.jobReferenceFiles.jobId, name: schema.storedFiles.filename })
+          .from(schema.jobReferenceFiles)
+          .innerJoin(
+            schema.storedFiles,
+            eq(schema.storedFiles.id, schema.jobReferenceFiles.storedFileId),
+          )
+          .where(eq(schema.jobReferenceFiles.organizationId, project.organizationId));
+        return rows.map(({ jobId, name }) => `${jobId} ${name}`).sort();
+      };
+      // New job: a translation for one person and its review for another both get the file.
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Spring sale");
+      await pickTranslator(page, dialog, translator);
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await pickReferenceFile(page, dialog, "brief.txt", "Keep it short.");
+      await dialog.getByText("brief.txt", { exact: true }).waitFor({ state: "visible" });
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      const jobs = await db
+        .select({ id: schema.jobs.id, kind: schema.jobs.kind })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      const translation = jobs.find(({ kind }) => kind === "translation")!.id;
+      const review = jobs.find(({ kind }) => kind === "proofread")!.id;
+      expect(await attached()).toEqual([`${translation} brief.txt`, `${review} brief.txt`].sort());
+
+      // A manager adds another on one step's page, and the other step has it too.
+      await openJobPage(page, project, translation);
+      await page.getByText("brief.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      await pickReferenceFile(page, page, "layout.txt", "Two lines at most.");
+      await page.getByText("layout.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect((await attached()).length).toBe(4);
+
+      // The reviewer is in a vendor team: their task is all they see. They only read its files.
+      await joinVendorTeam(reviewer.identity);
+      await switchTo(page, reviewer);
+      await openPage(page, jobPath(project, review), "page-job-detail");
+      const download = page.waitForEvent("download");
+      await page
+        .getByRole("button", {
+          name: uiText(jobReferenceFilesMessages.download, { name: "layout.txt" }),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe("layout.txt");
+      expect((await readPlaywrightDownload(saved)).toString("utf8")).toBe("Two lines at most.");
+      for (const name of [
+        uiText(jobReferenceFilesMessages.add),
+        uiText(fileDropAreaMessages.removeFile, { name: "layout.txt" }),
+      ]) {
+        expect(await page.getByRole("button", { name }).count(), name).toBe(0);
+      }
+
+      // Removing a file takes it off every step and deletes it.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openJobPage(page, project, translation);
+      await page
+        .getByRole("button", {
+          name: uiText(fileDropAreaMessages.removeFile, { name: "brief.txt" }),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("button", { name: uiText(jobReferenceFilesMessages.removeConfirm) })
+        .click();
+      await page
+        .getByText("brief.txt", { exact: true })
+        .waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+      expect(await attached()).toEqual(
+        [`${translation} layout.txt`, `${review} layout.txt`].sort(),
+      );
+      await vi.waitFor(async () => {
+        const left = await db
+          .select({ name: schema.storedFiles.filename })
+          .from(schema.storedFiles)
+          .where(
+            and(
+              eq(schema.storedFiles.organizationId, project.organizationId),
+              eq(schema.storedFiles.role, "reference"),
+            ),
+          );
+        expect(left).toEqual([{ name: "layout.txt" }]);
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey edit.reference > edit.reference.opened
+  it(
+    "shows a manager who has opened a job's reference file, and who hasn't yet",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference opens E2E");
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const reviewer = await addTeammate(admin, project.organizationId, "reviewer", {
+        firstName: "Rui",
+        lastName: "Reviewer",
+      });
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Spring sale");
+      await pickTranslator(page, dialog, translator);
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await pickReferenceFile(page, dialog, "brief.txt", "Keep it short.");
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      const jobs = await db
+        .select({ id: schema.jobs.id, kind: schema.jobs.kind })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      const translation = jobs.find(({ kind }) => kind === "translation")!.id;
+      const nobody = page.getByRole("button", { name: uiText(opensMessages.nobody) });
+      await openJobPage(page, project, translation);
+      await nobody.waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The translator is told that managers see it, but not who did. Only their first download
+      // goes in the activity log.
+      await switchTo(page, translator);
+      await openJobPage(page, project, translation);
+      await page
+        .getByText(uiText(jobReferenceFilesMessages.descriptionForReaders))
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await nobody.count()).toBe(0);
+      for (let time = 0; time < 2; time++) {
+        const download = page.waitForEvent("download");
+        await page
+          .getByRole("button", {
+            name: uiText(jobReferenceFilesMessages.download, { name: "brief.txt" }),
+          })
+          .click({ timeout: UI_TIMEOUT_MS });
+        await download;
+        const [event] = await waitForActivityEvents(
+          project.organizationId,
+          "job_reference_file_opened",
+          1,
+        );
+        expect(event).toMatchObject({
+          actorUserId: translator.userId,
+          targetId: translation,
+          payload: { jobId: translation, fileName: "brief.txt" },
+        });
+      }
+
+      // The review is linked to the translation, so its reviewer is waited for too.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openJobPage(page, project, translation);
+      await page
+        .getByRole("button", { name: uiText(opensMessages.openedBy, { opened: 1, total: 2 }) })
+        .click({ timeout: UI_TIMEOUT_MS });
+      const people = (heading: MessageDescriptor) =>
+        page.getByRole("group", { name: uiText(heading), exact: true });
+      await people(opensMessages.waiting).getByText(reviewer.displayName).waitFor();
+      await people(opensMessages.opened).getByText(translator.displayName).waitFor();
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey edit.reference.editor
+  it(
+    "shows a job's reference files beside its strings to a vendor, and not outside the job",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference panel E2E");
+      const vendor = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Vera",
+        lastName: "Vendor",
+      });
+      const file = await seedSourceFile(project, "checkout.json", [
+        { key: "pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
+        { key: "ship", sourceText: "Ship today", text: "Expédier", status: "needs_review" },
+      ]);
+      const taskId = await seedPostEditTask(project, {
+        ownerUserId: vendor.userId,
+        file,
+        title: "Translate checkout",
+      });
+      await openJobPage(page, project, taskId);
+      const files = { "brief.txt": "Keep it short.", "layout.txt": "Two lines at most." };
+      for (const [name, text] of Object.entries(files)) {
+        await pickReferenceFile(page, page, name, text);
+        await page.getByText(name, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      }
+
+      await joinVendorTeam(vendor.identity);
+      await switchTo(page, vendor);
+      await openTaskContentEditor(page, project, taskId);
+      await openRow(editorRow(page, "Pay now"));
+      const tab = page.getByRole("tab", {
+        name: `${uiText(contentEditorViewTitleMessages.referenceFiles)}, 2`,
+      });
+      await tab.click({ timeout: UI_TIMEOUT_MS });
+      const panel = page.getByTestId("content-editor-panel-reference-files");
+      await panel.getByRole("button", { name: /^brief\.txt/ }).click({ timeout: UI_TIMEOUT_MS });
+      const brief = panel.getByText(files["brief.txt"], { exact: true });
+      await brief.waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The brief stays while they go on to the next string.
+      await openRow(editorRow(page, "Ship today"));
+      expect(await brief.isVisible()).toBe(true);
+
+      await panel
+        .getByRole("button", { name: uiText(referenceFilesPanelMessages.back), exact: true })
+        .click();
+      await panel.getByRole("button", { name: /^layout\.txt/ }).click();
+      await panel
+        .getByText(files["layout.txt"], { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await brief.count()).toBe(0);
+
+      // The same string can be in several jobs, so the file's own editor has no reference files.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openContentEditor(page, project, "checkout.json");
+      await showFilesPanel(page, "checkout.json");
+      expect(await tab.count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey manage.note
+  it(
+    "keeps a manager's note from the people who do the job, and shows it to another manager",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Manager note E2E");
+      const manager = await addTeammate(admin, project.organizationId, "localization_manager", {
+        firstName: "Mia",
+        lastName: "Manager",
+      });
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const keyIds = await seedStrings(project, "note");
+      // The translator made the job and does it. That doesn't make them a manager.
+      const chain = await seedJobChain(project, {
+        createdByUserId: translator.userId,
+        keyIds,
+        steps: [
+          {
+            kind: "task",
+            status: "waiting_for_review",
+            ownerUserId: translator.userId,
+            title: "Launch strings",
+          },
+        ],
+      });
+      const task = chain[0]!;
+      const add = uiText(jobManagerNoteMessages.add);
+      const note = page.getByRole("region", { name: uiText(jobManagerNoteMessages.heading) });
+      const field = page.getByRole("textbox", { name: uiText(jobManagerNoteMessages.heading) });
+
+      await openJobPage(page, project, task);
+      await page.getByRole("button", { name: add }).click({ timeout: UI_TIMEOUT_MS });
+      await field.fill("Budget is 4,000. The real deadline is Friday.");
+      await jobButton(page, jobManagerNoteMessages.save).click();
+      await waitForDone(page, doneMarkMessages.saved);
+
+      // Another manager reads it and adds to it.
+      await switchTo(page, manager);
+      await openJobPage(page, project, task);
+      await note.getByText("The real deadline is Friday.").waitFor({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobManagerNoteMessages.edit).click();
+      await field.fill("Budget is 5,000. The real deadline is Friday.");
+      await jobButton(page, jobManagerNoteMessages.save).click();
+      await note.getByText("Mia Manager").waitFor({ timeout: UI_TIMEOUT_MS });
+
+      // The translator sees no note and no trace of one, and go-svc refuses it too.
+      await switchTo(page, translator);
+      const authorization = await openJobPageWithAuthorization(page, project, task);
+      await page.getByRole("heading", { level: 1 }).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await note.count()).toBe(0);
+      expect(await page.getByRole("button", { name: add }).count()).toBe(0);
+      const path = `/jobs/${task}/manager-note`;
+      for (const [method, body] of [
+        ["GET", undefined],
+        ["PUT", { text: "Mine", baseVersion: 2 }],
+      ] as const) {
+        const refused = await orgRequest(
+          authorization,
+          project.organizationSlug,
+          method,
+          path,
+          body,
+        );
+        expect([refused.status, refused.body.error], method).toEqual([403, "forbidden"]);
+        expect(JSON.stringify(refused.body)).not.toContain("Budget");
+      }
+      for (const read of [`/jobs/${task}`, `/jobs/${task}/events`]) {
+        const answer = await orgRequest(authorization, project.organizationSlug, "GET", read);
+        expect(answer.status, read).toBe(200);
+        expect(JSON.stringify(answer.body), read).not.toContain("Budget");
+      }
     },
     TEST_TIMEOUT_MS,
   );

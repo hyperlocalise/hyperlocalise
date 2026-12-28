@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"encoding/json"
+	"maps"
 	"regexp"
 	"sort"
 	"strings"
@@ -11,9 +12,17 @@ import (
 // ImportOptions are per-file parse filters applied at ingest.
 // The JSON shape is shared with the web app import-settings column.
 type ImportOptions struct {
-	HTML  HTMLImportOptions  `json:"html,omitempty"`
-	JSON  JSONImportOptions  `json:"json,omitempty"`
-	Excel ExcelImportOptions `json:"excel,omitempty"`
+	HTML   HTMLImportOptions   `json:"html"`
+	JSON   JSONImportOptions   `json:"json"`
+	Excel  ExcelImportOptions  `json:"excel"`
+	Office OfficeImportOptions `json:"office"`
+}
+
+// OfficeImportOptions says what is read from Word and PowerPoint files besides their paragraphs.
+type OfficeImportOptions struct {
+	// AltText reads the descriptions of pictures, shapes, charts, and tables that screen
+	// readers read aloud.
+	AltText bool `json:"altText,omitempty"`
 }
 
 // HTMLImportOptions filters HTML files and HTML string values.
@@ -46,11 +55,19 @@ type JSONImportOptions struct {
 	ICUSubfilter bool `json:"icuSubfilter,omitempty"`
 }
 
-// ExcelImportOptions maps multilingual workbook columns by 0-based position.
+// ExcelImportOptions maps multilingual workbook columns by 0-based position, and says which
+// text outside the cells is read.
 type ExcelImportOptions struct {
 	// When false, row 0 is data. When true or omitted with a scheme, row 0 is a header.
 	FirstLineContainsHeader *bool             `json:"firstLineContainsHeader,omitempty"`
-	Columns                 ExcelColumnScheme `json:"columns,omitempty"`
+	Columns                 ExcelColumnScheme `json:"columns"`
+	// HeadersFooters reads the text printed at the top and bottom of each page. It does not
+	// change how columns are read, so it does not make the options active on its own.
+	HeadersFooters bool `json:"headersFooters,omitempty"`
+	// SkippedSheets are the names of visible sheets whose text is not read or written. A sheet
+	// added to the workbook later is not in the list, so it is read. It does not make the options
+	// active on its own either.
+	SkippedSheets []string `json:"skippedSheets,omitempty"`
 }
 
 // ExcelColumnScheme is 0-based column indexes. Missing fields stay auto-detected.
@@ -163,6 +180,11 @@ func (o ExcelImportOptions) active() bool {
 	return o.FirstLineContainsHeader != nil && !*o.FirstLineContainsHeader
 }
 
+// changesReading is whether o reads a workbook differently from no options at all.
+func (o ExcelImportOptions) changesReading() bool {
+	return o.active() || o.HeadersFooters || len(o.SkippedSheets) > 0
+}
+
 func (o ExcelImportOptions) headerRow() bool {
 	if o.FirstLineContainsHeader != nil {
 		return *o.FirstLineContainsHeader
@@ -266,9 +288,7 @@ func applyContentSubfiltersByKey(entries map[string]IngestEntry, htmlSubfilter, 
 
 func htmlSkipElementSet(extra []string) map[string]bool {
 	skip := make(map[string]bool, len(htmlSkipElements)+len(extra))
-	for tag, value := range htmlSkipElements {
-		skip[tag] = value
-	}
+	maps.Copy(skip, htmlSkipElements)
 	for _, raw := range extra {
 		tag := normalizeHTMLExcludedElement(raw)
 		if tag != "" {

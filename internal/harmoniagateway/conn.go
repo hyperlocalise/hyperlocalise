@@ -33,10 +33,19 @@ const (
 	authTimeout = 10 * time.Second
 )
 
-// frame is one item for a connection's writer: a message, then optionally a close.
+// frame is one item for a connection's writer: a message or a page of a snapshot, then optionally
+// a close.
 type frame struct {
-	message *harmoniav1.ServerMessage
-	close   *closeRequest
+	message  *harmoniav1.ServerMessage
+	snapshot *sharedSnapshot
+	close    *closeRequest
+}
+
+func (f frame) marshal(format harmonia.Format) ([]byte, error) {
+	if f.snapshot != nil {
+		return f.snapshot.marshal(format)
+	}
+	return harmonia.Marshal(format, f.message)
 }
 
 // closeRequest says how to close a connection: the status and reason the client gets, and the
@@ -132,7 +141,11 @@ func (g *Gateway) ServeWebSocket(w http.ResponseWriter, r *http.Request) {
 		// origin cannot use a visitor's session: there is nothing for an origin check to protect.
 		// The web app and Iris (a file or custom-scheme origin) both connect cross-origin.
 		InsecureSkipVerify: true,
-		CompressionMode:    websocket.CompressionDisabled,
+		// Snapshots repeat ids and words a lot. Without context takeover a connection keeps no
+		// compressor: one is borrowed from a pool while a frame is compressed, and given back before
+		// the frame is written, so slow clients hold none. Frames under 512 bytes go as they are, and
+		// so does everything to a client that does not offer compression.
+		CompressionMode: websocket.CompressionNoContextTakeover,
 	})
 	if err != nil {
 		servicelog.NoteContext(r.Context(), "reason", "upgrade_failed", "error", err.Error())
@@ -461,7 +474,7 @@ func (g *Gateway) applyPush(ctx context.Context, identity Identity, client *harm
 }
 
 // recheckLoop checks access to every open subscription again, so a person who lost it stops
-// receiving data within one interval.
+// receiving data within one interval. The checks of one pass share what they find.
 func (c *connection) recheckLoop() {
 	ticker := time.NewTicker(c.g.cfg.RecheckInterval)
 	defer ticker.Stop()
@@ -472,8 +485,9 @@ func (c *connection) recheckLoop() {
 		case <-ticker.C:
 		}
 		identity := c.currentIdentity()
+		pass := newAccessPass()
 		for _, sub := range c.subscriptions() {
-			ctx, cancel := context.WithTimeout(sub.ctx, authTimeout)
+			ctx, cancel := context.WithTimeout(withPass(sub.ctx, pass), authTimeout)
 			ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.recheck")
 			err := sub.source.Authorizer.Authorize(ctx, identity, sub.scope)
 			finish(err)
@@ -518,8 +532,12 @@ func (c *connection) unsubscribe(subscriptionID string) {
 // send queues a frame for the writer, waiting while the queue is full. It reports false when
 // the connection or ctx ended first.
 func (c *connection) send(ctx context.Context, message *harmoniav1.ServerMessage) bool {
+	return c.sendFrame(ctx, frame{message: message})
+}
+
+func (c *connection) sendFrame(ctx context.Context, next frame) bool {
 	select {
-	case c.out <- frame{message: message}:
+	case c.out <- next:
 		return true
 	case <-ctx.Done():
 		return false
@@ -566,11 +584,11 @@ func (c *connection) writeLoop() {
 			return
 		case next = <-c.out:
 		}
-		if next.message == nil {
+		if next.message == nil && next.snapshot == nil {
 			c.closeWith(*next.close)
 			return
 		}
-		data, err := harmonia.Marshal(c.format, next.message)
+		data, err := next.marshal(c.format)
 		if err != nil {
 			c.g.log.ErrorContext(c.ctx, "harmonia_marshal_failed", "error", err)
 			c.closeWith(closeRequest{closeInternal, "internal error", causeInternalError})

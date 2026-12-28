@@ -12,6 +12,7 @@ func TestBracketedLocaleCopyName(t *testing.T) {
 	for name, want := range map[string]bool{
 		"Welcome [fr-FR]": true, "Welcome [fr-FR]  ": true, "[vi-VN]": true,
 		"Welcome": false, "Welcome [fr-FR extra": false, "Welcome [fr-FR] extra": false, "[]": false, "": false,
+		"Newsletter [March]": false, "Sale [VIP]": false, "Welcome [2027]": false,
 	} {
 		require.Equal(t, want, isBracketedLocaleCopyName(name), name)
 	}

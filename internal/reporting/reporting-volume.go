@@ -74,7 +74,7 @@ func (q *reportingQuery) stepWeights() map[string]float64 {
 	if !ok {
 		return weights
 	}
-	for _, pair := range strings.Split(value, ",") {
+	for pair := range strings.SplitSeq(value, ",") {
 		step, raw, found := strings.Cut(strings.TrimSpace(pair), ":")
 		weight, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
 		_, seen := weights[step]

@@ -1,6 +1,6 @@
 {
   "title": "Quality checks",
-  "order": 10,
+  "order": 11,
   "about": "Finding mistakes by machine, deciding about them, and scoring the work.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -25,7 +25,32 @@
               "who": "Translator"
             },
             { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
-            { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" }
+            { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
+            {
+              "id": "qa.check.grammar",
+              "title": "AI finds grammar mistakes in a scan",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.check.typing",
+              "title": "See grammar mistakes while you type",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.characters",
+              "title": "Spelling in Chinese and Japanese",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.custom",
+              "title": "A check that the team wrote itself",
+              "who": "Admin"
+            },
+            {
+              "id": "qa.check.unedited",
+              "title": "A close memory match that nobody edited",
+              "who": "Translator"
+            }
           ]
         },
         {
@@ -65,7 +90,23 @@
       "id": "decide",
       "title": "Decide about a finding",
       "steps": [
-        { "id": "qa.fix", "title": "Fix it in the editor", "who": "Translator" },
+        {
+          "id": "qa.fix",
+          "title": "Fix it in the editor",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "qa.fix.one-click",
+              "title": "Fix a flagged word or term with one click",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.fix.next",
+              "title": "Go from finding to finding with the keyboard",
+              "who": "Translator"
+            }
+          ]
+        },
         {
           "id": "qa.ignore",
           "title": "Ignore it with a reason",
@@ -114,9 +155,41 @@
               "title": "Someone ignored a finding meanwhile, or it isn't yours to see",
               "who": "Reviewer"
             },
+            {
+              "id": "qa.linear.again",
+              "title": "See which findings have a ticket, and never make two",
+              "who": "Reviewer"
+            },
             { "id": "qa.linear.limit", "title": "Too many at once", "who": "Manager" },
             {
               "id": "qa.linear.own",
+              "title": "Everyone uses their own account",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "qa.jira",
+          "title": "Send findings to Jira",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.jira.failed",
+              "title": "Jira is not connected, is down or takes only some",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.project",
+              "title": "No project can be used, or the chosen one is gone or wants other fields",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.again",
+              "title": "See which findings have an issue, and never make two",
+              "who": "Reviewer"
+            },
+            {
+              "id": "qa.jira.own",
               "title": "Everyone uses their own account",
               "who": "Reviewer"
             }
@@ -146,6 +219,28 @@
             },
             { "id": "qa.score.export", "title": "Export to Excel or CSV", "who": "Manager" }
           ]
+        },
+        {
+          "id": "qa.sample",
+          "title": "Have a random sample of a finished job checked",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.sample.back",
+              "title": "It fails, and the job goes back to its translator",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.sample.rest",
+              "title": "It fails, and the reviewer proofreads the rest",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.sample.refused",
+              "title": "Translators can't check their own work, and reviewers don't decide",
+              "who": "Reviewer"
+            }
+          ]
         }
       ]
     },
@@ -161,24 +256,12 @@
             {
               "id": "qa.dictionary.case",
               "title": "Only as written",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1897",
-                  "title": "QA scans check one string at a time when a glossary or dictionary uses a newer option"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.phrase",
               "title": "A phrase as a whole",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1900",
-                  "title": "QA scans flag words of a phrase that is in the project's dictionary"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.variants",
@@ -228,6 +311,11 @@
             {
               "id": "qa.dictionary.roles",
               "title": "A translator can't change it",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.dictionary.names",
+              "title": "Product names and words from the source are not flagged as misspelt",
               "who": "Translator"
             }
           ]

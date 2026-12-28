@@ -12,11 +12,12 @@
  */
 import type {
   ProjectQaReport,
-  WorkspaceQaFinding,
   WorkspaceQaReportRow,
-} from "@/lib/qa/qa-report-client";
+} from "@/packages/qa/following-scans/qa-report";
+import type { WorkspaceQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
 
-import { createQaReport, qaOrganizationSlug } from "./qa.fixture";
+import { createQaReport } from "@/packages/qa/following-scans/qa-reports.fixture";
+import { qaOrganizationSlug } from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 
 type Seed = Partial<WorkspaceQaFinding> &
   Pick<WorkspaceQaFinding, "key" | "checkType" | "severity" | "targetLocale" | "message">;
@@ -260,6 +261,14 @@ export const qaWorstCaseFindings: WorkspaceQaFinding[] = [
       "Use the approved term “Allgemeine Verkaufsbedingungen für Verbraucherinnen und Verbraucher”.",
     relatedTokens: ["Allgemeinen Geschäftsbedingungen"],
     issueIdentifier: "STOREFRONT-12841",
+    linearIssue: {
+      identifier: "LOCALIZATION-20418",
+      url: "https://linear.app/i/LOCALIZATION-20418",
+    },
+    jiraIssue: {
+      identifier: "LOCALIZATN-104218",
+      url: "https://example.atlassian.net/browse/LOCALIZATN-104218",
+    },
   },
   {
     ...legal,

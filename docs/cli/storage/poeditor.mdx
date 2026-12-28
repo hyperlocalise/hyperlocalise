@@ -30,6 +30,20 @@ If `apiTokenEnv` is omitted, it defaults to `POEDITOR_API_TOKEN`.
 - `targetLanguages`
 - `timeoutSeconds`
 
+## What a push does
+
+- It adds the terms that the project doesn't have, and then their translations.
+- It keeps the context of a term that exists.
+- When POEditor answers that there were too many requests, Hyperlocalise waits and tries again.
+
+## Plurals
+
+A pull stores the forms of a plural as one JSON text, such as `{"one":"%d item","other":"%d items"}`. A push sends such a text back as plural forms. The pull skips a plural that nobody has translated yet.
+
+## Terms with the same name
+
+The local JSON files hold one text for each term. A POEditor context matters only when several terms share a name. Those terms can't be written to flat JSON files.
+
 ## Common issues
 
 - invalid token: verify environment variable is exported in current shell

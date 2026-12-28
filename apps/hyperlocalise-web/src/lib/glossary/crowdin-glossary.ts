@@ -35,7 +35,6 @@ import {
   normalizeGlossaryPartOfSpeech,
   normalizeGlossaryTermStatus,
   normalizeGlossaryTermType,
-  selectGlossaryPrimaryTerm,
   type GlossaryConcordanceContext,
   type GlossaryConcordanceQuery,
   type GlossaryConceptImportEntry,
@@ -46,6 +45,7 @@ import {
   type NativeGlossary,
   type NativeGlossaryTermInput,
 } from "./glossary";
+import { selectGlossaryPrimaryTerm } from "./glossary-primary-term";
 import { parseLiveProviderGlossaryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
   toCrowdinGlossaryLanguageId,

@@ -10,30 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-/** The codes of `internal/mt/errors.go`, and a timeout, which is not retried. */
-export type LaraErrorCode =
-  | "mt_auth_failed"
-  | "mt_rate_limited"
-  | "mt_upstream_unavailable"
-  | "mt_upstream_error"
-  | "mt_timeout";
+import {
+  MachineTranslationError,
+  type MachineTranslationErrorCode,
+} from "@/lib/providers/machine-translation/machine-translation-error";
+
+export type LaraErrorCode = Exclude<MachineTranslationErrorCode, "mt_quota_exceeded">;
 
 /** Its message never holds what Lara wrote, which can quote the source text. */
-export class LaraError extends Error {
-  readonly code: LaraErrorCode;
-  readonly statusCode?: number;
-  /** How long Lara asked us to wait, when it said. */
-  readonly retryAfterMs?: number;
-
+export class LaraError extends MachineTranslationError {
   constructor(
     code: LaraErrorCode,
     message: string,
     details: { statusCode?: number; retryAfterMs?: number } = {},
   ) {
-    super(message);
+    super(code, message, details);
     this.name = "LaraError";
-    this.code = code;
-    this.statusCode = details.statusCode;
-    this.retryAfterMs = details.retryAfterMs;
   }
 }

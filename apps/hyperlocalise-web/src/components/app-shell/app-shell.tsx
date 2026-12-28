@@ -15,6 +15,9 @@ import type { ReactNode } from "react";
 import { hasCapability, isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import { AppShellClient } from "@/components/app-shell/app-shell-client";
+import { ConnectionProvider } from "@/components/app-shell/connection/connection-provider";
+import { FollowedUploadsProvider } from "./uploads/followed-uploads";
+import { SyncedLists } from "@/components/app-shell/synced-lists";
 import { VendorShellClient } from "@/components/app-shell/vendor-shell-client";
 import {
   evaluateWorkspaceFeatureFlags,
@@ -63,7 +66,9 @@ export async function AppShell({
       sessionUserId={auth.sessionUser.id}
       organizationId={auth.activeOrganization.localOrganizationId}
     >
-      {shell}
+      <ConnectionProvider>
+        <FollowedUploadsProvider>{shell}</FollowedUploadsProvider>
+      </ConnectionProvider>
     </HarmoniaProvider>
   );
 
@@ -87,6 +92,7 @@ export async function AppShell({
           avatarUrl: auth.sessionUser.profilePictureUrl ?? undefined,
         }}
       >
+        <SyncedLists organizationSlug={organizationSlug} isVendor />
         {children}
       </VendorShellClient>,
       harmoniaReads,
@@ -147,7 +153,10 @@ export async function AppShell({
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       capabilities={auth.capabilities}
-      canAskAgentInQueries={queryAgentReplies && workspaceFeatureFlags.aiFeatures}
+      role={auth.membership.role}
+      canAskAgentInQueries={
+        queryAgentReplies && workspaceFeatureFlags.aiFeatures && !workspaceFeatureFlags.aiDisabled
+      }
       canDeleteQueries={hasCapability(auth.membership.role, "write_back:translation")}
       canManageJobs={
         isWorkspaceOperatorRole(auth.membership.role) &&
@@ -165,6 +174,7 @@ export async function AppShell({
         organizationSlug={activeOrganizationSlug}
         initialTmsProviderConnection={initialTmsProviderConnection}
       >
+        <SyncedLists organizationSlug={organizationSlug} />
         {children}
       </OrgTmsQueryProvider>
     </AppShellClient>,

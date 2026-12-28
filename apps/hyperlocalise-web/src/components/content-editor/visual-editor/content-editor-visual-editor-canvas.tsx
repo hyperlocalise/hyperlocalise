@@ -127,7 +127,7 @@ export function ContentEditorVisualEditorCanvas({
             onClick={onRefresh}
             aria-label={intl.formatMessage(contentEditorVisualEditorMessages.refreshPreview)}
           >
-            <ArrowClockwiseIcon className="size-4" />
+            <ArrowClockwiseIcon />
           </Button>
         </Box>
 

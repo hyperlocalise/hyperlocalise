@@ -157,6 +157,9 @@ func (api *projectAPI) orgJobDeclineHandler(r *http.Request, actor projectActor)
 			`j.id = $1 and j.organization_id = $2`, jobID, actor.organizationID); err != nil {
 			return nil, 0, err
 		}
+		if err := recordJobAssigneeChange(ctx, tx, actor, jobID, &jobAssignee{Kind: "user", UserID: actor.userID}); err != nil {
+			return nil, 0, err
+		}
 	}
 	if _, err := tx.Exec(ctx, `
         insert into job_task_answers (job_id, user_id, organization_id, answer, reason)
@@ -217,7 +220,7 @@ func explainUnanswerableTask(ctx context.Context, tx pgx.Tx, actor projectActor,
 		return fmt.Errorf("explain task answer: %w", err)
 	}
 	if owned {
-		return projectFailure(http.StatusConflict, "job_action_unavailable", "Only an open or waiting task for people can be accepted or declined")
+		return projectFailure(http.StatusConflict, "job_action_unavailable", "Only an open or waiting job for people can be accepted or declined")
 	}
 	return projectJobNotFound()
 }
@@ -236,7 +239,7 @@ func (task declinedTask) notificationTitle() string {
 		return strings.TrimSpace(*task.title)
 	}
 	kind := strings.ReplaceAll(task.kind, "_", " ")
-	label := strings.ToUpper(kind[:1]) + kind[1:] + " task"
+	label := strings.ToUpper(kind[:1]) + kind[1:] + " job"
 	if locales := jobPayloadLocales(task.locales); len(locales) > 0 {
 		label += " · " + strings.Join(locales, ", ")
 	}

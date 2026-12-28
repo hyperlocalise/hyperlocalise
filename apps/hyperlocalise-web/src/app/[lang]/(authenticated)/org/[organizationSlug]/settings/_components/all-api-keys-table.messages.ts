@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const allApiKeysTableMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "API keys",
+    id: "p/rYcm0nvc",
+    description: "Accessible name of the list of API keys",
+  },
   typeToken: {
     defaultMessage: "Personal access token",
     id: "fQ10eoFEhK",
@@ -30,5 +35,10 @@ export const allApiKeysTableMessages = defineMessages({
       "{total, plural, one {# key} other {# keys}} in this list. {active, number} active.",
     id: "oTeII25qk4",
     description: "Count below the table with every API key",
+  },
+  columnType: {
+    defaultMessage: "Type",
+    id: "NXS8kUifgY",
+    description: "API keys table column for the kind of key",
   },
 });

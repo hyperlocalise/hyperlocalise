@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 
 import {
   createCatWorkspace,
@@ -1546,6 +1546,24 @@ describe("ContentEditorWorkspaceOrchestrator queue snapshot ingest", () => {
 });
 
 describe("ContentEditorWorkspaceOrchestrator file scope", () => {
+  it("opens File view for a document, but keeps the strings list in All Files", () => {
+    const state = createContentEditorWorkspaceState();
+    const layoutFamilyOf = (sourcePath: string) => {
+      const store = createCatWorkspace({
+        ...state,
+        fileContext: { ...state.fileContext, sourcePath, providerKind: null },
+      });
+      store.viewInputs.inputs = {
+        shell: { fileContext: store.fileContext },
+        selectedSegment: { sourcePath: "docs/intro.md" },
+      } as unknown as typeof store.viewInputs.inputs;
+      return store.layoutFamily;
+    };
+
+    expect(layoutFamilyOf("docs/intro.md")).toBe("visual");
+    expect(layoutFamilyOf("*")).toBe("strings");
+  });
+
   const generatedSegment = (store: ReturnType<typeof createCatWorkspace>) =>
     store.getSegmentView("seg-02")!;
 
@@ -1704,6 +1722,46 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     );
 
     expect(queuePanel(store, "all", true).map((segment) => segment.id)).toEqual(["seg-09"]);
+  });
+
+  it("shows the server's newer text after a failed save whose edit was undone", () => {
+    const store = createCatWorkspace(
+      createContentEditorWorkspaceState({
+        selectedSegmentId: "seg-01",
+        queueSegments: [{ id: "seg-01", index: 1, key: "first", sourceText: "First" }],
+        segments: undefined,
+      }),
+    );
+    const target = (text: string, version: number) => ({
+      text,
+      version,
+      externalTranslationId: "t-1",
+      isApproved: false,
+    });
+    let current = target("Premier", 1);
+    let changed: (segmentId: string, next: typeof current) => void = () => {};
+    store.attachServerTargetSource({
+      get: () => current,
+      subscribe: (listener) => {
+        changed = listener;
+        return () => {};
+      },
+    });
+
+    store.setTargetText("seg-01", "Mine");
+    store.beginWrite("seg-01", "draft");
+    store.addSaveFailureCheck("seg-01", "Not saved", "Save failed");
+    store.endWrite("seg-01");
+    expect(store.targetState("seg-01")?.targetText).toBe("Mine");
+    store.setTargetText("seg-01", "Premier");
+    current = target("Theirs", 2);
+    changed("seg-01", current);
+
+    expect(store.targetState("seg-01")?.targetText).toBe("Theirs");
+    // The person still sees that their save failed.
+    expect(store.intelligenceState.segmentFormatChecks["seg-01"]?.[0]?.id).toBe(
+      "save-failed-seg-01",
+    );
   });
 
   it("unticks the open row when a search leaves it out of the list", () => {

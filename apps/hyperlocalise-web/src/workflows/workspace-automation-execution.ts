@@ -38,6 +38,7 @@ import {
   WORKSPACE_GITHUB_JOB_DURABLE_POLL_MAX_MS,
 } from "@/lib/agent-runtime/subagents/constants";
 import type { WorkspaceAutomationExecutionEventData } from "@/lib/workflow/types";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 import {
   completeWorkspaceAutomationStep,
@@ -63,6 +64,13 @@ type PlannedToolInput = {
 };
 
 const LOG_PREFIX = "[workspace-automation-agent]";
+
+type StepUsage = { usage: unknown };
+
+/** Only the token counts of each model call: a step's messages are too large to pass on. */
+function stepUsages(steps: readonly StepUsage[]): StepUsage[] {
+  return steps.map(({ usage }) => ({ usage }));
+}
 
 function agentLogContext(
   event: WorkspaceAutomationExecutionEventData,
@@ -165,10 +173,14 @@ async function runRepositoryAgentTool(
       start,
       text: result.text,
       usage: result.usage,
+      steps: stepUsages(result.steps),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : `${input.toolName}_failed`;
-    console.error(`${LOG_PREFIX} agent failed`, { ...logContext, error: message });
+    console.error(`${LOG_PREFIX} agent failed`, {
+      ...logContext,
+      error: safeErrorMessage(message),
+    });
     return fail(message);
   }
 }
@@ -333,6 +345,7 @@ export async function workspaceAutomationExecutionWorkflow(
   });
 
   let usage: unknown;
+  let steps: StepUsage[] = [];
   try {
     const result = await agent.generate({
       messages: [{ role: "user", content: prepared.value.userMessage }],
@@ -340,9 +353,14 @@ export async function workspaceAutomationExecutionWorkflow(
       timeout: workspaceOrchestratorDeadlineMs(planTools),
     });
     usage = result.usage;
+    steps = stepUsages(result.steps);
   } catch (error) {
     const message = error instanceof Error ? error.message : "workspace_orchestrator_failed";
-    console.error(`${LOG_PREFIX} agent failed`, { ...logContext, planTools, error: message });
+    console.error(`${LOG_PREFIX} agent failed`, {
+      ...logContext,
+      planTools,
+      error: safeErrorMessage(message),
+    });
     return failure(await failWorkspaceAutomationStep({ event, state, message }));
   }
   if (cancelled) {
@@ -352,7 +370,13 @@ export async function workspaceAutomationExecutionWorkflow(
     state = withFailedToolState(state, toolFailedMessage);
   }
 
-  const completed = await completeWorkspaceAutomationStep({ event, planTools, state, usage });
+  const completed = await completeWorkspaceAutomationStep({
+    event,
+    planTools,
+    state,
+    usage,
+    steps,
+  });
   if (!completed.ok) {
     return failure(completed.error);
   }

@@ -21,8 +21,8 @@ export const issuesPageViewMessages = defineMessages({
     description: "Workspace Queries page title",
   },
   loadError: {
-    defaultMessage: "Queries could not be loaded.",
-    id: "PF5J5zLlad",
+    defaultMessage: "Couldn't load queries.",
+    id: "yCG3JA3jXp",
     description: "Error state when the workspace Queries page fails to load",
   },
   loadingMore: {

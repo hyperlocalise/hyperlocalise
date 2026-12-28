@@ -19,6 +19,7 @@ import { ContentEditorSavedQueues } from "@/components/content-editor/project-fi
 import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import { emptyCache, pendingEdit, type Owner } from "./replica";
+import { SAVED_LISTS_DATABASE } from "./saved-lists-database";
 import {
   clearSavedRows,
   clearSavedRowsForSignOut,
@@ -80,6 +81,32 @@ describe("saved rows", () => {
     expect(await load(alice)).toBe(false);
   });
 
+  it("drops the lists that a newer version of the app saved", async () => {
+    const open = () =>
+      new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(SAVED_LISTS_DATABASE, 99);
+        request.onupgradeneeded = () => request.result.createObjectStore("later");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const keys = (db: IDBDatabase) =>
+      new Promise((resolve) => {
+        const request = db.transaction("later").objectStore("later").getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+      });
+    const db = await open();
+    // As every tab does, so that another one can delete the database.
+    db.onversionchange = () => db.close();
+    const store = db.transaction("later", "readwrite").objectStore("later");
+    for (const { userId, organizationId } of [alice, bob])
+      store.put({}, [userId, organizationId, "list"]);
+    await clearSavedRows(alice);
+    expect(await keys(db)).toEqual([["alice", "org", "list"]]);
+    await clearSavedRows();
+    const databases = await indexedDB.databases();
+    expect(databases.map(({ name }) => name)).not.toContain(SAVED_LISTS_DATABASE);
+  });
+
   it("drops all rows on sign-out and keeps edits that were not sent", async () => {
     const intent = {
       case: "saveTranslation",
@@ -97,6 +124,17 @@ describe("saved rows", () => {
       false,
     ]);
     expect((await replica.queue(alice)).edits).toHaveLength(1);
+  });
+
+  it("deletes the rows' database on sign-out, and when only someone else's rows were in it", async () => {
+    const databases = async () => (await indexedDB.databases()).map(({ name }) => name);
+    await replica.queue(alice);
+    expect(await databases()).toContain("harmonia-rows");
+    await clearSavedRowsForSignOut();
+    expect(await databases()).toEqual(["harmonia"]);
+    await save(bob);
+    await clearSavedRows(alice);
+    expect(await databases()).toEqual(["harmonia"]);
   });
 
   it("does not hold up signing out when the browser does not answer", async () => {

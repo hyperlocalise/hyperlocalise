@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  FileTextIcon,
-  LightningIcon,
-  ScrollIcon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { GuidelineIcon, JobsIcon, NextIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -49,10 +45,9 @@ const ACTIVITY_CHECK_LAG_MS = 60;
 function ActivityLine({ index, children }: { index: number; children: ReactNode }) {
   const delayMs = ACTIVITY_LEAD_MS + index * ACTIVITY_STAGGER_MS;
   return (
-    <Text
-      tagName="li"
-      size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- its own entrance, timed by its place
+    <li
+      className="flex items-center gap-2.5 text-sm transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
@@ -62,7 +57,7 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
-    </Text>
+    </li>
   );
 }
 
@@ -92,7 +87,7 @@ function NextStepLink({
             {description}
           </Text>
         </Box>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <NextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </Box>
   );
@@ -114,6 +109,22 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           values={{ project: project.name, count: project.targetLocales.length }}
         />
       ),
+    });
+  }
+  if (store.uploadedFileCount > 0) {
+    activityLines.push({
+      key: "files",
+      content: (
+        <FormattedMessage {...messages.activityFiles} values={{ count: store.uploadedFileCount }} />
+      ),
+    });
+  }
+  for (const sync of store.syncs) {
+    // One that didn't start is still on the project's Sync page.
+    if (sync.startError) continue;
+    activityLines.push({
+      key: `sync-${sync.id}`,
+      content: <FormattedMessage {...messages.activitySync} values={{ name: sync.name }} />,
     });
   }
   if (store.glossary.status === "imported") {
@@ -167,7 +178,14 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
         <List spacing="1u">
-          {project ? (
+          {project && store.hasContent ? (
+            <NextStepLink
+              href={`${projectPath}/jobs?create=1`}
+              icon={<JobsIcon aria-hidden className="size-4" />}
+              title={<FormattedMessage {...messages.nextJobTitle} />}
+              description={<FormattedMessage {...messages.nextJobDescription} />}
+            />
+          ) : project ? (
             <NextStepLink
               href={projectPath}
               icon={<FileTextIcon aria-hidden className="size-4" />}
@@ -182,13 +200,13 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ) : null}
           <NextStepLink
             href={`${orgPath}/knowledge`}
-            icon={<ScrollIcon aria-hidden className="size-4" />}
+            icon={<GuidelineIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextGuidelinesTitle} />}
             description={<FormattedMessage {...messages.nextGuidelinesDescription} />}
           />
           <NextStepLink
             href={`${orgPath}/ai-engine`}
-            icon={<LightningIcon aria-hidden className="size-4" />}
+            icon={<UnicornIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />

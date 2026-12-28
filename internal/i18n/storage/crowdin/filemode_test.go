@@ -338,9 +338,9 @@ func TestFileAdapterDownloadTranslationsPropagatesExportOptions(t *testing.T) {
 			Source:      "/src/*.json",
 			Translation: "/download/%locale%/%original_file_name%",
 			Export: storage.FileExportOptions{
-				SkipUntranslatedStrings: boolPtr(true),
-				SkipUntranslatedFiles:   boolPtr(true),
-				ExportOnlyApproved:      boolPtr(true),
+				SkipUntranslatedStrings: new(true),
+				SkipUntranslatedFiles:   new(true),
+				ExportOnlyApproved:      new(true),
 			},
 		}},
 	}, client)
@@ -361,9 +361,9 @@ func TestFileAdapterDownloadTranslationsPropagatesExportOptions(t *testing.T) {
 		t.Fatalf("download options len = %d, want 1", len(client.downloadOptions))
 	}
 	if got, want := client.downloadOptions[0], (storage.FileExportOptions{
-		SkipUntranslatedStrings: boolPtr(true),
-		SkipUntranslatedFiles:   boolPtr(true),
-		ExportOnlyApproved:      boolPtr(true),
+		SkipUntranslatedStrings: new(true),
+		SkipUntranslatedFiles:   new(true),
+		ExportOnlyApproved:      new(true),
 	}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("download options = %#v, want %#v", got, want)
 	}
@@ -539,16 +539,16 @@ func TestFileAdapterDownloadTranslationsAppliesExportOverrides(t *testing.T) {
 	}
 	_, err := adapter.DownloadTranslations(context.Background(), storage.FileDownloadTranslationsRequest{
 		ExportOverrides: &storage.FileExportOptions{
-			ExportOnlyApproved:      boolPtr(true),
-			SkipUntranslatedStrings: boolPtr(true),
+			ExportOnlyApproved:      new(true),
+			SkipUntranslatedStrings: new(true),
 		},
 	})
 	if err != nil {
 		t.Fatalf("download translations: %v", err)
 	}
 	if got, want := client.downloadOptions[0], (storage.FileExportOptions{
-		SkipUntranslatedStrings: boolPtr(true),
-		ExportOnlyApproved:      boolPtr(true),
+		SkipUntranslatedStrings: new(true),
+		ExportOnlyApproved:      new(true),
 	}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("download options = %#v, want %#v", got, want)
 	}
@@ -583,8 +583,8 @@ func TestFileAdapterDownloadTranslationsMergesApprovedJSON(t *testing.T) {
 		t.Fatalf("download translations: %v", err)
 	}
 	if got, want := client.downloadOptions[0], (storage.FileExportOptions{
-		SkipUntranslatedStrings: boolPtr(true),
-		ExportOnlyApproved:      boolPtr(true),
+		SkipUntranslatedStrings: new(true),
+		ExportOnlyApproved:      new(true),
 	}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("download options = %#v, want %#v", got, want)
 	}
@@ -925,8 +925,8 @@ func TestFileAdapterDownloadTranslationsMergeApprovedOverridesFalseConfigExportO
 			Source:      "/src/*.json",
 			Translation: "/download/%locale%/%original_file_name%",
 			Export: storage.FileExportOptions{
-				SkipUntranslatedStrings: boolPtr(false),
-				ExportOnlyApproved:      boolPtr(false),
+				SkipUntranslatedStrings: new(false),
+				ExportOnlyApproved:      new(false),
 			},
 		}},
 	}, client)
@@ -938,8 +938,8 @@ func TestFileAdapterDownloadTranslationsMergeApprovedOverridesFalseConfigExportO
 		t.Fatalf("download translations: %v", err)
 	}
 	if got, want := client.downloadOptions[0], (storage.FileExportOptions{
-		SkipUntranslatedStrings: boolPtr(true),
-		ExportOnlyApproved:      boolPtr(true),
+		SkipUntranslatedStrings: new(true),
+		ExportOnlyApproved:      new(true),
 	}); !reflect.DeepEqual(got, want) {
 		t.Fatalf("download options = %#v, want %#v", got, want)
 	}
@@ -1158,8 +1158,4 @@ func TestJSONValuesEqual(t *testing.T) {
 			}
 		})
 	}
-}
-
-func boolPtr(value bool) *bool {
-	return &value
 }

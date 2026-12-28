@@ -10,21 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-placeholder-patterns-settings.messages";
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
-import { placeholderPatternsFieldMessages as patternMessages } from "@/components/placeholder-patterns/placeholder-patterns-field.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/packages/projects/setting-editor-behavior/placeholder-patterns-settings.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import { placeholderPatternsFieldMessages as patternMessages } from "@/packages/files/changing-files/placeholder-patterns-field.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   MAX_PLACEHOLDER_PATTERN_LENGTH,
   MAX_PLACEHOLDER_PATTERNS,
 } from "@/lib/i18n/placeholder-patterns";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
@@ -56,6 +59,7 @@ import {
   uploadFileInBrowser,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 420_000;
@@ -112,7 +116,9 @@ async function chooseFormat(
   dialog: Locator,
   format: typeof formatMessages.formatIcu | typeof formatMessages.formatI18next,
 ) {
-  await dialog.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+    .click();
   await dialog
     .page()
     .getByRole("option", { name: uiText(format), exact: true })
@@ -152,17 +158,13 @@ async function openProjectPatterns(page: Page, project: NativeProjectFixture) {
 }
 
 function saveProjectPatternsButton(page: Page) {
-  return page.getByRole("button", { name: uiText(projectPatternMessages.save), exact: true });
+  return textSettingButton(page, "save", uiText(projectPatternMessages.label));
 }
 
 async function saveProjectPatterns(page: Page, field: Locator, patterns: string[]) {
   await field.fill(patterns.join("\n"));
   await saveProjectPatternsButton(page).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectPatternMessages.saved) })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 describe("the placeholder format of a file", () => {
@@ -365,8 +367,8 @@ describe("custom placeholder patterns", () => {
       ];
       for (const [patterns, reason] of refusals) {
         await reopened.fill(patterns.join("\n"));
+        await saveProjectPatternsButton(page).click();
         await alert.filter({ hasText: reason }).waitFor({ timeout: UI_TIMEOUT_MS });
-        expect(await saveProjectPatternsButton(page).isDisabled(), reason).toBe(true);
       }
       expect(await readProjectPatterns(projectId)).toEqual(special);
 
@@ -386,7 +388,8 @@ describe("custom placeholder patterns", () => {
         .getByRole("alert")
         .filter({ hasText: uiText(patternMessages.patternErrorInvalid, { line: 1 }) })
         .waitFor({ timeout: UI_TIMEOUT_MS });
-      expect(await saveSettingButton(dialog, "placeholderFormat").isDisabled()).toBe(true);
+      await saveSettingButton(dialog, "placeholderFormat").click();
+      await dialog.getByText(uiText(formDialogMessages.fieldsToFix, { count: 1 })).waitFor();
       expect((await readFileSettings(projectId, path)).placeholderPatterns).toBeNull();
     },
     TEST_TIMEOUT_MS,

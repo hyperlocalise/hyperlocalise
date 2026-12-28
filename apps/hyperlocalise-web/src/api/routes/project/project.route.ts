@@ -27,7 +27,10 @@ import {
   taskRouteAccessHasSourceText,
 } from "@/lib/projects/jobs/task-access";
 import { workosAuthMiddleware, type ApiAuthContext, type AuthVariables } from "@/api/auth/workos";
-import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import {
+  rejectIfAiFeaturesUnavailable,
+  rejectIfTranslationUnavailable,
+} from "@/api/billing/ai-features-response";
 import {
   apiErrorResponse,
   badRequestResponse,
@@ -39,6 +42,7 @@ import {
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
+import { createProjectGrammarCheckRoutes } from "./project-grammar-check.route";
 import { createProjectLiveGuidelineRoutes } from "@/api/routes/project/project-live-guidelines.route";
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import {
@@ -46,6 +50,7 @@ import {
   createTranslationBuildErrorResponse,
   resolveExportBranch,
   translationBuildArchiveErrorResponse,
+  pseudoLocaleInProjectResponse,
   translationFileDownloadErrorResponse,
 } from "@/api/routes/public-translations/public-translations.shared";
 import {
@@ -58,6 +63,7 @@ import {
   getProjectTranslationBuild,
   loadProjectTranslationBuildArchive,
 } from "@/lib/projects/translation-builds/project-translation-build-service";
+import { isProjectLocale } from "@/lib/projects/files/pseudo-translation";
 import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
   enqueueStringSegmentApprovedActivity,
@@ -172,6 +178,7 @@ import { loadProjectImageTranslationContextLines } from "@/lib/projects/files/im
 import {
   editAndStoreImageVariant,
   localizeAndStoreImageVariant,
+  readStoredImageText,
   projectImageAssetPath,
   replaceImageVariantBytes,
   updateImageVariantStatus,
@@ -259,13 +266,18 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  buildAccessibleProjectsWhere,
+  getVisibleTeamIds,
+  hasOrganizationWideProjectAccess,
+} from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { countShownMemoryMatches } from "@/lib/memory/count-shown-memory-matches";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import {
@@ -274,7 +286,11 @@ import {
   listAttachedTeamGlossaries,
   listContributorTeams,
 } from "@/lib/glossary/attached-team-glossaries";
-import { isGlossaryContributorRole, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
+import {
+  isGlossaryContributorRole,
+  isGlossaryManageAllowed,
+  markEditableGlossaryConcepts,
+} from "@/lib/glossary/glossary-access";
 import {
   isAiActionAllowed,
   isMemoryWriteAllowed,
@@ -300,9 +316,12 @@ import {
 import {
   resolveTranslationBuildAccess,
   scopedTranslationBuildLocales,
+  translationBuildAccessCoversSource,
 } from "./project-translation-build-access";
+import { createJobAiSpendRoutes } from "./job-ai-spend.route";
 import { createJobRoutes } from "./job.route";
-import { createMachineTranslationEstimateRoutes } from "./machine-translation-estimate.route";
+import { createJobCostEstimateRoutes } from "./job-cost-estimate.route";
+import { createFileMatchAnalysisRoutes } from "./file-match-analysis.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
 import { createTranslationAsSourceRoutes } from "./translation-as-source.route";
 import {
@@ -318,6 +337,11 @@ import {
   updateContentEditorExternalTmSegment,
   type ContentEditorExternalTmSegmentError,
 } from "@/lib/translation/content-editor-external-tm-segment";
+import {
+  isAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
@@ -1298,7 +1322,9 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       return c.json({ projects }, 200);
     })
     .route("/:projectId/jobs", createJobRoutes({ jobQueue }))
-    .route("/:projectId/machine-translation-estimates", createMachineTranslationEstimateRoutes())
+    .route("/:projectId/job-ai-spend", createJobAiSpendRoutes())
+    .route("/:projectId/job-cost-estimates", createJobCostEstimateRoutes())
+    .route("/:projectId/match-analysis", createFileMatchAnalysisRoutes())
     .route("/:projectId/qa-reports", createProjectQaReportScanRoutes({ translationQaScanQueue }))
     .route(
       "/:projectId/content-sync",
@@ -1318,6 +1344,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     )
     .route("/:projectId/ota-distributions", createOtaDistributionRoutes())
     .route("/:projectId/files/detail/cat/guidance/documents", createProjectLiveGuidelineRoutes())
+    .route(
+      "/:projectId/files/detail/cat/grammar",
+      createProjectGrammarCheckRoutes({ deferAfterResponse: options.deferAfterResponse }),
+    )
     .get(
       "/:projectId/files/detail/cat/queue",
       validateProjectParams,
@@ -1398,7 +1428,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       }
 
       if (target.kind === "native") {
-        if (!(await getOwnedProject(auth, target.projectId))) {
+        if (!(await getOwnedProject(auth, target.projectId, { includeGrants: true }))) {
           return projectNotFoundResponse(c);
         }
         const tags = await listProjectKeyTags(
@@ -1659,6 +1689,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               "source_file_not_found",
               "Source file not found for the given path",
             );
+          }
+
+          if (
+            await isAwaitingSourceReview({
+              projectId: params.projectId,
+              translationKeyId: body.externalStringId,
+            })
+          ) {
+            return conflictResponse(c, SOURCE_REVIEW_PENDING_CODE, SOURCE_REVIEW_PENDING_MESSAGE);
           }
 
           const translation = await saveNativeProjectContentEditorTranslation({
@@ -1923,6 +1962,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): lookup only, for the task's languages.
         let lookupOnly = false;
+        let canReadFallbackLocale: ((locale: string) => boolean) | undefined;
         if (target.kind === "native") {
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
           if (
@@ -1939,6 +1979,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return projectNotFoundResponse(c);
           }
           lookupOnly = taskRouteAccessIsTaskScoped(access, body.targetLocale);
+          canReadFallbackLocale = (locale) => !taskRouteAccessIsTaskScoped(access, locale);
         }
 
         try {
@@ -1955,8 +1996,34 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               body.key || body.context
                 ? { segmentKey: body.key ?? null, context: body.context ?? null }
                 : undefined,
+            canReadFallbackLocale,
+            provenanceViewer: {
+              managesMemories: isMemoryWriteAllowed(c.var.auth.membership.role),
+              isVendor: isInVendorTeam(c.var.auth),
+              accessibleProjectsWhere: () =>
+                buildAccessibleProjectsWhere(c.var.auth, { includeGrants: true }),
+            },
           });
-          const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
+          countShownMemoryMatches(
+            {
+              userId: c.var.auth.user.localUserId,
+              projectId: params.projectId,
+              targetLocale: body.targetLocale,
+              key: body.key,
+              context: body.context,
+              sourceText: body.sourceText,
+            },
+            found.translationMemoryMatches,
+            options.deferAfterResponse,
+          );
+          const concordance = lookupOnly
+            ? toLookupOnlyConcordance(found)
+            : {
+                ...found,
+                glossaryConcepts:
+                  found.glossaryConcepts &&
+                  (await markEditableGlossaryConcepts(c.var.auth, found.glossaryConcepts)),
+              };
 
           return c.json({ concordance }, 200);
         } catch (error) {
@@ -2149,12 +2216,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectForbiddenResponse(c);
         }
 
-        const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
-          c,
-          c.var.auth.organization.localOrganizationId,
-          undefined,
-          "translation",
-        );
+        const aiFeaturesDenied = await rejectIfTranslationUnavailable(c, {
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: c.req.valid("param").projectId,
+          targetLocales: [c.req.valid("json").targetLocale],
+        });
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
         }
@@ -2250,6 +2316,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             agentContext: body.agentContext ?? null,
             maxLength: body.maxLength,
             acceptsMachineTranslation: body.acceptsMachineTranslation,
+            rewrite: body.rewrite,
             actorUserId: c.var.auth.user.localUserId,
             glossaryTerms,
             translationMemoryMatches,
@@ -2504,6 +2571,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -2733,11 +2801,21 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return badRequestResponse(c, "source_bytes_missing", "Source image bytes are missing");
           }
 
+          const sourceStoredFileId = latestVersion.storedFileId;
           const contextLines = await loadProjectImageTranslationContextLines({
             organizationId,
             projectId: params.projectId,
             targetLocale: body.targetLocale,
             sourceLocale: project.sourceLocale,
+            readSourceText: async () => {
+              const text = await readStoredImageText({
+                organizationId,
+                projectId: params.projectId,
+                storedFileId: sourceStoredFileId,
+                signal: c.req.raw.signal,
+              });
+              return text.ok ? text.value : "";
+            },
           });
           const result = await localizeAndStoreImageVariant({
             organizationId,
@@ -2923,6 +3001,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          c.req.valid("param").projectId,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -4227,6 +4306,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
             c,
             c.var.auth.organization.localOrganizationId,
+            c.req.valid("param").projectId,
           );
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
@@ -4343,12 +4423,22 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const organizationId = c.var.auth.organization.localOrganizationId;
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): the task's file, in the task's languages.
-        const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
-        if (
-          !access ||
-          !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
-        ) {
-          return projectNotFoundResponse(c);
+        if (query.pseudo) {
+          const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+          if (!access || !translationBuildAccessCoversSource(access, [query.sourcePath])) {
+            return projectNotFoundResponse(c);
+          }
+          if (isProjectLocale(access.project, query.locale)) {
+            return pseudoLocaleInProjectResponse(c);
+          }
+        } else {
+          const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
+          if (
+            !access ||
+            !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
+          ) {
+            return projectNotFoundResponse(c);
+          }
         }
 
         const branchName = await resolveExportBranch(params.projectId, query.branch);
@@ -4361,6 +4451,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           projectId: params.projectId,
           sourcePath: query.sourcePath,
           locale: query.locale,
+          pseudo: query.pseudo,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
           preview: query.preview,
@@ -4404,7 +4495,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
         const { project } = access;
         let locales = body.locales;
-        if (access.scoped) {
+        if (body.pseudo) {
+          if (!translationBuildAccessCoversSource(access, body.sourcePaths)) {
+            return projectNotFoundResponse(c);
+          }
+        } else if (access.scoped) {
           const scopedLocales = scopedTranslationBuildLocales(access.scoped, {
             projectTargetLocales: project.targetLocales,
             locales: body.locales,
@@ -4422,6 +4517,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const created = await createProjectTranslationBuild({
           organizationId: project.organizationId,
           projectId: project.id,
+          projectSourceLocale: project.sourceLocale,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.user.localUserId,
           locales,
@@ -4430,6 +4526,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           approvedOnly: body.approvedOnly,
           skipUntranslatedStrings: body.skipUntranslatedStrings,
           skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pseudo: body.pseudo,
           pathTemplate: body.pathTemplate,
         });
         if (isErr(created)) {

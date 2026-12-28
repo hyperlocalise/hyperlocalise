@@ -40,7 +40,12 @@ import { badRequestResponse, conflictResponse } from "@/api/response.schema";
 import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
-import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import { rejectIfTranslationUnavailable } from "@/api/billing/ai-features-response";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -50,6 +55,8 @@ import {
   usageFeatureIds,
 } from "@/lib/billing/usage-control";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { overrideApprovesExactMatches } from "@/lib/projects/pretranslation-policy";
 import { pretranslationApprovalForbiddenResponse } from "@/api/routes/project/project.shared";
@@ -114,6 +121,8 @@ import {
   idempotencyKeyReusedResponse,
   publicJobQueueUnavailableError,
 } from "./public-jobs.shared";
+
+const logger = createLogger("public-jobs");
 
 const validateCreateJobBody = validator("json", (value, c) => {
   const parsed = createPublicJobBodySchema.safeParse(value);
@@ -346,7 +355,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
         type: input.type,
       });
       return true;
-    } catch {
+    } catch (error) {
+      logger.error(
+        { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+        "public API job could not be queued",
+      );
       await updateJobs(db, {
         set: {
           status: "failed",
@@ -450,7 +463,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             return c.json(
               {
                 error: "project_not_native",
-                message: "Tasks made of strings are for native projects",
+                message: "Jobs made of strings are for native projects",
               },
               409,
             );
@@ -528,7 +541,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
           const aiFeaturesDenied = isPersonTask
             ? null
-            : await rejectIfAiFeaturesUnavailable(c, organizationId, undefined, "translation");
+            : await rejectIfTranslationUnavailable(c, {
+                organizationId,
+                projectId: project.id,
+                targetLocales: inputPayload.targetLocales,
+              });
           if (aiFeaturesDenied) {
             return aiFeaturesDenied;
           }
@@ -537,7 +554,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             return badRequestResponse(
               c,
               "invalid_job_assignees",
-              "Name the assignees to give the task to",
+              "Name the assignees to give the job to",
             );
           }
           let audience: TaskAudienceEntryInput[] | null = null;
@@ -546,14 +563,14 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               return badRequestResponse(
                 c,
                 "invalid_job_assignees",
-                "Give the task an owner or assignees, not both",
+                "Give the job an owner or assignees, not both",
               );
             }
             if (!(payload.type === "file" && taskStep !== undefined)) {
               return badRequestResponse(
                 c,
                 "invalid_job_assignees",
-                "Only a file task with a step can be given to several people",
+                "Only a file job with a step can be given to several people",
               );
             }
             const resolved = await resolvePublicTaskAssignees(organizationId, payload.assignees);
@@ -596,7 +613,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               return badRequestResponse(
                 c,
                 "assignee_same_as_previous_review",
-                "The owner owns an earlier task this one comes after. Choose someone else.",
+                "The owner owns an earlier job this one comes after. Choose someone else.",
               );
             }
           }
@@ -627,6 +644,21 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
             if (inferredFileFormat !== payload.fileInput.fileFormat) {
               return sourceFileFormatMismatchResponse(c, inferredFileFormat);
+            }
+
+            if (
+              !isPersonTask &&
+              (await isFileAwaitingSourceReview({
+                projectId: payload.projectId,
+                storedFileId: payload.fileInput.sourceFileId,
+                branchName: payload.fileInput.branch,
+              }))
+            ) {
+              return conflictResponse(
+                c,
+                SOURCE_REVIEW_PENDING_CODE,
+                SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+              );
             }
 
             if (taskStep && !title) {
@@ -750,6 +782,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                   jobId,
                   selection: payload.keysInput,
                   refuseUnknownKeys: true,
+                  translatesByAi: !isPersonTask,
                 });
                 if (isErr(linked)) {
                   throw new KeyJobSelectionFailure(linked.error);

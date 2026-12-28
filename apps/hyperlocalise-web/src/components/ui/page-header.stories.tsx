@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FlaskIcon, TrayIcon } from "@phosphor-icons/react/ssr";
+import { FlaskIcon } from "@phosphor-icons/react/ssr";
+import { InboxIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
@@ -52,7 +53,6 @@ const meta = {
     titleVisibility: { control: "inline-radio", options: ["shell", "visible"] },
     description: { control: "text" },
     icon: { control: false },
-    back: { control: false },
     badge: { control: false },
     meta: { control: false },
     actions: { control: false },
@@ -108,7 +108,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           <Empty frame="outline">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <TrayIcon aria-hidden />
+                <InboxIcon aria-hidden />
               </EmptyMedia>
               <EmptyTitle tagName="h3" typographyRole="card-title">
                 No variants yet
@@ -170,12 +170,11 @@ export const LongLocalizedTitleNarrow: Story = {
   },
 };
 
-/** A resource's page: the way back, its status beside the name, and its counts under it. */
+/** A resource's page: its status beside the name, and its counts under it. */
 export const ResourceDetail: Story = {
   render: () => (
     <PageHeader
       titleVisibility="visible"
-      back={{ label: "Translation memories", link: <a href="#memories" /> }}
       title="Product UI"
       badge={
         <Badge intent="neutral" appearance="muted">

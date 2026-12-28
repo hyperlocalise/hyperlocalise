@@ -33,12 +33,11 @@ import {
   hyperlabNoUsage,
   hyperlabThemeConfig,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
-import type { HyperlabUsage } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 import { HyperlabAudienceLibrary, HyperlabFlagLibrary } from "./hyperlab-library";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
 
 const mocks = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
@@ -49,6 +48,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -174,11 +176,7 @@ describe("shared libraries", () => {
   });
 
   it("shows what each flag does", async () => {
-    renderPage(
-      <HyperlabWorkspaceProvider>
-        <HyperlabFlagLibrary organizationSlug="acme" canWrite />
-      </HyperlabWorkspaceProvider>,
-    );
+    renderPage(<HyperlabFlagLibrary organizationSlug="acme" canWrite />);
     expect(await screen.findByText("Japan checkout headline")).toBeInTheDocument();
     expect(screen.getByText('{"palette": "grove"}')).toBeInTheDocument();
     expect(screen.getByText("Manage Hyperlab API keys")).toBeInTheDocument();
@@ -307,7 +305,10 @@ describe("audience editor", () => {
     await user.click(await screen.findByRole("button", { name: "Delete audience" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete audience" }));
-    expect(await within(dialog).findByText("Newly linked test")).toBeInTheDocument();
+    const inUse = await screen.findByRole("alertdialog", {
+      name: "Visitors in Japan is still in use",
+    });
+    expect(within(inUse).getByText("Newly linked test")).toBeInTheDocument();
     expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });
@@ -346,7 +347,8 @@ describe("flag editor", () => {
 
   it("offers no changes to a member who can only read", async () => {
     renderFlag(hyperlabCheckoutFlag.id, false);
-    expect(await screen.findByLabelText("Description")).toBeDisabled();
+    expect(await screen.findByText("Description")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Delete|Edit|Remove|Save|Add/ })).toBeNull();
   });
 
@@ -355,11 +357,12 @@ describe("flag editor", () => {
     renderFlag(hyperlabThemeFlag.id);
     const editor = await screen.findByRole("textbox", { name: "JSON value" });
     fireEvent.change(editor, { target: { value: '{"a":1,"a":2}' } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/The key a appears twice/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
     fireEvent.change(editor, { target: { value: "{" } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/not valid JSON/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
+    expect(mocks.flag.putConfig).not.toHaveBeenCalled();
   });
 
   it("keeps the value a failed save did not store, and retries only that", async () => {
@@ -396,7 +399,7 @@ describe("flag editor", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/is running/)).toBeInTheDocument();
-    const value = within(dialog).getByLabelText("JSON value");
+    const value = within(dialog).getByRole("textbox", { name: "JSON value" });
     fireEvent.change(value, { target: { value: '{"label":"Order"}' } });
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(await within(dialog).findByText("Your changes were not saved")).toBeInTheDocument();

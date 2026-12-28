@@ -33,4 +33,12 @@ describe("selectInScopeIterableMappings", () => {
       }).map((row) => row.sourceId),
     ).toEqual(["2", "welcome"]);
   });
+
+  it("leaves out a kind that nothing was chosen of, for a sync", () => {
+    expect(
+      selectInScopeIterableMappings(mappings, { templateIds: ["2"], onlyChosen: true }).map(
+        (row) => row.sourceId,
+      ),
+    ).toEqual(["2"]);
+  });
 });

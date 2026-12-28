@@ -113,6 +113,9 @@ func TestEditorCatReplacePreviewAndApply(t *testing.T) {
 		return response
 	}
 
+	matchAny := preview(`{"sourcePath":"*","targetLocale":"fr","find":"Acme","queueFilter":"reviewed","queueAdvanced":"{\"match\":\"any\",\"visibility\":\"hidden\"}"}`)
+	require.Equal(t, 2, matchAny.StringCount, "the approved and the hidden string")
+
 	fileScope := preview(`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova"}`)
 	require.True(t, fileScope.CanReplace)
 	require.Equal(t, 5, fileScope.StringCount)

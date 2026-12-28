@@ -66,22 +66,29 @@ export function FirstRun({
           <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...messages.eyebrow} />
           </Text>
-          <Title
-            id={titleId}
-            tagName="h2"
-            typographyRole="page-title"
-            className="mt-2 leading-tight tracking-tight text-balance text-foreground"
-          >
-            {title}
-          </Title>
-          <Text
-            tagName="p"
-            size="small"
-            tone="subtle"
-            className="mt-3 max-w-md leading-6 text-pretty"
-          >
-            {description}
-          </Text>
+          <Box paddingTop="1u">
+            <Title
+              id={titleId}
+              tagName="h2"
+              typographyRole="page-title"
+              tone="content"
+              wrapStyle="balance"
+            >
+              {title}
+            </Title>
+          </Box>
+          <Box paddingTop="1.5u">
+            <Text
+              maxWidth="28rem"
+              lineHeight="loose"
+              wrapStyle="pretty"
+              tagName="p"
+              size="small"
+              tone="subtle"
+            >
+              {description}
+            </Text>
+          </Box>
           <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="3u">
             {action}
             {secondaryAction}

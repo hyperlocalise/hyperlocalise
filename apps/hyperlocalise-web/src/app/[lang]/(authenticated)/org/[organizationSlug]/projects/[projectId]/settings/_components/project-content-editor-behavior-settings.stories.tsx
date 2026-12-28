@@ -17,9 +17,9 @@ import { expect, screen } from "storybook/test";
 
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 
-import { deliveryNeedsMessages } from "../../_components/delivery-needs.messages";
+import { deliveryNeedsMessages } from "@/packages/projects/setting-editor-behavior/delivery-needs.messages";
 import { ProjectContentEditorBehaviorSettings } from "./project-content-editor-behavior-settings";
-import { projectContentEditorBehaviorMessages as messages } from "./project-content-editor-behavior-settings.messages";
+import { projectContentEditorBehaviorMessages as messages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 
 const PATH = "*/v1/orgs/acme/projects/project_1/content-editor-behavior";
 
@@ -30,6 +30,7 @@ function handlers(deliveryRequirement: ProjectDeliveryRequirement) {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement,
     sourceTextEditable: false,
+    sourceReviewRequired: true,
     canManage: true,
   };
   return [
@@ -85,6 +86,20 @@ export const DeliveryChoices: Story = {
   },
 };
 
+/** "Saved" shows beside the name of the setting that changed, and nowhere else. */
+export const SettingSaved: Story = {
+  parameters: { msw: { handlers: handlers("two_reviews") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    const mark = await canvas.findByText("Saved");
+    await expect(mark.parentElement).toHaveTextContent(
+      "Review source text before translationSaved",
+    );
+  },
+};
+
 /** German labels run about a third longer, and compounds have nowhere to break. */
 export const WorstCase: Story = {
   decorators: [
@@ -95,9 +110,28 @@ export const WorstCase: Story = {
     ),
   ],
   play: async ({ canvas }) => {
-    const setting = await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
-    const section = setting.closest("section")!;
-    await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+    await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
+    const page = document.documentElement;
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth);
+  },
+};
+
+/** A failed save shows in the setting that people changed. */
+export const SaveFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch(PATH, () => HttpResponse.json({ error: "x" }, { status: 500 })),
+        ...handlers("any"),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Deliver translations" }));
+    await userEvent.click(await screen.findByRole("option", { name: /After one review/ }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the Content Editor behavior",
+    );
   },
 };
 

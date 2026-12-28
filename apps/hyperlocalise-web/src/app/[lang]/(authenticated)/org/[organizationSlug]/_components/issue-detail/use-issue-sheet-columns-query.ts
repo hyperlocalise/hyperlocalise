@@ -40,7 +40,7 @@ export function useIssueSheetColumnsQuery({
         const body = await goSvcClient.issueSheet.columns.list(organizationSlug, projectId);
         return body.columns;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue sheet columns"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue sheet columns"), {
           cause: error,
         });
       }

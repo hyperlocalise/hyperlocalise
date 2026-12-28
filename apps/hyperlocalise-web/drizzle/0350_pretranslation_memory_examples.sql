@@ -1,0 +1,2 @@
+ALTER TABLE "projects" ADD COLUMN "pretranslation_memory_examples" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "project_templates" ADD COLUMN "pretranslation_memory_examples" boolean DEFAULT false NOT NULL;

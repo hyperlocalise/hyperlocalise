@@ -17,6 +17,7 @@ import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
@@ -153,24 +154,26 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
             disabled={store.isCreating}
             autoFocus
           />
-          <Text size="small" tone="subtle" className="pt-0.5">
-            <FormattedMessage
-              {...onboardingWizardMessages.workspaceUrlPreview}
-              values={{
-                slug: store.slugPreview,
-                label: (chunks) => (
-                  <Text tagName="span" size="small" tone="subtlest">
-                    {chunks}
-                  </Text>
-                ),
-                path: (chunks) => (
-                  <Text tagName="span" size="small" tone="content" font="mono">
-                    {chunks}
-                  </Text>
-                ),
-              }}
-            />
-          </Text>
+          <Box paddingTop="0.25u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...onboardingWizardMessages.workspaceUrlPreview}
+                values={{
+                  slug: store.slugPreview,
+                  label: (chunks) => (
+                    <Text tagName="span" size="small" tone="subtlest">
+                      {chunks}
+                    </Text>
+                  ),
+                  path: (chunks) => (
+                    <Text tagName="span" size="small" tone="content" font="mono">
+                      {chunks}
+                    </Text>
+                  ),
+                }}
+              />
+            </Text>
+          </Box>
           <FieldError>
             {store.nameError ? intl.formatMessage(nameErrorMessages[store.nameError]) : null}
           </FieldError>
@@ -249,7 +252,7 @@ export function OnboardingWizard({
             }
             detail={null}
           />
-          <TypographyP className="max-w-[460px] leading-6" tone="subtle">
+          <TypographyP maxWidth="29rem" lineHeight="relaxed" tone="subtle">
             <FormattedMessage
               {...(createsAnotherWorkspace
                 ? onboardingWizardMessages.anotherWorkspaceDescription

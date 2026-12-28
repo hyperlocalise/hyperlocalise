@@ -77,4 +77,44 @@ describe("mapCatConcordanceForAiRecommendation", () => {
       },
     ]);
   });
+
+  it("sends the memory's own pair for a match with the string's numbers swapped in", () => {
+    const mapped = mapCatConcordanceForAiRecommendation(
+      {
+        glossaryTerms: [],
+        translationMemoryMatches: [
+          {
+            id: "tm1",
+            sourceText: "10 results",
+            targetText: "25 résultats",
+            originalTargetText: "10 résultats",
+            matchPercent: 80,
+          },
+        ],
+      },
+      "fr",
+    );
+    expect(mapped.translationMemoryMatches).toEqual([
+      { sourceText: "10 results", targetText: "10 résultats", targetLocale: "fr" },
+    ]);
+  });
+
+  it("leaves out matches borrowed from another language", () => {
+    const { translationMemoryMatches } = mapCatConcordanceForAiRecommendation(
+      {
+        glossaryTerms: [],
+        translationMemoryMatches: [
+          {
+            id: "1",
+            sourceText: "Cart",
+            targetText: "Panier",
+            matchPercent: 100,
+            matchLocale: "fr-FR",
+          },
+        ],
+      },
+      "fr-CA",
+    );
+    expect(translationMemoryMatches).toEqual([]);
+  });
 });

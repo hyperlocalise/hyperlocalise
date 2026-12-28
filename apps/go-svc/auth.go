@@ -45,8 +45,7 @@ func newAuthError(reason, message string) error {
 }
 
 func authReason(err error) string {
-	var ae authError
-	if errors.As(err, &ae) {
+	if ae, ok := errors.AsType[authError](err); ok {
 		return ae.Reason
 	}
 	return "invalid_session"
@@ -163,8 +162,7 @@ func (v *WorkOSSessionVerifier) refreshAuthKit(ctx context.Context, session auth
 	claims, _ := parseSessionJWT(session.AccessToken)
 	accessToken, refreshToken, err := v.refresh(ctx, session.RefreshToken, claims.OrganizationID)
 	if err != nil {
-		var ae authError
-		if errors.As(err, &ae) {
+		if _, ok := errors.AsType[authError](err); ok {
 			return session, err
 		}
 		return session, newAuthError("refresh_failed", "invalid session: refresh_failed")

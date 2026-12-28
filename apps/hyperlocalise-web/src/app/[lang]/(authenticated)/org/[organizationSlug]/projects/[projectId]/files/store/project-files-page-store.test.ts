@@ -17,10 +17,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { createProjectFileRecord } from "../_components/project-files.fixture";
 import {
   fileKey,
-  PROJECT_FILES_MAX_UPLOAD,
-  ProjectFilesPageStore,
+  MAX_PICKED_FILES,
   sourcePathForFile,
-} from "./project-files-page-store";
+} from "@/packages/files/uploading-files/picked-files";
+
+import { ProjectFilesPageStore } from "./project-files-page-store";
 
 function createUpload(name: string, contents = "body") {
   return new File([contents], name, { type: "application/json" });
@@ -30,7 +31,7 @@ describe("ProjectFilesPageStore", () => {
   it("dedupes the upload queue by path, size, and lastModified and caps it", () => {
     const store = new ProjectFilesPageStore("acme", "proj_1");
     const first = createUpload("home.json");
-    const extra = Array.from({ length: PROJECT_FILES_MAX_UPLOAD }, (_, index) =>
+    const extra = Array.from({ length: MAX_PICKED_FILES }, (_, index) =>
       createUpload(`file-${index}.json`),
     );
 
@@ -43,10 +44,10 @@ describe("ProjectFilesPageStore", () => {
     expect(store.selectedFiles).toHaveLength(1);
 
     store.addSelectedFiles(extra);
-    expect(store.selectedFiles).toHaveLength(PROJECT_FILES_MAX_UPLOAD);
+    expect(store.selectedFiles).toHaveLength(MAX_PICKED_FILES);
 
     store.removeSelectedFile(store.selectedFiles[0]!);
-    expect(store.selectedFiles).toHaveLength(PROJECT_FILES_MAX_UPLOAD - 1);
+    expect(store.selectedFiles).toHaveLength(MAX_PICKED_FILES - 1);
 
     store.clearSelectedFiles();
     expect(store.hasSelectedFiles).toBe(false);

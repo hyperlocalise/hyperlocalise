@@ -18,11 +18,19 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 
-import { useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { downloadJobOutput, startFileJob, waitForFileJob } from "../helpers/file-job-fixture";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
+import {
+  jobGuidelineUse,
+  openKnowledge,
+  provisionGuidelineWorld,
+  seedAssignment,
+  seedGuideline,
+} from "../helpers/guideline-fixture";
 import { textInPng } from "../helpers/image-file";
-import { provisionImage, readVariants } from "../helpers/image-fixture";
+import { provisionImage, readVariants, uploadImage } from "../helpers/image-fixture";
 import { seedGlossary } from "../helpers/library-fixture";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -77,6 +85,39 @@ describe("image jobs", () => {
       expect(events.filter(({ type }) => type === "locale_completed")).toEqual([
         { type: "locale_completed", payload: expect.objectContaining({ glossaryIssueCount: 1 }) },
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey guide.follow.image
+  it(
+    "gives AI the guideline that fits the text in an image, only in the guideline's project",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      const auth = await openKnowledge(page, world);
+      const documentId = await seedGuideline(auth, world);
+      await seedAssignment(auth, world, documentId, world.projectA);
+
+      const translate = async (project: typeof world.projectA) => {
+        const image = await uploadImage(world.secret, project, world.sourceText, ["fr-FR"]);
+        const jobId = await startFileJob(image);
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        const { content } = await downloadJobOutput(image.secret, job.outcome, "fr-FR");
+        expect(textInPng(content)).toBe(`[fr-FR] ${world.sourceText}`);
+        return jobId;
+      };
+      /** The requests for a French image that carried the guideline. */
+      const imageRequests = () => aiRequestsWithText(world.content, "Target locale: fr-FR");
+
+      const outside = await translate(world.projectB);
+      expect(await jobGuidelineUse(outside, documentId)).toBeUndefined();
+      expect(await imageRequests()).toEqual([]);
+
+      const inside = await translate(world.projectA);
+      expect(await jobGuidelineUse(inside, documentId)).toMatchObject({ mandatory: false });
+      expect(await imageRequests()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

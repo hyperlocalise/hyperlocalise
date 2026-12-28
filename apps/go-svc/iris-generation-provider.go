@@ -79,6 +79,11 @@ type irisProviderOutput struct {
 	// FellBack whether it was the fallback rather than the model asked for.
 	ServedModel string
 	FellBack    bool
+	// MeterModel is the model that ran, as the usage meter names it, when it is not an AI
+	// Gateway model: "fal:<endpoint>" or "elevenlabs:<model>".
+	MeterModel string
+	// Characters is how many characters were spoken, when the request does not say.
+	Characters int
 }
 
 // irisTokenUsage is one gateway model's token count for a job.
@@ -86,6 +91,8 @@ type irisTokenUsage struct {
 	Model        string `json:"model"`
 	InputTokens  int    `json:"inputTokens"`
 	OutputTokens int    `json:"outputTokens"`
+	// Details are for the usage meter. Clients never see them.
+	Details irisTokenDetails `json:"-"`
 }
 
 // irisResponseUsage reads the token usage off a gateway response: chat
@@ -93,11 +100,13 @@ type irisTokenUsage struct {
 // output tokens. Nothing when the response has none.
 func irisResponseUsage(body []byte, model string) []irisTokenUsage {
 	var parsed struct {
+		ID    string `json:"id"`
 		Usage struct {
 			PromptTokens     int `json:"prompt_tokens"`
 			CompletionTokens int `json:"completion_tokens"`
 			InputTokens      int `json:"input_tokens"`
 			OutputTokens     int `json:"output_tokens"`
+			irisUsageDetails
 		} `json:"usage"`
 	}
 	if json.Unmarshal(body, &parsed) != nil {
@@ -107,6 +116,7 @@ func irisResponseUsage(body []byte, model string) []irisTokenUsage {
 		Model:        strings.TrimSpace(model),
 		InputTokens:  max(parsed.Usage.PromptTokens, parsed.Usage.InputTokens),
 		OutputTokens: max(parsed.Usage.CompletionTokens, parsed.Usage.OutputTokens),
+		Details:      parsed.Usage.tokenDetails(parsed.ID),
 	}
 	if usage.Model == "" || usage.InputTokens+usage.OutputTokens == 0 {
 		return nil
@@ -455,6 +465,15 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 			"google": map[string]any{"wordTimestamp": true},
 		}
 	}
+	body, err := p.transcriptionModel(ctx, req.Model.GatewayID, payload)
+	if err != nil {
+		return nil, err
+	}
+	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+}
+
+// transcriptionModel asks a Gateway speech-to-text model, and returns its answer as JSON.
+func (p *irisGatewayProvider) transcriptionModel(ctx context.Context, gatewayID string, payload map[string]any) ([]byte, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.transcriptionModelURL(), bytes.NewReader(mustJSON(payload)))
 	if err != nil {
 		return nil, err
@@ -464,12 +483,8 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 	httpReq.Header.Set("ai-gateway-protocol-version", irisGatewayProtocolVersion)
 	httpReq.Header.Set("ai-transcription-model-specification-version", irisTranscriptionSpecVersion)
 	httpReq.Header.Set("ai-gateway-auth-method", "api-key")
-	httpReq.Header.Set("ai-model-id", p.modelID(req.Model.GatewayID))
-	body, err := p.do(httpReq)
-	if err != nil {
-		return nil, err
-	}
-	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+	httpReq.Header.Set("ai-model-id", p.modelID(gatewayID))
+	return p.do(httpReq)
 }
 
 func (p *irisGatewayProvider) transcribeOpenAI(ctx context.Context, req irisProviderRequest, audio irisProviderInput) ([]irisProviderOutput, error) {

@@ -67,27 +67,25 @@ export function UseCaseMedia({ visual, scene }: { visual: MediaVisual; scene: st
             </TypographyP>
           ) : (
             <>
-              <TypographyP
-                lang={current.locale}
-                dir="auto"
-                size="xxlarge"
-                weight="medium"
-                className="tracking-tight sm:text-3xl"
-              >
+              <TypographyP lang={current.locale} dir="auto" size="xxlarge" weight="medium">
                 {current.caption}
               </TypographyP>
-              <TypographyP lang={current.locale} dir="auto" size="small" className="mt-1">
-                {current.detail}
-              </TypographyP>
+              <Box paddingTop="0.5u">
+                <TypographyP lang={current.locale} dir="auto" size="small">
+                  {current.detail}
+                </TypographyP>
+              </Box>
             </>
           )}
         </Box>
       </div>
       <div className="p-4 sm:px-6">
         {isFilm && (
-          <TypographyP lang="en" size="small" className="mb-2">
-            {current.detail}
-          </TypographyP>
+          <Box paddingBottom="1u">
+            <TypographyP lang="en" size="small">
+              {current.detail}
+            </TypographyP>
+          </Box>
         )}
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {frames.map((frame, index) => (
@@ -103,14 +101,18 @@ export function UseCaseMedia({ visual, scene }: { visual: MediaVisual; scene: st
           ))}
         </div>
         {visual.kind === "strings" && visual.subtitle && (
-          <TypographyP size="small" tone="subtlest" className="mt-3">
-            <FormattedMessage {...visual.subtitle} />
-          </TypographyP>
+          <Box paddingTop="1.5u">
+            <TypographyP size="small" tone="subtlest">
+              <FormattedMessage {...visual.subtitle} />
+            </TypographyP>
+          </Box>
         )}
         {current.note && (
-          <TypographyP size="small" tone="warn" className="mt-2">
-            <FormattedMessage {...current.note} />
-          </TypographyP>
+          <Box paddingTop="1u">
+            <TypographyP size="small" tone="warn">
+              <FormattedMessage {...current.note} />
+            </TypographyP>
+          </Box>
         )}
       </div>
     </div>
@@ -132,9 +134,11 @@ export function CreativeVariants({
 }) {
   return (
     <div className="divide-y overflow-hidden rounded-2xl border">
-      <TypographyP weight="medium" size="large" className="px-5 py-4 sm:px-7">
-        <FormattedMessage {...visual.title} />
-      </TypographyP>
+      <Box paddingX={{ base: "2.5u", small: "3u" }} paddingY="2u">
+        <TypographyP weight="medium" size="large">
+          <FormattedMessage {...visual.title} />
+        </TypographyP>
+      </Box>
       {visual.variants.map((variant) => (
         <div key={variant.headline} className="flex items-center gap-4 px-4 py-5 sm:gap-5 sm:px-7">
           <Image

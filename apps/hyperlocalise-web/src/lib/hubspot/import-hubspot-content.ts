@@ -749,6 +749,7 @@ async function importFormBundle(input: {
       policy: input.policy,
       previousHashes: importedHashes,
       previousCopyIds: previous?.localeCopyIds ?? {},
+      sourceForm: form.definition,
     });
     importedHashes = seed.importedHashes;
     skipLocales = seed.seededComplete;

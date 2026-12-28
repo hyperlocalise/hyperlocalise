@@ -111,8 +111,9 @@ Translators and members cannot manage credentials, members, billing, or
 organization-wide settings. Developers can manage projects and technical jobs
 and read integrations, but cannot approve reviews, write credentials, or invite
 members. Reviewers can approve reviews and write-back but cannot manage
-integrations or members, except for connecting their own Linear account: QA
-findings are filed in Linear as the person who sends them. Localization managers share operational administration
+integrations or members, except for connecting their own Linear and Jira
+accounts: QA findings and queries are filed there as the person who sends them.
+Localization managers share operational administration
 with admins except billing write.
 
 `api_keys:read` and `api_keys:write` govern **other members'** personal access

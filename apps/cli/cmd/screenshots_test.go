@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -61,8 +62,8 @@ func (a *fakeScreenshotsAPI) handle(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && path == "":
 		var out []remoteScreenshot
-		for i := len(a.shots) - 1; i >= 0; i-- {
-			shot := a.shots[i]
+		for _, shot := range slices.Backward(a.shots) {
+
 			if name := r.URL.Query().Get("name"); name != "" && (shot.Name == nil || *shot.Name != name) {
 				continue
 			}

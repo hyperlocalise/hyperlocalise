@@ -524,6 +524,33 @@ export function countMissingEmailBlocks(
   return Object.keys(blocks).filter((id) => !Object.hasOwn(existing, id)).length;
 }
 
+/** How many texts have no place in `target`, so that `applyStringTree` leaves them out. */
+function countUnplacedTexts(target: HubspotJson | undefined, tree: HubspotStringTree): number {
+  const slots = new Map(
+    target && typeof target === "object" ? Object.entries<HubspotJson>(target) : [],
+  );
+  return Object.entries(tree).reduce((count, [key, value]) => {
+    const slot = slots.get(key);
+    if (typeof value === "string") {
+      return count + (typeof slot === "string" ? 0 : 1);
+    }
+    return count + countUnplacedTexts(slot, value);
+  }, 0);
+}
+
+/** Texts of sections and modules that a post in another language has no place for. */
+export function countUnplacedBlogTexts(
+  copy: { widgets: HubspotJson; layoutSections: HubspotJson; widgetContainers: HubspotJson },
+  translated: HubspotStringTree,
+): number {
+  return (["widgets", "layoutSections", "widgetContainers"] as const).reduce((count, part) => {
+    const texts = translated[part];
+    return texts && typeof texts !== "string"
+      ? count + countUnplacedTexts(copy[part], texts)
+      : count;
+  }, 0);
+}
+
 const FORM_FIELD_LABEL_KEYS = ["label", "placeholder", "description"] as const;
 const FORM_FIELD_BODY_KEYS = ["defaultValue", "richText", "html", "content", "text"] as const;
 const FORM_LEGAL_COPY_KEYS = [
@@ -616,7 +643,13 @@ function applyFormFieldCopy(
   if (key) {
     const entry = fieldCopy[key];
     if (entry && typeof entry !== "string") {
-      for (const copyKey of [...FORM_FIELD_LABEL_KEYS, ...FORM_FIELD_BODY_KEYS]) {
+      for (const copyKey of FORM_FIELD_LABEL_KEYS) {
+        // The field may have none in this language yet.
+        if (typeof entry[copyKey] === "string") {
+          field[copyKey] = entry[copyKey];
+        }
+      }
+      for (const copyKey of FORM_FIELD_BODY_KEYS) {
         if (typeof entry[copyKey] === "string" && typeof field[copyKey] === "string") {
           field[copyKey] = entry[copyKey];
         }

@@ -93,7 +93,12 @@ export function resolveContentfulTargetLocales(input: {
   preferredLocales: readonly string[];
   spaceLocaleCodes: readonly string[];
   sourceLocale: string;
-}): { locales: string[]; skipped: string[] } {
+}): {
+  locales: string[];
+  skipped: string[];
+  /** The space's locale of each target that has one. */
+  localeByTarget: ReadonlyMap<string, string>;
+} {
   const source = normalizeContentfulLocaleTag(input.sourceLocale);
   const available = input.spaceLocaleCodes.filter(
     (locale) => normalizeContentfulLocaleTag(locale) !== source,
@@ -120,6 +125,7 @@ export function resolveContentfulTargetLocales(input: {
   return {
     locales: [...taken],
     skipped: input.preferredLocales.filter((preferred) => !matches.has(preferred)),
+    localeByTarget: matches,
   };
 }
 

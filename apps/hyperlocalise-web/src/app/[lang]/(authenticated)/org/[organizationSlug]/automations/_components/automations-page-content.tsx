@@ -13,19 +13,19 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { usePlanLimit } from "@/components/billing/use-plan-limits";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { createAutomationsApi } from "./automations-api";
-import type { AutomationListFilters } from "./automations-page-view-model";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
+import type { AutomationFilters } from "@/packages/automations/tracking-automations/tracked-automation";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
-import { githubAutoReviewCardMessages } from "./github-auto-review-card.messages";
+import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
+import { AutomationsSavedViews } from "./automations-saved-views";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
 
@@ -77,11 +77,10 @@ export function AutomationsPageContent({
   projectId?: string;
   assistantEnabled?: boolean;
   canOpenVisualWorkflows?: boolean;
-  initialTypeFilter?: AutomationListFilters["type"];
+  initialTypeFilter?: AutomationFilters["type"];
   automationsApi?: typeof automationsApi;
   visualWorkflowsApi?: Pick<typeof visualWorkflowsApi, "listVisualWorkflows">;
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const assistant = useAutomationAssistantStart({
     organizationSlug,
@@ -133,38 +132,47 @@ export function AutomationsPageContent({
     ) => injectedAutomationsApi.updateGithubAutoReviewSettings(organizationSlug, input),
     onSuccess: (autoReview) => {
       queryClient.setQueryData(githubAutoReviewQueryKey(organizationSlug), autoReview);
-      toast.success(intl.formatMessage(githubAutoReviewCardMessages.saveSuccess));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(githubAutoReviewCardMessages.saveError),
-      );
     },
   });
 
+  const [isAutoReviewDirty, setIsAutoReviewDirty] = useState(false);
+  const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(isAutoReviewDirty);
+
   return (
-    <AutomationsPageView
-      organizationSlug={organizationSlug}
-      projectId={projectId}
-      automations={automationsQuery.data ?? []}
-      visualWorkflows={visualWorkflowsQuery.data ?? []}
-      workflowsAvailable={workflowsListed}
-      projectNames={projectNames}
-      initialTypeFilter={initialTypeFilter}
-      assistant={assistant}
-      isLoading={automationsQuery.isLoading || (workflowsListed && visualWorkflowsQuery.isLoading)}
-      error={automationsQuery.error ?? visualWorkflowsQuery.error}
-      autoReview={autoReviewQuery.data}
-      autoReviewLoading={autoReviewQuery.isLoading}
-      autoReviewError={autoReviewQuery.error}
-      autoReviewSaving={saveAutoReview.isPending}
-      onSaveAutoReview={async (input) => {
-        await saveAutoReview.mutateAsync(input);
-      }}
-      renderAutomationLink={renderProductionAutomationLink}
-      renderActionLink={renderProductionActionLink}
-    />
+    <>
+      <AutomationsPageView
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        automations={automationsQuery.data ?? []}
+        automationLimit={usePlanLimit(organizationSlug, "automations")}
+        visualWorkflows={visualWorkflowsQuery.data ?? []}
+        workflowsAvailable={workflowsListed}
+        projectNames={projectNames}
+        initialTypeFilter={initialTypeFilter}
+        assistant={assistant}
+        isLoading={
+          automationsQuery.isLoading || (workflowsListed && visualWorkflowsQuery.isLoading)
+        }
+        error={automationsQuery.error ?? visualWorkflowsQuery.error}
+        autoReview={autoReviewQuery.data}
+        autoReviewLoading={autoReviewQuery.isLoading}
+        autoReviewError={autoReviewQuery.error}
+        onSaveAutoReview={async (input) => {
+          await saveAutoReview.mutateAsync(input);
+        }}
+        onAutoReviewDirtyChange={setIsAutoReviewDirty}
+        renderSavedViews={(list) => (
+          <AutomationsSavedViews
+            organizationSlug={organizationSlug}
+            offersProject={!projectId}
+            offersType={workflowsListed}
+            {...list}
+          />
+        )}
+        renderAutomationLink={renderProductionAutomationLink}
+        renderActionLink={renderProductionActionLink}
+      />
+      {leaveGuardDialog}
+    </>
   );
 }

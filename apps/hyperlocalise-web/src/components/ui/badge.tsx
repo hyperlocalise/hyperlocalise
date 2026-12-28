@@ -23,7 +23,7 @@ import {
 } from "./semantic-intent";
 
 const legacyBadgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 has-[>button]:pe-1 [button]:cursor-pointer aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 has-[>button]:pe-1 [button]:cursor-pointer aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3.5!",
   {
     variants: {
       variant: {
@@ -41,6 +41,8 @@ const legacyBadgeVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         /** Changes that are not saved yet, in the color of the editor's unsaved dots. */
         unsaved: "border-category-3-border bg-category-3-muted text-category-3",
+        /** Over a picture, where the ground can be any color. */
+        "on-picture": "h-7 bg-black/60 px-3 text-sm text-white",
       },
       size: {
         default: "",

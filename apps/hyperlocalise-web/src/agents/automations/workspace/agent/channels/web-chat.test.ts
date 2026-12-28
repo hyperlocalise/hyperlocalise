@@ -293,7 +293,10 @@ describe("createWebChatAgentUIStreamResponse", () => {
       }),
     );
 
-    expect(resolveLanguageModelMock).toHaveBeenCalledWith({ organizationId: "org-1" });
+    expect(resolveLanguageModelMock).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      projectId: null,
+    });
     expect(capturedModel).toBe(ownModel);
   });
 

@@ -25,19 +25,30 @@ import {
   pullFigmaSourcePage,
   pullFigmaTranslations,
 } from "../../../../figma-plugin/src/hyperlocalise-client";
+import { summarizeLanguageStatus } from "../../../../figma-plugin/src/language-status";
 import { pickTranslationsForLocale } from "../../../../figma-plugin/src/locale-map";
+import {
+  DEFAULT_PSEUDO_OPTIONS,
+  type PseudoOptions,
+} from "../../../../figma-plugin/src/pseudo-localize";
 import { selectedPagesShowSourceLocale } from "../../../../figma-plugin/src/settings";
 import {
   DEFAULT_UPLOAD_OPTIONS,
   type UploadOptions,
 } from "../../../../figma-plugin/src/upload-options";
+import { variablePageName } from "../../../../figma-plugin/src/variables-model";
 import { E2E_BASE_URL } from "../constants";
-import { askFigma, type FigmaFile, type FigmaPage } from "../plugins/figma-app";
+import {
+  askFigma,
+  type FigmaFile,
+  type FigmaPage,
+  type FigmaVariableCollection,
+} from "../plugins/figma-app";
 
 /**
  * The Figma plugin's window in an open file, for one signed-in person and one project. It makes the
- * plugin's requests in the plugin's order (`store/translate-actions.ts`), with its own client and
- * canvas code. Only the window's buttons are left out.
+ * plugin's requests in the plugin's order (`store/translate-actions.ts` and
+ * `store/variables-actions.ts`), with its own client and canvas code. Only the window's buttons are left out.
  */
 export function openFigmaPlugin(
   file: FigmaFile,
@@ -53,6 +64,16 @@ export function openFigmaPlugin(
       { type: "extract", pageId: page.id, preserveFormatting: false, uploadOptions },
       "extracted",
     );
+  }
+
+  /** Where each language of the project stands on each of these pages. */
+  async function readLocales(pages: FigmaPage[]) {
+    const { locales } = await fetchFigmaLocaleStatusesFromApi({
+      ...connection,
+      fileKey: file.fileKey,
+      pageIds: pages.map(({ id }) => id),
+    });
+    return locales;
   }
 
   return {
@@ -81,8 +102,8 @@ export function openFigmaPlugin(
       });
     },
 
-    /** Starts AI translation of an uploaded page, and returns the job. */
-    async translate(page: FigmaPage, targetLocales: string[]) {
+    /** Starts AI translation of an uploaded page or collection, and returns the job. */
+    async translate(page: Pick<FigmaPage, "id">, targetLocales: string[]) {
       const { jobId } = await generateFigmaLocaleJob({
         ...connection,
         fileKey: file.fileKey,
@@ -114,13 +135,41 @@ export function openFigmaPlugin(
 
     /** Where a language stands on each of these pages. */
     async statuses(pages: FigmaPage[], locale: string) {
-      const { locales } = await fetchFigmaLocaleStatusesFromApi({
-        ...connection,
-        fileKey: file.fileKey,
-        pageIds: pages.map(({ id }) => id),
-      });
+      const locales = await readLocales(pages);
       const found = locales.find((entry) => entry.locale === locale)?.pages ?? [];
       return pages.map(({ id }) => found.find((page) => page.pageId === id)?.status);
+    },
+
+    /** What the plugin's list of languages says for these selected pages, by language. */
+    async languages(pages: FigmaPage[]) {
+      const pageIds = pages.map(({ id }) => id);
+      const locales = await readLocales(pages);
+      return Object.fromEntries(
+        locales.map((entry) => [entry.locale, summarizeLanguageStatus(entry, pageIds).label]),
+      );
+    },
+
+    /**
+     * Writes accented, longer text onto a copy of a page. Returns the copy, and the names of the
+     * layers whose text no longer fits.
+     */
+    async pseudoLocalize(page: FigmaPage, options: Partial<PseudoOptions> = {}) {
+      const { copyPageName, count, overflowNodeIds } = await askFigma(
+        file,
+        {
+          type: "pseudo-localize",
+          pageId: page.id,
+          sourceLocale,
+          options: { ...DEFAULT_PSEUDO_OPTIONS, ...options },
+          sampleValues: {},
+        },
+        "pseudo-localized",
+      );
+      return {
+        copy: file.pages().find(({ name }) => name === copyPageName)!,
+        count,
+        tooLong: overflowNodeIds.map((id) => file.find(id)?.name),
+      };
     },
 
     /** Writes a language onto a page, or onto a copy of it, and returns the page it wrote to. */
@@ -175,6 +224,56 @@ export function openFigmaPlugin(
         "applied",
       );
       return file.find(canvasPageId) as FigmaPage;
+    },
+
+    /** The collections the plugin's Variables tab offers. */
+    async listVariables() {
+      const answer = await askFigma(file, { type: "variables-list" }, "variables-listed");
+      return answer.collections;
+    },
+
+    /** Sends the text of a variable collection, which becomes a file of its own. */
+    async sendVariables({ id }: FigmaVariableCollection) {
+      const { collection, segments } = await askFigma(
+        file,
+        { type: "variables-extract", collectionId: id, uploadOptions: DEFAULT_UPLOAD_OPTIONS },
+        "variables-extracted",
+      );
+      return collectFigmaPage({
+        ...connection,
+        fileKey: file.fileKey,
+        pageId: id,
+        fileName: file.root.name,
+        pageName: variablePageName(collection.name),
+        segments,
+        labels: DEFAULT_UPLOAD_OPTIONS.labels,
+        keepApprovedTranslations: DEFAULT_UPLOAD_OPTIONS.keepApprovedTranslations,
+      });
+    },
+
+    /** Writes each language into a mode of a collection, and returns what the plugin did. */
+    async syncVariables({ id }: FigmaVariableCollection, locales: string[]) {
+      const place = { ...connection, fileKey: file.fileKey, pageId: id };
+      const source = await pullFigmaSourcePage({ ...place, locale: sourceLocale });
+      if (source.needsReupload || source.entries.length === 0) {
+        throw new Error("The collection was never sent.");
+      }
+      const translationsByLocale: Record<string, Record<string, string>> = {};
+      for (const locale of locales) {
+        // The plugin counts a language that has nothing to pull yet as one without translations.
+        const pulled = await pullFigmaTranslations({ ...place, locale }).catch(() => ({}));
+        translationsByLocale[locale] =
+          pickTranslationsForLocale(
+            isFigmaPageJobPayload(pulled) ? pulled.translationsByLocale : pulled,
+            locale,
+          ) ?? {};
+      }
+      const { result } = await askFigma(
+        file,
+        { type: "variables-sync", collectionId: id, translationsByLocale },
+        "variables-synced",
+      );
+      return result;
     },
   };
 }

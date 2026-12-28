@@ -57,11 +57,7 @@ describe("SidebarMenuButton", () => {
       const markup = renderToStaticMarkup(
         <SidebarProvider>
           <TooltipProvider>
-            <SidebarMenuButton
-              render={<a href="/projects" />}
-              tooltip={tooltip}
-              className="rounded-md"
-            >
+            <SidebarMenuButton render={<a href="/projects" />} tooltip={tooltip}>
               Projects
             </SidebarMenuButton>
           </TooltipProvider>

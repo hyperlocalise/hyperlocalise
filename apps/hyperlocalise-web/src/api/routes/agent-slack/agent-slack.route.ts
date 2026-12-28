@@ -30,31 +30,20 @@ import {
   workspaceResourceLimitErrorDetails,
   workspaceResourceLimitMessage,
 } from "@/lib/billing/workspace-resource-limits";
-import { getSlackBot } from "@/lib/agents/slack/bot";
 import {
   createSlackState,
   getSlackStateSecret,
   SLACK_STATE_TTL_MS,
 } from "@/lib/agents/slack/oauth-state";
+import { readOrganizationSlackChannel } from "@/lib/agents/slack/organization-channels";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { env } from "@/lib/env";
-import { createLogger, serializeErrorForLog } from "@/lib/log";
-import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { isErr } from "@/lib/primitives/result/results";
 import { assertProviderCredentialAdmin } from "@/lib/providers/credentials/organization-provider-credentials";
-
-import {
-  verifySlackChannel,
-  type SlackChannelListItem,
-  type SlackChannelSearchError,
-} from "@/lib/agents/slack/search-channels";
 
 import { updateSlackAgentBodySchema, verifySlackChannelQuerySchema } from "./agent-slack.schema";
 
 type SlackConnectorConfig = { teamId?: string; teamName?: string };
-type SlackInstallation = { botToken: string };
-type SlackChannelListError = { code: "installation_not_found" } | SlackChannelSearchError;
-
-const logger = createLogger("agent-slack");
 
 const validateUpdateSlackAgentBody = validator("json", (value, c) => {
   const parsed = updateSlackAgentBodySchema.safeParse(value);
@@ -89,62 +78,6 @@ async function getSlackConnector(organizationId: string) {
   return connector ?? null;
 }
 
-async function getSlackInstallation(
-  teamId: string,
-): Promise<Result<SlackInstallation, SlackChannelListError>> {
-  const installationResult = await fromThrowableAsync(
-    (async () => {
-      const bot = await getSlackBot();
-      await bot.initialize();
-      const adapter = bot.getAdapter("slack") as {
-        getInstallation: (teamId: string) => Promise<SlackInstallation | null>;
-      };
-
-      return adapter.getInstallation(teamId);
-    })(),
-  );
-
-  if (isErr(installationResult)) {
-    return err({ code: "bot_unavailable", cause: installationResult.error });
-  }
-
-  if (!installationResult.value?.botToken) {
-    return err({ code: "installation_not_found" });
-  }
-
-  return ok(installationResult.value);
-}
-
-async function verifySlackChannelForTeam(
-  teamId: string,
-  input: { channelId: string; signal?: AbortSignal },
-): Promise<Result<SlackChannelListItem | null, SlackChannelListError>> {
-  const installationResult = await getSlackInstallation(teamId);
-  if (isErr(installationResult)) {
-    return installationResult;
-  }
-
-  return verifySlackChannel({
-    botToken: installationResult.value.botToken,
-    channelId: input.channelId,
-    signal: input.signal,
-  });
-}
-
-function slackChannelListErrorLogFields(error: SlackChannelListError) {
-  switch (error.code) {
-    case "installation_not_found":
-    case "slack_rate_limited":
-      return {};
-    case "slack_api_error":
-      return { slackError: error.slackError };
-    case "slack_http_error":
-      return { status: error.status };
-    case "bot_unavailable":
-      return { err: serializeErrorForLog(error.cause) };
-  }
-}
-
 export function createAgentSlackRoutes() {
   return new Hono<{ Variables: AuthVariables }>()
     .use("*", workosAuthMiddleware)
@@ -174,39 +107,14 @@ export function createAgentSlackRoutes() {
         return forbiddenResponse(c);
       }
 
-      const connector = await getSlackConnector(c.var.auth.organization.localOrganizationId);
-      const config = (connector?.config ?? {}) as SlackConnectorConfig;
-      if (!connector?.enabled || !config.teamId) {
-        return c.json({ error: "slack_not_connected" as const }, 404);
-      }
-
-      const query = c.req.valid("query");
-      const channelResult = await verifySlackChannelForTeam(config.teamId, {
-        channelId: query.channelId,
+      const channel = await readOrganizationSlackChannel({
+        organizationId: c.var.auth.organization.localOrganizationId,
+        channelId: c.req.valid("query").channelId,
         signal: c.req.raw.signal,
       });
-      if (isErr(channelResult)) {
-        if (channelResult.error.code === "installation_not_found") {
-          return c.json({ error: "slack_installation_not_found" as const }, 404);
-        }
-
-        logger.error(
-          {
-            ...slackChannelListErrorLogFields(channelResult.error),
-            organizationId: c.var.auth.organization.localOrganizationId,
-            teamId: config.teamId,
-            errorCode: channelResult.error.code,
-          },
-          "slack channel verify failed",
-        );
-        return c.json({ error: "slack_channel_unavailable" as const }, 502);
-      }
-
-      if (!channelResult.value) {
-        return c.json({ error: "slack_channel_not_found" as const }, 404);
-      }
-
-      return c.json({ channel: channelResult.value }, 200);
+      return isErr(channel)
+        ? c.json({ error: channel.error.code }, channel.error.status)
+        : c.json({ channel: channel.value }, 200);
     })
     .get("/install-url", async (c) => {
       try {

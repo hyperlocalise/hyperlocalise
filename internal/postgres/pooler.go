@@ -54,7 +54,7 @@ func PoolerURL(connString string) (string, error) {
 		return parsed.String(), nil
 	}
 	// Keyword/value form, such as "host=pgbouncer dbname=app".
-	for _, field := range strings.Fields(connString) {
+	for field := range strings.FieldsSeq(connString) {
 		if strings.HasPrefix(field, execModeParam+"=") {
 			return connString, nil
 		}

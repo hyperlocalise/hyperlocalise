@@ -69,6 +69,13 @@ func (p Project) AllowsEdit(targetLocale *string) bool {
 	return p.GrantScope.AllowsLocale(contenteditor.ProjectGrantEdit, strings.TrimSpace(*targetLocale))
 }
 
+// InLanguageSQL matches the queries (aliased i) that concern a language, given as an expression that
+// goes after "=", such as "$3" or "any($3::text[])". A query about a string that names no language is
+// about the string in every language. One with neither is about none of them in particular.
+func InLanguageSQL(language string) string {
+	return `(i.target_locale = ` + language + ` or (i.target_locale is null and i.translation_key_id is not null))`
+}
+
 // changeLog is where an actor's changes to a project's queries are logged for live clients.
 func (a Actor) changeLog(projectID string) querylog.Project {
 	return querylog.Project{OrganizationID: a.OrganizationID, ID: projectID, UserID: a.UserID}

@@ -28,8 +28,8 @@ export const contextCoverageCardMessages = defineMessages({
   },
   pendingSummary: {
     defaultMessage:
-      "{count, plural, one {# more string has} other {# more strings have}} an automatic match waiting for review",
-    id: "vJ8TmMryri",
+      "{count, plural, one {# more string has} other {# more strings have}} an automatic match to review",
+    id: "ap84An33y8",
     description:
       "Count of strings that automatic matching found on a screenshot but nobody has accepted yet",
   },
@@ -45,8 +45,8 @@ export const contextCoverageCardMessages = defineMessages({
     description: "Link that opens the editor filtered to the strings on no screenshot",
   },
   pendingLink: {
-    defaultMessage: "{count, plural, one {# unreviewed match} other {# unreviewed matches}}",
-    id: "KcDc2ZIWDq",
+    defaultMessage: "{count, plural, one {# match to review} other {# matches to review}}",
+    id: "hO7JqNwCga",
     description:
       "Link that opens the editor filtered to the strings with only unreviewed automatic screenshot matches",
   },
@@ -82,8 +82,8 @@ export const contextCoverageCardMessages = defineMessages({
     description: "Button that collapses the per-file context coverage list",
   },
   loadError: {
-    defaultMessage: "Context coverage could not be loaded.",
-    id: "viOp0T2LyU",
+    defaultMessage: "Couldn't load context coverage.",
+    id: "EekwGBF4dK",
     description: "Shown when the context coverage request fails",
   },
   screenshotTitle: {

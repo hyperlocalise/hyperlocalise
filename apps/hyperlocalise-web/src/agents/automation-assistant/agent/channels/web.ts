@@ -47,12 +47,13 @@ import {
 } from "@/lib/automation-assistant/sessions";
 import {
   addAiTokenUsage,
-  extractAiSdkTokenUsage,
+  extractStreamResultTokenUsage,
   reserveAgentRuntimeUsage,
   trackSucceededAgentRuntimeUsage,
 } from "@/lib/billing/agent-runtime-usage";
 import type { AiTokenUsage } from "@/lib/billing/usage-control";
 import type { ResolvedAgentLanguageModel } from "@/lib/providers/language-model";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 import { createAutomationAssistantAgent } from "../agent";
 import { automationAssistantPageOf, createAutomationAssistantToolContext } from "../editors";
@@ -196,7 +197,7 @@ export function createAutomationAssistantTurnResponse(input: {
         model: input.languageModel.model,
       });
       const result = await agent.stream({ messages });
-      agentTokenUsagePromise = Promise.resolve(result.usage).then(extractAiSdkTokenUsage);
+      agentTokenUsagePromise = extractStreamResultTokenUsage(result);
       writer.merge(result.toUIMessageStream({ sendReasoning: true, sendStart: true }));
     },
     onEnd: async ({ responseMessage, isAborted }) => {
@@ -228,6 +229,7 @@ export function createAutomationAssistantTurnResponse(input: {
             agentTokenUsagePromise ? await agentTokenUsagePromise.catch(() => null) : null,
           );
           await trackSucceededAgentRuntimeUsage({
+            meter: { lineItemId: "ai.chat.tokens" },
             organizationId: input.organizationId,
             operationKey: usageOperationKey,
             dimensions: usageDimensions,
@@ -243,7 +245,7 @@ export function createAutomationAssistantTurnResponse(input: {
       } catch (error) {
         console.error("[automation-assistant] Failed to finish the turn", {
           sessionId: session.id,
-          err: error instanceof Error ? error.message : "unknown",
+          err: safeErrorMessage(error),
         });
       } finally {
         await endAutomationAssistantTurn(session.id);

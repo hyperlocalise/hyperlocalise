@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
@@ -642,6 +643,17 @@ func (api *sampleWorkspaceAPI) removeSampleWorkspace(ctx context.Context, actor 
 	}
 	if err := deleteByIDs(ctx, tx, `delete from spellcheck_word_libraries where organization_id=$1 and id = any($2)`, organizationID, dictionaryIDs); err != nil {
 		return 0, err
+	}
+	log := languagelog.Log{OrganizationID: organizationID, UserID: actor.UserID}
+	for _, id := range glossaryIDs {
+		if err := log.Glossary(ctx, tx, id); err != nil {
+			return 0, err
+		}
+	}
+	for _, id := range dictionaryIDs {
+		if err := log.Dictionary(ctx, tx, id); err != nil {
+			return 0, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, err

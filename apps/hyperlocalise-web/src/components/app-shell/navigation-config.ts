@@ -10,6 +10,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  AutomationsIcon,
+  BranchesIcon,
+  ChatIcon,
+  ContentEditorIcon,
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  InboxIcon,
+  JobsIcon,
+  MembersIcon,
+  OverviewIcon,
+  ProjectFilesIcon,
+  ProjectsIcon,
+  QaIcon,
+  QueriesIcon,
+  ReleasesIcon,
+  ReportsIcon,
+  ScreenshotsIcon,
+  SettingsIcon,
+  SyncIcon,
+  TranslationMemoriesIcon,
+  UxAuditIcon,
+} from "@/components/ui/app-icons";
 import type { Icon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { IntlShape } from "react-intl";
@@ -22,43 +46,23 @@ import {
 import { RELEASE_CAT_ALL_FILES_FLAG } from "@/lib/flags/release-flag-keys";
 import {
   WORKSPACE_AUTOMATIONS_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
 } from "@/lib/flags/workos-flag-entities";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
-  BookOpenTextIcon,
-  BroadcastIcon,
-  ChartBarIcon,
-  ChatTextIcon,
   ClipboardTextIcon,
-  DatabaseIcon,
-  FileTextIcon,
   FlagIcon,
   FlaskIcon,
-  FolderSimpleIcon,
-  GearIcon,
-  GitBranchIcon,
-  ImagesIcon,
   GlobeIcon,
   KeyIcon,
-  LightningIcon,
-  ListChecksIcon,
   ListMagnifyingGlassIcon,
   MagnifyingGlassIcon,
-  NotePencilIcon,
   PlusCircleIcon,
-  QuestionIcon,
-  ScrollIcon,
-  SealCheckIcon,
-  SquaresFourIcon,
-  TextAaIcon,
-  TrayIcon,
   TrendUpIcon,
-  UsersIcon,
 } from "@phosphor-icons/react/ssr";
 
 export type NavigationIcon = Icon;
@@ -69,16 +73,18 @@ export type NavigationItem = {
   icon: NavigationIcon;
   description?: string;
   badge?: string;
+  /** The page's section, when it can carry a New mark (`whats-new/product-updates.ts`). */
+  newPage?: string;
   /** Keys that open the page from anywhere: `"g>i"` is G, then I. */
   shortcut?: string;
   /** When true, only the exact href is active (not nested paths). */
   exact?: boolean;
   featureFlagKey?:
     | typeof WORKSPACE_AUTOMATIONS_FLAG
+    | typeof WORKSPACE_DOMAIN_SEARCH_DATA_FLAG
     | typeof WORKSPACE_KNOWLEDGE_FLAG
-    | typeof WORKSPACE_DOMAINS_FLAG
-    | typeof WORKSPACE_HYPERLAB_FLAG
     | typeof WORKSPACE_QUERIES_BOARD_FLAG
+    | typeof WORKSPACE_UX_AUDIT_FLAG
     | typeof RELEASE_CAT_ALL_FILES_FLAG;
   /** When true, the feature flag is off and the nav item links to a teaser page. */
   preview?: boolean;
@@ -174,7 +180,7 @@ export function buildGlobalNavigationGroups(
       description: "Sidebar navigation item for workspace guideline",
     }),
     href: org("knowledge"),
-    icon: ScrollIcon,
+    icon: GuidelineIcon,
     description: intl.formatMessage({
       defaultMessage: "Shared guidance for agents and teams",
       id: "dEzuHMWHq4",
@@ -210,7 +216,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("dashboard"),
           shortcut: "g>o",
-          icon: SquaresFourIcon,
+          icon: OverviewIcon,
         },
         {
           label: intl.formatMessage({
@@ -220,7 +226,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("projects"),
           shortcut: "g>p",
-          icon: FolderSimpleIcon,
+          icon: ProjectsIcon,
         },
       ],
     },
@@ -240,7 +246,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("inbox"),
           shortcut: "g>i",
-          icon: TrayIcon,
+          icon: InboxIcon,
         },
         {
           label: intl.formatMessage({
@@ -250,7 +256,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("my-work"),
           shortcut: "g>j",
-          icon: ListChecksIcon,
+          icon: JobsIcon,
         },
         {
           label: intl.formatMessage({
@@ -260,7 +266,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("issues"),
           shortcut: "g>q",
-          icon: QuestionIcon,
+          icon: QueriesIcon,
           featureFlagKey: WORKSPACE_QUERIES_BOARD_FLAG,
         },
         {
@@ -271,7 +277,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("reports"),
           shortcut: "g>r",
-          icon: ChartBarIcon,
+          icon: ReportsIcon,
         },
         {
           label: intl.formatMessage({
@@ -281,7 +287,18 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("qa"),
           shortcut: "g>c",
-          icon: SealCheckIcon,
+          icon: QaIcon,
+        },
+        {
+          label: intl.formatMessage({
+            defaultMessage: "UX audit",
+            id: "AZFm+vVXA5",
+            description:
+              "Sidebar navigation item for checking a website as visitors from several markets",
+          }),
+          href: org("ux-audit"),
+          icon: UxAuditIcon,
+          featureFlagKey: WORKSPACE_UX_AUDIT_FLAG,
         },
         {
           label: intl.formatMessage({
@@ -291,7 +308,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("automations"),
           shortcut: "g>a",
-          icon: LightningIcon,
+          icon: AutomationsIcon,
           featureFlagKey: WORKSPACE_AUTOMATIONS_FLAG,
         },
       ],
@@ -312,7 +329,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("glossaries"),
           shortcut: "g>g",
-          icon: BookOpenTextIcon,
+          icon: GlossariesIcon,
         },
         {
           label: intl.formatMessage({
@@ -322,7 +339,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("translation-memories"),
           shortcut: "g>m",
-          icon: DatabaseIcon,
+          icon: TranslationMemoriesIcon,
         },
         {
           label: intl.formatMessage({
@@ -332,7 +349,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("dictionaries"),
           shortcut: "g>d",
-          icon: TextAaIcon,
+          icon: DictionariesIcon,
         },
         ...(options.showGuideline === false ? [] : [guideline]),
       ],
@@ -347,7 +364,7 @@ export function buildGlobalNavigationGroups(
           }),
           href: org("settings"),
           shortcut: "g>s",
-          icon: GearIcon,
+          icon: SettingsIcon,
         },
       ],
     },
@@ -374,7 +391,17 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project files",
     }),
     href: project("files"),
-    icon: FileTextIcon,
+    icon: ProjectFilesIcon,
+  };
+  const sync: NavigationItem = {
+    label: intl.formatMessage({
+      defaultMessage: "Sync",
+      id: "g4eddfffTt",
+      description: "Project sidebar navigation item for what feeds the project",
+    }),
+    href: project("sync"),
+    newPage: "sync",
+    icon: SyncIcon,
   };
   const contentEditor: NavigationItem = {
     label: intl.formatMessage({
@@ -383,7 +410,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for the Content Editor",
     }),
     href: project("strings"),
-    icon: NotePencilIcon,
+    icon: ContentEditorIcon,
     featureFlagKey: RELEASE_CAT_ALL_FILES_FLAG,
   };
   const branches: NavigationItem = {
@@ -393,7 +420,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for native version branches",
     }),
     href: project("branches"),
-    icon: GitBranchIcon,
+    icon: BranchesIcon,
   };
   const releases: NavigationItem = {
     label: intl.formatMessage({
@@ -403,7 +430,7 @@ export function buildProjectNavigationGroups(
         "Project sidebar navigation item for over-the-air distributions, experiments and release activity",
     }),
     href: project("releases"),
-    icon: BroadcastIcon,
+    icon: ReleasesIcon,
   };
   const automations: NavigationItem = {
     label: intl.formatMessage({
@@ -412,7 +439,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project automations",
     }),
     href: project("automations"),
-    icon: LightningIcon,
+    icon: AutomationsIcon,
     featureFlagKey: WORKSPACE_AUTOMATIONS_FLAG,
   };
   const qa: NavigationItem = {
@@ -422,7 +449,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for translation QA reports",
     }),
     href: project("qa"),
-    icon: SealCheckIcon,
+    icon: QaIcon,
   };
   const screenshots: NavigationItem = {
     label: intl.formatMessage({
@@ -431,7 +458,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project screenshots",
     }),
     href: project("screenshots"),
-    icon: ImagesIcon,
+    icon: ScreenshotsIcon,
   };
   const guideline: NavigationItem = {
     label: intl.formatMessage({
@@ -440,7 +467,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project guideline",
     }),
     href: project("knowledge"),
-    icon: ScrollIcon,
+    icon: GuidelineIcon,
     description: intl.formatMessage({
       defaultMessage: "Project guidance for agents and teams",
       id: "+RGsVNsQWz",
@@ -455,7 +482,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project jobs",
     }),
     href: project("jobs"),
-    icon: ListChecksIcon,
+    icon: JobsIcon,
   };
   const queries: NavigationItem = {
     label: intl.formatMessage({
@@ -464,7 +491,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for project Queries",
     }),
     href: project("issue-sheet"),
-    icon: QuestionIcon,
+    icon: QueriesIcon,
     featureFlagKey: WORKSPACE_QUERIES_BOARD_FLAG,
   };
   const reports: NavigationItem = {
@@ -474,7 +501,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for the project's Reports page",
     }),
     href: project("reports"),
-    icon: ChartBarIcon,
+    icon: ReportsIcon,
   };
 
   const groups: NavigationGroup[] = [
@@ -487,7 +514,7 @@ export function buildProjectNavigationGroups(
             description: "Project sidebar navigation item for the project overview",
           }),
           href: buildProjectPath(organizationSlug, projectId),
-          icon: SquaresFourIcon,
+          icon: OverviewIcon,
         },
       ],
     },
@@ -498,7 +525,7 @@ export function buildProjectNavigationGroups(
         id: "GCOyt/P/VO",
         description: "Sidebar group label for content studio navigation items",
       }),
-      items: [files, ...(showContentEditor ? [contentEditor] : [])],
+      items: [files, ...native(sync), ...(showContentEditor ? [contentEditor] : [])],
     },
     {
       label: intl.formatMessage({
@@ -538,7 +565,7 @@ export function buildProjectNavigationGroups(
             description: "Project sidebar navigation item for project settings",
           }),
           href: project("settings"),
-          icon: GearIcon,
+          icon: SettingsIcon,
         },
       ],
     },
@@ -571,6 +598,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId),
       icon: GlobeIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -580,6 +608,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "keywords"),
       icon: MagnifyingGlassIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -589,6 +618,7 @@ export function buildDomainNavigationItems(
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "ranks"),
       icon: TrendUpIcon,
+      featureFlagKey: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
     },
     {
       label: intl.formatMessage({
@@ -606,7 +636,7 @@ export function buildDomainNavigationItems(
         description: "Domain sidebar navigation item for prompt explorer",
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "prompts"),
-      icon: ChatTextIcon,
+      icon: ChatIcon,
     },
     {
       label: intl.formatMessage({
@@ -643,7 +673,7 @@ export function buildHyperlabNavigationItems(
         description: "Hyperlab sub-navigation item for the home page",
       }),
       href: hyperlab(),
-      icon: SquaresFourIcon,
+      icon: OverviewIcon,
       exact: true,
     },
     {
@@ -662,7 +692,7 @@ export function buildHyperlabNavigationItems(
         description: "Hyperlab sub-navigation item for audiences",
       }),
       href: hyperlab("audiences"),
-      icon: UsersIcon,
+      icon: MembersIcon,
     },
     {
       label: intl.formatMessage({

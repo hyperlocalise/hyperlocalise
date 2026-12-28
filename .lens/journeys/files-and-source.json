@@ -29,6 +29,16 @@
               "title": "One of several files is refused, and sent again",
               "who": "Manager"
             },
+            {
+              "id": "files.upload.progress",
+              "title": "See how far each file is",
+              "who": "Manager"
+            },
+            {
+              "id": "files.upload.follow",
+              "title": "Leave the page, and follow the upload in the header",
+              "who": "Manager"
+            },
             { "id": "files.upload.empty", "title": "A file without strings", "who": "Manager" },
             {
               "id": "files.upload.lost",
@@ -44,6 +54,12 @@
               "id": "files.upload.blob",
               "title": "The other storage service takes the file",
               "who": "System"
+            },
+            {
+              "id": "files.upload.large",
+              "title": "A file of strings of up to 50 MB",
+              "who": "Manager",
+              "missing": "No test yet."
             }
           ]
         },
@@ -79,6 +95,11 @@
             {
               "id": "files.drive.access",
               "title": "Access to the drive is lost, and comes back after a new connection"
+            },
+            {
+              "id": "files.drive.sync",
+              "title": "Keep a folder in step with a project: files come in, and translations go to a folder beside it",
+              "who": "Manager"
             }
           ]
         },
@@ -90,7 +111,15 @@
             {
               "id": "files.video.review",
               "title": "Watch the translated video, approve it and download it",
-              "who": "Reviewer"
+              "who": "Reviewer",
+              "steps": [
+                {
+                  "id": "files.video.sound",
+                  "title": "See the sound of both languages on one time line, and where the translation runs too long",
+                  "who": "Reviewer",
+                  "missing": "No test yet."
+                }
+              ]
             },
             {
               "id": "files.video.failed",
@@ -101,6 +130,11 @@
               "id": "files.video.access",
               "title": "Only people of the project can open the video",
               "who": "System"
+            },
+            {
+              "id": "files.video.list",
+              "title": "Edit every text of a video in a list beside it",
+              "who": "Translator"
             }
           ]
         }
@@ -126,13 +160,53 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.excel.headers",
+              "title": "Translate the page headers and footers of an Excel file",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.excel.sheets",
+              "title": "Choose which sheets of an Excel file are translated",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.word",
               "title": "Word keeps lists, styles and pictures",
               "who": "Manager"
             },
             {
+              "id": "files.format.office.alt",
+              "title": "Translate the picture descriptions of Word and PowerPoint files",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.html",
               "title": "HTML and email keep markup, links and tokens",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.apps",
+              "title": "Files of Android, Apple, Flutter, Java and .NET apps",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.exchange",
+              "title": "XLIFF, gettext, Qt, CSV and tables with a column for each language",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.cat",
+              "title": "Trados and memoQ files keep each segment's status and lock",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.documents",
+              "title": "Subtitles, MDX, AsciiDoc, plain text and PDF",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.scanned",
+              "title": "Read the text of a scanned PDF",
               "who": "Manager"
             },
             {
@@ -146,6 +220,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "files.format.games",
+              "title": "Upload Unity string tables as they are, and check the plurals of Unity and Unreal text",
+              "who": "Developer"
             }
           ]
         },
@@ -280,6 +359,23 @@
             {
               "id": "files.edit.download",
               "title": "Downloads have the edited text",
+              "who": "Manager"
+            },
+            {
+              "id": "files.edit.typo",
+              "title": "Fix a typo in the source, and keep the translations and approvals",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "files.review",
+          "title": "Review the source text before it is translated",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.review.again",
+              "title": "A new file changes an approved text",
               "who": "Manager"
             }
           ]

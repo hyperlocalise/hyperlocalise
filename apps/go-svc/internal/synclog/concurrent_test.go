@@ -192,13 +192,11 @@ func TestConcurrentWritersAcrossCodebases(t *testing.T) {
 			"SYNC_LOG_KEYS="+strings.Join(writeKeys, ","), "SYNC_LOG_DELETE_KEYS="+strings.Join(doomed, ","),
 			"SYNC_LOG_LOOSE_KEYS="+strings.Join(looseKeyIDs, ","),
 			"SYNC_LOG_WRITES="+strconv.Itoa(writesPerWriter), "SYNC_LOG_REPORT="+reports[name])
-		writers.Add(1)
-		go func() {
-			defer writers.Done()
+		writers.Go(func() {
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Errorf("%s writer: %v\n%s", name, err, out)
 			}
-		}()
+		})
 	}
 	// go-svc and Drizzle also write to the keys the public API deletes.
 	run("go-svc", exec.Command(binaries["go-svc"], "-test.run", "^TestSyncLogConcurrentWriter$"), f.keyIDs)
@@ -212,9 +210,7 @@ func TestConcurrentWritersAcrossCodebases(t *testing.T) {
 	// then commit or roll back.
 	var slowCommitted atomic.Int64
 	for w := range slowWriters {
-		writers.Add(1)
-		go func() {
-			defer writers.Done()
+		writers.Go(func() {
 			for i := range slowWritesPerWriter {
 				pair := []string{keys[rand.IntN(len(keys))], keys[rand.IntN(len(keys))]}
 				sort.Strings(pair)
@@ -246,7 +242,7 @@ func TestConcurrentWritersAcrossCodebases(t *testing.T) {
 				}
 				slowCommitted.Add(int64(len(pair)))
 			}
-		}()
+		})
 	}
 
 	done := make(chan struct{})

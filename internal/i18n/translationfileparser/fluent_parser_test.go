@@ -285,7 +285,7 @@ func TestMarshalFluentTranslationWithBlankLineCanBeReadBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal fluent: %v", err)
 	}
-	for _, line := range strings.Split(string(out), "\n") {
+	for line := range strings.SplitSeq(string(out), "\n") {
 		if strings.TrimRight(line, " ") != line && line != "block =" {
 			t.Fatalf("trailing spaces in %q", line)
 		}

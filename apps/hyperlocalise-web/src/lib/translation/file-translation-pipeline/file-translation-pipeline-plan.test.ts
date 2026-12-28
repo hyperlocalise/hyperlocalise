@@ -12,7 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { isFileTranslationPipelineFormat } from "./file-translation-pipeline-plan";
+import {
+  isFileTranslationPipelineFormat,
+  pipelineLocaleModels,
+} from "./file-translation-pipeline-plan";
 
 describe("file translation pipeline formats", () => {
   it("takes key-value formats and leaves documents, Office files and media to the sandbox", () => {
@@ -20,6 +23,35 @@ describe("file translation pipeline formats", () => {
     expect(isFileTranslationPipelineFormat("xliff")).toBe(true);
     for (const format of ["markdown", "html", "docx", "xlsx", "pdf", "png", "mp4"]) {
       expect(isFileTranslationPipelineFormat(format)).toBe(false);
+    }
+  });
+});
+
+describe("pipelineLocaleModels", () => {
+  const sonnet = { managed: true, provider: "anthropic", model: "claude-sonnet-4-6" } as const;
+
+  it("names the model of each language that is not on the default", () => {
+    expect(
+      pipelineLocaleModels([
+        { locales: ["fr-FR"], credential: null },
+        { locales: ["ja-JP", "ko-KR"], credential: sonnet },
+      ]),
+    ).toEqual({
+      "ja-JP": "anthropic/claude-sonnet-4.6",
+      "ko-KR": "anthropic/claude-sonnet-4.6",
+    });
+  });
+
+  it("refuses a job with a language on an own key or on Lara", () => {
+    const own = { provider: "anthropic", model: "claude-sonnet-4-6", apiKey: "key" } as const;
+    const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
+    for (const credential of [own, lara]) {
+      expect(
+        pipelineLocaleModels([
+          { locales: ["ja-JP"], credential: sonnet },
+          { locales: ["de-DE"], credential },
+        ]),
+      ).toBeNull();
     }
   });
 });

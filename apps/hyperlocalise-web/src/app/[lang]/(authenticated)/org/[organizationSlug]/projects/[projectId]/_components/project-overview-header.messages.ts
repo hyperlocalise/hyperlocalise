@@ -46,8 +46,8 @@ export const projectOverviewHeaderMessages = defineMessages({
     description: "Shown under the project overview heading while the project loads",
   },
   loadError: {
-    defaultMessage: "Couldn’t load this project.",
-    id: "gYS9TtUcvk",
+    defaultMessage: "Couldn't load this project.",
+    id: "eQz/4PxOgl",
     description: "Shown when project details fail to load",
   },
   retry: {
@@ -60,6 +60,12 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "99aRkWlWO3",
     description: "Source language and number of target languages under the project name",
   },
+  noSourceLanguage: {
+    defaultMessage: "No source language",
+    id: "mLRK9k89YD",
+    description:
+      "Read by screen readers for the dash that stands where a project has no source language",
+  },
   sourceOnly: {
     defaultMessage: "Source · {source}",
     id: "jrUyxeIa8D",
@@ -69,16 +75,6 @@ export const projectOverviewHeaderMessages = defineMessages({
     defaultMessage: "No files yet",
     id: "ITtQhWheUJ",
     description: "Shown under a new project's name before any source file is imported",
-  },
-  synced: {
-    defaultMessage: "Synced {when}",
-    id: "0ua3I7Xtlb",
-    description: "When the project last synced, such as 'Synced 12m ago'",
-  },
-  lastSynced: {
-    defaultMessage: "Last synced {when}",
-    id: "A+790dJ4mU",
-    description: "When a project whose latest sync failed last synced successfully",
   },
   switchBranchLabel: {
     defaultMessage: "Branch: {branch}. Switch branch",
@@ -140,14 +136,10 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "+/AcJY7tZS",
     description: "Opens project settings",
   },
-  viewOnly: {
-    defaultMessage: "View only",
-    id: "xDam6374I+",
-    description: "Badge for people who can view but not change the project",
-  },
   viewOnlyHint: {
-    defaultMessage: "You can view this project. Ask an admin for edit access to start jobs.",
-    id: "TYtAsq0NzQ",
-    description: "Tooltip on the view-only badge",
+    defaultMessage: "Ask an admin for edit access to start jobs.",
+    id: "QPmhp+10f6",
+    description:
+      "Follows 'View only.' under a project's title, for people who can look but not change it",
   },
 });

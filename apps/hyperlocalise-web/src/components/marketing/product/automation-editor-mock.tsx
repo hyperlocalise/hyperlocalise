@@ -291,16 +291,18 @@ function VerticalStepper({
       {isLastStep && (
         <div className="mt-4">
           <Box border="top" borderTone="faint" />
-          <Button
-            type="button"
-            variant="quiet"
-            size="compact"
-            onClick={onReplay}
-            className="mt-3 cursor-pointer gap-1.5 px-3 text-[0.72rem] font-normal"
-          >
-            <ArrowClockwiseIcon className="size-3.5" />
-            {intl.formatMessage(automationEditorMockMessages.replay)}
-          </Button>
+          <Box paddingTop="1.5u">
+            <Button
+              type="button"
+              variant="quiet"
+              size="compact"
+              onClick={onReplay}
+              weight="regular"
+            >
+              <ArrowClockwiseIcon className="size-3.5" />
+              {intl.formatMessage(automationEditorMockMessages.replay)}
+            </Button>
+          </Box>
         </div>
       )}
     </Box>

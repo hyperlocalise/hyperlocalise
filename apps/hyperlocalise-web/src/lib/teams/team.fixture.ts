@@ -51,6 +51,7 @@ export function createTeamTestFixture() {
       slug: team.slug,
       name: team.name,
       isVendor: team.isVendor,
+      aiDisabled: team.aiDisabled,
       createdAt: team.createdAt.toISOString(),
       updatedAt: team.updatedAt.toISOString(),
     };

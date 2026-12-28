@@ -49,14 +49,18 @@ const widthClassNames = {
   /** As wide as its content, for a line or two. */
   auto: "w-auto min-w-44",
   md: "w-72",
+  /** For rows with a name, a detail and a time, such as a `HoverPreview`. */
+  lg: "w-96",
 } as const;
 
-type HoverCardContentProps = WithoutStyling<React.ComponentProps<typeof SDK.HoverCardContent>> & {
+type HoverCardContentProps<Payload> = WithoutStyling<
+  React.ComponentProps<typeof SDK.HoverCardContent<Payload>>
+> & {
   width?: keyof typeof widthClassNames;
   padding?: LayoutSpace;
 };
 
-function HoverCardContent({
+function HoverCardContent<Payload = unknown>({
   width = "md",
   padding = "2u",
   side = "bottom",
@@ -65,7 +69,7 @@ function HoverCardContent({
   alignOffset = 4,
   container,
   ...props
-}: HoverCardContentProps) {
+}: HoverCardContentProps<Payload>) {
   const defaultContainer = useTopLayerContainer();
   return (
     <SDK.HoverCardContent
@@ -86,4 +90,7 @@ function HoverCardContent({
   );
 }
 
-export { HoverCard, HoverCardTrigger, HoverCardContent };
+/** Lets several triggers share one card, so moving from one to the next swaps what it shows. */
+const createHoverCardController = SDK.createHoverCardController;
+
+export { HoverCard, HoverCardTrigger, HoverCardContent, createHoverCardController };

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -50,6 +51,11 @@ type memoryEntryCreate struct {
 	TargetText   string
 	Context      string
 	ReviewStatus string
+}
+
+// languageLog logs what the token's owner changes for open editors.
+func (p principal) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: p.OrganizationID, UserID: p.UserID}
 }
 
 // createGlossaryTerm adds a term the way go-svc's concept editor does: native glossaries only,
@@ -126,6 +132,9 @@ func (s *postgresStore) createGlossaryTerm(ctx context.Context, actor principal,
 	if _, err := tx.Exec(ctx, `UPDATE glossaries SET updated_at = now() WHERE id = $1`, item.ID); err != nil {
 		return glossaryTerm{}, fmt.Errorf("touch glossary: %w", err)
 	}
+	if err := actor.languageLog().Concepts(ctx, tx, item.ID, conceptID); err != nil {
+		return glossaryTerm{}, err
+	}
 	created, err := scanGlossaryTerm(tx.QueryRow(ctx, `SELECT `+glossaryTermColumns+glossaryTermFrom+` WHERE gt.id = $1`, termID))
 	if err != nil {
 		return glossaryTerm{}, fmt.Errorf("read glossary term: %w", err)
@@ -171,6 +180,11 @@ func (s *postgresStore) deleteGlossaryTerm(ctx context.Context, actor principal,
 	}
 	if _, err := tx.Exec(ctx, `UPDATE glossaries SET updated_at = now() WHERE id = $1`, item.ID); err != nil {
 		return fmt.Errorf("touch glossary: %w", err)
+	}
+	if conceptID != nil {
+		if err := actor.languageLog().Concepts(ctx, tx, item.ID, *conceptID); err != nil {
+			return err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit glossary term delete: %w", err)

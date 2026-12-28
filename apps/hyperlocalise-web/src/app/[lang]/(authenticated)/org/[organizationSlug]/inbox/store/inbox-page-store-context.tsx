@@ -14,7 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import { InboxPageStore } from "./inbox-page-store";
+import { InboxPageStore } from "@/packages/inbox/browsing-inbox/inbox-page-store";
 
 const InboxPageStoreContext = createContext<InboxPageStore | null>(null);
 

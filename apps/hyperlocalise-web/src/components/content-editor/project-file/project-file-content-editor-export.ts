@@ -15,13 +15,13 @@
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+} from "@/lib/projects/content-editor/queue-filter-schema";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { collectCatFilteredExportRows } from "@/components/content-editor/project-file/content-editor-filtered-export-collect";
 import { isErr } from "@/lib/primitives/result/results";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -53,6 +53,8 @@ export async function downloadProjectFileContentEditorExport(input: {
   batchNativeTargets?: boolean;
   /** Export only this string, by key or id: the list shows a linked string alone. */
   onlySegment?: string | null;
+  /** The version branch the editor has open. */
+  branch?: string | null;
   intl: ContentEditorFormatMessageIntl;
 }): Promise<{ exported: number; truncated: boolean }> {
   const collected = await collectCatFilteredExportRows({
@@ -65,12 +67,13 @@ export async function downloadProjectFileContentEditorExport(input: {
     queueFilter: input.queueFilter,
     queueSort: input.queueSort,
     queueFilterQualifier: input.queueFilterQualifier,
-    queueAdvanced: serializeAdvancedQueueFilter(input.queueAdvanced),
+    queueAdvanced: advancedQueueFilterRequestParam(input.queueAdvanced),
     externalResourceId: input.externalResourceId,
     resourceType: input.resourceType,
     sourcePaths: input.sourcePaths,
     batchNativeTargets: input.batchNativeTargets,
     onlySegment: input.onlySegment,
+    branch: input.branch,
     intl: input.intl,
     goSvcClient: input.goSvcClient,
   });

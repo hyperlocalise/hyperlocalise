@@ -533,3 +533,114 @@ export const projectVisualContextOccurrences = pgTable(
     ),
   ],
 );
+
+/**
+ * The last search for strings on screen in a video revision. The browser picks the frames,
+ * because no service can decode video, and uploads them as one object: JPEGs one after the
+ * other, in the order of `frames`. `apps/visual-context-match-lambda` reads their text and
+ * writes suggestions. A new search replaces the row and its object.
+ */
+export const projectVisualContextVideoScans = pgTable(
+  "project_visual_context_video_scans",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => projectVisualContextAssetRevisions.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("upload_pending"),
+    /** `[{ startMs, endMs, byteSize }]`: when each frame is on screen, in time order. */
+    frames: jsonb("frames").notNull(),
+    objectLocation: text("object_location").notNull(),
+    objectKey: text("object_key").notNull(),
+    checkedStringsCount: integer("checked_strings_count"),
+    errorCode: text("error_code"),
+    attempts: integer("attempts").notNull().default(0),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("project_visual_context_video_scans_revision").on(table.revisionId),
+    index("idx_project_visual_context_video_scans_org_project").on(
+      table.organizationId,
+      table.projectId,
+    ),
+    check(
+      "project_visual_context_video_scans_status_check",
+      sql`${table.status} in ('upload_pending', 'queued', 'in_progress', 'completed', 'failed')`,
+    ),
+  ],
+);
+
+/**
+ * A string that a scan found on screen in a video, for a person to accept, correct or
+ * dismiss. Rows with one `group_id` are the strings one text on screen can belong to.
+ * Accepting makes a `video_range` occurrence and deletes the group. A dismissed group stays,
+ * so the next scan does not suggest it again.
+ */
+export const projectVisualContextVideoSuggestions = pgTable(
+  "project_visual_context_video_suggestions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => projectVisualContextAssetRevisions.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id").notNull(),
+    translationKeyId: uuid("translation_key_id")
+      .notNull()
+      .references(() => projectTranslationKeys.id, { onDelete: "cascade" }),
+    startMs: integer("start_ms").notNull(),
+    endMs: integer("end_ms").notNull(),
+    /** How much of the string's text was read on screen, from 0 to 1. */
+    confidence: doublePrecision("confidence").notNull(),
+    status: text("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("project_visual_context_video_suggestions_group_key").on(
+      table.revisionId,
+      table.groupId,
+      table.translationKeyId,
+    ),
+    index("idx_project_visual_context_video_suggestions_org_project").on(
+      table.organizationId,
+      table.projectId,
+    ),
+    // Cascade when a key is deleted.
+    index("idx_project_visual_context_video_suggestions_key").on(table.translationKeyId),
+    check(
+      "project_visual_context_video_suggestions_status_check",
+      sql`${table.status} in ('pending', 'dismissed')`,
+    ),
+    check(
+      "project_visual_context_video_suggestions_range_check",
+      sql`${table.startMs} >= 0 and ${table.endMs} > ${table.startMs}`,
+    ),
+    check(
+      "project_visual_context_video_suggestions_confidence_check",
+      sql`${table.confidence} >= 0 and ${table.confidence} <= 1`,
+    ),
+  ],
+);

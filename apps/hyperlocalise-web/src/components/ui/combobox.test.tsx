@@ -62,11 +62,11 @@ describe("Combobox", () => {
   it("finds an item by keyword and shows its label once chosen", async () => {
     render(
       <Combobox {...ITEM_PROPS}>
-        <ComboboxInput aria-label="Locale" />
+        <ComboboxInput aria-label="Language" />
         <LocaleList />
       </Combobox>,
     );
-    const input = screen.getByRole("combobox", { name: "Locale" });
+    const input = screen.getByRole("combobox", { name: "Language" });
     await userEvent.type(input, "de");
     await userEvent.click(await screen.findByRole("option", { name: "German" }));
     await waitFor(() => expect(input).toHaveValue("German"));
@@ -75,7 +75,7 @@ describe("Combobox", () => {
   it("shows the label of a value that arrives later", async () => {
     const field = (value: Locale | null) => (
       <Combobox {...ITEM_PROPS} value={value}>
-        <ComboboxInput aria-label="Locale" />
+        <ComboboxInput aria-label="Language" />
         <LocaleList />
       </Combobox>
     );
@@ -102,14 +102,14 @@ describe("Combobox", () => {
                 </ComboboxChip>
               ))}
             </ComboboxValue>
-            <ComboboxChipsInput aria-label="Locales" />
+            <ComboboxChipsInput aria-label="Languages" />
           </ComboboxChips>
           <LocaleList />
         </Combobox>
       );
     }
     render(<Locales />);
-    await userEvent.click(screen.getByRole("combobox", { name: "Locales" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Languages" }));
     await userEvent.click(await screen.findByRole("option", { name: "German" }));
     expect(await screen.findByRole("button", { name: "Remove German" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove French" }));

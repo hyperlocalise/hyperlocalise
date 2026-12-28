@@ -397,7 +397,7 @@ async function triggerVersionIds(input: ResolveWorkScopeInput): Promise<string[]
 }
 
 /** Words of a string: the stored count, or until one is stored, its source text split on spaces. */
-function keyWordsSql() {
+export function keyWordsSql(): SQL {
   const keys = schema.projectTranslationKeys;
   return sql`coalesce(${keys.sourceWordCount},
   case when btrim(${keys.sourceText}) = '' then 0

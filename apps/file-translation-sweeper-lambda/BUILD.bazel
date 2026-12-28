@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 go_library(
     name = "file-translation-sweeper-lambda_lib",
     srcs = [
+        "failing-jobs.go",
         "handler.go",
         "main.go",
         "store.go",
@@ -12,6 +13,7 @@ go_library(
     deps = [
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
+        "//internal/i18n/translator",
         "//internal/secretsmanager",
         "//internal/servicelog",
         "//internal/servicelog/lambdalog",
@@ -19,6 +21,7 @@ go_library(
         "@com_github_aws_aws_sdk_go_v2_config//:config",
         "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
         "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )
@@ -31,10 +34,17 @@ go_binary(
 
 go_test(
     name = "file-translation-sweeper-lambda_test",
-    srcs = ["handler_test.go"],
+    srcs = [
+        "failing-jobs_test.go",
+        "handler_test.go",
+    ],
     embed = [":file-translation-sweeper-lambda_lib"],
     deps = [
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
     ],
 )

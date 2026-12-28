@@ -29,6 +29,7 @@ type workspaceValidationIssue struct {
 
 type workspaceSettingsUpdate struct {
 	name, slug *string
+	aiDisabled *bool
 }
 
 func readWorkspaceSettingsBody(r *http.Request) (any, error) {
@@ -87,11 +88,18 @@ func validateWorkspaceSettingsUpdate(value any) (workspaceSettingsUpdate, []work
 			return messages
 		}, workspaceSlugMinLength, workspaceSlugMaxLength)
 	}
+	if raw, present := object["aiDisabled"]; present {
+		if value, ok := raw.(bool); ok {
+			update.aiDisabled = &value
+		} else {
+			issues = append(issues, workspaceValidationIssue{Path: []any{"aiDisabled"}, Message: "Invalid input: expected boolean, received " + zodTypeName(raw)})
+		}
+	}
 	if len(issues) > 0 {
 		return workspaceSettingsUpdate{}, issues
 	}
-	if update.name == nil && update.slug == nil {
-		return workspaceSettingsUpdate{}, []workspaceValidationIssue{{Path: []any{}, Message: "Provide a name or slug"}}
+	if update.name == nil && update.slug == nil && update.aiDisabled == nil {
+		return workspaceSettingsUpdate{}, []workspaceValidationIssue{{Path: []any{}, Message: "Provide a name, slug or aiDisabled"}}
 	}
 	return update, nil
 }

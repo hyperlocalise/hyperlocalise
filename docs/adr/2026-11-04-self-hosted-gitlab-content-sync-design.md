@@ -44,6 +44,14 @@ After the pull, `deliver-gitlab-translations.ts` writes one language file per im
 
 A GitLab sync hides them with the existing hidden flag, which translation jobs skip, instead of deleting them, and records that a sync hid them (`hidden_by_sync_at`). A key that comes back is unhidden only if a sync hid it (a hand upload that brings it back shows it too); hiding or unhiding by hand clears the record, so a key unhidden by hand while still missing is hidden again the next time its file is imported. A file the repository dropped has all its keys hidden the same way: only files this sync would import (under its project folder, matching its template as a source file) are considered, so a second sync's files under the same project folder are left alone as long as its template does not match them (two syncs with one project folder and templates that match each other's files hide each other's files in turn; D247), and a file the template no longer names is left as it is. A file that comes back unchanged is shown again without a new ingest. Every other upload path keeps today's delete, so a hand upload of a synced file removes the keys the sync had hidden.
 
+### Sync on push
+
+A GitLab project sync can set `syncOnPush`. Saving it adds a push webhook to the repository, which needs the `api` scope and at least the Maintainer role there, and keeps it in the sync's settings (`gitlabWebhook`: its id, its key and the server it is on; set by the server only). Turning it off, choosing another repository or removing the sync removes the webhook, best effort. A webhook GitLab refuses saves nothing.
+
+Deliveries go to `POST /api/webhooks/gitlab/content-sync/:projectId/:key`. The key is random and names one webhook, because a delivery doesn't carry the webhook's id and two servers may use the same project id. The secret is an HMAC of the server key (`PROVIDER_CREDENTIALS_MASTER_KEY`), the project id and the key, so nothing is stored and one server's secret is no use for another's webhook. GitLab sends it as it is in `X-Gitlab-Token`, which every version does, and it is compared in constant time. Signed deliveries came with GitLab 19 and are later work, since many self-managed servers are older.
+
+A push to the branch the sync reads, else the default branch the payload names, starts a run with the `push` trigger; one that arrives during a run waits for it, as for [Bitbucket](2026-11-28-bitbucket-content-sync-design.md). Everything else is acknowledged, because GitLab turns off a webhook that keeps failing. GitLab sends no event for a push that changes more than three branches at once; the next push or scheduled run brings those changes in.
+
 ### Reporting
 
 The keys a run hid are stored on the source file version (`sync_report`); the run summary lists them per file. They are never written to key metadata, which several services rewrite without locking.

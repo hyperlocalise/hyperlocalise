@@ -67,7 +67,7 @@ export const Default: Story = {
       ).toBeInTheDocument(),
     );
     await expect(canvas.getByText("Open")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Query" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Column" })).toBeInTheDocument();
     const importButton = canvas.getByRole("button", { name: "Import" });
     await expect(importButton).toBeEnabled();
@@ -121,7 +121,7 @@ export const Error: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Queries")).toBeInTheDocument();
-    await expect(await canvas.findByText("Queries could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load queries.")).toBeInTheDocument();
     await expect(canvas.queryByText("No open queries")).not.toBeInTheDocument();
   },
 };

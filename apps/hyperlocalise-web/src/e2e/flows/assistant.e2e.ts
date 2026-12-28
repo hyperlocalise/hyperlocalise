@@ -11,24 +11,18 @@
  * Version 2.0 or later.
  */
 /**
-/**
  * What the assistant does in a chat. The AI mock (docker/ai-mock-e2e/server.mjs) plays the model: it
  * reads the message and calls the assistant's real tools. MOCK_AI_HOLD_<name> in a message stops its
  * reply after the first words, "Mock reply to:", until the test releases it.
  */
 import { randomUUID } from "node:crypto";
 
-import { asc, eq } from "drizzle-orm";
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationMessageListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.messages";
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
-import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { db, schema } from "@/lib/database/client";
+import { conversationMessageListMessages } from "@/packages/inbox/following-conversations/conversation-message-list.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 
-import { e2eUrl, organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
@@ -37,14 +31,25 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import { aiRequestsWithText, releaseHeldReply } from "../helpers/ai-provider-fixture";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import {
+  attachFile,
+  openedChatId,
+  openNewChat,
+  readChatJobs,
+  readConversation,
+  readMessages,
+  readRunStatuses,
+  REPLY_TIMEOUT_MS,
+  send,
+  stopButton,
+  waitForText,
+} from "../helpers/chat-fixture";
 import { waitForFileJob } from "../helpers/file-job-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
-const REPLY_TIMEOUT_MS = 60_000;
 /** What a held reply shows at least. It ends anywhere after this. */
 const FIRST_WORDS = "Mock reply to:";
 
@@ -54,78 +59,6 @@ async function signInAsAdmin() {
   const page = getE2ePage();
   await page.context().clearCookies();
   return { page, admin: await loginAsAdmin(page) };
-}
-
-/** Opens a new chat, and returns once a message can be typed. */
-async function openNewChat(page: Page, identity: EmulatorIdentity) {
-  await page.goto(e2eUrl(organizationPath(identity.organizationSlug, "/inbox/new")), {
-    waitUntil: "load",
-    timeout: 60_000,
-  });
-  await page
-    .getByPlaceholder(uiText(chatDockMessages.emptyComposer))
-    .waitFor({ state: "visible", timeout: 60_000 });
-}
-
-/** Types in the chat's message box, whatever it says while it is empty, and sends. */
-async function send(page: Page, text: string) {
-  await page.locator('textarea[name="message"]').fill(text);
-  await page
-    .getByRole("button", { name: uiText(replyComposerMessages.sendReply), exact: true })
-    .click();
-}
-
-/** The chat's ID, once the page has opened the chat that a first message started. */
-async function openedChatId(page: Page) {
-  await page.waitForURL(/\/inbox\/[0-9a-f-]{36}/, { timeout: REPLY_TIMEOUT_MS });
-  return /\/inbox\/([0-9a-f-]{36})/.exec(page.url())![1]!;
-}
-
-function waitForText(page: Page, text: string) {
-  return page.getByText(text).first().waitFor({ state: "visible", timeout: REPLY_TIMEOUT_MS });
-}
-
-function stopButton(page: Page) {
-  return page.getByRole("button", { name: uiText(replyComposerMessages.stop), exact: true });
-}
-
-/** The chat's saved messages, oldest first, as "user" or "agent" and the text. */
-async function readMessages(conversationId: string) {
-  const messages = schema.interactionMessages;
-  const rows = await db
-    .select({ from: messages.senderType, text: messages.text })
-    .from(messages)
-    .where(eq(messages.interactionId, conversationId))
-    .orderBy(asc(messages.createdAt));
-  return rows.map(({ from, text }) => `${from}: ${text}`);
-}
-
-async function readRunStatuses(conversationId: string) {
-  const rows = await db
-    .select({ status: schema.conversationRuns.status })
-    .from(schema.conversationRuns)
-    .where(eq(schema.conversationRuns.interactionId, conversationId))
-    .orderBy(asc(schema.conversationRuns.createdAt));
-  return rows.map(({ status }) => status);
-}
-
-async function readConversation(conversationId: string) {
-  const [conversation] = await db
-    .select({ projectId: schema.interactions.projectId })
-    .from(schema.interactions)
-    .where(eq(schema.interactions.id, conversationId));
-  return conversation!;
-}
-
-async function readChatJobs(conversationId: string) {
-  return db
-    .select({
-      id: schema.jobs.id,
-      projectId: schema.jobs.projectId,
-      input: schema.jobs.inputPayload,
-    })
-    .from(schema.jobs)
-    .where(eq(schema.jobs.interactionId, conversationId));
 }
 
 describe("the assistant at work", () => {
@@ -141,18 +74,11 @@ describe("the assistant at work", () => {
       const filename = `checkout-${label()}.json`;
 
       await openNewChat(page, admin);
-      const [chooser] = await Promise.all([
-        page.waitForEvent("filechooser"),
-        page
-          .getByRole("button", { name: uiText(replyComposerMessages.addAttachments), exact: true })
-          .click(),
-      ]);
-      await chooser.setFiles({
+      await attachFile(page, page, {
         name: filename,
         mimeType: "application/json",
         buffer: Buffer.from(JSON.stringify({ pay: "Pay now", cancel: "Cancel order" })),
       });
-      await waitForText(page, filename);
       await send(page, `Please translate this to French in ${project.projectName}`);
       await waitForText(page, `I queued ${filename} for fr-FR.`);
 

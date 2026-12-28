@@ -173,7 +173,7 @@ func TestJobStoreSourceFile(t *testing.T) {
 
 	item, err := f.store.getJob(t.Context(), f.actor, jobID)
 	require.NoError(t, err)
-	require.Equal(t, &jobSourceFile{FileID: storedID, Path: ptr(path), Branch: ptr("main")}, item.SourceFile)
+	require.Equal(t, &jobSourceFile{FileID: storedID, Path: new(path), Branch: new("main")}, item.SourceFile)
 	require.Equal(t, "zh-CN", *item.SourceLocale)
 	require.Equal(t, &[]string{"en-US"}, item.TargetLocales)
 
@@ -207,14 +207,14 @@ func TestJobStoreFailedLocales(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "succeeded", item.Status)
 	require.Equal(t, []string{"sv-SE"}, item.FailedLocales)
-	require.Equal(t, ptr("job_retry"), item.FollowUpJobID)
+	require.Equal(t, new("job_retry"), item.FollowUpJobID)
 
 	// A job that left nothing answers an empty list and null, not missing fields.
 	item, err = f.store.getJob(t.Context(), f.actor, open)
 	require.NoError(t, err)
 	body, err := json.Marshal(item)
 	require.NoError(t, err)
-	require.Contains(t, string(body), `"failedLocales":[],"followUpJobId":null`)
+	require.Contains(t, string(body), `"failedLocales":[],"incompleteFiles":[],"followUpJobId":null`)
 
 	items, _, err := f.store.listJobs(t.Context(), f.actor, jobFilters{Status: "succeeded", Limit: 10})
 	require.NoError(t, err)
@@ -245,16 +245,16 @@ func TestJobPatchHelpers(t *testing.T) {
 	later := due.Add(time.Hour)
 
 	require.Equal(t, [2]string{"", ""}, jobAssignment{}.key())
-	require.Equal(t, [2]string{"user-1", "user"}, jobAssignment{OwnerUserID: &owner, AssigneeType: ptr("user")}.key())
+	require.Equal(t, [2]string{"user-1", "user"}, jobAssignment{OwnerUserID: &owner, AssigneeType: new("user")}.key())
 
 	require.True(t, sameTime(nil, nil))
 	require.False(t, sameTime(&due, nil))
-	require.True(t, sameTime(&due, ptr(due)))
+	require.True(t, sameTime(&due, new(due)))
 	require.False(t, sameTime(&due, &later))
 
 	require.True(t, sameString(nil, nil))
 	require.False(t, sameString(&title, nil))
-	require.True(t, sameString(&title, ptr("Launch")))
+	require.True(t, sameString(&title, new("Launch")))
 	require.False(t, sameString(&title, &description))
 
 	require.Empty(t, jobPatch{}.changedFields())

@@ -21,10 +21,12 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
+import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 
 import { loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -44,13 +46,20 @@ import {
 } from "../helpers/content-editor-fixture";
 import { openUploadedDocument } from "../helpers/document-fixture";
 import { downloadJobOutput, readFileJob } from "../helpers/file-job-fixture";
+import { openFileSetting, readFileSettings, saveFileSetting } from "../helpers/file-settings";
 import {
   downloadTranslations,
   openFilesPage,
   translateFileAndWait,
 } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
-import { readWordFile, wordFile, type WordParagraph } from "../helpers/word-file";
+import {
+  PICTURE_DESCRIPTION,
+  readPictureDescriptions,
+  readWordFile,
+  wordFile,
+  type WordParagraph,
+} from "../helpers/word-file";
 
 /** An import, a job, the editor and downloads. */
 const TEST_TIMEOUT_MS = 480_000;
@@ -141,7 +150,7 @@ async function downloadGuide(
 
 /** Merges identical strings, and returns the one row of the repeated paragraph. */
 async function mergeCopies(page: Page) {
-  const badge = (count: number) => uiText(groupMessages.occurrenceBadge, { count });
+  const badge = (count: number) => uiText(occurrenceBadgeMessages.occurrenceBadge, { count });
   await chooseDisplayOption(page, viewToolbarMessages.groupingLabel, "grouped");
   const row = editorRow(page, GATE);
   // The copies show their count for a moment before they become one row.
@@ -213,6 +222,54 @@ describe("a Word document that repeats a paragraph", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.office.alt
+  it(
+    "translates the picture's description once the import filters ask for it",
+    async () => {
+      const document = await openGuide();
+      const { page, project, projectId, sourcePath, secret, source } = document;
+
+      const dialog = await openFileSetting(page, project, sourcePath, "importFilters");
+      await dialog
+        .getByRole("checkbox", { name: uiText(importMessages.officeAltTextHint) })
+        .check();
+      await saveFileSetting(dialog, "importFilters");
+      const { importSettings } = await readFileSettings(projectId, sourcePath);
+      expect(importSettings.office).toEqual({ altText: true });
+      // The description comes where the picture is, between the texts around it.
+      const texts = GUIDE.map((paragraph) =>
+        paragraph.hasImage ? PICTURE_DESCRIPTION : segmentText(paragraph),
+      );
+      const visibleKeys = and(
+        eq(schema.projectTranslationKeys.projectId, projectId),
+        eq(schema.projectTranslationKeys.isHidden, false),
+      );
+      await vi.waitFor(async () => {
+        const rows = await db
+          .select({ text: schema.projectTranslationKeys.sourceText })
+          .from(schema.projectTranslationKeys)
+          .where(visibleKeys)
+          .orderBy(asc(schema.projectTranslationKeys.position));
+        expect(rows.map(({ text }) => text)).toEqual(texts);
+      }, SAVED);
+
+      const jobs = await translateFileAndWait(page, project, sourcePath);
+
+      expect(jobs.map(({ status }) => status)).toEqual(["succeeded"]);
+      const expected = await translatedGuide(source, ({ text }) => text && machine(text));
+      const { outcome } = await readFileJob(jobs[0]!.id);
+      const output = await downloadJobOutput(secret, outcome, FRENCH);
+      expect(await readWordFile(output.content), "job output").toEqual(expected);
+      expect(await readPictureDescriptions(output.content)).toEqual([machine(PICTURE_DESCRIPTION)]);
+
+      await openFilesPage(page, project, sourcePath);
+      const { content } = await downloadTranslations(page, sourcePath, FRENCH);
+      expect(await readWordFile(content), "download").toEqual(expected);
+      expect(await readPictureDescriptions(content)).toEqual([machine(PICTURE_DESCRIPTION)]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey editor.merged
   it(
     "approves one translation for every copy, and leaves other punctuation on its own row",
@@ -253,11 +310,16 @@ describe("a Word document that repeats a paragraph", () => {
       // Compact, the default row size, shows this label only when the status dot is hovered.
       await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeCopies(page);
-      const different = row.getByText(uiText(groupMessages.differentTranslations), { exact: true });
+      const different = row.getByText(uiText(differentTranslationsMessages.differentTranslations), {
+        exact: true,
+      });
       await different.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openRow(row);
       const variant = (count: number) =>
-        row.getByRole("group", { name: uiText(groupMessages.occurrences, { count }), exact: true });
+        row.getByRole("group", {
+          name: uiText(occurrenceBadgeMessages.occurrences, { count }),
+          exact: true,
+        });
       await variant(3)
         .getByRole("textbox")
         .filter({ hasText: GATE_FR })
@@ -267,7 +329,10 @@ describe("a Word document that repeats a paragraph", () => {
         .filter({ hasText: other })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await variant(1)
-        .getByRole("button", { name: uiText(groupMessages.applyToAll), exact: true })
+        .getByRole("button", {
+          name: uiText(differentTranslationsMessages.applyToAll),
+          exact: true,
+        })
         .click({ timeout: UI_TIMEOUT_MS });
 
       // The copy that had this text already keeps its status.

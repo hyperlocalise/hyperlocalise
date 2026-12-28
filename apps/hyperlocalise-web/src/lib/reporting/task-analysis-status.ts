@@ -14,7 +14,10 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 
-import type { ReportStep, TaskAnalysisStatus } from "./report-units";
+import type {
+  ReportStep,
+  TaskAnalysisStatus,
+} from "@/packages/reports/measuring-work/report-units";
 
 type AnalysisKey = { organizationId: string; jobId: string; step: ReportStep };
 

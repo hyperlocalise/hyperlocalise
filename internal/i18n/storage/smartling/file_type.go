@@ -23,7 +23,7 @@ func FileTypeForExtension(ext string) string {
 	case ".strings":
 		return "ios"
 	case ".stringsdict":
-		return "ios_stringsdict"
+		return "stringsdict"
 	case ".properties":
 		return "javaProperties"
 	case ".xliff", ".xlf":

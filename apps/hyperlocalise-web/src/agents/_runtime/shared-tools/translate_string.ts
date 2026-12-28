@@ -86,6 +86,7 @@ export async function executeTranslateString(
     source: "chat_translate_string",
     projectId: input.projectId,
     tokenUsage: result.tokenUsage,
+    otherModelUsage: result.otherModelUsage,
   });
 
   await billLaraUsage(db, {

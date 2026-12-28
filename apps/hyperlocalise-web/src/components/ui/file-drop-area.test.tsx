@@ -122,6 +122,24 @@ describe("FileDropArea", () => {
     Reflect.deleteProperty(HTMLInputElement.prototype, "showPicker");
   });
 
+  it("counts the files held over it, and shakes when it refuses one", () => {
+    renderWithIntl(<FileDropArea accept=".csv" multiple maxFiles={2} onFiles={onFiles} />);
+    const title = screen.getByText("Drop files here");
+    const zone = title.closest(".drop-refused")!;
+    const csv = { kind: "file", type: "text/csv" };
+    const items = [csv, { kind: "string", type: "text/plain" }, csv];
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ["Files"], items } });
+    expect(screen.getByText("Drop 2 files to add")).toBeInTheDocument();
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ["Files"], items: [csv, csv, csv] } });
+    expect(screen.getByText("Add up to 2 files at a time.")).toBeInTheDocument();
+
+    choose(new File(["a"], "photo.png"));
+    expect(zone).toHaveAttribute("data-refused");
+    fireEvent.animationEnd(zone);
+    expect(zone).not.toHaveAttribute("data-refused");
+    expect(screen.getByRole("alert")).toHaveTextContent("photo.png");
+  });
+
   it("takes nothing while busy", () => {
     renderWithIntl(<FileDropArea busy onFiles={onFiles} />);
     choose(new File(["a"], "terms.csv"));
@@ -149,7 +167,7 @@ describe("FileRow", () => {
   it("shows the size and names the file on its remove button", () => {
     const onRemove = vi.fn();
     renderWithIntl(<FileRow file={{ name: "terms.csv", size: 1536 }} onRemove={onRemove} />);
-    expect(screen.getByText("1.5 KB")).toBeTruthy();
+    expect(screen.getByText(/1\.5 KB$/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove terms.csv" }));
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
@@ -157,7 +175,8 @@ describe("FileRow", () => {
 
 it("formats file sizes", () => {
   const intl = createIntl({ locale: "en", onError: () => {} });
-  expect([0, 512, 1024, 25 * 1024 ** 2, 3 * 1024 ** 4].map((n) => formatFileSize(intl, n))).toEqual(
-    ["0 B", "512 B", "1 KB", "25 MB", "3072 GB"],
-  );
+  // Part of a small file can be less than one byte.
+  expect(
+    [0, 0.75, 512, 1024, 25 * 1024 ** 2, 3 * 1024 ** 4].map((n) => formatFileSize(intl, n)),
+  ).toEqual(["0 B", "0 B", "512 B", "1 KB", "25 MB", "3072 GB"]);
 });

@@ -12,11 +12,9 @@
  */
 import { http, HttpResponse } from "msw";
 
-import type {
-  GlossaryImportInspection,
-  GlossaryInterchangeReport,
-  TmsGlossariesResponse,
-} from "@/lib/go-svc/go-svc-client.types";
+import type { TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
+import type { GlossaryImportInspection } from "@/packages/glossaries/exchanging-terms/glossary-exchange";
+import type { GlossaryRunReport } from "@/packages/glossaries/exchanging-terms/glossary-exchange.fixture";
 
 const GLOSSARY = "*/v1/orgs/:organizationSlug/glossaries/:glossaryId";
 const UPLOAD_URL = "https://storage.example.test/glossary-import";
@@ -30,7 +28,7 @@ export function createGlossaryImportMswHandlers({
   onCommit,
 }: {
   inspection?: GlossaryImportInspection;
-  report?: GlossaryInterchangeReport;
+  report?: GlossaryRunReport;
   tmsGlossaries?: TmsGlossariesResponse;
   onPreview?: (body: unknown) => void;
   onCommit?: () => void;

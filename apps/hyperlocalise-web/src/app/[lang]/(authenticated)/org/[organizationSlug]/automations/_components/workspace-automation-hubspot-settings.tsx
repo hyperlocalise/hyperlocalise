@@ -12,33 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
-import type { HubspotExistingTranslationPolicy } from "@/lib/hubspot/existing-translation-policy";
+import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
 
 import { HubspotResourceTree, toggleHubspotTreeSelection } from "./hubspot-resource-tree";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-const HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS: Record<
-  HubspotExistingTranslationPolicy,
-  MessageDescriptor
-> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
 
 export function WorkspaceAutomationHubspotSettings({
   organizationSlug,
@@ -53,13 +37,9 @@ export function WorkspaceAutomationHubspotSettings({
   disabled?: boolean;
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
-  const intl = useIntl();
   return (
     <Rows spacing="2u">
-      <Rows spacing="1u">
-        <Text tagName="span" size="small" weight="medium">
-          <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
-        </Text>
+      <OptionSection title={<FormattedMessage {...choosingContentMessages.whatComesIn} />}>
         <HubspotResourceTree
           organizationSlug={organizationSlug}
           enabled={form.hubspotEnabled && hubspotConnected}
@@ -75,60 +55,29 @@ export function WorkspaceAutomationHubspotSettings({
           }}
           onToggle={(kind, id) => onChange(toggleHubspotTreeSelection(form, kind, id))}
         />
-        <Text size="small" tone="subtle">
+        <Text size="small" tone="subtle" wrapStyle="pretty">
           <FormattedMessage {...connectorSettingsMessages.hubspotContentHint} />
         </Text>
-      </Rows>
-      <Rows spacing="1u">
-        <Label htmlFor="hubspot-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingHubspotTranslations} />
-        </Label>
-        <Select
+      </OptionSection>
+      <OptionSection
+        title={<FormattedMessage {...choosingContentMessages.whenTranslationExists} />}
+      >
+        <ExistingTranslationsField
+          hint={<FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />}
           value={form.hubspotExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, hubspotExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="hubspot-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS[form.hubspotExistingTranslationPolicy],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(HUBSPOT_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [HubspotExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingHubspotTranslationsHint} />
-        </Text>
-      </Rows>
-
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={form.hubspotOverwriteWhenRemoteNewer}
-          onCheckedChange={(checked) =>
-            onChange({ ...form, hubspotOverwriteWhenRemoteNewer: checked === true })
-          }
+          onChange={(policy) => onChange({ ...form, hubspotExistingTranslationPolicy: policy })}
         />
-        <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
-      </label>
+        <OptionRow label={<FormattedMessage {...choosingContentMessages.sendingBack} />}>
+          <OptionCheckbox
+            checked={form.hubspotOverwriteWhenRemoteNewer}
+            onCheckedChange={(hubspotOverwriteWhenRemoteNewer) =>
+              onChange({ ...form, hubspotOverwriteWhenRemoteNewer })
+            }
+          >
+            <FormattedMessage {...connectorSettingsMessages.overwriteHubspotCopies} />
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </Rows>
   );
 }

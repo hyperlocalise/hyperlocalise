@@ -65,7 +65,7 @@ func TestScreenshotStoreUploadBindAndList(t *testing.T) {
 
 	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
 		Filename: "Home screen.PNG", ContentType: "image/png", ByteSize: int64(len(png)),
-		Name: strPtr("Home"), Width: intPtr(4), Height: intPtr(4),
+		Name: new("Home"), Width: new(4), Height: new(4),
 		Markers: []screenshotMarkerInput{{
 			StringID: home.ID,
 			Marker:   &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 15},
@@ -145,7 +145,7 @@ func TestScreenshotStoreRefusesChangesFromALimitedOwningTeam(t *testing.T) {
 
 	translator := f.member(t, "translator")
 	f.joinDefaultTeam(t, translator.UserID)
-	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, strPtr("Home"))
+	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, new("Home"))
 	require.NoError(t, err)
 
 	f.exec(t, `UPDATE projects SET owning_team_locales = '{fr}' WHERE id = $1`, f.project)
@@ -158,7 +158,7 @@ func TestScreenshotStoreRefusesChangesFromALimitedOwningTeam(t *testing.T) {
 	require.ErrorIs(t, err, errLocaleForbidden)
 	_, err = f.store.finalizeScreenshot(t.Context(), translator, f.project, id, screenshotFinalize{})
 	require.ErrorIs(t, err, errLocaleForbidden)
-	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, strPtr("Mine"))
+	_, err = f.store.renameScreenshot(t.Context(), translator, f.project, id, new("Mine"))
 	require.ErrorIs(t, err, errLocaleForbidden)
 	_, err = f.store.upsertScreenshotMarkers(t.Context(), translator, f.project, id, upload.Markers)
 	require.ErrorIs(t, err, errLocaleForbidden)
@@ -462,9 +462,6 @@ func TestSweepStaleScreenshotUploadsSkipsRowsBeingFinalized(t *testing.T) {
 	require.Equal(t, "ready", finalized.Status)
 }
 
-func strPtr(v string) *string { return &v }
-func intPtr(v int) *int       { return &v }
-
 func TestScreenshotStoreBranches(t *testing.T) {
 	f := newDBFixture(t)
 	f.store.objects = screenshotObjects(t)
@@ -521,7 +518,7 @@ func TestScreenshotStoreReplacementKeepsMarkers(t *testing.T) {
 	original := mustScreenshotPNG(t, 4, 4)
 
 	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
-		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(original)), Name: strPtr("Home"),
+		Filename: "home.png", ContentType: "image/png", ByteSize: int64(len(original)), Name: new("Home"),
 		Markers: []screenshotMarkerInput{{StringID: home.ID, Marker: &screenshotMarkerBox{Left: 10, Top: 20, Width: 30, Height: 15}}},
 	})
 	require.NoError(t, err)
@@ -603,7 +600,7 @@ func readyScreenshot(t *testing.T, f dbFixture, name string, markers []screensho
 	t.Helper()
 	image := mustScreenshotPNG(t, 4, 4)
 	created, err := f.store.createScreenshot(t.Context(), f.actor, f.project, screenshotCreate{
-		Filename: "shot.png", ContentType: "image/png", ByteSize: int64(len(image)), Name: strPtr(name), Markers: markers,
+		Filename: "shot.png", ContentType: "image/png", ByteSize: int64(len(image)), Name: new(name), Markers: markers,
 	})
 	require.NoError(t, err)
 	putScreenshotObject(t, f, created.Upload.URL, image)
@@ -693,12 +690,12 @@ func TestScreenshotStoreMatchReviewAndCoverage(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, total)
 
-	renamed, err := f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, strPtr("  Home v2 "))
+	renamed, err := f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, new("  Home v2 "))
 	require.NoError(t, err)
 	require.Equal(t, "Home v2", *renamed.Name)
-	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, strPtr(" "))
+	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, shot.ID, new(" "))
 	require.ErrorIs(t, err, errScreenshotNameRequired)
-	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, uuid.NewString(), strPtr("x"))
+	_, err = f.store.renameScreenshot(t.Context(), f.actor, f.project, uuid.NewString(), new("x"))
 	require.ErrorIs(t, err, errScreenshotNotFound)
 }
 

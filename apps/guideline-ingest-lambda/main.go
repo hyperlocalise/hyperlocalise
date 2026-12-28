@@ -255,7 +255,7 @@ func main() {
 			}
 			return &processor{
 				store:     postgresDocumentStore{pool: pool},
-				indexer:   guidelines.NewService(guidelinepg.NewWithPool(pool), index),
+				indexer:   guidelines.NewService(guidelinepg.NewWithPool(pool), index, guidelines.WithAIPolicy(guidelinepg.AIPolicy(pool))),
 				extractor: extractor,
 				objects:   registryObjectReader{registry: objects},
 			}, nil

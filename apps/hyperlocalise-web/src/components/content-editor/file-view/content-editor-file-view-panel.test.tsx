@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -20,27 +20,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   ContentEditorPresenceStore,
   presenceFileKey,
-} from "@/components/content-editor/presence/content-editor-presence-store";
+} from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
-import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorLiveSyncProvider } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+} from "@/packages/content-editor/working-together/file-save";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
-import { writeCatFileViewSourcePaneVisible } from "./content-editor-file-view-source-pane";
+import { writeCatFileViewSourcePaneVisible } from "@/packages/content-editor/showing-files/file-view-source-pane";
 
 // Presence animation is checked in the browser; these tests verify panel state.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("motion/react")>()),
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
 }));
 
 // The real Office viewer loads Univer; these tests only cover the panel chrome around it.
-vi.mock("./content-editor-office-file-viewer", () => ({
+vi.mock("@/packages/content-editor/editing-office-files/office-file-viewer", () => ({
   ContentEditorOfficeFileViewerPane: () => null,
 }));
 
@@ -80,15 +84,13 @@ describe("ContentEditorFileViewPanel", () => {
     ]);
     render(
       <ContentEditorTestProviders>
-        <ContentEditorLiveSyncContext.Provider
-          value={{ presence } as unknown as ContentEditorLiveSync}
-        >
+        <ContentEditorLiveSyncProvider value={{ presence } as unknown as ContentEditorLiveSync}>
           <ContentEditorFileViewPanel
             segment={imageSegment({ id: "guide.md", contentKind: "document" })}
             selectedSegmentId="heading"
             viewerId="markdown"
           />
-        </ContentEditorLiveSyncContext.Provider>
+        </ContentEditorLiveSyncProvider>
       </ContentEditorTestProviders>,
     );
     expect(screen.getByText("Grace Hopper is on this string")).toBeInTheDocument();
@@ -107,16 +109,14 @@ describe("ContentEditorFileViewPanel", () => {
     ]);
     render(
       <ContentEditorTestProviders>
-        <ContentEditorLiveSyncContext.Provider
-          value={{ presence } as unknown as ContentEditorLiveSync}
-        >
+        <ContentEditorLiveSyncProvider value={{ presence } as unknown as ContentEditorLiveSync}>
           <ContentEditorFileViewPanel
             segment={imageSegment({ id: "file-1", contentKind: "document" })}
             selectedSegmentId="heading"
             viewerId="markdown"
             isWholeDocument
           />
-        </ContentEditorLiveSyncContext.Provider>
+        </ContentEditorLiveSyncProvider>
       </ContentEditorTestProviders>,
     );
     expect(
@@ -363,9 +363,9 @@ describe("ContentEditorFileViewPanel", () => {
       </ContentEditorTestProviders>,
     );
 
-    expect(screen.getByRole("heading", { name: /Localised · de/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Localised · German/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
     expect(screen.getByAltText("Localised image")).toHaveAttribute(
       "src",
@@ -376,15 +376,17 @@ describe("ContentEditorFileViewPanel", () => {
       "https://example.com/source.png",
     );
 
-    const sourceHeading = screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i });
-    const translatedHeading = screen.getByRole("heading", { name: /Localised · de/i });
+    const sourceHeading = screen.getByRole("heading", {
+      name: /(?:Source \(en\)|Original · English)/i,
+    });
+    const translatedHeading = screen.getByRole("heading", { name: /Localised · German/i });
     expect(
       sourceHeading.compareDocumentPosition(translatedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
   it("uploads a translated image file", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
     const onUpload = vi.fn();
 
     render(
@@ -402,7 +404,10 @@ describe("ContentEditorFileViewPanel", () => {
     expect(input).toBeTruthy();
     await user.upload(input as HTMLInputElement, file);
 
-    expect(onUpload).toHaveBeenCalledWith(file, { shownSrc: null });
+    expect(onUpload).toHaveBeenCalledWith(file, {
+      shownSrc: null,
+      onSent: expect.any(Function),
+    });
   });
 
   it("offers Office file upload from the header menu", async () => {
@@ -429,6 +434,7 @@ describe("ContentEditorFileViewPanel", () => {
 
     expect(onUpload).toHaveBeenCalledWith(file, {
       shownSrc: "https://example.com/target.png",
+      onSent: expect.any(Function),
     });
   });
 
@@ -527,7 +533,7 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
 
     rerender(
@@ -540,7 +546,7 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Compare original/i })).toBeInTheDocument();
   });
@@ -555,13 +561,13 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Close comparison/i }));
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+        screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("button", { name: /Compare original/i })).toHaveAttribute(
@@ -571,7 +577,113 @@ describe("ContentEditorFileViewPanel", () => {
 
     await user.click(screen.getByRole("button", { name: /Compare original/i }));
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
+  });
+
+  describe("a file made of strings", () => {
+    const csv = (fr: string) => `key,text\nday_pass,${fr}\n`;
+    const files = (saved = "Billet") =>
+      vi.fn(async (url: string) =>
+        url.startsWith("/target") ? new Response(csv(saved)) : new Response(csv("Day pass")),
+      );
+    const panel = (props: Partial<ComponentProps<typeof ContentEditorFileViewPanel>> = {}) => (
+      <ContentEditorTestProviders>
+        <ContentEditorFileViewPanel
+          segment={imageSegment({
+            id: "day_pass",
+            key: "day_pass",
+            sourcePath: "tickets.csv",
+            contentKind: undefined,
+            sourceAssetUrl: undefined,
+            targetAssetUrl: undefined,
+          })}
+          viewerId={null}
+          filename="tickets.csv"
+          stringFile={{ sourceAssetUrl: "/source.csv", targetAssetUrl: "/target?locale=de" }}
+          {...props}
+        />
+      </ContentEditorTestProviders>
+    );
+
+    it("shows the file beside its translated copy", async () => {
+      vi.stubGlobal("fetch", files());
+      render(panel());
+      expect(await screen.findByRole("cell", { name: "Day pass" })).toBeInTheDocument();
+      expect(await screen.findByRole("cell", { name: "Billet" })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Hide source" }));
+      expect(screen.queryByRole("cell", { name: "Day pass" })).not.toBeInTheDocument();
+    });
+
+    it("loads the translated copy again after a save, and keeps the old one until then", async () => {
+      const fetchMock = files();
+      vi.stubGlobal("fetch", fetchMock);
+      const { rerender } = render(panel());
+      await screen.findByRole("cell", { name: "Billet" });
+
+      vi.stubGlobal("fetch", files("Billet journée"));
+      rerender(panel({ savedTranslationsRevision: "2" }));
+      expect(screen.getByRole("cell", { name: "Billet" })).toBeInTheDocument();
+      expect(await screen.findByRole("cell", { name: "Billet journée" })).toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledWith("/target?locale=de&revision=2", expect.anything());
+    });
+
+    it("selects the string of the cell that is clicked", async () => {
+      vi.stubGlobal("fetch", files());
+      const onDocumentBlockClick = vi.fn();
+      render(panel({ onDocumentBlockClick }));
+      await userEvent.click(await screen.findByRole("cell", { name: "Billet" }));
+      expect(onDocumentBlockClick).toHaveBeenCalledWith(
+        expect.objectContaining({ text: "Billet" }),
+      );
+    });
+
+    it("says so when there is no translated copy, and offers to try again when it fails", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.startsWith("/target")
+            ? new Response(null, { status: 404 })
+            : new Response(null, { status: 500 }),
+        ),
+      );
+      render(panel());
+      expect(await screen.findByText("No translated file yet")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't show this file")).toBeInTheDocument();
+
+      vi.stubGlobal("fetch", files());
+      await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(await screen.findByRole("cell", { name: "Day pass" })).toBeInTheDocument();
+    });
+
+    it("shows no status, which would be that of one string", () => {
+      vi.stubGlobal("fetch", files());
+      render(panel());
+      expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
+    });
+  });
+
+  it("opens an Office file with fields on the translated copy, and switches to the source", async () => {
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorFileViewPanel
+          segment={imageSegment({ sourcePath: "guide.docx", contentKind: "document" })}
+          viewerId="docx"
+          officeSegments={{
+            segments: [],
+            dirtySegmentIds: new Set(),
+            canEdit: true,
+            hasMore: false,
+            onChange: vi.fn(),
+            onSaveDrafts: vi.fn(),
+          }}
+        />
+      </ContentEditorTestProviders>,
+    );
+    expect(screen.getByRole("heading", { name: /^Translated/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show source" }));
+    expect(screen.getByRole("heading", { name: /^Source/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show translation" })).toBeInTheDocument();
   });
 });

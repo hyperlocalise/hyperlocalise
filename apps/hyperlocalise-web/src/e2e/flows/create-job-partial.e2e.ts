@@ -13,11 +13,13 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
+import { jobPropertiesMessages } from "@/packages/jobs/creating-jobs/job-properties.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -37,6 +39,8 @@ import {
   fillTitle,
   pickDueDate,
   pickLocales,
+  pickProofreader,
+  splitByWords,
   pickStrings,
   pickTaskType,
   pickTranslator,
@@ -65,7 +69,7 @@ const TEST_TIMEOUT_MS = 480_000;
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
 
-const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = createJobDialogMessages;
+const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = jobPropertiesMessages;
 
 type JobInput = { sourceFileId?: string; targetLocales: string[] };
 
@@ -347,16 +351,16 @@ describe("creating jobs for part of a project's strings", () => {
       await seedTranslations(project, FRENCH, { pay: { text: "Payer", status: "draft" } });
       await switchTo(page, translator);
       await openJobPage(page, project, job!.id);
-      await jobButton(page, nativeJobDetailContentMessages.markTaskDone).click();
+      await jobButton(page, jobStatusDialogsMessages.markTaskDone).click();
       const confirm = page.getByRole("alertdialog");
       await confirm
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.markTaskDone),
+          name: uiText(jobStatusDialogsMessages.markTaskDone),
           exact: true,
         })
         .click();
       await confirm
-        .getByText(uiText(nativeJobDetailContentMessages.markTaskDoneUntranslated, { count: 1 }), {
+        .getByText(uiText(jobStatusDialogsMessages.markTaskDoneUntranslated, { count: 1 }), {
           exact: true,
         })
         .waitFor({ state: "visible", timeout: 30_000 });
@@ -615,6 +619,88 @@ describe("sharing a project's files between people", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.files.split > assign.person > edit.work
+  it(
+    "cuts one file between two people by words, each part with its own proofread",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Split file E2E");
+      const { organizationId, projectId } = project;
+      const first = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Splits",
+        lastName: "First",
+      });
+      const second = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Splits",
+        lastName: "Second",
+      });
+      const reviewer = await addTeammate(admin, organizationId, "reviewer", {
+        firstName: "Reviews",
+        lastName: "Both",
+      });
+      // The first string has as many words as the other four together.
+      await seedSourceFile(project, "handbook.json", [
+        { key: "intro", sourceText: "Read this whole page before your very first day here" },
+        { key: "a", sourceText: "Lock the door" },
+        { key: "b", sourceText: "Greet every guest" },
+        { key: "c", sourceText: "Wash up" },
+        { key: "d", sourceText: "Go home" },
+      ]);
+
+      const dialog = await openCreateJobDialog(page, project, ["handbook.json"]);
+      await fillTitle(dialog, "Handbook");
+      await pickTranslator(page, dialog, first);
+      await pickTranslator(page, dialog, second);
+      await splitByWords(page, dialog);
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await expectSummary(dialog, summaryOf({ jobs: 4, strings: 5, scoped: false }));
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+
+      const jobs = await readProjectJobs(projectId);
+      const parts = [
+        { person: first, strings: ["intro"] },
+        { person: second, strings: ["a", "b", "c", "d"] },
+      ];
+      expect(jobs).toHaveLength(4);
+      for (const { person, strings } of parts) {
+        // The part is open now, and its review waits for it.
+        expect(jobs).toContainEqual(
+          expect.objectContaining({
+            kind: "translation",
+            status: "waiting_for_review",
+            ownerUserId: person.userId,
+            strings,
+          }),
+        );
+        expect(jobs).toContainEqual(
+          expect.objectContaining({
+            kind: "proofread",
+            status: "queued",
+            ownerUserId: reviewer.userId,
+            strings,
+          }),
+        );
+      }
+
+      // The second person sees their part of the file and nothing else.
+      await switchTo(page, second);
+      const task = jobs.find(({ ownerUserId }) => ownerUserId === second.userId)!;
+      await openTaskContentEditor(page, project, task.id);
+      await editorRow(page, "Lock the door").waitFor({ state: "visible", timeout: 30_000 });
+      await editorRow(page, "Go home").waitFor({ state: "visible", timeout: 30_000 });
+      expect(await page.locator("[data-segment-row]").count()).toBe(4);
+      await saveDraft(page, editorRow(page, "Go home"), "Rentrer");
+      await vi.waitFor(async () => {
+        expect(await readTranslations(projectId, FRENCH)).toEqual({
+          d: { text: "Rentrer", status: "draft" },
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey start.taken
   it(
     "marks files that an open job already covers, whole or in part, and leaves them out",
@@ -648,7 +734,7 @@ describe("sharing a project's files between people", () => {
 
       const fileNames = ["whole.json", "part.json", "free.json"];
       const dialog = await openCreateJobDialog(page, project, fileNames);
-      const inAJob = uiText(createJobDialogMessages.fileInOpenJob);
+      const inAJob = uiText(jobFileTreeMessages.fileInOpenJob);
       for (const name of ["whole.json", "part.json"]) {
         await dialogFileRow(dialog, name)
           .getByText(inAJob, { exact: true })
@@ -724,11 +810,15 @@ describe("sharing a project's files between people", () => {
       await fillTitle(dialog, "All files");
       await pickTranslator(page, dialog, translator);
       await submitCreateJob(dialog);
-      await expectToast(
-        page,
-        uiText(createJobDialogMessages.partialCreateNative, {
-          createdCount: 2,
-          totalCount: 3,
+      const notice = dialog.getByRole("alert");
+      await notice
+        .getByText(
+          uiText(createJobDialogMessages.unfinishedTitle, { createdCount: 2, totalCount: 3 }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+      expect(await notice.innerText()).toContain(
+        uiText(createJobDialogMessages.unfinishedReason, {
           filesLeft: 1,
           errorMessage: uiText(taskOverlapErrorMessages.stringsInActiveTask),
         }),

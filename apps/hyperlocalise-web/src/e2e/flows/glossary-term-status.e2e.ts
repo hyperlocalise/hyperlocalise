@@ -10,20 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { nothingFoundFilterTitles } from "@/components/ui/nothing-found.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { unsavedChangesLeaveGuardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
-import { glossaryConceptStatusTableMessages as tableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { glossaryDetailPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import type { GlossaryTermStatus, GlossaryTermUsageStatus } from "@/lib/glossary/glossary";
+import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { glossaryConceptEditorMessages as messages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import type {
+  GlossaryTermStatus,
+  GlossaryTermUsageStatus,
+} from "@/lib/glossary/glossary-term-properties";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import { chooseListFilter } from "../helpers/list-filters";
 import {
   SETTLED,
   USAGE_STATUS_MESSAGES,
-  applyFilters,
   chooseStatusChip,
   conceptRow,
   expectConceptRows,
@@ -32,7 +38,8 @@ import {
   storedStatusLabel,
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { selectionBar } from "../helpers/selection-bar";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -152,10 +159,7 @@ function saveButton(page: Page) {
 /** Saves the concept and waits for the app to say it saved. */
 async function saveConcept(page: Page) {
   await saveButton(page).click();
-  await page
-    .getByText(uiText(messages.conceptSaved), { exact: true })
-    .first()
-    .waitFor({ state: "visible", timeout: 30_000 });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Fails when a control term no longer holds what it was seeded with. */
@@ -185,9 +189,7 @@ async function changeFrenchUsage(page: Page, status: GlossaryTermUsageStatus) {
     name: uiText(tableMessages.selectConcept, { term: CHECKOUT }),
     exact: true,
   });
-  const toolbar = page.getByRole("toolbar", {
-    name: uiText(tableMessages.selectedCount, { count: 1 }),
-  });
+  const toolbar = selectionBar(page, 1);
   // A click before the page hydrates does nothing, so click until the bulk bar shows.
   await vi.waitFor(async () => {
     if (!(await toolbar.isVisible())) {
@@ -219,7 +221,11 @@ async function expectFrenchStatusResults(
 ) {
   await openGlossary(page, fixture);
   // Source terms are preferred too, so the language filter keeps the status to French terms.
-  await applyFilters(page, [{ label: messages.filterLanguagesLabel, option: FRENCH }]);
+  await chooseListFilter(
+    page,
+    tableMessages.filterLanguageLabel,
+    `${languageNameText(FRENCH)} (${FRENCH})`,
+  );
   await chooseStatusChip(page, status);
   await expectConceptRows(page, CONCEPT_TERMS, expected);
 }
@@ -254,7 +260,7 @@ describe("glossary term review and usage status", () => {
       const row = conceptRow(page, CHECKOUT);
       await row
         .filter({ hasText: FRENCH_TERM })
-        .getByText(draftTitle, { exact: true })
+        .getByRole("img", { name: draftTitle, exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The Review column shows the concept's own review, which a term's review leaves alone.
       await row
@@ -277,7 +283,9 @@ describe("glossary term review and usage status", () => {
       await openGlossary(page, fixture);
       await vi.waitFor(async () => {
         expect(
-          await conceptRow(page, CHECKOUT).getByText(draftTitle, { exact: true }).count(),
+          await conceptRow(page, CHECKOUT)
+            .getByRole("img", { name: draftTitle, exact: true })
+            .count(),
         ).toBe(0);
       }, SETTLED);
       await conceptRow(page, CHECKOUT)
@@ -340,7 +348,7 @@ describe("glossary term review and usage status", () => {
       await expectControlsKept(fixture);
       await expectFrenchStatusResults(page, fixture, "forbidden", []);
       await page
-        .getByText(uiText(messages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.concepts), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await expectFrenchStatusResults(page, fixture, "preferred", [CHECKOUT, PAYMENT]);
       await expectFrenchStatusResults(page, fixture, "admitted", []);
@@ -421,9 +429,11 @@ describe("glossary term review and usage status", () => {
           reviewStatus: "approved",
         });
         await expectControlsKept(fixture);
-        expect(await page.getByText(uiText(messages.conceptSaved), { exact: true }).count()).toBe(
-          0,
-        );
+        expect(
+          await page
+            .getByRole("button", { name: uiText(doneMarkMessages.saved), exact: true })
+            .count(),
+        ).toBe(0);
         // The edit is still pending, to retry.
         await expectPanelStatus(page, "draft");
       } finally {

@@ -14,7 +14,11 @@ import { and, eq, inArray, or } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
-import type { SourceFileIngestEventData, SourceFileIngestQueue } from "@/lib/workflow/types";
+import type {
+  SourceFileIngestEventData,
+  SourceFileIngestQueue,
+  VisualWorkflowExecutionQueue,
+} from "@/lib/workflow/types";
 
 const logger = createLogger("source-file-ingest");
 
@@ -104,7 +108,7 @@ export async function claimSourceFileIngest(input: {
   return updated ?? null;
 }
 
-export async function dispatchSourceUploadAutomations(input: {
+type SourceUploadAutomationsInput = {
   organizationId: string;
   projectId: string;
   sourceFileId: string;
@@ -112,7 +116,39 @@ export async function dispatchSourceUploadAutomations(input: {
   sourcePath: string;
   sourceHash?: string | null;
   targetAutomationId?: string;
-}) {
+};
+
+/**
+ * Starts what an upload starts, once its file is read. In a project that reviews source text first,
+ * they wait until the file is approved (`held-source-uploads.ts`).
+ */
+export async function dispatchSourceUploadAutomations(input: SourceUploadAutomationsInput) {
+  const { holdSourceUploadForReview } =
+    await import("@/lib/projects/source-review/held-source-uploads");
+  if (await holdSourceUploadForReview(input)) {
+    return;
+  }
+  await startSourceUploadAutomations(input);
+  if (input.targetAutomationId) {
+    return;
+  }
+
+  // Workflows that run once per sync or upload: a version stored on its own starts them now,
+  // one stored with others waits for its batch.
+  const { dispatchSourceBatchForIngestedVersion } =
+    await import("@/lib/visual-workflows/dispatch/source-batch");
+  await dispatchSourceBatchForIngestedVersion({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sourceFileVersionId: input.sourceFileVersionId,
+  });
+}
+
+/** Starts the automations and workflows that run for each uploaded file. */
+export async function startSourceUploadAutomations(
+  input: SourceUploadAutomationsInput,
+  options: { queue?: VisualWorkflowExecutionQueue } = {},
+) {
   const {
     dispatchWorkspaceAutomationForSourceUpload,
     dispatchWorkspaceAutomationsForSourceUpload,
@@ -155,16 +191,7 @@ export async function dispatchSourceUploadAutomations(input: {
     sourceFileId: input.sourceFileId,
     sourceFileVersionId: input.sourceFileVersionId,
     sourcePath: input.sourcePath,
-  });
-
-  // Workflows that run once per sync or upload: a version stored on its own starts them now,
-  // one stored with others waits for its batch.
-  const { dispatchSourceBatchForIngestedVersion } =
-    await import("@/lib/visual-workflows/dispatch/source-batch");
-  await dispatchSourceBatchForIngestedVersion({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourceFileVersionId: input.sourceFileVersionId,
+    queue: options.queue,
   });
 }
 

@@ -12,7 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { DictionaryDetailStore, type DictionaryImportSummary } from "./dictionary-detail-store";
+import type { DictionaryImportSummary } from "@/packages/dictionaries/adding-words/dictionary-import-summary";
+
+import { DictionaryDetailStore } from "./dictionary-detail-store";
 
 const summary: DictionaryImportSummary = {
   imported: 2,

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** What the job runs against: strings per language, and which provider refuses the key. */
 const sandbox = vi.hoisted(() => ({
@@ -27,11 +27,24 @@ const sandbox = vi.hoisted(() => ({
   credential: null as object | null,
   /** Languages Lara does not list. */
   unsupported: [] as string[],
+  /** The only languages the provider refuses the key for. Null for all. */
+  refusedLocales: null as string[] | null,
   /** Strings the CLI refuses the answer of, and answers other than the usual one. */
   invalid: [] as string[],
   answers: {} as Record<string, string>,
   /** Every string sent to the model or engine, as `locale:key`. */
   sent: [] as string[],
+  /** The source is a FormatJS file, so the outputs are too. */
+  writesMessages: false,
+}));
+
+const extractWithGoSvc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ translationFile: { extract: extractWithGoSvc } }),
+}));
+const getImportSettings = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/projects/files/source-file-import-settings", () => ({
+  getRepositorySourceFileImportSettings: getImportSettings,
 }));
 
 const steps = vi.hoisted(() => ({
@@ -63,6 +76,7 @@ const steps = vi.hoisted(() => ({
     lockExactMatches: false,
     aiFill: true,
     strictTerminology: false,
+    memoryExamples: false,
   })),
   planFileLocaleMemoryStep: vi.fn(async () => ({ chunks: 1 })),
   prepareFileLocaleMemoryStep: vi.fn(),
@@ -112,7 +126,7 @@ vi.mock("@/lib/translation/sandbox-byok", () => ({
   loadSandboxByokCredential: vi.fn(async () => sandbox.credential),
 }));
 vi.mock("@/lib/translation/lara-file-translation", () => ({
-  unsupportedLaraLocales: vi.fn(async () => sandbox.unsupported),
+  unsupportedEngineLocales: vi.fn(async () => sandbox.unsupported),
 }));
 
 /** Answers `hl run` as the CLI does: it reuses prefills, and the rest needs the model. */
@@ -125,7 +139,11 @@ function runHl(command: string) {
     const written: Record<string, string> = {};
     const entries = Object.entries(sandbox.source).map(([key, text]) => {
       const reused = sandbox.prefilled[locale]?.[key];
-      if (reused === undefined && sandbox.refusedBy) {
+      if (
+        reused === undefined &&
+        sandbox.refusedBy &&
+        (sandbox.refusedLocales?.includes(locale) ?? true)
+      ) {
         failures.push(
           sandbox.reason
             ? "failure"
@@ -192,9 +210,19 @@ vi.mock("@/lib/translation/sandbox", () => ({
     if (sandbox.crash) throw sandbox.crash;
     return runHl(args[1]!);
   }),
-  readTranslatedFile: vi.fn(async (_id: string, path: string) =>
-    Buffer.from(sandbox.files[path] ?? JSON.stringify(sandbox.written[path])),
-  ),
+  readTranslatedFile: vi.fn(async (_id: string, path: string) => {
+    const written = sandbox.written[path];
+    return Buffer.from(
+      sandbox.files[path] ??
+        JSON.stringify(
+          sandbox.writesMessages
+            ? Object.fromEntries(
+                Object.entries(written ?? {}).map(([key, text]) => [key, { defaultMessage: text }]),
+              )
+            : written,
+        ),
+    );
+  }),
   extractSandboxEntries: vi.fn(async (_id: string, path: string) =>
     sandbox.extractError
       ? { ok: false, exitCode: 1, output: sandbox.extractError }
@@ -204,6 +232,21 @@ vi.mock("@/lib/translation/sandbox", () => ({
 
 import { listGlossaryTermsForProject } from "@/lib/glossary/query-glossary-terms";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+
+import { readSandboxCliTokenUsage } from "@/lib/translation/sandbox";
+import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
+import { translationModelGroupsMetadata } from "@/lib/translation/translation-model-choice";
+
+import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
+import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
+import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
+import {
+  buildXlsxFixture,
+  cellLayoutXlsxFixture,
+  withXlsxHeadersFooters,
+} from "@/lib/translation/xlsx/xlsx-workbook.fixture";
 
 import { fileTranslationJobWorkflow } from "./file-translation-job";
 
@@ -238,9 +281,12 @@ beforeEach(() => {
     crash: null,
     credential: { provider: "openai", apiKey: "sk-test", model: "gpt-6.2-astra" },
     unsupported: [],
+    refusedLocales: null,
     invalid: [],
     answers: {},
     sent: [],
+    source: { welcome: "Welcome", bye: "Bye" },
+    writesMessages: false,
   });
   fillFromMemory({});
   steps.holdLaraCreditStep.mockResolvedValue({ ok: true, holdId: null });
@@ -462,7 +508,7 @@ describe("a file job on Lara", () => {
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
-        tokenUsage: null,
+        tokenUsage: [],
         failedLocales: [],
       }),
     );
@@ -544,6 +590,7 @@ describe("a file job on Lara", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -599,6 +646,50 @@ describe("a file job on Lara", () => {
         laraCharacters: { lara: { "fr-FR": 10 } },
       }),
     );
+  });
+});
+
+describe("a file job on DeepL with the workspace's key", () => {
+  beforeEach(() => {
+    sandbox.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    sandbox.refusedBy = null;
+  });
+
+  it("holds and counts nothing of ours, and records who was paid", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ laraCharacters: undefined, tokenUsage: [], failedLocales: [] }),
+    );
+    expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
+      "job_1",
+      expect.objectContaining({
+        model: { provider: "deepl", model: "deepl", credentialSource: "byok" },
+        glossaries: [],
+        customInstructions: false,
+      }),
+    );
+  });
+
+  it("does not ask again for a rejected string", async () => {
+    sandbox.invalid = ["bye"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toHaveLength(1);
+  });
+
+  it("names DeepL and the key when it refuses the key", async () => {
+    sandbox.refusedBy = "deepl";
+    sandbox.reason = "model_auth_failed";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.runs).toHaveLength(1);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed.code).toBe("provider_key_rejected");
+    expect(failed.message).toContain("DeepL refused this workspace's API key.");
   });
 });
 
@@ -679,6 +770,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -700,6 +792,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: false,
       strictTerminology: false,
+      memoryExamples: false,
     });
 
     await fileTranslationJobWorkflow(event);
@@ -735,5 +828,334 @@ describe("what a file job tells Reports and its page", () => {
     const outcomes = [...events("locale_completed"), ...events("locale_progress")];
     expect(outcomes.length).toBeGreaterThan(0);
     for (const { payload } of outcomes) expect(payload).not.toHaveProperty("heldCount");
+  });
+});
+
+describe("a file job whose languages use different models", () => {
+  const luna = { source: "managed", provider: "openai", id: "gpt-6-luna" } as const;
+  const claude = { source: "byok", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+  const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+
+  function pin(groups: Parameters<typeof translationModelGroupsMetadata>[0]) {
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "json",
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+          metadata: translationModelGroupsMetadata(groups, luna),
+        },
+      },
+    });
+  }
+
+  beforeEach(() => {
+    sandbox.refusedBy = null;
+    vi.mocked(loadSandboxByokCredential).mockImplementation(async (_organizationId, model) =>
+      model?.provider === "lara"
+        ? { managed: true, provider: "lara", engineId: "lara" }
+        : model?.provider === "anthropic"
+          ? { provider: "anthropic", apiKey: "sk-ant", model: model.id }
+          : { managed: true, provider: "openai", apiKey: "gateway", model: "gpt-6-luna" },
+    );
+    vi.mocked(readSandboxCliTokenUsage).mockResolvedValue({
+      inputTokens: 10,
+      outputTokens: 5,
+      totalTokens: 15,
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(loadSandboxByokCredential).mockImplementation(
+      async () => sandbox.credential as never,
+    );
+    vi.mocked(readSandboxCliTokenUsage).mockResolvedValue(null);
+  });
+
+  it("runs each model on its languages and bills each one's tokens apart", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["de-DE"] },
+    ]);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toContainEqual(["fr-FR"]);
+    expect(sandbox.runs).toContainEqual(["de-DE"]);
+    expect(sandbox.runs).not.toContainEqual(["fr-FR", "de-DE"]);
+    const [[completed]] = steps.completeFileTranslationJobStep.mock.calls;
+    expect(completed.outputFiles.map(({ locale }: { locale: string }) => locale).sort()).toEqual([
+      "de-DE",
+      "fr-FR",
+    ]);
+    expect(completed.failedLocales).toEqual([]);
+    expect(completed.tokenUsage).toHaveLength(2);
+    expect(completed.tokenUsage).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ modelId: "openai/gpt-6-luna", credentialSource: "gateway" }),
+        expect.objectContaining({
+          modelId: "anthropic/claude-sonnet-4.6",
+          credentialSource: "byok",
+        }),
+      ]),
+    );
+    expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
+      "job_1",
+      expect.objectContaining({
+        languageModels: [
+          expect.objectContaining({ provider: "openai", locales: ["fr-FR"] }),
+          expect.objectContaining({ provider: "anthropic", locales: ["de-DE"] }),
+        ],
+      }),
+    );
+  });
+
+  it("holds Lara credit only for the languages on Lara", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: lara, locales: ["de-DE"] },
+    ]);
+
+    await fileTranslationJobWorkflow(event);
+
+    // "Welcome" and "Bye", for German alone.
+    const held = steps.holdLaraCreditStep.mock.calls
+      .map(([call]) => call)
+      .filter(({ model }) => model?.provider === "lara");
+    expect(held).toEqual([expect.objectContaining({ characters: 10 })]);
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ laraCharacters: { lara: { "de-DE": 10 } }, failedLocales: [] }),
+    );
+  });
+
+  it("delivers the other model's languages when one key is refused", async () => {
+    pin([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["de-DE"] },
+    ]);
+    sandbox.refusedBy = "anthropic";
+    sandbox.refusedLocales = ["de-DE"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.failTranslationJobStep).not.toHaveBeenCalled();
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
+        failedLocales: ["de-DE"],
+        code: "provider_key_rejected",
+      }),
+    );
+  });
+});
+
+describe("a job of a workbook with import settings the released CLI does not know", () => {
+  const strings = {
+    "Pricing!A1": "Plan",
+    "Pricing!B1": "Price",
+    "Pricing!A2": "Starter",
+    "Pricing!C4": "Billed yearly",
+    "Pricing!header:left": "Price list",
+  };
+
+  async function setUp(
+    excel: ExcelImportSettings,
+    targetLocales = ["de-DE"],
+    file?: { template: Buffer<ArrayBuffer>; strings: Record<string, string> },
+  ) {
+    const template =
+      file?.template ??
+      Buffer.from(
+        await withXlsxHeadersFooters(cellLayoutXlsxFixture(), {
+          oddHeader: '&L&"Arial,Bold"Price list&R&P',
+        }),
+      );
+    const source = file?.strings ?? strings;
+    Object.assign(sandbox, { refusedBy: null, source, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(source);
+    getImportSettings.mockResolvedValue({
+      importSettings: { ...defaultRepositorySourceFileImportSettings(), excel },
+    });
+    steps.getStoredFileStep.mockResolvedValueOnce({
+      id: "file_1",
+      filename: "app.xlsx",
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      sha256: "hash",
+    });
+    steps.getStoredFileContentStep.mockResolvedValueOnce(template);
+    steps.applyProjectSourceTextStep.mockResolvedValueOnce(template);
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce("copy/app.xlsx");
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "xlsx",
+          sourceLocale: "en-US",
+          targetLocales,
+        },
+      },
+    });
+  }
+
+  it("leaves a skipped sheet as it is in the file", async () => {
+    const book = Buffer.from(
+      buildXlsxFixture([
+        { name: "Pricing", cells: { A1: "Plan" } },
+        { name: "Notes", cells: { A1: "Ask Ana first" } },
+      ]),
+    );
+    await setUp({ columns: {}, skippedSheets: ["Notes"] }, ["de-DE"], {
+      template: book,
+      strings: { "Pricing!A1": "Plan" },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toEqual(["de-DE:Pricing!A1"]);
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as { content: Buffer };
+    const workbook = await loadXlsxWorkbook(stored.content);
+    if (!workbook.ok) throw new Error(workbook.error.code);
+    expect(
+      readXlsxEntries(workbook.value, "en-US", "de-DE").map(({ key, text }) => [key, text]),
+    ).toEqual([
+      ["Pricing!A1", "[de-DE] Plan"],
+      ["Notes!A1", "Ask Ana first"],
+    ]);
+  });
+
+  it("translates page headers with the cells and writes both into the workbook", async () => {
+    await setUp({ columns: {}, headersFooters: true });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual(
+      Object.keys(strings)
+        .map((key) => `de-DE:${key}`)
+        .toSorted(),
+    );
+    expect(steps.persistFileProjectTranslationsStep).toHaveBeenCalled();
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as {
+      filename: string;
+      content: Buffer;
+    };
+    expect(stored.filename).toMatch(/\.xlsx$/);
+    const headersFooters = { headersFooters: true };
+    const workbook = await loadXlsxWorkbook(stored.content, headersFooters);
+    if (!workbook.ok) throw new Error(workbook.error.code);
+    expect(
+      Object.fromEntries(
+        readXlsxEntries(workbook.value, "en-US", "de-DE", headersFooters).map((entry) => [
+          entry.key,
+          entry.text,
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, `[de-DE] ${text}`])),
+    );
+  });
+
+  /** A sheet with no header row and a column for French only. */
+  const frenchColumnOnly: ExcelImportSettings = {
+    firstLineContainsHeader: false,
+    columns: { source: 0, targets: { fr: 3 } },
+    headersFooters: true,
+  };
+
+  it("translates nothing into a language that has no column, and says so", async () => {
+    await setUp(frenchColumnOnly);
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.runs).toEqual([]);
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: expect.stringContaining("de-DE") }),
+    );
+  });
+
+  it("still finishes the languages that have a column", async () => {
+    await setUp(frenchColumnOnly, ["fr-FR", "de-DE"]);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toEqual([["fr-FR"]]);
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
+        failedLocales: ["de-DE"],
+        code: "excel_target_column_missing",
+      }),
+    );
+  });
+});
+
+describe("a job of a deck whose picture descriptions are translated", () => {
+  it("translates them with the text and writes both into the deck", async () => {
+    const template = Buffer.from(await ooxmlFixture("pptx-alt-text"));
+    const texts = async (content: Uint8Array) => {
+      const entries = await readPptxEntries(content, { altText: true });
+      if (!entries.ok) throw new Error(entries.error.code);
+      return Object.fromEntries(entries.value.map(({ key, text }) => [key, text]));
+    };
+    const strings = await texts(template);
+    expect(Object.keys(strings).some((key) => key.includes("#alt:"))).toBe(true);
+    Object.assign(sandbox, { refusedBy: null, source: strings, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(strings);
+    getImportSettings.mockResolvedValue({
+      importSettings: {
+        ...defaultRepositorySourceFileImportSettings(),
+        office: { altText: true },
+      },
+    });
+    steps.getStoredFileStep.mockResolvedValueOnce({
+      id: "file_1",
+      filename: "app.pptx",
+      contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      sha256: "hash",
+    });
+    steps.getStoredFileContentStep.mockResolvedValueOnce(template);
+    steps.applyProjectSourceTextStep.mockResolvedValueOnce(template);
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce("decks/app.pptx");
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "pptx",
+          sourceLocale: "en-US",
+          targetLocales: ["de-DE"],
+        },
+      },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual(
+      Object.keys(strings)
+        .map((key) => `de-DE:${key}`)
+        .toSorted(),
+    );
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as {
+      filename: string;
+      content: Buffer;
+    };
+    expect(stored.filename).toMatch(/\.pptx$/);
+    expect(await texts(stored.content)).toEqual(
+      Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, `[de-DE] ${text}`])),
+    );
   });
 });

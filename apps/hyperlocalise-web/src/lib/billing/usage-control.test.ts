@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -251,6 +251,7 @@ describe("usage-control", () => {
       organizationId: organization.id,
       parentOperationKey: operationKey,
       tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_complete",
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -276,6 +277,42 @@ describe("usage-control", () => {
     });
   });
 
+  it("charges the tokens of each model of a job under its own key", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const tokens = { inputTokens: 40, outputTokens: 60, totalTokens: 100 };
+    const claude = {
+      ...tokens,
+      modelId: "anthropic/claude-sonnet-4-6",
+      credentialSource: "byok" as const,
+    };
+
+    await completeAndTrackBillableUsage({
+      organizationId: organization.id,
+      operationKey,
+      autumnEventName: "translation_job.completed",
+      unit: "job",
+      tokenUsage: tokens,
+      aiCreditModelId: "openai/gpt-6-luna",
+      aiCreditCredentialSource: "byok",
+      otherModelUsage: [claude],
+      meter: { lineItemId: "ai.translate.tokens" },
+      aiCreditSource: "translation_job_complete",
+    });
+
+    const charged = await db
+      .select({ modelId: schema.usageEvents.modelId })
+      .from(schema.usageEvents)
+      .where(
+        and(
+          eq(schema.usageEvents.organizationId, organization.id),
+          eq(schema.usageEvents.featureId, "ai_tokens"),
+        ),
+      );
+    expect(new Set(charged.map(({ modelId }) => modelId))).toEqual(
+      new Set(["anthropic/claude-sonnet-4-6", "openai/gpt-6-luna"]),
+    );
+  });
+
   it("charges AI credit once when a finished charge is repeated", async () => {
     const { operationKey, organization } = await reservedUsageEvent();
     const trackTokens = vi.fn(async () => ({ value: 0.012 }));
@@ -286,6 +323,7 @@ describe("usage-control", () => {
         parentOperationKey: operationKey,
         tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
         source: "translation_job_complete",
+        meter: { lineItemId: "ai.translate.tokens" },
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",
         autumnApiKey: "am_sk_test",
@@ -324,6 +362,7 @@ describe("usage-control", () => {
         parentOperationKey: operationKey,
         tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
         source: "translation_job_complete",
+        meter: { lineItemId: "ai.translate.tokens" },
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",
         autumnApiKey: "am_sk_test",
@@ -346,6 +385,7 @@ describe("usage-control", () => {
       organizationId: organization.id,
       parentOperationKey: operationKey,
       tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_complete",
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -370,6 +410,7 @@ describe("usage-control", () => {
       organizationId: organization.id,
       parentOperationKey: operationKey,
       tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "content_editor_ai_suggestion",
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -394,6 +435,7 @@ describe("usage-control", () => {
       organizationId: organization.id,
       parentOperationKey: operationKey,
       tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_complete",
       autumnApiKey: "am_sk_test",
       trackTokens,
@@ -414,6 +456,7 @@ describe("usage-control", () => {
       organizationId: organization.id,
       parentOperationKey: operationKey,
       tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+      meter: { lineItemId: "ai.translate.tokens" },
       source: "translation_job_complete",
       modelId: "anthropic/claude-sonnet-4.6",
       credentialSource: "byok",
@@ -447,6 +490,7 @@ describe("usage-control", () => {
       autumnEventName: "translation_job.completed",
       unit: "job",
       tokenUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+      meter: { lineItemId: "ai.translate.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       aiCreditSource: "translation_job_complete",
@@ -509,6 +553,7 @@ describe("usage-control", () => {
       autumnEventName: "translation_job.completed",
       unit: "job",
       tokenUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+      meter: { lineItemId: "ai.translate.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       autumnApiKey: "am_sk_test",
@@ -546,6 +591,7 @@ describe("usage-control", () => {
       autumnEventName: "translation_job.completed",
       unit: "job",
       tokenUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+      meter: { lineItemId: "ai.translate.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       autumnApiKey: "am_sk_test",

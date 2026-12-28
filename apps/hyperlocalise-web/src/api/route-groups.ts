@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAiActionCostRoutes } from "@/api/routes/ai-action-cost/ai-action-cost.route";
+import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
 
@@ -30,6 +32,7 @@ import { authRoutes } from "./routes/auth/auth.route";
 import { createConversationRoutes } from "./routes/conversation/conversation.route";
 import { createCanvaConnectionRoutes } from "./routes/canva-connection/canva-connection.route";
 import { createContentfulConnectionRoutes } from "./routes/contentful-connection/contentful-connection.route";
+import { createZendeskConnectionRoutes } from "./routes/zendesk-connection/zendesk-connection.route";
 import { createMcpServerConnectionRoutes } from "./routes/mcp-server-connection/mcp-server-connection.route";
 import { createSemrushConnectionRoutes } from "./routes/semrush-connection/semrush-connection.route";
 import { createZernioConnectionRoutes } from "./routes/zernio-connection/zernio-connection.route";
@@ -38,6 +41,7 @@ import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.rout
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
 import { createGitlabRoutes } from "./routes/gitlab/gitlab.route";
 import { createWorkspaceJobRoutes } from "./routes/project/job.route";
+import { createNotificationEmailRoutes } from "./routes/notification-email/notification-email.route";
 import { createProjectRoutes } from "./routes/project/project.route";
 import { createProviderCredentialRoutes } from "./routes/provider-credential/provider-credential.route";
 import { createPublicFileRoutes } from "./routes/public-files/public-files.route";
@@ -45,6 +49,7 @@ import { createPublicTranslationSourceRoutes } from "./routes/public-files/publi
 import { createPublicImageRoutes } from "./routes/public-images/public-images.route";
 import { createPublicJobRoutes } from "./routes/public-jobs/public-jobs.route";
 import { createPublicTranslationRoutes } from "./routes/public-translations/public-translations.route";
+import { createSlackDirectMessagesRoutes } from "./routes/slack-direct-messages/slack-direct-messages.route";
 import { createSlackOAuthRoutes } from "./routes/slack-oauth/slack-oauth.route";
 import { createFileRoutes } from "./routes/file/file.route";
 import { createAutomationAssistantRoutes } from "./routes/workspace-automation/automation-assistant.route";
@@ -133,7 +138,8 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
-    .route("/language-groups", createLanguageGroupRoutes());
+    .route("/language-groups", createLanguageGroupRoutes())
+    .route("/ai-action-costs", createAiActionCostRoutes());
 }
 
 export function createOrgTmsRoutes() {
@@ -147,6 +153,8 @@ export function createOrgTmsRoutes() {
 export function createOrgIntegrationsRoutes() {
   return new Hono()
     .route("/contentful-connections", createContentfulConnectionRoutes())
+    .route("/zendesk-connections", createZendeskConnectionRoutes())
+    .route("/account-syncs", createAccountSyncsRoutes())
     .route("/mcp-server-connections", createMcpServerConnectionRoutes())
     .route("/semrush-connections", createSemrushConnectionRoutes())
     .route("/zernio-connections", createZernioConnectionRoutes())
@@ -157,6 +165,7 @@ export function createOrgAgentsRoutes() {
   return new Hono()
     .route("/agent-slack", createAgentSlackRoutes())
     .route("/slack-connect", createSlackConnectRoutes())
+    .route("/slack-direct-messages", createSlackDirectMessagesRoutes())
     .route("/github-installation", createGithubInstallationRoutes())
     .route("/gitlab", createGitlabRoutes());
 }
@@ -165,6 +174,7 @@ export function createOrgWorkspaceRoutes(
   options: Pick<OrgScopedRouteOptions, "fileStorageAdapter"> = {},
 ) {
   return new Hono()
+    .route("/notification-emails", createNotificationEmailRoutes())
     .route("/webhook-endpoints", createWebhookEndpointRoutes())
     .route(
       "/sample-workspace",

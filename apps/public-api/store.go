@@ -12,7 +12,9 @@ import (
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -23,6 +25,8 @@ type pagination struct {
 	Offset int `json:"offset"`
 	Limit  int `json:"limit"`
 	Total  int `json:"total"`
+	// NextCursor asks for the next page, on the lists that take a cursor. The last page has none.
+	NextCursor string `json:"nextCursor,omitempty"`
 }
 
 // pageOf cuts page from a short list read whole, and sets its total.
@@ -156,8 +160,11 @@ type resourceStore interface {
 	createCustomField(context.Context, principal, customfield.CreateInput) (customfield.Field, error)
 	updateCustomField(context.Context, principal, string, customfield.UpdateInput) (customfield.Field, error)
 	deleteCustomField(context.Context, principal, string) error
-	getProjectCustomFields(context.Context, principal, string) ([]customfield.ProjectValue, error)
-	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.ProjectValue, error)
+	getProjectCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	getJobCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setJobCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	checkJobCustomFields(context.Context, principal, map[string]json.RawMessage) error
 	missingStringKeys(context.Context, principal, string, []string) ([]string, error)
 	bulkUpdateJobs(context.Context, principal, []string, jobPatch) ([]job, error)
 	createJob(context.Context, principal, jobCreate, *jobIdempotency) (createdJobResult, bool, error)
@@ -172,7 +179,7 @@ type resourceStore interface {
 	getSourceFile(context.Context, principal, string, string) (projectSourceFile, error)
 	moveSourceFile(context.Context, principal, string, string, string) (projectSourceFile, error)
 	deleteSourceFile(context.Context, principal, string, string) error
-	getProjectContentSync(context.Context, principal, string) (projectContentSync, error)
+	listProjectContentSyncs(context.Context, principal, string) ([]projectContentSync, error)
 	getProjectQASettings(context.Context, principal, string) (projectQASettings, error)
 	listQARuns(context.Context, principal, string, int, int) ([]qaRun, int, error)
 	getQARun(context.Context, principal, string, string) (qaRun, error)
@@ -211,17 +218,26 @@ type resourceStore interface {
 	listProjectBranches(context.Context, principal, string) ([]nativeproject.BranchRecord, error)
 	getProjectBranch(context.Context, principal, string, string) (nativeproject.BranchRecord, error)
 	previewBranchMerge(context.Context, principal, string, string, *string) ([]nativeproject.MergeChange, error)
-	mergeProjectBranch(context.Context, principal, string, string, branchMerge) (nativeproject.BranchRecord, error)
+	mergeProjectBranch(context.Context, principal, string, string, branchMerge, string) (nativeproject.BranchRecord, *operations.Operation, error)
+	startBranchMerge(ctx context.Context, actor principal, projectID, name string, merge branchMerge, idempotencyKey string) (operation operations.Operation, replayed bool, err error)
+	getOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)
+	cancelOperation(ctx context.Context, actor principal, id string) (operations.Operation, error)
 }
 
 type postgresStore struct {
 	pool *pgxpool.Pool
+	// reads lets requests share counts of large lists; nil runs each request's own.
+	reads *sharedReads
+	// largeListRows replaces the constant of that name in tests; 0 keeps it.
+	largeListRows int
 	// objects and glossaryImports are optional; glossary imports need both. objects holds
 	// every configured provider, Vercel Blob included, and writes uploads to the chosen one.
 	objects         *objectstore.Registry
 	glossaryImports glossaryImportQueue
 	// matches queues automatic screenshot matching; nil disables matching and relocation.
 	matches screenshotMatchQueue
+	// operations queues slow requests of clients that prefer to poll; nil answers them when done.
+	operations operations.Publisher
 	// autumn checks the workspace's project limit; nil allows one project, as go-svc does.
 	autumn *autumnClient
 	// webhookSecrets mints encrypted signing secrets from the web app. Create and rotate
@@ -275,7 +291,7 @@ const projectColumns = `
 	p.target_locales, p.external_project_url, p.is_active,
 	p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 	p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-	p.pretranslation_strict_terminology, p.locale_code_mapping,
+	p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.locale_code_mapping,
 	p.created_at, p.updated_at`
 
 func (s *postgresStore) listProjects(ctx context.Context, actor principal, limit, offset int) ([]project, int, error) {
@@ -334,6 +350,7 @@ func scanProject(row rowScanner) (project, error) {
 		&targetLocales, &item.ExternalProjectURL, &item.Active,
 		&pretranslation.MemoryThreshold, &pretranslation.ConfirmExactMatches,
 		&pretranslation.LockExactMatches, &pretranslation.AIFill, &pretranslation.StrictTerminology,
+		&pretranslation.MemoryExamples,
 		&localeCodeMapping, &item.CreatedAt, &item.UpdatedAt,
 	); err != nil {
 		return project{}, err
@@ -390,18 +407,18 @@ func (s *postgresStore) listQueries(ctx context.Context, actor principal, filter
 	}
 	defer rows.Close()
 
-	queries := make([]queryRecord, 0)
+	records := make([]queryRecord, 0)
 	for rows.Next() {
 		item, scanErr := scanQuery(rows)
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
-		queries = append(queries, item)
+		records = append(records, item)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate queries: %w", err)
 	}
-	return queries, total, nil
+	return records, total, nil
 }
 
 func (s *postgresStore) getQuery(ctx context.Context, actor principal, queryID string) (queryRecord, error) {
@@ -451,7 +468,7 @@ func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
 		add("pv.value #>> '{}' = ?", filters.Priority)
 	}
 	if filters.Locale != "" {
-		add("i.target_locale = ?", filters.Locale)
+		add(queries.InLanguageSQL("?"), filters.Locale)
 	}
 	switch filters.Assignee {
 	case "me":

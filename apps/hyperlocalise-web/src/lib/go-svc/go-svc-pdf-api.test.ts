@@ -125,4 +125,44 @@ describe("GoSvcPdfApi", () => {
       });
     }
   });
+
+  it("sends the text read from a scan with the apply", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(new Uint8Array([1])));
+
+    await pdfApi(fetchMock).apply({
+      template: new Uint8Array([1]),
+      values: {},
+      scanText: { "page-1#1": "Read from the scan" },
+    });
+
+    const form = (fetchMock.mock.calls[0][1] as RequestInit).body as FormData;
+    expect(form.get("scanText")).toBe(JSON.stringify({ "page-1#1": "Read from the scan" }));
+  });
+
+  it("takes pages out of a PDF and says how many the file has", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1, 2]), {
+          headers: { "x-hyperlocalise-page-count": "12" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(null, { status: 204, headers: { "x-hyperlocalise-page-count": "12" } }),
+      );
+    const api = pdfApi(fetchMock);
+    const content = new Uint8Array([1]);
+
+    await expect(api.pages({ content, first: 5, count: 5 })).resolves.toEqual({
+      content: new Uint8Array([1, 2]),
+      totalPages: 12,
+    });
+    await expect(api.pages({ content, first: 15, count: 5 })).resolves.toEqual({
+      content: null,
+      totalPages: 12,
+    });
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${DEFAULT_GO_SVC_BASE_URL}/internal/pdf/pages?first=5&count=5`,
+    );
+  });
 });

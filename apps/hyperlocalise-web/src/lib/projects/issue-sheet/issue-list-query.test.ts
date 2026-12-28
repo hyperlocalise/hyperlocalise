@@ -21,6 +21,7 @@ import {
   issueListNeedsCountPriorityJoin,
   issueListNeedsPriorityJoin,
 } from "./issue-list-query";
+import { queriesInLanguages } from "./query-languages";
 
 const actorUserId = "user_actor";
 
@@ -102,7 +103,7 @@ describe("buildIssueListFilterConditions", () => {
         },
       }),
     ).toEqual([
-      eq(schema.issueSheetIssues.targetLocale, "fr-FR"),
+      queriesInLanguages(["fr-FR"]),
       isNull(schema.issueSheetIssues.assigneeUserId),
       eq(schema.issueSheetIssues.projectId, projectId),
       eq(schema.issueSheetIssues.translationKeyId, translationKeyId),

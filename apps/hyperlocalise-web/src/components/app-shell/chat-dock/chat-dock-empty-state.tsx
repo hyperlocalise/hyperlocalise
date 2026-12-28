@@ -137,9 +137,10 @@ export function ChatDockEmptyState({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="compact"
                     shape="pill"
-                    className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
+                    width="shrink"
+                    height="content"
                     onClick={() => onSelectSuggestion(suggestion.prompt)}
                   />
                 }

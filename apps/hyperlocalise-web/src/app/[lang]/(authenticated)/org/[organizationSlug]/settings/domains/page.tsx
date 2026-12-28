@@ -11,8 +11,6 @@
  * Version 2.0 or later.
  */
 import { hasCapability } from "@/api/auth/policy";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
-import { getWorkspaceFeatureFlagEnabled, workspaceDomainsFlag } from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -42,11 +40,6 @@ async function DomainsSettingsPageLoader({
   const { organizationSlug } = await params;
   const { claimDomainSlug } = await searchParams;
   const auth = await requireAppCapability("projects:read", { organizationSlug });
-  const domainsEnabled = await getWorkspaceFeatureFlagEnabled(workspaceDomainsFlag, auth);
-
-  if (!domainsEnabled) {
-    return <FeatureTeaserPage feature="domains" />;
-  }
 
   return (
     <DomainsPageContent

@@ -10,18 +10,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
+import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -42,6 +48,7 @@ import {
   submitCreateJob,
   switchTo,
 } from "../helpers/job-template-fixture";
+import { FILE_JOB_WORK, PIPELINE_RUN } from "../helpers/file-job-fixture";
 import {
   chooseFileAction,
   fileRow,
@@ -50,6 +57,8 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
+import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -107,10 +116,10 @@ async function moveFile(page: Page, project: NativeProjectFixture, from: string,
   await openFilesPage(page, project, from);
   await chooseFileAction(page, from, projectFileTreeContextMenuMessages.moveFile);
   const dialog = page.getByRole("dialog", {
-    name: uiPattern(projectFileMoveDialogMessages.title),
+    name: uiPattern(fileMoveDialogMessages.title),
   });
-  await dialog.getByLabel(uiText(projectFileMoveDialogMessages.pathLabel)).fill(to);
-  await dialog.getByRole("button", { name: uiText(projectFileMoveDialogMessages.confirm) }).click();
+  await dialog.getByRole("textbox", { name: uiText(fileMoveDialogMessages.pathLabel) }).fill(to);
+  await dialog.getByRole("button", { name: uiText(fileMoveDialogMessages.confirm) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await fileRow(page, to).waitFor({ state: "visible", timeout: 30_000 });
 }
@@ -211,13 +220,6 @@ function nextCreateJobResponse(page: Page, projectId: string): Promise<Response>
   );
 }
 
-async function expectToast(page: Page, text: string) {
-  await page
-    .locator("[data-sonner-toast]")
-    .getByText(text, { exact: true })
-    .waitFor({ state: "visible", timeout: 30_000 });
-}
-
 async function openJob(page: Page, project: NativeProjectFixture, jobId: string) {
   await openPage(
     page,
@@ -256,7 +258,7 @@ describe("creating a job from files with steps picked by hand", () => {
       const dialog = await openCreateJobDialog(page, project, [LEGAL.name]);
       await dialog
         .getByRole("checkbox", {
-          name: uiText(createJobDialogMessages.selectFolder, { folder: "app" }),
+          name: uiText(jobFileTreeMessages.selectFolder, { folder: "app" }),
           exact: true,
         })
         .check();
@@ -266,7 +268,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await pickProofreader(page, dialog, proofreader.displayName);
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
-      await expectToast(page, uiText(createJobDialogMessages.createSuccessMany, { count: 6 }));
+      await waitForDone(page, createJobDialogMessages.createSuccessMany, { count: 6 });
 
       const pairs = pairsByFile(await readJobs(projectId));
       expect([...pairs.keys()].sort()).toEqual(pickedFileIds);
@@ -317,6 +319,57 @@ describe("creating a job from files with steps picked by hand", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.brief
+  it.each([
+    { engine: "the workflow", pipeline: false },
+    { engine: "the queued pipeline", pipeline: true },
+  ])(
+    "tells the AI what a job on $engine is about, in that job only",
+    async ({ pipeline }) => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      if (pipeline) {
+        await enableWorkspaceFlag(admin, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+      }
+      const project = await provisionNativeProjectFixture(admin, "Create job brief E2E", {
+        targetLocales: ["fr-FR"],
+      });
+      await uploadSources(page, project, [CHECKOUT, SHIPPING]);
+      const brief = `Buttons of a till in a flower shop, ${randomUUID().slice(0, 8)}`;
+
+      for (const { name, description } of [
+        { name: CHECKOUT.name, description: brief },
+        { name: SHIPPING.name, description: null },
+      ]) {
+        const dialog = await openCreateJobDialog(page, project, [name]);
+        await fillTitle(dialog, `Translate ${name}`);
+        if (description) {
+          await dialog
+            .getByRole("textbox", {
+              name: uiText(createJobDialogMessages.descriptionLabel),
+              exact: true,
+            })
+            .fill(description);
+        }
+        await submitCreateJob(dialog);
+        await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+      }
+      await vi.waitFor(async () => {
+        const statuses = (await readJobs(project.projectId)).map(({ status }) => status);
+        expect(statuses).toEqual(["succeeded", "succeeded"]);
+      }, FILE_JOB_WORK);
+
+      const runs = await db
+        .select({ runId: schema.jobs.workflowRunId })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      expect(runs.map(({ runId }) => PIPELINE_RUN.test(runId ?? ""))).toEqual([pipeline, pipeline]);
+      expect(await aiRequestsWithText(brief, "Pay now")).not.toEqual([]);
+      expect(await aiRequestsWithText(brief, "Ship today")).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey start.files > ai.done > assign.claim
   it(
     "gives a proofread to a team, whose members claim it once the AI ends",
@@ -334,16 +387,17 @@ describe("creating a job from files with steps picked by hand", () => {
       const team = await ensureDefaultWorkspaceTeam(organizationId);
       await uploadSources(page, project, [CHECKOUT]);
 
-      // With no file or no language, Create stays off.
+      // With no file or no language, Create says what to choose.
       const dialog = await openCreateJobDialog(page, project, []);
       await fillTitle(dialog, "Checkout copy");
-      expect(await submitButton(dialog).isDisabled()).toBe(true);
+      await submitButton(dialog).click();
+      await dialog.getByText(uiText(createJobDialogMessages.filesRequired)).waitFor();
       await dialog.getByRole("checkbox", { name: CHECKOUT.name, exact: true }).check();
-      expect(await submitButton(dialog).isEnabled()).toBe(true);
       await pickLocales(page, dialog, []);
-      expect(await submitButton(dialog).isDisabled()).toBe(true);
+      await submitButton(dialog).click();
+      await dialog.getByText(uiText(createJobDialogMessages.localesRequired)).waitFor();
+      expect(await readJobs(projectId)).toEqual([]);
       await pickLocales(page, dialog, PICKED_LOCALES);
-      expect(await submitButton(dialog).isEnabled()).toBe(true);
 
       await pickProofreader(
         page,
@@ -385,7 +439,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await openJob(page, project, review!.id);
       await page
         .getByRole("button", {
-          name: uiText(nativeJobDetailContentMessages.claimTask),
+          name: uiText(jobActionsMessages.claimTask),
           exact: true,
         })
         .click({ timeout: 30_000 });
@@ -429,8 +483,10 @@ describe("creating a job from files with steps picked by hand", () => {
       await pickLocales(page, dialog, PICKED_LOCALES);
       await pickTranslator(page, dialog, translator);
       await pickProofreader(page, dialog, translator.displayName);
-      await submitCreateJob(dialog);
-      await expectToast(page, uiText(createJobDialogMessages.reviewerTranslates));
+      await dialog
+        .getByText(uiText(createJobDialogMessages.reviewerTranslates), { exact: true })
+        .waitFor({ state: "visible" });
+      await submitButton(dialog).click();
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toEqual([]);
 
@@ -491,7 +547,7 @@ describe("creating a job from files with steps picked by hand", () => {
         error: "strings_in_active_task",
         details: { jobIds: [translate!.id] },
       });
-      await expectToast(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
+      await expectFailure(page, uiText(taskOverlapErrorMessages.stringsInActiveTask));
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toHaveLength(2);
 

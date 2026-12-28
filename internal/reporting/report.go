@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -62,9 +63,7 @@ func (api *API) Report(ctx context.Context, actor Actor, kind, format string, qu
 	}
 	request := func(reportFormat string) (*http.Request, error) {
 		query := url.Values{}
-		for key, value := range values {
-			query[key] = value
-		}
+		maps.Copy(query, values)
 		query.Set("format", reportFormat)
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "/?"+query.Encode(), nil)
 		if err == nil && kind == "task-report" {

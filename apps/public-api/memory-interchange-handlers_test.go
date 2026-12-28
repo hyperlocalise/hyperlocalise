@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -97,7 +99,7 @@ func TestMemoryImportRoute(t *testing.T) {
 		w := sendResource(t, resourcePrincipal(memoryWriteScopes...), store, http.MethodPost, "/v1/translation-memories/mem-1/import", `{"format":"TMX","content":"<tmx/>","sourceFilename":"a.tmx"}`)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 		require.Equal(t, memoryImportInput{
-			Format: "tmx", Content: "<tmx/>", SourceFilename: ptr("a.tmx"),
+			Format: "tmx", Content: "<tmx/>", SourceFilename: new("a.tmx"),
 			Options: memoryinterchange.ImportOptions{ReviewStatus: "pending", ConflictMode: "add"},
 		}, store.memoryImport)
 	})
@@ -170,4 +172,38 @@ func TestMemoryImportRoute(t *testing.T) {
 			require.Contains(t, w.Body.String(), code)
 		}
 	})
+}
+
+func TestWriteInterchangeFileInParts(t *testing.T) {
+	serve := func(fail bool) (string, error) {
+		parts := []string{"two ", "three"}
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			writeInterchangeFile(w, r, interchangeFile{ContentType: "text/csv", Filename: "a.csv", Body: []byte("one "), more: func(context.Context) ([]byte, error) {
+				if len(parts) == 0 && fail {
+					return nil, errors.New("connection lost")
+				}
+				if len(parts) == 0 {
+					return nil, nil
+				}
+				part := parts[0]
+				parts = parts[1:]
+				return []byte(part), nil
+			}})
+		}))
+		defer server.Close()
+		response, err := server.Client().Get(server.URL)
+		if err != nil {
+			return "", err
+		}
+		defer func() { _ = response.Body.Close() }()
+		body, err := io.ReadAll(response.Body)
+		return string(body), err
+	}
+	body, err := serve(false)
+	require.NoError(t, err)
+	require.Equal(t, "one two three", body)
+
+	// A client must not take a file that stops early for a complete one.
+	_, err = serve(true)
+	require.Error(t, err)
 }

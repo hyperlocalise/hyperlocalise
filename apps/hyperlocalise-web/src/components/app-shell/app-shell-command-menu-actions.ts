@@ -26,7 +26,7 @@ import {
 import {
   settingsItemIcons,
   settingsItemMessages,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items";
+} from "@/packages/workspace/browsing-settings/settings-nav-items";
 import { useCommandMenuSection } from "@/components/ui/command-menu/command-menu-context";
 import {
   COMMAND_MENU_PRIORITY,

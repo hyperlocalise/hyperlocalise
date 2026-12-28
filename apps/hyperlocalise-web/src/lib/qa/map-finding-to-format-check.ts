@@ -13,9 +13,21 @@
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
-import type { TranslationQaCheckType, TranslationQaSeverity } from "./types";
+import {
+  AI_SPELLING_FORMAT_CHECK_PREFIX,
+  GRAMMAR_FORMAT_CHECK_PREFIX,
+} from "@/packages/content-editor/showing-checks/grammar-check-rules";
+import {
+  aiChecksSpelling,
+  QA_CUSTOM_CHECK_ID_PREFIX,
+} from "@/packages/qa/setting-checks/qa-policy";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
+import type {
+  TranslationQaCheckType,
+  TranslationQaSeverity,
+} from "@/packages/qa/setting-checks/qa-check";
 
 const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   format: "Format & ICU",
@@ -34,6 +46,9 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   guideline: "Guideline",
   quality_estimate: "Estimated quality",
   whitespace_mismatch: "Leading & trailing spaces",
+  custom_check: "Custom check",
+  grammar: "Grammar",
+  unedited_match: "Unedited TM match",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -53,6 +68,9 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   guideline: "qa",
   quality_estimate: "qa",
   whitespace_mismatch: "syntax",
+  custom_check: "qa",
+  grammar: "qa",
+  unedited_match: "qa",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -73,6 +91,9 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   guideline: "guideline",
   quality_estimate: "scan-quality-estimate",
   whitespace_mismatch: "format-whitespace-profile",
+  custom_check: "qa-custom-check",
+  grammar: "qa-grammar",
+  unedited_match: UNEDITED_MATCH_CHECK_ID,
 };
 
 export type TranslationQaFindingLike = {
@@ -101,7 +122,16 @@ export function mapQaFindingToFormatCheck(
   }
 
   return {
-    id: SCAN_FORMAT_CHECK_IDS[finding.checkType],
+    // A string can fail several of the project's own rules, or have several mistakes that AI
+    // found; the message tells them apart.
+    id:
+      finding.checkType === "custom_check"
+        ? `${QA_CUSTOM_CHECK_ID_PREFIX}${finding.message}`
+        : finding.checkType === "grammar"
+          ? `${GRAMMAR_FORMAT_CHECK_PREFIX}${finding.message}`
+          : finding.checkType === "spelling" && aiChecksSpelling(finding.targetLocale)
+            ? `${AI_SPELLING_FORMAT_CHECK_PREFIX}${finding.message}`
+            : SCAN_FORMAT_CHECK_IDS[finding.checkType],
     label: CHECK_LABELS[finding.checkType],
     status: finding.severity === "error" ? "fail" : "warn",
     message: finding.message,

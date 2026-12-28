@@ -25,8 +25,6 @@ const mocks = vi.hoisted(() => ({
   storeActiveOrganizationSlugAction: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -40,9 +38,7 @@ vi.mock("./workspace-settings-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
-}));
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  usePathname: () => "/en/org/acme/settings",
 }));
 
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
@@ -73,23 +69,19 @@ describe("WorkspaceSettingsForm", () => {
     });
     renderForm();
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace name" }));
     await userEvent.clear(screen.getByLabelText("Workspace name"));
     await userEvent.type(screen.getByLabelText("Workspace name"), "Acme Localization");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save / }));
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/settings"));
-    expect(mocks.update).toHaveBeenCalledWith("acme", {
-      name: "Acme Localization",
-      slug: "acme",
-    });
+    expect(mocks.update).toHaveBeenCalledWith("acme", { name: "Acme Localization" });
     expect(mocks.storeActiveOrganizationSlugAction).toHaveBeenCalledWith("acme");
     // Stored from the old address, the cookie could send the person to the workspace picker.
     expect(mocks.replace.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.storeActiveOrganizationSlugAction.mock.invocationCallOrder[0]!,
     );
     expect(mocks.refresh).toHaveBeenCalled();
-    expect(mocks.toastSuccess).toHaveBeenCalled();
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("still redirects when the cookie write fails", async () => {
@@ -100,15 +92,14 @@ describe("WorkspaceSettingsForm", () => {
     mocks.storeActiveOrganizationSlugAction.mockRejectedValue(new Error("down"));
     renderForm();
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace slug" }));
     await userEvent.clear(screen.getByLabelText("Workspace slug"));
     await userEvent.type(screen.getByLabelText("Workspace slug"), "acme-localization");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save / }));
 
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings"),
     );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -125,15 +116,25 @@ describe("WorkspaceSettingsForm", () => {
     );
     renderForm();
 
-    await userEvent.click(screen.getByRole("button", { name: `Edit ${label}` }));
     await userEvent.clear(screen.getByLabelText(label));
     await userEvent.type(screen.getByLabelText(label), value);
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save / }));
 
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(reason)),
-    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(reason));
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("asks to save the name first, because a new slug opens the page again", async () => {
+    renderForm();
+
+    await userEvent.type(screen.getByLabelText("Workspace name"), " Localization");
+    await userEvent.type(screen.getByLabelText("Workspace slug"), "-2{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Save or cancel the workspace name first.",
+    );
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Acme Localization");
   });
 
   it("shows the go-svc error when the update is refused", async () => {
@@ -146,13 +147,12 @@ describe("WorkspaceSettingsForm", () => {
     );
     renderForm();
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit Workspace slug" }));
     await userEvent.clear(screen.getByLabelText("Workspace slug"));
     await userEvent.type(screen.getByLabelText("Workspace slug"), "taken");
-    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save / }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Workspace slug already exists"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Workspace slug already exists"),
     );
     expect(mocks.replace).not.toHaveBeenCalled();
   });

@@ -14,7 +14,40 @@ import { onlineManager } from "@tanstack/react-query";
 
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { HarmoniaReads } from "./harmonia-provider";
-import type { EditIntent, Outcome } from "./replica";
+import type { EditContext, EditIntent, Outcome } from "./replica";
+
+/** The fields of a query that an edit can change, as REST names them. */
+const QUERY_FIELDS: ReadonlySet<string> = new Set([
+  "title",
+  "description",
+  "issueType",
+  "status",
+  "targetLocale",
+  "sourcePath",
+  "segmentId",
+  "translationKeyId",
+  "assigneeUserId",
+  "linkKind",
+  "linkLabel",
+  "linkUrl",
+]);
+
+/**
+ * The edit that does what a REST change to a query's fields does, or undefined for a change that
+ * only REST can make. REST clears a field with null, and an edit with an empty one.
+ */
+export function queryChange(
+  queryId: string,
+  change: Readonly<Record<string, unknown>>,
+): EditIntent | undefined {
+  const fields = Object.entries(change).filter(([, value]) => value !== undefined);
+  if (fields.length === 0) return undefined;
+  const isKnown = ([field, value]: [string, unknown]) =>
+    QUERY_FIELDS.has(field) && (value === null || typeof value === "string");
+  if (!fields.every(isKnown)) return undefined;
+  const value = Object.fromEntries(fields.map(([field, value]) => [field, value ?? ""]));
+  return { case: "updateQuery", value: { ...value, queryId } };
+}
 
 /** How long to wait for the server's answer before the edit counts as sent later. */
 const ANSWER_TIMEOUT_MS = 10_000;
@@ -44,14 +77,15 @@ export function whenOnline() {
  * saved it, or once it is clear that it has to wait for a connection: the browser keeps it, and
  * the screen shows it already. It rejects with {@link QueryEditRefused} when the server refuses.
  *
- * `onRefusedLater` is called when the server refuses an edit that had to wait. The text of a reply
- * is then kept with the person's other refused edits.
+ * `onRefusedLater` is called when the server refuses an edit that had to wait. Text that the person
+ * wrote is then kept with their other refused edits.
  */
 export async function sendQueryEdit(
   reads: HarmoniaReads,
   projectId: string,
   intent: EditIntent,
   onRefusedLater: (error: QueryEditRefused) => void,
+  context?: EditContext,
 ) {
   const outcomes = new Map<string, Outcome>();
   let onOutcome = () => {};
@@ -61,7 +95,7 @@ export async function sendQueryEdit(
   });
   let mutationId: string;
   try {
-    mutationId = await reads.editQueries(projectId, intent);
+    mutationId = await reads.editQueries(projectId, intent, context);
   } catch (error) {
     stopSettled();
     throw error;

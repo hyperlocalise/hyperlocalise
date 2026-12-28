@@ -56,17 +56,6 @@ export const agentIntegrationsSectionMessages = defineMessages({
     id: "rponYzKMZ3",
     description: "Linear integration description on the integrations page",
   },
-  jiraName: {
-    defaultMessage: "Jira",
-    id: "i8B+GP5gs5",
-    description: "Jira integration name on the integrations page",
-  },
-  jiraDescription: {
-    defaultMessage:
-      "Create Jira issues from translation blockers and keep localization work in sync.",
-    id: "jEkf8VDO5/",
-    description: "Jira integration description on the integrations page",
-  },
   customerEngagementCategory: {
     defaultMessage: "Customer engagement",
     id: "XAv/tvkT+9",

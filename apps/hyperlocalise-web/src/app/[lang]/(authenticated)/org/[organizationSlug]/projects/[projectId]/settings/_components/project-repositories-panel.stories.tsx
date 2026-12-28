@@ -32,6 +32,15 @@ function repositoriesHandlers(input: { repositories?: typeof linked; bitbucketFa
         },
       }),
     ),
+    http.put("/api/orgs/:organizationSlug/projects/:projectId/repositories", async ({ request }) =>
+      HttpResponse.json({
+        projectRepositories: {
+          source: "project",
+          editable: true,
+          repositories: ((await request.json()) as { repositories: typeof linked }).repositories,
+        },
+      }),
+    ),
     http.get("/api/orgs/:organizationSlug/github-installation/repositories", () =>
       HttpResponse.json({ error: "unavailable" }, { status: 503 }),
     ),
@@ -78,6 +87,19 @@ export const Linked: Story = {
   },
 };
 
+/** The new order is saved at once. */
+export const Moved: Story = {
+  parameters: { msw: { handlers: repositoriesHandlers({ repositories: linked }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Move acme/ios up" }));
+    await waitFor(() => expect(canvas.getByText("Moved")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Move acme/ios up" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  },
+};
+
 export const ReadOnly: Story = {
   args: { canManage: false },
   parameters: { msw: { handlers: repositoriesHandlers({ repositories: linked }) } },
@@ -94,7 +116,7 @@ export const RepositoriesUnavailable: Story = {
     // It opens once the project's own repositories have loaded.
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
-    const message = await screen.findByText(/Repositories couldn't be loaded/);
+    const message = await screen.findByText(/Couldn't load repositories/);
     await waitFor(() => expect(message).toBeVisible());
   },
 };

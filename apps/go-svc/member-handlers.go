@@ -29,6 +29,13 @@ type memberSummary struct {
 	Status        string  `json:"status"`
 	CanUpdateRole *bool   `json:"canUpdateRole,omitempty"`
 	CanRemove     *bool   `json:"canRemove,omitempty"`
+	// Availability is when they are away or have time, now or soon. Only the list of members has it.
+	Availability []availabilityPeriod `json:"availability,omitempty"`
+	// Languages they have worked in, the most words first. Only the list of members has it.
+	Languages []string `json:"languages,omitempty"`
+	// Workload is how much they have to do. Only the list of members has it, for the roles that
+	// give out jobs.
+	Workload *personWorkload `json:"workload,omitempty"`
 }
 
 type memberRow struct {
@@ -116,6 +123,33 @@ func (api *memberAPI) listMembers(ctx context.Context, actor memberActor) (any, 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	userIDs := make([]string, len(members))
+	for i, member := range members {
+		userIDs[i] = member.UserID
+	}
+	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	languages, err := loadPeopleLanguages(ctx, api.pool, actor.organizationID, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range members {
+		members[i].Availability = availability[members[i].UserID]
+		members[i].Languages = languages[members[i].UserID]
+	}
+	if workloadVisibleTo(actor.role) {
+		workload, err := loadPeopleWorkload(ctx, api.pool, actor.organizationID, userIDs)
+		if err != nil {
+			return nil, 0, err
+		}
+		for i := range members {
+			theirs := workload[members[i].UserID]
+			members[i].Workload = &theirs
+		}
 	}
 	return map[string]any{
 		"members":          members,
@@ -383,8 +417,7 @@ func (api *memberAPI) deleteMemberWith(ctx context.Context, actor memberActor, w
 			if marked {
 				_ = api.clearPendingMembershipReplacingInvitation(context.WithoutCancel(ctx), member.membershipID)
 			}
-			var accepted *workosInvitationAlreadyAcceptedError
-			if errors.As(err, &accepted) {
+			if accepted, ok := errors.AsType[*workosInvitationAlreadyAcceptedError](err); ok {
 				// Shows them as a member from now on, where Remove member is what applies.
 				if _, err := api.pool.Exec(context.WithoutCancel(ctx), `
                     update organization_memberships set workos_membership_id=$2

@@ -35,19 +35,21 @@ export function applyApprovedHubspotTranslations(input: {
   remote?: HubspotStringTree | null;
   approved: Record<string, string>;
 }): HubspotStringTree {
-  const sourceFlat = flattenHubspotDocument(input.source);
   const remoteFlat = input.remote ? flattenHubspotDocument(input.remote) : {};
-  const merged: Record<string, string> = {};
-  for (const [key, sourceValue] of Object.entries(sourceFlat)) {
-    const approvedValue = input.approved[key];
-    if (typeof approvedValue === "string") {
-      merged[key] = approvedValue;
-      continue;
-    }
-    const remoteValue = remoteFlat[key];
-    merged[key] = typeof remoteValue === "string" ? remoteValue : sourceValue;
-  }
-  return unflattenHubspotDocument(merged);
+  // Follows the source instead of splitting the keys: the value of a form's option may have a dot.
+  const merge = (source: HubspotStringTree, prefix: string): HubspotStringTree =>
+    Object.fromEntries(
+      Object.entries(source).map(([key, value]) => {
+        const path = `${prefix}${key}`;
+        return [
+          key,
+          typeof value === "string"
+            ? (input.approved[path] ?? remoteFlat[path] ?? value)
+            : merge(value, `${path}.`),
+        ];
+      }),
+    );
+  return merge(input.source, "");
 }
 
 /**

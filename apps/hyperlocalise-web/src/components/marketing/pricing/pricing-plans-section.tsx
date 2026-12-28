@@ -44,7 +44,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Title, Text, TypographyP } from "@/components/ui/typography";
 import { trackMarketingCtaClick } from "@/lib/analytics/marketing-cta";
 import { cn } from "@/lib/primitives/cn";
 
@@ -146,10 +146,10 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
                   className={cn("size-5", plan.popular ? "text-primary" : "text-muted-foreground")}
                   weight="fill"
                 />
-                <TypographyH3 size="xsmall" tone="content" weight="medium" className="pb-0 text-lg">
+                <Title weight="medium" tone="content" tagName="h3" typographyRole="section-title">
                   <span aria-hidden>{plan.name}</span>
                   <VisuallyHidden>{plan.cardHeading}</VisuallyHidden>
-                </TypographyH3>
+                </Title>
               </Row>
               {plan.popular ? (
                 <span className="rounded-md border border-primary-border bg-background/70 px-2 py-0.5 text-xs font-medium text-primary">
@@ -173,9 +173,11 @@ export function PricingPlansSection({ plans, popularBadge }: PricingPlansSection
               ) : null}
             </div>
 
-            <TypographyP className="mt-3 min-h-10" size="small" tone="subtle">
-              {plan.description}
-            </TypographyP>
+            <Box minHeight="header" paddingTop="1.5u">
+              <TypographyP size="small" tone="subtle">
+                {plan.description}
+              </TypographyP>
+            </Box>
 
             {plan.includesFrom ? (
               <p className="mt-6 text-xs font-medium tracking-wide text-muted-foreground uppercase">

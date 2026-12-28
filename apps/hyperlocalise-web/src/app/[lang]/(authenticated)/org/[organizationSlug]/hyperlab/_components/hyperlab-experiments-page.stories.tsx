@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { hyperlabOrganizationSlug } from "./hyperlab.fixture";
+import { hyperlabOrganizationSlug } from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import {
   hyperlabEmptyMswHandlers,
   hyperlabErrorMswHandlers,
@@ -71,7 +71,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No experiments yet")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Create a test, pick who sees it, then turn it on when you are ready."),
+      canvas.getByText("Create a test, choose who sees it, then turn it on when you are ready."),
     ).toBeInTheDocument();
     await expect(canvas.getAllByRole("link", { name: "New experiment" }).length).toBeGreaterThan(0);
   },
@@ -97,7 +97,7 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("We could not load this page. Try again."),
+      await canvas.findByText("Couldn't load this page. Try again."),
     ).toBeInTheDocument();
   },
 };

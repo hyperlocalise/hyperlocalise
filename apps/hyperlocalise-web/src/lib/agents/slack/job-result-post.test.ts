@@ -17,10 +17,10 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { postMock, contentMock } = vi.hoisted(() => {
-  process.env.HYPERLOCALISE_PUBLIC_APP_URL = "https://app.example.com";
-  return { postMock: vi.fn(), contentMock: vi.fn() };
-});
+const { postMock, contentMock } = vi.hoisted(() => ({
+  postMock: vi.fn(),
+  contentMock: vi.fn(),
+}));
 
 vi.mock("@/lib/agents/slack/post-channel-message", () => ({ postSlackChannelMessage: postMock }));
 vi.mock("@/lib/file-storage/records", async (importOriginal) => ({
@@ -111,7 +111,11 @@ function changeOf(job: typeof schema.jobs.$inferSelect): JobChangeEventRecord {
 }
 
 const postedMessage = (call: number) =>
-  postMock.mock.calls[call]![0] as { text: string; files: { filename: string }[] };
+  postMock.mock.calls[call]![0] as {
+    text: string;
+    button: { url: string };
+    files: { filename: string }[];
+  };
 const postedText = (call = 0) => postedMessage(call).text;
 const postedFilenames = (call = 0) => postedMessage(call).files.map(({ filename }) => filename);
 
@@ -129,11 +133,12 @@ describe("postJobResultToSlackThread", () => {
     expect(postMock).toHaveBeenCalledWith(expect.objectContaining(THREAD));
     expect(postedFilenames()).toEqual(["fr-FR.json", "de-DE.json"]);
     expect(postMock.mock.calls[0]?.[0].files[0].data.toString()).toBe(files[0]!.fileId);
-    expect(postedText()).toContain("`fr-FR`, `de-DE`");
-    expect(postedText()).toContain(`/jobs/${job.id}`);
+    expect(postedText()).toBe("🟢 **Translated**\n🇫🇷 French (France) · 🇩🇪 German (Germany)");
+    expect(postedMessage(0).button.url).toContain(`/jobs/${job.id}`);
     expect(await conversation.readMessages()).toMatchObject([
       {
         senderType: "agent",
+        text: expect.stringContaining(`/jobs/${job.id})`),
         attachments: files.map(({ fileId, filename }) => ({ id: fileId, filename })),
       },
     ]);
@@ -146,7 +151,7 @@ describe("postJobResultToSlackThread", () => {
       outcomePayload: { outputFiles: [french], failedLocales: ["de-DE"] },
     });
     await postJobResultToSlackThread(changeOf(job));
-    expect(postedText()).toContain("couldn't translate it into `de-DE`");
+    expect(postedText()).toContain("🔴 **Couldn't translate**\n🇩🇪 German (Germany)");
 
     const german = await conversation.createFile("de-DE.json");
     await db
@@ -171,7 +176,7 @@ describe("postJobResultToSlackThread", () => {
     });
 
     await expect(postJobResultToSlackThread(changeOf(job))).resolves.toBe("posted");
-    expect(postedText()).toContain("Sorry, I couldn't translate `home.json`.");
+    expect(postedText()).toContain("🔴 **Couldn't translate:** `home.json`");
     expect(postedText()).not.toContain("internal details");
     expect(postedFilenames()).toEqual([]);
   });
@@ -182,6 +187,7 @@ describe("postJobResultToSlackThread", () => {
       outcomePayload: { outputFiles: [], failedLocales: ["de-DE"], followUpJobId: "job_next" },
     });
     await postJobResultToSlackThread(changeOf(first));
+    expect(postedText()).toContain("🟡 **Not finished yet**\n🇩🇪 German (Germany)");
     expect(postedText()).toContain("I'm trying again");
 
     const followUp = await conversation.createJob({
@@ -199,7 +205,7 @@ describe("postJobResultToSlackThread", () => {
       outcomePayload: { translations: [{ locale: "fr-FR", text: "Bonjour\nà tous" }] },
     });
     await postJobResultToSlackThread(changeOf(job));
-    expect(postedText()).toContain("`fr-FR`\n> Bonjour\n> à tous");
+    expect(postedText()).toContain("🇫🇷 French (France)\n> Bonjour\n> à tous");
   });
 
   it("keeps the files back while the project only delivers approved translations", async () => {

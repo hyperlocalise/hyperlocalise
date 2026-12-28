@@ -27,7 +27,7 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "../workspace/content-editor-page-navigation-guard";
-import type { ContentEditorGroupingViewMode } from "./content-editor-grouping-context";
+import type { ContentEditorGroupingViewMode } from "@/packages/content-editor/using-toolbar/view-menu";
 
 type View = ContentEditorGroupingViewMode;
 

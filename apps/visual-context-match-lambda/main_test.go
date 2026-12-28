@@ -89,7 +89,9 @@ func TestDecodeVisualContextMatchMessage(t *testing.T) {
 	}{
 		{name: "valid", body: validMatchBody()},
 		{name: "malformed", body: `{`, wantErr: "invalid visual context match message"},
-		{name: "unknown version", body: `{"schemaVersion":2,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
+		{name: "unknown version", body: `{"schemaVersion":3,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
+		{name: "video scan", body: `{"schemaVersion":2,"kind":"video_scan","processId":"` + testProcessID + `"}`},
+		{name: "unknown kind", body: `{"schemaVersion":2,"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
 		{name: "missing version", body: `{"processId":"` + testProcessID + `"}`, wantErr: "unsupported visual context match message"},
 		{name: "missing process", body: `{"schemaVersion":1}`, wantErr: "invalid visual context match process id"},
 		{name: "invalid process", body: `{"schemaVersion":1,"processId":"proc-1"}`, wantErr: "invalid visual context match process id"},

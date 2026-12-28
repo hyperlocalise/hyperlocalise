@@ -86,10 +86,6 @@ func (api *workspaceAPI) handleWithWorkspace(fn func(*http.Request, workspaceAct
 			writeWorkspaceError(w, r, err)
 			return
 		}
-		if err = api.requireFlag(ctx, actor, workspaceDomainsFlag, "Workspace domains is not enabled for this organization"); err != nil {
-			writeWorkspaceError(w, r, err)
-			return
-		}
 		if !allow(actor) {
 			writeWorkspaceError(w, r, workspaceFailure(403, "forbidden", "Insufficient permissions"))
 			return
@@ -372,14 +368,14 @@ func resolveLinkedDomainIdentity(raw string) (domainKey, slug, source string, er
 	digest := sha256.Sum256([]byte(host))
 	base := regexp.MustCompile(`[^a-z]+`).ReplaceAllString(host, "-")
 	base = strings.Trim(base, "-")
-	suffix := ""
+	var suffix strings.Builder
 	for _, b := range digest[:] {
-		suffix += string(rune('a' + int(b)%26))
-		if len(suffix) == 6 {
+		suffix.WriteString(string(rune('a' + int(b)%26)))
+		if len(suffix.String()) == 6 {
 			break
 		}
 	}
-	slug = base + "-" + suffix
+	slug = base + "-" + suffix.String()
 	if base == "" {
 		return "", "", "", errors.New("empty_slug")
 	}
@@ -675,10 +671,7 @@ func linkedDomainProjectIdentifierCandidate(attempt int, base string) string {
 		return base
 	}
 	suffix := fmt.Sprint(attempt)
-	maxBase := 10 - len(suffix)
-	if maxBase < 1 {
-		maxBase = 1
-	}
+	maxBase := max(10-len(suffix), 1)
 	if len(base) > maxBase {
 		base = base[:maxBase]
 	}
@@ -924,10 +917,19 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 	if !ok {
 		return nil, 0, workspaceFailure(400, code, msg)
 	}
+	return api.suggestMarkets(r.Context(), a, d)
+}
+
+// suggestMarkets asks DataForSEO where the domain is found already. A workspace without the flag
+// gets no suggestions, and people choose from every market.
+func (api *linkedDomainAPI) suggestMarkets(ctx context.Context, a workspaceActor, d linkedDomainRow) (any, int, error) {
+	if !api.workspace.flagEnabled(ctx, a, workspaceDomainsFlag) {
+		return map[string]any{"marketRecommendations": map[string]any{"candidates": []map[string]any{}, "recommended": []map[string]any{}}}, http.StatusOK, nil
+	}
 	if api.research == nil {
 		return nil, 0, workspaceFailure(503, "provider_not_configured", "DataForSEO is not configured.")
 	}
-	html, _ := fetchRecommendationHomepage(r.Context(), d.SourceURL)
+	html, _ := fetchRecommendationHomepage(ctx, d.SourceURL)
 	languages := map[string]bool{}
 	if html != "" {
 		for _, match := range regexp.MustCompile(`(?i)<html\b[^>]*\blang=["']([^"']+)`).FindAllStringSubmatch(html, -1) {
@@ -967,7 +969,7 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			results[i].value, results[i].err = api.researchMarket(r.Context(), d.DomainKey, m)
+			results[i].value, results[i].err = api.researchMarket(ctx, d.DomainKey, m)
 		}(i, m)
 	}
 	wg.Wait()
@@ -1000,12 +1002,7 @@ func (api *linkedDomainAPI) recommendMarkets(r *http.Request, a workspaceActor) 
 }
 
 func containsResearchMarketID(ids []string, id string) bool {
-	for _, candidate := range ids {
-		if candidate == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ids, id)
 }
 
 func (api *linkedDomainAPI) researchMarket(ctx context.Context, domain string, market researchMarket) (researchMarketVisibilityResponse, error) {
@@ -1026,7 +1023,7 @@ func localeLanguage(value string) string {
 	if value == "" || value == "x-default" {
 		return ""
 	}
-	part := strings.Split(value, "-")[0]
+	part, _, _ := strings.Cut(value, "-")
 	if regexp.MustCompile(`^[a-z]{2,3}$`).MatchString(part) {
 		return part
 	}

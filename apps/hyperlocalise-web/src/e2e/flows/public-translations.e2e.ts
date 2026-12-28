@@ -410,6 +410,147 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.metadata
+  it(
+    "keeps a developer's own data on strings, and counts which keys are in use",
+    async () => {
+      const { page, identity, project, secret, projectPath } = await provisionProject();
+      const stringsPath = `${projectPath}/strings`;
+      type ApiString = { id: string; sourceText: string; customMetadata: Record<string, string> };
+      const create = async (key: string, customMetadata?: Record<string, string>) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          stringsPath,
+          201,
+          jsonRequest("POST", { key, sourceText: "Pay now", customMetadata }),
+        );
+        return string;
+      };
+      const change = async (id: string, body: Record<string, unknown>) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          `${stringsPath}/${id}`,
+          200,
+          jsonRequest("PATCH", body),
+        );
+        return string;
+      };
+      const read = async (id: string) => {
+        const { string } = await publicApiJson<{ string: ApiString }>(
+          secret,
+          `${stringsPath}/${id}`,
+        );
+        return string.customMetadata;
+      };
+      const readKeysInUse = async (apiKey: string, query = "") => {
+        const { keys } = await publicApiJson<{ keys: Array<{ key: string; stringCount: number }> }>(
+          apiKey,
+          `/v1/string-metadata-keys${query}`,
+        );
+        return Object.fromEntries(keys.map(({ key, stringCount }) => [key, stringCount]));
+      };
+
+      const pay = await create("cart.pay", { ticket: "WX-1", legacyId: "42" });
+      expect(pay.customMetadata).toEqual({ ticket: "WX-1", legacyId: "42" });
+      const title = await create("cart.title", { ticket: "WX-2" });
+      const plain = await create("cart.help");
+      expect(plain.customMetadata).toEqual({});
+
+      // A change sets one key, removes another, and leaves the rest and the string alone.
+      const changed = await change(pay.id, {
+        customMetadata: { legacyId: null, "release.team": "Checkout" },
+      });
+      expect(changed).toMatchObject({ sourceText: "Pay now" });
+      const saved = { ticket: "WX-1", "release.team": "Checkout" };
+      expect(changed.customMetadata).toEqual(saved);
+      // Neither a new source text nor a note for translators takes the data away.
+      await change(pay.id, { sourceText: "Pay today", context: "The button in the cart" });
+      expect(await read(pay.id)).toEqual(saved);
+      expect(await readKeysInUse(secret)).toEqual({ ticket: 2, "release.team": 1 });
+
+      // The limits count characters, in every writing system.
+      const longest = "決".repeat(2_000);
+      await change(title.id, { customMetadata: { note: longest } });
+      expect(await read(title.id)).toEqual({ ticket: "WX-2", note: longest });
+
+      const entries = (total: number) =>
+        Object.fromEntries(Array.from({ length: total }, (_, index) => [`key${index}`, "x"]));
+      const refusedChanges = [
+        [{ note: "決".repeat(2_001) }, "invalid_body"],
+        [{ "not a key": "x" }, "invalid_body"],
+        [{ ticket: 7 }, "invalid_body"],
+        // One more than a string holds, with the two it has.
+        [entries(49), "invalid_custom_metadata"],
+      ] as const;
+      for (const [customMetadata, error] of refusedChanges) {
+        await expectRefused(
+          secret,
+          `${stringsPath}/${pay.id}`,
+          jsonRequest("PATCH", { sourceText: "Pay later", customMetadata }),
+          400,
+          error,
+        );
+      }
+      await expectRefused(
+        secret,
+        stringsPath,
+        jsonRequest("POST", {
+          key: "cart.full",
+          sourceText: "Your cart is full",
+          customMetadata: entries(51),
+        }),
+        400,
+        "invalid_body",
+      );
+      expect(await read(pay.id)).toEqual(saved);
+      expect(
+        (await readStrings(project.projectId)).map(({ key, sourceText }) => [key, sourceText]),
+      ).toEqual([
+        ["cart.help", "Pay now"],
+        ["cart.pay", "Pay today"],
+        ["cart.title", "Pay now"],
+      ]);
+
+      // Each project counts its own strings.
+      const second = await provisionNativeProjectFixture(identity, "Second metadata E2E");
+      await publicApiJson(
+        secret,
+        `/v1/projects/${second.projectId}/strings`,
+        201,
+        jsonRequest("POST", {
+          key: "home",
+          sourceText: "Home",
+          customMetadata: { ticket: "WX-3", owner: "Web" },
+        }),
+      );
+      expect(await readKeysInUse(secret)).toEqual({
+        ticket: 3,
+        "release.team": 1,
+        note: 1,
+        owner: 1,
+      });
+      expect(await readKeysInUse(secret, `?projectId=${second.projectId}`)).toEqual({
+        ticket: 1,
+        owner: 1,
+      });
+
+      // Another workspace learns nothing of it.
+      await page.context().clearCookies();
+      const other = await provisionWorkspaceIdentity();
+      await loginAsIdentity(page, other);
+      const { secret: otherSecret } = await createApiKey(page, other);
+      expect(await readKeysInUse(otherSecret)).toEqual({});
+      await expectRefused(
+        otherSecret,
+        `/v1/string-metadata-keys?projectId=${project.projectId}`,
+        undefined,
+        404,
+        "project_not_found",
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey dev.translation
   it(
     "exports a bilingual file and imports it back with a correction",

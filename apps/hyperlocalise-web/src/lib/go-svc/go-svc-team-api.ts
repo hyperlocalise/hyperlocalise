@@ -58,7 +58,7 @@ export class GoSvcTeamApi {
   update(
     organizationSlug: string,
     teamId: string,
-    body: { name?: string; slug?: string },
+    body: { name?: string; slug?: string; aiDisabled?: boolean },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ team: TeamRecord }>(orgPath(organizationSlug, "teams", teamId), {

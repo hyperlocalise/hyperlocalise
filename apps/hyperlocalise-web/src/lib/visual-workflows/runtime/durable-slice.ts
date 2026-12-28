@@ -14,6 +14,7 @@ import "server-only";
 import { and, eq, asc } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { runVisualWorkflowV3Interpreter } from "./interpreter-v3";
 import { executeVisualWorkflowNode } from "./execute-node";
 import { createMockWorkflowExecutor } from "./mock-executor";
@@ -393,7 +394,19 @@ export async function executeDurableWorkflowSlice(input: {
                       attempt,
                     })
                   : await executeVisualWorkflowNode(resolved);
-          } catch {
+          } catch (error) {
+            if (!controller.signal.aborted)
+              logger.error(
+                {
+                  runId: input.run.id,
+                  nodeId: args.node.id,
+                  nodeType: args.node.type,
+                  iteration: args.iteration ?? -1,
+                  attempt,
+                  ...safeErrorLogFields(error),
+                },
+                "visual workflow node threw",
+              );
             execution = {
               ok: false,
               error: {
@@ -452,6 +465,13 @@ export async function executeDurableWorkflowSlice(input: {
           "visual workflow node completed",
         );
         return execution;
+      },
+      onNodeException: (error, node) => {
+        if (controller.signal.aborted) return;
+        logger.error(
+          { runId: input.run.id, ...node, ...safeErrorLogFields(error) },
+          "visual workflow node threw outside its execution",
+        );
       },
       onNodeUpdate: async (update) => {
         const id = key(update.nodeId, update.iteration);

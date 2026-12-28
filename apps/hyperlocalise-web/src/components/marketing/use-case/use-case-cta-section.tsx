@@ -15,7 +15,7 @@
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
 import { MarketingConversionCtaButtons } from "@/components/marketing/marketing-conversion-cta-buttons";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 export function UseCaseCtaSection({
   headline,
@@ -28,9 +28,9 @@ export function UseCaseCtaSection({
     <section className="bg-primary-muted">
       <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 px-5 py-14 sm:px-8 lg:flex-row lg:items-center lg:px-10 lg:py-[78px]">
         <div className="max-w-3xl space-y-4">
-          <TypographyH2 weight="medium" className="pb-0 text-3xl leading-[1.08] tracking-tighter">
+          <Title weight="medium" tagName="h2" typographyRole="marketing-section">
             <FormattedMessage {...headline} />
-          </TypographyH2>
+          </Title>
           {body && (
             <TypographyP tone="subtle" size="large">
               <FormattedMessage {...body} />

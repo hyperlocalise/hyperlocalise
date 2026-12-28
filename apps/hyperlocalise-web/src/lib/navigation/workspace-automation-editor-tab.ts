@@ -15,6 +15,8 @@ import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 export type WorkspaceAutomationEditorTab = "settings" | "history";
 
 export const WORKSPACE_AUTOMATION_EDITOR_TAB_QUERY = "tab";
+/** Names the run that the history of a workflow or automation opens on. */
+export const AUTOMATION_RUN_QUERY = "run";
 
 export function parseWorkspaceAutomationEditorTab(
   value: string | null | undefined,
@@ -31,14 +33,19 @@ export function buildAutomationsDetailHref(
     automationId: string;
     projectId?: string;
     tab?: WorkspaceAutomationEditorTab;
+    runId?: string;
   },
 ) {
   const path = buildAutomationsPath(organizationSlug, {
     projectId: options.projectId,
     automationId: options.automationId,
   });
+  const params = new URLSearchParams();
   if (options.tab && options.tab !== "settings") {
-    return `${path}?${WORKSPACE_AUTOMATION_EDITOR_TAB_QUERY}=${options.tab}`;
+    params.set(WORKSPACE_AUTOMATION_EDITOR_TAB_QUERY, options.tab);
   }
-  return path;
+  if (options.runId) {
+    params.set(AUTOMATION_RUN_QUERY, options.runId);
+  }
+  return params.size > 0 ? `${path}?${params.toString()}` : path;
 }

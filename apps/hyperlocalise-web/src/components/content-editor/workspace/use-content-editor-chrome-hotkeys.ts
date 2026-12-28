@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readSelectedText } from "@/packages/content-editor/using-shortcuts/selected-text";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
 import { useHotkeys } from "@/hooks/use-hotkeys";
@@ -21,8 +22,8 @@ import {
   getCatShortcutDialogRows,
   getCatShortcutHotkey,
   type ContentEditorShortcutGroup,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { contentEditorShortcutsDialogMessages as messages } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 
@@ -71,19 +72,6 @@ function focusFirstEnabled<T extends HTMLInputElement | HTMLTextAreaElement>(
   if (options.select) {
     field.select();
   }
-}
-
-/** Text the translator has selected on the page or inside a text field. */
-export function readSelectedText(): string {
-  const active = document.activeElement;
-  if (
-    (active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement) &&
-    active.selectionStart !== null &&
-    active.selectionEnd !== null
-  ) {
-    return active.value.slice(active.selectionStart, active.selectionEnd).trim();
-  }
-  return window.getSelection()?.toString().trim() ?? "";
 }
 
 /** The panel number from a Ctrl/⌘+Alt+digit press; Alt changes `key` on macOS, so read `code`. */

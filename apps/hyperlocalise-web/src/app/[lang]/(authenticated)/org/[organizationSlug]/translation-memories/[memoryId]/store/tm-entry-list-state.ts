@@ -10,42 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { externalTmsProviderKinds } from "@/lib/providers/contracts/external-tms-provider-kind";
-import { canonicalizeLocale, COMMON_LOCALES } from "@/lib/i18n/locales";
+import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
+import {
+  DEFAULT_MEMORY_ENTRY_SORT,
+  MEMORY_ENTRY_SORTS,
+  type MemoryEntryFilters,
+} from "@/packages/memories/browsing-entries/memory-entry-filters";
+import {
+  MEMORY_ENTRY_REVIEW_STATUSES,
+  type MemoryEntryReviewStatus,
+} from "@/packages/memories/describing-entries/memory-entry";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
 export const TM_ENTRY_SEARCH_MAX_LENGTH = 200;
 
-export const TM_ENTRY_REVIEW_STATUSES = ["approved", "pending", "rejected"] as const;
-export const TM_ENTRY_ORIGINS = ["manual", "import", "sync", "file_job", "approved_job"] as const;
-export const TM_ENTRY_SORTS = ["created_at", "updated_at"] as const;
-export const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
-export const TM_ENTRY_PROVIDERS = externalTmsProviderKinds;
+const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
 
-export type TmEntryReviewStatus = (typeof TM_ENTRY_REVIEW_STATUSES)[number];
-export type TmEntryOrigin = (typeof TM_ENTRY_ORIGINS)[number];
-export type TmEntrySort = (typeof TM_ENTRY_SORTS)[number];
-export type TmEntrySortDir = (typeof TM_ENTRY_SORT_DIRS)[number];
-export type TmEntryProvider = (typeof TM_ENTRY_PROVIDERS)[number];
-
-export type TmEntryListUrlState = {
-  search: string;
-  sourceLocale?: string;
-  targetLocale?: string;
-  reviewStatus?: TmEntryReviewStatus;
-  sameAsSource?: boolean;
-  origin?: string;
-  provider?: string;
-  createdByUserId?: string;
-  modifiedFrom?: string;
-  modifiedTo?: string;
-  importBatchId?: string;
-  sort: TmEntrySort;
-  sortDir: TmEntrySortDir;
-  cursor?: string;
-  entry?: string;
-};
+/** The filters of the list, with its page and the entry that is open. */
+export type TmEntryListUrlState = MemoryEntryFilters & { cursor?: string; entry?: string };
 
 export type TmEntryListApiQuery = {
   limit: string;
@@ -53,7 +37,7 @@ export type TmEntryListApiQuery = {
   search?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: TmEntryReviewStatus;
+  reviewStatus?: MemoryEntryReviewStatus;
   sameAsSource?: "true";
   origin?: string;
   provider?: string;
@@ -61,27 +45,14 @@ export type TmEntryListApiQuery = {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
-  sort?: TmEntrySort;
-  sortDir?: TmEntrySortDir;
+  neverSuggested?: "true";
+  sort?: MemoryEntryFilters["sort"];
+  sortDir?: MemoryEntryFilters["sortDir"];
 };
-
-export type TmEntryFilterChip =
-  | { key: "search"; value: string }
-  | { key: "sourceLocale"; value: string }
-  | { key: "targetLocale"; value: string }
-  | { key: "reviewStatus"; value: TmEntryReviewStatus }
-  | { key: "sameAsSource"; value: "true" }
-  | { key: "origin"; value: string }
-  | { key: "provider"; value: string }
-  | { key: "createdByUserId"; value: string }
-  | { key: "modifiedFrom"; value: string }
-  | { key: "modifiedTo"; value: string }
-  | { key: "importBatchId"; value: string };
 
 const DEFAULT_STATE: TmEntryListUrlState = {
   search: "",
-  sort: "created_at",
-  sortDir: "desc",
+  ...DEFAULT_MEMORY_ENTRY_SORT,
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,6 +70,7 @@ const FILTER_KEYS = [
   "modifiedFrom",
   "modifiedTo",
   "importBatchId",
+  "neverSuggested",
   "sort",
   "sortDir",
 ] as const satisfies readonly (keyof TmEntryListUrlState)[];
@@ -143,11 +115,17 @@ export function parseModifiedDateParam(value: string | null | undefined): string
   return new Date(parsed).toISOString().slice(0, 10);
 }
 
+function parseModifiedFromParam(value: string | null): string | undefined {
+  return isDatePeriod(value) ? value : parseModifiedDateParam(value);
+}
+
+/** The moment a day starts or ends for the person, as the menu's days are theirs. */
 export function modifiedDateToApiDateTime(date: string, bound: "start" | "end"): string {
   if (date.includes("T")) {
     return date;
   }
-  return bound === "start" ? `${date}T00:00:00.000Z` : `${date}T23:59:59.999Z`;
+  // Without a zone, a date with a time is read in the person's own.
+  return new Date(`${date}T${bound === "start" ? "00:00:00.000" : "23:59:59.999"}`).toISOString();
 }
 
 export function parseCanonicalLocaleParam(value: string | null | undefined): string | undefined {
@@ -159,7 +137,7 @@ export function parseCanonicalLocaleParam(value: string | null | undefined): str
 }
 
 export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmEntryListUrlState {
-  const sort = readAllowedValue(searchParams, "sort", TM_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
+  const sort = readAllowedValue(searchParams, "sort", MEMORY_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
   const sortDir =
     readAllowedValue(searchParams, "sortDir", TM_ENTRY_SORT_DIRS) ?? DEFAULT_STATE.sortDir;
   const search = (searchParams.get("search") ?? "").trim().slice(0, TM_ENTRY_SEARCH_MAX_LENGTH);
@@ -170,14 +148,15 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     search,
     sourceLocale: parseCanonicalLocaleParam(searchParams.get("sourceLocale")),
     targetLocale: parseCanonicalLocaleParam(searchParams.get("targetLocale")),
-    reviewStatus: readAllowedValue(searchParams, "reviewStatus", TM_ENTRY_REVIEW_STATUSES),
+    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_REVIEW_STATUSES),
     sameAsSource: searchParams.get("sameAsSource") === "true" ? true : undefined,
     origin,
     provider,
     createdByUserId: readUuidParam(searchParams, "createdByUserId"),
-    modifiedFrom: parseModifiedDateParam(searchParams.get("modifiedFrom")),
+    modifiedFrom: parseModifiedFromParam(searchParams.get("modifiedFrom")),
     modifiedTo: parseModifiedDateParam(searchParams.get("modifiedTo")),
     importBatchId: readUuidParam(searchParams, "importBatchId"),
+    neverSuggested: searchParams.get("neverSuggested") === "true" ? true : undefined,
     sort,
     sortDir,
     cursor: readTrimmedParam(searchParams, "cursor"),
@@ -219,6 +198,9 @@ export function buildTmEntryListSearchParams(state: TmEntryListUrlState): URLSea
   }
   if (state.importBatchId) {
     params.set("importBatchId", state.importBatchId);
+  }
+  if (state.neverSuggested) {
+    params.set("neverSuggested", "true");
   }
   if (state.sort !== DEFAULT_STATE.sort) {
     params.set("sort", state.sort);
@@ -267,44 +249,6 @@ export function clearTmEntryListFilters(state: TmEntryListUrlState): TmEntryList
   };
 }
 
-export function getActiveTmEntryFilterChips(state: TmEntryListUrlState): TmEntryFilterChip[] {
-  const chips: TmEntryFilterChip[] = [];
-  if (state.search.trim()) {
-    chips.push({ key: "search", value: state.search.trim() });
-  }
-  if (state.sourceLocale) {
-    chips.push({ key: "sourceLocale", value: state.sourceLocale });
-  }
-  if (state.targetLocale) {
-    chips.push({ key: "targetLocale", value: state.targetLocale });
-  }
-  if (state.reviewStatus) {
-    chips.push({ key: "reviewStatus", value: state.reviewStatus });
-  }
-  if (state.sameAsSource) {
-    chips.push({ key: "sameAsSource", value: "true" });
-  }
-  if (state.origin) {
-    chips.push({ key: "origin", value: state.origin });
-  }
-  if (state.provider) {
-    chips.push({ key: "provider", value: state.provider });
-  }
-  if (state.createdByUserId) {
-    chips.push({ key: "createdByUserId", value: state.createdByUserId });
-  }
-  if (state.modifiedFrom) {
-    chips.push({ key: "modifiedFrom", value: state.modifiedFrom });
-  }
-  if (state.modifiedTo) {
-    chips.push({ key: "modifiedTo", value: state.modifiedTo });
-  }
-  if (state.importBatchId) {
-    chips.push({ key: "importBatchId", value: state.importBatchId });
-  }
-  return chips;
-}
-
 export function tmEntryListStateToApiQuery(
   state: TmEntryListUrlState,
   options?: { limit?: number; cursor?: string | null },
@@ -341,13 +285,16 @@ export function tmEntryListStateToApiQuery(
     query.createdByUserId = state.createdByUserId;
   }
   if (state.modifiedFrom) {
-    query.modifiedFrom = modifiedDateToApiDateTime(state.modifiedFrom, "start");
+    query.modifiedFrom = modifiedDateToApiDateTime(firstDayOf(state.modifiedFrom), "start");
   }
   if (state.modifiedTo) {
     query.modifiedTo = modifiedDateToApiDateTime(state.modifiedTo, "end");
   }
   if (state.importBatchId) {
     query.importBatchId = state.importBatchId;
+  }
+  if (state.neverSuggested) {
+    query.neverSuggested = "true";
   }
   if (state.sort !== DEFAULT_STATE.sort) {
     query.sort = state.sort;
@@ -376,29 +323,14 @@ export function tmEntryListStateToBulkFilters(state: TmEntryListUrlState): TmEnt
   return filters;
 }
 
+/** Whether a search, a review view or a filter narrows the list. */
+export function hasTmEntryListFilters(state: TmEntryListUrlState): boolean {
+  return Object.keys(tmEntryListStateToBulkFilters(state)).length > 0;
+}
+
 /** A stable key for the list's filters, ignoring sort, page and open entry. */
 export function tmEntryListFilterKey(state: TmEntryListUrlState): string {
   return JSON.stringify(tmEntryListStateToBulkFilters(state));
-}
-
-export function buildTmEntryLocaleOptions(input: {
-  localeCoverage?: string[];
-  selected?: string;
-}): string[] {
-  const merged = new Set<string>(COMMON_LOCALES);
-  for (const locale of input.localeCoverage ?? []) {
-    const canonical = parseCanonicalLocaleParam(locale);
-    if (canonical) {
-      merged.add(canonical);
-    }
-  }
-  const selected = parseCanonicalLocaleParam(input.selected);
-  if (selected) {
-    merged.add(selected);
-  }
-  return [...merged].toSorted((left, right) =>
-    left.localeCompare(right, undefined, { sensitivity: "base" }),
-  );
 }
 
 export function tmEntryCursorStackStorageKey(memoryId: string, state: TmEntryListUrlState): string {

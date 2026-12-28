@@ -22,7 +22,8 @@ import {
 import type { ComponentProps } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/primitives/cn";
+import { type Button, buttonVariants } from "@/components/ui/button";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { messageScrollerMessages } from "@/components/ui/message-scroller.messages";
 
@@ -104,8 +105,11 @@ export function MessageScrollerButton({
       data-slot="message-scroller-button"
       data-variant={variant}
       direction={direction}
-      className="absolute inset-s-1/2 -translate-x-1/2 rtl:translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-move ease-out-quint hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-exit data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full data-[direction=start]:[&_svg]:rotate-180"
-      render={render ?? <Button size={size} variant={variant} />}
+      className={cn(
+        buttonVariants({ size, variant }),
+        "absolute inset-s-1/2 -translate-x-1/2 rtl:translate-x-1/2 border-border bg-background text-foreground transition-[translate,scale,opacity] duration-move ease-out-quint hover:bg-muted hover:text-foreground data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0 data-[active=false]:duration-exit data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100 data-[direction=end]:bottom-4 data-[direction=end]:data-[active=false]:translate-y-full data-[direction=start]:top-4 data-[direction=start]:data-[active=false]:-translate-y-full data-[direction=start]:[&_svg]:rotate-180",
+      )}
+      render={render}
     >
       {children ?? (
         <>

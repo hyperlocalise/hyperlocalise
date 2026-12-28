@@ -12,7 +12,8 @@
  */
 // @vitest-environment happy-dom
 
-import { screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -39,8 +40,8 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    await openFilterCategory(user, "Other");
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Hidden" }));
+    await openFilterCategory(user, "Visibility");
+    await user.click(screen.getByRole("menuitemradio", { name: "Hidden" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("hidden");
   });
@@ -57,8 +58,8 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    await openFilterCategory(user, "Other");
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Not hidden" }));
+    await openFilterCategory(user, "Visibility");
+    await user.click(screen.getByRole("menuitemradio", { name: "Not hidden" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("not_hidden");
   });
@@ -90,12 +91,11 @@ describe("ContentEditorQueueToolbar", () => {
       screen.getByRole("menuitemcheckbox", { name: "Unsaved translations" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "QA issues" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Machine translations" })).toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: "Other" }));
-    expect(screen.getByRole("menuitemcheckbox", { name: "With comments" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Advanced Filter…" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Pre-translated" })).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Comments" }));
+    expect(screen.getByRole("menuitemradio", { name: "With comments" })).toBeInTheDocument();
 
-    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}{Escape}");
     await user.click(screen.getByRole("button", { name: "View options" }));
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Ordering" }),
@@ -103,6 +103,115 @@ describe("ContentEditorQueueToolbar", () => {
     );
 
     expect(onQueueSortChange).toHaveBeenCalledWith("untranslated_first");
+  });
+
+  it("clears the filters with a shortcut, also while typing, and keeps the task", async () => {
+    const user = userEvent.setup();
+    const onQueueFilterChange = vi.fn();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (queueFilter: "all" | "needs_review", advanced: { visibility?: "hidden" }) => (
+      <>
+        <textarea aria-label="Translation" />
+        <ContentEditorQueueToolbar
+          queueFilter={queueFilter}
+          onQueueFilterChange={onQueueFilterChange}
+          queueAdvanced={{ jobId: "job-1", ...advanced }}
+          onQueueAdvancedChange={onQueueAdvancedChange}
+        />
+      </>
+    );
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar("needs_review", { visibility: "hidden" }),
+    );
+
+    await user.click(screen.getByRole("textbox", { name: "Translation" }));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledExactlyOnceWith("all");
+    expect(onQueueAdvancedChange).toHaveBeenCalledExactlyOnceWith({ jobId: "job-1" });
+
+    // Without a filter there is nothing to clear.
+    rerender(toolbar("all", {}));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledOnce();
+  });
+
+  it("looks for whole words, and keeps the rest of the filters", async () => {
+    const user = userEvent.setup();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (
+      props: Pick<ComponentProps<typeof ContentEditorQueueToolbar>, "search" | "queueAdvanced">,
+    ) => (
+      <ContentEditorQueueToolbar
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={onQueueAdvancedChange}
+        providerKind="native"
+        {...props}
+      />
+    );
+
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar({ search: "", queueAdvanced: { jobId: "job_1" } }),
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
+
+    rerender(toolbar({ search: "cat", queueAdvanced: { jobId: "job_1" } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: false }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ jobId: "job_1", wholeWord: true });
+
+    rerender(toolbar({ search: "", queueAdvanced: { wholeWord: true } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: true }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("offers regular expressions beside the search, and says when one is not valid", async () => {
+    const user = userEvent.setup();
+    const onQueueAdvancedChange = vi.fn();
+    const onSearchChange = vi.fn();
+    const toolbar = (props: Partial<ComponentProps<typeof ContentEditorQueueToolbar>>) => (
+      <ContentEditorQueueToolbar
+        onSearchChange={onSearchChange}
+        onQueueAdvancedChange={onQueueAdvancedChange}
+        providerKind="native"
+        {...props}
+      />
+    );
+    const { rerender } = renderWithContentEditorProviders(toolbar({ search: "" }));
+    expect(screen.queryByRole("button", { name: "Regular expression" })).not.toBeInTheDocument();
+
+    rerender(toolbar({ search: "colou?r" }));
+    await user.click(screen.getByRole("button", { name: "Regular expression", pressed: false }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ regex: true });
+
+    rerender(toolbar({ search: "colou?r", queueAdvanced: { regex: true } }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    // go-svc has no lookahead, though the browser's own expressions do.
+    for (const search of ["(colour", "colour(?=s)"]) {
+      rerender(toolbar({ search, queueAdvanced: { regex: true }, isSearching: true }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      rerender(toolbar({ search, queueAdvanced: { regex: true } }));
+      expect(screen.getByRole("alert")).toHaveTextContent("not a valid regular expression");
+      rerender(toolbar({ search }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    }
+
+    // `tag:` is text in an expression, not the start of a filter.
+    rerender(toolbar({ search: "tag:a", queueAdvanced: { regex: true } }));
+    fireEvent.change(screen.getByDisplayValue("tag:a"), { target: { value: "tag:a b" } });
+    expect(onSearchChange).toHaveBeenLastCalledWith("tag:a b");
+  });
+
+  it("has no whole words or regular expressions for a project whose strings another service searches", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueueToolbar
+        search="cat"
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={vi.fn()}
+        providerKind="crowdin"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Regular expression" })).not.toBeInTheDocument();
   });
 
   it("hides sort when untranslated first is not available", () => {
@@ -332,36 +441,6 @@ describe("ContentEditorQueueToolbar", () => {
     expect(onSelectionModeChange).toHaveBeenCalledWith(true);
   });
 
-  it("selects All, untranslated first from the Crowdin-style filter menu", async () => {
-    const user = userEvent.setup();
-    const onQueueFilterChange = vi.fn();
-    const onQueueSortChange = vi.fn();
-    const onQueueFilterQualifierChange = vi.fn();
-    const onQueueAdvancedChange = vi.fn();
-
-    renderWithContentEditorProviders(
-      <ContentEditorQueueToolbar
-        queueFilter="untranslated"
-        queueSort="file_order"
-        onQueueFilterChange={onQueueFilterChange}
-        onQueueSortChange={onQueueSortChange}
-        onQueueFilterQualifierChange={onQueueFilterQualifierChange}
-        onQueueAdvancedChange={onQueueAdvancedChange}
-        availableQueueFilters={["all", "untranslated"]}
-        availableQueueSorts={["file_order", "untranslated_first"]}
-        providerKind="crowdin"
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
-    await user.click(screen.getByRole("button", { name: "All, untranslated first" }));
-
-    expect(onQueueFilterChange).toHaveBeenCalledWith("all");
-    expect(onQueueSortChange).toHaveBeenCalledWith("untranslated_first");
-    expect(onQueueFilterQualifierChange).toHaveBeenCalledWith(undefined);
-    expect(onQueueAdvancedChange).toHaveBeenCalledWith(undefined);
-  });
-
   it("lists QA qualifier submenu items", async () => {
     const user = userEvent.setup();
 
@@ -376,63 +455,52 @@ describe("ContentEditorQueueToolbar", () => {
 
     await openFilterCategory(user, "QA issues");
 
-    expect(await screen.findByRole("menuitemcheckbox", { name: "Spelling" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitemcheckbox", { name: "All" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitemradio", { name: "Spelling" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "Any" })).toBeInTheDocument();
   });
 
-  it("opens the advanced filter dialog and applies native fields", async () => {
+  it("adds a field to the filters that are on", async () => {
     const user = userEvent.setup();
     const onQueueFilterChange = vi.fn();
     const onQueueAdvancedChange = vi.fn();
-    const onQueueFilterQualifierChange = vi.fn();
 
     renderWithContentEditorProviders(
       <ContentEditorQueueToolbar
-        queueFilter="all"
+        queueFilter="untranslated"
         onQueueFilterChange={onQueueFilterChange}
         onQueueAdvancedChange={onQueueAdvancedChange}
-        onQueueFilterQualifierChange={onQueueFilterQualifierChange}
+        queueAdvanced={{ stringType: "icu" }}
         availableQueueFilters={["all", "untranslated"]}
         providerKind="native"
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
-    await user.click(screen.getByRole("button", { name: "Advanced Filter…" }));
+    await openFilterCategory(user, "Screenshots");
+    await user.click(
+      screen.getByRole("menuitemradio", { name: "Only automatic matches that need review" }),
+    );
 
-    expect(await screen.findByRole("dialog", { name: "Advanced Filter" })).toBeInTheDocument();
-    // Native projects filter by their strings' tags through the labels fields.
-    expect(screen.getByText("Labels: Include All")).toBeInTheDocument();
-
-    await user.click(screen.getByLabelText("String type"));
-    await user.click(screen.getByRole("option", { name: "ICU" }));
-    // Native strings filter by screenshot coverage, unreviewed automatic matches included.
-    await user.click(screen.getByLabelText("Screenshots"));
-    await user.click(screen.getByRole("option", { name: "Only unreviewed automatic matches" }));
-    await user.click(screen.getByRole("button", { name: "Apply" }));
-
-    expect(onQueueFilterChange).toHaveBeenCalledWith("all");
-    expect(onQueueFilterQualifierChange).toHaveBeenCalledWith(undefined);
-    expect(onQueueAdvancedChange).toHaveBeenCalledWith({
+    expect(onQueueFilterChange).toHaveBeenLastCalledWith("untranslated");
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({
       stringType: "icu",
       screenshots: "auto_only",
     });
   });
 
-  it("hides the advanced filter for providers that do not support it", async () => {
+  it("lists only the fields the provider can filter by", async () => {
     const user = userEvent.setup();
 
     renderWithContentEditorProviders(
       <ContentEditorQueueToolbar
         queueFilter="all"
         onQueueFilterChange={vi.fn()}
-        availableQueueFilters={["all"]}
+        availableQueueFilters={["all", "untranslated"]}
         providerKind="phrase"
       />,
     );
 
     await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
-    expect(screen.queryByRole("button", { name: "Advanced Filter…" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Status"]);
   });
 });
 
@@ -451,11 +519,11 @@ describe("ContentEditorQueueToolbar key job scope", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one task");
+    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one job");
 
-    await openFilterCategory(user, "Other");
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "Hidden" }));
-    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ jobId: "job_1" });
+    await openFilterCategory(user, "Visibility");
+    await user.click(screen.getByRole("menuitemradio", { name: "Hidden" }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ jobId: "job_1", stringType: "plain" });
 
     await user.click(screen.getByRole("button", { name: "Show all strings" }));
     expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ stringType: "plain" });
@@ -477,17 +545,17 @@ describe("ContentEditorQueueToolbar new task hint", () => {
     const { rerender } = renderWithContentEditorProviders(
       <ContentEditorQueueToolbar {...props} selectionMode={false} />,
     );
-    expect(screen.queryByText(/Tick the strings for the new task/)).toBeNull();
+    expect(screen.queryByText(/Tick the strings for the new job/)).toBeNull();
 
     rerender(<ContentEditorQueueToolbar {...props} selectionMode />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Tick the strings for the new task, then choose More → Add to a task…",
+      "Tick the strings for the new job, then choose More → Add to a job…",
     );
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismissNewTaskHint).toHaveBeenCalledTimes(1);
   });
 
-  it("names how many advanced filter fields are set", () => {
+  it("counts the filters that are on", () => {
     renderWithContentEditorProviders(
       <ContentEditorQueueToolbar
         queueFilter="all"
@@ -504,8 +572,6 @@ describe("ContentEditorQueueToolbar new task hint", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /^Filter queue/ })).toHaveTextContent(
-      "Advanced Filter (3 fields)",
-    );
+    expect(screen.getByRole("button", { name: "Filter queue 3" })).toBeInTheDocument();
   });
 });

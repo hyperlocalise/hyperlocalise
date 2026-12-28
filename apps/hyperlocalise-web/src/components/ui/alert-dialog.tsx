@@ -80,6 +80,8 @@ function AlertDialogContent({
         className={cn(
           MODAL_PANEL_CLASS_NAME,
           "group/alert-dialog-content gap-6 p-6",
+          // On a low window or a phone the whole question scrolls, so its buttons can be reached.
+          "max-h-[calc(100dvh-1rem)] overflow-auto overscroll-contain",
           alertDialogSizeClassNames[size],
         )}
       >
@@ -116,7 +118,7 @@ function AlertDialogMedia(props: WithoutStyling<React.ComponentProps<"div">>) {
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="alert-dialog-media"
-      className="mb-2 inline-flex size-16 items-center justify-center rounded-full bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8"
+      className="mb-2 inline-flex size-16 items-center justify-center rounded-full bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6"
     />
   );
 }

@@ -21,9 +21,10 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -83,16 +84,16 @@ describe("live status of a project's work", () => {
       keyIds: Object.values(file.keyIds),
       targetLocales: [FRENCH],
     });
-    await db
-      .update(schema.jobs)
-      .set({
+    await updateJobs(db, {
+      set: {
         kind: "translation",
         status: "running",
         assigneeType: "agent",
         ownerUserId: null,
         workflowRunId: `e2e-${randomUUID()}`,
-      })
-      .where(eq(schema.jobs.id, jobId));
+      },
+      where: eq(schema.jobs.id, jobId),
+    });
     const report = (translatedCount: number) =>
       db.insert(schema.jobEvents).values({
         jobId,
@@ -148,7 +149,7 @@ describe("live status of a project's work", () => {
       const scanId = await seedStuckScan(project, { lastProgressAt: new Date() });
       const reads = countReads(page, "/qa-reports");
       await openProjectQa(page, project);
-      const running = page.getByText(uiText(qaMessages.running)).first();
+      const running = page.getByText(uiText(qaScanMessages.running)).first();
       await running.waitFor({ state: "visible", ...LIVE });
       expect(await reads.whileQuiet()).toBe(0);
 

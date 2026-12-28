@@ -110,6 +110,12 @@ export const jobs = pgTable(
       .$onUpdateFn(() => new Date()),
     // When the job entered a terminal state, if it has completed.
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // When and by whom the failure was dismissed for the whole workspace, so the job no longer asks
+    // for attention. The job stays failed; a retry clears both.
+    failureDismissedAt: timestamp("failure_dismissed_at", { withTimezone: true }),
+    failureDismissedByUserId: uuid("failure_dismissed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     // When a native job is due. Provider-backed jobs keep the provider's date on externalJobDetails.
     dueAt: timestamp("due_at", { withTimezone: true }),
     // The job a task for people comes after. While that job is unfinished the task waits, as
@@ -134,6 +140,15 @@ export const jobs = pgTable(
       .default(sql`'{}'::uuid[]`),
     // Tell the creator and project managers if nobody has claimed the task this long after it opened.
     claimWithinHours: integer("claim_within_hours"),
+    // A manager marked the whole job as urgent.
+    isUrgent: boolean("is_urgent").notNull().default(false),
+    // The AI credit the job was estimated to use when someone made it, to compare with what it did.
+    estimatedAiCostUsd: numeric("estimated_ai_cost_usd", { precision: 20, scale: 9 }),
+    // Files of a job on chosen strings that a manager marked as urgent (repositorySourceFiles).
+    urgentSourceFileIds: uuid("urgent_source_file_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
   },
   (table) => [
     index("idx_jobs_org_created_at").on(table.organizationId, table.createdAt),
@@ -185,6 +200,39 @@ export const jobs = pgTable(
         sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') text_pattern_ops`,
       )
       .where(sql`(${table.inputPayload} -> 'metadata' ->> 'workflowStepKey') IS NOT NULL`),
+  ],
+);
+
+/**
+ * A note on a job that only managers read, such as the budget or the real deadline. It has a table
+ * of its own because everything that reads `jobs`, such as vendors' pages, webhooks, the public API
+ * and agents, must never carry it. Only go-svc's `project-job-manager-note.go` reads it.
+ */
+export const jobManagerNotes = pgTable(
+  "job_manager_notes",
+  {
+    jobId: text("job_id")
+      .primaryKey()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    // Empty once the note was removed. The row stays, so that `version` never starts again.
+    body: text("body").notNull(),
+    // Goes up with each save. A save names the version its writer read.
+    version: integer("version").notNull().default(1),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    index("idx_job_manager_notes_organization").on(table.organizationId),
+    index("idx_job_manager_notes_updated_by_user").on(table.updatedByUserId),
   ],
 );
 

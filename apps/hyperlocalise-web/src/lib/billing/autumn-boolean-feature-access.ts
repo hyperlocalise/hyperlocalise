@@ -37,6 +37,15 @@ export async function isAutumnBooleanFeatureEnabled(input: {
   featureId: AutumnBooleanFeatureId;
   autumnApiKey?: string;
 }): Promise<boolean> {
+  return (await checkAutumnBooleanFeature(input)) === true;
+}
+
+/** Like {@link isAutumnBooleanFeatureEnabled}, but `null` when Autumn could not be asked. */
+export async function checkAutumnBooleanFeature(input: {
+  organizationId: string;
+  featureId: AutumnBooleanFeatureId;
+  autumnApiKey?: string;
+}): Promise<boolean | null> {
   // Local Autumn sandboxes may not contain product features yet. Keep this
   // opt-in and development-only so production remains fail-closed.
   if (
@@ -69,6 +78,6 @@ export async function isAutumnBooleanFeatureEnabled(input: {
 
     return response.allowed === true;
   } catch {
-    return false;
+    return null;
   }
 }

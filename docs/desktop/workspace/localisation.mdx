@@ -33,7 +33,7 @@ Selecting a project changes the sidebar to that project. Select **All projects**
 
 **Overview** shows progress per locale, recent jobs, and what needs attention. From here you can:
 
-- **Create job**, **Edit project**, or **Open Editor**.
+- **Create job**, **Edit project**, or **Open editor**.
 - **Translate with agent** for a locale. The agent translates that locale's empty and rejected strings across the project. Existing translations stay.
 
 **Settings** has **General**, **Style guide** (the project's translation brief), **Locales**, **Issue templates**, **Issue columns**, **Content editor**, and **CLI & CI**.
@@ -46,10 +46,10 @@ Selecting a project changes the sidebar to that project. Select **All projects**
 
 Select **Create job** on a project's **Overview**, or **New job** on its **Jobs** tab.
 
-1. Enter a **Title** and choose the task type: **Translation** or **Proofread**.
+1. Enter a **Title** and choose the job type: **Translation** or **Proofread**.
 2. Choose the target locales.
 3. Choose the files. Hyperlocalise warns you about files already in an open job; select **Leave them out** to skip them.
-4. Choose which strings: **All strings**, **Untranslated only**, or **Not approved yet**. **Untranslated only** includes strings whose translation was rejected. With **Untranslated only** or **Not approved yet**, a task for people leaves out strings that another open task for the same step and language already has.
+4. Choose which strings: **All strings**, **Untranslated only**, or **Not approved yet**. **Untranslated only** includes strings whose translation was rejected. With **Untranslated only** or **Not approved yet**, a job for people leaves out strings that another open job for the same step and language already has.
 5. Choose assignees. With several people, Hyperlocalise splits the files between them by string count.
 6. Set a due date.
 7. Optionally add a **Then proofread** step and choose a proofreader.
@@ -69,17 +69,17 @@ The list shows recent jobs. For older ones, select **See all in Hyperlocalise**.
 | **Needs your attention** | Not started, waiting for review, or failed. |
 | **In progress** | Jobs being worked on. |
 | **No recent activity** | Open, but not updated for more than 30 days. |
-| **Completed** | Finished jobs. |
+| **Done** | Finished jobs. |
 
 Row actions are **Review**, **Open editor**, **View error**, and **Details**.
 
-**Available to claim** lists tasks given to a group you're in that nobody has claimed. The first person to claim a task does it. Select **View and claim** to open it in your browser and claim it.
+**Available to claim** lists jobs given to a group you're in that nobody has claimed. The first person to claim a job does it. Select **View and claim** to open it in your browser and claim it.
 
 ## Inbox
 
 **Inbox** collects your notifications:
 
-- **Tasks**: assigned to you, ready for review, the task before yours is done, due soon, overdue, or waiting to be claimed.
+- **Jobs**: assigned to you, ready for review, the job before yours is done, due soon, overdue, or waiting to be claimed.
 - **Strings**: mentions and replies.
 - **Issues**: assignments, mentions, comments, and status changes.
 - **QA**: new errors since the previous scan, or a scan that failed.
@@ -92,7 +92,7 @@ QA scans a project's translations with checks grouped as **Completeness**, **For
 
 ### Across the workspace
 
-**QA** (**Translation QA**) shows findings from each project's latest completed scan: projects scanned, errors, and warnings. Select a bar in **Errors and warnings by project** to filter. In the project table, select **Open QA**, **View findings**, or **Run first scan**.
+**QA** (**Translation QA**) shows findings from each project's latest completed scan: projects scanned, errors, and warnings. Select a bar in **Errors and warnings by project** to filter. In the project table, select **Open QA**, **View issues**, or **Run first scan**.
 
 ### In a project
 
@@ -100,7 +100,7 @@ Open a project's **QA** tab.
 
 1. Select **Run QA check** to scan. Pick an earlier scan from the history to compare.
 2. Filter findings by **Language**, **Check**, **Severity**, and **Review status**.
-3. For each finding, select **Fix in editor**, **Explain**, or **Ignore**. Ignoring asks for a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. Select **Reopen finding** to undo.
+3. For each finding, select **Fix in editor**, **Explain**, or **Ignore**. Ignoring asks for a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. Select **Reopen issue** to undo.
 4. Select several findings with **Select all open**, then **Ignore** or **Create issues**.
 5. Run the scan again after you fix translations. Findings you fixed are marked **Fixed** by the scan.
 

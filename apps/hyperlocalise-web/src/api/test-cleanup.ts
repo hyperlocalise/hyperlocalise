@@ -224,6 +224,10 @@ export async function cleanupWorkosTestRecords(input: {
         orgParams,
       );
       await client.query(
+        "DELETE FROM organization_machine_translation_credentials WHERE organization_id = ANY($1::uuid[])",
+        orgParams,
+      );
+      await client.query(
         "DELETE FROM organization_llm_provider_credentials WHERE organization_id = ANY($1::uuid[])",
         orgParams,
       );

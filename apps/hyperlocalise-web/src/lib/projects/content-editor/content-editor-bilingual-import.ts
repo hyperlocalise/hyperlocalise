@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
@@ -19,45 +20,12 @@ import type {
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 
-import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
+import type { CatBilingualImportCounts } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 
-export type CatBilingualImportCounts = {
-  matched: number;
-  imported: number;
-  /** Rows whose text matched the current translation, left as they were. */
-  unchanged: number;
-  skipped: number;
-  files: number;
-  /**
-   * Rows skipped because their inline tags differ from the source text's, counted in `skipped`:
-   * the downloaded file would have shown the source instead.
-   */
-  tagMismatch: number;
-  /** The first of those rows' keys, at most `maxReportedImportKeys`. */
-  tagMismatchKeys: string[];
-  /** Rows skipped because their string is hidden, counted in `skipped`. */
-  hidden?: number;
-  /** Rows skipped because their string is locked in this language, counted in `skipped`. */
-  locked?: number;
-  /** Rows skipped because their text equals the source text, counted in `skipped`. */
-  equalToSource?: number;
-  /** Rows that would have replaced an approved translation, counted in `skipped`. */
-  keptApproved?: number;
-  /** Rows whose text fails a QA check the project makes must fix, counted in `skipped`. */
-  qaMustFix?: number;
-  /** The first of those rows' keys, at most `maxReportedImportKeys`. */
-  qaMustFixKeys?: string[];
-};
+import type { ContentEditorFilteredExportRow } from "./content-editor-filtered-export";
 
 /** How many keys an import result lists for each reason it names skipped rows for. */
 export const maxReportedImportKeys = 20;
-
-/** Imports a bilingual file with the approval choice and protections the person picked. */
-export type CatBilingualImportHandler = (
-  file: File,
-  status: TranslationImportStatus,
-  protections?: TranslationImportProtections,
-) => Promise<CatBilingualImportCounts>;
 
 export function localesMatch(left: string, right: string) {
   return left.trim().toLowerCase() === right.trim().toLowerCase();
@@ -116,6 +84,8 @@ export async function postCatBilingualImport(
     /** What the import does with each row; rows wait for review when omitted. */
     status?: TranslationImportStatus;
     protections?: TranslationImportProtections;
+    /** Called as the bytes leave the browser. */
+    onSent?: SentBytes;
   },
   fetchImpl?: typeof fetch,
 ): Promise<CatBilingualImportCounts> {
@@ -127,6 +97,7 @@ export async function postCatBilingualImport(
       purpose: "bilingual_import",
       file: input.file,
       fallbackMessage: input.fallbackMessage,
+      onSent: input.onSent,
     },
     fetchImpl,
   );

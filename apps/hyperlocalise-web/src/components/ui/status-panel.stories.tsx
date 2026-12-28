@@ -13,16 +13,22 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { PlusIcon } from "@phosphor-icons/react";
+
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
+import { PropertyPill } from "./property-menu";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import {
   StatusIcon,
   StatusPanel,
   StatusPanelBar,
+  StatusPanelControl,
   StatusPanelGroup,
   StatusPanelItem,
+  StatusPanelProperties,
+  StatusPanelProperty,
   StatusPanelRow,
 } from "./status-panel";
 import { Text } from "./typography";
@@ -57,7 +63,7 @@ export const Default: Story = {
           <StatusPanelRow
             status="failed"
             statusLabel="Failed"
-            label="Locales"
+            label="Languages"
             detail={
               <>
                 1 of 4
@@ -72,7 +78,7 @@ export const Default: Story = {
           </StatusPanelRow>
           <StatusPanelRow
             status="passed"
-            statusLabel="Finished"
+            statusLabel="Done"
             label="More than twelve parts"
             detail={
               <StatusPanelBar
@@ -81,12 +87,7 @@ export const Default: Story = {
               />
             }
           />
-          <StatusPanelRow
-            status="finished"
-            statusLabel="Finished"
-            label="Glossary"
-            detail="12 terms"
-          />
+          <StatusPanelRow status="passed" statusLabel="Done" label="Glossary" detail="12 terms" />
           <StatusPanelRow status="stopped" statusLabel="Stopped" label="Strings" />
         </StatusPanelGroup>
       </StatusPanel>
@@ -102,18 +103,52 @@ export const Default: Story = {
   },
 };
 
-/** `finished` is grey because nobody has checked the work yet. `passed` means someone or a check did. */
+/** On a phone, `phoneLayout="pills"` sets the facts of a record side by side under its title. */
+export const Pills: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      <StatusPanel phoneLayout="pills" aria-label="Query properties">
+        <StatusPanelGroup title="Properties">
+          <StatusPanelControl>
+            <PropertyPill icon={<StatusIcon status="waiting" />}>Open</PropertyPill>
+          </StatusPanelControl>
+          <StatusPanelControl>
+            <PropertyPill icon={<PlusIcon />} empty>
+              Set due date
+            </PropertyPill>
+          </StatusPanelControl>
+        </StatusPanelGroup>
+        <StatusPanelGroup title="Links">
+          <StatusPanelRow status="passed" label="home.cta.save" />
+          <StatusPanelRow
+            status="waiting"
+            label="a-very-long-file-name-that-does-not-fit-on-a-phone.json"
+          />
+        </StatusPanelGroup>
+      </StatusPanel>
+      <StatusPanelProperties phoneLayout="pills">
+        <StatusPanelProperty label="Provider">Crowdin</StatusPanelProperty>
+        <StatusPanelProperty label="Task type">Translation</StatusPanelProperty>
+      </StatusPanelProperties>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() =>
+      expect(canvas.getByRole("region", { name: "Query properties" })).toBeVisible(),
+    );
+  },
+};
+
+/** `passed` is green for anything that went well, also when an agent did it. */
 export const Statuses: Story = {
   render: () => (
     <Rows spacing="1u">
-      {(["waiting", "working", "finished", "passed", "failed", "stopped"] as const).map(
-        (status) => (
-          <Row key={status} spacing="1u" alignY="center">
-            <StatusIcon status={status} />
-            <Text size="small">{status}</Text>
-          </Row>
-        ),
-      )}
+      {(["waiting", "working", "passed", "failed", "stopped"] as const).map((status) => (
+        <Row key={status} spacing="1u" alignY="center">
+          <StatusIcon status={status} />
+          <Text size="small">{status}</Text>
+        </Row>
+      ))}
     </Rows>
   ),
 };

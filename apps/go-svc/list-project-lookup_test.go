@@ -23,7 +23,7 @@ func TestListsForAProjectDoNotHideAFailedLookup(t *testing.T) {
 		}
 		body, err := list(pgx.ErrNoRows)
 		require.NoError(t, err)
-		require.Equal(t, map[string]any{"memories": []memoryRecord{}, "total": 0}, body)
+		require.Equal(t, map[string]any{"memories": []memoryRecord{}, "total": 0, "sourceTotals": memorySourceCounts{}}, body)
 		_, err = list(broken)
 		require.ErrorIs(t, err, broken)
 	})

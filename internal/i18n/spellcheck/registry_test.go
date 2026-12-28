@@ -54,13 +54,11 @@ func TestRegistryResolveUnsupportedLocale(t *testing.T) {
 		locale string
 	}{
 		{name: "documented unsupported: no exact dictionary from any authoritative source", locale: "en-SG"},
-		{name: "documented unsupported: no exact dictionary, not silently mapped to fr-FR", locale: "fr-CA"},
 		{name: "documented unsupported: no whitespace word boundaries", locale: "ja-JP"},
 		{name: "documented unsupported: requires word segmentation the architecture lacks", locale: "th-TH"},
 		{name: "documented unsupported: no acceptable reproducible upstream source", locale: "tl-PH"},
 		{name: "missing: empty locale string", locale: ""},
 		{name: "missing: well-formed but entirely unknown locale", locale: "xx-XX"},
-		{name: "missing: base language alone, without a region", locale: "en"},
 		{name: "missing: base language alone, without a region", locale: "fr"},
 		{name: "missing: case variant is not folded to the registered casing", locale: "en-us"},
 		{name: "missing: garbage input", locale: "???"},
@@ -77,6 +75,22 @@ func TestRegistryResolveUnsupportedLocale(t *testing.T) {
 	}
 }
 
+func TestRegistryBorrowedDictionaries(t *testing.T) {
+	r := LoadRegistry()
+	for locale, owner := range borrowedDictionaries {
+		if languageOf(locale) != languageOf(owner) {
+			t.Errorf("%q borrows the dictionary of another language, %q", locale, owner)
+		}
+		want, err := r.Resolve(owner)
+		if err != nil {
+			t.Fatalf("Resolve(%q) error = %v, want nil", owner, err)
+		}
+		if got, err := r.Resolve(locale); err != nil || got != want {
+			t.Errorf("Resolve(%q) = %+v, %v, want the files of %q: %+v", locale, got, err, owner, want)
+		}
+	}
+}
+
 func TestRegistryNoFallbackBetweenVariants(t *testing.T) {
 	tests := []struct {
 		name              string
@@ -84,7 +98,7 @@ func TestRegistryNoFallbackBetweenVariants(t *testing.T) {
 		unsupportedSubset string
 	}{
 		{name: "English: en-GB is supported but en-SG is not", supportedVariant: "en-GB", unsupportedSubset: "en-SG"},
-		{name: "French: fr-FR is supported but fr-CA is not", supportedVariant: "fr-FR", unsupportedSubset: "fr-CA"},
+		{name: "French: fr-FR is supported but fr-BE is not", supportedVariant: "fr-FR", unsupportedSubset: "fr-BE"},
 	}
 
 	r := LoadRegistry()
@@ -104,15 +118,17 @@ func TestRegistrySupportedLocalesIsSortedAndComplete(t *testing.T) {
 	r := LoadRegistry()
 	got := r.SupportedLocales()
 
-	if len(got) != len(supportedDictionaries) {
-		t.Fatalf("SupportedLocales() returned %d locale(s), want %d", len(got), len(supportedDictionaries))
+	if want := len(supportedDictionaries) + len(borrowedDictionaries); len(got) != want {
+		t.Fatalf("SupportedLocales() returned %d locale(s), want %d", len(got), want)
 	}
 	if !slices.IsSorted(got) {
 		t.Errorf("SupportedLocales() = %v, want sorted", got)
 	}
 	for _, locale := range got {
-		if _, ok := supportedDictionaries[locale]; !ok {
-			t.Errorf("SupportedLocales() contains %q, which is not in supportedDictionaries", locale)
+		_, own := supportedDictionaries[locale]
+		_, borrowed := borrowedDictionaries[locale]
+		if own == borrowed {
+			t.Errorf("SupportedLocales() contains %q, which must be in one of supportedDictionaries and borrowedDictionaries", locale)
 		}
 	}
 }

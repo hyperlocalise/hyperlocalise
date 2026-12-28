@@ -45,6 +45,9 @@ func NewDefaultStrategy() *Strategy {
 	parsers[".xlf"] = XLIFFParser{}
 	parsers[".xlif"] = XLIFFParser{}
 	parsers[".xliff"] = XLIFFParser{}
+	parsers[".sdlxliff"] = BilingualDocumentParser{}
+	parsers[".mqxliff"] = BilingualDocumentParser{}
+	parsers[".mqxlz"] = BilingualDocumentParser{}
 	parsers[".po"] = POFileParser{}
 	parsers[".pot"] = POFileParser{}
 	parsers[".html"] = HTMLParser{}
@@ -152,14 +155,22 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 		if err != nil {
 			return nil, nil, err
 		}
-		return values, nil, nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		entryContext, err := unityContext(content, delimiter, sourceLocale, true)
+		if err != nil {
+			return nil, nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return values, entryContext, nil
 	}
 	return s.parseWithContext(path, content)
 }
 
 // ParseSourceWithImportOptions is ParseSource for a file with import filters. A file whose
-// own filters are active (JSON or JSONC with JSON filters, HTML with HTML filters, or a
-// workbook with an Excel column scheme) is read as ingest reads it, so a run translates the
+// own filters are active (JSON or JSONC with JSON filters, HTML with HTML filters, a
+// workbook with an Excel column scheme, or a document with alternative text) is read as ingest reads it, so a run translates the
 // strings ingest stored under the same keys, each with its context and character limit as
 // translator context. Every other file is read by ParseSource.
 func (s *Strategy) ParseSourceWithImportOptions(path string, content []byte, sourceLocale string, opts ImportOptions) (map[string]string, map[string]string, error) {
@@ -194,7 +205,9 @@ func activeImportOptionsForPath(path string, opts ImportOptions) (ImportOptions,
 	case ".html", ".htm":
 		return ImportOptions{HTML: opts.HTML}, opts.HTML.active()
 	case ".xlsx":
-		return ImportOptions{Excel: opts.Excel}, opts.Excel.active()
+		return ImportOptions{Excel: opts.Excel}, opts.Excel.changesReading()
+	case ".docx", ".pptx":
+		return ImportOptions{Office: opts.Office}, opts.Office.AltText
 	default:
 		return ImportOptions{}, false
 	}
@@ -279,7 +292,7 @@ func (s *Strategy) ParseIngestEntriesWithSourceLocale(path string, content []byt
 }
 
 // ParseIngestEntriesWithOptions is ParseIngestEntriesWithSourceLocale plus
-// per-file HTML, JSON, and Excel import filters.
+// per-file HTML, JSON, Excel, and Office import filters.
 func (s *Strategy) ParseIngestEntriesWithOptions(
 	path string,
 	content []byte,
@@ -367,11 +380,11 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 			return entries, nil
 		}
 	case ".docx", ".pptx":
-		read := ReadDOCXEntries
+		read := ReadDOCXEntriesWithOptions
 		if ext == ".pptx" {
-			read = ReadPPTXEntries
+			read = ReadPPTXEntriesWithOptions
 		}
-		entries, err := read(content)
+		entries, err := read(content, opts.Office)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
@@ -384,6 +397,12 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 		return pdfIngestEntries(entries), nil
 	case ".xlf", ".xlif", ".xliff":
 		entries, err := (XLIFFParser{}).ParseIngestEntries(content)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return entries, nil
+	case ".sdlxliff", ".mqxliff", ".mqxlz":
+		entries, err := (BilingualDocumentParser{}).ParseIngestEntries(content)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}
@@ -405,7 +424,16 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 		if err != nil {
 			return nil, err
 		}
-		return IngestEntriesFromStringMap(values), nil
+		delimiter := rune(0)
+		if ext == ".tsv" {
+			delimiter = '\t'
+		}
+		readsSource := sourceLocale == "" || strings.EqualFold(sourceLocale, locale)
+		contextByKey, err := unityContext(content, delimiter, locale, readsSource)
+		if err != nil {
+			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
+		}
+		return applyContextByKey(IngestEntriesFromStringMap(values), contextByKey), nil
 	}
 
 	if ext == ".json" && opts.JSON.active() {

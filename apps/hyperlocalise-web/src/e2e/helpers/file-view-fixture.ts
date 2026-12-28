@@ -14,7 +14,7 @@
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import { provisionWorkspaceMember } from "../fixtures/browser";
@@ -108,7 +108,7 @@ export async function saveAsColleague(
 
 /** The translated document, which can be typed in. */
 export function documentOn(page: Page, extension: DocumentExtension) {
-  const label = uiText(contentEditorFileViewMessages.targetHeading, { locale: FRENCH });
+  const label = uiText(showingFilesMessages.targetHeading, { locale: FRENCH });
   return extension === ".html"
     ? page.frameLocator(`iframe[title="${label}"]`).locator("body")
     : page.getByRole("region", { name: label, exact: true }).locator('[contenteditable="true"]');
@@ -118,10 +118,20 @@ export function documentOn(page: Page, extension: DocumentExtension) {
 export const clickParagraph = (page: Page, extension: DocumentExtension, text: string) =>
   documentOn(page, extension).getByText(text).click(UI);
 
-/** Selects the line that the caret is in. */
-export async function selectLine(page: Page) {
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+End");
+/**
+ * Selects the whole block that the caret is in, and with `next` the block after it too. Not with
+ * Home and End: a narrow pane wraps a block over many lines.
+ */
+export async function selectLine(page: Page, { next = false } = {}) {
+  await page.evaluate((next) => {
+    const selection = getSelection()!;
+    const node = selection.anchorNode!;
+    const block = (node instanceof Element ? node : node.parentElement!).closest(
+      "p, h1, h2, h3, h4, li, td, th",
+    )!;
+    const last = next ? block.nextElementSibling! : block;
+    selection.setBaseAndExtent(block, 0, last, last.childNodes.length);
+  }, next);
 }
 
 export async function replaceLine(page: Page, text: string) {

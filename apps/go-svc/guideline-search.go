@@ -33,7 +33,7 @@ func (h *handler) syncGuidelines(w http.ResponseWriter, r *http.Request) {
 	if !decodeProviderRequest(w, r, &scope) {
 		return
 	}
-	if err := h.guidelines.Sync(r.Context(), scope); err != nil {
+	if err := h.guidelines.Sync(r.Context(), scope); err != nil && !errors.Is(err, guidelines.ErrAIDisabled) {
 		writeProviderError(w, r, err)
 		return
 	}
@@ -79,7 +79,7 @@ func configureGuidelineSearch(pool *pgxpool.Pool) (*guidelines.Service, func(), 
 		return nil, nil, errors.New("DATABASE_URL is required for guideline retrieval")
 	}
 	source := guidelinepg.NewWithPool(pool)
-	var opts []guidelines.Option
+	opts := []guidelines.Option{guidelines.WithAIPolicy(guidelinepg.AIPolicy(pool))}
 	if reranker := newGuidelineReranker(); reranker != nil {
 		opts = append(opts, guidelines.WithReranker(reranker))
 	}

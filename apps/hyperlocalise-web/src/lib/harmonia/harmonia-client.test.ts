@@ -20,7 +20,11 @@ import {
   type EditsState,
   type ScopeView,
 } from "./harmonia-client";
-import { IndexedDbReplica } from "./indexed-db-replica";
+import { HARMONIA_DATABASE, IndexedDbReplica } from "./indexed-db-replica";
+import irisRc1Queue from "./recorded-queues/iris-1.0.0-rc.1.json";
+import irisRc2Queue from "./recorded-queues/iris-1.0.0-rc.2.json";
+import webQueue from "./recorded-queues/web-2026-12-27.json";
+import { pendingEdit } from "./replica";
 import {
   ClientMessageSchema,
   ServerMessageSchema,
@@ -121,12 +125,12 @@ const session = vi.fn(async (refresh: boolean) => ({
   ...owner,
   token: refresh ? "fresh" : "first",
 }));
-function client() {
+function client(person = owner, signIn = session) {
   const instance = new HarmoniaClient({
-    owner,
+    owner: person,
     version: "1.0.0",
     baseUrl: "https://api.example.org",
-    session,
+    session: signIn,
     replica: new IndexedDbReplica(),
     onError: errors,
     onRejected: rejected,
@@ -605,6 +609,45 @@ it("keeps the old rows on screen while a reset scope is read again", async () =>
   expect([last().rows.size, [...last().keys.keys()]]).toEqual([0, ["b"]]);
 });
 
+it("reads the terms again once they are few enough to sync", async () => {
+  const language = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    locale: "fr",
+    kind: ScopeKind.LANGUAGE_RESOURCES,
+  });
+  const resources = (glossaryTooLarge: boolean) =>
+    entity({ case: "languageResources", value: { id: "fr", glossaryTooLarge } });
+  const instance = client();
+  const { last } = follow(instance, language);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [resources(true)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const sendResources = (cursor: string, glossaryTooLarge: boolean) =>
+    socket.reply({
+      case: "delta",
+      value: {
+        subscriptionId: socket.messages("subscribe").at(-1)!.subscriptionId,
+        cursor,
+        changes: [{ change: { case: "upsert", value: resources(glossaryTooLarge) } }],
+      },
+    });
+
+  sendResources("c2", true);
+  sendResources("c3", false);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  expect(socket.messages("subscribe")[1].cursor).toBe("");
+  sendSnapshot(socket, [
+    resources(false),
+    entity({ case: "glossaryConcept", value: { id: "cart" } }),
+  ]);
+  await vi.waitFor(() => expect([...last().concepts.keys()]).toEqual(["cart"]));
+
+  sendResources("c4", false);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(socket.messages("subscribe")).toHaveLength(2);
+});
+
 it("forgets a scope the person may not read and leaves the others live", async () => {
   const instance = client();
   const kept = follow(instance);
@@ -918,6 +961,17 @@ it("settles an edit and stays connected when the browser cannot store the rows",
   expect(sockets).toHaveLength(1);
 });
 
+it("reads a file from the server when the browser cannot read its copy", async () => {
+  const lost = new DOMException("Lost", "UnknownError");
+  vi.spyOn(IndexedDbReplica.prototype, "load").mockRejectedValue(lost);
+  const instance = client();
+  const { last } = follow(instance);
+  sendSnapshot(await connect(instance), [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last()).toMatchObject({ status: "live" }));
+  expect(last().rows.get("a")?.text).toBe("A");
+  expect(errors).toHaveBeenCalledWith(lost);
+});
+
 it("goes on with the next edit when the browser cannot take a confirmed one off the queue", async () => {
   const instance = client();
   const { last } = follow(instance);
@@ -1121,4 +1175,394 @@ it("sends replies and a status that were written offline, in order, and shows th
   });
   await vi.waitFor(() => expect(view.queries.size).toBe(0));
   expect(view!.queryReplies.size).toBe(0);
+});
+
+it("follows a project's progress over HTTP, and leaves nothing of it in the browser", async () => {
+  const progress = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_PROGRESS,
+  });
+  const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+    const { subscribe } = fromBinary(PullRequestSchema, init.body as Uint8Array);
+    const value = {
+      subscriptionId: subscribe?.subscriptionId,
+      cursor: "c1",
+      complete: true,
+      records: [entity({ case: "listStatus", value: { id: "progress", mark: "1" } })],
+    };
+    const answer = create(PullResponseSchema, {
+      messages: [{ body: { case: "snapshot", value } }],
+    });
+    return new Response(new Uint8Array(toBinary(PullResponseSchema, answer)));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  const { last } = follow(instance, progress);
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(last().lists.get("progress")?.mark).toBe("1");
+  expect((await new IndexedDbReplica().load(owner, progress)).cursor).toBe("");
+});
+
+it.each([
+  {
+    name: "a query",
+    intent: { case: "createQuery", value: { queryId: "new", projectId: "project", title: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "new" },
+  },
+  {
+    name: "a reply",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY_REPLY, id: "new" },
+  },
+  {
+    name: "a reply to a deleted query",
+    intent: { case: "addQueryReply", value: { replyId: "new", queryId: "query", body: "New" } },
+    deleted: { kind: EntityKind.QUERY, id: "query" },
+  },
+  {
+    name: "a comment",
+    intent: { case: "addComment", value: { commentId: "new", keyId: "a", text: "New" } },
+    deleted: { kind: EntityKind.COMMENT, id: "new" },
+  },
+] as const)("does not bring $name back when its lost answer comes again", async (added) => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+  });
+  const { last } = follow(instance, queries);
+  const socket = await connect(instance);
+  sendSnapshot(socket, []);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.edit(queries, added.intent);
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+
+  // The server saved it, but the answer never arrived. Someone deletes it before the reconnect.
+  socket.close();
+  await vi.waitFor(() => expect(sockets).toHaveLength(2), { timeout: 2000 });
+  const again = sockets[1];
+  await vi.waitFor(() => expect(again.sent[0]?.case).toBe("hello"));
+  again.welcome();
+  await vi.waitFor(() => expect(again.messages("push")).toHaveLength(1));
+  const { subscriptionId } = again.messages("subscribe")[0];
+  const changes = [{ change: { case: "tombstone" as const, value: added.deleted } }];
+  again.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
+  const { mutationId } = again.messages("push")[0].mutations[0];
+  const outcome = { case: "applied" as const, value: { version: BigInt(5) } };
+  again.reply({ case: "pushResult", value: { results: [{ mutationId, outcome }] } });
+  await vi.waitFor(() => expect(last().pending).toHaveLength(0));
+
+  const stored = await new IndexedDbReplica().load(owner, queries);
+  expect(stored.cursor).toBe("c2");
+  for (const { queries, queryReplies, comments } of [last(), stored])
+    expect([queries.size, queryReplies.size, comments.size]).toEqual([0, 0, 0]);
+});
+
+it("counts deletes of queries and replies that are too old to be in the rows", async () => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+    recentQueries: true,
+  });
+  const { last } = follow(instance, queries);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [{ entity: { case: "query", value: { id: "held" } } }]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  const deleted = (kind: EntityKind, id: string) => ({
+    change: { case: "tombstone" as const, value: { kind, id } },
+  });
+  const changes = [
+    deleted(EntityKind.QUERY, "held"),
+    deleted(EntityKind.QUERY, "old"),
+    deleted(EntityKind.QUERY_REPLY, "old reply"),
+  ];
+  socket.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
+  await vi.waitFor(() => expect(last().queries.size).toBe(0));
+  expect(last().oldQueryDeletes).toBe(2);
+});
+
+it("shows a confirmed edit without publishing the scopes it does not change", async () => {
+  const instance = client();
+  let view: ScopeView;
+  instance.subscribe(scope, (next) => {
+    view = next;
+  });
+  const socket = await connect(instance);
+  socket.snapshot([record("a", "old", 1)]);
+  await vi.waitFor(() => expect(view.status).toBe("live"));
+  const other = create(ScopeSchema, { ...scope, fileId: "other" });
+  const onOther = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(other, onOther);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  socket.snapshot([record("b", "old", 1)]);
+  await vi.waitFor(() => expect(onOther.mock.lastCall?.[0].status).toBe("live"));
+  onOther.mockClear();
+  const answer = async (index: number, version: number) => {
+    await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(index + 1));
+    const { mutationId, counter } = socket.messages("push")[index].mutations[0];
+    socket.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId,
+            counter,
+            outcome: { case: "applied", value: { version: BigInt(version) } },
+          },
+        ],
+      },
+    });
+  };
+
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  await answer(0, 2);
+  await vi.waitFor(() => expect(view.pending).toHaveLength(0));
+  expect(view!.rows.get("a")).toMatchObject({ text: "mine", version: BigInt(2) });
+  expect(onOther).not.toHaveBeenCalled();
+
+  // Another tab shares the queue. What it adds shows here once this tab reads the queue again.
+  const value = { keyId: "b", text: "elsewhere", locale: "fr" };
+  await instance.saveTranslation(scope, "a", "again", BigInt(2));
+  await new IndexedDbReplica().enqueue(
+    owner,
+    pendingEdit(other, { case: "saveTranslation", value }, { baseVersion: BigInt(1) }),
+  );
+  await answer(1, 3);
+  await vi.waitFor(() => expect(onOther.mock.lastCall?.[0].rows.get("b")?.text).toBe("elsewhere"));
+});
+
+const activityScope = create(ScopeSchema, { ...scope, kind: ScopeKind.FILE_ACTIVITY });
+const stringsScope = (...keyIds: string[]) =>
+  create(ScopeSchema, { ...scope, kind: ScopeKind.FILE_STRINGS, keyIds });
+
+/** Answers each subscription to a part of a file with a snapshot of its own strings. */
+function answerParts(socket: Socket, translations: Record<string, string>) {
+  for (const { subscriptionId, scope: part } of socket.messages("subscribe")) {
+    const records = (part?.keyIds ?? []).map((id) => record(id, translations[id], 1));
+    socket.reply({
+      case: "snapshot",
+      value: { subscriptionId, cursor: "c1", records, complete: true },
+    });
+  }
+}
+
+it("shows an edit to a large file in the part that has the string, and never asks for the file", async () => {
+  const instance = client();
+  const activity = vi.fn<(view: ScopeView) => void>();
+  const one = vi.fn<(view: ScopeView) => void>();
+  const two = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(activityScope, activity);
+  const socket = await connect(instance);
+  instance.subscribe(stringsScope("a"), one);
+  instance.subscribe(stringsScope("b"), two);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(3));
+  answerParts(socket, { a: "Bonjour", b: "Salut" });
+  await vi.waitFor(() => expect(two.mock.lastCall?.[0].status).toBe("live"));
+  two.mockClear();
+
+  await instance.saveTranslation(activityScope, "a", "Coucou", BigInt(1));
+  expect(one.mock.lastCall?.[0].rows.get("a")?.text).toBe("Coucou");
+  expect(one.mock.lastCall?.[0].pending).toHaveLength(1);
+  expect(activity.mock.lastCall?.[0].pending).toHaveLength(1);
+  expect(activity.mock.lastCall?.[0].rows.size).toBe(0);
+  expect(two).not.toHaveBeenCalled();
+
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+  const [{ mutationId }] = socket.messages("push")[0].mutations;
+  socket.reply({
+    case: "pushResult",
+    value: {
+      results: [{ mutationId, outcome: { case: "applied", value: { version: BigInt(2) } } }],
+    },
+  });
+  await vi.waitFor(() => expect(one.mock.lastCall?.[0].pending).toHaveLength(0));
+  expect(one.mock.lastCall?.[0].rows.get("a")).toMatchObject({
+    text: "Coucou",
+    version: BigInt(2),
+  });
+  expect(socket.messages("subscribe").every(({ scope: part }) => part?.kind)).toBe(true);
+});
+
+it("shows a comment in a large file as resolved before the server has the comment", async () => {
+  const instance = client();
+  const part = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(activityScope, () => {});
+  const socket = await connect(instance);
+  instance.subscribe(stringsScope("a"), part);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  answerParts(socket, { a: "Bonjour" });
+  await vi.waitFor(() => expect(part.mock.lastCall?.[0].status).toBe("live"));
+  await instance.edit(activityScope, {
+    case: "addComment",
+    value: { commentId: "new", keyId: "a", locale: "fr", text: "Why?", type: CommentType.COMMENT },
+  });
+  await instance.edit(activityScope, {
+    case: "resolveComment",
+    value: { commentId: "new", resolved: true },
+  });
+  expect(part.mock.lastCall?.[0].comments.get("new")?.resolvedAt).toBeDefined();
+  expect(part.mock.lastCall?.[0].pending).toHaveLength(2);
+});
+
+it("sends an edit left from an earlier visit to a large file without asking for its strings", async () => {
+  const replica = new IndexedDbReplica();
+  await replica.enqueue(
+    owner,
+    pendingEdit(activityScope, {
+      case: "saveTranslation",
+      value: { keyId: "a", locale: "fr", text: "Coucou" },
+    }),
+  );
+  const socket = await connect(client());
+  answerParts(socket, {});
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+  expect(socket.messages("subscribe").map(({ scope: part }) => part?.kind)).toEqual([
+    ScopeKind.FILE_ACTIVITY,
+  ]);
+});
+
+it("does not keep the parts of a large file in the browser", async () => {
+  const instance = client();
+  const listener = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(stringsScope("a"), listener);
+  const socket = await connect(instance);
+  answerParts(socket, { a: "Bonjour" });
+  await vi.waitFor(() => expect(listener.mock.lastCall?.[0].status).toBe("live"));
+  const stored = await new IndexedDbReplica().load(owner, stringsScope("a"));
+  expect(stored.cursor).toBe("");
+});
+
+/** Puts a queue in the browser as a released version of the app stored it. */
+async function storeRecordedQueue(person: typeof owner, recorded: unknown) {
+  await new IndexedDbReplica().queue(person); // creates the database
+  const queue = JSON.parse(JSON.stringify(recorded), (_key, value) =>
+    typeof value?.$bigint === "string" ? BigInt(value.$bigint) : value,
+  );
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(HARMONIA_DATABASE);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const tx = request.result.transaction("queues", "readwrite");
+      tx.objectStore("queues").put(queue, [person.userId, person.organizationId]);
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+it.each([
+  ["iris-1.0.0-rc.1", irisRc1Queue],
+  ["iris-1.0.0-rc.2", irisRc2Queue],
+  ["web-2026-12-27", webQueue],
+])("sends the edits that %s left in the browser", async (_name, recorded) => {
+  const person = { userId: "ada", organizationId: "org-1" };
+  await storeRecordedQueue(person, recorded);
+  const instance = client(
+    person,
+    vi.fn(async () => ({ ...person, token: "first" })),
+  );
+  await instance.start();
+  const socket = sockets.at(-1)!;
+  await vi.waitFor(() => expect(socket.sent[0]?.case).toBe("hello"));
+  socket.welcome(person.userId);
+  let answered = 0;
+  for (const [index, { mutation }] of recorded.edits.entries()) {
+    // An edit goes once the scope it belongs to has loaded.
+    await vi.waitFor(() => {
+      for (const { subscriptionId } of socket.messages("subscribe").slice(answered)) {
+        answered++;
+        socket.reply({
+          case: "snapshot",
+          value: { subscriptionId, cursor: "c1", complete: true },
+        });
+      }
+      expect(socket.messages("push")).toHaveLength(index + 1);
+    });
+    const [sent] = socket.messages("push")[index].mutations;
+    expect(sent.mutationId).toBe(mutation.mutationId);
+    expect(sent.intent.case).toBe(mutation.intent.case);
+    socket.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId: sent.mutationId,
+            counter: sent.counter,
+            outcome: { case: "applied", value: { version: BigInt(index + 1) } },
+          },
+        ],
+      },
+    });
+  }
+  await vi.waitFor(async () =>
+    expect((await new IndexedDbReplica().queue(person)).edits).toHaveLength(0),
+  );
+  expect(errors).not.toHaveBeenCalled();
+  expect(rejected).not.toHaveBeenCalled();
+});
+
+const updateRequired = { code: ErrorCode.UPDATE_REQUIRED, message: "Update the app" };
+
+async function expectEditsToWait(instance: HarmoniaClient) {
+  await vi.waitFor(() =>
+    expect(edits.mock.lastCall?.[0]).toMatchObject({
+      connection: "offline",
+      isUpdateRequired: true,
+    }),
+  );
+  expect(errors.mock.lastCall?.[0]).toMatchObject(updateRequired);
+  await instance.saveTranslation(scope, "b", "later", BigInt(0));
+  const connections = sockets.length;
+  instance.wake();
+  await instance.start();
+  expect(sockets).toHaveLength(connections);
+  const { edits: waiting } = await new IndexedDbReplica().queue(owner);
+  expect(waiting.map(({ mutation }) => mutation.intent.value)).toMatchObject([
+    { keyId: "a", text: "first" },
+    { keyId: "b", text: "later" },
+  ]);
+}
+
+it("keeps edits, and takes more, once the server asks for a newer app", async () => {
+  const instance = client();
+  const listener = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(scope, listener);
+  await instance.saveTranslation(scope, "a", "first", BigInt(0));
+  await instance.start();
+  const socket = sockets.at(-1)!;
+  await vi.waitFor(() => expect(socket.sent[0]?.case).toBe("hello"));
+  socket.reply({ case: "error", value: updateRequired });
+  await expectEditsToWait(instance);
+  expect(listener.mock.lastCall?.[0].status).toBe("unavailable");
+});
+
+it("keeps edits when the server asks for a newer app over HTTP", async () => {
+  const message = { body: { case: "error" as const, value: updateRequired } };
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => {
+    const reply = create(PushResponseSchema, { message });
+    return new Response(new Uint8Array(toBinary(PushResponseSchema, reply)));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  await instance.saveTranslation(scope, "a", "first", BigInt(0));
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  await expectEditsToWait(instance);
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

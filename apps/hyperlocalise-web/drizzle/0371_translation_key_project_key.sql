@@ -1,0 +1,1 @@
+CREATE INDEX "idx_project_translation_keys_project_key" ON "project_translation_keys" USING btree ("project_id","key","id");

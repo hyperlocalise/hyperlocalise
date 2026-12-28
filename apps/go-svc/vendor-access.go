@@ -21,8 +21,8 @@ import (
 // that does must limit a vendor to the translate, post-edit and proofread tasks on a file that
 // they own:
 // the job list and the task's page for open and waiting tasks, the editor for open tasks only,
-// in the task's file and languages, and Inbox notifications about tasks they own
-// (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
+// in the task's file and languages, and Inbox notifications about tasks they own or may
+// claim (notificationAccessSQL in notifications.go). Within those, their role decides what they may do.
 //
 // A vendor team's manager also sees the tasks given to that team, and hands each one to a person
 // in the team (managedTeamTaskSQL).
@@ -83,7 +83,7 @@ func (rule editorScopeRule) allowsVendor() bool {
 
 func editorScopeDenied() error {
 	// Also what a person with another open task in the project gets once this one has ended.
-	return editorCatFailure(403, "forbidden", "This is not part of an open task of yours")
+	return editorCatFailure(403, "forbidden", "This is not part of an open job of yours")
 }
 
 // checkEditorTaskScope holds a task-scoped request to the task's file and languages. It also
@@ -200,9 +200,12 @@ var taskOwnerMetadataKeys = []string{"title", "description", "workflowTaskStep",
 // the job, how it ran and whatever its creator stored with it are not theirs to read.
 func redactJobForVendor(job *jobWithProjectRecord) {
 	job.CreatedByUserID = nil
+	// They may hold what a client pays or a purchase order.
+	job.CustomFieldValues = nil
 	// Who else may claim the task is the workspace's business.
 	job.Audience = json.RawMessage(`[]`)
 	job.DeclinedBy = nil
+	job.Files = nil
 	// Vendors cannot cancel, and the rest of the chain is the workspace's business.
 	job.LaterOpenJobCount = nil
 	job.OutcomeKind = nil

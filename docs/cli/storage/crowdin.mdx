@@ -54,6 +54,11 @@ Set `apiBaseURL` when your workspace uses Crowdin Enterprise instead of the defa
 - `targetLanguages`
 - `timeoutSeconds`
 
+### Contexts and plurals
+
+- The local JSON files hold one text for each identifier. A Crowdin context matters only when several strings share an identifier. Those strings can't be written to flat JSON files.
+- A push can't write plural strings. It reports each one as the conflict `plural_source_string` and pushes the others. Use the file mode for files with plurals.
+
 ## Crowdin-compatible file mode
 
 Use `crowdin.yml` or `crowdin.yaml`.

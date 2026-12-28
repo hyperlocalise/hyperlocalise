@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
-import { contentEditorSegmentShareParam } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import { contentEditorSegmentShareParam } from "@/packages/strings/describing-strings/share-link";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import {
   apiAuthContextFromToolContext,

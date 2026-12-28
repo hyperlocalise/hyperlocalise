@@ -31,16 +31,14 @@ const SOURCE_LOCALE = "en-US";
 
 type Picture = Parameters<typeof pngWithText>[1];
 
-/** Signs in as a new admin with a project that holds one image with this text. */
-export async function provisionImage(text: string, targetLocales: string[], picture?: Picture) {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const identity = await loginAsAdmin(page);
-  const { secret } = await createApiKey(page, identity);
-  const project = await provisionNativeProjectFixture(identity, "Image jobs E2E", {
-    sourceLocale: SOURCE_LOCALE,
-    targetLocales,
-  });
+/** Adds an image with this text to a project, for AI to translate into these languages. */
+export async function uploadImage(
+  secret: string,
+  project: NativeProjectFixture,
+  text: string,
+  targetLocales: string[],
+  picture?: Picture,
+) {
   const sourcePath = `images/${randomUUID().slice(0, 8)}/banner.png`;
   const file = await uploadSourceFile(
     secret,
@@ -50,7 +48,6 @@ export async function provisionImage(text: string, targetLocales: string[], pict
     "banner.png",
   );
   return {
-    identity,
     project,
     secret,
     organizationId: project.organizationId,
@@ -61,6 +58,19 @@ export async function provisionImage(text: string, targetLocales: string[], pict
     sourceLocale: SOURCE_LOCALE,
     targetLocales,
   };
+}
+
+/** Signs in as a new admin with a project that holds one image with this text. */
+export async function provisionImage(text: string, targetLocales: string[], picture?: Picture) {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const { secret } = await createApiKey(page, identity);
+  const project = await provisionNativeProjectFixture(identity, "Image jobs E2E", {
+    sourceLocale: SOURCE_LOCALE,
+    targetLocales,
+  });
+  return { identity, ...(await uploadImage(secret, project, text, targetLocales, picture)) };
 }
 
 /** As `provisionImage`, with an image big enough to draw on that AI has translated already. */

@@ -185,8 +185,8 @@ func TestProjectTemplateStore(t *testing.T) {
 
 	targets := []string{"es-419", "az"}
 	created, err := f.store.createProject(ctx, f.actor, projectCreate{
-		ProjectRequest: projecttemplate.ProjectRequest{Name: "REQ-1042 Futures", TargetLocales: &targets},
-		TemplateID:     &tmpl.ID,
+		Name: "REQ-1042 Futures", TargetLocales: &targets,
+		TemplateID: &tmpl.ID,
 	})
 	require.NoError(t, err)
 	require.Equal(t, "native", created.Source)
@@ -206,10 +206,49 @@ func TestProjectTemplateStore(t *testing.T) {
 
 	// Without Autumn the workspace may hold one project, as in go-svc.
 	f.store.autumn = nil
-	_, err = f.store.createProject(ctx, f.actor, projectCreate{ProjectRequest: projecttemplate.ProjectRequest{Name: "Blocked"}, TemplateID: &tmpl.ID})
+	_, err = f.store.createProject(ctx, f.actor, projectCreate{Name: "Blocked", TemplateID: &tmpl.ID})
 	require.ErrorIs(t, err, errProjectLimitReached)
 
 	require.NoError(t, f.store.deleteProjectTemplate(ctx, f.actor, tmpl.ID))
 	_, err = f.store.getProjectTemplate(ctx, f.actor, tmpl.ID)
 	require.ErrorIs(t, err, projecttemplate.ErrNotFound)
+}
+
+func TestProjectTemplateKeepsPretranslationSettings(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := t.Context()
+	f.store.autumn = allowingAutumn(t)
+	// Each one differs from its default, so a mixed-up column shows.
+	threshold, on, off := 85, true, false
+	want := nativeproject.Pretranslation{MemoryThreshold: 85, ConfirmExactMatches: true, LockExactMatches: true, StrictTerminology: true, MemoryExamples: true}
+	name := "Settings"
+	locale := "en"
+	targets := []string{"fr"}
+	tmpl, err := f.store.createProjectTemplate(ctx, f.actor, projecttemplate.Body{
+		Name: &name, SourceLocale: &locale, TargetLocales: &targets,
+		Pretranslation: &nativeproject.PretranslationPatch{
+			MemoryThreshold: &threshold, ConfirmExactMatches: &on, LockExactMatches: &on, AIFill: &off,
+			StrictTerminology: &on, MemoryExamples: &on,
+		},
+	}, nil)
+	require.NoError(t, err)
+	require.Equal(t, want, tmpl.Pretranslation)
+
+	created, err := f.store.createProject(ctx, f.actor, projectCreate{
+		Name: "From settings", TemplateID: &tmpl.ID,
+	})
+	require.NoError(t, err)
+	require.Equal(t, &want, created.Pretranslation)
+
+	copied := "Copy"
+	fromProject, err := f.store.createProjectTemplate(ctx, f.actor, projecttemplate.Body{Name: &copied}, &created.ID)
+	require.NoError(t, err)
+	require.Equal(t, want, fromProject.Pretranslation)
+
+	updated, err := f.store.updateProjectTemplate(ctx, f.actor, tmpl.ID, projecttemplate.Body{
+		Pretranslation: &nativeproject.PretranslationPatch{MemoryExamples: &off},
+	})
+	require.NoError(t, err)
+	want.MemoryExamples = false
+	require.Equal(t, want, updated.Pretranslation)
 }

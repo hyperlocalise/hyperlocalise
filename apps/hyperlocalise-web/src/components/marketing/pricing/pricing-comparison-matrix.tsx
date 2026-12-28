@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text, TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Title, Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import type {
@@ -118,13 +118,10 @@ export function PricingComparisonMatrix({
   return (
     <section aria-labelledby="pricing-compare-heading" className="space-y-10">
       <div className="flex flex-col gap-3 max-w-2xl">
-        <TypographyH2
-          id="pricing-compare-heading"
-          className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-4xl"
-        >
+        <Title id="pricing-compare-heading" tagName="h2" typographyRole="marketing-subsection">
           {heading}
-        </TypographyH2>
-        <TypographyP className="sm:text-lg" tone="subtle">
+        </Title>
+        <TypographyP size="large" tone="subtle">
           {subcopy}
         </TypographyP>
       </div>
@@ -186,9 +183,9 @@ export function PricingComparisonMatrix({
                           {createElement(Icon, { className: "size-4" })}
                         </span>
                       ) : null}
-                      <TypographyH3 className="md:text-lg" size="large">
+                      <Title tagName="h3" typographyRole="section-title">
                         {section.title}
-                      </TypographyH3>
+                      </Title>
                     </Row>
                     <TypographyP size="small" tone="subtle">
                       {section.description}

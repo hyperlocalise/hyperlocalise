@@ -48,26 +48,7 @@ var conversationAccessSQL = `i.organization_id = $1 and (
                 and exists (
                     select 1 from visual_workflow_approval_requests a
                     where a.interaction_id = i.id and a.organization_id = $1
-                        and (
-                            (
-                                a.reviewer_type = 'user'
-                                and (
-                                    a.reviewer_id = $3::text
-                                    or a.reviewer_id = (
-                                        select u.workos_user_id from users u where u.id = $3
-                                    )
-                                )
-                            )
-                            or (
-                                a.reviewer_type = 'team'
-                                and exists (
-                                    select 1 from team_memberships tm
-                                    join teams t on t.id = tm.team_id
-                                    where tm.team_id::text = a.reviewer_id
-                                        and tm.user_id = $3 and t.organization_id = $1
-                                )
-                            )
-                        )
+                        and ` + approvalReviewerSQL("a", 3, 1) + `
                 )
             )
         )`

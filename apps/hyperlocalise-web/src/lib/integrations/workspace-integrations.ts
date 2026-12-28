@@ -28,7 +28,7 @@ import {
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 
-export const workspaceComingSoonCollaborationSlugs = ["microsoft-teams", "jira"] as const;
+export const workspaceComingSoonCollaborationSlugs = ["microsoft-teams"] as const;
 
 export const workspaceComingSoonGuidelineSlugs = ["sharepoint"] as const;
 
@@ -41,8 +41,9 @@ export const workspacePipesSourceControlSlugs = [
 ] as const satisfies readonly PipesProviderSlug[];
 
 export const workspacePipesCollaborationSlugs = [
-  "atlassian",
+  "jira",
   "linear",
+  "atlassian",
 ] as const satisfies readonly PipesProviderSlug[];
 
 export const workspacePipesGuidelineSlugs = [

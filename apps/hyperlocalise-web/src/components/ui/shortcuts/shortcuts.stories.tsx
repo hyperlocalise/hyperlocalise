@@ -71,7 +71,7 @@ function DemoPage() {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button className="relative">
+          <Button>
             Save
             <ShortcutHint keys="mod+s" />
           </Button>

@@ -22,15 +22,16 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { projectFileCatApiMessages } from "@/components/content-editor/project-file/project-file-content-editor-api.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db, schema } from "@/lib/database/client";
 import { maxCatFilteredExportSegments } from "@/lib/projects/content-editor/content-editor-filtered-export";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { exportBilingualFile, importBilingualFile, toast } from "../helpers/bilingual-files";
+import { exportBilingualFile, importBilingualFile } from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -56,6 +57,7 @@ import {
 } from "../helpers/offline-review-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const LARGE_FILE_TIMEOUT_MS = 600_000;
@@ -83,10 +85,16 @@ const REVIEWED: SeededString[] = [
   inReview("open.action", "Open", "Ouvrir"),
   inReview("open.state", "Open", "Ouvert"),
 ];
+/** A draft needs review too. */
+const DRAFT: SeededString = {
+  key: "later",
+  sourceText: "See you later",
+  text: "À plus tard",
+  status: "draft",
+};
 /** Strings that a list of those that need review leaves out. */
 const OTHERS: SeededString[] = [
   { key: "thanks", sourceText: "Thank you", text: "Merci", status: "approved" },
-  { key: "later", sourceText: "See you later", text: "À plus tard", status: "draft" },
   { key: "soon", sourceText: "Coming soon" },
 ];
 const CHANGES = {
@@ -119,12 +127,19 @@ async function importReview(
     mimeType: REVIEW_FILE_TYPES[format],
     content,
   });
-  const result = toast(
-    page,
-    uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
-  ).first();
+  const success = uiPattern(contentEditorImportDialogMessages.importSuccess, { imported });
+  // The dialog stays open and lists the rows it could not import. With none, it closes.
+  const dialog = page.getByRole("dialog").filter({ hasText: success });
+  const result = selectionResult(page, success).first().or(dialog);
   await result.waitFor({ state: "visible", timeout });
-  return result.innerText();
+  const summary = await result.innerText();
+  if (await dialog.isVisible()) {
+    await dialog
+      .getByRole("button", { name: uiText(contentEditorImportDialogMessages.done), exact: true })
+      .click();
+    await dialog.waitFor({ state: "hidden" });
+  }
+  return summary;
 }
 
 async function revisionCounts(keyIds: Record<string, string>) {
@@ -153,11 +168,11 @@ describe("an offline review of the editor's list", () => {
   it.each(FORMATS)(
     "brings back only the two targets changed in a filtered %s, once each",
     async (format) => {
-      const { page, project, file } = await openEditor([...REVIEWED, ...OTHERS]);
+      const { page, project, file } = await openEditor([...REVIEWED, DRAFT, ...OTHERS]);
       await filterQueue(
         page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+        uiText(filterNameMessages.filterNeedsReview),
       );
       await editorRow(page, "Thank you").waitFor({ state: "detached" });
       const before = await readTranslations(project.projectId);
@@ -165,7 +180,7 @@ describe("an offline review of the editor's list", () => {
 
       const exported = await exportBilingualFile(page, format);
       expect(await readReviewTargets(format, exported)).toEqual({
-        ...textsOf(REVIEWED),
+        ...textsOf([...REVIEWED, DRAFT]),
         // A spreadsheet would run the text as a formula without the apostrophe.
         ...(format === "CSV" ? { formula: "'=SOMME(A1:A3)" } : {}),
       });
@@ -420,10 +435,7 @@ describe("an offline review of the editor's list", () => {
         content: Buffer.from(saved.toString("utf8"), "latin1"),
       });
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
@@ -487,13 +499,12 @@ describe("an offline review of the editor's list", () => {
 
       const [exported] = await Promise.all([
         exportBilingualFile(page, "CSV", { timeout: LARGE_TRANSFER_TIMEOUT_MS }),
-        toast(
-          page,
-          uiPattern(projectFileCatApiMessages.filteredExportTruncated, {
-            count: maxCatFilteredExportSegments,
-          }),
-        )
-          .first()
+        page
+          .getByText(
+            uiText(projectFileCatApiMessages.filteredExportTruncated, {
+              count: maxCatFilteredExportSegments,
+            }),
+          )
           .waitFor({ state: "visible", timeout: LARGE_TRANSFER_TIMEOUT_MS }),
       ]);
       // The file has the first strings of the list, and only the last one is missing.

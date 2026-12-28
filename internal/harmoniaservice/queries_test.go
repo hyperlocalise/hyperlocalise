@@ -24,24 +24,49 @@ func TestValidQueryIntent(t *testing.T) {
 	status := func(value string) *pb.Mutation {
 		return &pb.Mutation{Intent: &pb.Mutation_SetQueryStatus{SetQueryStatus: &pb.SetQueryStatus{QueryId: id, Status: value}}}
 	}
+	update := func(change *pb.UpdateQuery) *pb.Mutation {
+		change.QueryId = id
+		return &pb.Mutation{Intent: &pb.Mutation_UpdateQuery{UpdateQuery: change}}
+	}
+	value := func(json string) *pb.Mutation {
+		return &pb.Mutation{Intent: &pb.Mutation_SetQueryValue{SetQueryValue: &pb.SetQueryValue{QueryId: id, ColumnKey: "note", Value: json}}}
+	}
 	for name, tc := range map[string]struct {
 		mutation *pb.Mutation
 		want     bool
 	}{
-		"query":                {create(func(*pb.CreateQuery) {}), true},
-		"query without an id":  {create(func(c *pb.CreateQuery) { c.QueryId = "" }), false},
-		"assignee not an id":   {create(func(c *pb.CreateQuery) { c.AssigneeUserId = "ada" }), false},
-		"NUL in the title":     {create(func(c *pb.CreateQuery) { c.Title = "a\x00" }), false},
-		"NUL in a value":       {create(func(c *pb.CreateQuery) { c.Values["note"] = `"\u0000"` }), false},
-		"reply":                {reply(func(*pb.AddQueryReply) {}), true},
-		"parent not an id":     {reply(func(r *pb.AddQueryReply) { r.ParentId = "first" }), false},
-		"mention not an id":    {reply(func(r *pb.AddQueryReply) { r.MentionedUserIds = []string{"ada"} }), false},
-		"status":               {status("wont_fix"), true},
-		"unknown status":       {status("done"), false},
-		"not a query's change": {&pb.Mutation{Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{}}}, false},
+		"query":                    {create(func(*pb.CreateQuery) {}), true},
+		"query without an id":      {create(func(c *pb.CreateQuery) { c.QueryId = "" }), false},
+		"assignee not an id":       {create(func(c *pb.CreateQuery) { c.AssigneeUserId = "ada" }), false},
+		"NUL in the title":         {create(func(c *pb.CreateQuery) { c.Title = "a\x00" }), false},
+		"NUL in a value":           {create(func(c *pb.CreateQuery) { c.Values["note"] = `"\u0000"` }), false},
+		"reply":                    {reply(func(*pb.AddQueryReply) {}), true},
+		"parent not an id":         {reply(func(r *pb.AddQueryReply) { r.ParentId = "first" }), false},
+		"mention not an id":        {reply(func(r *pb.AddQueryReply) { r.MentionedUserIds = []string{"ada"} }), false},
+		"status":                   {status("wont_fix"), true},
+		"unknown status":           {status("done"), false},
+		"change":                   {update(&pb.UpdateQuery{Title: new("Title"), AssigneeUserId: new("")}), true},
+		"change to no status":      {update(&pb.UpdateQuery{Status: new("")}), false},
+		"new assignee not an id":   {update(&pb.UpdateQuery{AssigneeUserId: new("ada")}), false},
+		"string not an id":         {update(&pb.UpdateQuery{TranslationKeyId: new("cart.title")}), false},
+		"NUL in the description":   {update(&pb.UpdateQuery{Description: new("a\x00")}), false},
+		"value":                    {value(`"Ask Ada"`), true},
+		"cleared value":            {value("null"), true},
+		"value that is not JSON":   {value("Ask Ada"), false},
+		"no value":                 {value(""), false},
+		"escaped NUL in the value": {value(`"\u0000"`), false},
+		"not a query's change":     {&pb.Mutation{Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{}}}, false},
 	} {
 		t.Run(name, func(t *testing.T) { require.Equal(t, tc.want, validQueryIntent(tc.mutation)) })
 	}
+}
+
+// A field that the client left out stays as it is, and an empty one is cleared.
+func TestChangedField(t *testing.T) {
+	require.False(t, changed(nil).Present)
+	require.True(t, changed(new("")).Present)
+	require.Nil(t, changed(new("")).Value)
+	require.Equal(t, "fr", *changed(new("fr")).Value)
 }
 
 func TestColumnValues(t *testing.T) {

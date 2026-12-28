@@ -163,10 +163,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 			continue
 		}
 		if keys == nil {
-			capHint := len(values) - len(seen)
-			if capHint < 1 {
-				capHint = 1
-			}
+			capHint := max(len(values)-len(seen), 1)
 			keys = make([]string, 0, capHint)
 		}
 		keys = append(keys, key)
@@ -219,6 +216,10 @@ func resolveCSVColumns(headers []string, keyColumn, valueColumn string) (int, in
 	}
 
 	valueFallback := []string{"target", "value", "source"}
+	if columns := unityLocaleColumns(headers); len(columns) > 0 {
+		// "Id" is a number and "Shared Comments" a note, so the text starts at the languages.
+		valueFallback = append(valueFallback, columns[0].header)
+	}
 	if strings.TrimSpace(valueColumn) == "" {
 		for i := range headers {
 			if i == keyIdx {

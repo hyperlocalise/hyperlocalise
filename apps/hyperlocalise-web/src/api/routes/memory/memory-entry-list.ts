@@ -22,7 +22,12 @@ import {
   type MemoryEntryCursorError,
   type MemoryEntryListFilterFields,
 } from "./memory-entry-cursor";
-import type { ListMemoryEntriesQuery } from "./memory.schema";
+import type { ListMemoryEntriesQuery as AnyMemoryEntriesQuery } from "./memory.schema";
+
+/** This older list knows two orders. The others are only in go-svc. */
+type ListMemoryEntriesQuery = Omit<NonNullable<AnyMemoryEntriesQuery>, "sort"> & {
+  sort?: MemoryEntryListFilterFields["sort"];
+};
 
 type MemoryEntry = typeof schema.memoryEntries.$inferSelect;
 

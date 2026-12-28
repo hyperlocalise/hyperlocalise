@@ -2,18 +2,22 @@ package harmoniafeed
 
 import (
 	"context"
+	"fmt"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // fixture is an organization with a native project, one key and its French translation.
 type fixture struct {
 	*testenv.Scope
+	fileID        string
 	keyID         string
 	translationID string
 }
@@ -25,11 +29,10 @@ func newFixture(t *testing.T) fixture {
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
 	f := fixture{Scope: scope}
 	ctx := t.Context()
-	var fileID string
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO repository_source_files (organization_id, project_id, source_path, branch_name)
-		VALUES ($1, $2, 'en.json', 'main') RETURNING id::text`, f.OrganizationID, f.ProjectID).Scan(&fileID))
+		VALUES ($1, $2, 'en.json', 'main') RETURNING id::text`, f.OrganizationID, f.ProjectID).Scan(&f.fileID))
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO project_translation_keys (organization_id, project_id, repository_source_file_id, key, source_text, normalized_source_text)
-		VALUES ($1, $2, $3, 'greeting', 'Hello', 'hello') RETURNING id::text`, f.OrganizationID, f.ProjectID, fileID).Scan(&f.keyID))
+		VALUES ($1, $2, $3, 'greeting', 'Hello', 'hello') RETURNING id::text`, f.OrganizationID, f.ProjectID, f.fileID).Scan(&f.keyID))
 	require.NoError(t, f.Pool.QueryRow(ctx, `INSERT INTO project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin)
 		VALUES ($1, $2, $3, 'fr', 'Bonjour', 'draft', 'manual', 'human') RETURNING id::text`, f.OrganizationID, f.ProjectID, f.keyID).Scan(&f.translationID))
 	return f
@@ -255,6 +258,37 @@ func TestProjectDeleteSendsResetMarker(t *testing.T) {
 	require.Equal(t, f.ProjectID, batch.Changes[0].ProjectID)
 }
 
+// A bulk write names the files and languages it changed, live and to a client that comes back later.
+func TestBulkWriteSendsWhatItChanged(t *testing.T) {
+	f := newFixture(t)
+	before := f.cursor(t)
+	feed := f.feed(t, Config{PollInterval: 50 * time.Millisecond})
+	sub := f.subscribe(t, feed, before)
+	joined(t, sub)
+
+	require.NoError(t, pgx.BeginFunc(t.Context(), f.Pool, func(tx pgx.Tx) error {
+		if err := synctag.Tag(t.Context(), tx, synctag.Tags{ActorKind: synctag.System, Bulk: true}); err != nil {
+			return err
+		}
+		_, err := tx.Exec(t.Context(), `UPDATE project_translations SET text = 'Salut' WHERE id = $1`, f.translationID)
+		return err
+	}))
+	for _, sub := range []*Subscription{sub, f.subscribe(t, feed, before)} {
+		batch := next(t, sub, 3*time.Second)
+		require.Len(t, batch.Changes, 1)
+		require.Equal(t, KindReset, batch.Changes[0].Kind)
+		require.Equal(t, []string{f.fileID}, batch.Changes[0].ResetFileIDs)
+		require.Equal(t, []string{"fr"}, batch.Changes[0].ResetLocales)
+	}
+	// Markers of other writers say neither.
+	_, err := f.Pool.Exec(t.Context(), `INSERT INTO sync_changes (organization_id, project_id, entity_kind) VALUES ($1, $2, 'reset')`,
+		f.OrganizationID, f.ProjectID)
+	require.NoError(t, err)
+	batch := next(t, sub, 3*time.Second)
+	require.Nil(t, batch.Changes[0].ResetFileIDs)
+	require.Nil(t, batch.Changes[0].ResetLocales)
+}
+
 func TestSubscribeRejectsInvalidCursor(t *testing.T) {
 	f := newFixture(t)
 	feed := New(Config{Pool: f.Pool})
@@ -348,4 +382,55 @@ func TestTopicChangesReachTheirFollowers(t *testing.T) {
 	batch := next(t, other, 5*time.Second)
 	require.Len(t, batch.Changes, 1)
 	require.Equal(t, KindTranslation, batch.Changes[0].Kind)
+}
+
+// Transactions that overlap commit in another order than they started. Each poll reads its cursor and
+// its changes in one statement, so none may be missed or come twice, for a follower or a late joiner.
+func TestOverlappingTransactionsArriveOnce(t *testing.T) {
+	f := newFixture(t)
+	feed := f.feed(t, Config{PollInterval: time.Millisecond, Buffer: 10000})
+	start := f.cursor(t)
+	follower := f.subscribe(t, feed, start)
+	joined(t, follower)
+
+	const writers, writes = 8, 40
+	var running sync.WaitGroup
+	for writer := range writers {
+		running.Go(func() {
+			for write := range writes {
+				topic := fmt.Sprintf("%d-%d", writer, write)
+				assert.NoError(t, pgx.BeginFunc(t.Context(), f.Pool, func(tx pgx.Tx) error {
+					for _, part := range []string{"a", "b"} {
+						if _, err := tx.Exec(t.Context(), `INSERT INTO sync_changes (organization_id, project_id, entity_kind, operation_id)
+							VALUES ($1, $2, 'reset', $3)`, f.OrganizationID, f.ProjectID, topic+part); err != nil {
+							return err
+						}
+						time.Sleep(time.Duration((writer*7+write)%5) * time.Millisecond)
+					}
+					return nil
+				}))
+			}
+		})
+	}
+	time.Sleep(50 * time.Millisecond)
+	late := f.subscribe(t, feed, start)
+	running.Wait()
+
+	for _, sub := range []*Subscription{follower, late} {
+		seen := map[string]int{}
+		for len(seen) < 2*writers*writes {
+			batch := next(t, sub, 5*time.Second)
+			transactions := map[uint64]int{}
+			for _, c := range batch.Changes {
+				seen[c.OperationID]++
+				transactions[c.Txid]++
+			}
+			for _, rows := range transactions {
+				require.Equal(t, 2, rows, "a transaction arrives whole")
+			}
+		}
+		for operation, times := range seen {
+			require.Equal(t, 1, times, operation)
+		}
+	}
 }

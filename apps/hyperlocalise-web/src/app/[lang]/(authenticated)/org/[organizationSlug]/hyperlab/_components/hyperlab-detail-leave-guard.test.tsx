@@ -28,7 +28,7 @@ import {
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
   hyperlabJapanAudience,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
@@ -49,6 +49,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),

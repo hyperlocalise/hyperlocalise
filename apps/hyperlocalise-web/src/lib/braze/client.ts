@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import {
   BRAZE_CONTENT_BLOCK_MAX_BYTES,
   BRAZE_EMAIL_BODY_MAX_BYTES,
@@ -30,6 +32,11 @@ export class BrazeApiError extends Error {
     this.status = input.status;
     this.code = input.code ?? "braze_api_error";
   }
+}
+
+/** Whether Braze says that an email template or Content Block is not there, or no longer. */
+export function isBrazeNotFoundError(error: unknown): boolean {
+  return error instanceof BrazeApiError && error.code === "braze_not_found";
 }
 
 export function isBrazeDragAndDropTemplateError(error: unknown): boolean {
@@ -284,9 +291,8 @@ function appendListQuery(url: URL, query?: BrazeListQuery) {
   }
   url.searchParams.set("limit", String(listLimit(query?.limit)));
   if (query?.offset != null && query.offset > 0) {
+    // Braze refuses an offset of 0.
     url.searchParams.set("offset", String(Math.floor(query.offset)));
-  } else if (query?.offset === 0) {
-    url.searchParams.set("offset", "0");
   }
 }
 
@@ -333,6 +339,12 @@ export function classifyBrazeError(
     return "braze_name_exists";
   }
   if (
+    path?.includes("/info") &&
+    (status === 404 || /has been deleted|invalid for this workspace|^no .+ with id\b/.test(lower))
+  ) {
+    return "braze_not_found";
+  }
+  if (
     lower.includes("does not have multi-language") ||
     lower.includes("does not support multi-language") ||
     lower.includes("multi-language setup")
@@ -359,6 +371,16 @@ export function classifyBrazeError(
     return "braze_unauthorized";
   }
   return "braze_api_error";
+}
+
+const BRAZE_ATTEMPTS = 3;
+const BRAZE_RETRY_DELAY_MS = 1_000;
+
+function readableBrazeMessage(status: number, message: string): string {
+  if (status === 401 || status === 403) {
+    return `Braze did not accept the API key. Check the key and its permissions in Integrations, then try again. Braze said: ${message}`;
+  }
+  return message;
 }
 
 export function brazePermissionNameFromError(error: unknown): string | null {
@@ -500,6 +522,7 @@ export function createBrazeTemplatesClient(input: {
   apiKey: string;
   restEndpoint: BrazeRestEndpoint;
   fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
 }): BrazeTemplatesClient {
   const baseUrl = resolveBrazeRestBaseUrl(input.restEndpoint);
   const fetchImpl = input.fetchImpl ?? fetch;
@@ -508,14 +531,30 @@ export function createBrazeTemplatesClient(input: {
     Accept: "application/json",
   };
 
+  /**
+   * A busy Braze gets the call again. A POST is only sent again when Braze refused it as one too
+   * many: after an error, it may have made the copy.
+   */
+  async function send(path: string, init?: RequestInit): Promise<Response> {
+    for (let attempt = 1; ; attempt += 1) {
+      const response = await fetchImpl(`${baseUrl}${path}`, {
+        ...init,
+        headers: {
+          ...headers,
+          ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        },
+      });
+      const canRetry =
+        response.status === 429 || (response.status >= 500 && init?.method !== "POST");
+      if (!canRetry || attempt === BRAZE_ATTEMPTS) {
+        return response;
+      }
+      await sleep((input.retryDelayMs ?? BRAZE_RETRY_DELAY_MS) * attempt);
+    }
+  }
+
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const response = await fetchImpl(`${baseUrl}${path}`, {
-      ...init,
-      headers: {
-        ...headers,
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      },
-    });
+    const response = await send(path, init);
     const text = await response.text();
     let body: unknown = null;
     if (text) {
@@ -528,7 +567,7 @@ export function createBrazeTemplatesClient(input: {
     if (!response.ok) {
       const message = readErrorMessage(body, `Braze request failed (${response.status}).`);
       throw new BrazeApiError({
-        message,
+        message: readableBrazeMessage(response.status, message),
         status: response.status,
         code: classifyBrazeError(
           response.status,
@@ -539,6 +578,20 @@ export function createBrazeTemplatesClient(input: {
       });
     }
     return (body ?? {}) as T;
+  }
+
+  /** Braze answers 200 with only a message for an item that it can't show. */
+  async function requestInfo<T extends object>(path: string, nameField: keyof T): Promise<T> {
+    const info = await request<T>(path);
+    if (typeof info[nameField] !== "string") {
+      const message = readErrorMessage(info, "Braze does not have this item.");
+      throw new BrazeApiError({
+        message,
+        status: 404,
+        code: classifyBrazeError(404, message, path),
+      });
+    }
+    return info;
   }
 
   return {
@@ -556,7 +609,7 @@ export function createBrazeTemplatesClient(input: {
     async getEmailTemplate(emailTemplateId) {
       const url = new URL("/templates/email/info", baseUrl);
       url.searchParams.set("email_template_id", emailTemplateId);
-      return request<BrazeEmailTemplateInfo>(`${url.pathname}${url.search}`);
+      return requestInfo<BrazeEmailTemplateInfo>(`${url.pathname}${url.search}`, "template_name");
     },
     async createEmailTemplate(createInput) {
       if (utf8ByteLength(createInput.body) > BRAZE_EMAIL_BODY_MAX_BYTES) {
@@ -608,7 +661,7 @@ export function createBrazeTemplatesClient(input: {
     async getContentBlock(contentBlockId) {
       const url = new URL("/content_blocks/info", baseUrl);
       url.searchParams.set("content_block_id", contentBlockId);
-      return request<BrazeContentBlockInfo>(`${url.pathname}${url.search}`);
+      return requestInfo<BrazeContentBlockInfo>(`${url.pathname}${url.search}`, "name");
     },
     async createContentBlock(createInput) {
       if (utf8ByteLength(createInput.content) > BRAZE_CONTENT_BLOCK_MAX_BYTES) {

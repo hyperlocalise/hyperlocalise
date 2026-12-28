@@ -279,6 +279,7 @@ describe("the API routes a vendor may call", () => {
 
   it("lists exactly the routes the design opens", () => {
     expect([...VENDOR_API_ROUTES].toSorted()).toEqual([
+      "GET /api/orgs/:organizationSlug/files/:fileId",
       "GET /api/orgs/:organizationSlug/projects/:projectId/assets/:fileId",
       "GET /api/orgs/:organizationSlug/projects/:projectId/files/translations/download",
       "POST /api/orgs/:organizationSlug/projects/:projectId/files/detail/cat/concordance",

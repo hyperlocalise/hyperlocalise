@@ -12,8 +12,7 @@
  */
 /**
  * The free localisation audit. docker/website-mock-e2e/server.mjs plays the audited websites, and
- * src/e2e/sandbox/page-reader.cjs the browser that reads them. It doesn't lay pages out, so the
- * visual checks don't apply here.
+ * src/e2e/sandbox/page-reader.cjs the browser that reads them. It doesn't run a page's JavaScript.
  */
 import { randomUUID } from "node:crypto";
 
@@ -21,8 +20,8 @@ import { and, asc, eq, gte, like } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { addDomainDialogMessages as addMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/add-domain-dialog.messages";
-import { domainAuditViewMessages as deepMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/domains/_components/domain-audit-view.messages";
+import { addDomainDialogMessages as addMessages } from "@/packages/domains/adding-domains/add-domain-dialog.messages";
+import { domainAuditMessages as deepMessages } from "@/packages/domains/auditing-domains/domain-audit.messages";
 import {
   getLocalisationAuditPageCopy,
   getLocalisationAuditResultCopy,
@@ -45,7 +44,6 @@ import {
 import { emailsTo } from "../helpers/emails";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uiText } from "../helpers/ui-text";
-import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 300_000;
 /** Reading a site and scoring it. */
@@ -72,6 +70,8 @@ const ENGLISH =
   "We make leather bags by hand in our workshop. Every bag is made to last, and you can send it back to us for repair whenever you need. Choose the colour that you like, and we will ship it to your door within a week.";
 const FRENCH =
   "Nous fabriquons nos sacs en cuir à la main dans notre atelier. Chaque sac est fait pour durer, et vous pouvez nous le renvoyer pour une réparation quand vous le souhaitez. Choisissez la couleur qui vous plaît, et nous vous le livrons chez vous en une semaine.";
+const SPANISH =
+  "Hacemos nuestros bolsos de cuero a mano en nuestro taller. Cada bolso está hecho para durar, y puedes enviárnoslo para repararlo siempre que lo necesites. Elige el color que más te guste y te lo llevamos a casa en una semana.";
 const GERMAN =
   "Wir fertigen unsere Ledertaschen von Hand in der eigenen Werkstatt. Jede Tasche ist für viele Jahre gemacht, und Sie können sie jederzeit zur Reparatur an uns senden. Wählen Sie die Farbe, die Ihnen gefällt, und wir liefern sie innerhalb einer Woche nach Hause.";
 
@@ -87,6 +87,24 @@ async function publishShopWithMistakes() {
     "/de/": html("en", "Harbour Taschen", GERMAN),
   });
   return domain;
+}
+
+/**
+ * A page of a shop whose design has room for English only: the button has a fixed width, and the
+ * offer stays on one line.
+ */
+function designedPage(lang: string, title: string, text: string, buy: string, offer: string) {
+  return {
+    body: `<!doctype html><html lang="${lang}"><head><title>${title}</title><style>
+      body { margin: 0; font: 16px sans-serif }
+      .buy { width: 140px; overflow: hidden; white-space: nowrap }
+      .offer { white-space: nowrap }
+      </style></head><body>
+      <nav><a href="/">English</a> <a href="/fr/">Français</a> <a href="/de/">Deutsch</a>
+      <a href="/es/">Español</a> <a href="/care/">Care</a> <a href="/fr/care/">Entretien</a></nav>
+      <main><h1>${title}</h1><p>${text}</p><p class="offer">${offer}</p>
+      <button class="buy">${buy}</button></main></body></html>`,
+  };
 }
 
 async function readAudit(domain: string) {
@@ -147,7 +165,7 @@ describe("localisation audit", () => {
       );
   });
 
-  // @journey connect.audit
+  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.list > connect.audit.claim
   it(
     "names the mistakes of a site, sends a summary by email, and leads to claiming the domain",
     async () => {
@@ -215,7 +233,6 @@ describe("localisation audit", () => {
 
       // Someone with a workspace takes the domain over from its report.
       const admin = await loginAsAdmin(page);
-      await enableWorkspaceFlag(admin, "workspace-domains");
       await page.goto(e2eUrl(`/en/claim-domain/${audit.domainSlug}`));
       const dialog = page.getByRole("dialog");
       await dialog.waitFor(LOADED);
@@ -226,7 +243,82 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit
+  // @journey connect.audit.layout
+  it(
+    "names pages whose translation breaks the layout, unless the original breaks it as well",
+    async () => {
+      const page = await openAsVisitor();
+      const domain = newWebsiteDomain();
+      const longOffer = "Nur in dieser Woche versenden wir jede Bestellung kostenlos. ".repeat(6);
+      await publishWebsite(domain, {
+        "/": designedPage("en", "Harbour Bags", ENGLISH, "Add to bag", "Free delivery"),
+        "/fr/": designedPage(
+          "fr",
+          "Sacs Harbour",
+          FRENCH,
+          "Ajouter cet article au panier",
+          "Livraison offerte",
+        ),
+        "/de/": designedPage("de", "Harbour Taschen", GERMAN, "In die Tasche", longOffer),
+        "/es/": designedPage(
+          "es",
+          "Bolsos Harbour",
+          SPANISH,
+          "Comprar",
+          "Esta semana el envío es gratis en todos los pedidos a España y Portugal",
+        ),
+        // This button is too narrow in English already, which is no mistake of the translation.
+        "/care/": designedPage(
+          "en",
+          "Leather care",
+          ENGLISH,
+          "Read our guide to leather care",
+          "Free repairs",
+        ),
+        "/fr/care/": designedPage(
+          "fr",
+          "Entretien du cuir",
+          FRENCH,
+          "Lire notre guide d'entretien du cuir",
+          "Réparations offertes",
+        ),
+      });
+
+      expect(await startAudit(page, `https://${domain}`)).toBe(201);
+      await waitForStatus(domain, "succeeded");
+
+      const report = (await readAudit(domain))!.report!;
+      expect(report.pagesCrawled).toBe(6);
+      // One finding for each kind of mistake. On a phone, all three translations break.
+      const pageUrl = (path: string) => `https://${domain}${path}`;
+      const broken = report.findings.filter(({ where }) => where?.startsWith("Rendered layout"));
+      expect(broken).toHaveLength(3);
+      expect(broken).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            title: "Localized text is clipped",
+            url: pageUrl("/fr/"),
+            evidence: expect.stringContaining("Ajouter cet article au panier"),
+          }),
+          expect.objectContaining({
+            title: "Localized layout overflows the viewport",
+            url: pageUrl("/de/"),
+          }),
+          expect.objectContaining({
+            title: "Localized page breaks on mobile",
+            summary: expect.stringContaining("Affects 3 sampled pages."),
+          }),
+        ]),
+      );
+      const { evidence } = broken.find(({ title }) => title.endsWith("breaks on mobile"))!;
+      for (const path of ["/fr/", "/de/", "/es/"]) {
+        expect(evidence).toMatch(new RegExp(`${domain}${path}(,|$)`));
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.audit.unread > connect.audit.again
   it(
     "says so when a site can't be read, and never reads a private address",
     async () => {
@@ -285,7 +377,7 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit
+  // @journey connect.audit.again
   it(
     "marks a report made with an older method, and replaces it after a day",
     async () => {
@@ -330,14 +422,13 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit.deep
+  // @journey connect.audit.deep > connect.audit.deep.changes > connect.audit.deep.refused
   it(
     "checks every page of a claimed domain, and shows what changed since the last time",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
       const admin = await loginAsAdmin(page);
-      await enableWorkspaceFlag(admin, "workspace-domains");
       const { organizationId } = await provisionNativeProjectFixture(admin, "Deep audit E2E");
       const domain = await publishShopWithMistakes();
       const linked = await seedLinkedDomain({ organizationId, domain, marketIds: ["france-fr"] });

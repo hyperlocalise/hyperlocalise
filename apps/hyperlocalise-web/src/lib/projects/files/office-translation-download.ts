@@ -170,6 +170,8 @@ export async function loadProjectOfficeTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch's file when left out, its import settings from any. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
 }): Promise<
   Result<ProjectOfficeTranslationDownload | null, ProjectOfficeTranslationDownloadError>
 > {
@@ -189,6 +191,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
       // The Excel writer clears a cell without a value, so a saved copy of the source must be here.
       keepSameAsSource: true,
       branchName: input.branchName,
+      pseudo: input.pseudo,
     }),
     getLatestRepositorySourceFileVersion({
       organizationId: input.organizationId,

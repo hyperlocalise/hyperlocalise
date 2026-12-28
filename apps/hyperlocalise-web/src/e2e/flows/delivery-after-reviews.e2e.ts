@@ -20,11 +20,13 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { downloadTranslationsDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { projectContentEditorBehaviorMessages as settingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { downloadTranslationsDialogMessages as dialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { projectContentEditorBehaviorMessages as settingsMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -34,6 +36,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
@@ -70,10 +73,7 @@ async function deliverAfterTwoReviews(page: Page, project: NativeProjectFixture)
   await setting.click();
   // Not exact: the option also names what a translation needs.
   await page.getByRole("option", { name: uiText(settingsMessages.deliveryTwoReviews) }).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(settingsMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Downloads the file in French from the Files page, whose dialog says what the project delivers. */
@@ -84,9 +84,10 @@ async function downloadFrench(page: Page, project: NativeProjectFixture, sourceP
   await dialog
     .getByText(uiText(dialogMessages.deliveryHint))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const approvedOnly = dialog.getByRole("checkbox", { name: uiText(dialogMessages.approvedOnly) });
-  expect(await approvedOnly.isChecked()).toBe(true);
-  expect(await approvedOnly.isDisabled()).toBe(true);
+  // The project decides, so there is nothing to choose.
+  expect(
+    await dialog.getByRole("combobox", { name: uiText(dialogMessages.stringsLabel) }).count(),
+  ).toBe(0);
 
   const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
   await dialog.getByRole("button", { name: uiText(dialogMessages.download), exact: true }).click();
@@ -149,17 +150,21 @@ describe("delivering after reviews", () => {
           { kind: "task", status: "queued", ownerUserId: ben.userId, title: "Second review" },
         ],
       })) as [string, string, string];
-      const finish = async (jobId: string) => {
+      const finish = async (jobId: string, next?: string) => {
         await openJobPage(page, project, jobId);
         await markDone(page);
         await expect.poll(() => readStatuses([jobId]), SAVED).toEqual(["succeeded"]);
+        if (!next) return;
+        // The next step opens with the job changes, which run every minute.
+        await runCron("job-change-events");
+        await expect.poll(() => readStatuses([next]), SAVED).toEqual(["waiting_for_review"]);
       };
 
-      await finish(edit);
+      await finish(edit, first);
       expect(await downloadFrench(page, project, sourcePath)).toEqual(source);
 
       await switchTo(page, ana);
-      await finish(first);
+      await finish(first, second);
       await backToAdmin();
       expect(await downloadFrench(page, project, sourcePath)).toEqual(source);
 

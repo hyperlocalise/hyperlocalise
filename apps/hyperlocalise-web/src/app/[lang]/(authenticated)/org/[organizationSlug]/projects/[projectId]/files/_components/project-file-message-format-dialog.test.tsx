@@ -23,8 +23,6 @@ import { ProjectFileMessageFormatDialog } from "./project-file-message-format-di
 const apiMocks = vi.hoisted(() => ({
   get: vi.fn(),
   patch: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -45,13 +43,6 @@ vi.mock("@/lib/api-client-instance", () => ({
         },
       },
     },
-  },
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: apiMocks.toastSuccess,
-    error: apiMocks.toastError,
   },
 }));
 
@@ -250,7 +241,7 @@ describe("ProjectFileMessageFormatDialog", () => {
     const { onOpenChange } = renderDialog();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Source file not found.");
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
@@ -267,9 +258,9 @@ describe("ProjectFileMessageFormatDialog", () => {
     renderDialog();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load placeholder format.",
+      "Couldn't load the placeholder format.",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 });

@@ -14,21 +14,19 @@
  */
 import { useIntl } from "react-intl";
 
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
-import { hyperlabMessages as messages } from "./hyperlab.messages";
+import { HyperlabPageShell } from "@/packages/hyperlab/showing-pages/page-shell";
+import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
+
 import { HyperlabAudienceLibrary } from "./hyperlab-library";
-import { HyperlabPageShell } from "./hyperlab-page-shell";
 
 export function HyperlabAudiencesPage(props: { organizationSlug: string; canWrite: boolean }) {
   const intl = useIntl();
   return (
-    <HyperlabWorkspaceProvider>
-      <HyperlabPageShell
-        testId="page-hyperlab-audiences"
-        title={intl.formatMessage(messages.audiencesTitle)}
-      >
-        <HyperlabAudienceLibrary {...props} />
-      </HyperlabPageShell>
-    </HyperlabWorkspaceProvider>
+    <HyperlabPageShell
+      testId="page-hyperlab-audiences"
+      title={intl.formatMessage(audiencePageMessages.audiencesTitle)}
+    >
+      <HyperlabAudienceLibrary {...props} />
+    </HyperlabPageShell>
   );
 }

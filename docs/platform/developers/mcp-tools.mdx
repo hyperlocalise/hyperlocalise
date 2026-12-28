@@ -65,9 +65,9 @@ Optional filters match the Content Editor queue:
 - `targetLocale` — one locale. When omitted, the tool returns one row per project target locale.
 - `search` — case-insensitive match on key, source text, context, or target text.
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
-- `queueSort` — `file_order` (default) or `untranslated_first`.
+- `queueSort` — `file_order` (default), `untranslated_first`, or another order of the Content Editor, such as `source_text_asc`, `target_text_asc` or `target_length_desc`.
 
-`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
+`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open job assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
 Read-only roles may list. Saving translations requires a translator, reviewer, developer, localization manager, or admin; approving requires a reviewer, localization manager, or admin. Missing or inaccessible projects, including cross-team and cross-organization reads, return `project_not_found`.
 
@@ -181,8 +181,8 @@ The response contains `findings`, `passages`, `searchAvailable`, and `model`. Ea
 | `get_job`         | Job status by `jobId`. Poll after `run_workflow` until the job is terminal.                        |
 | `update_job`      | Rename, re-describe, reassign, or set/clear the due date on one native job (`dueAt` ISO 8601 or `null`) |
 | `cancel_job`      | Cancel one active native job                                                                       |
-| `claim_task` | Take a task that was offered to several people (`jobId`) |
-| `release_task` | Give back a task so its other assignees can take it (`jobId`) |
+| `claim_task` | Take a job that was offered to several people (`jobId`) |
+| `release_task` | Give back a job so its other assignees can take it (`jobId`) |
 | `list_project_members` | List people who can work on a project, with the ids that `update_job` needs |
 | `get_report`      | One Reports tab (`activity`, `words`, `time`, `ai`, or `costs`) with the same fields as the UI; requires workspace Reports and billing access |
 
@@ -206,7 +206,7 @@ Omit `projectId` to list jobs across every project you can access. Organization-
 
 Each job is compact: `id`, `projectId`, `type`, `status`, `createdAt`, `completedAt`, and a truncated `lastError`. The list does not include input, outcome, or output file bodies. Pagination includes `total`, `limit`, `offset`, `hasMore`, and `nextOffset`.
 
-`get_job` returns the public job envelope: `id`, `projectId`, `type`, `kind`, `status`, timestamps, and `lastError`. Status values include `queued`, `running`, `succeeded`, and `failed`. Completed file jobs also include `outputFiles` with `{ fileId, locale, filename }` so you can pass those ids to `download_translations` or file reads. `failedLocales` lists the languages the job did not translate in full, even when it succeeded, and `followUpJobId` is the job that tries them again, or `null`.
+`get_job` returns the public job envelope: `id`, `projectId`, `type`, `kind`, `status`, timestamps, and `lastError`. Status values include `queued`, `running`, `succeeded`, and `failed`. Completed file jobs also include `outputFiles` with `{ fileId, locale, filename }` so you can pass those ids to `download_translations` or file reads. `failedLocales` lists the languages the job did not translate in full, even when it succeeded, and `followUpJobId` is the job that tries them again, or `null`. `incompleteFiles` lists files of those languages where only a few strings failed, as `{ fileId, locale, filename, failedCount, totalCount }`. They contain untranslated strings and are never in `outputFiles`.
 
 Missing or inaccessible jobs, including jobs from another organization, return `job_not_found`.
 
@@ -253,6 +253,8 @@ The tools below act with your own workspace role, team, project and language acc
 | `branch_changes` | Count what a merge would add, change, conflict or leave removed       |
 | `merge_branch`   | Merge a branch into its parent and remove its files. Cannot be undone |
 | `delete_branch`  | Delete an active branch and its unmerged work                         |
+
+Creating, syncing or merging a large branch can take minutes. After four minutes the tool answers with `branch_create_running`, `branch_sync_running` or `branch_merge_running`, and the work goes on. Call the tool again with the same input to keep waiting: while the work is running, that does not start it a second time. A repeated create or merge also returns the result of one that ended in the last ten minutes.
 
 ### Project setup
 
@@ -378,6 +380,7 @@ The tools below act with your own workspace role, team, project and language acc
 | `workspace_unavailable`                        | The workspace has no address yet; finish setting it up in the app                                                                    |
 | `invalid_input`                                | The arguments do not fit together, or an update has nothing to change; the message says which                                        |
 | `source_text_not_editable`                     | The project does not allow source editing, or the file's format does not support it                                                  |
+| `source_review_pending`                        | The project reviews source text first, and this string's source text, or all of the file's, isn't approved yet                       |
 | `qa_report_not_found`                          | The project has no QA scan yet, or the `run` ID is wrong                                                                             |
 
 

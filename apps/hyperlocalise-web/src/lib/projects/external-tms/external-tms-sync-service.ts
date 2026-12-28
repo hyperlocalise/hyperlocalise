@@ -423,7 +423,7 @@ export class ExternalTmsSyncService extends ProjectServiceBase {
             externalJobId: task.externalJobId,
             externalTaskId: task.externalTaskId ?? null,
             externalStatus: task.externalStatus,
-            title: task.title ?? "Untitled task",
+            title: task.title ?? "Untitled job",
             dueDate,
             targetLocales: task.targetLocales ?? [],
             assignedUsers: task.assignedUsers ?? [],
@@ -441,7 +441,7 @@ export class ExternalTmsSyncService extends ProjectServiceBase {
             set: {
               externalTaskId: task.externalTaskId ?? null,
               externalStatus: task.externalStatus,
-              title: task.title ?? "Untitled task",
+              title: task.title ?? "Untitled job",
               dueDate,
               targetLocales: task.targetLocales ?? [],
               assignedUsers: task.assignedUsers ?? [],

@@ -95,6 +95,12 @@ vi.mock("@/lib/billing/usage-control", () => ({
   usageFeatureIds: { translationJobs: "translation_jobs" },
 }));
 
+// source-review.test.ts runs it against the database.
+vi.mock("@/lib/projects/source-review/source-review", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isFileAwaitingSourceReview: async () => false,
+}));
+
 vi.mock("@/lib/database/client", () => {
   const createSelectBuilder = () => {
     const builder = {
@@ -618,6 +624,8 @@ describe("enqueueFileTranslationJob", () => {
     });
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: "project_1",
+      targetLocales: ["fr-FR"],
       metadata: undefined,
     });
     expect(getStoredFileForJobScopeMock).not.toHaveBeenCalled();
@@ -663,7 +671,12 @@ describe("enqueueExistingFileTranslationJob", () => {
       code: AI_FEATURES_REQUIRED_CODE,
       message: AI_FEATURES_REQUIRED_MESSAGE,
     });
-    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({ organizationId: "org_1", metadata });
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      projectId: "project_1",
+      targetLocales: [],
+      metadata,
+    });
     expect(updateSetMock).not.toHaveBeenCalled();
     expect(jobQueueEnqueueMock).not.toHaveBeenCalled();
   });

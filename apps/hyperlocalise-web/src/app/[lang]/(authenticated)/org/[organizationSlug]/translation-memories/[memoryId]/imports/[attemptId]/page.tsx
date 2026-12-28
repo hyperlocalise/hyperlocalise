@@ -14,7 +14,7 @@ import { hasCapability } from "@/api/auth/policy";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
-import { TmImportAttemptDetail } from "./_components/tm-import-attempt-detail";
+import { WorkspaceMemoryImportReport } from "./_components/workspace-memory-import-report";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "translationMemoryImport");
@@ -37,7 +37,7 @@ async function TranslationMemoryImportAttemptLoader({
   const auth = await requireAppAuthContext({ organizationSlug });
 
   return (
-    <TmImportAttemptDetail
+    <WorkspaceMemoryImportReport
       organizationSlug={organizationSlug}
       memoryId={memoryId}
       attemptId={attemptId}

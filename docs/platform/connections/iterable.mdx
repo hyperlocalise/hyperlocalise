@@ -79,11 +79,11 @@ Unmapped project locales are reported and skipped on import and push.
 7. Set **Existing translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**.
 8. Save the automation.
 
-Iterable is not a trigger type. Use a schedule, **Run now**, or Content Editor **Ingest** for import. Use **Push to Iterable** for write-back.
+Iterable is not a trigger type. Use a schedule, **Run now**, or Content Editor **Import** for import. Use **Push to Iterable** for write-back.
 
 ### Step 4: Import
 
-**Run now**, wait for the schedule, or choose **Ingest**. Import writes:
+**Run now**, wait for the schedule, or choose **Import**. Import writes:
 
 ```text
 iterable/templates/email/{slug}-{templateId}.html
@@ -93,24 +93,34 @@ iterable/templates/sms/{slug}-{templateId}.json
 iterable/snippets/{slug}.html
 ```
 
-Email and in-app files open in HTML File view. In-app files include the notification text and the preview fields. Push and SMS files open in JSON File view. Handlebars in the source, including `{{ snippet "…" }}`, stay protected so a translation does not break personalization.
+Email and in-app files open in HTML File view. In-app files include the notification text and the preview fields. Push and SMS files open in JSON File view. A variable such as `{{firstName}}` stays in its sentence, so you can place it where the language needs it. The editor flags a translation that loses one. Tags that stand on their own, such as `{{#if isMember}}` or `{{ snippet "…" }}`, are not strings to translate, and push puts them back.
 
-**Only empty locales** never overwrites work already in Hyperlocalise. A later import still checks mapped locales when you change a sentence in Iterable.
+Import also takes over translations that Iterable already has, for all five kinds of content. A field, such as the HTML body, is left out when its translation has other blocks than the source.
+
+- **Only empty locales** never overwrites work already in Hyperlocalise.
+- **Refresh imported locales** also updates imported translations that changed in Iterable, unless somebody edited them in Hyperlocalise.
+- **Overwrite all locales** replaces any translation when its text changed in Iterable.
+
+A template keeps its file when you rename it in Iterable. After a change, only the new or changed strings need a translation.
 
 Import does not write to Iterable.
 
 ### Step 5: Review and push
 
 1. Translate and [approve](/platform/cat) the mapped locales you want to write back.
-2. Open an Iterable file in the Content editor. The header shows **Ingest** and **Push to Iterable** for that file. **Push to Iterable** writes the files you select, and the open file is selected by default.
+2. Open an Iterable file in the Content editor. The header shows **Import** and **Push to Iterable** for that file. **Push to Iterable** writes the files you select, and the open file is selected by default.
 3. Open **Run History** for imported, skipped, and failed items.
 
 What push writes:
 
 - **WYSIWYG or side-by-side template.** Push updates that template's locale. The next send can use it. Iterable has no draft for that write.
-- **Drag-and-drop email or in-app template.** Drag-and-drop templates cannot be updated in place through the API. Hyperlocalise creates one new WYSIWYG template and writes the locales there. Later pushes update that same copy. The drag-and-drop original stays unchanged. In Iterable, select the new template on the campaign before the localized copy can send.
+- **Drag-and-drop email or in-app template.** Drag-and-drop templates cannot be updated in place through the API. Hyperlocalise creates one new WYSIWYG template and writes the locales there. Its default language and sender come from the original. Later pushes update that same copy, and make it again if somebody deleted it. The drag-and-drop original stays unchanged. Import and the template list leave these copies out. In Iterable, select the new template on the campaign before the localized copy can send.
 - **Snippet.** Push creates or updates `{snippet-name}_{locale}`. A template that calls `{{ snippet "Welcome_Banner" }}` still renders the original snippet until you change that reference.
 - **In-app inbox.** After push, open the locale in Iterable and turn **Show in mobile inbox** back on if that option was set on the source.
+
+A push updates a locale that Hyperlocalise wrote and nobody changed since. When a teammate changed it in Iterable, push skips it and says so in **Run History**. **Refresh imported locales** also updates locales that were imported and did not change. **Overwrite all locales** always replaces them.
+
+Strings that are not approved keep the text that Iterable has in that locale, or the source text when it has none.
 
 Push does not send a campaign, send a proof, or delete a template.
 
@@ -125,7 +135,7 @@ If the template list is empty, confirm the server-side API key, the data center,
 - Confirm Iterable is connected and the automation is **Active**.
 - Confirm the data center is the one that hosts the Iterable project.
 - Confirm you added locale codes under **Project Settings**, and that project locale tags match those codes exactly.
-- If **Push to Iterable** or **Ingest** is missing, open an Iterable file. Those actions stay hidden on other files. Approve at least one mapped locale, confirm you can manage automations, and wait until any in-progress push finishes.
+- If **Push to Iterable** or **Import** is missing, open an Iterable file. Those actions stay hidden on other files. Approve at least one mapped locale, confirm you can manage automations, and wait until any in-progress push finishes.
 - If an in-app message no longer appears in the mobile inbox, re-enable **Show in mobile inbox** on that locale.
 - If a drag-and-drop campaign still sends the source language, select the new WYSIWYG template on the campaign. Push does not retarget campaigns.
 - Open **Run History** for the failed template, snippet, or locale.

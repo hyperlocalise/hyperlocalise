@@ -42,6 +42,8 @@ and 900–1000 are text. Semantic tokens follow those roles.
 5. Pick a color by meaning, not by hue. A failed job is `destructive` because it failed,
    not because it should look red.
 
+`hyperlocalise/semantic-colors` checks rules 1, 2 and 4.
+
 ## Neutral tokens
 
 ### Surfaces
@@ -135,10 +137,9 @@ Choosing between tokens:
 - **Text, icons, outlines** → the base token: `text-destructive`.
 - **A filled button or solid badge** → `bg-X-solid text-X-foreground`.
 - **An alert or soft badge** → `bg-X-muted text-X border border-X-border`.
-- **Mapping a status:** completed, approved or passed → `success`; failed or rejected →
-  `destructive`; needs review or warning → `warning`; in progress, queued or info →
-  `info`; draft, skipped or archived → `neutral`. Keep one map per domain (for example
-  job status → intent) in code, not one per component.
+- **Showing a status** → [`StatusBadge`](src/components/ui/status-badge.tsx), which picks the
+  color and the icon from what the status means. Keep one map per domain (for example job
+  status → kind) in code, not one per component.
 
 ## Badge and Alert intents
 
@@ -148,8 +149,8 @@ Choosing between tokens:
 `appearance="outline"`: colored border and text without a fill.
 
 ```tsx
-<Badge intent="success">Approved</Badge>
-<Badge intent="warning" appearance="muted">Needs review</Badge>
+<Badge intent="info" appearance="muted">New</Badge>
+<Badge intent="warning" appearance="outline">Must fix</Badge>
 <Alert intent="info" role="status">
     <AlertTitle>Sync is running</AlertTitle>
     <AlertDescription>New strings will appear when it completes.</AlertDescription>
@@ -227,6 +228,10 @@ marketing surfaces (`bg-white text-ink`).
 
 Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (`font-mono`) for code and keys.
 
+Google Sans Flex has only Latin letters, with those of Vietnamese. Google Sans comes next and has Arabic, Cyrillic, Greek,
+Hebrew, Thai, the scripts of India and more. Chinese, Japanese and Korean are in neither, so they
+use the device's font. A browser downloads only the scripts a page shows.
+
 | Role                       | Classes                                                               |
 | -------------------------- | --------------------------------------------------------------------- |
 | Page title                 | `text-2xl font-semibold`                                              |
@@ -244,6 +249,11 @@ The product roles `page-title`, `section-title`, and `card-title` use the same s
 viewport widths. Use `card-title` for card and dialog typography, `group-title` for a part of a
 section or form, and `label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
+
+The other marketing roles also grow with the window: `marketing-index` for the one or two words over
+an index, `marketing-page` for the headline of an article or use case, `marketing-section` and
+`marketing-subsection` for its sections, and `marketing-item` for one of several things in a
+section. Set `weight` on them where the page needs a lighter or bolder heading.
 
 ```tsx
 <Title tagName="h1" typographyRole="page-title">Dictionaries</Title>
@@ -268,6 +278,10 @@ level and replacing size overrides with the appropriate role.
   (`--editor-font-size`) and inline code sized in `em`, which has to follow the text around it.
 - Use `Text` props before classes: `font="mono"` for keys and code, `numeric="tabular"` for
   numbers that line up or change, and `breakBehavior` for long emails, keys and hashes.
+- Set `lang` with `contentLang(locale)` on sources and translations. In the languages of
+  `LARGER_TEXT_LANGUAGES`, `text-2xs` is then 12px / 16px, `text-xs` is 13px / 18px and the content
+  editor's text is 14px / 20px (Compact) or 15px / 22px (Comfortable). In CSS, the
+  `larger-text` variant matches the same languages.
 
 ## Radius
 
@@ -401,10 +415,14 @@ src/app/globals.css  imports, base layer, keyframes only
 `<html dir>` follows the app locale. To see a story in RTL, use the Direction toolbar in Storybook or
 set `globals: { direction: "rtl" }` on the story.
 
-- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right.
-- Add `rtl:rotate-180` to arrows and carets that point forward or back.
+- Use start/end classes (`ms-`, `pe-`, `start-`, `text-start`, `border-s`), not left/right. Lint:
+  `hyperlocalise/start-end-classes`. Left and right are right for a place on a picture, a timeline or
+  a canvas, and for a place measured in JavaScript: disable the rule there and say why.
+- Take arrows and carets from [`app-icons`](src/components/ui/app-icons.ts): `BackIcon`,
+  `ForwardIcon`, `PreviousIcon`, `NextIcon` and `DisclosureIcon` turn around by themselves. Add
+  `rtl:-scale-x-100` to other icons with a direction, such as a reply arrow or a side panel.
 - In JavaScript, read the direction with `useDirection` from
   [`direction.tsx`](src/components/ui/direction.tsx).
 - Wrap key sequences in `KbdGroup`, which keeps them left to right.
-- Put `dir="auto"` on fields and text that hold a translation. Arabic and Hebrew text then gets its
-  font (Google Sans) and no letter spacing, also on an English page.
+- Put `dir="auto"` and `lang` on fields and text that hold a translation. Arabic and Hebrew text then
+  runs the right way with no letter spacing, also on an English page.

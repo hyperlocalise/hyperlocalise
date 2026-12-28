@@ -1,0 +1,15 @@
+{
+  "src/packages/documents/editing-documents/document-assistant-panel.tsx": 5,
+  "src/packages/documents/editing-documents/document-editor.tsx": 3,
+  "src/packages/documents/editing-documents/document-save-status.tsx": 1,
+  "src/packages/documents/editing-documents/document-suggestion-bar.tsx": 2,
+  "src/packages/documents/editing-documents/formatting/selection-toolbar.tsx": 1,
+  "src/packages/documents/editing-documents/navigating/document-outline.tsx": 5,
+  "src/packages/documents/editing-documents/showing-blocks/block-views.tsx": 1,
+  "src/packages/documents/editing-markdown/formatting/editor-toolbar.tsx": 1,
+  "src/packages/documents/editing-markdown/formatting/selection-toolbar.tsx": 1,
+  "src/packages/documents/editing-markdown/inserting-blocks/slash-menu.tsx": 2,
+  "src/packages/documents/editing-markdown/markdown-content.tsx": 3,
+  "src/packages/documents/editing-markdown/markdown-editor.tsx": 3,
+  "src/packages/documents/editing-markdown/mentioning/mention-list.tsx": 1
+}

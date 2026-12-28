@@ -18,7 +18,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as editorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { editingWorkflowsMessages as editorMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import { connectEmailProvider, emailsTo } from "../helpers/emails";

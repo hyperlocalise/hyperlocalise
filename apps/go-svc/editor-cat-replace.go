@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
@@ -54,6 +56,8 @@ const (
 	editorCatReplaceSkipLocked   = "locked"
 	editorCatReplaceSkipHidden   = "hidden"
 	editorCatReplaceSkipApproved = "approved"
+	// editorCatReplaceSkipSourceReview: the project reviews source text first, and this string waits.
+	editorCatReplaceSkipSourceReview = "sourceReview"
 	// editorCatReplaceSkipQa: the replaced text fails a format check the current text passes,
 	// such as a broken placeholder, tag or ICU token, or a check the project makes must fix.
 	editorCatReplaceSkipQa = "qa"
@@ -87,6 +91,8 @@ type editorCatReplaceSkipped struct {
 	Hidden   int `json:"hidden"`
 	Approved int `json:"approved"`
 	Qa       int `json:"qa"`
+	// SourceReview counts strings whose source text waits for approval.
+	SourceReview int `json:"sourceReview"`
 }
 
 func (s *editorCatReplaceSkipped) add(reason string) {
@@ -99,6 +105,8 @@ func (s *editorCatReplaceSkipped) add(reason string) {
 		s.Approved++
 	case editorCatReplaceSkipQa:
 		s.Qa++
+	case editorCatReplaceSkipSourceReview:
+		s.SourceReview++
 	}
 }
 
@@ -133,6 +141,20 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if !regex {
 		expr = regexp.QuoteMeta(find)
 	}
+	pattern, err := compileEditorCatFindPattern(expr, matchCase)
+	if err != nil {
+		return nil, err
+	}
+	replace = norm.NFC.String(replace)
+	if regex {
+		replace = editorCatReplaceTemplate(replace)
+	}
+	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+}
+
+// compileEditorCatFindPattern compiles a regular expression that a person typed. It ignores case
+// unless matchCase is set.
+func compileEditorCatFindPattern(expr string, matchCase bool) (*regexp.Regexp, error) {
 	if !matchCase {
 		expr = "(?i)" + expr
 	}
@@ -140,11 +162,27 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if err != nil {
 		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is not valid.")
 	}
-	replace = norm.NFC.String(replace)
-	if regex {
-		replace = editorCatReplaceTemplate(replace)
+	if size, err := editorCatPatternSize(expr); err != nil || size > editorCatMaxPatternSize {
+		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is too complex. Use fewer or smaller repeats.")
 	}
-	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+	return pattern, nil
+}
+
+// editorCatMaxPatternSize is the most instructions a regular expression may compile to. The time a
+// match can take grows with them. `.{0,1000}`, the largest repeat there is, has about 2,000, while
+// 256 characters of such repeats have over 60,000.
+const editorCatMaxPatternSize = 5000
+
+func editorCatPatternSize(expr string) (int, error) {
+	parsed, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return 0, err
+	}
+	program, err := syntax.Compile(parsed.Simplify())
+	if err != nil {
+		return 0, err
+	}
+	return len(program.Inst), nil
 }
 
 // apply returns text with every match replaced and how many matches there were. Empty matches
@@ -320,17 +358,17 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
 	args = append(args, query.sourcePath)
 	pathN := strconv.Itoa(len(args))
 	where := scope.where
-	translationJoin := ` left join project_translations t on t.translation_key_id = k.id
-            and t.organization_id = k.organization_id and t.target_locale = $` + localeN
+	translationJoin := ` left join project_translations rt on rt.translation_key_id = k.id
+            and rt.organization_id = k.organization_id and rt.target_locale = $` + localeN
 	if body.In == "target" {
 		// Only translated strings have target text to find.
-		translationJoin = ` inner join project_translations t on t.translation_key_id = k.id
-            and t.organization_id = k.organization_id and t.target_locale = $` + localeN + ` and t.text != ''`
+		translationJoin = ` inner join project_translations rt on rt.translation_key_id = k.id
+            and rt.organization_id = k.organization_id and rt.target_locale = $` + localeN + ` and rt.text != ''`
 	}
 	if !body.Regex {
 		// A literal find narrows the read in SQL; ilike matches at least every exact match.
 		args = append(args, "%"+escapeEditorCatIlike(norm.NFC.String(body.Find))+"%")
-		column := `t.text`
+		column := `rt.text`
 		if body.In == "source" {
 			column = `k.source_text`
 		}
@@ -349,8 +387,8 @@ func (api *editorCatAPI) loadEditorCatReplaceCandidates(r *http.Request, actor e
         select k.id, k.key, k.source_text, k.max_length, k.is_hidden,
             coalesce(f.source_path, $`+pathN+`), coalesce(f.message_format, 'auto'),
             `+segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")+`,
-            coalesce(t.text, ''), coalesce(t.status::text, '')
-        from project_translation_keys k`+join+translationJoin+`
+            coalesce(rt.text, ''), coalesce(rt.status::text, '')
+        from project_translation_keys k`+join+scope.filterJoin+translationJoin+`
         where `+where+`
         order by `+order+`
         limit $`+strconv.Itoa(len(args)), args...)
@@ -404,9 +442,13 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 			return nil, 0, err
 		}
 	}
-	var locked map[string]bool
+	var locked, waiting map[string]bool
 	if body.In == "target" && canEdit {
-		if locked, err = api.editorCatReplaceLockedIDs(r, actor, project, query.targetLocale, candidates, matcher); err != nil {
+		matching := editorCatReplaceMatchingIDs(candidates, matcher)
+		if locked, err = api.editorCatReplaceLockedIDs(r, actor, project, query.targetLocale, matching); err != nil {
+			return nil, 0, err
+		}
+		if waiting, err = sourcereview.Awaiting(r.Context(), api.Pool, project.ID, matching); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -429,7 +471,8 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 			if match.MatchCount > 0 {
 				match.ReplacedText = &replaced
 				if canEdit {
-					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[canonicalEditorCatID(c.keyID)], canApprove, qaPolicy)
+					id := canonicalEditorCatID(c.keyID)
+					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy)
 				}
 			}
 		}
@@ -464,12 +507,14 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 }
 
 // editorCatReplaceSkipReason says why a replace would leave a string alone, or "".
-func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, canApprove bool, qaPolicy []byte) string {
+func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte) string {
 	switch {
 	case locked:
 		return editorCatReplaceSkipLocked
 	case c.hidden:
 		return editorCatReplaceSkipHidden
+	case waiting:
+		return editorCatReplaceSkipSourceReview
 	case c.status == "approved" && !canApprove:
 		return editorCatReplaceSkipApproved
 	case len(replaced) > editorCatReplaceMaxTextLen:
@@ -501,14 +546,19 @@ func editorCatReplaceNextStatus(current string) string {
 	return "draft"
 }
 
-// editorCatReplaceLockedIDs reads which matching strings are locked in the locale.
-func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, candidates []editorCatReplaceCandidate, matcher *editorCatReplaceMatcher) (map[string]bool, error) {
+// editorCatReplaceMatchingIDs lists the strings whose target text has a match.
+func editorCatReplaceMatchingIDs(candidates []editorCatReplaceCandidate, matcher *editorCatReplaceMatcher) []string {
 	ids := make([]string, 0)
 	for _, c := range candidates {
 		if _, count := matcher.apply(c.targetText); count > 0 {
 			ids = append(ids, canonicalEditorCatID(c.keyID))
 		}
 	}
+	return ids
+}
+
+// editorCatReplaceLockedIDs reads which of these strings are locked in the locale.
+func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, ids []string) (map[string]bool, error) {
 	if len(ids) == 0 {
 		return map[string]bool{}, nil
 	}
@@ -602,6 +652,10 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	if err != nil {
 		return nil, 0, err
 	}
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 	canApprove := actor.CanApproveLocale(targetLocale)
 	operationID := ""
 	if len(candidates) > 1 {
@@ -631,7 +685,8 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			unchanged++
 			continue
 		}
-		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[canonicalEditorCatID(c.keyID)], canApprove, qaPolicy); reason != "" {
+		id := canonicalEditorCatID(c.keyID)
+		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy); reason != "" {
 			skipped.add(reason)
 			continue
 		}
@@ -718,7 +773,8 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		return nil, 0, err
 	}
 	noteRequest(r, "target_locale", targetLocale, "regex", body.Regex, "replaced", replaced, "unchanged", unchanged,
-		"skipped_locked", skipped.Locked, "skipped_hidden", skipped.Hidden, "skipped_approved", skipped.Approved, "skipped_qa", skipped.Qa)
+		"skipped_locked", skipped.Locked, "skipped_hidden", skipped.Hidden, "skipped_approved", skipped.Approved, "skipped_qa", skipped.Qa,
+		"skipped_source_review", skipped.SourceReview)
 	response := map[string]any{
 		"replacedCount":  replaced,
 		"unchangedCount": unchanged,

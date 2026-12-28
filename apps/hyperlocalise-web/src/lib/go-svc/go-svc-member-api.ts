@@ -12,6 +12,7 @@
  */
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import type { AccountAvailabilityPeriod } from "./go-svc-account-api";
 import type {
   GoSvcRequestOptions,
   LeaveWorkspacePreview,
@@ -45,6 +46,8 @@ export type VendorTeamMember = {
   isCurrentUser: boolean;
   canRemove: boolean;
   createdAt: string;
+  /** When they are away or have time, now or within two weeks. */
+  availability: AccountAvailabilityPeriod[];
 };
 
 export type VendorTeamMembersResponse = {

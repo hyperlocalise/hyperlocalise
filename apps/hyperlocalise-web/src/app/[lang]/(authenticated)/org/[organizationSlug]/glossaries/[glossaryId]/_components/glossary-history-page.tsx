@@ -16,7 +16,7 @@ import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { FormattedMessage } from "react-intl";
 
-import { GlossaryActivityFeed } from "./glossary-activity-feed";
+import { WorkspaceGlossaryActivityFeed } from "./workspace-glossary-activity-feed";
 import { glossaryHistoryPageMessages as messages } from "./glossary-history-page.messages";
 
 /**
@@ -45,7 +45,7 @@ export function GlossaryHistoryPage({
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
-      <GlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
+      <WorkspaceGlossaryActivityFeed organizationSlug={organizationSlug} glossaryId={glossaryId} />
     </Box>
   );
 }

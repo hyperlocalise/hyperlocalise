@@ -15,14 +15,13 @@
  * public API: each term keeps its status, its forbidden flag and its review status, and nothing
  * doubles.
  */
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import {
-  contentEditorGlossaryChecksMessages as checks,
-  contentEditorIntelligencePanelMessages as panel,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorGlossaryChecksMessages as checks } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -164,7 +163,11 @@ async function mergeInApp(
   tbx: string | Buffer,
 ) {
   await openPage(page, glossaryPath(organizationSlug, glossaryId), "page-glossary");
-  const { run } = await importFileInApp(page, messages.importModeMerge, tbxUpload(tbx));
+  const { run } = await importFileInApp(
+    page,
+    glossaryImportMessages.importModeMerge,
+    tbxUpload(tbx),
+  );
   expect(run).toMatchObject({ status: "completed", format: "tbx", mode: "merge" });
 }
 
@@ -214,7 +217,7 @@ describe("TBX 2 termbase imports", () => {
       await openPage(page, glossaryPath(identity.organizationSlug, glossary.id), "page-glossary");
       const { preview } = await previewFileInApp(
         page,
-        messages.importModeMerge,
+        glossaryImportMessages.importModeMerge,
         tbxUpload(shopTermbase()),
       );
       expect(preview).toMatchObject({
@@ -310,8 +313,12 @@ describe("TBX 2 termbase imports", () => {
       await openEditorTool(page, "glossary");
       const card = conceptCard(page, "cart");
       await card.waitFor({ state: "visible", ...UI_WAIT });
-      await expectTermStatus(card, PANIER, uiText(panel.glossaryPreferred));
-      await expectTermStatus(card, "chariot", uiText(panel.glossaryNotRecommended));
+      await expectTermStatus(card, PANIER, uiText(glossaryConceptCardMessages.glossaryPreferred));
+      await expectTermStatus(
+        card,
+        "chariot",
+        uiText(glossaryConceptCardMessages.glossaryNotRecommended),
+      );
 
       await openEditorTool(page, "qa");
       await typeTranslation(page, row, "Ajouter au chariot");

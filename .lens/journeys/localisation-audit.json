@@ -1,0 +1,76 @@
+{
+  "title": "Localisation audit",
+  "order": 21,
+  "about": "Finding out how well a website is localised: language links, text left in English, layout and more.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "any",
+      "title": "Check any website, free",
+      "steps": [
+        {
+          "id": "connect.audit",
+          "title": "Check a website's localisation from its address",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "connect.audit.mistakes",
+              "title": "Missing language links, and pages left in English",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.audit.layout",
+              "title": "Cut-off text, and layouts that break in one language",
+              "who": "Anyone"
+            },
+            { "id": "connect.audit.email", "title": "Get the summary by email", "who": "Anyone" },
+            {
+              "id": "connect.audit.list",
+              "title": "Its score joins the list of websites",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.audit.again",
+              "title": "Check it again after a fix, or with a newer method",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.audit.unread",
+              "title": "The website can't be read, or its address is private",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.audit.claim",
+              "title": "Claim the website from its report",
+              "who": "Admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "own",
+      "title": "Check your own website",
+      "steps": [
+        {
+          "id": "connect.audit.deep",
+          "title": "Check every page of a claimed domain",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.audit.deep.changes",
+              "title": "See what was fixed since the last time",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.audit.deep.refused",
+              "title": "The website turns the audit away, and the last report stays",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

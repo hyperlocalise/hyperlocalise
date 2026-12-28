@@ -64,7 +64,10 @@ export function findPage(canvas: HTMLElement): HTMLElement | null {
 }
 
 function findTitles(container: Element) {
-  return [...container.querySelectorAll("h1")].filter((title) => !title.closest(NOT_COUNTED));
+  // A part of the page that is hidden until people open it has its title only then.
+  return [...container.querySelectorAll("h1")].filter(
+    (title) => !title.closest(NOT_COUNTED) && title.checkVisibility(),
+  );
 }
 
 function isVisible(element: Element, page: Element) {

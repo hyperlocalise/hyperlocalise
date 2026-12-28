@@ -18,226 +18,66 @@ vi.hoisted(() => {
 
 import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 
-import {
-  applyApprovedBrazeContentBlockEnvelope,
-  applyApprovedBrazeEmailEnvelope,
-  buildBrazeContentBlockSourcePath,
-  buildBrazeEmailSourcePath,
-  parseBrazeContentBlockEnvelope,
-  parseBrazeEmailEnvelope,
-  restoreBrazeContentBlockEnvelope,
-  restoreBrazeEmailEnvelope,
-  serializeBrazeContentBlockEnvelope,
-  serializeBrazeContentBlockRemoteEnvelope,
-  serializeBrazeEmailEnvelope,
-  serializeBrazeEmailRemoteEnvelope,
-} from "./html-envelope";
+import { buildBrazeEnvelope, buildBrazeSourcePath, readBrazeEnvelope } from "./html-envelope";
+import { hasNumberedBrazeLiquid } from "./liquid";
 
-describe("braze html envelope", () => {
-  it("round-trips nested email markup and Liquid", () => {
+const textsOf = (kind: "email_template" | "content_block", fields: Record<string, string>) =>
+  Object.values(extractHtmlIngestEntries(buildBrazeEnvelope(kind, fields)));
+
+describe("Braze envelope", () => {
+  it.each([
+    [
+      "Liquid in sentences, around paragraphs and in tags",
+      `<!doctype html><html><head><style>p{color:red}</style></head><body>{% if {{custom_attribute.\${a}}} > 3 %}<p {% if x %}class="a"{% endif %}>Hello {{\${first_name}}}, sail <b>today</b> &amp; save.</p>{% endif %}<a href="https://a.test/?u={{\${user_id} | default: "me > you"}}">Book</a>{{content_blocks.\${footer}}}</body></html>`,
+    ],
+    ["tags that are never closed", "<div><div>Hello</div><p>World"],
+    ["tags that were never opened", "Hello</div></div><p>World</p></body>"],
+    ["a comment, and a lone bracket", "<!-- {{x}} > --><p>1 < 2 { and } {{ a</p>"],
+  ])("gives back a body as it was, with %s", (_name, body) => {
     const fields = {
-      subject: "Welcome {{${first_name}}}",
-      preheader: "A short intro",
-      body: '<div class="wrap"><div>Hello</div><p>World</p></div>{% if user %}<p>Hi</p>{% endif %}',
-      plaintext_body: "Hello {{${first_name}}}",
+      subject: 'Hi {{${first_name} | default: "you"}} & <all>',
+      preheader: "",
+      body,
+      plaintext_body: "Hello {{${first_name}}},\n{% if x > 1 %}\n\nBye &amp; thanks\n",
     };
-    const serialized = serializeBrazeEmailEnvelope(fields);
-    const parsed = parseBrazeEmailEnvelope(serialized.html);
-    expect(parsed.body).toBe(
-      '<div class="wrap"><div>Hello</div><p>World</p></div><!--HL_BRAZE_LIQUID_0--><p>Hi</p><!--HL_BRAZE_LIQUID_1-->',
-    );
-    expect(restoreBrazeEmailEnvelope(parsed, serialized.tokensByField)).toEqual(fields);
+    expect(
+      readBrazeEnvelope("email_template", buildBrazeEnvelope("email_template", fields)),
+    ).toEqual(fields);
+    expect(
+      readBrazeEnvelope("content_block", buildBrazeEnvelope("content_block", { content: body })),
+    ).toEqual({ content: body });
   });
 
-  it("round-trips empty optional email fields", () => {
-    const fields = { subject: "Hi", body: "<p>Only body</p>" };
-    const serialized = serializeBrazeEmailEnvelope(fields);
-    const parsed = parseBrazeEmailEnvelope(serialized.html);
-    expect(parsed.preheader).toBeUndefined();
-    expect(parsed.plaintext_body).toBeUndefined();
-    expect(restoreBrazeEmailEnvelope(parsed, serialized.tokensByField)).toEqual({
-      subject: "Hi",
-      body: "<p>Only body</p>",
-    });
-  });
-
-  it("round-trips nested Content Block markup", () => {
-    const fields = {
-      content: '<div class="card"><div>Promo</div></div>{{custom_attribute.${plan}}}',
-    };
-    const serialized = serializeBrazeContentBlockEnvelope(fields);
-    const parsed = parseBrazeContentBlockEnvelope(serialized.html);
-    expect(parsed.content).toContain('<div class="card"><div>Promo</div></div>');
-    expect(restoreBrazeContentBlockEnvelope(parsed, serialized.tokensByField)).toEqual(fields);
-  });
-
-  it("keeps body markup after a nested </body> tag", () => {
-    const html = [
-      "<!doctype html><html><body>",
-      '<div data-hl-braze-field="subject">Hi</div>',
-      '<div data-hl-braze-field="preheader"></div>',
-      '<div data-hl-braze-field="body"><table><tr><td></body></td></tr></table><p>After</p></div>',
-      '<div data-hl-braze-field="plaintext_body">plain</div>',
-      "</body></html>",
-    ].join("");
-    expect(parseBrazeEmailEnvelope(html)).toEqual({
-      subject: "Hi",
-      preheader: undefined,
-      body: "<table><tr><td></body></td></tr></table><p>After</p>",
-      plaintext_body: "plain",
-    });
-  });
-
-  it("keeps collision-safe source paths for same-name items", () => {
-    expect(buildBrazeEmailSourcePath({ templateId: "tmpl_a", templateName: "Welcome" })).not.toBe(
-      buildBrazeEmailSourcePath({ templateId: "tmpl_b", templateName: "Welcome" }),
-    );
-    expect(buildBrazeContentBlockSourcePath({ contentBlockId: "cb_a", name: "Hero" })).not.toBe(
-      buildBrazeContentBlockSourcePath({ contentBlockId: "cb_b", name: "Hero" }),
-    );
-    expect(buildBrazeEmailSourcePath({ templateId: "tmpl_a", templateName: "Welcome" })).toMatch(
-      /^braze\/templates\/welcome-[a-f0-9]{8}\.html$/,
-    );
-  });
-
-  it("keeps remote body when only the subject is approved", () => {
-    const stored = serializeBrazeEmailEnvelope({
-      subject: "Spring Sale",
-      preheader: "Preview",
-      body: "<p>Shop the sale</p><p>Ends Friday</p>",
-      plaintext_body: "Shop the sale",
-    });
-    const remote = serializeBrazeEmailRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Soldes de printemps",
-        preheader: "Aperçu",
-        body: "<p>Profitez des soldes</p><p>Jusqu'à vendredi</p>",
-        plaintext_body: "Profitez des soldes",
-      },
-    });
-    const entries = extractHtmlIngestEntries(stored.html);
-    const subjectKey = Object.keys(entries).find((key) => entries[key] === "Spring Sale");
-    expect(subjectKey).toBeDefined();
-
-    const merged = applyApprovedBrazeEmailEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remoteEnvelopeHtml: remote.html,
-      approved: { [subjectKey!]: "Soldes" },
-    });
-
-    expect(merged.subject).toBe("Soldes");
-    expect(merged.preheader).toBe("Aperçu");
-    expect(merged.body).toContain("Profitez des soldes");
-    expect(merged.body).toContain("Jusqu'à vendredi");
-    expect(merged.body).not.toContain("Shop the sale");
-    expect(merged.body).not.toContain("Ends Friday");
-    expect(merged.plaintext_body).toBe("Profitez des soldes");
-  });
-
-  it("keeps remote copy text for unapproved email nodes instead of source language", () => {
-    const stored = serializeBrazeEmailEnvelope({
-      subject: "Welcome",
-      preheader: "Preview",
-      body: "<p>Hello</p><p>World</p>",
-    });
-    const entries = extractHtmlIngestEntries(stored.html);
-    const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
-    expect(helloKey).toBeDefined();
-
-    const remote = serializeBrazeEmailRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Bienvenue",
-        preheader: "Aperçu",
-        body: "<p>Bonjour</p><p>Monde</p>",
-      },
-    });
-    const merged = applyApprovedBrazeEmailEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remoteEnvelopeHtml: remote.html,
-      approved: { [helloKey!]: "Salut" },
-    });
-
-    expect(merged.subject).toBe("Bienvenue");
-    expect(merged.preheader).toBe("Aperçu");
-    expect(merged.body).toContain("Salut");
-    expect(merged.body).toContain("Monde");
-    expect(merged.body).not.toContain("World");
-    expect(merged.body).not.toContain("Hello");
-  });
-
-  it("falls back to stored source fields when the remote copy has none", () => {
-    const stored = serializeBrazeEmailEnvelope({
-      subject: "Welcome",
-      body: "<p>Hello</p>",
-    });
-    const entries = extractHtmlIngestEntries(stored.html);
-    const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
-    expect(helloKey).toBeDefined();
-
-    const merged = applyApprovedBrazeEmailEnvelope({
-      storedEnvelopeHtml: stored.html,
-      approved: { [helloKey!]: "Salut" },
-    });
-
-    expect(merged.subject).toBe("Welcome");
-    expect(merged.body).toContain("Salut");
-  });
-
-  it("keeps remote content-block text for unapproved nodes", () => {
-    const stored = serializeBrazeContentBlockEnvelope({
-      content: "<p>Hello</p><p>World</p>",
-    });
-    const entries = extractHtmlIngestEntries(stored.html);
-    const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
-    expect(helloKey).toBeDefined();
-
-    const remote = serializeBrazeContentBlockRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remoteContent: "<p>Bonjour</p><p>Monde</p>",
-    });
-    const merged = applyApprovedBrazeContentBlockEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remoteEnvelopeHtml: remote.html,
-      approved: { [helloKey!]: "Salut" },
-    });
-
-    expect(merged.content).toContain("Salut");
-    expect(merged.content).toContain("Monde");
-    expect(merged.content).not.toContain("World");
-  });
-
-  it("restores remote Liquid after a subject-only approval", () => {
-    const stored = serializeBrazeEmailEnvelope({
-      subject: "Hello {{${first_name}}}",
-      body: "<p>Shop {{${campaign.${name}}}}</p><p>World</p>",
-    });
-    const entries = extractHtmlIngestEntries(stored.html);
-    const subjectKey = Object.keys(entries).find((key) => entries[key].includes("Hello"));
-    expect(subjectKey).toBeDefined();
-
-    const remote = serializeBrazeEmailRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Bonjour {{${first_name}}}",
-        body: "<p>Achetez {{${campaign.${name}}}}</p><p>Monde</p>",
-      },
-    });
-    const merged = restoreBrazeEmailEnvelope(
-      applyApprovedBrazeEmailEnvelope({
-        storedEnvelopeHtml: stored.html,
-        remoteEnvelopeHtml: remote.html,
-        approved: { [subjectKey!]: entries[subjectKey!]!.replace("Hello", "Salut") },
+  it("shows translators the Liquid of a sentence, and hides Liquid that has no words around it", () => {
+    expect(
+      textsOf("email_template", {
+        subject: "Welcome, {{${first_name}}}",
+        body: "{% if vip %}<p>Hello {{${first_name}}}, sail today.</p>{% endif %}<p>{{${city}}}</p>{% if a %}Bye{% endif %}",
+        plaintext_body: "Hello {{${first_name}}},\n{% if vip %}\nsail today.",
       }),
-      remote.tokensByField,
-    );
+    ).toEqual([
+      "Welcome, {{${first_name}}}",
+      "Hello {{${first_name}}}, sail today.",
+      "{% if a %}Bye{% endif %}",
+      "Hello {{${first_name}}},",
+      "sail today.",
+    ]);
+  });
 
-    expect(merged.subject).toBe("Salut {{${first_name}}}");
-    expect(merged.body).toContain("{{${campaign.${name}}}}");
-    expect(merged.body).toContain("Monde");
-    expect(merged.body).not.toContain("World");
-    expect(merged.subject).not.toContain("<!--HL_BRAZE_LIQUID_");
-    expect(merged.body).not.toContain("<!--HL_BRAZE_LIQUID_");
+  it("knows files from before the Liquid was kept in them", () => {
+    expect(hasNumberedBrazeLiquid("<p>Hi <!--HL_BRAZE_LIQUID_0--></p>")).toBe(true);
+    expect(hasNumberedBrazeLiquid("Hi &lt;!--HL_BRAZE_LIQUID_0--&gt;")).toBe(true);
+    expect(
+      hasNumberedBrazeLiquid(buildBrazeEnvelope("content_block", { content: "<p>{{x}}</p>" })),
+    ).toBe(false);
+  });
+
+  it("keeps items of one name in different files", () => {
+    const path = (id: string) => buildBrazeSourcePath("email_template", { id, name: "Welcome" });
+    expect(path("a")).toMatch(/^braze\/templates\/welcome-[a-f0-9]{8}\.html$/);
+    expect(path("a")).not.toBe(path("b"));
+    expect(buildBrazeSourcePath("content_block", { id: "a", name: "Hero" })).toMatch(
+      /^braze\/content-blocks\/hero-/,
+    );
   });
 });

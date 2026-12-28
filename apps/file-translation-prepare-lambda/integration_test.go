@@ -164,7 +164,7 @@ func TestPrepareClaimsWritesSegmentsAndPlansChunks(t *testing.T) {
 	jobID := f.job(t, nil)
 	runID := "ftp_" + uuid.NewString()
 
-	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID}, false)
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID, Metered: true}, false)
 	require.NoError(t, err)
 	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
 	require.Equal(t, f.orgID, outcome.OrganizationID)
@@ -195,6 +195,7 @@ from file_translation_runs where job_id = $1 and workflow_run_id = $2`, jobID, r
 	require.Equal(t, 1, step)
 	var plan pipeline.RunPlan
 	require.NoError(t, json.Unmarshal(planRaw, &plan))
+	require.True(t, plan.Metered)
 	require.Equal(t, f.projectID, plan.ProjectID)
 	require.Equal(t, f.fileID, plan.SourceFileID)
 	require.Equal(t, "messages.json", plan.SourceFilename)
@@ -467,4 +468,32 @@ values ($1, $2, $3, $4, $5)`, f.orgID, f.projectID, id, f.fileID, file.path)
 	require.NoError(t, err)
 	require.Empty(t, id)
 	require.Empty(t, path, "a branch job never falls back to main")
+}
+
+func TestPrepareKeepsTheModelOfEachLanguage(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool, sourceFile())
+	jobID := f.job(t, nil)
+	const sonnet = "anthropic/claude-sonnet-4.6"
+
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{
+		Version: 1, JobID: jobID, RunID: "ftp_" + uuid.NewString(), LocaleModels: map[string]string{"de-DE": sonnet},
+	}, false)
+	require.NoError(t, err)
+	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
+
+	var planRaw, provenanceRaw []byte
+	require.NoError(t, pool.QueryRow(ctx, `select r.plan, j.generation_provenance from file_translation_runs r join jobs j on j.id = r.job_id where j.id = $1`, jobID).
+		Scan(&planRaw, &provenanceRaw))
+	var plan pipeline.RunPlan
+	require.NoError(t, json.Unmarshal(planRaw, &plan))
+	require.Equal(t, sonnet, plan.ModelFor("de-DE", defaultModel))
+	require.Equal(t, defaultModel, plan.ModelFor("fr-FR", defaultModel))
+	var provenance joblifecycle.GenerationProvenance
+	require.NoError(t, json.Unmarshal(provenanceRaw, &provenance))
+	require.Equal(t, "gpt-6-luna", provenance.Model.Model)
+	require.Len(t, provenance.LanguageModels, 2)
+	require.Equal(t, []string{"de-DE"}, provenance.LanguageModels[1].Locales)
+	require.Equal(t, "claude-sonnet-4.6", provenance.LanguageModels[1].Model)
 }

@@ -16,12 +16,12 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
-import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
+import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
 import { db, schema } from "@/lib/database/client";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
@@ -36,6 +36,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { openPanel } from "../helpers/editor-actions";
+import { toggleFilter } from "../helpers/filter-menu";
 import {
   confirmMerge,
   createBranch,
@@ -44,6 +45,7 @@ import {
   openMergeDialog,
 } from "../helpers/project-branches";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import {
   button,
   card,
@@ -51,12 +53,14 @@ import {
   closeEditMode,
   expectListed,
   expectUpload,
+  expectUploaded,
   openEditMode,
   openScreenshotsPage,
   pickFiles,
   uploadScreenshots,
   type UploadFile,
 } from "../helpers/screenshot-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -162,19 +166,15 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
 
 async function selectScreenshots(page: Page, names: string[]) {
   for (const name of names) await card(page, name).getByRole("checkbox").check();
-  await page
-    .getByText(uiText(messages.selected, { count: names.length }), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
+  await selectionBar(page, names.length).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------
 // The editor
 // ---------------------------------------------------------------------------------------------
 
-/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
-async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
-  await openRow(editorRow(page, sourceText));
-  await openPanel(page, "visual");
+/** Waits until the Screenshots panel shows exactly these screenshots, in this order. */
+async function expectShownInPanel(page: Page, names: string[]) {
   if (names.length === 0) {
     // The panel says so only once the string's screenshots have loaded.
     await waitForSettledPage(page);
@@ -191,6 +191,13 @@ async function expectShownInEditor(page: Page, sourceText: string, names: string
     },
     { timeout: UI_TIMEOUT_MS, interval: 250 },
   );
+}
+
+/** Waits until the open editor shows exactly these screenshots next to a string, in this order. */
+async function expectShownInEditor(page: Page, sourceText: string, names: string[]) {
+  await openRow(editorRow(page, sourceText));
+  await openPanel(page, "visual");
+  await expectShownInPanel(page, names);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -306,6 +313,47 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.docked
+  it(
+    "keeps the screenshot in view beside the list, and follows the open string",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await linkString(page, "Cart page", "checkout.cart", file.keyIds["checkout.cart"]!);
+      await linkString(page, "Receipt", "checkout.pay", file.keyIds["checkout.pay"]!);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, CART));
+      // Opened once. From here on only the list is clicked.
+      await openPanel(page, "visual");
+      for (const [sourceText, name] of [
+        [CART, "Cart page"],
+        [PAY, "Receipt"],
+        [CART, "Cart page"],
+      ] as const) {
+        const row = editorRow(page, sourceText);
+        await openRow(row);
+        await expectShownInPanel(page, [name]);
+        const image = page.locator("figure").getByRole("img", { name, exact: true });
+        await vi.waitFor(async () => {
+          const [imageBox, rowBox] = [await image.boundingBox(), await row.boundingBox()];
+          expect(imageBox!.width).toBeGreaterThan(0);
+          expect(imageBox!.height).toBeGreaterThan(0);
+          // Beside the row, on neither side of it over the text.
+          expect(
+            imageBox!.x >= rowBox!.x + rowBox!.width || imageBox!.x + imageBox!.width <= rowBox!.x,
+          ).toBe(true);
+          expect(imageBox!.y).toBeLessThan(page.viewportSize()!.height);
+        }, SAVED);
+      }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.screenshot.manage
   it(
     "renames a screenshot, finds it by name, and lists the ones without strings",
@@ -339,9 +387,43 @@ describe("project Screenshots page", () => {
       await search.fill("");
       await expectListed(page, ["Cart page", "Order summary"], { anyOrder: true });
 
-      await page.getByRole("combobox", { name: uiText(messages.filterLabel), exact: true }).click();
-      await page.getByRole("option", { name: uiText(messages.filterUnbound), exact: true }).click();
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
       await expectListed(page, ["Order summary"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.manage.save
+  it(
+    "saves a search and a filter as a view, and opens it in another project",
+    async () => {
+      const { page, owner, project } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
+      await page.getByLabel(uiText(messages.searchLabel), { exact: true }).fill("Receipt");
+      await expectListed(page, ["Receipt"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Receipts to match");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+
+      const other = await provisionEditorFixture(owner, STRINGS);
+      await openScreenshotsPage(page, other.project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Receipt by email.png", "gold"),
+        await drawImage(page, "Terms.png", "navy"),
+      ]);
+      await expectListed(page, ["Receipt by email", "Terms"], { anyOrder: true });
+      await savedView(page, "Receipts to match").click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+      await expectListed(page, ["Receipt by email"]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -376,7 +458,9 @@ describe("project Screenshots page", () => {
       const confirmation = page.getByRole("alertdialog", {
         name: uiText(messages.deleteTitle, { count: 2 }),
       });
-      await button(confirmation, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await confirmation
+        .getByRole("button", { name: uiText(messages.deleteConfirm, { count: 2 }), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
       await confirmation.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await expectListed(page, ["Terms"]);
       await expectSaved(projectId, [savedPng("Terms")]);
@@ -440,7 +524,7 @@ describe("project Screenshots page", () => {
         pdf,
       ]);
       for (const name of ["Cart.png", "Pay.jpg", "Receipt.webp"]) {
-        await expectUpload(queue, name, messages.uploadDone);
+        await expectUploaded(queue, name);
       }
       await expectUpload(queue, tooLarge.name, messages.uploadTooLarge);
       await expectUpload(queue, pdf.name, messages.uploadInvalidType);
@@ -567,7 +651,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, projectBranchesPageContentMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

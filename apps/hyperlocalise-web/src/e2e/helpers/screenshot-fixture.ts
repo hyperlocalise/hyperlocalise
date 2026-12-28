@@ -17,9 +17,10 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshot-edit-mode.messages";
-import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
+import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
+import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 
+import { fileProgressTextMessages } from "@/components/ui/file-progress-text.messages";
 import { contextCoverageCardMessages } from "@/components/visual-context/context-coverage-card.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -27,7 +28,7 @@ import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
 import { pngWithText } from "./image-file";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const MAIN = "main";
@@ -142,6 +143,15 @@ export async function expectUpload(queue: Locator, filename: string, status: Mes
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
+/** Waits until the list of uploads says that this file is uploaded, after its size. */
+export async function expectUploaded(queue: Locator, filename: string) {
+  await queue
+    .getByRole("listitem")
+    .filter({ hasText: filename })
+    .getByText(uiPattern(fileProgressTextMessages.done))
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+}
+
 /** Closes the list of uploads, which covers a corner of the page. */
 export async function clearUploads(queue: Locator) {
   await button(queue, messages.clearUploads).click({ timeout: UI_TIMEOUT_MS });
@@ -151,7 +161,7 @@ export async function clearUploads(queue: Locator) {
 /** Uploads files on the open Screenshots page, to the branch it shows. */
 export async function uploadScreenshots(page: Page, files: UploadFile[], options?: UploadOptions) {
   const queue = await pickFiles(page, files, options);
-  for (const { name } of files) await expectUpload(queue, name, messages.uploadDone);
+  for (const { name } of files) await expectUploaded(queue, name);
   await clearUploads(queue);
 }
 

@@ -73,7 +73,7 @@ func TestOperationIDIsRecorded(t *testing.T) {
 	f.exec(t, `UPDATE project_translations SET text = 'no op' WHERE translation_key_id = $1 AND target_locale = 'fr'`, f.keyIDs[0])
 	changes := r.mustPoll(t, f.Pool)
 	require.Len(t, changes, 2)
-	require.Equal(t, ptr("client-1:42"), changes[0].Operation)
+	require.Equal(t, new("client-1:42"), changes[0].Operation)
 	require.Nil(t, changes[1].Operation, "SET LOCAL ends with its transaction")
 }
 
@@ -96,7 +96,7 @@ func TestKeyDeleteCascadesTombstones(t *testing.T) {
 	for _, c := range changes {
 		require.Equal(t, key, *c.KeyID, c.String())
 		if c.Kind == "translation_key" {
-			require.Equal(t, ptr("main"), c.Branch)
+			require.Equal(t, new("main"), c.Branch)
 			require.Equal(t, int64(2), *c.Version)
 		} else {
 			require.Nil(t, c.Branch, c.String())
@@ -116,7 +116,7 @@ func TestKeysAndCommentsCarryTheirBranch(t *testing.T) {
 	changes := r.mustPoll(t, f.Pool)
 	require.Len(t, changes, 3)
 	for _, c := range changes {
-		require.Equal(t, ptr("release"), c.Branch, c.String())
+		require.Equal(t, new("release"), c.Branch, c.String())
 	}
 	require.Equal(t, []int64{1, 1, 2}, []int64{*changes[0].Version, *changes[1].Version, *changes[2].Version})
 }
@@ -141,7 +141,7 @@ func TestProjectDeleteWritesOneResetMarker(t *testing.T) {
 	f.exec(t, `DELETE FROM projects WHERE id = $1`, f.ProjectID)
 	changes := r.mustPoll(t, f.Pool)
 	require.Equal(t, []string{"reset - v- branch=- deleted=true"}, summary(changes))
-	require.Equal(t, ptr(f.ProjectID), changes[0].ProjectID)
+	require.Equal(t, new(f.ProjectID), changes[0].ProjectID)
 }
 
 func TestOrganizationDeleteWritesOneResetMarker(t *testing.T) {

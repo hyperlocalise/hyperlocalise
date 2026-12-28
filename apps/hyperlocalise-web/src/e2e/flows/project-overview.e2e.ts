@@ -21,6 +21,7 @@ import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[la
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -34,26 +35,23 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
+import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
-import {
-  saveLocalesButton,
-  toggleTargetLocale,
-  waitForLocalesSaved,
-} from "../helpers/project-locales";
+import { toggleTargetLocale, waitForLocalesSaved } from "../helpers/project-locales";
 import {
   expectLanguageRow,
   expectNextStep,
   expectNoOverviewButtons,
   languageName,
   languageRow,
+  languagesTable,
   openOverview,
   overviewButton,
   readLanguageOrder,
   readProgressFromDatabase,
 } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiPattern, uiPrefix, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** An AI job runs in the background. */
@@ -199,17 +197,16 @@ describe("project overview", () => {
       // 2, 6 and 3 words. Fixed numbers too, so the database reader cannot hide a mistake.
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 11,
-        translated: 72.73,
-        approved: 18.18,
+        translated: 72,
+        approved: 18,
       });
       expect(await expectRowMatchesDatabase(page, project, GERMAN)).toEqual({
         words: 11,
-        translated: 27.27,
-        approved: 27.27,
+        translated: 27,
+        approved: 27,
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
-      await saveLocalesButton(page).click();
       await waitForLocalesSaved(page);
       await openOverview(page, project);
       await expectLanguageRow(page, JAPANESE, {
@@ -246,12 +243,12 @@ describe("project overview", () => {
       await expectNextStep(page, focusMessages.readyTitle);
       expect(await expectRowMatchesDatabase(page, project, FRENCH)).toEqual({
         words: 20_101,
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
       });
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusWordsLeft, { count: 1 }),
       });
 
@@ -259,8 +256,8 @@ describe("project overview", () => {
       await openOverview(page, project);
       await expectNextStep(page, focusMessages.readyTitle);
       await expectLanguageRow(page, FRENCH, {
-        translated: 99.99,
-        approved: 99.99,
+        translated: 99,
+        approved: 99,
         status: uiText(languagesMessages.statusStringsLeft, { count: 1 }),
       });
 
@@ -306,7 +303,7 @@ describe("project overview", () => {
       await dialog
         .getByRole("button", { name: uiText(panelsMessages.startTranslation), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(panelsMessages.translationStarted, { count: 1 }));
+      await waitForDone(page, panelsMessages.translationStarted, { count: 1 });
 
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([
@@ -350,7 +347,7 @@ describe("project overview", () => {
     async () => {
       const SPANISH = "es-ES";
       const untouched = ["it-IT", JAPANESE, "ko-KR", "pt-BR"];
-      // The search field shows from seven languages, and a page of the table has six.
+      // The search field shows from seven languages, and a page of the table has eight.
       const { page, project } = await signInWithProject([FRENCH, GERMAN, SPANISH, ...untouched]);
       await seedSourceFile(project, SOURCE_PATH, [
         { key: "title", sourceText: "Your basket" },
@@ -375,7 +372,7 @@ describe("project overview", () => {
 
       await openOverview(page, project);
       const all = byName([FRENCH, GERMAN, SPANISH, ...untouched]);
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const chooseFrom = async (current: MessageDescriptor, option: MessageDescriptor) => {
         await overviewButton(page, current).click({ timeout: UI_TIMEOUT_MS });
@@ -389,7 +386,7 @@ describe("project overview", () => {
       await chooseFrom(languagesMessages.statusApproved, languagesMessages.statusNotStarted);
       await expectOrder(byName(untouched));
       await overviewButton(page, languagesMessages.removeStatusFilter).click();
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const search = page.getByRole("searchbox", {
         name: uiText(languagesMessages.searchPlaceholder),
@@ -399,14 +396,18 @@ describe("project overview", () => {
       await expectOrder([SPANISH]);
       await search.fill(JAPANESE);
       await expectOrder([JAPANESE]);
-      await overviewButton(page, languagesMessages.clearSearch).click();
-      await expectOrder(all.slice(0, 6));
+      await search.fill("");
+      await expectOrder(all);
 
       // Languages that are equally far stay in order of their names.
-      await chooseFrom(languagesMessages.sortAz, languagesMessages.sortMostTranslated);
-      await expectOrder([FRENCH, GERMAN, SPANISH, ...byName(untouched)].slice(0, 6));
-      await chooseFrom(languagesMessages.sortMostTranslated, languagesMessages.sortLeastTranslated);
-      await expectOrder([...byName(untouched), SPANISH, GERMAN]);
+      const translated = languagesTable(page)
+        .getByRole("columnheader", { name: uiPrefix(uiText(languagesMessages.columnTranslated)) })
+        .getByRole("button")
+        .first();
+      await translated.click();
+      await expectOrder([...byName([FRENCH, GERMAN]), SPANISH, ...byName(untouched)]);
+      await translated.click();
+      await expectOrder([...byName(untouched), SPANISH, ...byName([FRENCH, GERMAN])]);
     },
     TEST_TIMEOUT_MS,
   );

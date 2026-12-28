@@ -24,7 +24,7 @@ import { toCrowdinGlossaryLanguageId } from "@/lib/providers/adapters/crowdin/cr
 import { tryLoadActiveTmsProviderContext } from "@/lib/providers/jobs/tms-provider-live";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
-import type { ContentEditorTmSegment } from "./content-editor-tm-segment";
+import type { ContentEditorTmSegment } from "@/packages/content-editor/reusing-translations/tm-segment";
 
 export type ContentEditorExternalTmSegmentError = {
   code:

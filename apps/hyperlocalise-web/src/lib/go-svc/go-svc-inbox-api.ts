@@ -10,7 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
+import type { ProjectNotificationLevel } from "@/lib/database/schema/issue-sheet";
+import type {
+  UserNotificationPreferences,
+  WorkspaceNotificationPreferences,
+} from "@/lib/notifications/user-notification-preferences";
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
@@ -29,6 +33,9 @@ export type GoSvcMentionSuggestions = {
     title: string;
     status: string;
   }>;
+  /** How many people a mention of everyone on the project tells. */
+  everyoneCount?: number;
+  teams?: Array<{ teamId: string; name: string; memberCount: number }>;
 };
 
 export class GoSvcInboxApi {
@@ -82,9 +89,22 @@ export class GoSvcInboxApi {
   }
 
   getPreferences(organizationSlug: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ preferences: UserNotificationPreferences }>(
+    return this.request.json<{ preferences: WorkspaceNotificationPreferences }>(
       orgPath(organizationSlug, "notification-preferences"),
       options,
+    );
+  }
+
+  /** Sets how much the person hears of one project, in the Inbox and by email. */
+  updateProjectLevel(
+    organizationSlug: string,
+    projectId: string,
+    level: "all" | ProjectNotificationLevel,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ preferences: WorkspaceNotificationPreferences }>(
+      orgPath(organizationSlug, "notification-preferences", "projects", projectId),
+      { method: "PUT", body: { level }, ...options },
     );
   }
 
@@ -93,7 +113,7 @@ export class GoSvcInboxApi {
     body: UserNotificationPreferences,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ preferences: UserNotificationPreferences }>(
+    return this.request.json<{ preferences: WorkspaceNotificationPreferences }>(
       orgPath(organizationSlug, "notification-preferences"),
       { method: "PUT", body, ...options },
     );

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { autorun } from "mobx";
 import { describe, expect, it } from "vite-plus/test";
 
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
@@ -260,5 +261,23 @@ describe("ChatDockStore", () => {
     expect(store.isStopping("conv_1")).toBe(true);
     store.setStopping("conv_1", false);
     expect(store.isStopping("conv_1")).toBe(false);
+  });
+
+  it("tells a reader of the active tab about a new draft, error and title", () => {
+    const store = new ChatDockStore();
+    const id = store.openNewTab();
+    const seen: unknown[] = [];
+    const stop = autorun(() => {
+      const { draft, lastError, title } = store.activeTab!;
+      seen.push([draft, lastError, title]);
+    });
+
+    store.setDraft(id, "Localize the attached image to ");
+    store.setLastError(id, "Couldn't send");
+    store.promotePendingTab(id, "conv_1", "Banner");
+    stop();
+
+    expect(seen.at(-1)).toEqual(["Localize the attached image to ", "Couldn't send", "Banner"]);
+    expect(seen).toHaveLength(4);
   });
 });

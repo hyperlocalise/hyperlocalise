@@ -31,6 +31,7 @@ import {
   siSemrush,
   siSimilarweb,
   siStoryblok,
+  siZendesk,
   siWebflow,
 } from "simple-icons";
 
@@ -53,6 +54,7 @@ export const integrationIconsByKey: Record<IntegrationIconKey, SimpleIcon> = {
   similarweb: siSimilarweb,
   webflow: siWebflow,
   storyblok: siStoryblok,
+  zendesk: siZendesk,
   sanity: siSanity,
 };
 
@@ -74,6 +76,7 @@ const integrationIconsBySlug: Partial<Record<string, SimpleIcon>> = {
   similarweb: siSimilarweb,
   webflow: siWebflow,
   storyblok: siStoryblok,
+  zendesk: siZendesk,
   "google-drive": siGoogledrive,
   "google-search-console": siGooglesearchconsole,
 };

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -82,6 +83,12 @@ func TestCommentExcerptTruncatesLongMarkdown(t *testing.T) {
 	require.Contains(t, excerpt, "Hello")
 }
 
+func TestCommentExcerptMarksPictures(t *testing.T) {
+	require.Equal(t, "It's cut off here: 🖼️ checkout", commentExcerpt("It's cut off here:\n\n![checkout](/api/orgs/acme/files/file_1)"))
+	require.Equal(t, "🖼️ image", commentExcerpt("![image](/api/orgs/acme/files/file_1)"))
+	require.Equal(t, "🖼️", commentExcerpt("![](/api/orgs/acme/files/file_1)"))
+}
+
 func TestIssueSheetUpdateCommentNotifiesOnlyNewMentions(t *testing.T) {
 	api, scope := issueSheetTestAPI(t, true)
 	team := scope.MustTeam(t, "default", "Default", "")
@@ -128,4 +135,55 @@ func TestIssueSheetUpdateCommentNotifiesOnlyNewMentions(t *testing.T) {
 		id, firstMention,
 	).Scan(&firstCount))
 	require.Equal(t, 1, firstCount, "re-mentioning an existing user must not create a duplicate mention notification on edit")
+}
+
+func TestIssueSheetCommentTellsTheGroupsItMentions(t *testing.T) {
+	api, scope := issueSheetTestAPI(t, true)
+	team := scope.MustTeam(t, "default", "Default", "")
+	mustSetProjectTeam(t, scope, scope.ProjectID, team)
+	teammate := mustAssignableOrgMember(t, scope, team)
+	reviewers := scope.MustTeam(t, "reviewers", "Reviewers", "")
+	reviewer := mustAssignableOrgMember(t, scope, team)
+	_, err := scope.Pool.Exec(t.Context(), `insert into team_memberships (team_id, user_id, role) values ($1, $2, 'member')`, reviewers, reviewer)
+	require.NoError(t, err)
+	// In the team, but not on the project.
+	mustAssignableOrgMember(t, scope, reviewers)
+	agency := mustAssignableOrgMember(t, scope, team)
+	mustVendorTeam(t, scope, agency)
+	id, identifier := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "Groups", "open", "", nil)
+
+	send := func(method, path, text string) string {
+		rec := issueSheetServe(api, scope.WorkOSUserID, issueSheetAuthedRequest(method, issueSheetPath(scope, identifier+path), bulkActionBody(t, map[string]any{"body": text})))
+		require.Less(t, rec.Code, 300, rec.Body.String())
+		var body struct {
+			IssueComment struct {
+				ID string `json:"id"`
+			} `json:"issueComment"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.IssueComment.ID
+	}
+	told := func(commentID string) []string {
+		rows, err := scope.Pool.Query(t.Context(), `
+            select recipient_user_id::text from issue_notifications
+            where issue_id=$1 and type='mentioned' and payload->>'commentId'=$2 and read_at is null`, id, commentID)
+		require.NoError(t, err)
+		people, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return people
+	}
+
+	require.Empty(t, told(send(http.MethodPost, "/comments", "The link is mention:everyone")))
+	comment := send(http.MethodPost, "/comments", "[@Reviewers](mention:team:"+reviewers+") please")
+	require.Equal(t, []string{reviewer}, told(comment))
+	_, err = scope.Pool.Exec(t.Context(), `update issue_notifications set read_at=now() where issue_id=$1`, id)
+	require.NoError(t, err)
+	send(http.MethodPatch, "/comments/"+comment, "[@Reviewers](mention:team:"+reviewers+") please, today")
+	require.Empty(t, told(comment), "an edit does not call the same team again")
+
+	require.ElementsMatch(t, []string{teammate, reviewer},
+		told(send(http.MethodPost, "/comments", "[@Everyone](mention:everyone) and [@Reviewers](mention:team:"+reviewers+")")))
+	var followers int
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from issue_sheet_subscriptions where issue_id=$1`, id).Scan(&followers))
+	require.Equal(t, 1, followers, "only the writer follows the query")
 }

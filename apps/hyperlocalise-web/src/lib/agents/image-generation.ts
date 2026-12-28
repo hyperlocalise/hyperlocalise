@@ -37,6 +37,7 @@ export type ImageGenerationOptions = {
 
 export type ImageGenerationBilling = {
   organizationId: string;
+  projectId: string | null;
   operationKey: string;
   source?: string;
   interactionId?: string | null;
@@ -155,11 +156,19 @@ export async function regenerateImageFromAttachment(
   };
   const result = await withAgentRuntimeUsageMetering({
     organizationId: billing.organizationId,
+    projectId: billing.projectId,
     operationKey: billing.operationKey,
     source,
     interactionId: billing.interactionId,
     dimensions,
     run,
+    meter: (generated) => ({
+      lineItemId: "media.image",
+      unit: "image",
+      quantity: generated.billing.imageCount,
+      modelId: hyperlocaliseImageModelId,
+      providerGenerationId: generated.billing.providerGenerationId,
+    }),
     extractTokenUsage: (generated) =>
       generated.billing.tokenUsage ?? {
         inputTokens: 0,

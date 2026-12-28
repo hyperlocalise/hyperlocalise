@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -10,10 +9,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
@@ -113,6 +115,25 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 	return runDone, runErr
 }
 
+// interruptedMessage is the failure of a run that never got to finish, in place of the text of a
+// context error.
+const interruptedMessage = "The file took too long to process. Try again, or split it into smaller files."
+
+// giveUpMemoryInterchangeRun marks a run as failed after its last delivery. Without this it would
+// stay queued or running for ever. A run that ended after all, because only the reply to its commit
+// was lost, is left alone.
+func giveUpMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, runID string, runErr error) {
+	message := safeFailureMessage(runErr)
+	if errors.Is(runErr, context.DeadlineExceeded) || errors.Is(runErr, context.Canceled) {
+		message = interruptedMessage
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := pool.Exec(saveCtx, `update memory_import_attempts set status='failed', processing_started_at=null, failure_code=$2, failure_message=$3, completed_at=now() where id=$1 and status in ('queued','running')`, runID, memoryinterchange.ImportFailureCode, message); err != nil {
+		slog.WarnContext(ctx, "memory_interchange_run_status_not_saved", append([]any{"run_status", "failed"}, servicelog.ErrorAttrs(err)...)...)
+	}
+}
+
 // unclaimedOutcome tells a run that has ended from one that is still marked as running.
 func unclaimedOutcome(ctx context.Context, pool *pgxpool.Pool, runID string) (runOutcome, error) {
 	var held bool
@@ -134,6 +155,8 @@ type memoryImportRunOptions struct {
 	ConflictMode string `json:"conflictMode"`
 	// RegionalLocales gives the bare languages of a TMS, such as fr, the region the workspace uses.
 	RegionalLocales bool `json:"regionalLocales"`
+	// LocaleMapping says where each language of the file is saved, or that it is skipped.
+	LocaleMapping memoryinterchange.LocaleMapping `json:"localeMapping"`
 }
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
@@ -178,7 +201,13 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	}
 	maxUnits := 1_000_000
 	var parsedOptions memoryImportRunOptions
-	if err := json.Unmarshal(options, &parsedOptions); err == nil && parsedOptions.MaxUnits != nil && *parsedOptions.MaxUnits > 0 {
+	if len(options) > 0 {
+		// Importing with the defaults instead could save languages the person chose to skip.
+		if err := json.Unmarshal(options, &parsedOptions); err != nil {
+			return permanentMemoryInterchangeFailure("invalid_options", fmt.Errorf("read import options: %w", err))
+		}
+	}
+	if parsedOptions.MaxUnits != nil && *parsedOptions.MaxUnits > 0 {
 		maxUnits = *parsedOptions.MaxUnits
 	}
 	importOptions, err := memoryinterchange.ParseImportOptions(parsedOptions.ReviewStatus, parsedOptions.ConflictMode)
@@ -194,7 +223,21 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 			return err
 		}
 	}
+	readUnits := len(candidates)
+	fileLocales := memoryinterchange.FileLocales(candidates)
+	if mode == "preview" {
+		if err := suggestLocales(ctx, pool, memoryID, fileLocales); err != nil {
+			return err
+		}
+	}
+	parserIssues := issues
+	candidates, leftOut := parsedOptions.LocaleMapping.Apply(candidates)
 	if len(candidates) > maxUnits {
+		for _, candidate := range candidates[maxUnits:] {
+			leftOut = append(leftOut, memoryinterchange.PlannedImport{
+				Candidate: candidate, Action: memoryinterchange.ImportActionSkip, SkipReason: memoryinterchange.SkipReasonOverLimit,
+			})
+		}
 		candidates = candidates[:maxUnits]
 		issues = append(issues, memoryinterchange.Issue{Severity: "warning", Code: "truncated_units", Message: "Import truncated to maxUnits"})
 	}
@@ -205,7 +248,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		}
 	}
 	servicelog.NoteContext(ctx, "entries", len(candidates), "failed_entries", failed)
-	if len(candidates) == 0 && failed > 0 {
+	if readUnits == 0 && failed > 0 {
 		if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
 			return err
 		}
@@ -242,10 +285,18 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return err
 	}
 
+	changes := planned
+	if len(leftOut) > 0 {
+		changes = slices.Concat(leftOut, planned)
+	}
+	summary := memoryinterchange.SummarizeImport(changes, parserIssues, importOptions)
 	counts := map[string]any{
 		"totalRead": len(candidates), "created": created, "updated": updated,
 		"variantCreated": variantCreated, "skipped": skipped, "warned": warned, "failed": failed,
 		"samples": memoryImportReportSamples(candidates, memoryImportReportSampleLimit),
+		"locales": fileLocales, "summary": summary,
+		"sampleChanges": memoryinterchange.SampleChanges(changes, importOptions),
+		"reportReady":   storeImportReport(ctx, store, memoryinterchange.ImportReportKey(memoryID, attemptID), changes, parserIssues, importOptions, false),
 	}
 
 	if mode == "preview" {
@@ -262,6 +313,24 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 
 	created, updated, variantCreated, skipped, err = applyPlannedMemoryImport(ctx, tx, memoryID, attemptID, userID, planned, importOptions)
 	if err != nil {
+		return err
+	}
+	// Entries that changed after the plan was made were left alone.
+	if missed := summary.New - created - variantCreated; missed > 0 {
+		summary.New -= missed
+		summary.Skip(skipReasonChangedMeanwhile, "", missed)
+	}
+	if missed := counts["updated"].(int) - updated; missed > 0 {
+		fromUpdated := min(missed, summary.Updated)
+		summary.Updated -= fromUpdated
+		summary.Unchanged -= missed - fromUpdated
+		summary.Skip(skipReasonChangedMeanwhile, "", missed)
+	}
+	counts["summary"] = summary
+	if summary.Skipped > 0 {
+		counts["skippedReportReady"] = storeImportReport(ctx, store, memoryinterchange.ImportSkippedReportKey(memoryID, attemptID), changes, parserIssues, importOptions, true)
+	}
+	if counts["saved"], err = savedByReviewStatus(ctx, tx, memoryID, attemptID); err != nil {
 		return err
 	}
 	counts["created"] = created
@@ -312,6 +381,37 @@ func exportReadLocales(options map[string]any) ([]string, error) {
 	return locales, nil
 }
 
+// exportSelection reads which entries an export of a selection holds: the chosen IDs, or the filters
+// that every entry must match. Both are nil for the whole memory. A value it cannot read is an
+// error, so a broken selection never becomes an export of everything.
+func exportSelection(options []byte) ([]string, *memoryentries.Filters, error) {
+	var selection struct {
+		EntryIDs *[]string          `json:"entryIds"`
+		Filters  *map[string]string `json:"filters"`
+		// Named by memoryinterchange.ExportOptionHideProvenance.
+		HideProvenance bool `json:"hideProvenance"`
+	}
+	if err := json.Unmarshal(options, &selection); err != nil {
+		return nil, nil, err
+	}
+	var ids []string
+	if selection.EntryIDs != nil {
+		if ids = *selection.EntryIDs; len(ids) == 0 {
+			return nil, nil, errors.New("export selection is empty")
+		}
+	}
+	if selection.Filters == nil {
+		return ids, nil, nil
+	}
+	query := url.Values{}
+	for key, value := range *selection.Filters {
+		query.Set(key, value)
+	}
+	filters, err := memoryentries.ParseFilters(query)
+	filters.HideProvenance = selection.HideProvenance
+	return ids, &filters, err
+}
+
 func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, format string, options []byte) error {
 	var memoryID, memoryName string
 	if err := pool.QueryRow(ctx, `select a.memory_id, m.name from memory_import_attempts a join memories m on m.id=a.memory_id where a.id=$1`, attemptID).Scan(&memoryID, &memoryName); err != nil {
@@ -346,44 +446,29 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	if filter.TargetLocales, err = exportReadLocales(filters); err != nil {
 		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
-	query, args := memoryinterchange.ExportQuery(memoryID, filter)
-	rows, err := pool.Query(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	entries := []memoryinterchange.Candidate{}
-	for rows.Next() {
-		row, err := memoryinterchange.ScanExportRow(rows)
-		if err != nil {
-			return err
-		}
-		entries = append(entries, row)
-	}
-	if err := rows.Err(); err != nil {
-		return err
+	if filter.EntryIDs, filter.Matching, err = exportSelection(options); err != nil {
+		return permanentMemoryInterchangeFailure("invalid_options", err)
 	}
 	format = strings.ToLower(strings.TrimSpace(format))
 	if format == "" {
-		format = "tmx"
+		format = memoryinterchange.FormatTMX
 	}
-	file, err := memoryinterchange.SerializeExport(format, entries, metadata)
-	var exportErr *memoryinterchange.ExportError
-	if errors.As(err, &exportErr) {
+	file, err := writeExport(ctx, pool, memoryID, format, filter, metadata)
+	if exportErr, ok := errors.AsType[*memoryinterchange.ExportError](err); ok {
 		return permanentMemoryInterchangeFailure(exportErr.Code, exportErr)
 	}
 	if err != nil {
 		return err
 	}
-	body, contentType, ext := file.Body, file.ContentType, file.Extension
-	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, ext)
-	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: contentType}); err != nil {
+	defer file.remove()
+	key := fmt.Sprintf("memory-interchange/%s/%s/export/%s.%s", location, memoryID, attemptID, file.extension)
+	if _, _, err := objects.Put(ctx, objectstore.PutInput{Key: key, Body: file.body, Size: file.size, ContentType: file.contentType}); err != nil {
 		return err
 	}
-	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), ext)
-	servicelog.NoteContext(ctx, "entries", len(entries), "file_bytes", len(body))
-	counts, _ := json.Marshal(map[string]int{"entries": len(entries)})
-	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, contentType, counts)
+	filename := fmt.Sprintf("%s.%s", exportSlug(memoryName), file.extension)
+	servicelog.NoteContext(ctx, "entries", file.entries, "file_bytes", file.size)
+	counts, _ := json.Marshal(map[string]int{"entries": file.entries})
+	_, err = pool.Exec(ctx, `update memory_import_attempts set status='completed', processing_started_at=null, result_object_location=$2, result_object_key=$3, result_filename=$4, result_content_type=$5, counts=$6::jsonb, completed_at=now() where id=$1`, attemptID, location, key, filename, file.contentType, counts)
 	return err
 }
 

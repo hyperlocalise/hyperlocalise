@@ -13,8 +13,6 @@
 import {
   extractCrowdinLocaleReadinessEntry,
   formatLocaleLabel,
-  formatLocaleList,
-  formatReadinessProgress,
   formatWordsToDo,
   getCrowdinLanguageLabel,
   getCrowdinTargetLocales,
@@ -30,8 +28,6 @@ import {
 export {
   extractCrowdinLocaleReadinessEntry,
   formatLocaleLabel,
-  formatLocaleList,
-  formatReadinessProgress,
   formatWordsToDo,
   getProviderPayloadString,
   getReadinessNumber,
@@ -132,7 +128,7 @@ export function resolveLokaliseLocaleReadiness(
 
   const progress =
     typeof matched?.progress === "number" && Number.isFinite(matched.progress)
-      ? Math.round(matched.progress)
+      ? matched.progress
       : null;
   if (progress == null) {
     return null;

@@ -32,7 +32,7 @@ func BenchmarkQtLinguistMarshal(b *testing.B) {
 func generateLargeQtLinguist(n int) []byte {
 	var sb strings.Builder
 	sb.WriteString("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE TS>\n<TS version=\"2.1\" language=\"fr_FR\" sourcelanguage=\"en\">\n")
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if i%20 == 0 {
 			if i > 0 {
 				sb.WriteString("</context>\n")

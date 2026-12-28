@@ -1,0 +1,57 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL and Valkey; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+go_library(
+    name = "operations-lambda_lib",
+    srcs = [
+        "handler.go",
+        "main.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/apps/operations-lambda",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/branchops",
+        "//internal/filetranslation/pipeline",
+        "//internal/objectstore",
+        "//internal/objectstore/s3compat",
+        "//internal/operations",
+        "//internal/secretsmanager",
+        "//internal/servicelog",
+        "//internal/servicelog/lambdalog",
+        "//internal/translationundo",
+        "@com_github_aws_aws_lambda_go//events",
+        "@com_github_aws_aws_lambda_go//lambda",
+        "@com_github_aws_aws_sdk_go_v2_config//:config",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_aws_aws_sdk_go_v2_service_sqs//:sqs",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_binary(
+    name = "operations-lambda",
+    embed = [":operations-lambda_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_integration_test(
+    name = "operations-lambda_test",
+    srcs = [
+        "handler_test.go",
+        "integration_test.go",
+    ],
+    embed = [":operations-lambda_lib"],
+    deps = [
+        "//internal/branchops",
+        "//internal/nativeproject",
+        "//internal/operations",
+        "//internal/secretsmanager",
+        "//internal/testenv",
+        "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_stretchr_testify//require",
+    ],
+)

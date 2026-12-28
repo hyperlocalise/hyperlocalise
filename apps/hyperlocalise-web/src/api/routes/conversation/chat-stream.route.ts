@@ -167,6 +167,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
       const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
         c,
         c.var.auth.organization.localOrganizationId,
+        conversation.projectId,
       );
       if (aiFeaturesDenied) {
         return aiFeaturesDenied;
@@ -235,6 +236,7 @@ export function createChatStreamRoutes(options: CreateChatStreamRoutesOptions = 
       const operationKey = `chat-agent-turn:${targetUserMessage.id}:agent_runs`;
       const languageModelPromise = resolveHyperlocaliseAgentLanguageModel({
         organizationId: orgId,
+        projectId: conversation.projectId,
       });
       const [
         hasTranslationAttachments,

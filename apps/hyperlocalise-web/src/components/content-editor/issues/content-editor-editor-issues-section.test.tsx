@@ -19,14 +19,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { patchIssueSheetListCacheForAssignee } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/patch-organization-issue-list-caches";
 import type { IssueSheetListQuery } from "@/lib/go-svc/go-svc-client.types";
-import {
-  EMPTY_CAT_ISSUE_GUIDANCE_STATUS,
-  getCatIssueGuidanceStatus,
-  requestCatIssueGuidance,
-  setCatIssueGuidanceStatus,
-} from "./content-editor-issue-guidance-event";
-
 import { ContentEditorEditorIssuesSection } from "./content-editor-editor-issues-section";
+import { ContentEditorStringQueriesPanel } from "./content-editor-string-queries-panel";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -104,7 +98,6 @@ function renderSection(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
         <ContentEditorEditorIssuesSection
-          open
           organizationSlug={ORGANIZATION_SLUG}
           projectId={PROJECT_ID}
           translationKeyId={TRANSLATION_KEY_ID}
@@ -112,6 +105,26 @@ function renderSection(
           stringLink={null}
           canCreate={false}
           {...overrides}
+        />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+
+  return { ...view, queryClient };
+}
+
+function renderPanel() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en" messages={{}}>
+        <ContentEditorStringQueriesPanel
+          organizationSlug={ORGANIZATION_SLUG}
+          projectId={PROJECT_ID}
+          translationKeyId={TRANSLATION_KEY_ID}
+          targetLocale="fr-FR"
         />
       </IntlProvider>
     </QueryClientProvider>,
@@ -144,7 +157,6 @@ describe("ContentEditorEditorIssuesSection", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    setCatIssueGuidanceStatus(EMPTY_CAT_ISSUE_GUIDANCE_STATUS);
   });
 
   it("scopes the request to the translation key and the active target locale", async () => {
@@ -169,7 +181,6 @@ describe("ContentEditorEditorIssuesSection", () => {
       <QueryClientProvider client={queryClient}>
         <IntlProvider locale="en" messages={{}}>
           <ContentEditorEditorIssuesSection
-            open
             organizationSlug={ORGANIZATION_SLUG}
             projectId={PROJECT_ID}
             translationKeyId={TRANSLATION_KEY_ID}
@@ -185,7 +196,6 @@ describe("ContentEditorEditorIssuesSection", () => {
     await waitFor(() => expect(listRequestQueries()).toHaveLength(2));
     expect(listRequestQueries()[1]!.locale).toBe("ja-JP");
     await waitFor(() => expect(onOpenIssueCountChange).toHaveBeenLastCalledWith(1));
-    expect(getCatIssueGuidanceStatus()).toEqual({ available: true, openIssueCount: 1 });
   });
 
   it("reports the open issue count for the segment", async () => {
@@ -193,41 +203,9 @@ describe("ContentEditorEditorIssuesSection", () => {
     renderSection({ onOpenIssueCountChange });
 
     await waitFor(() => expect(onOpenIssueCountChange).toHaveBeenLastCalledWith(1));
-    expect(getCatIssueGuidanceStatus()).toEqual({ available: true, openIssueCount: 1 });
   });
 
-  it("publishes footer guidance while the panel is closed", async () => {
-    renderSection({ open: false });
-
-    await waitFor(() =>
-      expect(getCatIssueGuidanceStatus()).toEqual({ available: true, openIssueCount: 1 }),
-    );
-    expect(screen.queryByRole("heading", { name: "Queries" })).toBeNull();
-  });
-
-  it("clears footer guidance on unmount", async () => {
-    const { unmount } = renderSection();
-
-    await waitFor(() =>
-      expect(getCatIssueGuidanceStatus()).toEqual({ available: true, openIssueCount: 1 }),
-    );
-
-    unmount();
-    expect(getCatIssueGuidanceStatus()).toEqual(EMPTY_CAT_ISSUE_GUIDANCE_STATUS);
-  });
-
-  it("opens from the app-shell guidance event", () => {
-    const onOpenChange = vi.fn();
-    renderSection({ open: false, onOpenChange });
-
-    act(() => {
-      requestCatIssueGuidance();
-    });
-
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-  });
-
-  it("opens the New query dialog while the panel is closed, for people who may create", async () => {
+  it("opens the New query dialog for people who may create", async () => {
     const stringLink = {
       segmentId: TRANSLATION_KEY_ID,
       translationKeyId: TRANSLATION_KEY_ID,
@@ -236,16 +214,14 @@ describe("ContentEditorEditorIssuesSection", () => {
       defaultTitle: "Social:",
     };
     const { unmount } = renderSection({
-      open: false,
       createOpen: true,
       canCreate: true,
       stringLink,
     });
     expect(await screen.findByRole("dialog", { name: "New query" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Queries" })).toBeNull();
     unmount();
 
-    renderSection({ open: false, createOpen: true, canCreate: false, stringLink });
+    renderSection({ createOpen: true, canCreate: false, stringLink });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -270,6 +246,16 @@ describe("ContentEditorEditorIssuesSection", () => {
     await waitFor(() => expect(onOpenIssueCountChange).toHaveBeenLastCalledWith(120));
     expect(listRequestQueries()).toHaveLength(2);
     expect(listRequestQueries()[1]!.offset).toBe(100);
+  });
+
+  it("lists every page in the panel", async () => {
+    const issues = Array.from({ length: 130 }, (_, index) => ({
+      ...frenchIssue,
+      id: `2222222${index.toString().padStart(2, "0")}-2222-4222-8222-222222222222`,
+      status: index < 120 ? "open" : "resolved",
+    }));
+    stubPagedIssueSheet(issues, 100);
+    renderPanel();
 
     const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("120");
@@ -289,7 +275,7 @@ describe("ContentEditorEditorIssuesSection", () => {
   });
 
   it("shows status counts from the segment rows rather than a project-wide summary", async () => {
-    renderSection();
+    renderPanel();
 
     const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("1");
@@ -297,7 +283,7 @@ describe("ContentEditorEditorIssuesSection", () => {
   });
 
   it("picks up assignee patches written to the shared issue-sheet cache", async () => {
-    const { queryClient } = renderSection();
+    const { queryClient } = renderPanel();
 
     expect(
       await screen.findByRole("button", { name: "Select assignee: Ada Lovelace" }),

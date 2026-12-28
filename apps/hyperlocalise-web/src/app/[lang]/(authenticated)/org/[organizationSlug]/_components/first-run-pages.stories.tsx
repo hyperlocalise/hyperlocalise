@@ -11,12 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import Link from "next/link";
 import { expect, fn } from "storybook/test";
 
-import { DictionariesEmptyState } from "../dictionaries/_components/dictionaries-empty-state";
-import { GlossariesEmptyState } from "../glossaries/_components/glossaries-empty-state";
-import { GlossariesEmptyAction } from "../glossaries/_components/glossaries-table";
-import { GuidelinesEmptyState } from "../knowledge/_components/guidelines-empty-state";
+import { DictionariesEmptyState } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-empty-state";
+import { GlossariesEmptyState } from "@/packages/glossaries/browsing-glossaries/glossaries-empty-state";
+import { ConnectProviderButton } from "@/packages/glossaries/browsing-glossaries/connect-provider-button";
+import { GuidelinesEmptyState } from "@/packages/guidelines/browsing-guidelines/guidelines-empty-state";
 import { PageShell } from "@/components/ui/page-shell";
 
 const meta = {
@@ -33,7 +34,9 @@ export const Glossaries: Story = {
     <PageShell>
       <GlossariesEmptyState
         onCreate={fn()}
-        secondaryAction={<GlossariesEmptyAction organizationSlug="acme" />}
+        secondaryAction={
+          <ConnectProviderButton integrationsLink={<a href="/org/acme/integrations" />} />
+        }
       />
     </PageShell>
   ),
@@ -56,7 +59,7 @@ export const Dictionaries: Story = {
 export const Guidelines: Story = {
   render: () => (
     <div className="mx-auto w-full max-w-4xl p-6">
-      <GuidelinesEmptyState uploadHref="/org/acme/knowledge/upload" />
+      <GuidelinesEmptyState addLink={<Link href="/org/acme/knowledge/upload" />} />
     </div>
   ),
   play: async ({ canvas }) => {

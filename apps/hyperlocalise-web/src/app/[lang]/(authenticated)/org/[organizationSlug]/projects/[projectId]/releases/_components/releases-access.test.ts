@@ -20,31 +20,13 @@ describe("resolveReleasesAccess", () => {
       resolveReleasesAccess({
         projectId: "ext:crowdin:902807",
         role: "admin",
-        hyperlabFeatureEnabled: true,
       }),
     ).toEqual({ kind: "unsupported_project" });
   });
 
-  it("keeps distributions visible when Hyperlab is turned off", () => {
-    expect(
-      resolveReleasesAccess({
-        projectId: "proj_1",
-        role: "developer",
-        hyperlabFeatureEnabled: false,
-      }),
-    ).toEqual({
-      kind: "ready",
-      canManageDistributions: true,
-      canManageExperiments: false,
-      hyperlab: "feature_disabled",
-    });
-  });
-
   it("gives read-only members a view without management actions", () => {
     for (const role of ["member", "translator", "reviewer"] as const) {
-      expect(
-        resolveReleasesAccess({ projectId: "proj_1", role, hyperlabFeatureEnabled: true }),
-      ).toEqual({
+      expect(resolveReleasesAccess({ projectId: "proj_1", role })).toEqual({
         kind: "ready",
         canManageDistributions: false,
         canManageExperiments: false,
@@ -55,9 +37,7 @@ describe("resolveReleasesAccess", () => {
 
   it("lets write-enabled members manage distributions and experiments", () => {
     for (const role of ["admin", "localization_manager", "developer"] as const) {
-      expect(
-        resolveReleasesAccess({ projectId: "proj_1", role, hyperlabFeatureEnabled: true }),
-      ).toEqual({
+      expect(resolveReleasesAccess({ projectId: "proj_1", role })).toEqual({
         kind: "ready",
         canManageDistributions: true,
         canManageExperiments: true,

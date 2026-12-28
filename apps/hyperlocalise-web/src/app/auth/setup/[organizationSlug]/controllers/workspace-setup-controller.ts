@@ -11,11 +11,17 @@
  * Version 2.0 or later.
  */
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+
+import { progressOfBytes } from "@/components/ui/file-progress";
+import { fileKey } from "@/packages/files/uploading-files/picked-files";
+import type { SyncDraft } from "@/packages/projects/syncing-content/content-sync";
 
 import type {
   CreatedSetupProject,
   KnowledgeKind,
+  SourceFileDetails,
   WorkspaceSetupStore,
 } from "../store/workspace-setup-store";
 
@@ -29,10 +35,22 @@ export interface WorkspaceSetupApi {
     sourceLocale: string;
     targetLocales: string[];
   }): Promise<CreatedSetupProject>;
+  /** Never throws: a file that can't be read is left for the upload to judge. */
+  inspectSourceFile(file: File): Promise<SourceFileDetails>;
+  uploadSourceFile(input: {
+    file: File;
+    project: CreatedSetupProject;
+    /** Shared by files that go in together. Null for a file on its own. */
+    batchId: string | null;
+    onSent: SentBytes;
+  }): Promise<void>;
+  createSync(input: { draft: SyncDraft; project: CreatedSetupProject }): Promise<{ id: string }>;
+  startSync(input: { syncId: string; project: CreatedSetupProject }): Promise<void>;
   importKnowledge(input: {
     kind: KnowledgeKind;
     file: File;
     project: CreatedSetupProject;
+    onSent: SentBytes;
   }): Promise<void>;
   invite(input: { email: string; role: OrganizationMembershipRole }): Promise<void>;
 }
@@ -52,8 +70,18 @@ export type WorkspaceSetupControllerStore = Pick<
   | "completeCreateProject"
   | "failCreateProject"
   | "project"
+  | "addSourceFiles"
+  | "completeSourceFileCheck"
+  | "beginSourceFileUploads"
+  | "showSourceFileSent"
+  | "completeSourceFileUpload"
+  | "failSourceFileUpload"
+  | "addSync"
+  | "setSyncStartError"
+  | "finishContentStep"
   | "knowledgeImport"
   | "beginKnowledgeImports"
+  | "showKnowledgeSent"
   | "completeKnowledgeImport"
   | "failKnowledgeImport"
   | "finishKnowledgeStep"
@@ -63,6 +91,8 @@ export type WorkspaceSetupControllerStore = Pick<
   | "finishTeamStep"
 >;
 
+/** Files go up a few at a time, so that ten large ones don't slow each other down. */
+const UPLOAD_CONCURRENCY = 3;
 /** Invites go out a few at a time, so a long list doesn't flood go-svc. */
 const INVITE_CONCURRENCY = 3;
 
@@ -105,6 +135,78 @@ export class WorkspaceSetupController {
     }
   }
 
+  /** Lists the picked files, and reads which language each one is in. */
+  async addSourceFiles(files: File[]) {
+    const ports = this.ports;
+    if (!ports) {
+      return;
+    }
+    await Promise.all(
+      this.store.addSourceFiles(files).map(async (file) => {
+        const details = await ports.api.inspectSourceFile(file);
+        if (this.disposed) return;
+        this.store.completeSourceFileCheck(fileKey(file), details);
+      }),
+    );
+  }
+
+  /** Uploads the picked files, then moves on when all of them went in. */
+  async uploadSourceFiles() {
+    const ports = this.ports;
+    const project = this.store.project;
+    if (!ports || !project) {
+      return;
+    }
+    const batch = this.store.beginSourceFileUploads();
+    const batchId = batch.length > 1 ? `workspace-setup-${crypto.randomUUID()}` : null;
+    await mapWithConcurrency(batch, UPLOAD_CONCURRENCY, async ({ key, file }) => {
+      const onSent: SentBytes = (sent, total) =>
+        this.store.showSourceFileSent(key, progressOfBytes(sent, total));
+      onSent(0, 1);
+      try {
+        await ports.api.uploadSourceFile({ file, project, batchId, onSent });
+        if (this.disposed) return;
+        this.store.completeSourceFileUpload(key);
+      } catch (error) {
+        if (this.disposed) return;
+        this.store.failSourceFileUpload(key, this.messageFor(error, ports));
+      }
+    });
+    if (this.disposed) return;
+    this.store.finishContentStep();
+  }
+
+  /**
+   * Adds a sync to the project and starts its first run. Throws when the sync can't be saved. One
+   * that is saved but didn't start is listed with a way to try again, so that nobody adds it twice.
+   */
+  async addSync(draft: SyncDraft) {
+    const ports = this.ports;
+    const project = this.store.project;
+    if (!ports || !project) {
+      return;
+    }
+    const { id } = await ports.api.createSync({ draft, project });
+    if (this.disposed) return;
+    this.store.addSync({ id, provider: draft.provider, name: draft.resourceKey });
+    await this.startSync(id);
+  }
+
+  async startSync(syncId: string) {
+    const ports = this.ports;
+    const project = this.store.project;
+    if (!ports || !project) {
+      return;
+    }
+    this.store.setSyncStartError(syncId, null);
+    try {
+      await ports.api.startSync({ syncId, project });
+    } catch (error) {
+      if (this.disposed) return;
+      this.store.setSyncStartError(syncId, this.messageFor(error, ports));
+    }
+  }
+
   /** Imports the picked files, then moves on when all of them went in. */
   async importKnowledge() {
     const ports = this.ports;
@@ -118,7 +220,13 @@ export class WorkspaceSetupController {
         const file = this.store.knowledgeImport(kind).file;
         if (!file) return;
         try {
-          await ports.api.importKnowledge({ kind, file, project });
+          await ports.api.importKnowledge({
+            kind,
+            file,
+            project,
+            onSent: (sent, total) =>
+              this.store.showKnowledgeSent(kind, progressOfBytes(sent, total)),
+          });
           if (this.disposed) return;
           this.store.completeKnowledgeImport(kind);
         } catch (error) {

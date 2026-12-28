@@ -17,7 +17,9 @@ go_integration_test(
     srcs = [
         "concurrent_test.go",
         "fixture_test.go",
+        "reset-files_test.go",
         "reset_test.go",
+        "retention_benchmark_test.go",
         "triggers_test.go",
     ],
     embed = [":synclog"],

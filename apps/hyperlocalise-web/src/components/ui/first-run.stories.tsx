@@ -10,15 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CheckIcon, MagnifyingGlassIcon, TranslateIcon, UsersIcon } from "@phosphor-icons/react";
+import { ForwardIcon, GlossariesIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import {
-  ArrowRightIcon,
-  BookOpenTextIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-  TranslateIcon,
-  UsersIcon,
-} from "@phosphor-icons/react";
 import { expect } from "storybook/test";
 
 import { Button } from "./button";
@@ -40,10 +34,10 @@ function TermsPreview() {
         renderRow={({ source, target }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={delay} />
             <FirstRunMark delay={delay}>
-              <CheckIcon weight="bold" className="size-3 text-foreground" />
+              <CheckIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}
@@ -119,14 +113,14 @@ export const DocumentPreview: Story = {
     action: <Button>Upload guideline</Button>,
     preview: (
       <FirstRunSheet padding="roomy">
-        <BookOpenTextIcon className="size-3.5 text-muted-foreground" />
+        <GlossariesIcon className="size-3.5 text-muted-foreground" />
         <FirstRunRows
           rows={["w-28", "w-20", "w-24", "w-16"]}
           renderRow={(width, delay) => (
             <>
               <FirstRunLine width={width} />
               <FirstRunMark delay={delay}>
-                <CheckIcon weight="bold" className="size-3 text-foreground" />
+                <CheckIcon weight="bold" className="size-3.5 text-foreground" />
               </FirstRunMark>
             </>
           )}

@@ -1,0 +1,102 @@
+---
+title: "Localize Zendesk help center articles"
+description: "Use automations to import Zendesk articles, sections and categories into a native project, translate them in Jobs, and push approved translations back to Zendesk."
+---
+
+Use a saved automation to import your Zendesk help center into a native project, translate it in [Jobs](/platform/translation/jobs), then write approved translations back to Zendesk. Import never changes your help center. **Push to Zendesk** is a separate action, and it saves drafts unless you choose to publish.
+
+## Before you start
+
+- You need to be a Zendesk admin to create an OAuth client.
+- Switch on the languages you translate into in your help center's language settings in Zendesk. A help center can only have translations in its enabled languages, and the number of languages depends on your Zendesk plan.
+
+## Connect Zendesk
+
+1. In Zendesk **Admin Center**, open **Apps and integrations → APIs → OAuth clients** and add a client. Choose **Confidential** as its kind. Copy its identifier and its secret.
+2. In Hyperlocalise, open workspace **Integrations** and find **Zendesk**.
+3. Enter your **Zendesk subdomain**, such as `acme` for `acme.zendesk.com`.
+4. If the help center belongs to a brand with its own subdomain, enter it as **Brand subdomain**.
+5. Paste the **OAuth client identifier** and the **OAuth client secret**.
+6. Select **Save connection**. Hyperlocalise signs in to check the details, and saves nothing when Zendesk refuses them.
+
+Hyperlocalise asks for access to read and write help center content only. The secret is stored encrypted and is never shown again. Zendesk API tokens don't work here, because Zendesk is retiring them.
+
+To translate the help centers of several brands, select **Add another help center** for each.
+
+## Prepare the native project
+
+Create or choose a [native project](/platform/projects/create-project), then set **source** and **target** locales under [project Settings → Locales](/platform/projects/languages).
+
+- The source locale is the language your articles are written in. Articles written in another language are skipped.
+- Each target locale maps to one Zendesk language. Project `fr-FR` matches Zendesk `fr`. Project `pt-BR` matches `pt-br` only, never `pt`.
+- When two target locales match the same Zendesk language, such as `fr-FR` and `fr-CA` for `fr`, only the closest one is used. The automation settings show how each language is matched.
+
+## Create the automation
+
+1. Open workspace **Automations** and select **New Automation**.
+2. Apply the **Translate Zendesk articles** template, or add that skill from **Add Skill**.
+3. Attach the native project.
+4. Choose a **scheduled** or **manual** trigger. A schedule imports what changed. It does not push translations.
+5. Under **Zendesk articles**, set:
+   - **Connection**
+   - **Sections**, to import only some of the help center. Sections inside a chosen section come along. Leave all unticked to import everything.
+   - **Import draft articles too**
+   - **Existing Zendesk translations**
+   - **Publish pushed translations**
+   - **Replace translations that were changed in Zendesk**
+6. Save the automation.
+
+## Import articles
+
+**Run now** or wait for the schedule. Import writes one file for each article, section and category:
+
+| Content | File |
+| --- | --- |
+| Article | `zendesk/{subdomain}/articles/{id}-{title}.html`, with the title and body |
+| Section | `zendesk/{subdomain}/sections/{id}-{name}.json`, with the name and description |
+| Category | `zendesk/{subdomain}/categories/{id}-{name}.json`, with the name and description |
+
+Sections and categories come along because readers find a translated article through their translated names. A file keeps its name and its translations when you change the title in Zendesk. Later imports bring in only what changed.
+
+When an article already has a translation in Zendesk, import adds it to the project according to **Existing Zendesk translations**:
+
+- **Only empty locales** (default) never overwrites work already in Hyperlocalise.
+- **Refresh imported locales** refreshes locales that an earlier import added, as long as nobody has changed them in Hyperlocalise.
+- **Overwrite all locales** takes the Zendesk translations each time they change in Zendesk.
+
+A translation is left out when its paragraphs don't match the source article's, or when Zendesk marks it as outdated.
+
+## Review and push translations
+
+1. Translate and [approve](/platform/cat) every string for a locale.
+2. Open an imported file in the Content editor. The header shows **Push to Zendesk** when at least one locale is fully approved and no push is running.
+3. Choose the articles, sections and categories to update and confirm.
+
+What a push does with each language:
+
+| In Zendesk | Default | With **Publish pushed translations** |
+| --- | --- | --- |
+| No translation yet | Saves a draft | Publishes it |
+| A draft | Updates the draft | Updates and publishes it |
+| A published translation | Leaves it as it is | Updates it, and it stays published |
+
+- Translations of a draft article stay drafts.
+- A translation that someone changed in Zendesk since the last import or push is skipped, unless **Replace translations that were changed in Zendesk** is on.
+- When an article's source text changed after the last import, push skips it. Run the import again, translate the changes, then push.
+
+Labels, images inside articles, community posts and content blocks are not translated.
+
+## Change or remove access
+
+To replace the OAuth client, select **Edit** on the connection, enter the new identifier and secret, and save. To use another help center, add a new connection.
+
+Select **Disconnect** when this workspace should stop using Zendesk. Imported files and translations stay. Check automations that use the connection first, because their runs fail without it.
+
+## If import or push does not run
+
+- Confirm Zendesk is connected and the automation is **Active**.
+- Confirm the languages are switched on in the help center and match the project's locales.
+- If **Push to Zendesk** is missing, open a file imported from Zendesk. The action is hidden on other files.
+- Open **Run History** to see what happened to each article and language.
+
+See [Automation troubleshooting](/platform/help/automations) and [Connection troubleshooting](/platform/help/connections).

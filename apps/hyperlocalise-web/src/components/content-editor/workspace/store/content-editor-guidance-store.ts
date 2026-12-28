@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { OnboardingStore } from "@/packages/onboarding/onboarding-store";
+import { OnboardingStore } from "@/packages/workspace/onboarding/onboarding-store";
 import {
   createLocalOnboardingTipStorage,
   type OnboardingTipStorage,
-} from "@/packages/onboarding/onboarding-tip-storage";
+} from "@/packages/workspace/onboarding/onboarding-tip-storage";
 
 import { CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY } from "../content-editor-density";
 
@@ -23,7 +23,7 @@ import { CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY } from "../content-edito
  * panels) come from `OnboardingStore.recordSwitch`.
  */
 export const CONTENT_EDITOR_TIPS = {
-  /** The "How do you like to work?" card. */
+  /** The "How do you like to work?" card, which opened by itself on a first visit until 2026. */
   firstRun: "first_run",
   /** The three-step layout tour after it. */
   tour: "tour",

@@ -43,11 +43,23 @@ func mustChangeString(t *testing.T, scope *testenv.Scope, keyID, versionID strin
 
 func mustContentSyncRun(t *testing.T, scope *testenv.Scope, status string, startedAt time.Time) string {
 	t.Helper()
+	return mustContentSyncRunOf(t, scope, "app", status, startedAt)
+}
+
+// mustContentSyncRunOf adds a run of the project's sync with this project folder.
+func mustContentSyncRunOf(t *testing.T, scope *testenv.Scope, folder, status string, startedAt time.Time) string {
+	t.Helper()
 	var syncID, runID string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
-		insert into project_content_syncs (organization_id, project_id, sync_config) values ($1, $2, '{}')
-		on conflict (project_id) do update set sync_config = excluded.sync_config returning id`,
-		scope.OrganizationID, scope.ProjectID).Scan(&syncID))
+		with known as (
+			select id from project_content_syncs where project_id = $2 and sync_config->>'projectFolder' = $3
+		), added as (
+			insert into project_content_syncs (organization_id, project_id, sync_config)
+			select $1, $2, jsonb_build_object('projectFolder', $3::text) where not exists (select 1 from known)
+			returning id
+		)
+		select id from known union all select id from added`,
+		scope.OrganizationID, scope.ProjectID, folder).Scan(&syncID))
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
 		insert into project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, started_at, completed_at)
 		values ($1, $2, $3, 'manual', $4, $5, $5::timestamptz + interval '10 minutes') returning id`,
@@ -228,6 +240,34 @@ func TestSourceChangesUploadAfterSync(t *testing.T) {
 
 	// The next sync that changes nothing leaves nothing to show.
 	mustContentSyncRun(t, scope, "succeeded", sourceChangesTime.Add(5*time.Hour))
+	require.Empty(t, paths())
+}
+
+// Each sync of a project shows what its own last run changed.
+func TestSourceChangesOfSeveralSyncs(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	home := mustEditorCatSourceFile(t, scope, "app/home.json")
+	guide := mustEditorCatSourceFile(t, scope, "docs/guide.json")
+	homeKey := mustEditorCatKey(t, scope, home, "home", "Home")
+	guideKey := mustEditorCatKey(t, scope, guide, "guide", "Guide")
+	paths := func() []string {
+		paths := []string{}
+		for _, file := range mustSourceChanges(t, api, scope, "").Files {
+			paths = append(paths, file.SourcePath)
+		}
+		return paths
+	}
+
+	app := mustContentSyncRunOf(t, scope, "app", "succeeded", sourceChangesTime)
+	mustStoreChange(t, scope, home, "app/home.json", homeKey, app, sourceChangesTime.Add(time.Minute))
+	docs := mustContentSyncRunOf(t, scope, "docs", "succeeded", sourceChangesTime.Add(time.Hour))
+	mustStoreChange(t, scope, guide, "docs/guide.json", guideKey, docs, sourceChangesTime.Add(time.Hour+time.Minute))
+	require.ElementsMatch(t, []string{"app/home.json", "docs/guide.json"}, paths())
+
+	// A run that brings nothing in clears its own files only.
+	mustContentSyncRunOf(t, scope, "docs", "succeeded", sourceChangesTime.Add(2*time.Hour))
+	require.Equal(t, []string{"app/home.json"}, paths())
+	mustContentSyncRunOf(t, scope, "app", "succeeded", sourceChangesTime.Add(3*time.Hour))
 	require.Empty(t, paths())
 }
 

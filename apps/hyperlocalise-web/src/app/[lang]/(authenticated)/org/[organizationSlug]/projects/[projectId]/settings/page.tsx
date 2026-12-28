@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
 /** Project CDN distributions moved from Settings to Releases; keep old deep links working. */
 const FORMER_CDN_SECTION = "cdn";
+/** Repository syncs moved from Settings to the Sync page. */
+const FORMER_SYNC_SECTION = "sync";
 
 export default function ProjectSettingsPage({
   params,
@@ -44,7 +46,11 @@ async function ProjectSettingsPageLoader({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { organizationSlug, projectId } = await params;
-  if ((await searchParams).section === FORMER_CDN_SECTION) {
+  const { section } = await searchParams;
+  if (section === FORMER_SYNC_SECTION) {
+    redirect(buildProjectPath(organizationSlug, projectId, "sync"));
+  }
+  if (section === FORMER_CDN_SECTION) {
     redirect(`${buildProjectPath(organizationSlug, projectId, "releases")}?tab=distributions`);
   }
   const auth = await requireAppAuthContext({ organizationSlug });

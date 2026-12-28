@@ -21,7 +21,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationProjectsPath } from "../constants";
@@ -105,7 +105,7 @@ async function openProjectsPage(
   { listed, name }: { listed: string; name: string },
 ) {
   await openPage(page, organizationProjectsPath(organizationSlug), "page-projects");
-  const table = page.getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) });
+  const table = page.getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) });
   const link = (projectName: string) => table.getByRole("link", { name: projectName, exact: true });
   await link(listed).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return link(name);

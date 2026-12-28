@@ -68,7 +68,8 @@ export async function listAttachedProjectMemories(
 
 /**
  * The project's writable attachments, in search order: the memories its approved translations
- * and job drafts go into. Read-only attachments are only searched.
+ * and job drafts go into. Read-only attachments are only searched, and a memory with automatic
+ * additions off takes neither.
  */
 export async function listWritableProjectMemoryIds(
   projectId: string,
@@ -82,6 +83,7 @@ export async function listWritableProjectMemoryIds(
       and(
         eq(schema.projectMemories.projectId, projectId),
         eq(schema.projectMemories.writable, true),
+        eq(schema.memories.autoAddFromProjects, true),
       ),
     )
     .orderBy(asc(schema.projectMemories.priority), asc(schema.projectMemories.createdAt));

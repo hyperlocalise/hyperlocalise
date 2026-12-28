@@ -13,10 +13,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { FormattedMessage } from "react-intl";
 
+import { searchConsoleMessages } from "@/packages/domains/following-search/search-console.messages";
+import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
+
 import { integrationsDisconnectedMswHandlers } from "../../integrations/_components/integrations-msw-handlers";
-import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainSearchConsoleConnect } from "./domain-search-console-connect";
-import { domainSearchConsoleViewMessages } from "./domain-search-console-view.messages";
 
 function SearchConsoleConnectEmpty({
   canManageConnection = true,
@@ -26,8 +27,8 @@ function SearchConsoleConnectEmpty({
   return (
     <div className="p-8">
       <DomainResearchEmpty
-        title={<FormattedMessage {...domainSearchConsoleViewMessages.connectTitle} />}
-        description={<FormattedMessage {...domainSearchConsoleViewMessages.connectDescription} />}
+        title={<FormattedMessage {...searchConsoleMessages.connectTitle} />}
+        description={<FormattedMessage {...searchConsoleMessages.connectDescription} />}
         action={
           <DomainSearchConsoleConnect
             organizationSlug="domains-preview"

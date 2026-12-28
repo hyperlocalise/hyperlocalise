@@ -110,6 +110,7 @@ export function createUseMcpServerTool(session: WorkspaceOrchestratorSession) {
         const instructions = session.automation.instructions.trim();
         const result = await withAgentRuntimeUsageMetering({
           organizationId: session.organizationId,
+          projectId: session.automation.projectId,
           operationKey: `workspace-mcp-server:${session.run.id}:${toolCallId ?? crypto.randomUUID()}:agent_runs`,
           source: "workspace_mcp_server_agent",
           dimensions: {
@@ -117,6 +118,7 @@ export function createUseMcpServerTool(session: WorkspaceOrchestratorSession) {
             agent_surface: "mcp_server",
             connection_id: connection.id,
           },
+          meter: { lineItemId: "ai.agent.tokens" },
           extractTokenUsage: extractGenerateResultTokenUsage,
           aiCreditModelId: model,
           run: () =>

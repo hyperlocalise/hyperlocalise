@@ -14,6 +14,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -55,8 +56,9 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	if kind != fileSettingsSegmentation && kind != fileSettingsPlaceholder && kind != fileSettingsImport {
 		return nil, 0, unknownFileSettingsKind()
 	}
+	branch := nativeproject.ResolveBranchName(query.Get("branch"))
 	if kind == fileSettingsPlaceholder {
-		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, "main")
+		settings, err := api.loadPlaceholderSettings(ctx, actor, projectID, sourcePath, branch)
 		return map[string]any{"settings": settings}, http.StatusOK, err
 	}
 	column := "segmentation_settings"
@@ -66,8 +68,8 @@ func (api *projectAPI) fileSettingsGetHandler(r *http.Request, actor projectActo
 	var raw []byte
 	err = api.pool.QueryRow(ctx, `
         select `+column+` from repository_source_files
-        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = 'main'`,
-		actor.organizationID, projectID, sourcePath).Scan(&raw)
+        where organization_id = $1 and project_id = $2 and source_path = $3 and branch_name = $4`,
+		actor.organizationID, projectID, sourcePath, branch).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, projectFailure(http.StatusNotFound, "source_file_not_found", "Source file not found")
 	}
@@ -352,7 +354,7 @@ func storedSegmentation(raw []byte) segmentationSettings {
 
 // segmentedExtensions are formats that come already split (format-supports.ts).
 var segmentedExtensions = []string{
-	".xlf", ".xlif", ".xliff", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
+	".xlf", ".xlif", ".xliff", ".sdlxliff", ".mqxliff", ".mqxlz", ".po", ".pot", ".srt", ".vtt", ".sbv", ".xcstrings", ".stringsdict",
 }
 
 func pathTakesSegmentation(sourcePath string) bool {
@@ -366,12 +368,22 @@ var (
 	excelLocalePattern  = regexp.MustCompile(`^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$`)
 )
 
-const maxExcelColumnIndex = 255
+const (
+	maxExcelColumnIndex = 255
+	maxSkippedSheets    = 1000
+	// Excel allows 31 characters, other apps more.
+	maxSheetNameLength = 255
+)
 
 type fileImportSettings struct {
-	HTML  htmlImportSettings  `json:"html"`
-	JSON  jsonImportSettings  `json:"json"`
-	Excel excelImportSettings `json:"excel"`
+	HTML   htmlImportSettings   `json:"html"`
+	JSON   jsonImportSettings   `json:"json"`
+	Excel  excelImportSettings  `json:"excel"`
+	Office officeImportSettings `json:"office,omitzero"`
+}
+
+type officeImportSettings struct {
+	AltText bool `json:"altText,omitempty"`
 }
 
 type htmlImportSettings struct {
@@ -393,6 +405,8 @@ type jsonImportSettings struct {
 type excelImportSettings struct {
 	FirstLineContainsHeader *bool                `json:"firstLineContainsHeader,omitempty"`
 	Columns                 excelImportedColumns `json:"columns"`
+	HeadersFooters          bool                 `json:"headersFooters,omitempty"`
+	SkippedSheets           []string             `json:"skippedSheets,omitempty"`
 }
 
 type excelImportedColumns struct {
@@ -454,5 +468,10 @@ func parseImportSettings(raw []byte) (fileImportSettings, error) {
 		targets[locale] = index
 	}
 	columns.Targets = targets
+	// A sheet's name can start or end with a space, so names are kept as they are.
+	if len(settings.Excel.SkippedSheets) > maxSkippedSheets ||
+		slices.ContainsFunc(settings.Excel.SkippedSheets, func(name string) bool { return name == "" || utf16Length(name) > maxSheetNameLength }) {
+		return fileImportSettings{}, errFileSettings
+	}
 	return settings, nil
 }

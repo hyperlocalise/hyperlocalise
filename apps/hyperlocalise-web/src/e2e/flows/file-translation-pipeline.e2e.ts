@@ -26,8 +26,8 @@ import { parse as parseYaml } from "yaml";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 
-import { useE2eBrowser } from "../fixtures/browser";
-import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
+import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { aiRequestsWithText, openAiEngine } from "../helpers/ai-provider-fixture";
 import { readBilledUsage } from "../helpers/billing";
 import {
   addGlossaryTerm,
@@ -43,6 +43,14 @@ import {
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
+import {
+  CLAUDE_AT_GATEWAY,
+  CLAUDE_MODEL,
+  DEFAULT_AT_GATEWAY,
+  giveLanguageModel,
+  modelsAsked,
+  removeLanguageModel,
+} from "../helpers/language-model-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
   invokeFunction,
@@ -359,7 +367,7 @@ describe("file translation pipeline", () => {
 
     // @journey translate.language
     it(
-      "finishes the other languages when one fails, and tries that one again once",
+      "finishes the other languages when one fails, and starts no other job",
       async () => {
         const strings = { broken: "MOCK_AI_FAIL_de-DE", fine: "Sign out" };
         const file = await addSourceFile(workspace, {
@@ -376,18 +384,10 @@ describe("file translation pipeline", () => {
           mockTranslations(strings, "fr-FR"),
         );
 
-        const followUpId = job.outcome.followUpJobId;
-        expect(followUpId).toBeTruthy();
-        const followUp = await waitForFileJob(followUpId!);
-        expect(followUp.runId).toMatch(PIPELINE_RUN);
-        expect(followUp).toMatchObject({
-          status: "failed",
-          outcome: { failedLocales: ["de-DE"] },
-        });
-        // It fails the same way, and no third job follows.
-        expect(followUp.outcome.followUpJobId).toBeUndefined();
+        // The job tried the language again itself.
+        expect(job.outcome.followUpJobId).toBeUndefined();
         await waitForIdleWorker(PREPARE);
-        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(2);
+        expect(await db.$count(schema.jobs, eq(schema.jobs.projectId, file.projectId))).toBe(1);
       },
       TEST_TIMEOUT,
     );
@@ -416,9 +416,9 @@ describe("file translation pipeline", () => {
     it(
       "translates only what is missing when its message comes back after a busy time",
       async () => {
-        // A delivery gives up on a string after 9 requests: 3 tries of the worker, and each is up to
-        // 3 requests of its client. The 10th is in the second delivery.
-        const strings = busyStrings(10);
+        // A delivery gives up on a string after 15 requests: 5 tries of the worker, and each is up to
+        // 3 requests of its client. The 16th is in the second delivery.
+        const strings = busyStrings(16);
         const file = await addSourceFile(workspace, { strings });
         const jobId = await startFileJob(file);
         const job = await waitForFileJob(jobId);
@@ -431,7 +431,7 @@ describe("file translation pipeline", () => {
           chunksFailed: 0,
         });
 
-        expect(await answersFor(strings.busy)).toEqual([...Array<number>(10).fill(429), 200]);
+        expect(await answersFor(strings.busy)).toEqual([...Array<number>(16).fill(429), 200]);
         // The job page says what the job waited for.
         const retries = await db
           .select({ locale: schema.jobEvents.locale, payload: schema.jobEvents.payload })
@@ -479,8 +479,7 @@ describe("file translation pipeline", () => {
         });
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual({});
         await waitForRun(jobId, "failed");
-        // Its one automatic retry, so it does not run on into the next test.
-        expect((await waitForFileJob(job.outcome.followUpJobId!)).status).toBe("failed");
+        expect(job.outcome.followUpJobId).toBeUndefined();
       },
       TEST_TIMEOUT,
     );
@@ -600,6 +599,55 @@ describe("file translation pipeline", () => {
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual(
           mockTranslations(strings, "fr-FR"),
         );
+      },
+      TEST_TIMEOUT,
+    );
+  });
+
+  describe("in a workspace with models by language", () => {
+    // @journey translate.models
+    // @journey translate.models.base
+    // @journey translate.models.keep
+    it(
+      "mixes models in one job, which keeps them when the setting changes",
+      async () => {
+        const page = getE2ePage();
+        const workspace = await signInToNewWorkspace();
+        await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+        const id = randomUUID().slice(0, 8);
+        const strings = { title: `Welcome back ${id}`, action: `Sign out ${id}` };
+        const targetLocales = ["fr-FR", "fr-CA", "de-DE"];
+        const file = await addSourceFile(workspace, { strings, targetLocales });
+        await openAiEngine(page, file.project.organizationSlug);
+        // French, wherever it is spoken.
+        await giveLanguageModel(page, "fr", CLAUDE_MODEL);
+
+        const jobId = await withWorkerPaused(CHUNK, async () => {
+          const started = await startFileJob(file);
+          await waitForRun(started, "translating");
+          await waitForWaitingMessages(CHUNK, targetLocales.length);
+          await removeLanguageModel(page, "fr");
+          return started;
+        });
+        const job = await waitForFileJob(jobId);
+        expect(job).toMatchObject({ status: "succeeded", lastError: null });
+        expect(job.runId).toMatch(PIPELINE_RUN);
+        for (const locale of targetLocales) {
+          expect(await readTranslations(file.projectId, locale)).toEqual(
+            mockTranslations(strings, locale),
+          );
+        }
+        expect(await modelsAsked(id, "fr-FR")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "fr-CA")).toEqual([CLAUDE_AT_GATEWAY]);
+        expect(await modelsAsked(id, "de-DE")).toEqual([DEFAULT_AT_GATEWAY]);
+
+        // One job, and the tokens of each model apart.
+        await waitForRun(jobId, "done");
+        expect(await readBilling(jobId)).toEqual([
+          "ai_tokens: tracking_succeeded",
+          "ai_tokens: tracking_succeeded",
+          "translation_jobs: tracking_succeeded",
+        ]);
       },
       TEST_TIMEOUT,
     );

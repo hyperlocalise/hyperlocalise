@@ -13,18 +13,19 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { sql } from "drizzle-orm";
-import type { Locator, Page, Request, Response } from "playwright";
+import type { Page, Request, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorTagSearchMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
-import {
-  contentEditorExportDialogMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -60,15 +61,23 @@ import {
   SAVED,
   filterQueue,
   openFileFromFilesPanel,
-  toggleQueueFilterChip,
+  queueFilterField,
 } from "../helpers/content-editor-fixture";
+import {
+  activeFilters,
+  chooseFilters,
+  clearFilters,
+  filterByDates,
+  queueAskFor,
+  removeFilterButton,
+} from "../helpers/editor-filters";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { errorAlerts } from "../helpers/alerts";
 import { uiText } from "../helpers/ui-text";
 
 const TIMEOUT = 240_000;
-/** The table of single fields opens the dialog some thirty times. */
+/** The table of single fields opens the menu some thirty times. */
 const TABLE_TIMEOUT = 900_000;
 const UI_TIMEOUT = 30_000;
 const QUEUE_PATH = "/files/detail/cat/queue";
@@ -172,12 +181,9 @@ function keysOf(queue: QueuePage) {
 /** The count under the list once the editor has read every row of the filter. */
 async function expectLoadedCount(page: Page, count: number, more = false) {
   await page
-    .getByText(
-      uiText(contentEditorQueuePanelMessages.paginationSummary, { count, more: more ? "+" : "" }),
-      {
-        exact: true,
-      },
-    )
+    .getByText(uiText(stringListMessages.paginationSummary, { count, more: more ? "+" : "" }), {
+      exact: true,
+    })
     .waitFor({ timeout: UI_TIMEOUT });
 }
 
@@ -203,6 +209,14 @@ async function signIn() {
   const identity = await loginWithRole(page, "localization_manager");
   browserZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   return { page, identity };
+}
+
+/** Plain strings with these source texts, in this order. */
+function withTexts(prefix: string, texts: readonly string[]): FilterSeedString[] {
+  return plainStrings(prefix, texts.length).map((string, index) => ({
+    ...string,
+    sourceText: texts[index]!,
+  }));
 }
 
 /** Opens a seeded file in the editor and waits for its first, unfiltered page. */
@@ -238,182 +252,22 @@ function advancedInUrl(page: Page) {
 
 function filterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 
-function filterDialog(page: Page) {
-  return page.getByRole("dialog", { name: uiText(filterMessages.title), exact: true });
-}
-
-async function openFilterDialog(page: Page) {
-  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-  const dialog = filterDialog(page);
-  await dialog.waitFor({ timeout: UI_TIMEOUT });
-  return dialog;
-}
-
-function dialogButton(dialog: Locator, message: Parameters<typeof uiText>[0]) {
-  return dialog.getByRole("button", { name: uiText(message), exact: true });
-}
-
-/** Chooses an option of one of the dialog's selects, found by its row label. */
-async function choose(
-  dialog: Locator,
-  label: Parameters<typeof uiText>[0],
-  option: Parameters<typeof uiText>[0],
-) {
-  await dialog.getByLabel(uiText(label), { exact: true }).click();
-  await dialog
-    .page()
-    .getByRole("option", { name: uiText(option), exact: true })
-    .click();
-}
-
-const INCLUDE = 0;
-const EXCLUDE = 1;
-
-/** Sets the include (0) or exclude (1) label row: its mode, then its labels. */
-async function chooseLabels(
-  dialog: Locator,
-  row: typeof INCLUDE | typeof EXCLUDE,
-  mode: Parameters<typeof uiText>[0],
-  tags: readonly string[],
-) {
-  const page = dialog.page();
-  // The two mode selects come first among the dialog's selects, include then exclude.
-  await dialog.getByRole("combobox").nth(row).click();
-  await page.getByRole("option", { name: uiText(mode), exact: true }).click();
-  const picker = dialog.getByRole("button", { name: uiText(filterMessages.selectLabels) }).nth(row);
-  await picker.click();
-  for (const tag of tags) {
-    await page.getByRole("checkbox", { name: tag, exact: true }).click();
-  }
-  await picker.click();
-  // Wait for the list to close, or its labels and the next picker's are both on screen.
-  await page
-    .getByRole("checkbox", { name: tags[0], exact: true })
-    .waitFor({ state: "hidden", timeout: SAVED.timeout });
-}
-
-const DATE_FIELDS = {
-  addedFrom: [0, filterMessages.dateFrom],
-  addedTo: [0, filterMessages.dateTo],
-  updatedFrom: [1, filterMessages.dateFrom],
-  updatedTo: [1, filterMessages.dateTo],
-} as const;
-
-const SELECT_FIELDS = {
-  stringType: {
-    label: filterMessages.stringType,
-    options: {
-      plain: filterMessages.typePlain,
-      plural: filterMessages.typePlural,
-      icu: filterMessages.typeIcu,
-      asset: filterMessages.typeAsset,
-    },
-  },
-  translationStatus: {
-    label: filterMessages.translationStatus,
-    options: {
-      translated: filterMessages.translated,
-      untranslated: filterMessages.untranslated,
-      partially_translated: filterMessages.partiallyTranslated,
-    },
-  },
-  approvalStatus: {
-    label: filterMessages.approvalStatus,
-    options: {
-      approved: filterMessages.approved,
-      not_approved: filterMessages.notApproved,
-      partially_approved: filterMessages.partiallyApproved,
-    },
-  },
-  qaIssues: {
-    label: filterMessages.qaIssues,
-    options: { with: filterMessages.with, without: filterMessages.without },
-  },
-  comments: {
-    label: filterMessages.comments,
-    options: { with: filterMessages.with, without: filterMessages.without },
-  },
-  screenshots: {
-    label: filterMessages.screenshots,
-    options: {
-      with: filterMessages.screenshotsWith,
-      without: filterMessages.screenshotsWithout,
-      auto_only: filterMessages.screenshotsAutoOnly,
-    },
-  },
-  visibility: {
-    label: filterMessages.visibility,
-    options: { visible: filterMessages.visible, hidden: filterMessages.hidden },
-  },
-} as const;
-
-const LABEL_MODES = {
-  include_all: filterMessages.includeAll,
-  include_any: filterMessages.includeAny,
-  exclude_all: filterMessages.excludeAll,
-  exclude_any: filterMessages.excludeAny,
-} as const;
-
-/** Fills the dialog's fields as a person does. The dialog starts from what is applied. */
-async function fillFilter(dialog: Locator, filter: ContentEditorAdvancedQueueFilter) {
-  for (const [field, [row, label]] of Object.entries(DATE_FIELDS)) {
-    const value = filter[field as keyof typeof DATE_FIELDS];
-    if (value) {
-      const input = dialog.getByLabel(uiText(label), { exact: true }).nth(row);
-      await input.fill(value);
-      // A typed date counts once its field is left.
-      await input.blur();
-    }
-  }
-  if (filter.includeLabelIds?.length) {
-    const mode = LABEL_MODES[filter.includeLabelMode ?? "include_all"];
-    await chooseLabels(dialog, INCLUDE, mode, filter.includeLabelIds);
-  }
-  if (filter.excludeLabelIds?.length) {
-    const mode = LABEL_MODES[filter.excludeLabelMode ?? "exclude_all"];
-    await chooseLabels(dialog, EXCLUDE, mode, filter.excludeLabelIds);
-  }
-  if (filter.withoutLabels) {
-    await dialog
-      .getByRole("checkbox", { name: uiText(filterMessages.withoutLabels), exact: true })
-      .check();
-  }
-  for (const [field, select] of Object.entries(SELECT_FIELDS)) {
-    const value = filter[field as keyof typeof SELECT_FIELDS];
-    if (value) {
-      const options = select.options as Record<string, Parameters<typeof uiText>[0]>;
-      await choose(dialog, select.label, options[value]!);
-    }
-  }
-}
-
-/**
- * Resets the filter, fills the dialog with this filter alone and applies it, then returns the
- * queue page the editor read for it. Reset takes the applied filter off and closes the dialog.
- */
+/** Takes the filters off, chooses these in the menu, and returns the queue the editor read. */
 async function applyFilter(
   page: Page,
   filter: ContentEditorAdvancedQueueFilter,
   ask: Omit<QueueAsk, "advanced"> = {},
 ) {
-  // Reset is off while no filter is set, so only an applied filter needs it.
-  if (advancedInUrl(page) !== undefined) {
-    const resetDialog = await openFilterDialog(page);
-    await dialogButton(resetDialog, filterMessages.reset).click();
-    await resetDialog.waitFor({ state: "hidden" });
-    await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
-  }
-  const dialog = await openFilterDialog(page);
-  await fillFilter(dialog, filter);
+  await clearFilters(page);
+  await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
   const [response] = await Promise.all([
-    waitForQueue(page, { ...ask, advanced: filter }),
-    dialogButton(dialog, filterMessages.apply).click(),
+    waitForQueue(page, { ...ask, ...queueAskFor(filter) }),
+    chooseFilters(page, filter),
   ]);
-  await dialog.waitFor({ state: "hidden" });
   return response;
 }
 
@@ -449,7 +303,7 @@ async function apiKeys(api: Awaited<ReturnType<typeof editorApi>>, params: Recor
 
 /** Switches the editor's language with the picker in its header. */
 async function switchLanguage(page: Page, locale: FilterLocale) {
-  await page.getByLabel(uiText(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)).click();
+  await page.getByLabel(uiText(languagePickerMessages.targetLocaleAriaLabel)).click();
   await page
     .getByRole("option")
     .filter({ hasText: formatLocaleDisplayName({ formatMessage: (m) => uiText(m) }, locale) })
@@ -494,7 +348,9 @@ const singleFieldCases: SingleFieldCase[] = [
   { name: "updated from", filter: { updatedFrom: "2026-11-10" } },
   { name: "updated to", filter: { updatedTo: "2026-11-10" } },
   { name: "updated from and to", filter: { updatedFrom: "2026-11-02", updatedTo: "2026-11-19" } },
-  ...(["include_all", "include_any"] as const).flatMap((mode) => [
+  // "Any" comes first: a new label filter is "any" until it is changed, and the editor doesn't read
+  // the same list again.
+  ...(["include_any", "include_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout"] },
@@ -504,7 +360,7 @@ const singleFieldCases: SingleFieldCase[] = [
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout", "cart"] },
     },
   ]),
-  ...(["exclude_all", "exclude_any"] as const).flatMap((mode) => [
+  ...(["exclude_any", "exclude_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { excludeLabelMode: mode, excludeLabelIds: ["cart"] },
@@ -570,7 +426,7 @@ describe("advanced filter in the editor", () => {
         } catch (error) {
           throw new Error(`${name}: ${String(error)}`, { cause: error });
         }
-        expect(advancedInUrl(page), name).toEqual(compactAdvancedQueueFilter(filter));
+        expect(advancedInUrl(page), name).toEqual(queueAskFor(filter).advanced);
       }
     },
     TABLE_TIMEOUT,
@@ -646,13 +502,13 @@ describe("advanced filter in the editor", () => {
       const advanced: ContentEditorAdvancedQueueFilter = { approvalStatus: "not_approved" };
       await applyFilter(page, advanced);
 
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       const withSearch = seed.filter((string) => string.sourceText.includes(SEARCH_WORD));
       const searched = waitForQueue(page, { advanced, search: SEARCH_WORD });
       await search.fill(SEARCH_WORD);
       await expectShown(page, await searched, expectedKeys(withSearch, advanced));
 
-      // A `tag:` word becomes a tag chip, which is the filter's included labels.
+      // A `tag:` word becomes a Labels filter, in the row of active filters.
       const tagged: ContentEditorAdvancedQueueFilter = {
         ...advanced,
         includeLabelIds: ["checkout"],
@@ -663,27 +519,16 @@ describe("advanced filter in the editor", () => {
       const tagKeys = expectedKeys(withSearch, tagged);
       expect(tagKeys.length).toBeGreaterThan(0);
       await expectShown(page, await withTag, tagKeys);
-      await page
-        .getByRole("button", {
-          name: uiText(contentEditorTagSearchMessages.removeTag, { tag: "checkout" }),
-        })
-        .waitFor();
+      await removeFilterButton(page, fieldMessages.labels).waitFor();
 
-      // A quick filter chosen from the menu replaces the advanced fields and keeps the tags.
+      // Another field from the menu adds to the filters that are on.
       const quick = waitForQueue(page, {
-        advanced: { includeLabelIds: ["checkout"] },
+        advanced: tagged,
         search: SEARCH_WORD,
         queueFilter: "with_comments",
       });
-      await filterQueue(
-        page,
-        contentEditorQueueFilterCategoryMessages.other,
-        uiText(contentEditorQueuePanelMessages.filterWithComments),
-      );
-      const commentKeys = expectedKeys(withSearch, {
-        includeLabelIds: ["checkout"],
-        comments: "with",
-      });
+      await filterQueue(page, filterMessages.comments, uiText(fieldMessages.withComments));
+      const commentKeys = expectedKeys(withSearch, { ...tagged, comments: "with" });
       await expectShown(page, await quick, commentKeys);
 
       // A link can carry both, and the list is what all of them keep.
@@ -784,16 +629,14 @@ describe("advanced filter in the editor", () => {
       await openEditor(page, project, file.sourcePath);
 
       // Both partial options are offered on a native project.
-      const dialog = await openFilterDialog(page);
-      for (const [label, partial] of [
+      for (const [field, partial] of [
         [filterMessages.translationStatus, filterMessages.partiallyTranslated],
         [filterMessages.approvalStatus, filterMessages.partiallyApproved],
       ] as const) {
-        await dialog.getByLabel(uiText(label), { exact: true }).click();
-        await page.getByRole("option", { name: uiText(partial), exact: true }).waitFor();
-        await page.keyboard.press("Escape");
+        await queueFilterField(page, field, () =>
+          page.getByRole("menuitemradio", { name: uiText(partial), exact: true }).waitFor(),
+        );
       }
-      await dialogButton(dialog, filterMessages.cancel).click();
 
       const partlyApproved: ContentEditorAdvancedQueueFilter = {
         approvalStatus: "partially_approved",
@@ -900,25 +743,17 @@ describe("advanced filter in the editor", () => {
       await expectShown(page, await applyFilter(page, filter), expected);
       expect(advancedInUrl(page)).toEqual(compactAdvancedQueueFilter(filter));
       // Three fields: the string type, the translation status and the update range.
-      await filterButton(page)
-        .filter({ hasText: uiText(filterMessages.titleWithCount, { count: 3 }) })
-        .waitFor();
+      await filterButton(page).filter({ hasText: "3" }).waitFor();
 
       const reloaded = waitForQueue(page, { advanced: filter, sourcePath: file.sourcePath });
       await page.reload({ waitUntil: "domcontentloaded" });
       await expectShown(page, await reloaded, expected);
-      await filterButton(page)
-        .filter({ hasText: uiText(filterMessages.titleWithCount, { count: 3 }) })
-        .waitFor();
+      await filterButton(page).filter({ hasText: "3" }).waitFor();
 
-      // The dialog opens with what is applied.
-      const dialog = await openFilterDialog(page);
-      await vi.waitFor(async () => {
-        expect(
-          await dialog.getByLabel(uiText(filterMessages.stringType), { exact: true }).textContent(),
-        ).toContain(uiText(filterMessages.typePlain));
-      }, SAVED);
-      await dialogButton(dialog, filterMessages.cancel).click();
+      // The row names what is applied.
+      await activeFilters(page)
+        .getByText(uiText(filterMessages.typePlain), { exact: true })
+        .waitFor();
 
       const otherFile = waitForQueue(page, { advanced: filter, sourcePath: other.sourcePath });
       await switchFile(page, other.sourcePath);
@@ -972,44 +807,20 @@ describe("advanced filter in the editor", () => {
 
   // @journey editor.find.advanced
   it(
-    "cancels, resets and refuses a range that ends before it starts",
+    "clears every filter at once and never keeps a range that ends before it starts",
     async () => {
       const { page, identity } = await signIn();
       const { project, file, seed } = await provisionFilterFixture(identity);
       await openEditor(page, project, file.sourcePath);
 
-      // Cancel closes without asking for another list.
-      const asked: string[] = [];
-      const record = (request: Request) => {
-        if (new URL(request.url()).pathname.endsWith(QUEUE_PATH)) asked.push(request.url());
-      };
-      page.on("request", record);
-      try {
-        let dialog = await openFilterDialog(page);
-        await fillFilter(dialog, { stringType: "plural", visibility: "hidden" });
-        await dialogButton(dialog, filterMessages.cancel).click();
-        await dialog.waitFor({ state: "hidden" });
-        await expectLoadedCount(page, seed.length);
-        expect(advancedInUrl(page)).toBeUndefined();
-        expect(asked.filter((url) => new URL(url).searchParams.has("queueAdvanced"))).toEqual([]);
+      // A range cannot end before it starts: the other date follows, so no list comes out empty.
+      const day = { updatedFrom: "2026-11-10", updatedTo: "2026-11-10" };
+      const [response] = await Promise.all([
+        waitForQueue(page, { advanced: day }),
+        filterByDates(page, fieldMessages.updated, { from: "2026-11-20", to: "2026-11-10" }),
+      ]);
+      await expectShown(page, response, expectedKeys(seed, day));
 
-        // A range cannot end before it starts: the other date follows, so no list comes out empty.
-        dialog = await openFilterDialog(page);
-        await fillFilter(dialog, { updatedFrom: "2026-11-20", updatedTo: "2026-11-10" });
-        for (const label of [filterMessages.dateFrom, filterMessages.dateTo]) {
-          expect(await dialog.getByLabel(uiText(label), { exact: true }).nth(1).inputValue()).toBe(
-            "11/10/2026",
-          );
-        }
-        await dialogButton(dialog, filterMessages.cancel).click();
-        await dialog.waitFor({ state: "hidden" });
-        expect(advancedInUrl(page)).toBeUndefined();
-        expect(asked.filter((url) => new URL(url).searchParams.has("queueAdvanced"))).toEqual([]);
-      } finally {
-        page.off("request", record);
-      }
-
-      // Reset takes the filter off at once: no Apply needed, and the dialog opens empty again.
       const filter: ContentEditorAdvancedQueueFilter = {
         includeLabelIds: ["cart"],
         stringType: "plural",
@@ -1017,9 +828,7 @@ describe("advanced filter in the editor", () => {
         updatedFrom: "2026-11-01",
       };
       await expectShown(page, await applyFilter(page, filter), expectedKeys(seed, filter));
-      let dialog = await openFilterDialog(page);
-      await dialogButton(dialog, filterMessages.reset).click();
-      await dialog.waitFor({ state: "hidden" });
+      await clearFilters(page);
       // The editor read the unfiltered list when it opened and may show it from its cache.
       await expectLoadedCount(page, seed.length);
       await vi.waitFor(() => expect(advancedInUrl(page)).toBeUndefined(), SAVED);
@@ -1028,27 +837,6 @@ describe("advanced filter in the editor", () => {
         async () => expect(await filterButton(page).getAttribute("data-active")).toBeNull(),
         SAVED,
       );
-
-      dialog = await openFilterDialog(page);
-      const placeholder = uiText(filterMessages.selectPlaceholder);
-      for (const label of [filterMessages.stringType, filterMessages.approvalStatus]) {
-        expect(await dialog.getByLabel(uiText(label), { exact: true }).textContent()).toContain(
-          placeholder,
-        );
-      }
-      for (const [row, label] of Object.values(DATE_FIELDS)) {
-        expect(await dialog.getByLabel(uiText(label), { exact: true }).nth(row).inputValue()).toBe(
-          "",
-        );
-      }
-      expect(
-        await dialog
-          .getByRole("button", { name: uiText(filterMessages.selectLabels) })
-          .first()
-          .textContent(),
-      ).toContain(placeholder);
-      await dialogButton(dialog, filterMessages.cancel).click();
-      await dialog.waitFor({ state: "hidden" });
     },
     TIMEOUT,
   );
@@ -1087,6 +875,116 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.repetitions
+  // @journey editor.find.numbers
+  it(
+    "finds strings that repeat, and strings that are only numbers",
+    async () => {
+      const { page, identity } = await signIn();
+      const strings = withTexts("texts", [
+        "Save",
+        "Save",
+        "save",
+        "Cancel",
+        "1,200.50",
+        "25%",
+        "25%",
+        "10 kg",
+        "{0}",
+      ]);
+      const { project, file } = await provisionFilterFixture(identity, strings);
+      // Cancel is in another file too, which only the list of all files counts.
+      await seedFilterFile(project, "locales/other.json", withTexts("other", ["Cancel"]));
+      const api = await editorApi(page, () => openEditor(page, project, file.sourcePath));
+
+      const saves = ["texts.s1", "texts.s2"];
+      const [lower, cancel, price, percent, percentAgain, weight, placeholder] = [
+        "texts.s3",
+        "texts.s4",
+        "texts.s5",
+        "texts.s6",
+        "texts.s7",
+        "texts.s8",
+        "texts.s9",
+      ] as const;
+      const cases: [ContentEditorAdvancedQueueFilter, string[]][] = [
+        // Every copy, the first one too.
+        [{ repetitions: "repeated" }, [...saves, percent, percentAgain]],
+        [{ repetitions: "not_repeated" }, [lower, cancel, price, weight, placeholder]],
+        [{ numbers: "only" }, [price, percent, percentAgain]],
+        [{ numbers: "not_only" }, [...saves, lower, cancel, weight, placeholder]],
+        [
+          { repetitions: "not_repeated", numbers: "not_only" },
+          [lower, cancel, weight, placeholder],
+        ],
+      ];
+      for (const [filter, expected] of cases) {
+        await expectShown(page, await applyFilter(page, filter), expected);
+        expect(advancedInUrl(page)).toEqual(filter);
+      }
+
+      expect(
+        await apiKeys(api, {
+          sourcePath: "*",
+          queueAdvanced: JSON.stringify({ repetitions: "repeated" }),
+        }),
+      ).toEqual(["other.s1", ...saves, cancel, percent, percentAgain]);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.find.inline-tags
+  // @journey editor.find.sort.inline-tags
+  it(
+    "finds strings with tags in their text, and sorts by how many there are",
+    async () => {
+      const { page, identity } = await signIn();
+      const strings = withTexts("texts", [
+        "Save",
+        "<b>Save</b> now",
+        "Dear {name}, 1 < 2",
+        'Read <a href="/guide">the <i>guide</i></a>',
+        "One<br/>two",
+        "\u001eHLHTPH_AB12_0\u001fHidden\u001eHLHTPH_AB12_1\u001f",
+      ]);
+      const [plain, bold, placeholder, link, lineBreak, formatting] = strings.map(({ key }) => key);
+      const { project, file } = await provisionFilterFixture(identity, strings);
+      await openEditor(page, project, file.sourcePath);
+
+      const tagged = [bold!, link!, lineBreak!, formatting!];
+      for (const [inlineTags, expected] of [
+        ["without", [plain!, placeholder!]],
+        ["with", tagged],
+      ] as const) {
+        await expectShown(page, await applyFilter(page, { inlineTags }), expected.toSorted());
+        expect(advancedInUrl(page)).toEqual({ inlineTags });
+      }
+
+      // The order goes on inside the filter, and strings with as many tags keep the file's order.
+      const sortBy = async (sort: "inline_tags_desc" | "inline_tags_asc") => {
+        await page
+          .getByRole("button", { name: uiText(contentEditorViewMenuMessages.triggerAria) })
+          .click({ timeout: UI_TIMEOUT });
+        const [response] = await Promise.all([
+          page.waitForResponse(
+            (candidate) =>
+              queueRequestMatches(candidate.url(), { advanced: { inlineTags: "with" } }) &&
+              new URL(candidate.url()).searchParams.get("queueSort") === sort,
+            { timeout: UI_TIMEOUT },
+          ),
+          page
+            .getByRole("combobox", { name: uiText(viewToolbarMessages.orderingLabel) })
+            .selectOption(sort),
+        ]);
+        await page.keyboard.press("Escape");
+        return (await readWholeQueue(page, response)).segments.map(({ key }) => key);
+      };
+      expect(await sortBy("inline_tags_desc")).toEqual([link, bold, formatting, lineBreak]);
+      expect(await sortBy("inline_tags_asc")).toEqual([lineBreak, bold, formatting, link]);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.find.advanced.link
   it(
     "stops at the label limit and survives a label that no string has any more",
@@ -1106,39 +1004,32 @@ describe("advanced filter in the editor", () => {
       };
       page.on("request", record);
       try {
-        const dialog = await openFilterDialog(page);
-        await dialog.getByRole("combobox").nth(INCLUDE).click();
-        await page
-          .getByRole("option", { name: uiText(filterMessages.includeAny), exact: true })
-          .click();
-        const picker = dialog
-          .getByRole("button", { name: uiText(filterMessages.selectLabels) })
-          .nth(INCLUDE);
-        await picker.click();
-        for (let index = 0; index < limit; index += 1) {
-          await page.getByRole("checkbox", { name: tag(index), exact: true }).click();
-        }
-        await page
-          .getByText(uiText(filterMessages.labelSelectionLimit, { count: limit }), { exact: true })
-          .waitFor();
-        const last = page.getByRole("checkbox", { name: tag(limit), exact: true });
-        expect(await last.isDisabled()).toBe(true);
-        await last.click({ force: true }).catch(() => undefined);
-        await picker.click();
-        expect(await picker.textContent()).toContain(
-          uiText(filterMessages.labelsCount, { count: limit }),
-        );
-
         const chosen = Array.from({ length: limit }, (_, index) => tag(index));
         const filter: ContentEditorAdvancedQueueFilter = {
           includeLabelMode: "include_any",
           includeLabelIds: chosen,
         };
-        const [response] = await Promise.all([
-          waitForQueue(page, { advanced: filter }),
-          dialogButton(dialog, filterMessages.apply).click(),
-        ]);
-        await expectShown(page, response, expectedKeys(seed, filter));
+        let full: ReturnType<typeof waitForQueue> | undefined;
+        await queueFilterField(page, fieldMessages.labels, async () => {
+          const label = (index: number) =>
+            page.getByRole("menuitemcheckbox", { name: tag(index), exact: true });
+          for (let index = 0; index < limit; index += 1) {
+            // Ticking them all takes longer than the wait for one answer.
+            if (index === limit - 1) full = waitForQueue(page, { advanced: filter });
+            if ((await label(index).getAttribute("aria-checked")) !== "true") {
+              await label(index).click();
+            }
+          }
+          await page
+            .getByText(uiText(filterMessages.labelSelectionLimit, { count: limit }), {
+              exact: true,
+            })
+            .waitFor();
+          // One more is not taken.
+          await label(limit).click();
+          expect(await label(limit).getAttribute("aria-checked")).toBe("false");
+        });
+        await expectShown(page, await full!, expectedKeys(seed, filter));
         const sizes = asked
           .map((url) => url.searchParams.get("queueAdvanced"))
           .filter((raw): raw is string => Boolean(raw))
@@ -1180,9 +1071,7 @@ describe("advanced filter in the editor", () => {
       const after = waitForQueue(page, { advanced: tagged });
       await page.reload({ waitUntil: "domcontentloaded" });
       await expectShown(page, await after, []);
-      const chip = page.getByRole("button", {
-        name: uiText(contentEditorTagSearchMessages.removeTag, { tag: gone }),
-      });
+      const chip = removeFilterButton(page, fieldMessages.labels);
       await chip.waitFor();
       // Every string is back: one more than the editor's first page of fifty holds. The editor
       // reads the next page when the list nears its end, which these rows may not reach, so the
@@ -1195,10 +1084,10 @@ describe("advanced filter in the editor", () => {
       expect(keysOf(shown)).toEqual(all);
       expect(shown.pagination?.totalCount).toBe(all.length);
       const loadMore = page.getByRole("button", {
-        name: uiText(contentEditorQueuePanelMessages.loadMore),
+        name: uiText(stringListMessages.loadMore),
       });
       const allLoaded = page.getByText(
-        uiText(contentEditorQueuePanelMessages.paginationSummary, { count: all.length, more: "" }),
+        uiText(stringListMessages.paginationSummary, { count: all.length, more: "" }),
         { exact: true },
       );
       await loadMore.or(allLoaded).first().waitFor({ timeout: UI_TIMEOUT });
@@ -1248,7 +1137,7 @@ describe("advanced filter in the editor", () => {
         const expectPagesShown = async () => {
           const offsets = [...reads.keys()].sort((a, b) => a - b);
           expect(offsets).toEqual(offsets.map((_, index) => index * limit));
-          const shown = uiText(contentEditorQueuePanelMessages.paginationSummary, {
+          const shown = uiText(stringListMessages.paginationSummary, {
             count: offsets.length * limit,
             more: "+",
           });
@@ -1260,9 +1149,7 @@ describe("advanced filter in the editor", () => {
           pages = await expectPagesShown();
         }, SAVED);
         if (pages === 1) {
-          await page
-            .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-            .click();
+          await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
           await vi.waitFor(() => expect(reads.has(limit)).toBe(true), SAVED);
         }
 
@@ -1276,9 +1163,7 @@ describe("advanced filter in the editor", () => {
         await vi.waitFor(async () => {
           pages = await expectPagesShown();
         }, SAVED);
-        await page
-          .getByRole("button", { name: uiText(contentEditorQueuePanelMessages.loadMore) })
-          .click();
+        await page.getByRole("button", { name: uiText(stringListMessages.loadMore) }).click();
         await vi.waitFor(async () => {
           expect(await expectPagesShown()).toBeGreaterThan(pages);
         }, SAVED);

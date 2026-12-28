@@ -21,6 +21,8 @@ type glossaryProjectGlossary struct {
 	Name           string   `json:"name"`
 	Priority       int      `json:"priority"`
 	LocaleCoverage []string `json:"localeCoverage"`
+	// Icon is nil for a glossary that keeps its automatic icon.
+	Icon *projectIcon `json:"icon"`
 }
 
 const glossaryProjectOrderSQL = `a.priority, a.created_at, a.glossary_id`
@@ -38,7 +40,7 @@ func (api *glossaryAPI) attachProjectGlossaryOrders(ctx context.Context, actor g
 		index[ids[i]] = i
 		projects[i].Glossaries = []glossaryProjectGlossary{}
 	}
-	rows, err := api.pool.Query(ctx, `select a.project_id, g.id, g.name, a.priority, g.locale_coverage from project_glossaries a join glossaries g on g.id=a.glossary_id
+	rows, err := api.pool.Query(ctx, `select a.project_id, g.id, g.name, a.priority, g.locale_coverage, g.icon from project_glossaries a join glossaries g on g.id=a.glossary_id
 where a.project_id=any($4::text[]) and a.organization_id=$1 and `+glossaryAccessPredicate("g", 1, 2, 3)+` order by a.project_id, `+glossaryProjectOrderSQL, actor.organizationID, actor.userID, actor.orgWideAccess(), ids)
 	if err != nil {
 		return err
@@ -47,10 +49,11 @@ where a.project_id=any($4::text[]) and a.organization_id=$1 and `+glossaryAccess
 	for rows.Next() {
 		var projectID string
 		var item glossaryProjectGlossary
-		var coverage []byte
-		if err := rows.Scan(&projectID, &item.GlossaryID, &item.Name, &item.Priority, &coverage); err != nil {
+		var coverage, icon []byte
+		if err := rows.Scan(&projectID, &item.GlossaryID, &item.Name, &item.Priority, &coverage, &icon); err != nil {
 			return err
 		}
+		item.Icon = storedProjectIcon(icon)
 		item.LocaleCoverage = []string{}
 		_ = json.Unmarshal(coverage, &item.LocaleCoverage)
 		projects[index[projectID]].Glossaries = append(projects[index[projectID]].Glossaries, item)
@@ -253,7 +256,8 @@ where a.project_id=$1 and a.organization_id=$2 and a.glossary_id=o.glossary_id a
 	return !slices.Equal(order.GlossaryIDs, current), nil
 }
 
-// recordGlossaryProjectsChanged adds a change of the glossary's projects to its history.
+// recordGlossaryProjectsChanged adds a change of the glossary's projects to its history, and logs
+// the projects for their open editors. Call it in the transaction that writes the change.
 func recordGlossaryProjectsChanged(ctx context.Context, db dictionaryDB, actor glossaryActor, glossaryID string, names map[string]string, attached, detached, reordered []string) error {
 	named := func(ids []string) []map[string]string {
 		out := []map[string]string{}
@@ -261,6 +265,9 @@ func recordGlossaryProjectsChanged(ctx context.Context, db dictionaryDB, actor g
 			out = append(out, map[string]string{"projectId": id, "projectName": names[id]})
 		}
 		return out
+	}
+	if err := actor.languageLog().Projects(ctx, db, slices.Concat(attached, detached, reordered)...); err != nil {
+		return err
 	}
 	return appendGlossaryHistory(ctx, db, glossaryHistoryInput{
 		organizationID: actor.organizationID, glossaryID: glossaryID, resourceKind: "glossary",

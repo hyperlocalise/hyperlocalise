@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   fromVisualWorkflowV3Definition,
   toVisualWorkflowV3Definition,
@@ -38,7 +40,7 @@ import {
   visualWorkflowCallWorkflowDraft,
   visualWorkflowObjectNodesDraft,
 } from "./visual-workflow-editor.fixture";
-import { SHOW_WIRING_STORAGE_KEY } from "./visual-workflow-canvas";
+import { SHOW_WIRING_STORAGE_KEY } from "@/packages/workflows/arranging-steps/canvas";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const edgeKindsDraft = {
@@ -545,6 +547,97 @@ export const SwitchCaseDelete: Story = {
   },
 };
 
+/** The test run needs values first; the notice is above the button and opens the first step. */
+export const TestNotStarted: Story = {
+  args: {
+    initialName: "Upload, translate, tell the team",
+    initialNodes: tepTemplateDraft.nodes,
+    initialEdges: tepTemplateDraft.edges,
+    actionsFailure: (
+      <FailureNotice
+        title="Couldn't publish the workflow"
+        reason="Fix the issues in the workflow before publishing."
+        onDismiss={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    const notice = await canvas.findByText(/test values? (is|are) missing/);
+    await expect(notice).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Show" })).toBeEnabled();
+  },
+};
+
+const testRun = (status: string) => ({
+  id: "run-test",
+  status,
+  triggerSource: "manual",
+  mode: "test",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: null,
+  nodeRuns: [
+    {
+      id: "node-run-1",
+      nodeId: "request",
+      status: "succeeded",
+      outputSnapshot: { status: 200, ok: true, headers: {}, body: "ok" },
+    },
+  ],
+});
+
+/** A test run that waits for a person says so above the button, and leads to the run. */
+export const TestNeedsAttention: Story = {
+  args: {
+    initialName: edgeKindsDraft.name,
+    initialNodes: edgeKindsDraft.nodes,
+    initialEdges: edgeKindsDraft.edges.filter((edge) => edge.data.kind === "execution"),
+    initialTestSetup: {
+      data: {
+        trigger: { triggeredAt: "2026-12-24T02:00:00.000Z" },
+        request: { status: 200, ok: true, headers: {}, body: "ok", items: [] },
+      },
+      realNodeIds: [],
+      failures: {},
+    },
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    workflowStatus: "active",
+    onSave: fn(),
+    onStatusChange: fn(),
+    visualWorkflowsApi: {
+      createVisualWorkflowRun: async () => ({ run: testRun("needs_attention") }),
+      listVisualWorkflowRuns: async () => [testRun("needs_attention")],
+      getVisualWorkflowRun: async () => testRun("needs_attention"),
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    await expect(await canvas.findByText("The test run needs your attention")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "See run" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Use as test data" }));
+    await waitFor(() => expect(canvas.getByText("Copied to 1 step")).toBeVisible());
+  },
+};
+
+/** For two seconds the Save button says that it saved, and the switch what it changed. */
+export const JustSaved: Story = {
+  args: {
+    ...TestNeedsAttention.args,
+    savedLabel: "Saved",
+    statusMark: <DoneMark>Active</DoneMark>,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("switch", { name: "Active" })).toBeChecked();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+  },
+};
+
 export const PortCompatibility: Story = {
   beforeEach: withWiringShown,
   name: "Port compatibility",
@@ -766,6 +859,48 @@ export const StepTestChoices: Story = {
   },
 };
 
+const failedRun = {
+  id: "run-1",
+  status: "failed",
+  triggerSource: "scheduled",
+  mode: "live",
+  definitionVersion: 3,
+  createdAt: "2026-12-24T02:00:00.000Z",
+  updatedAt: "2026-12-24T02:01:00.000Z",
+  inputSnapshot: {},
+  outputSummary: {},
+  error: { code: "request_failed", message: "The access token has expired." },
+  nodeRuns: [],
+};
+
+export const OpenedOnARun: Story = {
+  name: "Opened on a run",
+  parameters: {
+    docs: {
+      description: {
+        story: "A notification about a failed run opens the workflow on that run, not the canvas.",
+      },
+    },
+  },
+  args: {
+    initialName: invalidStepDraft.name,
+    initialNodes: invalidStepDraft.nodes,
+    initialEdges: invalidStepDraft.edges,
+    organizationSlug: "acme",
+    visualWorkflowId: "workflow-1",
+    initialRunId: failedRun.id,
+    visualWorkflowsApi: {
+      listVisualWorkflowRuns: async () => [failedRun],
+      getVisualWorkflowRun: async () => failedRun,
+    } as never,
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(/The access token has expired/, {}, { timeout: 10_000 }),
+    ).toBeVisible();
+  },
+};
+
 export const LeaveStepSettings: Story = {
   beforeEach: withWiringShown,
   name: "Leave a step's settings",
@@ -976,7 +1111,7 @@ export const RetryAttemptWiring: Story = {
       button.click();
     };
 
-    await click("Add node from Succeeded");
+    await click("Add node from Done");
     await click(/Assign values into the workflow context/);
     await expect(
       await canvas.findByTestId(/visual-workflow-edge-retry-.+-succeeded$/),
@@ -1004,9 +1139,7 @@ export const WaitBranches: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByLabelText("Completed", {}, { timeout: 10_000 }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Done", {}, { timeout: 10_000 })).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
 
@@ -1195,7 +1328,7 @@ export const MergeBranches: Story = {
       await canvas.findByLabelText("Merge input: Email", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Merge input: Slack")).toBeInTheDocument();
-    await expect(await canvas.findByLabelText("Completed")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Done")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
     await expect(
@@ -1214,9 +1347,9 @@ export const MergeBranches: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Merge mode" })).toBeInTheDocument();
     await expect(await canvas.findByRole("textbox", { name: "Input 1" })).toHaveValue("Email");
     await expect(await canvas.findByRole("textbox", { name: "Input 2" })).toHaveValue("Slack");
-    await expect(
-      await canvas.findByRole("textbox", { name: "Timeout (ms, optional)" }),
-    ).toHaveValue("60000");
+    await expect(await canvas.findByRole("textbox", { name: "Timeout (ms) Optional" })).toHaveValue(
+      "60000",
+    );
   },
 };
 
@@ -1495,7 +1628,7 @@ export const CreateAndMergeObjectsNarrow: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
+    await expect(await canvas.findByText("Done", {}, { timeout: 10_000 })).toBeInTheDocument();
     await expect(canvas.getByText(/requiresReview/)).toBeInTheDocument();
   },
 };
@@ -1593,9 +1726,7 @@ export const SelectPathNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...SelectPathConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/en-AU/)).not.toHaveLength(0);
   },
 };
@@ -1728,9 +1859,7 @@ export const CoalesceNarrow: Story = {
     // The name shares its row with the badge only, so it stays readable on a phone.
     const name = canvas.getByRole("textbox", { name: "Workflow name" });
     await expect(name.offsetWidth).toBeGreaterThan(150);
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect((await canvas.findAllByText(/2026-10-23/)).length).toBeGreaterThan(0);
   },
 };
@@ -1843,9 +1972,7 @@ export const CompareNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CompareConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/true/)).not.toHaveLength(0);
   },
 };
@@ -2054,9 +2181,7 @@ export const ArrayTransformNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...ArrayTransformConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/10/)).not.toHaveLength(0);
   },
 };
@@ -2259,7 +2384,7 @@ export const JsonOperationsNarrow: Story = {
   args: { ...JsonOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(4),
     );
     await expect(canvas.getAllByText(/Ada/).length).toBeGreaterThan(0);
   },
@@ -2460,7 +2585,9 @@ export const FileOperationsConfigured: Story = {
     await expect(await canvas.findByRole("textbox", { name: "Filename" })).toHaveTextContent(
       "messages.yaml",
     );
-    await expect(await canvas.findByRole("textbox", { name: "Locale" })).toHaveTextContent("en-AU");
+    await expect(await canvas.findByRole("textbox", { name: "Language" })).toHaveTextContent(
+      "en-AU",
+    );
   },
 };
 
@@ -2507,7 +2634,7 @@ export const FileOperationsNarrow: Story = {
   args: { ...FileOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(4),
     );
     await expect(canvas.getAllByText(/messages\.yaml/).length).toBeGreaterThan(0);
   },
@@ -2722,7 +2849,7 @@ export const TextOperationsNarrow: Story = {
   args: { ...TextOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(3),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(3),
     );
     await expect(canvas.getByText(/Preview: Hello, Ada/)).toBeInTheDocument();
   },
@@ -2834,7 +2961,7 @@ export const CreateTranslationJobConfigured: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Source type" })).toHaveTextContent(
       "Text",
     );
-    await expect(await canvas.findByRole("textbox", { name: "Source locale" })).toHaveTextContent(
+    await expect(await canvas.findByRole("textbox", { name: "Source language" })).toHaveTextContent(
       "en-AU",
     );
     await expect(await canvas.findByRole("textbox", { name: "Instructions" })).toHaveTextContent(
@@ -2938,7 +3065,7 @@ export const CreateTranslationJobNarrow: Story = {
   args: { ...CreateTranslationJobConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(canvas.getByText(/job_story_translation/)).toBeInTheDocument();
   },
@@ -3062,7 +3189,9 @@ export const TranslationQaConfigured: Story = {
       "Source and translation",
     );
     // The locale comes from the trigger, so the setting names its source and has no box.
-    await expect(canvas.queryByRole("textbox", { name: "Source locale" })).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("textbox", { name: "Source language" }),
+    ).not.toBeInTheDocument();
     await expect(
       await canvas.findByRole("checkbox", { name: "placeholder mismatch" }),
     ).toBeChecked();
@@ -3155,7 +3284,7 @@ export const TranslationQaNarrow: Story = {
   args: { ...TranslationQaConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(canvas.getByText(/inline_story_translation_qa/)).toBeInTheDocument();
   },
@@ -3398,7 +3527,7 @@ export const CreatePullRequestNarrow: Story = {
   args: { ...CreatePullRequestConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(
       canvas.getByText(/github.com\/hyperlocalise\/product\/pull\/42/),

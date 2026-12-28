@@ -13,7 +13,7 @@ func TestReportingCostEstimateDownloadsAsAQuoteWorkbook(t *testing.T) {
 	f := seedReportingMoney(t)
 	f.exec(`update organizations set name = 'Acme Localisation' where id = $1`, f.scope.OrganizationID)
 	f.card("Standard", "2026-03-01T00:00:00Z", line("fr-FR", "0.1", "word", `{"100": 30}`))
-	f.budget(f.scope.ProjectID, "1000", some("Standard"))
+	f.budget(f.scope.ProjectID, "1000", new("Standard"))
 	job := f.job("job_quote", f.scope.ProjectID, "running", true, "")
 	mustReportingSummary(t, f.scope, []reportingSummaryRow{
 		{jobID: job, targetLocale: "fr-FR", day: "2026-06-01", arrived: 1000},

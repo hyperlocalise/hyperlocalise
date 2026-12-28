@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -128,6 +129,25 @@ func (a Actor) CanResolveComment(commentType string, authorUserID, parentID *str
 		return true
 	}
 	return (authorUserID != nil && *authorUserID == a.UserID) || a.CanApproveLocale(locale)
+}
+
+// CanEditComment lets people change only their own words. Issues are changed as queries.
+func (a Actor) CanEditComment(commentType string, authorUserID *string, locale string) bool {
+	return commentType == "comment" && authorUserID != nil && *authorUserID == a.UserID && a.CanEditLocale(locale)
+}
+
+// CanDeleteComment is the author, and the people who can delete the comments of several strings at
+// once (CanManageSegments), unless they are here through a task.
+func (a Actor) CanDeleteComment(commentType string, authorUserID *string, locale string) bool {
+	return a.CanEditComment(commentType, authorUserID, locale) ||
+		(commentType == "comment" && a.TaskScope == nil && a.CanManageSegments())
+}
+
+// SetCommentRights says on a comment what the person asking may do with it.
+func (a Actor) SetCommentRights(comment *Comment, locale string) {
+	comment.CanResolve = a.CanResolveComment(comment.Type, comment.AuthorUserID, comment.ParentCommentID, locale)
+	comment.CanEdit = a.CanEditComment(comment.Type, comment.AuthorUserID, locale)
+	comment.CanDelete = a.CanDeleteComment(comment.Type, comment.AuthorUserID, locale)
 }
 
 // CanManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
@@ -282,18 +302,6 @@ func FilenameFromSourcePath(sourcePath string) string {
 	return base
 }
 
-// sourceLooksLikeMediaURLSQL mirrors looksLikeEditorCatImageURL and
-// looksLikeEditorCatVideoURL for SQL grouping (pathname suffix after host).
-func sourceLooksLikeMediaURLSQL(sourceTextColumn string) string {
-	trimmed := "trim(" + sourceTextColumn + ")"
-	path := "split_part(split_part(lower(regexp_replace(" + trimmed + ", '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1)"
-	return "((" + trimmed + " like 'http://%' or " + trimmed + " like 'https://%') and " + path + " ~ '\\.(png|jpe?g|webp|mp4)$')"
-}
-
-func groupSeparatesMediaSQL(alias string) string {
-	return "(coalesce(" + alias + ".metadata->>'contentKind', '') in ('image_url','video_url') or " + sourceLooksLikeMediaURLSQL(alias+".source_text") + ")"
-}
-
 // GroupIdentitySQL is what makes strings identical. Media strings only match
 // themselves. An Office string also carries its inline tags, because its placeholders record
 // only their position: a bold label and an italic one share text but not tags. HTML
@@ -301,7 +309,7 @@ func groupSeparatesMediaSQL(alias string) string {
 func GroupIdentitySQL(alias string) string {
 	officeTags := "case when strpos(" + alias + ".source_text, chr(30) || 'HLOXPH_') > 0 and " + alias + ".inline_tags is not null" +
 		" then chr(31) || " + alias + ".inline_tags::text else '' end"
-	return "case when " + groupSeparatesMediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
+	return "case when " + sourcereview.MediaSQL(alias) + " then 'media:' || " + alias + ".id::text else 'text:' || " + alias + ".source_text || " + officeTags + " end"
 }
 
 func ParseUUID(raw string) (string, error) {

@@ -32,13 +32,14 @@ type LokaliseText = string | Record<string, string>;
 
 type LokaliseTranslation = { text: LokaliseText; reviewed?: boolean; unverified?: boolean };
 
-type LokaliseKey = {
+export type LokaliseKey = {
   id: number;
   name: string;
   file: string;
   /** "web" when left out. */
   platform?: "web" | "ios" | "android" | "other";
   plural?: boolean;
+  description?: string;
   /** By language. The base language holds the source text. */
   translations: Record<string, LokaliseTranslation>;
 };
@@ -58,6 +59,8 @@ export type LokaliseAccount = {
   clientSecret: string;
   user: { id: number; email: string; name: string };
   projects: LokaliseProject[];
+  /** The person's own API token, which `hl lokalise` uses. */
+  apiToken?: string;
   /** How long an access token lasts. An hour when left out. */
   accessTokenSeconds?: number;
 };

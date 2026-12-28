@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const localisationAuditResultErrorBoundaryMessages = defineMessages({
   reportTitle: {
-    defaultMessage: "This report could not be shown",
-    id: "KLnCqNe1S/",
+    defaultMessage: "Couldn't show this report",
+    id: "UnKoroiYOU",
     description: "Title when the localisation audit report fails to render",
   },
   reportDescription: {
@@ -26,8 +26,8 @@ export const localisationAuditResultErrorBoundaryMessages = defineMessages({
     description: "Guidance when the localisation audit report fails to render",
   },
   sectionTitle: {
-    defaultMessage: "This section could not be shown",
-    id: "CfDiZIokkH",
+    defaultMessage: "Couldn't show this section",
+    id: "nw0SXtBrdD",
     description: "Title when one localisation audit report section fails to render",
   },
   sectionDescription: {

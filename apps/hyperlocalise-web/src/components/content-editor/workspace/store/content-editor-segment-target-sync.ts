@@ -14,13 +14,11 @@ import { makeAutoObservable, reaction } from "mobx";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import { segmentStatusFromTarget } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 
-import type { ContentEditorIntelligenceStore } from "./content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./content-editor-queue-store";
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import type { ContentEditorSegmentStore } from "./content-editor-segment-store";
-import { hasSaveFailureCheck } from "./content-editor-workspace-store-utils";
 
 type ServerTarget = ProjectFileContentEditorTranslation;
 
@@ -44,7 +42,6 @@ export type ContentEditorSegmentTargetState = {
 type SegmentTargetStores = {
   queue: ContentEditorQueueStore;
   segments: ContentEditorSegmentStore;
-  intelligence: ContentEditorIntelligenceStore;
 };
 
 /**
@@ -141,16 +138,15 @@ export class ContentEditorSegmentTargetSync {
     };
   }
 
-  /** Drops clean drafts that only mirror the source, so the source stays the single copy. */
+  /**
+   * Drops clean drafts that only mirror the source, so the source stays the single copy. Also after
+   * a failed save: a clean row is saved against the source's version, so it has to show its text.
+   */
   releaseCleanDrafts() {
     if (!this.source) return;
-    const { segments, intelligence } = this.stores;
+    const { segments } = this.stores;
     for (const [segmentId, draft] of segments.drafts) {
-      if (
-        !draft.isDirty &&
-        !segments.pendingWrites.has(segmentId) &&
-        !hasSaveFailureCheck(intelligence.segmentFormatChecks[segmentId] ?? [])
-      ) {
+      if (!draft.isDirty && !segments.pendingWrites.has(segmentId)) {
         segments.drafts.delete(segmentId);
         this.committedTexts.delete(segmentId);
         this.preSaveTexts.delete(segmentId);

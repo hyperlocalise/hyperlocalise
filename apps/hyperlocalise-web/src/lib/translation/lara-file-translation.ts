@@ -15,9 +15,17 @@ import { createLogger } from "@/lib/log";
 import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { laraLanguageFor } from "@/lib/providers/lara/lara-languages";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
+import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
+import {
+  engineLanguageFor,
+  olderCliMixesUpVariant,
+} from "@/lib/providers/machine-translation/own-key-engine-languages";
 import { countRunes } from "@/lib/qa/count-runes";
 
 import type { HlRunWrittenEntries } from "./hl-run-entries";
+import { listEngineLanguages } from "./own-key-engine-backend";
+import { sandboxCliKeepsEngineVariants } from "./sandbox-cli-version";
+import type { SandboxMachineTranslation } from "./sandbox-llm";
 
 const logger = createLogger("lara-file-translation");
 
@@ -25,7 +33,7 @@ const logger = createLogger("lara-file-translation");
  * The target languages Lara does not translate; all of them when it does not know the source
  * language. Empty when its list can't be read: Lara then decides on each request.
  */
-export async function unsupportedLaraLocales(
+async function unsupportedLaraLocales(
   sourceLocale: string | null,
   targetLocales: readonly string[],
 ): Promise<string[]> {
@@ -43,6 +51,30 @@ export async function unsupportedLaraLocales(
   }
   if (sourceLocale && !laraLanguageFor(sourceLocale, listed)) return [...targetLocales];
   return targetLocales.filter((locale) => !laraLanguageFor(locale, listed));
+}
+
+/**
+ * The target languages a file run's engine cannot translate. All of them when it does not know the
+ * source language.
+ */
+export async function unsupportedEngineLocales(
+  engine: SandboxMachineTranslation,
+  sourceLocale: string | null,
+  targetLocales: readonly string[],
+): Promise<string[]> {
+  if (engine.provider === "lara") return unsupportedLaraLocales(sourceLocale, targetLocales);
+  const { provider } = engine;
+  const listed = await listEngineLanguages(new OwnKeyEngineClient(engine));
+  if (sourceLocale && !engineLanguageFor(provider, sourceLocale, "source", listed)) {
+    return [...targetLocales];
+  }
+  // A language left out is better than a file in the wrong variant of it.
+  const mixesUpVariants = !sandboxCliKeepsEngineVariants();
+  return targetLocales.filter(
+    (locale) =>
+      !engineLanguageFor(provider, locale, "target", listed) ||
+      (mixesUpVariants && olderCliMixesUpVariant(provider, locale)),
+  );
 }
 
 /** Source characters of the strings one `hl run` translated with Lara and wrote, by language. */

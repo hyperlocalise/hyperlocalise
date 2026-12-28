@@ -633,10 +633,10 @@ func recordGlossaryImportDiagnostics(ctx context.Context, db dictionaryDB, runID
 
 // importedConcepts reads the import's concepts with their terms, in the order of ids. A concept
 // that is gone since the import is left out.
-func (api *glossaryAPI) importedConcepts(ctx context.Context, g glossaryRecord, ids []string) ([]glossaryConceptRecord, error) {
+func importedConcepts(ctx context.Context, db dictionaryDB, g glossaryRecord, ids []string) ([]glossaryConceptRecord, error) {
 	applied := make([]glossaryConceptRecord, 0, len(ids))
 	for chunk := range slices.Chunk(ids, glossaryImportBatchSize) {
-		rows, err := api.pool.Query(ctx, `select `+glossaryConceptColumns+` from glossary_concepts c where c.id=any($1::uuid[]) and c.glossary_id=$2 and c.archived_at is null`, chunk, g.ID)
+		rows, err := db.Query(ctx, `select `+glossaryConceptColumns+` from glossary_concepts c where c.id=any($1::uuid[]) and c.glossary_id=$2 and c.archived_at is null`, chunk, g.ID)
 		if err != nil {
 			return applied, err
 		}
@@ -648,7 +648,7 @@ func (api *glossaryAPI) importedConcepts(ctx context.Context, g glossaryRecord, 
 		for i := range found {
 			concepts[found[i].ID] = &found[i]
 		}
-		rows, err = api.pool.Query(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.glossary_id=$1 and t.concept_id=any($2::uuid[]) and t.archived_at is null order by t.locale, t.term`, g.ID, chunk)
+		rows, err = db.Query(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.glossary_id=$1 and t.concept_id=any($2::uuid[]) and t.archived_at is null order by t.locale, t.term`, g.ID, chunk)
 		if err != nil {
 			return applied, err
 		}

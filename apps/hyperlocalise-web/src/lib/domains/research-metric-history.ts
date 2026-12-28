@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 
-export type DomainMetricPoint = { date: string; value: number };
+import type { DomainMetricPoint } from "@/packages/domains/researching-domains/metric-history";
+
 export type DomainMetricHistory = Record<
   "traffic" | "keywords" | "tracked" | "aiMentions",
   DomainMetricPoint[]
@@ -40,16 +41,4 @@ const SAMPLE_HISTORY: Record<string, DomainMetricHistory> = {
 };
 export function getDomainMetricHistory(linkedDomainId: string): DomainMetricHistory | undefined {
   return SAMPLE_HISTORY[linkedDomainId];
-}
-
-export function summarizeMetricHistory(history: readonly DomainMetricPoint[] | undefined) {
-  if (!history || history.length < 2) return null;
-  const first = history[0]!.value;
-  const last = history[history.length - 1]!.value;
-  const change = last - first;
-  return {
-    direction: change > 0 ? ("up" as const) : change < 0 ? ("down" as const) : ("same" as const),
-    change,
-    percentage: first === 0 ? null : change / first,
-  };
 }

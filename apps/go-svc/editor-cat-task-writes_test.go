@@ -168,3 +168,37 @@ func TestEditorCatQueueMarksNothingOutsideTasksForManagers(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.NotContains(t, rec.Body.String(), "outsideTask")
 }
+
+func TestEditorCatQueueSaysWhoLockedAString(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	file := mustEditorCatSourceFile(t, scope, "a.json")
+	byPerson := mustEditorCatKey(t, scope, file, "by.person", "Cart")
+	byImport := mustEditorCatKey(t, scope, file, "by.import", "Checkout")
+	open := mustEditorCatKey(t, scope, file, "open", "Pay")
+	_, err := scope.Pool.Exec(t.Context(), `update users set first_name = 'Mai', last_name = 'Tran' where id = $1`, scope.UserID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id, locked_by_user_id)
+        values ($1, $2, 'fr-FR', $3, $5), ($1, $2, 'fr-FR', $4, null)`,
+		scope.OrganizationID, scope.ProjectID, byPerson, byImport, scope.UserID)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodGet,
+		editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr-FR"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	segments := map[string]editorCatSegment{}
+	for _, segment := range body.ContentEditorQueue.Segments {
+		segments[segment.ExternalStringID] = segment
+	}
+	require.True(t, *segments[byPerson].IsLocked)
+	require.Equal(t, "Mai Tran", segments[byPerson].LockedBy.Name)
+	require.NotEmpty(t, segments[byPerson].LockedBy.At)
+	require.True(t, *segments[byImport].IsLocked)
+	require.Nil(t, segments[byImport].LockedBy)
+	require.Nil(t, segments[open].IsLocked)
+	require.Nil(t, segments[open].LockedBy)
+}

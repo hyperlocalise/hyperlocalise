@@ -62,6 +62,7 @@ func irisRoutesMux() *http.ServeMux {
 	h.sessionOrganizations = &sessionOrganizationsAPI{}
 	h.settings = &settingsAPI{}
 	h.teams = &teamAPI{}
+	h.workspace = &workspaceAPI{}
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	h.workspaceSettings = &workspaceSettingsAPI{}
 	mux := http.NewServeMux()

@@ -18,12 +18,18 @@ import { asc, desc, eq } from "drizzle-orm";
 import type { Page, Request } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
+import { fileProgressTextMessages } from "@/components/ui/file-progress-text.messages";
+import { formatFileSizeMessages } from "@/components/ui/format-file-size.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
-import { PROJECT_FILES_MAX_UPLOAD } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/store/project-files-page-store";
+import { uploadsSignMessages } from "@/packages/files/following-uploads/uploads-sign.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
+import { MAX_PICKED_FILES } from "@/packages/files/uploading-files/picked-files";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
@@ -45,7 +51,7 @@ import {
   type UploadFile,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 /** Several uploads, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -139,8 +145,7 @@ async function expectFiles(projectId: string, files: Record<string, ReturnType<t
 function pickedFiles(page: Page) {
   return page.getByRole("listitem").filter({
     has: page.getByRole("button", {
-      name: uiText(projectFilesPageContentMessages.remove),
-      exact: true,
+      name: uiPattern(fileDropAreaMessages.removeFile),
     }),
   });
 }
@@ -149,9 +154,9 @@ function pickedFiles(page: Page) {
 async function expectPickedFiles(page: Page, names: string[]) {
   await page
     .getByText(
-      uiText(projectFilesPageContentMessages.filesSelected, {
+      uiText(filesToUploadMessages.filesSelected, {
         count: names.length,
-        max: PROJECT_FILES_MAX_UPLOAD,
+        max: MAX_PICKED_FILES,
       }),
       { exact: true },
     )
@@ -162,11 +167,60 @@ async function expectPickedFiles(page: Page, names: string[]) {
   }
 }
 
+/** The size of a small file, as the page writes it. */
+function sizeText({ content }: UploadFile) {
+  return uiText(formatFileSizeMessages.byteSize, {
+    value: Buffer.byteLength(content),
+    unit: uiText(formatFileSizeMessages.unitB),
+  });
+}
+
+/** Waits until the line of a file, on the page or in the header's card, says this. */
+async function expectFileSays(page: Page, { name }: UploadFile, text: string | RegExp) {
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: name })
+    .getByText(text)
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** What the line of a file says before its first byte left, and after it was saved. */
+const nothingSent = (file: UploadFile) =>
+  uiPattern(fileProgressTextMessages.sending, {
+    sent: uiText(formatFileSizeMessages.zeroBytes),
+    size: sizeText(file),
+  });
+const uploaded = (file: UploadFile) =>
+  uiText(fileProgressTextMessages.done, { size: sizeText(file) });
+
+/** Holds back the upload of one file, before any of it is sent, until `release` is called. */
+async function holdUpload(page: Page, { name }: UploadFile) {
+  const startsUpload = (url: URL) => url.pathname.endsWith("/uploads");
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route(startsUpload, async (route) => {
+    const request = route.request();
+    if (
+      request.method() === "POST" &&
+      (request.postDataJSON() as { filename: string }).filename === name
+    ) {
+      await released;
+    }
+    // The test may have ended without the upload.
+    await route.continue().catch(() => undefined);
+  });
+  return {
+    release,
+    async stop() {
+      release();
+      await page.unroute(startsUpload);
+    },
+  };
+}
+
 /** The badge of a file whose strings could not be read. */
 function failedBadge(page: Page, name: string) {
-  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed), {
-    exact: true,
-  });
+  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed));
 }
 
 /**
@@ -194,13 +248,13 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .locator("[data-sonner-toast]")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
-        sourcePath: name,
-        reason: body.message,
+    .getByRole("listitem")
+    .filter({ hasText: name })
+    .getByText(
+      uiText(filesToUploadMessages.fileFailedWithReason, {
+        reason: body.message.replace(/\.$/, ""),
       }),
-    })
+    )
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // The page is done with the upload: the button no longer says "Uploading…".
   await uploadButton(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -237,6 +291,75 @@ describe("uploading several files, and files that cannot be read", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.upload.progress
+  it(
+    "shows how far each of three files is",
+    async () => {
+      const page = getE2ePage();
+      await gotoFilesPage(page, project);
+      await pickUploadFiles(page, [CART, DIGEST, ALERTS]);
+      await expectPickedFiles(page, [CART.name, DIGEST.name, ALERTS.name]);
+      const held = await holdUpload(page, DIGEST);
+      try {
+        await uploadButton(page).click();
+        await expectFileSays(page, CART, uploaded(CART));
+        await expectFileSays(page, DIGEST, nothingSent(DIGEST));
+        await expectFileSays(
+          page,
+          ALERTS,
+          uiText(fileProgressTextMessages.waiting, { size: sizeText(ALERTS) }),
+        );
+        held.release();
+        await waitForDone(page, projectFilesPageContentMessages.uploadSuccess, { count: 3 });
+      } finally {
+        await held.stop();
+      }
+      await expectFiles(project.projectId, {
+        [CART.name]: imported(CART_STRINGS),
+        [DIGEST.name]: imported(DIGEST_STRINGS),
+        [ALERTS.name]: imported(ALERT_STRINGS),
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.upload.follow
+  it(
+    "goes on after the page is left, and the header shows how far it is",
+    async () => {
+      const page = getE2ePage();
+      await gotoFilesPage(page, project);
+      await pickUploadFiles(page, [CART, DIGEST]);
+      await expectPickedFiles(page, [CART.name, DIGEST.name]);
+      const held = await holdUpload(page, DIGEST);
+      try {
+        await uploadButton(page).click();
+        await expectFileSays(page, CART, uploaded(CART));
+        // By a link: loading another page would stop the upload.
+        await page.locator('a[href$="/projects"]:visible').first().click();
+        await page
+          .getByRole("button", { name: uiText(uploadsSignMessages.uploading, { count: 2 }) })
+          .click();
+        await expectFileSays(page, CART, uploaded(CART));
+        await expectFileSays(page, DIGEST, nothingSent(DIGEST));
+        held.release();
+        // The open card keeps the files. Without it, they leave after a few seconds.
+        await expectFileSays(page, DIGEST, uploaded(DIGEST));
+      } finally {
+        await held.stop();
+      }
+      await page.getByText(uiText(uploadsSignMessages.openFiles), { exact: true }).click();
+      for (const { name } of [CART, DIGEST]) {
+        await fileRow(page, name).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
+      await expectFiles(project.projectId, {
+        [CART.name]: imported(CART_STRINGS),
+        [DIGEST.name]: imported(DIGEST_STRINGS),
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey files.upload.choose
   it(
     "does not upload a file removed from the list",
@@ -247,7 +370,7 @@ describe("uploading several files, and files that cannot be read", () => {
       await expectPickedFiles(page, [CART.name, DIGEST.name, ALERTS.name]);
       await pickedFiles(page)
         .filter({ has: page.getByText(DIGEST.name, { exact: true }) })
-        .getByRole("button", { name: uiText(projectFilesPageContentMessages.remove), exact: true })
+        .getByRole("button", { name: uiPattern(fileDropAreaMessages.removeFile) })
         .click();
       await expectPickedFiles(page, [CART.name, ALERTS.name]);
       await uploadPickedFiles(page, [CART.name, ALERTS.name]);
@@ -287,11 +410,11 @@ describe("uploading several files, and files that cannot be read", () => {
     "keeps the first 10 of 12 files",
     async () => {
       const page = getE2ePage();
-      const files = Array.from({ length: PROJECT_FILES_MAX_UPLOAD + 2 }, (_, index) => {
+      const files = Array.from({ length: MAX_PICKED_FILES + 2 }, (_, index) => {
         const number = String(index + 1).padStart(2, "0");
         return { name: `part-${number}.json`, strings: { title: `Part ${number}` } };
       });
-      const kept = files.slice(0, PROJECT_FILES_MAX_UPLOAD);
+      const kept = files.slice(0, MAX_PICKED_FILES);
       expect(kept).toHaveLength(10);
 
       await gotoFilesPage(page, project);
@@ -416,9 +539,6 @@ describe("uploading several files, and files that cannot be read", () => {
       await fileRow(page, CART.name)
         .getByTitle(
           uiText(projectFilesTreeMessages.extractionFailedTitle, { error: version!.error! }),
-          {
-            exact: true,
-          },
         )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 

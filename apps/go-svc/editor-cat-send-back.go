@@ -124,6 +124,7 @@ func (api *editorCatAPI) sendBackTranslation(r *http.Request, actor editorCatAct
 		TargetLocale:     targetLocale,
 		ExternalStringID: externalStringID,
 		Text:             body.Reason,
+		SentBack:         true,
 	})
 	if err != nil {
 		return nil, 0, err

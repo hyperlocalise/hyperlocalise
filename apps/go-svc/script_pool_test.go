@@ -85,6 +85,10 @@ func (p *scriptPool) Begin(context.Context) (pgx.Tx, error) {
 	return &scriptTx{pool: p}, nil
 }
 
+func (p *scriptPool) SendBatch(_ context.Context, batch *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(batch, errors.New("script pool batch"))
+}
+
 type scriptTx struct {
 	pool *scriptPool
 }

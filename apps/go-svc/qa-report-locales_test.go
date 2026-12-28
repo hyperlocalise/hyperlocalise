@@ -158,7 +158,7 @@ func TestQaFindingActionsStayInTheOwningTeamsLanguages(t *testing.T) {
 	pipes := &pipesAPI{pool: f.scope.Pool}
 	_, err := f.scope.Pool.Exec(t.Context(), `update translation_qa_findings set status = 'open' where project_id = $1`, f.scope.ProjectID)
 	require.NoError(t, err)
-	linear, err := pipes.loadLinearQaFindings(t.Context(), pipesActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "reviewer"},
+	linear, err := pipes.loadTrackerQaFindings(t.Context(), pipesActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "reviewer"},
 		[]string{f.frenchID, f.germanID})
 	require.NoError(t, err)
 	require.Len(t, linear, 1)

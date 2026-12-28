@@ -17,11 +17,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
   buildIssueListHref,
-  clearIssueListFilters,
-  defaultSortDirForField,
   parseIssueListSearchParams,
   type IssueListUrlState,
 } from "./issue-list-url-state";
+import {
+  clearIssueListFilters,
+  defaultSortDirForField,
+} from "@/packages/queries/tracking-queries/issue-list-state";
 
 export function useIssueListUrlState(options?: { includeProject?: boolean }) {
   const router = useRouter();
@@ -79,9 +81,18 @@ export function useIssueListUrlState(options?: { includeProject?: boolean }) {
     });
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setState((current) => clearIssueListFilters(current));
-    setSearchDraft("");
+  /** Shows another state in full, such as a saved view. */
+  const replaceState = useCallback((next: IssueListUrlState) => {
+    setState(next);
+    setSearchDraft(next.search);
+  }, []);
+
+  const clearFilters = useCallback(({ keepSearch = false } = {}) => {
+    setState((current) => ({
+      ...clearIssueListFilters(current),
+      ...(keepSearch ? { search: current.search } : {}),
+    }));
+    if (!keepSearch) setSearchDraft("");
   }, []);
 
   return {
@@ -89,6 +100,7 @@ export function useIssueListUrlState(options?: { includeProject?: boolean }) {
     searchDraft,
     setSearchDraft,
     updateState,
+    replaceState,
     clearFilters,
   };
 }

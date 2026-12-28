@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ALL_CONTENT_EDITOR_REPOSITORIES } from "@/packages/content-editor/opening-files/repositories";
+
 export function selectJobContentEditorRepository({
   enabledRepositoryFullNames,
   savedRepositoryFullName,
@@ -45,9 +47,6 @@ export function sortJobContentEditorProviderFiles<T extends { sourcePath: string
     left.sourcePath.localeCompare(right.sourcePath, undefined, { sensitivity: "base" }),
   );
 }
-
-/** Repository select value that searches every repository of the project. */
-export const ALL_CONTENT_EDITOR_REPOSITORIES = "__all__";
 
 export type ContentEditorRepositoryOption = {
   provider: "github" | "gitlab" | "bitbucket";

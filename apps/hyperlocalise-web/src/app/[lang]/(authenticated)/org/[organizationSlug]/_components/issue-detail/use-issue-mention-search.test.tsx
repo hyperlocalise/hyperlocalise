@@ -28,7 +28,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 
 const ada = { userId: "user_1", displayName: "Ada", email: "ada@example.com", avatarUrl: null };
 
-async function names(query: string, canAskAgent: boolean) {
+async function find(query: string, canAskAgent: boolean) {
   const { result } = renderHook(
     () =>
       useIssueMentionSearch({
@@ -50,7 +50,11 @@ async function names(query: string, canAskAgent: boolean) {
       ),
     },
   );
-  return (await result.current(query)).users.map((user) => user.displayName);
+  return result.current(query);
+}
+
+async function names(query: string, canAskAgent: boolean) {
+  return (await find(query, canAskAgent)).users.map((user) => user.displayName);
 }
 
 describe("useIssueMentionSearch", () => {
@@ -66,5 +70,30 @@ describe("useIssueMentionSearch", () => {
   it("still offers the agent when the people can't be loaded", async () => {
     mentions.mockRejectedValue(new Error("offline"));
     expect(await names("", true)).toEqual(["Hyperlocalise"]);
+  });
+
+  it("offers everyone by name, and the teams, with how many people each tells", async () => {
+    mentions.mockResolvedValue({
+      mentionSuggestions: {
+        users: [],
+        issues: [],
+        everyoneCount: 12,
+        teams: [{ teamId: "team_1", name: "Reviewers", memberCount: 1 }],
+      },
+    });
+    const groups = async (query: string) =>
+      (await find(query, false)).groups?.map(({ href, description }) => [href, description]);
+    const team = ["mention:team:team_1", "1 person on this project"];
+    expect(await groups("")).toEqual([["mention:everyone", "12 people on this project"], team]);
+    expect(await groups("Ev")).toHaveLength(2);
+    expect(await groups("all")).toHaveLength(2);
+    expect(await groups("rev")).toEqual([team]);
+  });
+
+  it("offers no group that would tell nobody", async () => {
+    mentions.mockResolvedValue({
+      mentionSuggestions: { users: [], issues: [], everyoneCount: 0, teams: [] },
+    });
+    expect((await find("", false)).groups).toEqual([]);
   });
 });

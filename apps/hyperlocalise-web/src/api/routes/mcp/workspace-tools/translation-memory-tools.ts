@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import type { MemoryEntry, MemoryRecord } from "@/lib/go-svc/go-svc-client.types";
 
-import { resolveMemory, resolveProject } from "./workspace-resolvers";
+import { everyPage, resolveMemory, resolveProject } from "./workspace-resolvers";
 import { localeField, projectField, savedTextField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
@@ -102,12 +102,21 @@ export function registerTranslationMemoryMcpTools(registry: WorkspaceToolRegistr
         offset: z.int().min(0).optional().describe("Memories to skip."),
       }),
     },
-    async ({ limit, offset }, { client, org, signal }) => {
-      const { memories, total } = await client.memory.list(
-        org,
-        { limit: limit ?? DEFAULT_PAGE_SIZE, offset },
-        { signal },
-      );
+    async ({ limit = DEFAULT_PAGE_SIZE, offset = 0 }, { client, hiddenFromAi, org, signal }) => {
+      const hidden = await hiddenFromAi.memories();
+      if (hidden.size > 0) {
+        // go-svc pages and counts them all, so the pages are cut here.
+        const every = await everyPage(async (page) => {
+          const answer = await client.memory.list(org, page, { signal });
+          return { rows: answer.memories, total: answer.total };
+        });
+        const readable = every.filter(({ id }) => !hidden.has(id));
+        return {
+          translationMemories: readable.slice(offset, offset + limit).map(memoryOf),
+          total: readable.length,
+        };
+      }
+      const { memories, total } = await client.memory.list(org, { limit, offset }, { signal });
       return { translationMemories: memories.map(memoryOf), total };
     },
   );

@@ -24,16 +24,17 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
-import { contentEditorNewStringsMessages as newStringsMessages } from "@/components/content-editor/queue/content-editor-new-strings.messages";
-import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
+import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
+import { contentEditorNewStringsMessages as newStringsMessages } from "@/packages/content-editor/browsing-strings/new-strings-notice.messages";
+import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorSyncStatusMessages as syncMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
+import { contentEditorSyncStatusMessages as syncMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { connectionSignMessages } from "@/packages/workspace/showing-connection/showing-connection.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -66,7 +67,13 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { applyLayoutPreset } from "../helpers/document-fixture";
-import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
+import {
+  commentThread,
+  openPanel,
+  postComment,
+  replyAndResolve,
+  undoChangeEverywhere,
+} from "../helpers/editor-actions";
 import { controlConnection } from "../helpers/harmonia-connection";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
@@ -109,6 +116,7 @@ const shows = (page: Page, sourceText: string, text: string, options = LIVE) =>
 const button = (scope: Page | Locator, message: MessageDescriptor) =>
   scope.getByRole("button", { name: uiText(message), exact: true });
 const notice = (page: Page) => page.getByTestId("content-editor-conflict-notice");
+const connectionSign = (page: Page) => page.getByTestId("connection-sign");
 const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status");
 const marker = (scope: Page | Locator) =>
   scope.locator('[data-slot="presence-marker"]').filter({ hasText: TESS });
@@ -119,6 +127,11 @@ const savedCopies = (page: Page) =>
     const count = (database: string, store: string) =>
       new Promise<number>((resolve, reject) => {
         const opening = indexedDB.open(database);
+        // Signing out deletes the copies' database. Do not make an empty one in its place.
+        opening.onupgradeneeded = () => {
+          opening.transaction?.abort();
+          resolve(0);
+        };
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
           if (!opening.result.objectStoreNames.contains(store)) {
@@ -135,7 +148,7 @@ const savedCopies = (page: Page) =>
         };
       });
     return {
-      files: await count("harmonia", "scopes"),
+      files: await count("harmonia-rows", "scopes"),
       lists: await count("content-editor", "queues"),
     };
   });
@@ -143,7 +156,7 @@ const savedCopies = (page: Page) =>
 describe("two people in one file, live", () => {
   useE2eBrowser();
 
-  // @journey editor.live
+  // @journey editor.live > editor.live.same > editor.live.gone > editor.live.new > editor.live.none > editor.clash > editor.offline > editor.offline.refused > editor.offline.once > editor.offline.copy > editor.offline.signout > editor.offline.off
   it(
     "keeps both up to date, loses no text, and lets them choose when they collide",
     async () => {
@@ -248,9 +261,7 @@ describe("two people in one file, live", () => {
         await typeTranslation(tess, editorRow(tess, PAY), "Payer maintenant");
         await typeTranslation(page, editorRow(page, PAY), "Régler");
         await visible(
-          page.getByRole("status").filter({
-            hasText: uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 }),
-          }),
+          page.getByText(uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 })),
         );
         await picture(page, "06-both-editing");
 
@@ -258,7 +269,6 @@ describe("two people in one file, live", () => {
         await pressSave(editorRow(tess, PAY));
         await visible(notice(page).filter({ hasText: uiText(conflictMessages.changed) }));
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
-        await button(notice(page), conflictMessages.viewNew).click();
         await visible(notice(page).getByText("Payer maintenant"));
         await picture(page, "07-changed-under-a-draft");
 
@@ -291,11 +301,11 @@ describe("two people in one file, live", () => {
         // 10. The connection drops. A save shows at once and waits in the browser.
         await openRow(editorRow(page, TITLE));
         await connection.down();
-        await visible(syncStatus(page).getByRole("button"), UI);
+        await visible(connectionSign(page).getByRole("button"), UI);
         await save(page, TITLE, "Mon panier");
         await visible(
-          syncStatus(page).getByRole("button", {
-            name: uiText(syncMessages.offlineUnsynced, { count: 1 }),
+          connectionSign(page).getByRole("button", {
+            name: uiText(connectionSignMessages.kept, { count: 1 }),
           }),
         );
         await save(page, HELP, "Assistance");
@@ -328,7 +338,7 @@ describe("two people in one file, live", () => {
         await save(page, TITLE, "Le panier");
         await stored("cart.title", "Le panier");
         await connection.reconnect();
-        await syncStatus(page)
+        await connectionSign(page)
           .getByRole("button")
           .waitFor({ state: "detached", ...UI });
         const titles = (await readRevisions(file.keyIds["cart.title"]!)).map(({ text }) => text);
@@ -357,7 +367,7 @@ describe("two people in one file, live", () => {
         // Both copies show the count for a moment before they become one row.
         await vi.waitFor(async () => {
           expect(await merged.count()).toBe(1);
-          const count = uiText(groupMessages.occurrenceBadge, { count: 2 });
+          const count = uiText(occurrenceBadgeMessages.occurrenceBadge, { count: 2 });
           expect(await merged.getByText(count).count()).toBe(1);
         }, SAVED);
         await saveDraft(page, merged, "Enregistrer");
@@ -365,14 +375,7 @@ describe("two people in one file, live", () => {
         await stored("footer.save", "Enregistrer");
         await visible(tess.getByText("Enregistrer"));
         await chooseStringAction(page, merged, contentEditorSegmentActionsMessages.activity);
-        await page
-          .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undo) })
-          .first()
-          .click();
-        await page
-          .getByRole("alertdialog")
-          .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.undoConfirm) })
-          .click();
+        await undoChangeEverywhere(page);
         await stored("header.save", "Sauver", "needs_review");
         await stored("footer.save", "Sauver", "needs_review");
         await visible(tess.getByText("Sauver"));
@@ -415,8 +418,9 @@ describe("two people in one file, live", () => {
         await showNew.waitFor({ state: "detached", ...LIVE });
         await showFilesPanel(page, file.sourcePath);
         const fileRow = filesPanelRow(page, file.sourcePath);
-        // Until the count has the new string.
-        await vi.waitFor(async () => expect(await fileRow.innerText()).toMatch(/\d+%/), SAVED);
+        // Until the count has the new string, the only one without a translation.
+        const oneLeft = uiText(projectFilesTreeMessages.stringsLeft, { count: 1 });
+        await vi.waitFor(async () => expect(await fileRow.innerText()).toContain(oneLeft), SAVED);
         await page.waitForTimeout(12_000);
         const before = await fileRow.innerText();
         await putTranslation("cart.added", "Ajouter une note");

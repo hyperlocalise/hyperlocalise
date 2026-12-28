@@ -13,6 +13,8 @@
 import { makeAutoObservable, observableRef, observableShallow } from "mobx";
 import type { UIMessage } from "ai";
 
+import { PictureChatStore, type ChatPicture } from "./picture-chat-store";
+
 import {
   CHAT_DOCK_MAX_CONCURRENT_STREAMS,
   readChatDockState,
@@ -87,6 +89,8 @@ export type ChatDockPageContext = {
   projectName?: string;
   projectSource?: "native" | "external_tms";
   externalProviderKind?: string | null;
+  /** The numbered texts, when the string is an image or a video. */
+  picture?: ChatPicture;
 };
 
 export function resolveChatDockMessageProjectId(input: {
@@ -109,7 +113,8 @@ export function resolveChatDockMessageProjectId(input: {
   return input.pageContext?.projectId;
 }
 
-const STREAM_ERROR_MESSAGE = "Sorry, I encountered an error while generating a response.";
+/** Kept in `lastError` when a reply failed. The panel shows it in the person's language. */
+export const CHAT_REPLY_FAILED = "Sorry, I encountered an error while generating a response.";
 
 /** Mirror a live stream snapshot onto tab fields, including error banner state. */
 function applyStreamSnapshotToTab(tab: ChatDockTab, snapshot: ChatDockStreamSnapshot | null) {
@@ -119,7 +124,7 @@ function applyStreamSnapshotToTab(tab: ChatDockTab, snapshot: ChatDockStreamSnap
     // The refusal is shown in the conversation, where the reply would have been.
     tab.lastError = null;
   } else if (snapshot?.status === "error") {
-    tab.lastError = STREAM_ERROR_MESSAGE;
+    tab.lastError = CHAT_REPLY_FAILED;
   } else if (snapshot?.status === "complete") {
     tab.lastError = null;
   }
@@ -190,6 +195,8 @@ export class ChatDockStore {
   panelOpen = false;
   hydrated = false;
   pageContext: ChatDockPageContext | null = null;
+  /** What people asked about the images and videos in the content editor. */
+  readonly pictures = new PictureChatStore();
   /**
    * Live stream snapshots keyed by conversation id. Ephemeral — not persisted.
    * Dock tabs mirror these when open; inbox reads them without creating tabs.
@@ -209,6 +216,7 @@ export class ChatDockStore {
       {
         tabs: observableShallow,
         pageContext: observableRef,
+        pictures: false,
         streamsByConversationId: observableRef,
         queuedMessagesByConversationId: observableRef,
         stoppingConversationIds: observableRef,
@@ -219,6 +227,14 @@ export class ChatDockStore {
 
   get activeTab(): ChatDockTab | null {
     return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
+  }
+
+  /** The page as it goes with a message: with the open picture, if that is the string in focus. */
+  get messageContext(): ChatDockPageContext | null {
+    const page = this.pageContext;
+    const picture = this.pictures.open;
+    if (!page || !picture || picture.segmentId !== page.segmentId) return page;
+    return { ...page, targetLocale: picture.targetLocale, picture };
   }
 
   get hasTabs() {
@@ -442,29 +458,28 @@ export class ChatDockStore {
   }
 
   promotePendingTab(pendingId: string, conversationId: string, title?: string) {
-    const tab = this.tabs.find((entry) => entry.id === pendingId);
-    if (!tab) {
+    if (!this.tabs.some((entry) => entry.id === pendingId)) {
       return;
-    }
-
-    tab.id = conversationId;
-    tab.isPending = false;
-    if (title?.trim()) {
-      tab.title = title.trim();
-    } else if (tab.title === "New chat" && tab.draft.trim()) {
-      tab.title = tab.draft.trim().slice(0, 48);
     }
 
     if (this.activeTabId === pendingId) {
       this.activeTabId = conversationId;
     }
 
-    this.tabs = [...this.tabs];
-    this.persist();
+    this.updateTab(pendingId, (tab) => {
+      tab.id = conversationId;
+      tab.isPending = false;
+      if (title?.trim()) {
+        tab.title = title.trim();
+      } else if (tab.title === "New chat" && tab.draft.trim()) {
+        tab.title = tab.draft.trim().slice(0, 48);
+      }
+    });
   }
 
   setStreamSnapshot(conversationId: string, snapshot: ChatDockStreamSnapshot | null) {
     if (snapshot) {
+      this.pictures.readReply(snapshot);
       this.streamsByConversationId = {
         ...this.streamsByConversationId,
         [conversationId]: snapshot,
@@ -573,14 +588,16 @@ export class ChatDockStore {
     });
   }
 
+  /** Changes a copy: whoever reads `activeTab` is only told about a different object. */
   private updateTab(tabId: string, mutate: (tab: ChatDockTab) => void) {
-    const tab = this.tabs.find((entry) => entry.id === tabId);
-    if (!tab) {
+    const current = this.tabs.find((entry) => entry.id === tabId);
+    if (!current) {
       return;
     }
 
+    const tab = { ...current };
     mutate(tab);
-    this.tabs = [...this.tabs];
+    this.tabs = this.tabs.map((entry) => (entry === current ? tab : entry));
     this.persist();
   }
 

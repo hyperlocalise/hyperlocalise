@@ -33,6 +33,7 @@ import {
   type ProjectTranslationFileDownload,
   type ProjectTranslationFileDownloadError,
 } from "@/lib/projects/files/project-translation-file-download";
+import { isProjectLocale, pseudoLocale } from "@/lib/projects/files/pseudo-translation";
 
 const logger = createLogger("project-translation-builds");
 
@@ -82,6 +83,8 @@ export type ProjectTranslationBuildRecord = {
   approvedOnly: boolean;
   skipUntranslatedStrings: boolean;
   skipUntranslatedFiles: boolean;
+  /** `locales` are pseudo-locales, and the files have changed source text. */
+  pseudo: boolean;
   pathTemplate: string;
   progress: { total: number; done: number };
   fileCount: number;
@@ -105,6 +108,7 @@ function toRecord(row: BuildRow): ProjectTranslationBuildRecord {
     approvedOnly: row.approvedOnly,
     skipUntranslatedStrings: row.skipUntranslatedStrings,
     skipUntranslatedFiles: row.skipUntranslatedFiles,
+    pseudo: row.pseudo,
     pathTemplate: row.pathTemplate,
     progress: { total: row.progressTotal, done: row.progressDone },
     fileCount: row.fileCount,
@@ -118,6 +122,7 @@ function toRecord(row: BuildRow): ProjectTranslationBuildRecord {
 
 export type CreateProjectTranslationBuildError =
   | { code: "locale_not_in_project"; locale: string }
+  | { code: "pseudo_locale_in_project"; locale: string }
   | { code: "source_file_not_found"; sourcePath: string }
   | { code: "no_files_to_build" }
   | { code: "build_too_large"; maxFiles: number };
@@ -148,11 +153,13 @@ async function listBuildSourcePaths(input: {
 
 /**
  * Records a build. `locales` must already be the project's spelling of its target locales;
- * an empty list builds every target locale. The caller starts the build in the background.
+ * an empty list builds every target locale. With `pseudo`, they are pseudo-locales,
+ * and an empty list builds the default one. The caller starts the build in the background.
  */
 export async function createProjectTranslationBuild(input: {
   organizationId: string;
   projectId: string;
+  projectSourceLocale: string | null;
   projectTargetLocales: readonly string[];
   createdByUserId: string | null;
   locales?: readonly string[] | null;
@@ -161,13 +168,20 @@ export async function createProjectTranslationBuild(input: {
   approvedOnly?: boolean;
   skipUntranslatedStrings?: boolean;
   skipUntranslatedFiles?: boolean;
+  pseudo?: boolean;
   pathTemplate?: string | null;
 }): Promise<Result<ProjectTranslationBuildRecord, CreateProjectTranslationBuildError>> {
-  const locales = input.locales?.length
-    ? [...new Set(input.locales)]
-    : [...input.projectTargetLocales];
+  const project = {
+    sourceLocale: input.projectSourceLocale,
+    targetLocales: input.projectTargetLocales,
+  };
+  const allLocales = input.pseudo ? [pseudoLocale(project.sourceLocale)] : project.targetLocales;
+  const locales = [...new Set(input.locales?.length ? input.locales : allLocales)];
   for (const locale of locales) {
-    if (!input.projectTargetLocales.includes(locale)) {
+    if (input.pseudo && isProjectLocale(project, locale)) {
+      return err({ code: "pseudo_locale_in_project", locale });
+    }
+    if (!input.pseudo && !project.targetLocales.includes(locale)) {
       return err({ code: "locale_not_in_project", locale });
     }
   }
@@ -205,6 +219,7 @@ export async function createProjectTranslationBuild(input: {
       approvedOnly: input.approvedOnly === true,
       skipUntranslatedStrings: input.skipUntranslatedStrings === true,
       skipUntranslatedFiles: input.skipUntranslatedFiles === true,
+      pseudo: input.pseudo === true,
       pathTemplate: input.pathTemplate?.trim() || DEFAULT_BUILD_PATH_TEMPLATE,
       progressTotal: total,
       createdByUserId: input.createdByUserId,
@@ -388,6 +403,7 @@ export async function runProjectTranslationBuild(input: {
         approvedOnly: row.approvedOnly,
         skipUntranslatedStrings: row.skipUntranslatedStrings,
         skipUntranslatedFiles: row.skipUntranslatedFiles,
+        pseudo: row.pseudo,
       }).catch((error: unknown) => {
         logger.warn(
           {
@@ -503,6 +519,31 @@ export type ProjectTranslationBuildArchiveError =
   | { code: "build_not_finished" }
   | { code: "build_failed" };
 
+/** A finished build and the stored file of its zip. */
+async function getFinishedBuild(
+  input: Parameters<typeof getBuildRow>[0],
+): Promise<Result<{ row: BuildRow; storedFileId: string }, ProjectTranslationBuildArchiveError>> {
+  const row = await getBuildRow(input);
+  if (!row) {
+    return err({ code: "build_not_found" });
+  }
+  if (row.status === "failed") {
+    return err({ code: "build_failed" });
+  }
+  if (row.status !== "finished" || !row.storedFileId) {
+    return err({ code: "build_not_finished" });
+  }
+  return ok({ row, storedFileId: row.storedFileId });
+}
+
+/** The ID of the stored file that holds a finished build's zip. */
+export async function getProjectTranslationBuildStoredFileId(
+  input: Parameters<typeof getBuildRow>[0],
+): Promise<Result<string, ProjectTranslationBuildArchiveError>> {
+  const build = await getFinishedBuild(input);
+  return isErr(build) ? build : ok(build.value.storedFileId);
+}
+
 /** A finished build's zip, streamed from storage. */
 export async function loadProjectTranslationBuildArchive(input: {
   organizationId: string;
@@ -516,20 +557,15 @@ export async function loadProjectTranslationBuildArchive(input: {
     ProjectTranslationBuildArchiveError
   >
 > {
-  const row = await getBuildRow(input);
-  if (!row) {
-    return err({ code: "build_not_found" });
+  const build = await getFinishedBuild(input);
+  if (isErr(build)) {
+    return build;
   }
-  if (row.status === "failed") {
-    return err({ code: "build_failed" });
-  }
-  if (row.status !== "finished" || !row.storedFileId) {
-    return err({ code: "build_not_finished" });
-  }
+  const { row, storedFileId } = build.value;
   const stored = await getStoredFileStream({
     organizationId: row.organizationId,
     projectId: row.projectId,
-    fileId: row.storedFileId,
+    fileId: storedFileId,
     adapter: input.fileStorageAdapter,
   });
   return ok({

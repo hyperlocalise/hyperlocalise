@@ -18,13 +18,13 @@ func TestReportForJSONRejectsInvalidDetail(t *testing.T) {
 func TestReportForJSONFullNormalizesTokenAliases(t *testing.T) {
 	report := Report{
 		PlannedTotal: 3,
-		TokenUsage:   TokenUsage{PromptTokens: 10, CompletionTokens: 4},
+		PromptTokens: 10, CompletionTokens: 4,
 		LocaleUsage: map[string]TokenUsage{
 			"fr-FR": {InputTokens: 6, OutputTokens: 2},
 			"de-DE": {PromptTokens: 4, CompletionTokens: 2, TotalTokens: 99},
 		},
 		Batches: []BatchUsage{
-			{TargetLocale: "fr-FR", EntryKey: "hello", TokenUsage: TokenUsage{PromptTokens: 6, CompletionTokens: 2}},
+			{TargetLocale: "fr-FR", EntryKey: "hello", PromptTokens: 6, CompletionTokens: 2},
 		},
 	}
 

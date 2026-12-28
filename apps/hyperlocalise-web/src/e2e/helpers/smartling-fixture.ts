@@ -14,11 +14,11 @@ import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 
-import { integrationsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import type { EmulatorIdentity } from "./emulator-identity";
-import { expectToast } from "./job-page-fixture";
+import { waitForDone } from "./done-mark";
 import { openIntegrations } from "./pipes-fixture";
 import { saveTmsSecret, tmsRow } from "./tms-connection-fixture";
 import { uiText } from "./ui-text";
@@ -230,9 +230,6 @@ export async function connectSmartling(
   await loadSmartlingAccount(account);
   await openIntegrations(page, identity);
   await saveTmsSecret(page, SMARTLING, smartlingSecret(account));
-  await expectToast(
-    page,
-    uiText(integrationsPageContentMessages.externalTmsConnectedToast, { displayName: SMARTLING }),
-  );
+  await waitForDone(page, doneMarkMessages.saved);
   await tmsRow(page, SMARTLING).manage.waitFor({ state: "visible", ...UI_WAIT });
 }

@@ -7,12 +7,17 @@ load("@rules_go//go:def.bzl", "go_library")
 
 go_library(
     name = "postgres",
-    srcs = ["source.go"],
+    srcs = [
+        "aipolicy.go",
+        "source.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/guidelines/postgres",
     visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/aipolicy",
         "//internal/guidelines",
         "//internal/postgres",
+        "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
     ],
 )

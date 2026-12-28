@@ -17,9 +17,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { QueryReplySchema } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 
 import { feedWithReplies } from "./synced-issue";
-import type { IssueActivity } from "./use-issue-activities";
-import type { IssueComment } from "./use-issue-comments";
-import type { IssueFeedItem, IssueFeedPage } from "./use-issue-feed";
+import type { IssueActivity } from "@/packages/queries/answering-queries/issue-feed";
+import type { IssueComment } from "@/packages/queries/answering-queries/issue-feed";
+import type { IssueFeedPage } from "./use-issue-feed";
+import type { IssueFeedItem } from "@/packages/queries/answering-queries/issue-feed";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 24, 9, minute));
 const context = { projectId: "p", organizationId: "o", userId: "me", userName: "Ada" };
@@ -90,6 +91,21 @@ describe("feedWithReplies", () => {
       context,
     );
     expect(ids(pages[0].items)).toEqual(["a1", "first>first.1>first.1.1>first.2", "a2", "new"]);
+  });
+
+  it("adds what the person just wrote to a discussion that does not sync", () => {
+    const answered = { ...thread("first", 3), replies: [{ id: "first.1" } as IssueComment] };
+    const { pages } = feedWithReplies(
+      feed(page([activity("a1", 1), answered, thread("second", 4)])),
+      [
+        reply("under", 7, { parentId: "first.1", path: "" }),
+        reply("new", 6, { path: "" }),
+        reply("second", 4),
+      ],
+      context,
+      false,
+    );
+    expect(ids(pages[0].items)).toEqual(["a1", "first>first.1>under", "second", "new"]);
   });
 
   it("leaves a reply for the page it belongs to", () => {

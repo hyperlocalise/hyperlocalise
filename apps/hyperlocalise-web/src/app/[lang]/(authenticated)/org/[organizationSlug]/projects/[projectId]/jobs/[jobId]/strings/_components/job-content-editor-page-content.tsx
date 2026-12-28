@@ -39,6 +39,7 @@ import {
 } from "./load-job-content-editor-files";
 import { sortJobContentEditorProviderFiles } from "./select-job-content-editor-repository";
 import { jobCatPageContentMessages } from "./job-content-editor-page-content.messages";
+import { useJobNameInPath } from "./use-job-name-in-path";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -61,6 +62,10 @@ import { ContentEditorWebflowIngestButton } from "@/components/content-editor/pa
 import { ContentEditorWebflowPushButton } from "@/components/content-editor/page/content-editor-webflow-push-button";
 import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/page/content-editor-storyblok-ingest-button";
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
+import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
+import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
+import { ContentEditorNotionIngestButton } from "@/components/content-editor/page/content-editor-notion-ingest-button";
+import { ContentEditorNotionPushButton } from "@/components/content-editor/page/content-editor-notion-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -72,7 +77,7 @@ import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   jobContentEditorQueueFilterParam,
@@ -232,6 +237,7 @@ export function JobContentEditorPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const taskHref = `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
+  useJobNameInPath({ organizationSlug, jobId });
   const intercomPushHeaderTrailing = canManageAutomations ? (
     <>
       <ContentEditorIntercomIngestButton
@@ -284,6 +290,34 @@ export function JobContentEditorPageContent({
         pageNavigationGuardRef={pageNavigationGuardRef}
       />
       <ContentEditorStoryblokPushButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorZendeskIngestButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorZendeskPushButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorNotionIngestButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorNotionPushButton
         organizationSlug={organizationSlug}
         projectId={projectId}
         canManageAutomations={canManageAutomations}
@@ -823,7 +857,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: handleJobFileChange,
           onSelectAllFiles: canUseAllFiles ? handleJobSelectAllFiles : undefined,
@@ -850,6 +884,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           sourcePathsFilter={serializeCatSourcePathsFilter(jobSourcePaths)}
           layout="fullscreen"
           className="min-h-0 flex-1"
@@ -884,12 +919,12 @@ export function JobContentEditorPageContent({
     );
   }
 
-  if (targetFileQuery.isError || projectQuery.isError) {
+  if (targetFileQuery.isError || projectQuery.isLoadingError) {
     return (
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
-            {projectQuery.error instanceof Error
+            {projectQuery.isLoadingError && projectQuery.error instanceof Error
               ? projectQuery.error.message
               : targetFileQuery.error instanceof Error
                 ? targetFileQuery.error.message
@@ -926,9 +961,11 @@ export function JobContentEditorPageContent({
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
-            <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
-              {missingFileName}
-            </TypographyP>
+            <Box paddingBottom="1u">
+              <TypographyP breakBehavior="anywhere" size="small" tone="content">
+                {missingFileName}
+              </TypographyP>
+            </Box>
           ) : null}
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />
@@ -1012,7 +1049,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: () => undefined,
           onLocaleChange: handleLocaleChange,
@@ -1039,6 +1076,7 @@ export function JobContentEditorPageContent({
           initialSearch={initialSearch}
           initialQueueFilterQualifier={initialQueueFilterQualifier}
           initialQueueAdvanced={initialQueueAdvanced}
+          jobId={jobId}
           layout="fullscreen"
           className="min-h-0 flex-1"
           pageNavigationGuardRef={pageNavigationGuardRef}
@@ -1133,7 +1171,7 @@ export function JobContentEditorPageContent({
         projectId,
         showFileSidebar: true,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: handleFileChange,
         onSelectAllFiles: canUseAllFiles
@@ -1187,8 +1225,10 @@ function readableJobFileName(name: string | null | undefined) {
 
 function BackToJobButton({ href }: { href: string }) {
   return (
-    <Button className="mt-4" variant="outline" size="sm" render={<Link href={href} />}>
-      <FormattedMessage {...jobCatPageContentMessages.backToJob} />
-    </Button>
+    <Box paddingTop="2u">
+      <Button variant="outline" size="sm" render={<Link href={href} />}>
+        <FormattedMessage {...jobCatPageContentMessages.backToJob} />
+      </Button>
+    </Box>
   );
 }

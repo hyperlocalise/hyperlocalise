@@ -22,7 +22,7 @@ import { eq } from "drizzle-orm";
 import JSZip from "jszip";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
@@ -352,7 +352,7 @@ describe("MCP tools", () => {
       await titleField.waitFor({ state: "visible", timeout: 30_000 });
       expect(await titleField.inputValue()).toBe(title);
       await page
-        .getByTestId("issue-comment")
+        .locator("[data-slot=comment]")
         .filter({ hasText: comment })
         .waitFor({ state: "visible", timeout: 30_000 });
     },
@@ -632,7 +632,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey dev.assistant-access
+  // @journey dev.assistant-access > dev.assistant-report
   it(
     "gives the costs report only to someone with billing access",
     async () => {

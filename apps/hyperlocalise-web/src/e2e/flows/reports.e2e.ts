@@ -12,9 +12,11 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
-import { timeTabMessages } from "@/components/reports/time-tab.messages";
+import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
+import { reportsLayoutMessages } from "@/packages/reports/reading-reports/reports-layout.messages";
+import { reportSectionMessages } from "@/packages/reports/showing-figures/report-section.messages";
+import { reportNamesMessages } from "@/packages/reports/filtering-reports/report-names.messages";
+import { timeTabMessages } from "@/packages/reports/reading-reports/time-tab.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginWithRole, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
@@ -41,15 +43,15 @@ describe.skipIf(!reportsEnabled)("reports", () => {
     await tabs.first().waitFor({ state: "visible", timeout: 60_000 });
     expect(await tabs.allTextContents()).toEqual(
       [
-        reportsPageMessages.groupOverview,
-        reportsPageMessages.groupOutput,
-        reportsPageMessages.groupPeople,
-        reportsPageMessages.groupMoney,
+        reportsLayoutMessages.groupOverview,
+        reportsLayoutMessages.groupOutput,
+        reportsLayoutMessages.groupPeople,
+        reportsLayoutMessages.groupMoney,
       ].map((message) => uiText(message)),
     );
 
     // People opens on Contributors, its first report.
-    await page.getByRole("tab", { name: uiText(reportsPageMessages.groupPeople) }).click();
+    await page.getByRole("tab", { name: uiText(reportsLayoutMessages.groupPeople) }).click();
     await page.waitForURL((url) => url.searchParams.get("tab") === "contributors");
     await waitForSettledPage(page);
     // A new workspace has no work yet: the empty state, or the table once it has some.
@@ -60,7 +62,7 @@ describe.skipIf(!reportsEnabled)("reports", () => {
       .waitFor({ state: "visible", timeout: 30_000 });
 
     const download = page.waitForEvent("download", { timeout: 60_000 });
-    await page.getByRole("button", { name: uiText(reportsPageMessages.downloadCsv) }).click();
+    await page.getByRole("button", { name: uiText(reportSectionMessages.downloadCsv) }).click();
     expect((await download).suggestedFilename()).toBe("contributors.csv");
   }, 240_000);
 
@@ -75,19 +77,19 @@ describe.skipIf(!reportsEnabled)("reports", () => {
     });
     // Their reports form one group, which shows no tabs: only the reports to choose from.
     const views = page
-      .getByRole("radiogroup", { name: uiText(reportsPageMessages.viewsLabel) })
+      .getByRole("radiogroup", { name: uiText(reportsLayoutMessages.viewsLabel) })
       .getByRole("radio");
     await views.first().waitFor({ state: "visible", timeout: 60_000 });
     expect(await views.allTextContents()).toEqual([
-      uiText(reportsPageMessages.tabTime),
-      uiText(reportsPageMessages.tabContributors),
+      uiText(reportNamesMessages.tabTime),
+      uiText(reportNamesMessages.tabContributors),
     ]);
     expect(await page.getByRole("tab").count()).toBe(0);
     await page
       .getByRole("button", { name: uiText(timeTabMessages.logTime) })
       .waitFor({ state: "visible" });
 
-    await views.filter({ hasText: uiText(reportsPageMessages.tabContributors) }).click();
+    await views.filter({ hasText: uiText(reportNamesMessages.tabContributors) }).click();
     await page.getByText(uiText(contributorsTabMessages.ownWorkOnly)).waitFor({ state: "visible" });
     expect(await page.getByText(uiText(contributorsTabMessages.spent)).count()).toBe(0);
   }, 240_000);

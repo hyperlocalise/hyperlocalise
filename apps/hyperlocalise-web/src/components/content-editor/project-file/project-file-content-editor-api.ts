@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectFileContentEditorQueueResponse } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
-  ProjectFileContentEditorQueueResponse,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { defaultProjectFileContentEditorPageLimit } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -153,6 +153,8 @@ export function canReuseCatQueuePlaceholderData(
 
 export type ProjectFileContentEditorQueuePageParam = {
   offset: number;
+  /** The last string of the page before. go-svc starts after it where it can, and at `offset` elsewhere. */
+  afterId?: string;
   phraseScanPage?: number;
   phraseScanSkip?: number;
   sortBucket?: number;
@@ -173,6 +175,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
   queueAdvanced?: string;
   limit: number;
   offset: number;
+  afterId?: string;
   phraseScanPage?: number;
   phraseScanSkip?: number;
   sortBucket?: number;
@@ -212,6 +215,7 @@ export async function fetchProjectFileContentEditorQueuePage(input: {
           ...advancedQueueTimeZoneParam(input.queueAdvanced),
           ...(input.branch ? { branch: input.branch } : {}),
           offset: input.offset,
+          ...(input.afterId ? { afterId: input.afterId } : {}),
           limit: input.limit,
         },
         { signal: input.signal },

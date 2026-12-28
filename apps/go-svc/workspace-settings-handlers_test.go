@@ -25,7 +25,7 @@ func workspaceUnitActor(role string) organizationActor {
 }
 
 func workspaceUnitRow(slug any, lifecycle string, archivedAt any) []any {
-	return []any{workspaceUnitOrganizationID, "org_workos", "Acme", slug, lifecycle, archivedAt}
+	return []any{workspaceUnitOrganizationID, "org_workos", "Acme", slug, lifecycle, archivedAt, false}
 }
 
 func workspaceUnitPatch(body string) *http.Request {
@@ -184,7 +184,7 @@ func TestUpdateWorkspaceScripted(t *testing.T) {
 		r.Header.Set("Content-Type", "text/plain")
 		_, _, err := (&workspaceSettingsAPI{pool: &scriptPool{}}).updateWorkspace(r, workspaceUnitActor("admin"))
 		details := requireWorkspaceFailure(t, err, http.StatusBadRequest, "invalid_workspace_payload")
-		require.Equal(t, map[string]any{"issues": []workspaceValidationIssue{{Path: []any{}, Message: "Provide a name or slug"}}}, details)
+		require.Equal(t, map[string]any{"issues": []workspaceValidationIssue{{Path: []any{}, Message: "Provide a name, slug or aiDisabled"}}}, details)
 	})
 
 	for name, tc := range map[string]struct {

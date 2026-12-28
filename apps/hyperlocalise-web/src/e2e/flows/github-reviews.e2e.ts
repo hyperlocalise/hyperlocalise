@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { githubAutoReviewCardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/github-auto-review-card.messages";
+import { githubAutoReviewRowMessages } from "@/packages/automations/tracking-automations/github-auto-review-row.messages";
 
 import { e2eUrl } from "../constants";
 import {
@@ -128,8 +128,8 @@ describe("GitHub pull request reviews", () => {
 
       await setAutoReview(page, admin, { enabled: false });
       await page
-        .getByRole("region", { name: uiText(githubAutoReviewCardMessages.rowTitle), exact: true })
-        .getByText(uiText(githubAutoReviewCardMessages.stateOff), { exact: true })
+        .getByRole("region", { name: uiText(githubAutoReviewRowMessages.rowTitle), exact: true })
+        .getByText(uiText(githubAutoReviewRowMessages.stateOff), { exact: true })
         .waitFor({ state: "visible" });
       const unreviewed = await openGithubPullRequest(repository, {
         author: developer,

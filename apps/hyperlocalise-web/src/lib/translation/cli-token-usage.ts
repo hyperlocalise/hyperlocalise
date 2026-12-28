@@ -109,6 +109,32 @@ export function addCliTokenUsage(
   };
 }
 
+/** Adds a run's tokens to the ones its model already spent, so each model is billed apart. */
+export function addModelTokenUsage<T extends CliTokenUsage>(
+  usages: readonly T[],
+  usage: T | null | undefined,
+): T[] {
+  if (!usage) return [...usages];
+  const index = usages.findIndex(
+    (item) => item.modelId === usage.modelId && item.credentialSource === usage.credentialSource,
+  );
+  if (index < 0) return [...usages, usage];
+  return usages.map((item, position) =>
+    position === index ? { ...item, ...addCliTokenUsage(item, usage) } : item,
+  );
+}
+
+/** The arguments `completeAndTrackBillableUsage` takes for work on one or more models. */
+export function billedModelUsage(usages: readonly CliBilledTokenUsage[]) {
+  const [first, ...otherModelUsage] = usages;
+  return {
+    tokenUsage: first ?? null,
+    aiCreditModelId: first?.modelId,
+    aiCreditCredentialSource: first?.credentialSource,
+    otherModelUsage,
+  };
+}
+
 export function sandboxTranslationBillingMetadata(
   byok?: SandboxLlmCredential | null,
 ): Pick<CliBilledTokenUsage, "modelId" | "credentialSource"> {

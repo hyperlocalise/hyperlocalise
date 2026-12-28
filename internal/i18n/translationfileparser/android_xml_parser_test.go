@@ -315,7 +315,7 @@ func TestAndroidXMLResourcesParserParsesManyPlurals(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("<resources>\n")
 	want := make(map[string]string, pluralCount*2)
-	for i := 0; i < pluralCount; i++ {
+	for i := range pluralCount {
 		name := fmt.Sprintf("items_%d", i)
 		fmt.Fprintf(&b, "  <plurals name=%q>\n", name)
 		b.WriteString("    <item quantity=\"one\">%d item</item>\n")

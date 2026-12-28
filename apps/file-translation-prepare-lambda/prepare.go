@@ -17,6 +17,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryusage"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -98,6 +99,8 @@ type fileJobInput struct {
 	Pretranslation          *nativeproject.PretranslationPatch `json:"pretranslation"`
 	Branch                  string                             `json:"branch"`
 	Metadata                map[string]string                  `json:"-"`
+	// LocaleModels comes with the message, not with the job (pipeline.PrepareMessage).
+	LocaleModels map[string]string `json:"-"`
 }
 
 // parseFileJobInput reads a file job's input. It returns an error for a job the pipeline cannot
@@ -149,6 +152,7 @@ type jobRef struct {
 	RunID          string
 	ProjectID      string
 	OrganizationID string
+	Metered        bool
 }
 
 // Prepare claims a job for the message's run and plans its chunks. Expected refusals fail the
@@ -179,11 +183,12 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if !claim.Claimed {
 		return skipped("not_claimed"), nil
 	}
-	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID}
+	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID, Metered: message.Metered}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
 	}
+	input.LocaleModels = message.LocaleModels
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
@@ -224,7 +229,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 
 	// The pipeline always translates on Hyperlocalise's AI Gateway, whatever the workspace's model
 	// preference is now, so the job is charged as managed and its AI credit is always checked.
-	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, joblifecycle.ModelSourceManaged); err != nil {
+	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged, nil); err != nil {
 		var gate *joblifecycle.AIFeaturesError
 		if errors.As(err, &gate) && gate.Code == joblifecycle.CodeAIFeaturesCheckFailed {
 			// The check itself failed: try again, and fail as the web app does on the last try.
@@ -273,7 +278,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		content = applyEditedSourceText(content, edited)
 	}
 
-	assembled, err := p.assembleContext(ctx, job, project, input, content)
+	assembled, err := p.assembleContext(ctx, job, project, input, contextSourceText(record.Filename, content))
 	if err != nil {
 		return prepareOutcome{}, transient("context", err)
 	}
@@ -374,12 +379,14 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			FileFormat:              input.FileFormat,
 			ImportSettings:          importRaw,
 			TargetLocales:           input.TargetLocales,
+			LocaleModels:            input.LocaleModels,
 			Metadata:                input.Metadata,
 			IgnoreTranslationMemory: input.IgnoreTranslationMemory,
 			Pretranslation:          policy,
 			PlaceholderPatterns:     patterns,
 			MemoryIDs:               memoryIDs,
 			FailedLocales:           failedLocales,
+			Metered:                 job.Metered,
 		},
 		StringCount:       len(entries),
 		PreparedLocales:   prepared,
@@ -526,6 +533,12 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 	}
 
 	memoryReused, matchingUnavailable := result.MemoryKeyCount, result.MatchingUnavailable
+	suggested := map[string]int{}
+	for _, filled := range result.Strings {
+		if filled.MemoryEntryID != "" {
+			suggested[filled.MemoryEntryID]++
+		}
+	}
 	result = projecttm.LocaleResult{}
 	if err := p.store.writeLocaleSegments(ctx, in.Job.JobID, in.Job.RunID, locale, segments.Rows); err != nil {
 		if !errors.Is(err, errLeaseLost) {
@@ -533,6 +546,10 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		}
 		out.Err = err
 		return out
+	}
+	// Best effort: a usage count is not worth failing the job for.
+	if err := memoryusage.Record(ctx, p.pool, suggested, p.now()); err != nil {
+		log.WarnContext(ctx, "file_translation.prepare.memory_usage_failed", "entries", len(suggested), "error_code", errorKind(err))
 	}
 	out.Summary = localeSummary{
 		Locale:       locale,

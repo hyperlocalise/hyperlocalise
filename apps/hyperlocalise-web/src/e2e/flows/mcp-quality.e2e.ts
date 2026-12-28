@@ -398,7 +398,7 @@ describe("MCP tools for QA, glossaries, memories, dictionaries and guidelines", 
   );
 
   // @journey dev.assistant-library
-  // @journey guide.upload.refused
+  // @journey guide.check.assistant > guide.upload.refused
   it(
     "uploads a guideline, checks copy against it, and says why a damaged one failed",
     async () => {

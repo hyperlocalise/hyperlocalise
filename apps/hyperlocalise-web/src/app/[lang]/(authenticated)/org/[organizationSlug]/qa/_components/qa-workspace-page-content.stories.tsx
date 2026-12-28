@@ -15,7 +15,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
-import { qaOrganizationSlug } from "@/components/qa/qa.fixture";
+import { qaOrganizationSlug } from "@/packages/qa/reviewing-findings/qa-findings.fixture";
 import {
   createQaMswHandlers,
   qaDemoMswHandlers,
@@ -51,7 +51,7 @@ const meta = {
   args: {
     organizationSlug: qaOrganizationSlug,
     canPromoteFindings: true,
-    canSendToLinear: true,
+    canSendToIssueTracker: true,
   },
 } satisfies Meta<typeof QaWorkspacePageContent>;
 
@@ -72,7 +72,7 @@ export const Default: Story = {
     await expect(await overview.findByText("Across 1 scanned project")).toBeInTheDocument();
     // The website project is the only one with a completed scan, so its name is in three graphs.
     await expect(await overview.findAllByText("Website localization")).toHaveLength(3);
-    const breakdown = within(canvas.getByRole("complementary", { name: "Breakdown of findings" }));
+    const breakdown = within(canvas.getByRole("complementary", { name: "Breakdown of QA issues" }));
     for (const section of ["Severity", "Check", "Language", "Projects"]) {
       await expect(await breakdown.findByRole("region", { name: section })).toBeInTheDocument();
     }
@@ -87,17 +87,17 @@ export const Default: Story = {
       "aria-pressed",
       "true",
     );
-    await expect(await canvas.findByRole("status")).toHaveTextContent("4 findings");
+    await expect(await canvas.findByRole("status")).toHaveTextContent("4 issues");
     await expect(
       await canvas.findByText("The translation is missing {count}."),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Issue WEB-14")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-14")).toBeInTheDocument();
     await expect(await canvas.findByText("Needs recheck")).toBeInTheDocument();
-    await expect(await canvas.findByText("Showing 4 of 4 findings")).toBeInTheDocument();
+    await expect(await canvas.findByText("Showing 4 of 4 issues")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("checkbox", { name: "Select all open (3)" }),
     ).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
     await expect(
       (await canvas.findAllByRole("link", { name: "Fix in editor" })).length,
     ).toBeGreaterThan(0);
@@ -122,8 +122,8 @@ export const ViewProjectFindings: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("tab", { name: "Projects" }));
-    await userEvent.click((await canvas.findAllByRole("button", { name: "View findings" }))[1]!);
-    await expect(await canvas.findByRole("tab", { name: "Findings" })).toHaveAttribute(
+    await userEvent.click((await canvas.findAllByRole("button", { name: "View issues" }))[1]!);
+    await expect(await canvas.findByRole("tab", { name: "Issues" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -136,11 +136,11 @@ export const ViewProjectFindings: Story = {
 export const ReadOnly: Story = {
   args: {
     canPromoteFindings: false,
-    canSendToLinear: false,
+    canSendToIssueTracker: false,
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Ignore" })).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("checkbox", { name: /Select all open/ }),
@@ -156,7 +156,7 @@ export const Empty: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("No scan has completed yet, so there are no findings to show."),
+      await canvas.findByText("No scan has completed yet, so there are no issues to show."),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("tab", { name: "Projects" }));
@@ -174,7 +174,7 @@ export const NoCompletedScan: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("1 project needs attention")).toBeInTheDocument();
     await expect(
-      await canvas.findByText("No scan has completed yet, so there are no findings to show."),
+      await canvas.findByText("No scan has completed yet, so there are no issues to show."),
     ).toBeInTheDocument();
     await expect(
       canvas.queryByText("No issues found by the completed checks."),
@@ -207,7 +207,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -225,7 +225,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -248,7 +248,7 @@ export const ManyFindings: Story = {
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     // The marks for spaces start on for a whitespace finding.
     await userEvent.click(
-      await canvas.findByRole("button", { name: "More actions for this finding" }),
+      await canvas.findByRole("button", { name: "More actions for this issue" }),
     );
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
@@ -267,10 +267,10 @@ export const LoadMore: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await expect(canvas.queryByText("checkout.pay_now")).not.toBeInTheDocument();
-    await expect(canvas.getByText("Showing 1 of 4 findings")).toBeInTheDocument();
+    await expect(canvas.getByText("Showing 1 of 4 issues")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
-    await expect(canvas.getByText("Showing 4 of 4 findings")).toBeInTheDocument();
+    await expect(canvas.getByText("Showing 4 of 4 issues")).toBeInTheDocument();
   },
 };
 
@@ -279,17 +279,19 @@ export const SearchFindings: Story = {
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
     // The page's own search field takes the slash key.
     await userEvent.keyboard("/");
-    const search = canvas.getByRole("searchbox", { name: "Search findings" });
+    const search = canvas.getByRole("searchbox", { name: "Search QA issues" });
     await expect(search).toHaveFocus();
     await userEvent.type(search, "PAY_now");
-    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
-    await expect(canvas.getByText("checkout.pay_now")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 issue"));
+    await expect(canvas.getByText("pay_now", { selector: "mark" }).parentElement).toHaveTextContent(
+      "checkout.pay_now",
+    );
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
 
     await userEvent.clear(search);
     await userEvent.type(search, "nowhere");
-    await expect(await canvas.findByText("No findings match these filters.")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
+    await expect(await canvas.findByText("No QA issues match “nowhere”")).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await expect(search).toHaveValue("");
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
   },
@@ -322,9 +324,11 @@ export const IgnoreFinding: Story = {
     );
     await userEvent.click((await canvas.findAllByRole("button", { name: "Ignore" }))[0]!);
     await userEvent.click(await body.findByRole("menuitem", { name: "Not a real issue" }));
-    await waitFor(() =>
-      expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument(),
-    );
+    // The row stays and says so, with Undo.
+    const undo = await canvas.findByRole("button", {
+      name: "Undo for dashboard.reviews.pending",
+    });
+    await expect(within(undo.parentElement!).getByText("Ignored")).toBeInTheDocument();
   },
 };
 
@@ -343,10 +347,12 @@ export const IgnoreFindingWithCustomReason: Story = {
       await canvas.findByRole("textbox", { name: "Reason for ignoring" }),
       "False positive",
     );
-    await userEvent.click(await canvas.findByRole("button", { name: "Ignore finding" }));
-    await waitFor(() =>
-      expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument(),
-    );
+    await userEvent.click(await canvas.findByRole("button", { name: "Ignore issue" }));
+    // The row stays and says so, with Undo.
+    const undo = await canvas.findByRole("button", {
+      name: "Undo for dashboard.reviews.pending",
+    });
+    await expect(within(undo.parentElement!).getByText("Ignored")).toBeInTheDocument();
   },
 };
 
@@ -373,10 +379,10 @@ export const PromoteFindings: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all open (3)" }));
     await expect(await canvas.findByText("3 selected")).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("button", { name: "Create issues (2)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Create queries (2)" }));
     // Each row names its new issue.
-    await expect(await canvas.findByText("Issue WEB-21")).toBeInTheDocument();
-    await expect(await canvas.findByText("Issue WEB-22")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-21")).toBeInTheDocument();
+    await expect(await canvas.findByText("Query WEB-22")).toBeInTheDocument();
   },
 };
 
@@ -393,7 +399,7 @@ export const WhitespaceMismatch: Story = {
       "aria-pressed",
       "true",
     );
-    const details = within(await canvas.findByRole("complementary", { name: "Finding details" }));
+    const details = within(await canvas.findByRole("complementary", { name: "QA issue details" }));
     await expect(await details.findByLabelText("Non-breaking space")).toBeInTheDocument();
   },
 };

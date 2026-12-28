@@ -25,6 +25,8 @@ import type {
   HubspotPageSummary,
 } from "./client";
 import type { HubspotResourceKind } from "./constants";
+import type { HubspotFormDefinition } from "./form-definition";
+import { withSourceGroupKeys } from "./form-groups";
 import {
   buildBlogContentDocument,
   buildEmailDocument,
@@ -174,6 +176,7 @@ async function readRemoteLocaleFlat(input: {
   client: HubspotContentClient;
   kind: HubspotSeedableKind;
   copyId: string;
+  sourceForm?: HubspotFormDefinition;
 }): Promise<Record<string, string> | null> {
   if (input.kind === "email") {
     const email = await input.client.getEmail(input.copyId);
@@ -183,7 +186,12 @@ async function readRemoteLocaleFlat(input: {
   }
   if (input.kind === "form") {
     const form = await input.client.getForm(input.copyId);
-    return flattenHubspotDocument(buildFormDocument(form.definition));
+    const document = buildFormDocument(form.definition);
+    return flattenHubspotDocument(
+      input.sourceForm
+        ? withSourceGroupKeys(document, { source: input.sourceForm, copy: form.definition })
+        : document,
+    );
   }
   if (input.kind === "blog") {
     const post = await input.client.getBlogPost(input.copyId);
@@ -205,6 +213,7 @@ async function remoteFlatWithFallback(input: {
   code: string;
   storedCopyId?: string | null;
   cache: HubspotSeedDiscoveryCache;
+  sourceForm?: HubspotFormDefinition;
 }): Promise<Record<string, string> | null> {
   const candidates: Array<string | null> = [input.storedCopyId?.trim() || null];
   await listSeedSummaries(input.client, input.kind, input.cache);
@@ -225,7 +234,12 @@ async function remoteFlatWithFallback(input: {
     }
     seen.add(copyId);
     try {
-      const flat = await readRemoteLocaleFlat({ client: input.client, kind: input.kind, copyId });
+      const flat = await readRemoteLocaleFlat({
+        client: input.client,
+        kind: input.kind,
+        copyId,
+        sourceForm: input.sourceForm,
+      });
       if (flat && Object.keys(flat).length > 0) {
         return flat;
       }
@@ -315,6 +329,8 @@ export async function seedHubspotItemLocales(input: {
   policy: HubspotExistingTranslationPolicy;
   previousHashes: Record<string, string>;
   previousCopyIds: Record<string, string>;
+  /** The form in the source language, to find its parts again in the other languages. */
+  sourceForm?: HubspotFormDefinition;
 }): Promise<HubspotSeedItemResult> {
   const importedHashes = { ...input.previousHashes };
   const seededComplete: string[] = [];
@@ -356,6 +372,7 @@ export async function seedHubspotItemLocales(input: {
         code,
         storedCopyId: input.previousCopyIds[locale],
         cache: input.discovery,
+        sourceForm: input.sourceForm,
       });
       if (!localeFlat) {
         continue;

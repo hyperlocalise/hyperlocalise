@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -38,6 +39,7 @@ var pipesProviderSlugs = []string{
 	"hubspot",
 	"intercom",
 	"iterable",
+	"jira",
 	"linear",
 	"loops",
 	"mailchimp",
@@ -105,10 +107,10 @@ func (a pipesActor) canWrite() bool {
 }
 
 // canConnect reports whether the person may connect, check and disconnect their own account with
-// provider. Linear issues for QA findings are created as the person who files them, so everyone
-// who may file them needs a Linear account of their own.
+// provider. Issues in Linear and Jira are created as the person who sends the finding or query, so
+// everyone who may send them needs an account of their own there.
 func (a pipesActor) canConnect(provider string) bool {
-	return a.canWrite() || (provider == linearPipesSlug && authz.HasCapability(a.role, "reviews:approve"))
+	return a.canWrite() || ((provider == linearPipesSlug || provider == jiraPipesSlug) && authz.HasCapability(a.role, "reviews:approve"))
 }
 
 type pipesError struct {
@@ -239,6 +241,7 @@ func (api *pipesAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+base+"/{provider}/settings", api.getSettings)
 	route("PUT "+base+"/{provider}/settings", api.putSettings)
 	api.registerGoogleDrive(mux, verifier)
+	api.registerNotion(mux, verifier)
 	api.registerMarketing(mux, verifier)
 	api.registerCMS(mux, verifier)
 	api.registerDevTools(mux, verifier)
@@ -330,7 +333,6 @@ func (api *pipesAPI) listPipes(r *http.Request, actor pipesActor) (any, int, err
 	group, ctx := errgroup.WithContext(r.Context())
 	var mu sync.Mutex
 	for i, slug := range pipesProviderSlugs {
-		i, slug := i, slug
 		group.Go(func() error {
 			status, err := api.connectionStatus(ctx, actor, slug)
 			if err != nil {
@@ -586,12 +588,7 @@ func normalizePipesAuthMethods[T ~string](methods []T) []string {
 }
 
 func pipesSupportsOAuth(availability pipesAvailability) bool {
-	for _, method := range availability.SupportedAuthMethods {
-		if method == "oauth" {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(availability.SupportedAuthMethods, "oauth")
 }
 
 // pipesReturnTo is where the provider's sign-in page sends the person back to. Like the web

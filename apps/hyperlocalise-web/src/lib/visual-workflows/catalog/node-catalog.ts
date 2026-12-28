@@ -10,40 +10,48 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// The API reads this catalog too. The main entry creates a React context, which fails there.
 import type { Icon } from "@phosphor-icons/react";
 import {
-  BrainIcon,
-  DownloadSimpleIcon,
-  PaperPlaneTiltIcon,
-  ScalesIcon,
-  ClockIcon,
-  LightningIcon,
-  GitBranchIcon,
-  FolderIcon,
-  GlobeIcon,
-  EnvelopeIcon,
   ArrowClockwiseIcon,
-  PathIcon,
-  CheckSquareIcon,
-  UploadSimpleIcon,
   BracketsCurlyIcon,
+  ChartBarIcon,
+  CheckSquareIcon,
+  ClockIcon,
+  DownloadSimpleIcon,
+  EnvelopeIcon,
+  FileMagnifyingGlassIcon,
+  FilesIcon,
+  FolderIcon,
+  GitBranchIcon,
   GitMergeIcon,
   GitPullRequestIcon,
-  TranslateIcon,
-  UserCheckIcon,
-  ChartBarIcon,
-  SealCheckIcon,
-  WebhooksLogoIcon,
-  ListChecksIcon,
-  FilesIcon,
-  FileMagnifyingGlassIcon,
+  GlobeIcon,
+  HandTapIcon,
   ListMagnifyingGlassIcon,
+  PaperPlaneRightIcon,
+  PathIcon,
+  ScalesIcon,
+  SealCheckIcon,
+  SlackLogoIcon,
+  StackIcon,
+  TextTIcon,
+  KanbanIcon,
+  TranslateIcon,
+  UploadSimpleIcon,
+  UserCheckIcon,
   UserSwitchIcon,
   UsersThreeIcon,
-  TextTIcon,
-  StackIcon,
-  DatabaseIcon,
+  WebhooksLogoIcon,
 } from "@phosphor-icons/react/ssr";
+import {
+  AutomationsIcon,
+  FailedIcon,
+  JobsIcon,
+  QaIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
@@ -73,7 +81,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.manual",
     category: "trigger",
     enabled: true,
-    icon: ClockIcon,
+    icon: HandTapIcon,
   },
   {
     type: "trigger.scheduled",
@@ -103,7 +111,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "trigger.job_changed",
     category: "trigger",
     enabled: true,
-    icon: ListChecksIcon,
+    icon: JobsIcon,
   },
   {
     type: "action.http",
@@ -127,13 +135,19 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.notify_slack",
     category: "action",
     enabled: true,
-    icon: EnvelopeIcon,
+    icon: SlackLogoIcon,
   },
   {
     type: "action.notify_email",
     category: "action",
     enabled: true,
     icon: EnvelopeIcon,
+  },
+  {
+    type: "action.create_issue",
+    category: "action",
+    enabled: true,
+    icon: KanbanIcon,
   },
   {
     type: "action.machine_translate",
@@ -169,7 +183,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.run_qa",
     category: "localization",
     enabled: true,
-    icon: SealCheckIcon,
+    icon: QaIcon,
   },
   {
     type: "action.list_source_files",
@@ -181,7 +195,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.promote_to_master_tm",
     category: "localization",
     enabled: true,
-    icon: DatabaseIcon,
+    icon: TranslationMemoriesIcon,
   },
   {
     type: "action.list_review_work",
@@ -253,7 +267,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "action.tms_create_job",
     category: "localization",
     enabled: true,
-    icon: PaperPlaneTiltIcon,
+    icon: PaperPlaneRightIcon,
   },
   {
     type: "action.tms_check_progress",
@@ -349,7 +363,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "ai.agent",
     category: "ai",
     enabled: true,
-    icon: BrainIcon,
+    icon: UnicornIcon,
   },
   {
     type: "ai.decide",
@@ -403,7 +417,7 @@ export const VISUAL_NODE_CATALOG: readonly VisualNodeCatalogItem[] = [
     type: "flow.fail",
     category: "flow",
     enabled: true,
-    icon: LightningIcon,
+    icon: FailedIcon,
   },
   {
     type: "logic.merge",
@@ -440,7 +454,7 @@ export const VISUAL_CATALOG_CATEGORY_ORDER: readonly VisualCatalogCategory[] = [
   "flow",
 ];
 
-export const TRIGGER_BADGE_ICON = LightningIcon;
+export const TRIGGER_BADGE_ICON = AutomationsIcon;
 
 export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
   switch (type) {
@@ -515,6 +529,16 @@ export function createDefaultConfig(type: VisualCatalogType): VisualNodeConfig {
         recipients: "",
         subject: "",
         message: "",
+        onError: "stop",
+      };
+    case "action.create_issue":
+      return {
+        kind: "action.create_issue",
+        tracker: "",
+        destination: "",
+        title: "",
+        description: "",
+        priority: "",
         onError: "stop",
       };
     case "action.machine_translate":
@@ -959,6 +983,7 @@ const JOB_CHANGED_EVENT_LABELS: Record<string, string> = {
   "job.status_changed": "Status changed",
   "job.assignee_changed": "Assignee changed",
   "job.due_date_changed": "Due date changed",
+  "job.urgency_changed": "Marked as urgent or not",
   "job.details_changed": "Title or description changed",
 };
 
@@ -1002,6 +1027,12 @@ export function resolveNodeSubtitle(config: VisualNodeConfig): string {
       return config.channelId ? "Slack" : "Slack channel";
     case "action.notify_email":
       return config.from ? config.provider : "Email";
+    case "action.create_issue":
+      return config.tracker === "linear"
+        ? "Linear"
+        : config.tracker === "jira"
+          ? "Jira"
+          : "No tracker";
     case "action.machine_translate":
       return config.targetLocales.trim() || "All target locales";
     case "action.create_translation_job":

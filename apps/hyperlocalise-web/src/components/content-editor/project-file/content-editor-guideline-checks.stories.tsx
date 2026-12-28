@@ -22,15 +22,15 @@ import {
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import {
-  EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS,
   guidelineFormatChecks,
   guidelineLimitFormatCheck,
 } from "./content-editor-guideline-checks";
+import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
 const SEGMENT_ID = "seg-02";
 const GUIDELINE_LABEL = "Guideline";
@@ -56,6 +56,8 @@ const meta = {
     return () => writeContentEditorDensity("compact");
   },
   parameters: {
+    // Drawn at the width of a computer.
+    phone: { disable: true },
     layout: "fullscreen",
     docs: {
       description: {

@@ -398,7 +398,7 @@ describe("runCreateTaskAction", () => {
       ok: false,
       error: {
         code: "task_job_failed",
-        message: "The previous task for this step failed.",
+        message: "The previous job for this step failed.",
       },
     });
     expect(mocks.createWorkflowTaskJob).not.toHaveBeenCalled();

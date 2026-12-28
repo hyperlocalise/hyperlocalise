@@ -17,6 +17,12 @@ import type { EmailBotState, RawEmailMessage } from "./types";
 import type { EmailRequestIntent } from "./intent";
 import { createEmailHandler, type EmailHandlerDependencies } from "./bot";
 
+vi.mock("@/lib/ai/ai-policy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/ai-policy")>()),
+  readAiDisabledBy: vi.fn(async () => null),
+  assertAiSwitchedOn: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/lib/env", () => ({
   env: {
     RESEND_API_KEY: "test-key",

@@ -14,6 +14,8 @@ func TestDecodeMemoryInterchangeMessage(t *testing.T) {
 	}{
 		{name: "import", body: `{"schemaVersion":1,"attemptId":"attempt-1","operation":"import"}`},
 		{name: "export", body: `{"schemaVersion":1,"attemptId":"attempt-1","operation":"export"}`},
+		{name: "selection export", body: `{"schemaVersion":2,"attemptId":"attempt-1","operation":"export"}`},
+		{name: "newer export", body: `{"schemaVersion":3,"attemptId":"attempt-1","operation":"export"}`, wantErr: true},
 		{name: "invalid json", body: `{`, wantErr: true},
 		{name: "unsupported schema", body: `{"schemaVersion":2,"attemptId":"attempt-1","operation":"import"}`, wantErr: true},
 		{name: "missing attempt", body: `{"schemaVersion":1,"operation":"import"}`, wantErr: true},

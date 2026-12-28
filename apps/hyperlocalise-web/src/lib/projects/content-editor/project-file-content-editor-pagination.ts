@@ -10,11 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectFileContentEditorQuery } from "@/api/routes/project/project.schema";
 import type {
-  ProjectFileContentEditorQuery,
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   defaultProjectFileContentEditorPageLimit,
   legacyProviderContentEditorSegmentLimit,
@@ -22,6 +22,7 @@ import {
 } from "@/api/routes/project/project.schema";
 import {
   parseAdvancedQueueFilter,
+  withFilterDays,
   parseQueueFilterQualifier,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -72,7 +73,8 @@ export function resolveProjectFileContentEditorPagination(
   const queueFilter = normalizeQueueFilter(query.queueFilter);
   const queueSort = normalizeQueueSort(query.queueSort);
   const queueFilterQualifier = parseQueueFilterQualifier(query.queueFilterQualifier);
-  const advancedFilter = parseAdvancedQueueFilter(query.queueAdvanced);
+  const parsedFilter = parseAdvancedQueueFilter(query.queueAdvanced);
+  const advancedFilter = parsedFilter && withFilterDays(parsedFilter);
   const hasPaginationParams =
     query.offset !== undefined ||
     query.limit !== undefined ||

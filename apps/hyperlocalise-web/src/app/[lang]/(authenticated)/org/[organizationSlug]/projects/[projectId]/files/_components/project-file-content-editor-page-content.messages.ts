@@ -32,8 +32,8 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Loading state while the project file CAT page prepares",
   },
   unableToLoad: {
-    defaultMessage: "Unable to load project files.",
-    id: "F7I6G7lNye",
+    defaultMessage: "Couldn't load project files.",
+    id: "ofEPRkEQvQ",
     description: "Fallback error when the project file CAT page fails to load data",
   },
   sourceFileMissing: {
@@ -47,25 +47,24 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Empty state when a provider file type cannot open in the Content Editor",
   },
   chooseTargetLocale: {
-    defaultMessage: "Choose a target locale to open this file in the Content Editor.",
-    id: "AytrEpkx2G",
+    defaultMessage: "Choose a target language to open this file in the Content Editor.",
+    id: "Pwcltuj20p",
     description: "Empty state when no target locale is available for the Content Editor file",
   },
   missingSourceLocale: {
-    defaultMessage: "This project does not have a source locale.",
-    id: "DQ07Hv8A9f",
+    defaultMessage: "This project does not have a source language.",
+    id: "HG7/NQ/M4Y",
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
-    defaultMessage:
-      "GitHub repositories could not be loaded. Repository context lookup is unavailable.",
-    id: "vVZw2DPBm7",
+    defaultMessage: "Couldn't load GitHub repositories. Repository context lookup is unavailable.",
+    id: "n/FW8Z45RK",
     description: "Banner when GitHub repositories fail to load on the project file CAT page",
   },
   localeFallback: {
     defaultMessage:
-      "{requestedLocale} is not a target locale for this file. Showing {targetLocale} instead.",
-    id: "9RzqUudO7g",
+      "{requestedLocale} is not a target language for this file. Showing {targetLocale} instead.",
+    id: "CkYSUbflja",
     description: "Banner when CAT shows a fallback target locale",
   },
   providerKindAndFormat: {
@@ -79,8 +78,8 @@ export const projectFileCatPageContentMessages = defineMessages({
     description: "Fallback format label when a provider file has no format metadata",
   },
   loadRepositoriesFailed: {
-    defaultMessage: "Failed to load GitHub repositories",
-    id: "P83ZEtDAlo",
+    defaultMessage: "Couldn't load GitHub repositories",
+    id: "fNeC2InQ1z",
     description: "Fallback error when GitHub repositories fail to load for CAT context",
   },
   setFileHiddenFailed: {
@@ -88,17 +87,5 @@ export const projectFileCatPageContentMessages = defineMessages({
     id: "tCxEIGcf+E",
     description:
       "Error toast when hiding or unhiding a file in the Content Editor's files panel fails",
-  },
-  fileHidden: {
-    defaultMessage: "Hid {filename} for everyone on this project",
-    id: "/8YTohqUPT",
-    description:
-      "Toast after a manager hides a file from the Content Editor's files panel. View → Show hidden files brings it back",
-  },
-  fileUnhidden: {
-    defaultMessage: "{filename} is no longer hidden",
-    id: "nvRHvxv4jF",
-    description:
-      "Toast after a manager brings back a file they hid from the Content Editor's files panel",
   },
 });

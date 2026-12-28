@@ -2,6 +2,7 @@ package translationfileparser
 
 import (
 	"html"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -67,9 +68,7 @@ func TestHTMLPlaceholderCheckAgreesWithRenderOnEveryFixture(t *testing.T) {
 			for label, candidate := range candidates {
 				valid := ValidateHTMLInternalPlaceholders(source, candidate) == nil
 				values := make(map[string]string, len(translated))
-				for k, v := range translated {
-					values[k] = v
-				}
+				maps.Copy(values, translated)
 				values[key] = candidate
 				_, diags := MarshalHTML(page, values)
 				fellBack := slices.Contains(diags.SourceFallbackKeys, key)

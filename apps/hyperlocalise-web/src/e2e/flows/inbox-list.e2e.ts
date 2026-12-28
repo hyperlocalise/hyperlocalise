@@ -19,20 +19,29 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
-import { inboxListMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
-import { inboxNotificationsMessages as noticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
+import { inboxListMessages as listMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
+import { inboxNotificationsMessages as noticeMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import {
+  nothingFoundFilterTitles,
+  nothingFoundMessages,
+} from "@/components/ui/nothing-found.messages";
+import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { ACCESS_CHANGE, REFUSED_STATUSES } from "../helpers/access-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
 import {
   expectInboxRows,
   expectNotificationUnavailable,
@@ -44,6 +53,7 @@ import {
   readInbox,
   readNotice,
   seedNotices,
+  showInboxView,
 } from "../helpers/inbox-fixture";
 import {
   provisionNativeProjectFixture,
@@ -53,6 +63,7 @@ import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fi
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import { requestAs, seedPersonTasks, type PersonTask } from "../helpers/person-task-fixture";
 import { addQuery } from "../helpers/query-fixture";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for a click to reach the database. */
@@ -105,7 +116,7 @@ async function giveTaskDueSoon(project: NativeProjectFixture, person: Teammate, 
   }
 }
 
-/** Waits until the list has exactly these sections, each with a row for each title, in order. */
+/** Waits until the view Other has exactly these sections, each with a row for each title, in order. */
 async function expectSections(
   page: Page,
   sections: readonly (readonly [heading: MessageDescriptor, titles: readonly string[]])[],
@@ -136,11 +147,9 @@ async function chooseReadFilter(page: Page, message: MessageDescriptor) {
   }, SAVED);
 }
 
-async function chooseTypeFilter(page: Page, message: MessageDescriptor) {
-  await page.getByRole("button", { name: uiText(listMessages.filterTypeAria) }).click();
-  await page.getByRole("menuitemradio", { name: uiText(message), exact: true }).click();
-  await page.keyboard.press("Escape");
-  await page.getByRole("menu").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+/** Picks a kind of notification, or one that is on to take it off. */
+async function toggleNotificationFilter(page: Page, message: MessageDescriptor) {
+  await toggleFilter(page, uiText(listMessages.filterTypeGroupNotifications), uiText(message));
 }
 
 /** Opens a row and waits until its notification is in the address. */
@@ -187,48 +196,59 @@ describe("inbox list", () => {
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);
-      // Four notifications in three rows: both about the task share one.
-      await expectInboxRows(page, [task!, second!, first!]);
-      await expectUnreadRows(page, [task!, second!, first!]);
+      // Four notifications in three rows: both about the task, which is due soon, share one.
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, [task!]);
       await expectUnreadBadge(page, organizationSlug, 4);
       await inboxRow(page, task!)
         .getByText(uiText(listMessages.earlierUpdates, { count: 1 }))
         .waitFor({ state: "visible" });
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
+      await expectUnreadRows(page, [second!, first!]);
       // Looking at the list reads nothing.
       await expectReadTitles(reader, []);
 
       await openRow(page, first!);
       await expectReadTitles(reader, [first!]);
-      await expectUnreadRows(page, [task!, second!]);
+      await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 3);
 
       await openInbox(page, organizationSlug);
-      await expectInboxRows(page, [task!, second!, first!]);
-      await expectUnreadRows(page, [task!, second!]);
+      await expectInboxRows(page, [task!]);
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
+      await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 3);
 
       await chooseReadFilter(page, listMessages.filterReadUnread);
-      await expectInboxRows(page, [task!, second!]);
+      await expectInboxRows(page, [second!]);
       await chooseReadFilter(page, listMessages.filterReadRead);
       await expectInboxRows(page, [first!]);
       await chooseReadFilter(page, listMessages.filterReadAll);
-      await chooseTypeFilter(page, noticeMessages.assignedType);
+      await toggleNotificationFilter(page, listMessages.filterTypeQueries);
       await expectInboxRows(page, [second!, first!]);
       await chooseReadFilter(page, listMessages.filterReadUnread);
       await expectInboxRows(page, [second!]);
-      await chooseTypeFilter(page, noticeMessages.commentType);
+      await toggleNotificationFilter(page, listMessages.filterTypeGlossary);
       await expectInboxRows(page, []);
       await page
-        .getByText(uiText(listMessages.filterEmpty), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.inbox), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(listMessages.clearFilters), exact: true })
+        .getByRole("button", { name: uiText(nothingFoundMessages.clearFilters), exact: true })
+        // The empty list's own, below the one in the row of active filters.
+        .last()
         .click();
-      await expectInboxRows(page, [task!, second!, first!]);
+      await expectInboxRows(page, [second!, first!]);
 
-      // The task's row stands for both of its notifications.
+      // The task's row stands for both of its notifications. It is still due, so it stays.
+      await showInboxView(page, "needsYou");
       await openRow(page, task!);
       await expectReadTitles(reader, [first!, task!, task!]);
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, []);
+      await showInboxView(page, "other");
       await expectUnreadRows(page, [second!]);
       await expectUnreadBadge(page, organizationSlug, 1);
 
@@ -242,7 +262,10 @@ describe("inbox list", () => {
       await expectUnreadBadge(page, organizationSlug, 0);
       await markAllRead.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await openInbox(page, organizationSlug);
-      await expectInboxRows(page, [task!, second!, first!]);
+      await expectInboxRows(page, [task!]);
+      await expectUnreadRows(page, []);
+      await showInboxView(page, "other");
+      await expectInboxRows(page, [second!, first!]);
       await expectUnreadRows(page, []);
       await expectUnreadBadge(page, organizationSlug, 0);
 
@@ -313,12 +336,16 @@ describe("inbox list", () => {
 
   // @journey home.inbox.order
   it(
-    "puts overdue work first and the rest under its day, until the overdue task was opened",
+    "shows overdue work first until it is done, and the rest under its day",
     async () => {
       const { page, project, reader } = await signInWithReaders();
       const { organizationSlug } = project;
       const [task] = (await seedPersonTasks(project, project.userId, [
-        { title: "Late proofread", ownerUserId: reader.userId },
+        {
+          title: "Late proofread",
+          ownerUserId: reader.userId,
+          dueAt: new Date(Date.now() - 5 * DAY_MS),
+        },
       ])) as [PersonTask];
       await seedNotices(project, reader, [
         { title: task.title, jobId: task.id, type: "job_assigned", ageMs: 9 * DAY_MS },
@@ -333,20 +360,19 @@ describe("inbox list", () => {
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);
+      await expectInboxRows(page, [task.title]);
+      await showInboxView(page, "other");
       await expectSections(page, [
-        [listMessages.sectionAttention, [task.title]],
         [listMessages.sectionToday, ["Asked just now"]],
         [listMessages.sectionYesterday, ["Asked yesterday"]],
         [listMessages.sectionEarlier, ["Asked last week"]],
       ]);
 
+      // Reading about it does not finish it.
+      await showInboxView(page, "needsYou");
       await openRow(page, task.title);
       await expectReadTitles(reader, [task.title, task.title]);
-      await expectSections(page, [
-        [listMessages.sectionToday, ["Asked just now"]],
-        [listMessages.sectionYesterday, ["Asked yesterday"]],
-        [listMessages.sectionEarlier, ["Asked last week", task.title]],
-      ]);
+      await expectInboxRows(page, [task.title]);
 
       // The panel tells what happened, newest first, and leads to the task.
       const panel = page.getByRole("region", { name: uiText(noticeMessages.jobPanelLabel) });
@@ -360,6 +386,18 @@ describe("inbox list", () => {
       await page.waitForURL((url) => url.pathname.includes(`/jobs/${task.id}`), {
         timeout: UI_TIMEOUT_MS,
       });
+
+      // Once it is done, nothing waits for them, and it goes under the day of its last news.
+      await updateJobs(db, {
+        set: { status: "succeeded", completedAt: new Date() },
+        where: eq(schema.jobs.id, task.id),
+      });
+      await openInbox(page, organizationSlug);
+      await expectSections(page, [
+        [listMessages.sectionToday, ["Asked just now"]],
+        [listMessages.sectionYesterday, ["Asked yesterday"]],
+        [listMessages.sectionEarlier, ["Asked last week", task.title]],
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -379,7 +417,7 @@ describe("inbox list", () => {
         titles.map((title, index) => ({
           title,
           issueId: query.id,
-          type: index === 52 ? "mentioned" : "comment",
+          type: index === 52 ? "mentioned" : "assigned",
           ageMs: (index + 1) * 60_000,
         })),
       );
@@ -394,7 +432,7 @@ describe("inbox list", () => {
       await expectUnreadBadge(page, organizationSlug, 53);
 
       // The only mention is on the second page: the filter finds it without a click.
-      await chooseTypeFilter(page, noticeMessages.mentionedType);
+      await toggleNotificationFilter(page, listMessages.filterTypeMentions);
       await expectInboxRows(page, [titles[52]!]);
 
       await openInbox(page, organizationSlug);
@@ -408,8 +446,11 @@ describe("inbox list", () => {
       await vi.waitFor(async () => {
         const rows = await page.locator('a[data-inbox-row^="notification:"]').allTextContents();
         const shown = titles.map((title) => rows.filter((row) => row.includes(title)).length);
-        expect(shown).toEqual(titles.map(() => 1));
+        expect(shown).toEqual(titles.map((_, index) => (index === 52 ? 0 : 1)));
       }, SAVED);
+      // The unread mention waits for an answer.
+      await showInboxView(page, "needsYou");
+      await expectInboxRows(page, [titles[52]!]);
       await openInbox(page, organizationSlug);
       await expectInboxRows(page, ["Just arrived", ...titles.slice(0, 49)]);
     },
@@ -431,18 +472,13 @@ describe("inbox list", () => {
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);
       await expectInboxRows(page, all);
-      const choosePriority = async (name: string) => {
-        const prefix = uiText(listMessages.filterPriorityAria);
-        await page.getByRole("button", { name: `${prefix}:` }).click();
-        await page.getByRole("menuitemradio", { name, exact: true }).click();
-        await page.keyboard.press("Escape");
-        await page.getByRole("menu").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      };
-      await choosePriority("P0");
+      const togglePriority = (name: string) =>
+        toggleFilter(page, uiText(listMessages.filterPriority), name);
+      await togglePriority("P0");
       await expectInboxRows(page, ["Stops the release"]);
-      await choosePriority(uiText(listMessages.filterPriorityNone));
+      await togglePriority(uiText(listMessages.filterPriorityNone));
       await expectInboxRows(page, ["Whenever you can"]);
-      await choosePriority(uiText(listMessages.filterPriorityAll));
+      await togglePriority(uiText(listMessages.filterPriorityNone));
       await expectInboxRows(page, all);
       await expectReadTitles(reader, []);
 
@@ -466,6 +502,51 @@ describe("inbox list", () => {
       await expectOpen("Stops the release");
       await expectReadTitles(reader, all);
       await expectUnreadBadge(page, organizationSlug, 0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.save
+  // @journey home.jobs.same
+  it(
+    "saves the filters as a view, and opens it again after a reload",
+    async () => {
+      const { page, project, reader, teammate } = await signInWithReaders();
+      const { organizationSlug } = project;
+      const forReader = { assigneeUserId: reader.userId };
+      await addQuery(project, { title: "Whenever you can", ...forReader });
+      await addQuery(project, { title: "Stops the release", priority: "P0", ...forReader });
+      await addQuery(project, { title: "Stops the launch", priority: "P0", ...forReader });
+      const all = ["Stops the launch", "Stops the release", "Whenever you can"];
+
+      await switchTo(page, reader);
+      await openInbox(page, organizationSlug);
+      await openRow(page, "Stops the launch");
+      await expectReadTitles(reader, ["Stops the launch"]);
+      await toggleFilter(page, uiText(listMessages.filterPriority), "P0");
+      await chooseReadFilter(page, listMessages.filterReadUnread);
+      await expectInboxRows(page, ["Stops the release"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Urgent and new");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Urgent and new", { open: true }).waitFor();
+
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, all);
+      await savedView(page, "Urgent and new").click();
+      await savedView(page, "Urgent and new", { open: true }).waitFor();
+      await expectInboxRows(page, ["Stops the release"]);
+
+      // Each person has their own.
+      await switchTo(page, teammate);
+      await openInbox(page, organizationSlug);
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+        .waitFor();
+      expect(await savedView(page, "Urgent and new").count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
@@ -495,7 +576,11 @@ describe("inbox list", () => {
       await vi.waitFor(async () => {
         expect(await conversations.count()).toBe(1);
       }, SAVED);
-      await chooseTypeFilter(page, listMessages.filterTypeConversations);
+      await toggleFilter(
+        page,
+        uiText(listMessages.filterTypeGroupConversations),
+        uiText(listMessages.filterTypeConversations),
+      );
       await expectInboxRows(page, []);
       await conversations.click();
       await page.waitForURL((url) => /\/inbox\/[0-9a-f-]{36}$/.test(url.pathname), {

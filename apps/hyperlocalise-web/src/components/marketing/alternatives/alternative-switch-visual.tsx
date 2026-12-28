@@ -14,7 +14,6 @@
  */
 import type { Icon } from "@phosphor-icons/react";
 import {
-  ArrowRightIcon,
   CheckIcon,
   FilmSlateIcon,
   MagnifyingGlassIcon,
@@ -27,6 +26,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, MockWindow } from "@/components/marketing/use-case/use-case-mock-kit";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
@@ -92,7 +92,8 @@ function Connector({ moving }: { moving: boolean }) {
                   "absolute size-1.5 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,255,255,0.7)]",
                   axis === "y"
                     ? "top-0 sm:hidden lg:block xl:hidden"
-                    : "left-0 hidden sm:block lg:hidden xl:block",
+                    : // oxlint-disable-next-line hyperlocalise/start-end-classes -- The dot moves by x from the left.
+                      "left-0 hidden sm:block lg:hidden xl:block",
                 )}
                 initial={{ opacity: 0 }}
                 animate={{
@@ -105,9 +106,9 @@ function Connector({ moving }: { moving: boolean }) {
           )
         : null}
       <span className="relative flex size-8 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md">
-        <ArrowRightIcon
+        <ForwardIcon
           weight="bold"
-          className="size-3.5 rotate-90 sm:rotate-0 lg:rotate-90 xl:rotate-0"
+          className="size-3.5 rotate-90 sm:rotate-0 lg:rotate-90 xl:rotate-0 rtl:rotate-90 rtl:sm:rotate-180 rtl:lg:rotate-90 rtl:xl:rotate-180"
         />
       </span>
     </div>

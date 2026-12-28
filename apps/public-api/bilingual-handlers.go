@@ -211,8 +211,7 @@ func readBilingualForm(w http.ResponseWriter, r *http.Request) (bilingualForm, b
 			break
 		}
 		if err != nil {
-			var tooLarge *http.MaxBytesError
-			if errors.As(err, &tooLarge) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Bilingual files are limited to 25 MiB")
 				return bilingualForm{}, false
 			}

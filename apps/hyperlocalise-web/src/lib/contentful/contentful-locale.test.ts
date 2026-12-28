@@ -83,6 +83,18 @@ describe("contentful locale resolution", () => {
   ])("maps a target to %s", (_name, preferredLocales, spaceLocaleCodes, locales, skipped) => {
     expect(
       resolveContentfulTargetLocales({ preferredLocales, spaceLocaleCodes, sourceLocale: "en-US" }),
-    ).toEqual({ locales, skipped });
+    ).toMatchObject({ locales, skipped });
+  });
+
+  it("keeps which target each locale stands for", () => {
+    const { localeByTarget } = resolveContentfulTargetLocales({
+      preferredLocales: ["fr-CA", "de", "ja"],
+      spaceLocaleCodes: ["en-US", "fr", "de-DE"],
+      sourceLocale: "en-US",
+    });
+    expect([...localeByTarget]).toEqual([
+      ["fr-CA", "fr"],
+      ["de", "de-DE"],
+    ]);
   });
 });

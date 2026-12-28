@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -333,9 +334,7 @@ func crowdinCollaborationServer(t *testing.T, override map[string]tmsRoute) *[]s
 		"GET /api/v2/mts":                       list(`{"id":12,"name":"DeepL","type":"deepl"}`),
 		"POST " + project + "/pre-translations": item(`{"identifier":"pre","status":"finished","progress":100}`),
 	}
-	for route, handler := range override {
-		routes[route] = handler
-	}
+	maps.Copy(routes, override)
 	writes := &[]string{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		key := r.Method + " " + r.URL.Path

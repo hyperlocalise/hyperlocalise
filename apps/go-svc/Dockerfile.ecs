@@ -20,8 +20,8 @@ RUN chmod 0644 /dictionaries-staging/hunspell/*.aff /dictionaries-staging/hunspe
 
 # Fail the image build if the complete supported dictionary set is not staged.
 RUN set -eux; \
-    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.aff' | wc -l)" -eq 30; \
-    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.dic' | wc -l)" -eq 30; \
+    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.aff' | wc -l)" -eq 40; \
+    test "$(find /dictionaries-staging/hunspell -maxdepth 1 -type f -name '*.dic' | wc -l)" -eq 40; \
     find /dictionaries-staging/hunspell -maxdepth 1 -type f \( -name '*.aff' -o -name '*.dic' \) -exec test -r {} \;
 
 FROM ${GO_IMAGE} AS builder
@@ -65,7 +65,7 @@ RUN set -eux; \
     if ldd /usr/bin/git /usr/lib/git-core/git-remote-http | grep -q 'not found'; then exit 1; fi
 
 # Module inputs only. third_party is here because go.mod replaces
-# crowdin-api-client-go with ./third_party/crowdin-api-client-go.
+# crowdin-api-client-go and yaml.v3 with the copies there.
 COPY go.mod go.sum orchestrion.tool.go ./
 COPY third_party ./third_party
 RUN go mod download

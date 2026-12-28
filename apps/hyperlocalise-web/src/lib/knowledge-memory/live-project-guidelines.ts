@@ -87,6 +87,28 @@ export async function listProjectGuidelineDocuments(input: {
   return rows.map(withIsoDates);
 }
 
+/**
+ * Whether the project has a guideline that is found by the text being translated. Guidelines that
+ * always apply need no text.
+ */
+export async function projectSearchesGuidelines(input: {
+  organizationId: string;
+  projectId: string;
+}): Promise<boolean> {
+  const [row] = await db
+    .select({ id: documents.id })
+    .from(documents)
+    .where(
+      and(
+        inProject(input.organizationId, input.projectId),
+        eq(documents.status, "ready"),
+        eq(documents.mandatory, false),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 /** One guideline with its text, or null when it does not apply to the project. */
 export async function getProjectGuidelineDocument(input: {
   organizationId: string;

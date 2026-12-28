@@ -81,7 +81,9 @@ function writeDriftSummary(reportPath, summaryPath, report, lines) {
   const warnings = Array.isArray(report.warnings) ? report.warnings : []
   const failures = Array.isArray(report.failures) ? report.failures : []
 
-  const driftDetected = executable.length > 0 || pruneCandidates.length > 0
+  // A report without the list of tasks still has their count.
+  const driftDetected =
+    executable.length > 0 || pruneCandidates.length > 0 || numberValue(report.executableTotal) > 0
 
   lines.push('report_found=true')
   lines.push(`drift_detected=${driftDetected}`)

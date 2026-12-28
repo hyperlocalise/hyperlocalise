@@ -13,10 +13,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER,
   hubspotEmailPreviewSrcDoc,
   isHubspotEmailCopyHtml,
 } from "./content-editor-hubspot-email-preview";
+import { PREVIEW_STYLE_MARKER } from "@/packages/content-editor/editing-text-files/html-design-mode";
 
 const EMAIL_COPY = `<!DOCTYPE html>
 <html><body>
@@ -46,7 +46,7 @@ describe("hubspotEmailPreviewSrcDoc", () => {
 
   it("wraps email copy in a preview canvas without touching sections", () => {
     const wrapped = hubspotEmailPreviewSrcDoc(EMAIL_COPY);
-    expect(wrapped).toContain(`<style ${HUBSPOT_EMAIL_PREVIEW_STYLE_MARKER}>`);
+    expect(wrapped).toContain(`<style ${PREVIEW_STYLE_MARKER}>`);
     expect(wrapped).toContain("max-width:600px");
     expect(wrapped).toContain('data-hl-field="subject"');
     expect(wrapped).toContain('data-hl-meta="styleSettings"');

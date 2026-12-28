@@ -15,12 +15,11 @@
  * language to the texts of another, from the next release on. Each rule is checked in the published
  * manifest and with the JavaScript SDK, which is what decides the language in an app.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { distributionDeliveryMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-delivery.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OtaManifestSnapshot } from "@/lib/database/schema/ota";
 
@@ -32,11 +31,13 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import { seedTranslations, signInMember } from "../helpers/content-editor-fixture";
+import { openMembersPage } from "../helpers/members";
 import { startOtaApp } from "../helpers/ota-app";
 import {
   createLiveDistribution,
   distributionRequest,
   distributionsUrl,
+  evenVariants,
   openReleases,
   openReview,
   provisionReleasesFixture,
@@ -44,8 +45,14 @@ import {
   readPublicJson,
   RELEASE_TIMEOUT_MS,
   type ReleasesFixture,
+  seedExperiment,
 } from "../helpers/releases-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { getLocaleLabel } from "@/lib/i18n/locales";
+import { distributionChangeDialogsMessages as impactMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { distributionDeliveryMessages as messages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
 
 const TEST_TIMEOUT = 150_000;
 /** What an app asks for. Without a rule it gets `es-ES`, the usual region of the same language. */
@@ -102,11 +109,12 @@ function openMapping(page: Page, project: ReleasesFixture, id: string) {
   return openReleases(page, project, { distribution: id, view: "mapping" });
 }
 
+/** Its header also says "Saved" or "Removed" after a change. */
 const mappingRow = (page: Page, alias: string) =>
   page
     .getByRole("region", { name: uiText(messages.openMapping), exact: true })
     .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name: alias, exact: true }) });
+    .filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${alias}`) }) });
 
 /** Fills in the dialog of a new or saved rule and presses Save. Nothing says it was accepted. */
 async function submitRule(page: Page, rule: { edits?: string; alias?: string; target?: Locale }) {
@@ -120,11 +128,10 @@ async function submitRule(page: Page, rule: { edits?: string; alias?: string; ta
     uiText(edits ? messages.editTitle : messages.addTitle),
   );
   if (alias) {
-    await dialog.getByLabel(uiText(messages.aliasLabel), { exact: true }).fill(alias);
+    await dialog.getByRole("textbox", { name: uiText(messages.aliasLabel) }).fill(alias);
   }
   if (target) {
-    await dialog.getByRole("combobox", { name: uiText(messages.targetLabel) }).click();
-    await page.getByRole("option", { name: target }).click();
+    await chooseProperty(dialog, uiText(messages.targetLabel), target);
   }
   await dialog.getByRole("button", { name: uiText(messages.save), exact: true }).click();
   return dialog;
@@ -206,13 +213,14 @@ describe("Over-the-air language mapping", () => {
       await expectAppGets(app, LATIN_AMERICA, "pt-BR");
 
       await openMapping(page, project, id);
-      const remove = await openDialog(
-        page,
-        page.getByRole("button", { name: uiText(messages.removeLabel, { alias: LATIN_AMERICA }) }),
-        uiText(messages.removeTitle, { alias: LATIN_AMERICA }),
-      );
-      await remove.getByRole("button", { name: uiText(messages.removeConfirm) }).click();
-      await remove.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
+      const button = (label: typeof messages.removeLabel | typeof messages.undoRemoveLabel) =>
+        page.getByRole("button", { name: uiText(label, { alias: LATIN_AMERICA }), exact: true });
+      // Undo gives the live rule back, so nothing waits for a release.
+      await button(messages.removeLabel).click();
+      await button(messages.undoRemoveLabel).click();
+      await rule.getByText(uiText(messages.statusLive), { exact: true }).waitFor();
+      await button(messages.removeLabel).click();
+      await button(messages.undoRemoveLabel).waitFor();
       await rule.getByText(uiText(messages.statusRemoved)).waitFor();
       await expectTester(page, LATIN_AMERICA, brazilian, closest);
       await expectAppGets(app, LATIN_AMERICA, "pt-BR");
@@ -276,6 +284,9 @@ describe("Over-the-air language mapping", () => {
         .getByText(uiText(messages.aliasDuplicate, { alias: "ES_419", existing: LATIN_AMERICA }))
         .waitFor();
       await dialog.getByRole("button", { name: uiText(messages.cancel) }).click();
+      await page
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click();
       const response = await page.request.post(
         distributionsUrl(project, `/${id}/language-mapping`),
         {
@@ -350,6 +361,86 @@ describe("Over-the-air language mapping", () => {
         .from(schema.otaDistributions)
         .where(eq(schema.otaDistributions.id, id));
       expect(saved!.rules).toEqual({ [LATIN_AMERICA]: "es-MX" });
+    },
+  );
+
+  // @journey deliver.app > deliver.app.language > deliver.app.language.affected
+  it(
+    "says which apps and experiments a language is turned off for, before anything changes",
+    { timeout: TEST_TIMEOUT },
+    async () => {
+      const page = getE2ePage();
+      const { owner, project, id, app } = await startMappedApp(page);
+      await distributionRequest(page, project, "POST", `/${id}/language-mapping`, {
+        alias: LATIN_AMERICA,
+        target: "es-ES",
+      });
+      await publishDistribution(page, project, id);
+      const experiment = "Warmer greeting";
+      await seedExperiment(await openMembersPage(page, owner), project.organizationSlug, {
+        name: experiment,
+        variants: evenVariants("warmer", { treatment: id }),
+        isActive: true,
+      });
+
+      await openReleases(page, project, { distribution: id, view: "delivery" });
+      /** Presses a language's switch, and reads what the dialog says before anyone confirms. */
+      const askToTurnOff = async (locale: Locale) => {
+        const language = getLocaleLabel(locale);
+        const available = page.getByRole("switch", {
+          name: uiText(messages.switchLabel, { language }),
+          exact: true,
+        });
+        const dialog = await openDialog(
+          page,
+          available,
+          uiText(messages.disableTitle, { language }),
+        );
+        await dialog.getByText(uiText(messages.affectedRequests), { exact: true }).waitFor();
+        const experiments = dialog.getByRole("region", {
+          name: uiText(impactMessages.experimentsHeading),
+          exact: true,
+        });
+        await experiments.getByText(experiment, { exact: true }).waitFor();
+        const press = (label: typeof messages.cancel | typeof messages.disableConfirm) =>
+          dialog.getByRole("button", { name: uiText(label, { language }), exact: true }).click();
+        return { available, dialog, press };
+      };
+      const requests = async (dialog: Locator, expected: Record<string, Locale | null>) => {
+        const shown = await dialog.getByRole("listitem").allTextContents();
+        for (const [requested, locale] of Object.entries(expected)) {
+          // A flag stands before each language, and the name of the one that apps will get after it.
+          const matching = locale
+            ? shown.filter((text) => text.includes(` ${requested} `) && text.includes(locale))
+            : shown.filter((text) =>
+                text.endsWith(` ${uiText(messages.requestBundled, { requested })}`),
+              );
+          expect(matching, `${requested} in ${shown.join(", ")}`).toHaveLength(1);
+        }
+      };
+
+      // Only apps in Brazil read Portuguese, and no other language comes close.
+      const brazilian = await askToTurnOff("pt-BR");
+      await requests(brazilian.dialog, { "pt-BR": null, pt: null });
+      await brazilian.press(messages.cancel);
+      await brazilian.dialog.waitFor({ state: "hidden" });
+      expect(await brazilian.available.isChecked()).toBe(true);
+      await expectAppGets(app, "pt-BR", "pt-BR");
+
+      // Everyone who gets Spanish of Spain will get the Mexican texts, by rule or by language.
+      const affected = { "es-ES": "es-MX", es: "es-MX", [LATIN_AMERICA]: "es-MX" } as const;
+      const spanish = await askToTurnOff("es-ES");
+      await requests(spanish.dialog, affected);
+      for (const requested of Object.keys(affected)) {
+        await expectAppGets(app, requested, "es-ES");
+      }
+      await spanish.press(messages.disableConfirm);
+      await spanish.dialog.waitFor({ state: "hidden" });
+      await expect.poll(() => spanish.available.isChecked()).toBe(false);
+      for (const [requested, locale] of Object.entries(affected)) {
+        await expectAppGets(app, requested, locale);
+      }
+      await expectAppGets(app, "pt-BR", "pt-BR");
     },
   );
 });

@@ -47,6 +47,8 @@ export async function renderPdfTranslationStep(input: {
   sandboxId: string;
   valuesFilename: string;
   template: Buffer;
+  /** The text read from a scan. The output can lack strings that were not translated. */
+  scanText?: Record<string, string>;
   targetLocale: string;
 }): Promise<PdfTranslationRenderResult> {
   "use step";
@@ -61,6 +63,7 @@ export async function renderPdfTranslationStep(input: {
     const applied = await createGoSvcServerClient().pdf.apply({
       template: input.template,
       values,
+      scanText: input.scanText,
       targetLocale: input.targetLocale,
     });
     return {

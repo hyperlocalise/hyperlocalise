@@ -14,11 +14,13 @@ import { redirect } from "next/navigation";
 import { flag, type Flag } from "flags/next";
 import { and, eq } from "drizzle-orm";
 
+import { readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import {
   isAutumnBooleanFeatureEnabled,
   type AutumnBooleanFeatureId,
 } from "@/lib/billing/autumn-boolean-feature-access";
+import { isAutumnBooleanFeatureShown } from "@/lib/billing/autumn-boolean-feature-cache";
 import { db, schema } from "@/lib/database/client";
 import type { AppAuthContext } from "@/lib/workos/app-auth";
 
@@ -27,11 +29,12 @@ import { workosAdapter } from "./workos-adapter";
 import {
   WORKSPACE_DECIDE_MEDIA_FLAG,
   WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG,
-  WORKSPACE_DOMAINS_FLAG,
+  WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_FEATURE_UNAVAILABLE_REASON,
   WORKSPACE_GLOSSARY_SEARCH_FLAG,
   WORKSPACE_HARMONIA_READS_FLAG,
-  WORKSPACE_HYPERLAB_FLAG,
+  WORKSPACE_EVALS_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
   WORKSPACE_LARA_THINK_FLAG,
   WORKSPACE_LARA_TRANSLATION_FLAG,
   WORKSPACE_QA_VALIDATE_LAMBDA_FLAG,
@@ -58,13 +61,6 @@ export const workspaceVisualMockFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceDomainsFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_DOMAINS_FLAG,
-  defaultValue: false,
-  description: "Workspace domains for claimed sites and localisation audit reports.",
-  adapter: workosAdapter(),
-});
-
 export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_GLOSSARY_SEARCH_FLAG,
   defaultValue: false,
@@ -73,10 +69,17 @@ export const workspaceGlossarySearchFlag = flag<boolean, WorkosFlagEntities>({
   adapter: workosAdapter(),
 });
 
-export const workspaceHyperlabFlag = flag<boolean, WorkosFlagEntities>({
-  key: WORKSPACE_HYPERLAB_FLAG,
+export const workspaceEvalsFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_EVALS_FLAG,
   defaultValue: false,
-  description: "Hyperlab experiments and feature flags for customer applications.",
+  description: "Evals that compare two models or prompts on approved strings.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceUxAuditFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_UX_AUDIT_FLAG,
+  defaultValue: false,
+  description: "UX audits: a website checked as visitors from several markets.",
   adapter: workosAdapter(),
 });
 
@@ -129,6 +132,14 @@ export const workspaceTranslateVisualContextFlag = flag<boolean, WorkosFlagEntit
   adapter: workosAdapter(),
 });
 
+export const workspaceDomainSearchDataFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
+  defaultValue: false,
+  description:
+    "Everything in Domains that comes from DataForSEO: overview, market suggestions, keywords and ranks.",
+  adapter: workosAdapter(),
+});
+
 export const workspaceLaraTranslationFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_LARA_TRANSLATION_FLAG,
   defaultValue: false,
@@ -154,77 +165,63 @@ export async function evaluateWorkspaceFeatureFlags(
     automations,
     knowledge,
     visualMock,
-    domains,
     glossarySearch,
-    hyperlab,
     visualWorkflows,
     queriesBoard,
+    domainSearchData,
+    aiDisabledBy,
+    uxAudit,
   ] = await Promise.all([
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.aiFeatures,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automations,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.guidelines,
     }),
     workspaceVisualMockFlag.run({ identify }),
-    workspaceDomainsFlag.run({ identify }),
     workspaceGlossarySearchFlag.run({ identify }),
-    workspaceHyperlabFlag.run({ identify }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.automationWorkflow,
     }),
-    isAutumnBooleanFeatureEnabled({
+    isAutumnBooleanFeatureShown({
       organizationId,
       featureId: autumnFeatureIds.queriesBoard,
     }),
+    workspaceDomainSearchDataFlag.run({ identify }),
+    readAiDisabledBy({ organizationId, projectId: null }),
+    workspaceUxAuditFlag.run({ identify }),
   ]);
 
   return {
     aiFeatures,
+    domainSearchData,
+    aiDisabled: aiDisabledBy !== null,
     automations,
     knowledge,
     visualMock,
     visualWorkflows,
     queriesBoard,
-    domains,
     glossarySearch,
-    hyperlab,
+    uxAudit,
   };
 }
 
+/** For pages: the answer can be up to a minute old. Anything that enforces the plan asks Autumn. */
 export async function getAutumnWorkspaceBooleanFeatureEnabled(
   featureId: AutumnBooleanFeatureId,
   auth: Pick<AppAuthContext, "activeOrganization" | "user">,
 ): Promise<boolean> {
-  return isAutumnBooleanFeatureEnabled({
+  return isAutumnBooleanFeatureShown({
     organizationId: auth.activeOrganization.localOrganizationId,
     featureId,
   });
-}
-
-export async function requireAutumnWorkspaceBooleanFeature(
-  featureId: AutumnBooleanFeatureId,
-  auth: Pick<AppAuthContext, "activeOrganization" | "user">,
-) {
-  const enabled = await getAutumnWorkspaceBooleanFeatureEnabled(featureId, auth);
-
-  if (enabled) {
-    return;
-  }
-
-  const organizationSlug = auth.activeOrganization.slug;
-  if (organizationSlug) {
-    redirect(`/org/${organizationSlug}/dashboard?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`);
-  }
-
-  redirect("/auth/select-organization");
 }
 
 export async function resolveWorkspaceVisualMockFlag(input: {

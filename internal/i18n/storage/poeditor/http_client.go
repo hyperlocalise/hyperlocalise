@@ -1,7 +1,6 @@
 package poeditor
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,8 +11,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const apiBaseURL = "https://api.poeditor.com/v2"
@@ -182,15 +184,25 @@ func (c *HTTPClient) listTermsForLanguage(ctx context.Context, in ListTermsInput
 		return nil, err
 	}
 
+	count := make(map[string]int, len(response.Result.Terms))
+	for _, term := range response.Result.Terms {
+		count[term.Term]++
+	}
 	out := make([]TermTranslation, 0, len(response.Result.Terms))
 	for _, term := range response.Result.Terms {
 		value := term.Translation.Content.String()
-		if strings.TrimSpace(value) == "" {
+		if strings.TrimSpace(value) == "" || tmsapi.EmptyPlural(value) {
 			continue
+		}
+		// Local files have no contexts, so a context only counts where it tells
+		// two terms apart. UpsertTranslations finds the term's own context again.
+		termContext := ""
+		if count[term.Term] > 1 {
+			termContext = term.Context
 		}
 		out = append(out, TermTranslation{
 			Term:    term.Term,
-			Context: term.Context,
+			Context: termContext,
 			Locale:  locale,
 			Value:   value,
 		})
@@ -199,68 +211,129 @@ func (c *HTTPClient) listTermsForLanguage(ctx context.Context, in ListTermsInput
 }
 
 func (c *HTTPClient) UpsertTranslations(ctx context.Context, in UpsertTranslationsInput) (string, error) {
+	if !slices.ContainsFunc(in.Entries, func(entry TermTranslation) bool { return strings.TrimSpace(entry.Locale) != "" }) {
+		return time.Now().UTC().Format(time.RFC3339Nano), nil
+	}
+	known, err := c.listKnownTerms(ctx, in)
+	if err != nil {
+		return "", err
+	}
+
 	byLocale := make(map[string][]translationUpdate)
-	terms := make([]termAdd, 0, len(in.Entries))
-	seenTerms := make(map[string]struct{}, len(in.Entries))
+	var newTerms []termAdd
+	newIndex := make(map[string]int)
 	for _, entry := range in.Entries {
 		if strings.TrimSpace(entry.Locale) == "" {
 			continue
 		}
-		termKey := entry.Term + "\x00" + entry.Context
-		if _, exists := seenTerms[termKey]; !exists {
-			terms = append(terms, termAdd{
-				Term:    entry.Term,
-				Context: entry.Context,
-			})
-			seenTerms[termKey] = struct{}{}
+		term, exists := findTerm(known[entry.Term], entry.Context)
+		forms, hasForms := tmsapi.PluralForms(entry.Value)
+		if !exists {
+			term = knownTerm{Context: entry.Context, Plural: hasForms}
+			termKey := entry.Term + "\x00" + entry.Context
+			index, added := newIndex[termKey]
+			if !added {
+				index = len(newTerms)
+				newIndex[termKey] = index
+				newTerms = append(newTerms, termAdd{Term: entry.Term, Context: entry.Context})
+			}
+			if hasForms {
+				// POEditor takes plural forms only for a term with a plural.
+				newTerms[index].Plural = entry.Term
+			}
 		}
-		item := translationUpdate{
-			Term: entry.Term,
-			Translation: translationUpdateValue{
-				Content: entry.Value,
-			},
+		item := translationUpdate{Term: entry.Term, Translation: translationUpdateValue{Content: entry.Value}}
+		if term.Plural && hasForms {
+			item.Translation.Content = forms
 		}
-		if strings.TrimSpace(entry.Context) != "" {
-			item.Context = entry.Context
+		if strings.TrimSpace(term.Context) != "" {
+			item.Context = term.Context
 		}
 		byLocale[entry.Locale] = append(byLocale[entry.Locale], item)
 	}
 
-	if len(terms) > 0 {
-		raw, err := json.Marshal(terms)
-		if err != nil {
-			return "", fmt.Errorf("marshal poeditor terms payload: %w", err)
-		}
-		values := url.Values{}
-		values.Set("api_token", in.APIToken)
-		values.Set("id", in.ProjectID)
-		values.Set("data", string(raw))
-
-		var response struct{ apiEnvelope }
-		if err := c.postForm(ctx, "/terms/add", values, &response); err != nil {
+	if len(newTerms) > 0 {
+		if err := c.sendData(ctx, in, "/terms/add", "", newTerms); err != nil {
 			return "", err
 		}
 	}
-
-	for locale, items := range byLocale {
-		raw, err := json.Marshal(items)
-		if err != nil {
-			return "", fmt.Errorf("marshal poeditor translations payload: %w", err)
-		}
-
-		values := url.Values{}
-		values.Set("api_token", in.APIToken)
-		values.Set("id", in.ProjectID)
-		values.Set("language", locale)
-		values.Set("data", string(raw))
-
-		var response struct{ apiEnvelope }
-		if err := c.postForm(ctx, "/translations/update", values, &response); err != nil {
-			return "", err
+	locales := make([]string, 0, len(byLocale))
+	for locale := range byLocale {
+		locales = append(locales, locale)
+	}
+	slices.Sort(locales)
+	for _, locale := range locales {
+		// "add" saves translations that are not there yet and leaves the others
+		// alone; "update" changes those.
+		for _, endpoint := range []string{"/translations/add", "/translations/update"} {
+			if err := c.sendData(ctx, in, endpoint, locale, byLocale[locale]); err != nil {
+				return "", err
+			}
 		}
 	}
 
 	return time.Now().UTC().Format(time.RFC3339Nano), nil
+}
+
+// knownTerm is what the project already has under a term's name.
+type knownTerm struct {
+	Context string
+	Plural  bool
+}
+
+// findTerm picks the term with this context. An entry without a context means
+// the only term of that name, whatever its context is.
+func findTerm(terms []knownTerm, termContext string) (knownTerm, bool) {
+	for _, term := range terms {
+		if term.Context == termContext {
+			return term, true
+		}
+	}
+	if len(terms) == 1 && strings.TrimSpace(termContext) == "" {
+		return terms[0], true
+	}
+	return knownTerm{}, false
+}
+
+func (c *HTTPClient) listKnownTerms(ctx context.Context, in UpsertTranslationsInput) (map[string][]knownTerm, error) {
+	var response struct {
+		apiEnvelope
+		Result struct {
+			Terms []struct {
+				Term    string `json:"term"`
+				Context string `json:"context"`
+				Plural  string `json:"plural"`
+			} `json:"terms"`
+		} `json:"result"`
+	}
+	values := url.Values{}
+	values.Set("api_token", in.APIToken)
+	values.Set("id", in.ProjectID)
+	if err := c.postForm(ctx, "/terms/list", values, &response); err != nil {
+		return nil, err
+	}
+	known := make(map[string][]knownTerm, len(response.Result.Terms))
+	for _, term := range response.Result.Terms {
+		known[term.Term] = append(known[term.Term], knownTerm{Context: term.Context, Plural: strings.TrimSpace(term.Plural) != ""})
+	}
+	return known, nil
+}
+
+// sendData posts items as the JSON that POEditor expects in the data field.
+func (c *HTTPClient) sendData(ctx context.Context, in UpsertTranslationsInput, endpoint, language string, items any) error {
+	raw, err := json.Marshal(items)
+	if err != nil {
+		return fmt.Errorf("marshal poeditor %s payload: %w", endpoint, err)
+	}
+	values := url.Values{}
+	values.Set("api_token", in.APIToken)
+	values.Set("id", in.ProjectID)
+	if language != "" {
+		values.Set("language", language)
+	}
+	values.Set("data", string(raw))
+	var response struct{ apiEnvelope }
+	return c.postForm(ctx, endpoint, values, &response)
 }
 
 func (c *HTTPClient) UploadTermsFile(ctx context.Context, in UploadTermsFileInput) (UploadTermsFileResult, error) {
@@ -300,6 +373,7 @@ func (c *HTTPClient) UploadTermsFile(ctx context.Context, in UploadTermsFileInpu
 type termAdd struct {
 	Term    string `json:"term"`
 	Context string `json:"context,omitempty"`
+	Plural  string `json:"plural,omitempty"`
 }
 
 type translationUpdate struct {
@@ -309,7 +383,8 @@ type translationUpdate struct {
 }
 
 type translationUpdateValue struct {
-	Content string `json:"content"`
+	// Content is a string, or the forms of a plural.
+	Content any `json:"content"`
 }
 
 func trimLocales(locales []string) []string {
@@ -330,13 +405,7 @@ func trimLocales(locales []string) []string {
 }
 
 func (c *HTTPClient) postForm(ctx context.Context, endpoint string, values url.Values, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+endpoint, bytes.NewBufferString(values.Encode()))
-	if err != nil {
-		return fmt.Errorf("poeditor request build %s: %w", endpoint, err)
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	resp, err := c.http.Do(req)
+	resp, err := c.sendForm(ctx, endpoint, values.Encode())
 	if err != nil {
 		return fmt.Errorf("poeditor request %s: %w", endpoint, err)
 	}
@@ -361,6 +430,29 @@ func (c *HTTPClient) postForm(ctx context.Context, endpoint string, values url.V
 	}
 
 	return nil
+}
+
+// sendForm sends a form again after a rate limit, a network error or a 5xx.
+// Sending any of these forms twice leaves the project as sending it once.
+func (c *HTTPClient) sendForm(ctx context.Context, endpoint, form string) (*http.Response, error) {
+	for attempt := 0; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+endpoint, strings.NewReader(form))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		resp, err := c.http.Do(req)
+		if attempt >= tmsapi.SyncMaxRetries || !tmsapi.ShouldRetry(resp, err) {
+			return resp, err
+		}
+		delay := tmsapi.RetryDelay(attempt, resp)
+		if resp != nil {
+			_ = resp.Body.Close()
+		}
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
+			return nil, err
+		}
+	}
 }
 
 func (c *HTTPClient) postMultipartFile(ctx context.Context, endpoint string, fields []multipartField, fileFieldName, filePath string, out any) error {

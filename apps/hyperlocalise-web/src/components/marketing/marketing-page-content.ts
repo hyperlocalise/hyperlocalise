@@ -17,6 +17,7 @@ import type { CompareSlug } from "@/components/marketing/compare/compare-page-co
 import { productFooterLinks } from "@/components/marketing/product/product-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { useCaseFooterLinks } from "@/components/marketing/use-case/use-case-page-content";
+import { statusUrl } from "@/lib/connection/status-page";
 import { integrationCatalogEntries } from "@/lib/integrations/integration-catalog";
 import { integrationCatalogCopy } from "@/lib/integrations/integration-catalog.copy";
 
@@ -26,7 +27,6 @@ export const githubReleasesUrl = "https://github.com/hyperlocalise/hyperlocalise
 export const docsUrl = "https://hyperlocalise.dev";
 export const cliDocsUrl = "https://hyperlocalise.dev/cli/commands/overview";
 export const contactUrl = "/contact";
-export const statusUrl = "https://status.hyperlocalise.com/";
 export const linkedInCompanyUrl = "https://www.linkedin.com/company/hyperlocalise/";
 export const trustCenterUrl =
   "https://app.aus.vanta.com/hyperlocalise.com/trust/su9x7fcjfa8q700wu9pt2u";

@@ -17,11 +17,9 @@
  */
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseHistoryMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-history.messages";
-import { releasesOverviewMessages as overviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/releases-overview.messages";
 import { db, schema } from "@/lib/database/client";
 
 import {
@@ -53,6 +51,10 @@ import {
   type ReleasesFixture,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { listPaginationMessages } from "@/packages/workspace/paging-lists/list-pagination.messages";
+import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
+import { releasesActivityMessages } from "@/packages/releases/tracking-activity/releases-activity.messages";
 
 const TEST_TIMEOUT = 180_000;
 const DAY_MS = 86_400_000;
@@ -66,25 +68,32 @@ async function switchTo(page: Page, identity: EmulatorIdentity) {
   await loginAsIdentity(page, identity);
 }
 
-/** The history's rows below its header, as text: release, time, person, changes, locales. */
+/** The history's rows below its header, as text: release, status, person, changes, locales. */
 function readHistory(page: Page) {
   return page
     .getByRole("region", { name: uiText(messages.historyTitle) })
     .getByRole("row")
     .filter({ hasNot: page.getByRole("columnheader") })
     .evaluateAll((rows) =>
-      rows.map((row) => [...row.children].slice(0, 5).map((cell) => cell.textContent.trim())),
+      rows.map((row) =>
+        [...row.children].slice(0, 5).map((cell) => {
+          // Without the label that a phone shows beside the value.
+          const value = cell.querySelector("[data-slot=table-cell-value]") ?? cell;
+          return value.textContent.trim();
+        }),
+      ),
     );
 }
 
 /** Waits until the history lists exactly these releases, in this order. */
 async function expectHistory(page: Page, sequences: readonly number[], live?: number) {
   await vi.waitFor(async () => {
-    expect((await readHistory(page)).map(([release]) => release)).toEqual(
-      sequences.map(
-        (sequence) =>
-          `${uiText(messages.releaseName, { sequence })}${sequence === live ? LIVE : ""}`,
-      ),
+    const rows = await readHistory(page);
+    expect(rows.map(([release]) => release)).toEqual(
+      sequences.map((sequence) => uiText(messages.releaseName, { sequence })),
+    );
+    expect(rows.flatMap(([, status], index) => (status!.endsWith(LIVE) ? [index] : []))).toEqual(
+      live === undefined ? [] : [sequences.indexOf(live)],
     );
   }, LISTED);
 }
@@ -104,15 +113,19 @@ async function viewChanges(page: Page, sequence: number) {
 /** The compared strings on the open comparison: key, language, text before and text after. */
 async function readComparison(page: Page) {
   const rows = page.getByTestId("release-comparison").getByRole("row");
-  // A value has a sign that only sighted people see and words that only screen readers say.
+  // A value has a sign that only sighted people see and words that only screen readers say, and a
+  // language has its flag. Neither is part of the text.
   return rows.evaluateAll((all) =>
     all
       .filter((row) => row.children.length === 3 && row.querySelector("td"))
       .map((row) => {
-        const [key, locale] = [...row.children[0]!.children].map((part) => part.textContent);
-        const [before, after] = [row.children[1]!, row.children[2]!].map(
-          (cell) => cell.querySelector('[dir="auto"]')?.textContent ?? null,
-        );
+        const key = row.children[0]!.children[0]!.textContent;
+        const locale = row.querySelector('[data-slot="language"]')!.lastElementChild!.textContent;
+        const [before, after] = [row.children[1]!, row.children[2]!].map((cell) => {
+          const value = cell.querySelector('[dir="auto"]')?.cloneNode(true) as Element | undefined;
+          value?.querySelectorAll(".sr-only").forEach((words) => words.remove());
+          return value?.textContent ?? null;
+        });
         return [key, locale, before, after];
       })
       .sort(([a], [b]) => (a! < b! ? -1 : 1)),
@@ -150,13 +163,14 @@ async function pickDates(page: Page, range: { from?: Date; to?: Date }) {
   await page.keyboard.press("Escape");
 }
 
-/** The entries of the open Activity tab, as links. */
+/** The entries of the open Activity tab. */
 function activityEntries(page: Page) {
-  return page
-    .getByTestId("page-project-releases")
-    .locator("ol")
-    .getByRole("listitem")
-    .getByRole("link");
+  return page.getByTestId("page-project-releases").locator("ol").getByRole("listitem");
+}
+
+/** What an entry says after the name of who did it. */
+function did(message: MessageDescriptor, values: Record<string, string | number>) {
+  return uiText(message, { ...values, actor: "" }).trim();
 }
 
 /** Waits until the Activity tab lists exactly these entries, each found by a part of its text. */
@@ -170,13 +184,13 @@ async function expectActivity(page: Page, entries: readonly string[]) {
 
 function pickKind(page: Page, kind: "Publishing" | "Distributions" | "Experiments") {
   return page
-    .getByRole("group", { name: uiText(messages.categoryLabel) })
-    .getByRole("button", { name: uiText(messages[`category${kind}`]), exact: true })
+    .getByRole("radiogroup", { name: uiText(releasesActivityMessages.categoryLabel) })
+    .getByRole("radio", { name: uiText(releasesActivityMessages[`category${kind}`]), exact: true })
     .click();
 }
 
 const released = (sequence: number, name: string) =>
-  uiText(messages.activityReleased, { sequence, name });
+  did(releasesActivityMessages.releasePublished, { sequence, name });
 
 async function readReleases(distributionId: string) {
   return db
@@ -266,13 +280,15 @@ describe("Releases: history", () => {
         ["save", french, null, second.save],
       ];
       expect(await readComparison(page)).toEqual(changes);
-      const kinds = comparison.getByRole("group", { name: uiText(messages.changeFilterLabel) });
+      const kinds = comparison.getByRole("radiogroup", {
+        name: uiText(messages.changeFilterLabel),
+      });
       for (const [kind, change] of [
         [messages.filterRemoved, changes[0]],
         [messages.filterUpdated, changes[1]],
         [messages.filterAdded, changes[2]],
       ] as const) {
-        await kinds.getByRole("button", { name: uiText(kind, { count: 1 }) }).click();
+        await kinds.getByRole("radio", { name: uiText(kind, { count: 1 }) }).click();
         await vi.waitFor(async () => expect(await readComparison(page)).toEqual([change]), LISTED);
       }
 
@@ -383,23 +399,25 @@ describe("Releases: history", () => {
       const newestFirst = Array.from({ length: total }, (_, index) => total - index);
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
       const pages = page.getByRole("navigation", {
-        name: uiText(overviewMessages.paginationLabel),
+        name: uiText(listPaginationMessages.paginationLabel),
       });
-      await pages.getByRole("button", { name: uiText(overviewMessages.nextPage) }).click();
+      await pages.getByRole("button", { name: uiText(listPaginationMessages.nextPage) }).click();
       await expectHistory(page, newestFirst.slice(HISTORY_PAGE_SIZE));
       expect((await readHistory(page)).at(-1)![2]).toContain(fullName(leaverName));
-      await pages.getByRole("button", { name: uiText(overviewMessages.previousPage) }).click();
+      await pages
+        .getByRole("button", { name: uiText(listPaginationMessages.previousPage) })
+        .click();
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
 
       await openReleases(page, project, { tab: "activity" });
       const releases = newestFirst.map((sequence) => released(sequence, "Long"));
       await expectActivity(page, releases.slice(0, ACTIVITY_PAGE_SIZE));
-      await page.getByRole("button", { name: uiText(messages.loadOlder) }).click();
+      await page.getByRole("button", { name: uiText(releasesActivityMessages.loadOlder) }).click();
       await expectActivity(page, [
         ...releases,
-        uiText(overviewMessages.activityCreated, { name: "Long" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Long" }),
       ]);
-      await page.getByText(uiText(messages.endOfActivity)).waitFor();
+      await page.getByText(uiText(releasesActivityMessages.endOfActivity)).waitFor();
       expect(await activityEntries(page).last().textContent()).toContain(fullName(leaverName));
     },
   );
@@ -438,32 +456,32 @@ describe("Releases: activity", () => {
       const { webId, mobileId, colleagueName } = await seedActivity(page, owner, project);
       const mobile = [
         released(1, "Mobile"),
-        uiText(overviewMessages.activityCreated, { name: "Mobile" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Mobile" }),
       ];
       const webEvents = [
-        uiText(overviewMessages.activityRevoked, { name: "Website" }),
-        uiText(overviewMessages.activityRotated, { name: "Website" }),
-        uiText(overviewMessages.activityMoved, { name: "Website" }),
-        uiText(messages.activityUpdated, { name: "Website" }),
+        did(releasesActivityMessages.distributionRevoked, { name: "Website" }),
+        did(releasesActivityMessages.distributionRotated, { name: "Website" }),
+        did(releasesActivityMessages.distributionMoved, { name: "Website" }),
+        did(releasesActivityMessages.distributionUpdated, { name: "Website" }),
       ];
       const webStart = [
         released(1, "Website"),
-        uiText(overviewMessages.activityCreated, { name: "Website" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Website" }),
       ];
 
       await openReleases(page, project, { tab: "activity" });
       await expectActivity(page, [...mobile, ...webEvents, ...webStart]);
       const entry = (text: string) => activityEntries(page).filter({ hasText: text });
       await entry(webEvents[2]!)
-        .getByText(
-          uiText(messages.activityMovedFromTo, {
-            from: "Old bucket",
-            to: uiText(tabMessages.hostedCdn),
-          }),
-        )
+        .filter({ hasText: "Old bucket" })
+        .filter({ hasText: uiText(tabMessages.hostedCdn) })
         .waitFor();
       await entry(webEvents[3]!)
-        .getByText(uiText(messages.activityChangedFields, { fields: uiText(messages.fieldName) }))
+        .getByText(
+          uiText(releasesActivityMessages.activityChangedFields, {
+            fields: uiText(releasesActivityMessages.fieldName),
+          }),
+        )
         .waitFor();
 
       await pickKind(page, "Publishing");
@@ -472,10 +490,14 @@ describe("Releases: activity", () => {
       await expectActivity(page, [mobile[1]!, ...webEvents, webStart[1]!]);
 
       await openReleases(page, project, { tab: "activity" });
-      await pickFilter(page, uiText(messages.distributionFilter), "Website");
+      await pickFilter(page, uiText(releasesActivityMessages.distributionFilter), "Website");
       await expectActivity(page, [...webEvents, ...webStart]);
       await openReleases(page, project, { tab: "activity" });
-      await pickFilter(page, uiText(messages.personFilter), fullName(colleagueName));
+      await pickFilter(
+        page,
+        uiText(releasesActivityMessages.personFilter),
+        fullName(colleagueName),
+      );
       await expectActivity(page, mobile);
 
       const [mobileRelease] = await readReleases(mobileId);
@@ -486,14 +508,14 @@ describe("Releases: activity", () => {
       await expectActivity(page, [mobile[0]!]);
 
       // A release opens its comparison, and any other entry opens its distribution.
-      await entry(mobile[0]!).click();
+      await entry(mobile[0]!).getByRole("link").click();
       await page
         .getByTestId("release-comparison")
         .getByText(uiText(messages.comparedWithNothing))
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(new URL(page.url()).searchParams.get("release")).toBe(mobileRelease!.id);
       await openReleases(page, project, { tab: "activity" });
-      await entry(webEvents[0]!).click();
+      await entry(webEvents[0]!).getByRole("link").click();
       await page.getByTestId("distribution-detail").waitFor({ timeout: RELEASE_TIMEOUT_MS });
       expect(new URL(page.url()).searchParams.get("distribution")).toBe(webId);
 
@@ -527,11 +549,11 @@ describe("Releases: activity", () => {
       await waitForActivityEvents(project.organizationId, "hyperlab_experiment_status_changed", 1);
       const releases = [
         released(1, "Friendly"),
-        uiText(overviewMessages.activityCreated, { name: "Friendly" }),
+        did(releasesActivityMessages.distributionCreated, { name: "Friendly" }),
       ];
       const experiments = [
-        uiText(messages.experimentActivated, { name: "Friendlier copy" }),
-        uiText(messages.experimentCreated, { name: "Friendlier copy" }),
+        did(releasesActivityMessages.experimentTurnedOn, { name: "Friendlier copy" }),
+        did(releasesActivityMessages.experimentAdded, { name: "Friendlier copy" }),
       ];
 
       await openReleases(page, project, { tab: "activity" });
@@ -541,7 +563,7 @@ describe("Releases: activity", () => {
       await expectActivity(page, [...experiments, ...releases]);
       await pickKind(page, "Experiments");
       await expectActivity(page, experiments);
-      await activityEntries(page).first().click();
+      await activityEntries(page).first().getByRole("link").click();
       await page.waitForURL((url) =>
         url.pathname.endsWith(`/hyperlab/experiments/${experimentId}`),
       );
@@ -552,11 +574,13 @@ describe("Releases: activity", () => {
         await openReleases(page, project, { tab: "activity" });
         await expectActivity(page, releases);
         await waitForSettledPage(page);
-        const kinds = page.getByRole("group", { name: uiText(messages.categoryLabel) });
-        expect(await kinds.getByRole("button").allTextContents()).toEqual([
-          uiText(messages.categoryAll),
-          uiText(messages.categoryPublishing),
-          uiText(messages.categoryDistributions),
+        const kinds = page.getByRole("radiogroup", {
+          name: uiText(releasesActivityMessages.categoryLabel),
+        });
+        expect(await kinds.getByRole("radio").allTextContents()).toEqual([
+          uiText(releasesActivityMessages.categoryAll),
+          uiText(releasesActivityMessages.categoryPublishing),
+          uiText(releasesActivityMessages.categoryDistributions),
         ]);
       }
     },

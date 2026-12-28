@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
+import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
 import type { ComponentProps } from "react";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -22,9 +23,8 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
-import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
-import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
+import { ContentEditorKeyDetailsEditingContext } from "@/packages/content-editor/describing-keys/key-details";
 
 afterEach(cleanup);
 
@@ -56,14 +56,14 @@ function renderSection(props: { occurrenceCount?: number; grouped?: boolean }) {
   const groupVariants = vi.fn().mockResolvedValue({ variants });
   const client = { cat: { groupVariants } } as unknown as GoSvcClient;
   const section = (
-    <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
+    <ContentEditorWorkspaceDetailsSections resetKey="k1" standalone>
       <ContentEditorDetailsKeySection
         intelligence={{ ...contentEditorIntelligenceFixture, productMeaning: "Header button" }}
         segmentId="k1"
         occurrenceCount={props.occurrenceCount}
         targetLocale="fr"
       />
-    </ContentEditorDetailsSectionsProvider>
+    </ContentEditorWorkspaceDetailsSections>
   );
   renderWithContentEditorProviders(
     props.grouped === false ? (
@@ -124,7 +124,7 @@ describe("ContentEditorDetailsKeySection", () => {
           onSetDesignUrl: vi.fn().mockResolvedValue(undefined),
         }}
       >
-        <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
+        <ContentEditorWorkspaceDetailsSections resetKey="k1" standalone>
           <ContentEditorDetailsKeySection
             segmentId="k1"
             intelligence={{
@@ -138,7 +138,7 @@ describe("ContentEditorDetailsKeySection", () => {
             onFindContext={vi.fn()}
             onRefreshContext={vi.fn()}
           />
-        </ContentEditorDetailsSectionsProvider>
+        </ContentEditorWorkspaceDetailsSections>
       </ContentEditorKeyDetailsEditingContext.Provider>,
     );
 
@@ -155,7 +155,7 @@ describe("ContentEditorDetailsKeySection", () => {
   ) {
     const onFindContext = vi.fn();
     const section = (next: typeof props) => (
-      <ContentEditorDetailsSectionsProvider resetKey="k1" standalone>
+      <ContentEditorWorkspaceDetailsSections resetKey="k1" standalone>
         <ContentEditorDetailsKeySection
           segmentId="k1"
           intelligence={{
@@ -172,7 +172,7 @@ describe("ContentEditorDetailsKeySection", () => {
           onFindContext={onFindContext}
           {...next}
         />
-      </ContentEditorDetailsSectionsProvider>
+      </ContentEditorWorkspaceDetailsSections>
     );
     const { rerender } = renderWithContentEditorProviders(section(props));
     return { onFindContext, update: (next: typeof props) => rerender(section(next)) };
@@ -193,6 +193,19 @@ describe("ContentEditorDetailsKeySection", () => {
     expect(screen.getByText("No context found")).toBeInTheDocument();
     cleanup();
     renderAgentContext({});
+    expect(screen.getByText("Not searched yet")).toBeInTheDocument();
+  });
+
+  it("does not take the string's own file and key for an answer", () => {
+    renderAgentContext({
+      intelligence: {
+        ...contentEditorIntelligenceFixture,
+        agentContext: undefined,
+        locationBreadcrumb: "cart.title",
+        componentName: "json",
+        filePath: "locales/en-US.json",
+      },
+    });
     expect(screen.getByText("Not searched yet")).toBeInTheDocument();
   });
 

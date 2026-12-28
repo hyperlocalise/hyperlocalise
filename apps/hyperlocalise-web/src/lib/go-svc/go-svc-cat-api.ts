@@ -24,10 +24,10 @@ import type {
   ProjectScreenshotListQuery,
   ProjectScreenshotListResponse,
   ProjectVisualContextCoverageResponse,
-  ProjectScreenshotMarker,
   ProjectScreenshotReplacementFinalizeResponse,
   ProjectScreenshotReplacementResponse,
 } from "@/lib/visual-context/project-screenshots.types";
+import type { ProjectScreenshotMarker } from "@/packages/screenshots/describing-screenshots/screenshot";
 import type {
   ProjectCaptureBindingsResponse,
   ProjectCaptureFinalizeResponse,
@@ -36,9 +36,18 @@ import type {
   ProjectCapturePreviewResponse,
   ProjectCaptureRegisterBody,
   ProjectCaptureRegisterResponse,
-  ProjectCaptureVideoRange,
+  ProjectCaptureScanFrame,
+  ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoResponse,
+  ProjectCaptureVideoScanCreateResponse,
 } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCaptureAcceptedSuggestion,
+  ProjectCaptureVideoRange,
+  ProjectCaptureVideoScan,
+  ProjectCaptureVideoSearch,
+} from "@/packages/screenshots/describing-screenshots/capture";
+import type { CatActivityLogItem } from "./go-svc-cat-activity.types";
 import type {
   CatConcordanceSearchBody,
   CatConcordanceSearchResponse,
@@ -135,8 +144,15 @@ import type {
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
   CatSegmentRevisionsResponse,
+  CatOperationResponse,
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
+
+import type {
+  CatHowTranslatedListBody,
+  CatHowTranslatedListResponse,
+  CatHowTranslatedResponse,
+} from "./go-svc-cat-how-translated.types";
 
 export type CatTmBestMatchSegment = {
   externalStringId: string;
@@ -156,6 +172,41 @@ export type CatTmBestMatch = {
 
 export type CatTmBestMatchesResponse = {
   matches: CatTmBestMatch[];
+};
+
+export type CatStringScreenshotsBody = {
+  sourcePath: string;
+  externalStringIds: string[];
+};
+
+/** The first picture of each string that has one, and the pictures they share. */
+export type CatStringScreenshotsResponse = {
+  screenshots: { id: string; name: string | null; imageUrl: string }[];
+  strings: {
+    externalStringId: string;
+    screenshotId: string;
+    marker: { left: number; top: number; width: number; height: number } | null;
+    count: number;
+  }[];
+};
+
+export type CatNearbyStringsBody = {
+  sourcePath: string;
+  targetLocale: string;
+  externalStringIds: string[];
+};
+
+/** The strings just before and after each string in its file. A string near two others is sent once. */
+export type CatNearbyStringsResponse = {
+  nearby: {
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    targetText: string;
+    targetStatus: "untranslated" | "translated" | "approved";
+    isHidden?: boolean;
+  }[];
+  strings: { externalStringId: string; before: string[]; after: string[] }[];
 };
 
 /** Adds `?branch=` for native version-branch CAT calls. Empty means the default branch. */
@@ -235,11 +286,11 @@ export class GoSvcCatApi {
   activityLogs(
     organizationSlug: string,
     projectId: string,
-    query: ProjectFileContentEditorActivityLogQuery,
+    query: ProjectFileContentEditorActivityLogQuery & { include?: "details" },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{
-      activityLogs: GoSvcRecord[];
+      activityLogs: CatActivityLogItem[];
       nextCursor?: string | null;
     }>(catPath(organizationSlug, projectId, "activity-logs"), { query, ...options });
   }
@@ -270,6 +321,33 @@ export class GoSvcCatApi {
     );
   }
 
+  /** How the string's translation was made: what AI was given, and what to check. */
+  howTranslated(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedResponse>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "how-translated"),
+      { query, ...options },
+    );
+  }
+
+  /** What to check in each string on a page of the editor's list (up to 50 strings). */
+  howTranslatedList(
+    organizationSlug: string,
+    projectId: string,
+    body: CatHowTranslatedListBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatHowTranslatedListResponse>(
+      catPath(organizationSlug, projectId, "how-translated"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   restoreSegmentRevision(
     organizationSlug: string,
     projectId: string,
@@ -289,6 +367,19 @@ export class GoSvcCatApi {
         "restore",
       ),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** What an operation wrote and how much of it can still be undone. */
+  operation(
+    organizationSlug: string,
+    projectId: string,
+    operationId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatOperationResponse>(
+      catPath(organizationSlug, projectId, "operations", operationId),
+      options,
     );
   }
 
@@ -318,11 +409,34 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Turns a recording of a spoken translation into text. Saves neither. */
+  dictate(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      /** 16-bit mono WAV at 16 kHz, up to 2 minutes, in base64. */
+      audio: string;
+      /** Words to expect, such as glossary terms. */
+      phrases: string[];
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ text: string }>(catPath(organizationSlug, projectId, "dictation"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   saveTranslation(
     organizationSlug: string,
     projectId: string,
     body: ProjectFileContentEditorTranslationBody & {
       qa?: TranslationSaveQaReport;
+      /** The source text the person translated. The server refuses the save once it has changed. */
+      baseSourceText?: string;
       /** The version of the translation the person saw; 0 for none. See `loadedSegmentTargetVersion`. */
       baseVersion?: number;
     },
@@ -385,6 +499,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Stores a picture for a string comment and returns its address. Whoever may read the file's
+   * comments in the language may open it. The language can differ from the file's own, as in the
+   * All languages table.
+   */
+  async uploadCommentImage(
+    organizationSlug: string,
+    projectId: string,
+    image: File,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("file", image, image.name || "image.png");
+    const { file } = await this.request.json<{ file: { id: string; url: string } }>(
+      catPath(organizationSlug, projectId, "comments", "images"),
+      { method: "POST", body: form, ...options, query: { ...options.query, ...query } },
+    );
+    return file;
+  }
+
   resolveComment(
     organizationSlug: string,
     projectId: string,
@@ -408,6 +543,66 @@ export class GoSvcCatApi {
     return this.request.json<ProjectFileContentEditorCommentResolveResponse>(
       catPath(organizationSlug, projectId, "comments", commentId, "reopen"),
       { method: "PATCH", ...options },
+    );
+  }
+
+  /** Gives a string comment new words. Only its author may (native projects). */
+  async editComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    body: { text: string; mentionedUserIds: string[] },
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { comment } = await this.request.json<ProjectFileContentEditorCommentResolveResponse>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "PATCH", body, ...options, query: { ...options.query, ...query } },
+    );
+    return comment;
+  }
+
+  /** Deletes a string comment for good, and with a thread's first comment its replies. */
+  async deleteComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "DELETE", ...options, query: { ...options.query, ...query } },
+    );
+  }
+
+  /** The first comments of a string's threads that this person follows. */
+  async followedThreads(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { followedCommentIds } = await this.request.json<{ followedCommentIds: string[] }>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "comments", "following"),
+      { ...options, query: { ...options.query, ...query } },
+    );
+    return followedCommentIds;
+  }
+
+  /** Follows or leaves a string comment thread, named by its first comment. */
+  async setThreadFollowed(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    following: boolean,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ following: boolean }>(
+      catPath(organizationSlug, projectId, "comments", commentId, "follow"),
+      { method: following ? "PUT" : "DELETE", ...options, query: { ...options.query, ...query } },
     );
   }
 
@@ -498,6 +693,32 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorVisualContextResponse>(
       catPath(organizationSlug, projectId, "visual-context"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** A small screenshot for each string on a page of the editor grid (up to 50 strings). */
+  stringScreenshots(
+    organizationSlug: string,
+    projectId: string,
+    body: CatStringScreenshotsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatStringScreenshotsResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "strings"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** The strings around each string on a page of a filtered list (up to 50 strings). */
+  nearbyStrings(
+    organizationSlug: string,
+    projectId: string,
+    body: CatNearbyStringsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatNearbyStringsResponse>(
+      catPath(organizationSlug, projectId, "queue", "nearby"),
       { method: "POST", body, ...options },
     );
   }
@@ -893,6 +1114,119 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Starts a search of a recording for strings: returns where to upload its frames. */
+  createVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { frames: ProjectCaptureScanFrame[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoScanCreateResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Queues a search whose frames are uploaded. */
+  startVisualContextVideoScan(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    scanId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ scan: ProjectCaptureVideoScan }>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "scans",
+        scanId,
+        "start",
+      ),
+      { method: "POST", ...options },
+    );
+  }
+
+  /** The latest search of a recording and the suggestions nobody decided on yet. */
+  visualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoSearch>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+      ),
+      options,
+    );
+  }
+
+  /** Saves suggestions as string ranges. Saves all of them or none. */
+  acceptVisualContextVideoSuggestions(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    body: { suggestions: ProjectCaptureAcceptedSuggestion[] },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        "accept",
+      ),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Dismisses a suggestion. Later searches do not suggest it again. */
+  dismissVisualContextVideoSuggestion(
+    organizationSlug: string,
+    projectId: string,
+    revisionId: string,
+    suggestionId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectCaptureVideoDecisionResponse>(
+      catPath(
+        organizationSlug,
+        projectId,
+        "visual-context",
+        "captures",
+        "revisions",
+        revisionId,
+        "suggestions",
+        suggestionId,
+      ),
+      { method: "DELETE", ...options },
+    );
+  }
+
   /** Chooses the subtitle file that captions a video capture; null removes it. */
   setVisualContextCaptions(
     organizationSlug: string,
@@ -1020,6 +1354,39 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Approves strings' source text, or sends it back to review, in projects that review source text
+   * before translation. An approval names the text that was read for each string, and strings whose
+   * text has changed since are left out and answered in `changedIds`. `group` covers every copy of
+   * the one merged row given. Taking approvals back names them by the `approvedAt` they were
+   * answered with, so any other approval stays.
+   */
+  setSourceApproved(
+    organizationSlug: string,
+    projectId: string,
+    body: { sourcePath: string; externalStringIds: string[] } & (
+      | {
+          isApproved: true;
+          sourceTexts: string[];
+          group?: { sourcePath: string; sourcePaths?: string[] };
+        }
+      | { isApproved: false; approvedAt: string }
+    ),
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      updatedCount: number;
+      updatedIds: string[];
+      changedIds: string[];
+      isApproved: boolean;
+      approvedAt: string | null;
+    }>(catPath(organizationSlug, projectId, "strings", "source-approved"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   setMaxLength(
     organizationSlug: string,
     projectId: string,
@@ -1029,6 +1396,48 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorMaxLengthResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Gives several native strings one character limit, or removes it (null). With `group`, the one
+   * string's identical copies in that scope get it too.
+   */
+  setMaxLengths(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      maxLength: number | null;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; maxLength: number | null }>(
+      catPath(organizationSlug, projectId, "strings", "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Deletes the comments on several native strings in one language for good, or only the resolved
+   * threads. The count has the replies in it. Queries stay.
+   */
+  deleteComments(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringIds: string[];
+      onlyResolved: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "strings", "comments", "delete"),
       { method: "POST", body, ...options },
     );
   }

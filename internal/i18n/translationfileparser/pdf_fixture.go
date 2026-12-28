@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"context"
+	"slices"
 
 	"github.com/klippa-app/go-pdfium"
 	"github.com/klippa-app/go-pdfium/enums"
@@ -123,6 +124,47 @@ func buildTestPDFDocumentWithFontLoader(lines []string, loadFont func(pdfium.Pdf
 			out = bytes.Clone(*saved.FileBytes)
 		}
 		return nil
+	})
+	return out, err
+}
+
+// FixtureScannedPDF returns a PDF whose US Letter pages have a drawing and no text, for
+// cross-package tests.
+func FixtureScannedPDF(pages int) ([]byte, error) {
+	return buildScannedTestPDF(slices.Repeat([][2]float64{{612, 792}}, pages))
+}
+
+// buildScannedTestPDF returns a PDF whose pages have a picture and no text.
+func buildScannedTestPDF(sizes [][2]float64) ([]byte, error) {
+	var out []byte
+	err := withPDFiumInstance(context.Background(), func(instance pdfium.Pdfium) error {
+		created, err := instance.FPDF_CreateNewDocument(&requests.FPDF_CreateNewDocument{})
+		if err != nil {
+			return err
+		}
+		defer closePDFDocument(instance, created.Document)
+		for index, size := range sizes {
+			page, err := instance.FPDFPage_New(&requests.FPDFPage_New{
+				Document: created.Document, PageIndex: index, Width: size[0], Height: size[1],
+			})
+			if err != nil {
+				return err
+			}
+			rect, err := instance.FPDFPageObj_CreateNewRect(&requests.FPDFPageObj_CreateNewRect{X: 50, Y: 50, W: 200, H: 100})
+			if err != nil {
+				return err
+			}
+			if _, err := instance.FPDFPage_InsertObject(&requests.FPDFPage_InsertObject{
+				Page: requests.Page{ByReference: &page.Page}, PageObject: rect.PageObject,
+			}); err != nil {
+				return err
+			}
+			if _, err := instance.FPDFPage_GenerateContent(&requests.FPDFPage_GenerateContent{Page: requests.Page{ByReference: &page.Page}}); err != nil {
+				return err
+			}
+		}
+		out, err = savePDF(instance, created.Document)
+		return err
 	})
 	return out, err
 }

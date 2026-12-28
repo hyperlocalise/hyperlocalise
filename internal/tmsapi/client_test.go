@@ -9,8 +9,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 type call struct {
@@ -189,5 +191,48 @@ func TestListStopsAtMaxPages(t *testing.T) {
 	cfg, calls := fakeTMS(t, answer(`[{"id":1}]`))
 	if _, err := PhraseList[item](context.Background(), NewPhrase(cfg), "/x", List{Limit: 1, MaxPages: 2}); err == nil || len(*calls) != 2 {
 		t.Fatalf("err = %v, calls = %d", err, len(*calls))
+	}
+}
+
+func TestRetryDelayWaitsForPhrasesRateLimitReset(t *testing.T) {
+	limited := func(name, value string) *http.Response {
+		return &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{name: {value}}}
+	}
+	in := func(d time.Duration) string { return strconv.FormatInt(time.Now().Add(d).Unix(), 10) }
+
+	if got := RetryDelay(0, limited("X-Rate-Limit-Reset", in(2*time.Minute))); got < 119*time.Second || got > 121*time.Second {
+		t.Errorf("delay = %v, want about two minutes", got)
+	}
+	for name, res := range map[string]*http.Response{
+		"in the past":    limited("X-Rate-Limit-Reset", in(-time.Minute)),
+		"far away":       limited("X-Rate-Limit-Reset", in(time.Hour)),
+		"not a time":     limited("X-Rate-Limit-Reset", "soon"),
+		"not a refusal":  {StatusCode: http.StatusBadGateway, Header: http.Header{"X-Rate-Limit-Reset": {in(time.Minute)}}},
+		"without header": limited("X-Other", ""),
+	} {
+		if got := RetryDelay(1, res); got != 2*retryBaseDelay {
+			t.Errorf("%s: delay = %v, want %v", name, got, 2*retryBaseDelay)
+		}
+	}
+}
+
+func TestRetryRules(t *testing.T) {
+	limited, down := &http.Response{StatusCode: http.StatusTooManyRequests}, &http.Response{StatusCode: http.StatusBadGateway}
+	for _, test := range []struct {
+		name   string
+		rule   func(string, *http.Response, error) bool
+		method string
+		res    *http.Response
+		want   bool
+	}{
+		{"safely: limited POST", RetrySafely, http.MethodPost, limited, true},
+		{"safely: failed POST", RetrySafely, http.MethodPost, down, false},
+		{"safely: failed GET", RetrySafely, http.MethodGet, down, true},
+		{"limited: limited GET", RetryLimited, http.MethodGet, limited, true},
+		{"limited: failed GET", RetryLimited, http.MethodGet, down, false},
+	} {
+		if got := test.rule(test.method, test.res, nil); got != test.want {
+			t.Errorf("%s = %v, want %v", test.name, got, test.want)
+		}
 	}
 }

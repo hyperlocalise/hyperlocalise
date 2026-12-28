@@ -14,7 +14,6 @@
  */
 import {
   ArrowClockwiseIcon,
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   CaretDownIcon,
   ShareNetworkIcon,
@@ -23,6 +22,7 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -217,9 +217,9 @@ function Card({ children, className }: { children: ReactNode; className?: string
 function SectionHeading({ title, subcopy }: { title: string; subcopy?: string }) {
   return (
     <Rows spacing="1u">
-      <TypographyH2 className="pb-0">{title}</TypographyH2>
+      <TypographyH2>{title}</TypographyH2>
       {subcopy ? (
-        <TypographyP className="max-w-2xl" tone="subtle">
+        <TypographyP maxWidth="42rem" tone="subtle">
           {subcopy}
         </TypographyP>
       ) : null}
@@ -718,7 +718,7 @@ export function LocalisationAuditReportView({
                       className="mt-4 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
                     >
                       {copy.fixFirstViewCheck}
-                      <ArrowRightIcon className="size-3.5 rtl:rotate-180" aria-hidden />
+                      <ForwardIcon className="size-3.5" aria-hidden />
                     </a>
                   </Box>
                 );
@@ -846,9 +846,9 @@ export function LocalisationAuditReportView({
         <section id="locales" className={sectionClassName}>
           <SectionHeading title={copy.localesHeading} />
           {detectedLocales.length === 0 ? (
-            <TypographyP className="mt-4" tone="subtle">
-              {copy.localesEmpty}
-            </TypographyP>
+            <Box paddingTop="2u">
+              <TypographyP tone="subtle">{copy.localesEmpty}</TypographyP>
+            </Box>
           ) : (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {detectedLocales.map(({ locale: detected, sources }) => {
@@ -968,7 +968,7 @@ export function LocalisationAuditReportView({
                 className="inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
               >
                 {copy.relatedHubLink}
-                <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />
+                <ForwardIcon className="size-4" aria-hidden />
               </Link>
             </p>
           </section>
@@ -1128,7 +1128,7 @@ function SampledPages({
                       <Text
                         tagName="span"
                         display="block"
-                        breakBehavior="all"
+                        breakBehavior="anywhere"
                         tone="subtle"
                         size="inherit"
                       >

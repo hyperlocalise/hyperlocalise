@@ -35,6 +35,8 @@ export type PretranslationPolicy = {
    * Off, the answer is saved for review, since a correctly inflected term reads as missing.
    */
   strictTerminology: boolean;
+  /** The model sees approved translations of similar strings from the project's memories. */
+  memoryExamples: boolean;
 };
 
 /** How jobs behaved before the settings existed: exact matches for review, the model for the rest. */
@@ -44,6 +46,7 @@ export const DEFAULT_PRETRANSLATION_POLICY: PretranslationPolicy = {
   lockExactMatches: false,
   aiFill: true,
   strictTerminology: false,
+  memoryExamples: false,
 };
 
 const memoryThresholdSchema = z
@@ -60,6 +63,7 @@ export const pretranslationOverrideSchema = z
     lockExactMatches: z.boolean().optional(),
     aiFill: z.boolean().optional(),
     strictTerminology: z.boolean().optional(),
+    memoryExamples: z.boolean().optional(),
   })
   .strict();
 export type PretranslationOverride = z.infer<typeof pretranslationOverrideSchema>;

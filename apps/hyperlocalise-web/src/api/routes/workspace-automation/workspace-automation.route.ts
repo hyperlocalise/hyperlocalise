@@ -14,6 +14,9 @@ import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
 
+import { aiCostForRole } from "@/api/billing/ai-cost-for-role";
+import { readAiCreditLeft } from "@/lib/billing/ai-credit-left";
+import { readPastAutomationCost } from "@/lib/billing/past-automation-cost";
 import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { createAutumnBooleanFeatureMiddleware } from "@/api/middleware/autumn-boolean-feature";
@@ -612,6 +615,23 @@ export function createWorkspaceAutomationRoutes(
         },
         200,
       );
+    })
+    .get("/:automationId/ai-cost", validateAutomationParams, async (c) => {
+      const organizationId = c.var.auth.organization.localOrganizationId;
+      const automation = await getWorkspaceAutomationById({
+        automationId: c.req.valid("param").automationId,
+        organizationId,
+      });
+      if (!automation) {
+        return notFoundResponse(c, "workspace_automation_not_found");
+      }
+
+      const [{ runUsd, runs, runsPerMonth }, credit] = await Promise.all([
+        readPastAutomationCost({ organizationId, automationId: automation.id }),
+        readAiCreditLeft(organizationId),
+      ]);
+      const estimate = aiCostForRole({ costUsd: runUsd, credit }, c.var.auth.membership.role);
+      return c.json({ estimate, runs, runsPerMonth }, 200);
     })
     .get("/:automationId/knowledge-files", validateAutomationParams, async (c) => {
       const params = c.req.valid("param");

@@ -41,6 +41,7 @@ const PRETRANSLATION_FIELDS = [
   "lockExactMatches",
   "aiFill",
   "strictTerminology",
+  "memoryExamples",
 ] as const satisfies readonly (keyof PretranslationPolicy)[];
 
 const localeKey = (locale: string) => canonicalizeLocale(locale) ?? locale.toLowerCase();
@@ -85,6 +86,7 @@ function behaviorOf(behavior: ProjectContentEditorBehavior) {
     approvedOnSourceChange: behavior.approvedTranslationsOnSourceChange,
     deliverAfter: behavior.deliveryRequirement ?? "any",
     sourceTextEditable: behavior.sourceTextEditable,
+    sourceReviewRequired: behavior.sourceReviewRequired ?? false,
     pretranslation: behavior.pretranslation,
     canManage: behavior.canManage,
   };
@@ -312,9 +314,15 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
           .enum(["any", "approved", "one_review", "two_reviews"])
           .optional()
           .describe(
-            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review tasks by different people.",
+            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review jobs by different people.",
           ),
         sourceTextEditable: z.boolean().optional().describe("Allow editing source text."),
+        sourceReviewRequired: z
+          .boolean()
+          .optional()
+          .describe(
+            "New and changed source text waits for approval in the editor before it is translated.",
+          ),
         pretranslation: z
           .object({
             memoryThreshold: z
@@ -335,6 +343,12 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
               .boolean()
               .optional()
               .describe("AI translates what memory did not fill; off leaves it to people."),
+            memoryExamples: z
+              .boolean()
+              .optional()
+              .describe(
+                "Show AI up to three approved translations of similar strings with each string.",
+              ),
             strictTerminology: z
               .boolean()
               .optional()
@@ -350,6 +364,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         approvedOnSourceChange,
         deliverAfter,
         sourceTextEditable,
+        sourceReviewRequired,
         pretranslation,
       },
       context,
@@ -359,6 +374,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         approvedOnSourceChange === undefined &&
         deliverAfter === undefined &&
         sourceTextEditable === undefined &&
+        sourceReviewRequired === undefined &&
         Object.values(pretranslation ?? {}).every((value) => value === undefined)
       ) {
         throw nothingToChange();
@@ -393,6 +409,13 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       if (sourceTextEditable !== undefined && sourceTextEditable !== current.sourceTextEditable) {
         body.sourceTextEditable = sourceTextEditable;
         changed.push("sourceTextEditable");
+      }
+      if (
+        sourceReviewRequired !== undefined &&
+        sourceReviewRequired !== (current.sourceReviewRequired ?? false)
+      ) {
+        body.sourceReviewRequired = sourceReviewRequired;
+        changed.push("sourceReviewRequired");
       }
       const patch: Partial<PretranslationPolicy> = {};
       for (const field of PRETRANSLATION_FIELDS) {

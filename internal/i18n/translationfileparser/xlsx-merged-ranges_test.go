@@ -161,7 +161,7 @@ func TestXLSXNewColumnDoesNotReplaceMergedSourceText(t *testing.T) {
 		"a header row up to the last column": {"B1:XFD1", "C", "Bonjour"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			for _, opts := range []ExcelImportOptions{{}, {Columns: ExcelColumnScheme{Identifier: intPtr(0), Source: intPtr(1)}}} {
+			for _, opts := range []ExcelImportOptions{{}, {Columns: ExcelColumnScheme{Identifier: new(0), Source: new(1)}}} {
 				out, err := MarshalXLSXWithOptions(mergedXLSX(t, rows, tc.ref), map[string]string{"a": "Bonjour"}, "en", "fr", opts)
 				require.NoError(t, err)
 				workbook, err := excelize.OpenReader(bytes.NewReader(out))
@@ -224,7 +224,7 @@ func TestXLSXMergedRangesOfAnUnknownTypeAreRefused(t *testing.T) {
 func TestXLSXMappedColumnDoesNotReplaceMergedSourceText(t *testing.T) {
 	content := mergedXLSX(t, [][]string{{"Key", "English"}, {"a", "Hello"}, {"b", "Bye"}}, "B2:D2")
 	out, err := MarshalXLSXWithOptions(content, map[string]string{"a": "Bonjour", "b": "Au revoir"}, "en", "fr", ExcelImportOptions{
-		Columns: ExcelColumnScheme{Identifier: intPtr(0), Source: intPtr(1), Targets: map[string]int{"fr": 3}},
+		Columns: ExcelColumnScheme{Identifier: new(0), Source: new(1), Targets: map[string]int{"fr": 3}},
 	})
 	require.NoError(t, err)
 	workbook, err := excelize.OpenReader(bytes.NewReader(out))

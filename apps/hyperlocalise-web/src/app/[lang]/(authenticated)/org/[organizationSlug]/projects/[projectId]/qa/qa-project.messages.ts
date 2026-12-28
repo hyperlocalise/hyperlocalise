@@ -45,11 +45,6 @@ export const qaProjectMessages = defineMessages({
     id: "k+eA3j0O+p",
     description: "Project QA daily schedule toggle",
   },
-  scheduleHelp: {
-    defaultMessage: "Scan this project once a day when translations change overnight.",
-    id: "uZalLkwS55",
-    description: "Project QA schedule help",
-  },
   unsupported: {
     defaultMessage: "QA reports run on native projects. Provider jobs are not scanned here.",
     id: "m8NpAC200k",
@@ -66,8 +61,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA zero findings",
   },
   segments: {
-    defaultMessage: "Segments scanned",
-    id: "0tbfPe4rk/",
+    defaultMessage: "Strings scanned",
+    id: "nZSEzNGZY8",
     description: "Project QA segment count label",
   },
   errors: {
@@ -86,13 +81,13 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA last run label",
   },
   locale: {
-    defaultMessage: "Locale",
-    id: "nBr337kZJ1",
+    defaultMessage: "Language",
+    id: "IwHA+SltnY",
     description: "Project QA locale filter",
   },
   allLocales: {
-    defaultMessage: "All locales",
-    id: "adTqYP7Vjb",
+    defaultMessage: "All languages",
+    id: "f9/8SZeLVB",
     description: "Project QA all locales filter",
   },
   check: {
@@ -126,13 +121,13 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA finding editor link",
   },
   loadError: {
-    defaultMessage: "Could not load QA reports.",
-    id: "RRjkhCG4Cs",
+    defaultMessage: "Couldn't load QA reports.",
+    id: "D3mRukrXUM",
     description: "Project QA load error",
   },
   runError: {
-    defaultMessage: "Could not start the QA scan.",
-    id: "KxDSgHEwlN",
+    defaultMessage: "Couldn't start the QA scan.",
+    id: "YioTlHkqq1",
     description: "Project QA run error",
   },
   runStarted: {
@@ -141,8 +136,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA run success toast",
   },
   scanInProgress: {
-    defaultMessage: "Scan in progress. Findings appear when it finishes.",
-    id: "qg9c/jOJZY",
+    defaultMessage: "Scan in progress. Issues appear when it finishes.",
+    id: "jCABz+2p2V",
     description: "Project QA in-progress empty findings",
   },
   scheduleSaved: {
@@ -180,57 +175,6 @@ export const qaProjectMessages = defineMessages({
     id: "iQ+Qd5bwId",
     description: "Project QA findings pagination count",
   },
-  scansDaily: {
-    defaultMessage: "Scans daily",
-    id: "Nvgh1C7lWr",
-    description: "Project QA overview detail when the daily schedule is on",
-  },
-  scansManual: {
-    defaultMessage: "Manual scans only",
-    id: "3ZTAwhOgvz",
-    description: "Project QA overview detail when the daily schedule is off",
-  },
-  selectedScanDetail: {
-    defaultMessage: "From the selected scan",
-    id: "ZhKvDu+LHx",
-    description: "Project QA overview metric detail for counts from the selected scan",
-  },
-  languagesWithFindings: {
-    defaultMessage:
-      "{count, plural, one {# language has findings} other {# languages have findings}}",
-    id: "hI5mcHlF5p",
-    description: "Project QA overview metric detail for languages with findings",
-  },
-  scanPicker: {
-    defaultMessage: "Scan",
-    id: "UYTcVt3FZK",
-    description: "Accessible label for the project QA scan picker",
-  },
-  scanPickerValue: {
-    defaultMessage: "Scan: {date}",
-    id: "AhhKC7T2t0",
-    description: "Project QA scan picker trigger showing the selected scan date",
-  },
-  scanOption: {
-    defaultMessage: "{date} · {summary}",
-    id: "XK7JWFwGaI",
-    description: "Project QA scan picker option with the scan date and its result",
-  },
-  scanOptionLatest: {
-    defaultMessage: "{date} · {summary} · Latest",
-    id: "lxuJnb0riA",
-    description: "Project QA scan picker option for the most recent scan",
-  },
-  scanOptionFailed: {
-    defaultMessage: "Failed",
-    id: "iRLdkcgIz1",
-    description: "Project QA scan picker result for a failed scan",
-  },
-  scanOptionRunning: {
-    defaultMessage: "In progress",
-    id: "lDYWBRICCs",
-    description: "Project QA scan picker result for a queued or running scan",
-  },
   olderScanBanner: {
     defaultMessage: "You are viewing the scan from {date}, not the latest one.",
     id: "hzctviyEHQ",
@@ -247,16 +191,6 @@ export const qaProjectMessages = defineMessages({
     id: "TVGb1bgxbG",
     description: "Project QA check settings dialog description",
   },
-  settingsReadOnly: {
-    defaultMessage: "You don't have permission to change these settings.",
-    id: "B45dmP3Ag+",
-    description: "Project QA check settings note for members who cannot edit",
-  },
-  saveSettings: {
-    defaultMessage: "Save changes",
-    id: "ym+SefNrfo",
-    description: "Project QA check settings dialog save button",
-  },
   qualityScore: {
     defaultMessage: "Quality score",
     id: "y2u7doaXXd",
@@ -264,36 +198,9 @@ export const qaProjectMessages = defineMessages({
   },
   qualityScoreHelp: {
     defaultMessage:
-      "Score each scan out of 100 with MQM. Every finding is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change a finding's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
-    id: "TwmdWkBj1D",
+      "Score each scan out of 100 with MQM. Every issue is an error with a type and a severity, and costs points per source word: neutral 0, minor 1, major 5, critical 25. Reviewers can mark errors in a translation themselves and change an issue's type or severity; the score updates at once. A language passes when it reaches the threshold and has no critical error. Run QA steps in workflows pass or fail on this score.",
+    id: "AMx14xbxn4",
     description: "Project QA settings: help text for MQM quality scoring",
-  },
-  passThreshold: {
-    defaultMessage: "Pass threshold",
-    id: "PSdpb4ZhsU",
-    description: "Project QA settings: lowest passing quality score",
-  },
-  passThresholdHelp: {
-    defaultMessage: "Lowest passing score, from 0 to 100.",
-    id: "ba52MnbtYg",
-    description: "Project QA settings: help text for the pass threshold",
-  },
-  estimateMetric: {
-    defaultMessage: "Estimated quality",
-    id: "1cO9bQ1Q+8",
-    description: "QA overview: metric card label for the average AI quality estimate of the scan",
-  },
-  estimateDetail: {
-    defaultMessage:
-      "{count, plural, =0 {No segments below {threshold}} one {# segment below {threshold}} other {# segments below {threshold}}}",
-    id: "TAFjOxPMm4",
-    description:
-      "QA overview: detail under the estimated quality metric; count is segments scored below the threshold",
-  },
-  qualityDomain: {
-    defaultMessage: "Content domain",
-    id: "HtmL7NfR7y",
-    description: "Project QA settings: label for the content domain control",
   },
   qualityDomainHelp: {
     defaultMessage:
@@ -301,94 +208,10 @@ export const qaProjectMessages = defineMessages({
     id: "OQGKHGhNJL",
     description: "Project QA settings: help text for the content domain control",
   },
-  qualityDomainGeneral: {
-    defaultMessage: "General",
-    id: "5pHCCSXneT",
-    description: "Project QA settings: general content domain option",
-  },
-  qualityDomainMedical: {
-    defaultMessage: "Medical",
-    id: "0A/Zs4RAEW",
-    description: "Project QA settings: medical and life-sciences content domain option",
-  },
-  qualityDomainLegal: {
-    defaultMessage: "Legal",
-    id: "f+aTLZyByF",
-    description: "Project QA settings: legal content domain option",
-  },
-  qualityDomainFinancial: {
-    defaultMessage: "Financial",
-    id: "SA0HeX8VjT",
-    description: "Project QA settings: financial content domain option",
-  },
-  estimationThreshold: {
-    defaultMessage: "Estimate threshold",
-    id: "1LKfOhUAeH",
-    description: "Project QA settings: label for the quality estimate threshold input",
-  },
-  estimationThresholdHelp: {
-    defaultMessage: "Segments the AI estimate scores below this, from 0 to 100, become findings.",
-    id: "yIlgFUYLPm",
-    description: "Project QA settings: help text for the quality estimate threshold",
-  },
-  estimationThresholdFloor: {
-    defaultMessage: "This content domain uses at least {domainFloor}.",
-    id: "kTkTSkxal4",
-    description:
-      "Project QA settings: note under the estimate threshold when the content domain sets a higher minimum",
-  },
   penaltyLabel: {
     defaultMessage: "Penalty for {check}",
     id: "4P8Gr7Fd41",
     description: "Project QA settings: accessible label for a check's MQM penalty control",
-  },
-  penaltyNeutral: {
-    defaultMessage: "Neutral",
-    id: "vVi+yuwiH9",
-    description: "MQM penalty level: neutral, recorded but 0 points",
-  },
-  penaltyMinor: {
-    defaultMessage: "Minor",
-    id: "QLTuspeSzC",
-    description: "MQM penalty level: minor, 1 point",
-  },
-  penaltyMajor: {
-    defaultMessage: "Major",
-    id: "0oefDgMMaG",
-    description: "MQM penalty level: major, 5 points",
-  },
-  penaltyCritical: {
-    defaultMessage: "Critical",
-    id: "uXu5iikA3V",
-    description: "MQM penalty level: critical, 25 points; any critical finding fails the language",
-  },
-  qualityMetric: {
-    defaultMessage: "Quality score",
-    id: "34a9MdnGLI",
-    description: "Project QA overview: metric card label for the scan's MQM score",
-  },
-  qualityPassedDetail: {
-    defaultMessage: "Passed · threshold {threshold}",
-    id: "bukf9DJ0yp",
-    description: "Project QA overview: every language reached the pass threshold",
-  },
-  completionDetail: {
-    defaultMessage: "{percent, number, percent} translated",
-    id: "9EnP3hx7Fr",
-    description:
-      "Project QA overview: share of source words that have a translation; the quality score covers only these",
-  },
-  reviewedScore: {
-    defaultMessage:
-      "Reviewed score {score} from {count, plural, one {# reviewed finding} other {# reviewed findings}}",
-    id: "lWD2na2Vc9",
-    description:
-      "Project QA overview: the quality score counting only findings a person added, reclassified or reviewed",
-  },
-  reviewedScoreNone: {
-    defaultMessage: "No reviewed findings yet",
-    id: "ArQdm3I5Bq",
-    description: "Project QA overview: no person has reviewed or added a finding in this scan",
   },
   exportScorecard: {
     defaultMessage: "Export scorecard",
@@ -404,12 +227,6 @@ export const qaProjectMessages = defineMessages({
     defaultMessage: "Couldn't export the scorecard. Try again.",
     id: "sRoS3Sh1Si",
     description: "Toast when the QA scorecard CSV could not be prepared",
-  },
-  qualityFailedDetail: {
-    defaultMessage:
-      "{count, plural, one {# language} other {# languages}} below threshold {threshold}",
-    id: "qodhPbECWl",
-    description: "Project QA overview: languages that did not pass the quality threshold",
   },
   pageDescription: {
     defaultMessage: "Find and fix translation errors before they ship.",

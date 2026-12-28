@@ -57,11 +57,12 @@ describe("rememberMailchimpCopy", () => {
       localeCopyIds: {} as Record<string, string>,
       localeCopyNames: {} as Record<string, string>,
       lastPushContentHash: {} as Record<string, string>,
+      importedTranslationHashes: { "it-IT": "text-it" } as Record<string, string>,
       lastPushedAt: null as Date | null,
     };
 
-    rememberMailchimpCopy(mapping, "fr-FR", "tmpl-fr", "Welcome_fr-FR", "hash-fr");
-    rememberMailchimpCopy(mapping, "de-DE", "tmpl-de", "Welcome_de-DE", "hash-de");
+    rememberMailchimpCopy(mapping, "fr-FR", "tmpl-fr", "Welcome_fr-FR", "hash-fr", "text-fr");
+    rememberMailchimpCopy(mapping, "de-DE", "tmpl-de", "Welcome_de-DE", "hash-de", "text-de");
 
     expect(mapping.localeCopyIds).toEqual({ "fr-FR": "tmpl-fr", "de-DE": "tmpl-de" });
     expect(mapping.localeCopyNames).toEqual({
@@ -69,6 +70,11 @@ describe("rememberMailchimpCopy", () => {
       "de-DE": "Welcome_de-DE",
     });
     expect(mapping.lastPushContentHash).toEqual({ "fr-FR": "hash-fr", "de-DE": "hash-de" });
+    expect(mapping.importedTranslationHashes).toEqual({
+      "it-IT": "text-it",
+      "fr-FR": "text-fr",
+      "de-DE": "text-de",
+    });
     expect(mapping.lastPushedAt).toBeInstanceOf(Date);
   });
 });

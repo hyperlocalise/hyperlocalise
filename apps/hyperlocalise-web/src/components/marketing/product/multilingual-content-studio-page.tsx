@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, PlayIcon } from "@phosphor-icons/react";
+import { PlayIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -33,6 +33,7 @@ import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section"
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -219,7 +220,13 @@ function WebPublishingSection() {
               paddingY="2u"
               textSize="xsmall"
             >
-              <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
+              <Text
+                tagName="span"
+                minWidth="0"
+                breakBehavior="anywhere"
+                tone="subtle"
+                size="inherit"
+              >
                 daylight.example.com/{language}/journal/a-different-light
               </Text>
               <span className="inline-flex items-center gap-2 font-medium text-primary">
@@ -358,7 +365,7 @@ const floatingWelcomes = [
     phrase: "Rất vui gặp bạn",
     colorClassName: "text-[#744966]",
     greetingClassName: "text-3xl",
-    positionClassName: "left-[6%] top-16 -rotate-6",
+    positionClassName: "start-[6%] top-16 -rotate-6",
   },
   {
     greeting: "สวัสดี.",
@@ -366,7 +373,7 @@ const floatingWelcomes = [
     phrase: "ยินดีที่ได้รู้จัก",
     colorClassName: "text-[#8b6914]",
     greetingClassName: "text-3xl",
-    positionClassName: "left-[5%] top-[42%] rotate-6",
+    positionClassName: "start-[5%] top-[42%] rotate-6",
     hiddenOnMobile: true,
   },
   {
@@ -375,7 +382,7 @@ const floatingWelcomes = [
     phrase: "Enchanté",
     colorClassName: "text-[#6b7244]",
     greetingClassName: "text-3xl",
-    positionClassName: "left-[8%] bottom-24 rotate-3",
+    positionClassName: "start-[8%] bottom-24 rotate-3",
     hiddenOnMobile: true,
   },
   {
@@ -384,7 +391,7 @@ const floatingWelcomes = [
     phrase: "Schön, dich zu sehen",
     colorClassName: "text-[#4a6678]",
     greetingClassName: "text-2xl",
-    positionClassName: "right-[11%] top-16 -rotate-12",
+    positionClassName: "end-[11%] top-16 -rotate-12",
     hiddenOnMobile: true,
   },
   {
@@ -393,7 +400,7 @@ const floatingWelcomes = [
     phrase: "欢迎回来",
     colorClassName: "text-[#365383]",
     greetingClassName: "text-4xl",
-    positionClassName: "right-[6%] top-[38%] rotate-6",
+    positionClassName: "end-[6%] top-[38%] rotate-6",
   },
   {
     greeting: "Hola.",
@@ -401,7 +408,7 @@ const floatingWelcomes = [
     phrase: "¿Qué tal?",
     colorClassName: "text-[#9a4d67]",
     greetingClassName: "text-3xl",
-    positionClassName: "right-[5%] bottom-20 -rotate-6",
+    positionClassName: "end-[5%] bottom-20 -rotate-6",
     hiddenOnMobile: true,
   },
 ] as const;
@@ -409,8 +416,8 @@ const floatingWelcomes = [
 function CampaignArtwork() {
   return (
     <div className="relative min-h-56 overflow-hidden bg-[#172541] p-5 text-white sm:min-h-64">
-      <div className="absolute -right-12 -top-12 size-44 rounded-full bg-[#d77da2]" />
-      <div className="absolute -bottom-12 right-0 h-36 w-72 rounded-[50%] bg-[#2458b4]" />
+      <div className="absolute -end-12 -top-12 size-44 rounded-full bg-[#d77da2]" />
+      <div className="absolute -bottom-12 end-0 h-36 w-72 rounded-[50%] bg-[#2458b4]" />
       <p className="relative text-[10px] tracking-[0.14em] text-[#ebc36a]">
         DAYLIGHT / SUMMER STORIES
       </p>
@@ -502,7 +509,7 @@ function FormatPreview({ format }: { format: FormatId }) {
     return (
       <div className="grid min-h-80 flex-1 gap-5 bg-[#ebcbd8] p-5 sm:grid-cols-[16rem_1fr]">
         <div className="relative min-h-64 overflow-hidden bg-[#efc667] p-5 text-[#172541]">
-          <div className="absolute -right-10 -top-10 size-36 rounded-full bg-[#d77da2]" />
+          <div className="absolute -end-10 -top-10 size-36 rounded-full bg-[#d77da2]" />
           <p className="relative text-[10px] tracking-wider">DAYLIGHT / SUMMER STORIES</p>
           <p className="relative mt-12 font-heading text-3xl">
             Đi xa hơn.
@@ -563,7 +570,7 @@ function FormatPreview({ format }: { format: FormatId }) {
             <br />
             Un peu plus près.
           </p>
-          <div className="absolute right-12 top-14 size-28 rounded-full border-[22px] border-[#d77da2] bg-[#ebc36a]" />
+          <div className="absolute end-12 top-14 size-28 rounded-full border-[22px] border-[#d77da2] bg-[#ebc36a]" />
         </div>
       </div>
     );
@@ -744,7 +751,7 @@ export function MultilingualContentStudioPage() {
                 size="lg"
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
-                <FormattedMessage {...messages.requestDemo} /> <ArrowRightIcon className="size-4" />
+                <FormattedMessage {...messages.requestDemo} /> <ForwardIcon className="size-4" />
               </Button>
               <Button size="lg" variant="outline" render={<a href="#studio" />}>
                 <FormattedMessage {...messages.exploreStudio} /> ↓
@@ -982,11 +989,10 @@ export function MultilingualContentStudioPage() {
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"
-                  className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
+                  variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
-                  <FormattedMessage {...messages.requestDemo} />{" "}
-                  <ArrowRightIcon className="size-4" />
+                  <FormattedMessage {...messages.requestDemo} /> <ForwardIcon className="size-4" />
                 </Button>
                 <span className="text-xs text-[#e5edf9]">
                   <FormattedMessage {...messages.ctaNote} />

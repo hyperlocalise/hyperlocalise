@@ -37,6 +37,20 @@ const (
 // person exporting may read. It is absent when they may read every language.
 const ExportOptionReadLocales = "readLocales"
 
+// ExportOptionHideProvenance is the export attempt option go-svc sets to true when the memory hides
+// people and projects from the person exporting, so a search in the filters does not look at them.
+const ExportOptionHideProvenance = "hideProvenance"
+
+// An export of a selection has one of these attempt options: the chosen entries' IDs, or the entry
+// list's filters for every entry that matches them. go-svc checks both. Its message has
+// ExportSelectionSchemaVersion, so a worker that does not know the options refuses it and does not
+// export the whole memory.
+const (
+	ExportOptionEntryIDs         = "entryIds"
+	ExportOptionFilters          = "filters"
+	ExportSelectionSchemaVersion = 2
+)
+
 // ExportMetadata is the optional fields an export includes.
 type ExportMetadata struct {
 	// Keys includes string keys and the external keys that identify entries on re-import.
@@ -59,7 +73,7 @@ func ParseExportMetadata(raw string) (*ExportMetadata, error) {
 	if raw == ExportMetadataNone {
 		return metadata, nil
 	}
-	for _, field := range strings.Split(raw, ",") {
+	for field := range strings.SplitSeq(raw, ",") {
 		switch strings.TrimSpace(field) {
 		case "keys":
 			metadata.Keys = true
@@ -98,6 +112,14 @@ func (m ExportMetadata) selectFields(row Candidate) Candidate {
 	return row
 }
 
+func (m ExportMetadata) selectRows(rows []Candidate) []Candidate {
+	selected := make([]Candidate, len(rows))
+	for i, row := range rows {
+		selected[i] = m.selectFields(row)
+	}
+	return selected
+}
+
 // ExportError is an export the chosen format cannot hold. Its message is for the user.
 type ExportError struct {
 	Code    string
@@ -131,10 +153,7 @@ func SerializeExport(format string, rows []Candidate, metadata *ExportMetadata) 
 		}
 		metadata = &ExportMetadata{}
 	}
-	selected := make([]Candidate, len(rows))
-	for i, row := range rows {
-		selected[i] = metadata.selectFields(row)
-	}
+	selected := metadata.selectRows(rows)
 	var file ExportFile
 	var err error
 	switch format {

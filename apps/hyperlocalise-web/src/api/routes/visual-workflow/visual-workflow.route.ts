@@ -389,7 +389,8 @@ export function createVisualWorkflowRoutes() {
         visualWorkflowId,
       });
 
-      if (!visualWorkflow) {
+      // A deleted workflow stays stored for its runs, but it is gone for people.
+      if (!visualWorkflow || visualWorkflow.status === "archived") {
         return notFoundResponse(c, "visual_workflow_not_found");
       }
 

@@ -15,33 +15,24 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
+import {
+  ContentEditorChooseIngestDialog,
+  type ContentEditorIngestCandidate,
+} from "@/packages/content-editor/ingesting-from-tools/choose-ingest-dialog";
 import { queueAutomationIngestRun } from "@/lib/agents/queue-automation-ingest-run";
 import { buildAutomationsDetailHref } from "@/lib/navigation/workspace-automation-editor-tab";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { Rows } from "@/components/ui/layout/rows";
 
-import { contentEditorIngestButtonMessages as messages } from "./content-editor-ingest-button.messages";
-
-export type ContentEditorIngestCandidate = {
-  automationId: string;
-  name: string;
-  runInProgress: boolean;
-};
+import { contentEditorIngestButtonMessages as messages } from "@/packages/content-editor/ingesting-from-tools/ingest.messages";
 
 export function ContentEditorIngestButton({
   organizationSlug,
@@ -65,7 +56,10 @@ export function ContentEditorIngestButton({
   const intl = useIntl();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [chosenId, setChosenId] = useState<string | null>(null);
 
   const candidatesQuery = useQuery({
     queryKey,
@@ -88,7 +82,8 @@ export function ContentEditorIngestButton({
     mutationFn: (automationId: string) =>
       queueAutomationIngestRun({ organizationSlug, automationId }),
     onSuccess: (_data, automationId) => {
-      toast.success(intl.formatMessage(messages.ingestQueued));
+      // The run history opens next, but people may stay to save what they typed.
+      done.show(intl.formatMessage(messages.ingestQueued));
       setDialogOpen(false);
       for (const key of invalidateKeys) {
         void queryClient.invalidateQueries({ queryKey: key });
@@ -98,8 +93,9 @@ export function ContentEditorIngestButton({
       });
       navigateToRunHistory(automationId);
     },
-    onError: () => {
-      toast.error(intl.formatMessage(messages.ingestFailed));
+    onMutate: failure.clear,
+    onError: (error) => {
+      failure.show(intl.formatMessage(messages.ingestFailed), error);
     },
   });
 
@@ -113,6 +109,8 @@ export function ContentEditorIngestButton({
   }
 
   const idleCandidates = candidates.filter((candidate) => !candidate.runInProgress);
+  // Another person may have started the chosen one while the dialog was open.
+  const chosen = idleCandidates.find((candidate) => candidate.automationId === chosenId);
   const isPending = ingestMutation.isPending;
   const ingestLabel = intl.formatMessage(messages.ingestButton);
 
@@ -121,51 +119,40 @@ export function ContentEditorIngestButton({
       ingestMutation.mutate(idleCandidates[0].automationId);
       return;
     }
+    failure.clear();
+    setChosenId(null);
     setDialogOpen(true);
   };
 
   return (
     <>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
+      <Box maxWidth="step">
+        <WithFailureNotice notice={dialogOpen ? null : failure.notice}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            pending={isPending}
+            done={done.labelAt()}
+            disabled={idleCandidates.length === 0}
+            onClick={queueOrPick}
+          >
+            {icon}
+            {ingestLabel}
+          </Button>
+        </WithFailureNotice>
+      </Box>
+      <ContentEditorChooseIngestDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        automations={candidates}
+        icon={icon}
+        chosenId={chosen?.automationId ?? null}
+        onChoose={setChosenId}
         pending={isPending}
-        disabled={idleCandidates.length === 0}
-        onClick={queueOrPick}
-      >
-        {icon}
-        {ingestLabel}
-      </Button>
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{intl.formatMessage(messages.chooseAutomationTitle)}</DialogTitle>
-            <DialogDescription>
-              {intl.formatMessage(messages.chooseAutomationDescription)}
-            </DialogDescription>
-          </DialogHeader>
-          <Rows spacing="1u">
-            {idleCandidates.map((candidate) => (
-              <Button
-                key={candidate.automationId}
-                type="button"
-                variant="outline"
-                align="start"
-                disabled={isPending}
-                onClick={() => ingestMutation.mutate(candidate.automationId)}
-              >
-                {candidate.name}
-              </Button>
-            ))}
-          </Rows>
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
-              {intl.formatMessage(messages.cancel)}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        failure={dialogOpen ? failure.notice : null}
+        onIngest={(automationId) => ingestMutation.mutate(automationId)}
+      />
     </>
   );
 }

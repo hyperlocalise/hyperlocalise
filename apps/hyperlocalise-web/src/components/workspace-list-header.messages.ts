@@ -22,9 +22,4 @@ export const workspaceListHeaderMessages = defineMessages({
     defaultMessage: "Search",
     description: "Accessible label for list search",
   },
-  filters: {
-    id: "PA6dn5c0iy",
-    defaultMessage: "Filters",
-    description: "Accessible label for list filters",
-  },
 });

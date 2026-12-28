@@ -65,7 +65,6 @@ describe("push braze helpers", () => {
 
   it("compares remote edits against the per-locale last push", () => {
     const mapping = {
-      lastPushedAt: new Date("2026-10-11T13:00:00.000Z"),
       extra: {
         lastPushedAtByLocale: {
           "fr-FR": "2026-10-11T11:00:00.000Z",
@@ -76,9 +75,8 @@ describe("push braze helpers", () => {
     expect(lastPushedAtForBrazeLocale(mapping, "fr-FR")?.toISOString()).toBe(
       "2026-10-11T11:00:00.000Z",
     );
-    expect(lastPushedAtForBrazeLocale(mapping, "ja-JP")?.toISOString()).toBe(
-      "2026-10-11T13:00:00.000Z",
-    );
+    // A copy that no push or import has seen counts as changed by others.
+    expect(lastPushedAtForBrazeLocale(mapping, "ja-JP")).toBeNull();
   });
 
   it("overwrites an unchanged local copy when remote drift is newer and overwrite is on", () => {

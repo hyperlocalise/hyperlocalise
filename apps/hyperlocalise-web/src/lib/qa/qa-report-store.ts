@@ -16,11 +16,11 @@ import { db, schema } from "@/lib/database/client";
 import { projectWideQaRun } from "@/lib/qa/project-wide-qa-run";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 
+import type { TranslationQaScanCadence } from "./types";
 import type {
   TranslationQaCheckType,
-  TranslationQaScanCadence,
   TranslationQaSeverity,
-} from "./types";
+} from "@/packages/qa/setting-checks/qa-check";
 
 const emptySummary = {
   byCheckType: {},

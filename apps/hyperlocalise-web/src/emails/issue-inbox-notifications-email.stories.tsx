@@ -19,11 +19,13 @@ import {
   allTypesNotifications,
   assignedNotification,
   commentNotification,
+  dailyNotifications,
   digestMultipleIssuesNotifications,
   digestSameIssueNotifications,
-  emailStoryBrandLogoUrl,
+  emailStoryImagesUrl,
   emailStoryInboxUrl,
   emailStoryUnsubscribeUrl,
+  newTaskNotification,
   queryAnsweredNotification,
 } from "./issue-inbox-notifications-email.fixture";
 import {
@@ -95,10 +97,12 @@ const meta = {
     themes: { themeOverride: "light" },
   },
   args: {
-    brandLogoUrl: emailStoryBrandLogoUrl,
+    imagesUrl: emailStoryImagesUrl,
+    workspaceName: "Acme",
+    now: new Date("2026-12-27T09:00:00Z"),
     inboxUrl: emailStoryInboxUrl,
+    inboxLabel: "Open your Inbox",
     unsubscribeUrl: emailStoryUnsubscribeUrl,
-    unreadCount: 1,
     notifications: [commentNotification],
   } satisfies EmailStoryArgs,
   loaders: [
@@ -120,29 +124,26 @@ type Story = StoryObj<typeof meta>;
 
 export const SingleComment: Story = {
   args: {
-    unreadCount: 1,
     notifications: [commentNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(
-      await canvas.findByText("You have 1 unread notification on Hyperlocalise.", {
-        selector: "p, h1, h2",
-      }),
+      await canvas.findByRole("heading", { name: "TM - Enhance Messaging feature" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Open your Inbox" })).toBeInTheDocument();
+    await expect(canvas.getByText("hans commented")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open the query" })).toBeInTheDocument();
     await expect(await canvas.findByText("Jules PR")).toBeInTheDocument();
   },
 };
 
 export const SingleAssigned: Story = {
   args: {
-    unreadCount: 1,
     notifications: [assignedNotification],
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
-    await expect(canvas.getByText("assigned the issue to you")).toBeInTheDocument();
+    await expect(canvas.getByText("hans assigned you this query")).toBeInTheDocument();
   },
 };
 
@@ -154,39 +155,56 @@ export const QueryAnswered: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
+    await expect(await canvas.findByRole("link", { name: "Read the answer" })).toBeInTheDocument();
+    await expect(canvas.getByText("Mina Chen answered your query")).toBeInTheDocument();
+  },
+};
+
+export const NewTask: Story = {
+  args: { notifications: [newTaskNotification] },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(await canvas.findByRole("row", { name: "Words 1,240" })).toBeInTheDocument();
+    await expect(canvas.getByRole("row", { name: /^Due Tomorrow, Dec 28/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("row", { name: /^Language\s+French/ })).toBeVisible();
+  },
+};
+
+/** The email of someone who gets one a day: what needs them comes first, the late job on top. */
+export const Daily: Story = {
+  args: { daily: true, notifications: dailyNotifications },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
     await expect(
-      await canvas.findByRole("link", { name: "answered your query" }),
+      await canvas.findByRole("heading", { name: "2 things need you, 1 is late" }),
     ).toBeInTheDocument();
-    await expect(canvas.queryByText(/the issue/)).not.toBeInTheDocument();
+    const links = canvas.getAllByRole("link").map((link) => link.textContent);
+    await expect(links.slice(0, 3)).toEqual([
+      "Translate the App Store text",
+      "checkout.cta.pay_now",
+      "Is “Save” a verb here, or the name of the plan?",
+    ]);
   },
 };
 
 export const DigestSameIssue: Story = {
   args: {
-    unreadCount: 2,
     notifications: digestSameIssueNotifications,
   },
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
-    await expect(
-      await canvas.findByText("You have 2 unread notifications on Hyperlocalise.", {
-        selector: "p, h1, h2",
-      }),
-    ).toBeInTheDocument();
-    await expect((await canvas.findAllByText(/TRIP-1421/)).length).toBeGreaterThan(0);
+    await expect(await canvas.findByRole("heading", { name: "2 updates" })).toBeInTheDocument();
   },
 };
 
 export const DigestMultipleIssues: Story = {
   args: {
-    unreadCount: 4,
     notifications: digestMultipleIssuesNotifications,
   },
 };
 
 export const AllTypes: Story = {
   args: {
-    unreadCount: allTypesNotifications.length,
     notifications: allTypesNotifications,
   },
 };

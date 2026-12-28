@@ -46,7 +46,7 @@ type Story = StoryObj<typeof meta>;
 export const WorkspaceDashboard: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: /Account/i })).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Email support" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Help/ })).toBeInTheDocument();
     await expect(
       // The breadcrumb and the sidebar.
       await canvas.findAllByRole("link", { name: "Overview", current: "page" }),
@@ -104,16 +104,12 @@ export const ContentEditorFooter: Story = {
   render: () => (
     <AppShellStoryFrame autumnConfigured showBillingLink>
       <p className="text-sm text-muted-foreground">
-        Content editor routes enable the guideline and glossary controls in the footer.
+        In the content editor the start of the footer is about the open file.
       </p>
     </AppShellStoryFrame>
   ),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Open guideline" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: "Glossary guidance" }),
-    ).toBeInTheDocument();
-    await expect(await canvas.findByRole("button", { name: /^AI credit/ })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: /^Help/ })).toBeInTheDocument();
   },
 };
 

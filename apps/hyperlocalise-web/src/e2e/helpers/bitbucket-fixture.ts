@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { bitbucketConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/bitbucket-connection-panel.messages";
+import { bitbucketConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/bitbucket-connection-panel.messages";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
 
 import { loginAsAdmin } from "../fixtures/browser";
@@ -218,8 +218,8 @@ export async function connectBitbucket(
   bitbucket: BitbucketAccount,
 ) {
   await openIntegrations(page, identity);
-  const { row, connect, manage } = bitbucketRow(page);
-  await allowInSignInWindow(page, connect);
+  const { row, connect, reconnect, manage } = bitbucketRow(page);
+  await allowInSignInWindow(page, connect.or(reconnect));
   await manage.waitFor({ state: "visible", timeout: UI_TIMEOUT });
   await saveBitbucketAccount("PUT", identity, bitbucket);
   await openIntegrations(page, identity);

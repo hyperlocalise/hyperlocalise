@@ -33,40 +33,47 @@ func syncedKeysReady(ctx context.Context, db DB) (bool, error) {
 	return ready, nil
 }
 
-func loadSyncedKeys(ctx context.Context, db DB, branch branchRow) (syncedKeys, error) {
+// findSyncedKeys looks for the record without reading its settings. usable reports that the branch
+// has one that holds.
+func findSyncedKeys(ctx context.Context, db DB, branch branchRow) (synced syncedKeys, usable bool, err error) {
 	ready, err := syncedKeysReady(ctx, db)
 	if err != nil || !ready {
-		return syncedKeys{}, err
+		return syncedKeys{}, false, err
 	}
-	synced := syncedKeys{ready: true}
+	synced = syncedKeys{ready: true}
 	var recordedAt time.Time
 	err = db.QueryRow(ctx, `
 		select recorded_at from project_branch_sync_records where branch_id = $1`, branch.ID).Scan(&recordedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return synced, nil
+		return synced, false, nil
 	}
 	if err != nil {
-		return syncedKeys{}, fmt.Errorf("load branch sync record: %w", err)
+		return syncedKeys{}, false, fmt.Errorf("load branch sync record: %w", err)
 	}
-	if branch.LastSyncedAt != nil && branch.LastSyncedAt.After(recordedAt) {
-		return synced, nil
-	}
+	return synced, branch.LastSyncedAt == nil || !branch.LastSyncedAt.After(recordedAt), nil
+}
+
+// loadSyncedSettings reads the recorded settings that filter lets through, by the parent's key id.
+func loadSyncedSettings(ctx context.Context, db DB, filter string, args ...any) (map[string]*branchSettings, error) {
 	rows, err := db.Query(ctx, `
-		select parent_key_id::text, settings from project_branch_synced_keys where branch_id = $1`, branch.ID)
+		select parent_key_id::text, settings from project_branch_synced_keys where `+filter, args...)
 	if err != nil {
-		return syncedKeys{}, fmt.Errorf("load synced branch keys: %w", err)
+		return nil, fmt.Errorf("load synced branch keys: %w", err)
 	}
 	defer rows.Close()
-	synced.settings = map[string]*branchSettings{}
+	loaded := map[string]*branchSettings{}
 	for rows.Next() {
 		var id string
 		var settings *branchSettings
 		if err := rows.Scan(&id, &settings); err != nil {
-			return syncedKeys{}, fmt.Errorf("load synced branch keys: %w", err)
+			return nil, fmt.Errorf("load synced branch keys: %w", err)
 		}
-		synced.settings[id] = settings
+		loaded[id] = settings
 	}
-	return synced, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load synced branch keys: %w", err)
+	}
+	return loaded, nil
 }
 
 // recordClonedKeys records the parent keys a new branch was cloned with. It goes by the keys the
@@ -93,9 +100,35 @@ func recordClonedKeys(ctx context.Context, db DB, projectID, branchID, branchNam
 	return touchSyncRecord(ctx, db, branchID)
 }
 
-// record notes every parent key a sync read as received: each is now on the branch, or was removed
-// there before. written has the keys whose source text the sync wrote, with their settings.
-// parentKeys and branchKeys are the keys as the sync read them.
+// loadReceivedKeys returns the ids of the parent keys the branch received, each with whether its
+// settings are known.
+func loadReceivedKeys(ctx context.Context, db DB, branchID string) (map[[16]byte]bool, error) {
+	rows, err := db.Query(ctx, `
+		select parent_key_id, coalesce(jsonb_typeof(settings) <> 'null', false)
+		from project_branch_synced_keys where branch_id = $1`, branchID)
+	if err != nil {
+		return nil, fmt.Errorf("load received branch keys: %w", err)
+	}
+	defer rows.Close()
+	received := map[[16]byte]bool{}
+	for rows.Next() {
+		var id [16]byte
+		var known bool
+		if err := rows.Scan(&id, &known); err != nil {
+			return nil, fmt.Errorf("load received branch keys: %w", err)
+		}
+		received[id] = known
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("load received branch keys: %w", err)
+	}
+	return received, nil
+}
+
+// record notes parent keys a sync read as received: each is now on the branch, or was removed there
+// before. written has the keys whose source text the sync wrote, with their settings. parentKeys and
+// branchKeys are the keys as the sync read them. The caller dates the record with touchSyncRecord once
+// it noted every key.
 func (s syncedKeys) record(ctx context.Context, db DB, branchID string, parentKeys, branchKeys []keySnapshot, written map[string]bool) error {
 	if !s.ready {
 		return nil
@@ -149,7 +182,7 @@ func (s syncedKeys) record(ctx context.Context, db DB, branchID string, parentKe
 			return fmt.Errorf("record synced branch keys: %w", err)
 		}
 	}
-	return touchSyncRecord(ctx, db, branchID)
+	return nil
 }
 
 // touchSyncRecord dates the record. A sync sets last_synced_at in the same transaction, so to the

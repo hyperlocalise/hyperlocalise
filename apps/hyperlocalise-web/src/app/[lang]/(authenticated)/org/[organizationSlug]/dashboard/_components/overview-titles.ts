@@ -15,7 +15,7 @@ import type { IntlShape } from "react-intl";
 import type {
   OverviewJobKind,
   OverviewResolvedTitle,
-} from "@/lib/workspace/overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 import { jobsPageViewMessages } from "../../jobs/_components/jobs-page-view.messages";
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -12,7 +13,7 @@ import (
 )
 
 // qaQuality is the MQM score stored on a run's summary (TranslationQaQuality in
-// apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts). go-svc is the only scorer: it returns
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts). go-svc is the only scorer: it returns
 // the score when a scan finishes and rewrites it when a review changes the run's findings.
 type qaQuality struct {
 	Model              string                     `json:"model"`
@@ -255,12 +256,7 @@ func qaSameProblem(automatic, ai qaScoringFinding) bool {
 			}
 		}
 	}
-	for _, subcategory := range qaCheckSubcategories[automatic.CheckType] {
-		if subcategory == ai.MqmSubcategory {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(qaCheckSubcategories[automatic.CheckType], ai.MqmSubcategory)
 }
 
 // qaRepeatKey groups findings that are the same error. Wrong translated words repeat across

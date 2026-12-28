@@ -20,40 +20,14 @@ import {
   type JobContentEditorTarget,
 } from "@/lib/projects/job-content-editor-routing";
 import { resolveJobProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { compareDueSoonestFirst } from "@/packages/jobs/tracking-jobs/job-order";
+import type { JobsView } from "@/packages/jobs/tracking-jobs/jobs-view-switch";
 
-export type JobsViewMode = "row" | "kanban";
+export type JobsViewMode = JobsView;
 
 export const JOBS_VIEW_MODE_STORAGE_KEY = "project-jobs-view-mode:v1";
-
-export const kanbanStatusColumns = [
-  "queued",
-  "running",
-  "waiting_for_review",
-  "succeeded",
-  "failed",
-  "cancelled",
-] as const;
-
-export type KanbanStatus = (typeof kanbanStatusColumns)[number];
-
-export function isKanbanStatus(status: string): status is KanbanStatus {
-  return (kanbanStatusColumns as readonly string[]).includes(status);
-}
-
-export const boardStatusColumns = [
-  "queued",
-  "running",
-  "waiting_for_review",
-  "failed",
-  "succeeded",
-  "cancelled",
-] as const satisfies readonly KanbanStatus[];
-
-const terminalBoardStatuses = new Set<KanbanStatus>(["succeeded", "cancelled"]);
-
-export function isTerminalBoardStatus(status: KanbanStatus) {
-  return terminalBoardStatuses.has(status);
-}
+/** The workspace's list has no board, so its choice is another one. */
+const WORKSPACE_VIEW_MODE_STORAGE_KEY = "workspace-jobs-view-mode:v1";
 
 type DatedJob = { externalDueDate: string | null; dueAt?: string | null };
 
@@ -62,63 +36,33 @@ export function jobDueDate(job: DatedJob): string | null {
   return job.externalDueDate ?? job.dueAt ?? null;
 }
 
-type BoardSortableJob = DatedJob & {
-  updatedAt: string;
-  completedAt: string | null;
-};
+type DueJob = DatedJob & { updatedAt: string; completedAt: string | null };
 
-function toTimestamp(value: string | null) {
-  if (!value) return null;
-  const timestamp = new Date(value).getTime();
-  return Number.isNaN(timestamp) ? null : timestamp;
-}
-
-export function compareRecentFirst(a: BoardSortableJob, b: BoardSortableJob) {
-  const aTime = toTimestamp(a.completedAt) ?? toTimestamp(a.updatedAt) ?? 0;
-  const bTime = toTimestamp(b.completedAt) ?? toTimestamp(b.updatedAt) ?? 0;
-  return bTime - aTime;
-}
-
-export function compareDueSoonestFirst(a: BoardSortableJob, b: BoardSortableJob) {
-  const aDue = toTimestamp(jobDueDate(a));
-  const bDue = toTimestamp(jobDueDate(b));
-  if (aDue !== null && bDue !== null && aDue !== bDue) return aDue - bDue;
-  if (aDue !== null && bDue === null) return -1;
-  if (aDue === null && bDue !== null) return 1;
-  return compareRecentFirst(a, b);
-}
-
-/** Open work is ordered by due date; closed and failed work by most recent activity. */
-export function sortBoardJobs<T extends BoardSortableJob>(status: KanbanStatus, jobs: T[]): T[] {
-  const byRecency = isTerminalBoardStatus(status) || status === "failed";
-  return jobs.toSorted(byRecency ? compareRecentFirst : compareDueSoonestFirst);
-}
-
-export type DueUrgency = "overdue" | "soon" | "upcoming";
-
-const DUE_SOON_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-export function getDueUrgency(dueDate: string | null, now = Date.now()): DueUrgency | null {
-  const due = toTimestamp(dueDate);
-  if (due === null) return null;
-  if (due < now) return "overdue";
-  if (due - now <= DUE_SOON_WINDOW_MS) return "soon";
-  return "upcoming";
+/** Work due first, then the most recent, by `jobDueDate`. */
+export function compareJobsDueSoonestFirst(a: DueJob, b: DueJob) {
+  return compareDueSoonestFirst({ ...a, dueDate: jobDueDate(a) }, { ...b, dueDate: jobDueDate(b) });
 }
 
 export { buildJobContentEditorHref, canOpenJobContentEditor, type JobContentEditorTarget };
 
-export function readJobsViewMode(): JobsViewMode {
+export function readJobsViewMode(isProject = true): JobsViewMode {
+  if (!isProject) {
+    const stored = readBrowserLocalStorageItem(WORKSPACE_VIEW_MODE_STORAGE_KEY);
+    return stored === "table" ? stored : "row";
+  }
   const stored = readBrowserLocalStorageItem(JOBS_VIEW_MODE_STORAGE_KEY);
-  if (stored === "row" || stored === "kanban") {
+  if (stored === "row" || stored === "kanban" || stored === "table") {
     return stored;
   }
 
   return "kanban";
 }
 
-export function writeJobsViewMode(mode: JobsViewMode) {
-  writeBrowserLocalStorageItem(JOBS_VIEW_MODE_STORAGE_KEY, mode);
+export function writeJobsViewMode(mode: JobsViewMode, isProject = true) {
+  writeBrowserLocalStorageItem(
+    isProject ? JOBS_VIEW_MODE_STORAGE_KEY : WORKSPACE_VIEW_MODE_STORAGE_KEY,
+    mode,
+  );
 }
 
 export function buildJobDetailHref(

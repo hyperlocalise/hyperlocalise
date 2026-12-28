@@ -17,8 +17,8 @@ import { useEffect } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { formatContentEditorLayoutChange } from "./content-editor-layout-labels";
-import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
+import { formatContentEditorLayoutChange } from "@/packages/content-editor/arranging-panels/layout-labels";
+import { contentEditorLayoutMessages as messages } from "@/packages/content-editor/arranging-panels/layout.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 /** One toast at a time, so only the latest change offers Undo. */
@@ -40,6 +40,7 @@ export function ContentEditorLayoutToasts() {
           toast.dismiss(CONTENT_EDITOR_LAYOUT_TOAST_ID);
           return;
         }
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- A closed or moved panel has no place left to offer Undo.
         toast(formatContentEditorLayoutChange(intl, change.summary), {
           id: CONTENT_EDITOR_LAYOUT_TOAST_ID,
           action: {
@@ -52,6 +53,7 @@ export function ContentEditorLayoutToasts() {
     const disposeBlocked = reaction(
       () => layout.blockedChangeCount,
       () => {
+        // oxlint-disable-next-line hyperlocalise/no-success-toast -- The panel snapped back and can be small, so it has no room to offer Unlock.
         toast(intl.formatMessage(messages.lockedToast), {
           id: CONTENT_EDITOR_LAYOUT_TOAST_ID,
           action: {

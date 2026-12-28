@@ -13,25 +13,18 @@
 import type {
   AddTeamMemberBody,
   CreateTeamBody,
-  TeamRole,
   TeamWithMembersResponse,
-  TeamsResponse,
   UpdateTeamBody,
 } from "@/lib/teams/team.schema";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { TeamRecord } from "@/lib/go-svc/go-svc-client.types";
 import { createTeamClient } from "@/lib/teams/team-client";
-
-export type TeamSummaryRow = TeamsResponse["teams"][number];
-
-export type TeamMemberRow = TeamWithMembersResponse["team"]["members"][number];
-
-export type TeamDetail = TeamWithMembersResponse["team"];
-
-export type OrganizationMemberDirectoryEntry = {
-  workosUserId: string;
-  email: string;
-};
+import type {
+  OrganizationMemberDirectoryEntry,
+  TeamDetail,
+  TeamMemberRow,
+  TeamSummaryRow,
+} from "@/packages/workspace/organizing-teams/teams";
 
 export type TeamsApi = {
   listTeams(organizationSlug: string): Promise<TeamSummaryRow[]>;
@@ -96,5 +89,3 @@ export function createTeamsApi(goSvcClient: GoSvcClient): TeamsApi {
     },
   };
 }
-
-export type { TeamRole };

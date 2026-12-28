@@ -26,8 +26,8 @@ export const groupedTableMessages = defineMessages({
     description: "Pending label while a grouped workspace table loads more rows",
   },
   loadFailed: {
-    defaultMessage: "Could not load this group.",
-    id: "3B+Q6o17x+",
+    defaultMessage: "Couldn't load this group.",
+    id: "uPePezIiOR",
     description: "Error heading when a grouped workspace table section fails to load",
   },
   loadFailedFallback: {
@@ -39,10 +39,5 @@ export const groupedTableMessages = defineMessages({
     defaultMessage: "Try again",
     id: "+LfdxWGRXO",
     description: "Button to retry loading a grouped workspace table section",
-  },
-  missingValue: {
-    defaultMessage: "No value",
-    id: "2zLRkFegBv",
-    description: "Screen reader text for an empty cell in a grouped workspace table",
   },
 });

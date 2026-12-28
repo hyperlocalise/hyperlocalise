@@ -33,7 +33,7 @@ export function ContactPage({ locale }: ContactPageProps) {
             <Title tagName="h1" typographyRole="display">
               {copy.headline}
             </Title>
-            <TypographyP className="max-w-2xl" size="large" tone="subtle">
+            <TypographyP maxWidth="42rem" size="large" tone="subtle">
               {copy.subcopy}
             </TypographyP>
             <Box paddingTop="1u">

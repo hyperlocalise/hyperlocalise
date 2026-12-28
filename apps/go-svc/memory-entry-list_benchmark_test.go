@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 func BenchmarkBuildMemoryEntryTsQuery(b *testing.B) {
@@ -17,7 +19,7 @@ func BenchmarkBuildMemoryEntryTsQuery(b *testing.B) {
 			b.ReportAllocs()
 			b.SetBytes(int64(len(input)))
 			for b.Loop() {
-				if buildMemoryEntryTsQuery(input) == "" {
+				if memoryentries.TsQuery(input) == "" {
 					b.Fatal("empty query")
 				}
 			}

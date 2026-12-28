@@ -15,11 +15,11 @@ import type { Locator, Page, Response } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
-import { issueRelationshipKindMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
-import { issueRelationshipPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-picker.messages";
-import { issueRelationshipRowsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-rows.messages";
-import { issueListFiltersBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import { issueRelationshipKindMessages } from "@/packages/queries/answering-queries/linking/issue-relationship-kind.messages";
+import { issueRelationshipPickerMessages } from "@/packages/queries/answering-queries/linking/issue-relationship-picker.messages";
+import { issueRelationshipRowsMessages } from "@/packages/queries/answering-queries/issue-relationship-rows.messages";
+import { issueListFiltersBarMessages } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import { db, schema } from "@/lib/database/client";
 import { IssueSheetService } from "@/lib/projects/issue-sheet/issue-sheet-service";
 
@@ -244,13 +244,17 @@ export async function searchQueries(page: Page, text: string) {
 
 /** Picks one filter of the Queries page, such as Status, then a value. */
 export async function filterQueries(page: Page, category: MessageDescriptor, value: string) {
-  await page
-    .getByTestId("page-issues")
-    .getByRole("button", { name: uiText(issueListFiltersBarMessages.filterButton), exact: true })
-    .click();
+  // With filters on, the button's name ends with their number.
+  const button = new RegExp(`^${uiText(issueListFiltersBarMessages.filterButton)}( \\d+)?$`);
+  await page.getByTestId("page-issues").getByRole("button", { name: button }).click();
   await page.getByRole("menuitem", { name: uiText(category) }).click();
   await page.getByRole("menuitemcheckbox", { name: value }).click();
+  // The first Escape goes back from the values to the fields, and the second closes the menu.
+  const field = page.getByRole("menuitem", { name: uiText(category) });
   await page.keyboard.press("Escape");
+  await field.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await page.keyboard.press("Escape");
+  await field.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** Waits until the Queries page lists these and none of the others. */

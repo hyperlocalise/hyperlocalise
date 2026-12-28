@@ -20,16 +20,17 @@ const dedupeWindow = 5 * time.Minute
 
 // Notification is an entry in a person's Inbox.
 type Notification struct {
-	OrganizationID string
-	ProjectID      string // empty for a glossary notification
-	QueryID        string
-	JobID          string // the subject when the reader reaches the query only through their task
-	GlossaryID     string // the subject when the notification is about a glossary, not a query
-	RecipientID    string
-	Type           string
-	ActorUserID    string
-	Payload        map[string]any
-	DedupeKey      string
+	OrganizationID      string
+	ProjectID           string // empty for a glossary or guideline notification
+	QueryID             string
+	JobID               string // the subject when the reader reaches the query only through their task
+	GlossaryID          string // the subject when the notification is about a glossary, not a query
+	GuidelineDocumentID string // the subject when the notification is about a guideline
+	RecipientID         string
+	Type                string
+	ActorUserID         string
+	Payload             map[string]any
+	DedupeKey           string
 }
 
 // Send saves the notifications and starts the emails of people who want them right away. Call it
@@ -47,8 +48,8 @@ func Send(ctx context.Context, db contenteditor.DB, notifications []Notification
 		var id string
 		if err := db.QueryRow(ctx, `
             insert into issue_notifications (
-                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload, glossary_id, job_id
-            ) values ($1, nullif($2, ''), $3, $4, nullif($5, '')::uuid, $6, $7, $8::jsonb, nullif($9, '')::uuid, nullif($10, ''))
+                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload, glossary_id, job_id, guideline_document_id
+            ) values ($1, nullif($2, ''), $3, nullif($4, '')::uuid, nullif($5, '')::uuid, $6, $7, $8::jsonb, nullif($9, '')::uuid, nullif($10, ''), nullif($11, '')::uuid)
             on conflict (recipient_user_id, dedupe_key) do update set
                 type = excluded.type,
                 actor_user_id = excluded.actor_user_id,
@@ -58,7 +59,7 @@ func Send(ctx context.Context, db contenteditor.DB, notifications []Notification
                 created_at = now()
             returning id::text`,
 			n.OrganizationID, n.ProjectID, n.RecipientID, n.ActorUserID, n.QueryID,
-			n.Type, n.DedupeKey, string(payload), n.GlossaryID, n.JobID,
+			n.Type, n.DedupeKey, string(payload), n.GlossaryID, n.JobID, n.GuidelineDocumentID,
 		).Scan(&id); err != nil {
 			return err
 		}
@@ -190,6 +191,11 @@ func notifyReply(ctx context.Context, db contenteditor.DB, actor Actor, projectI
 	if err != nil || title == "" {
 		return err
 	}
+	groupMembers, err := contenteditor.GroupsMentionedIn(body).Members(ctx, db, actor.OrganizationID, projectID)
+	if err != nil {
+		return err
+	}
+	mentioned = append(slices.Clone(mentioned), groupMembers...)
 	if err := notifyMentions(ctx, db, actor, projectID, queryID, replyID, body, mentioned); err != nil {
 		return err
 	}
@@ -212,15 +218,16 @@ func notifyReply(ctx context.Context, db contenteditor.DB, actor Actor, projectI
 // notifyReporterThroughTask in the web app's issue-notification-service.ts, which tells them of the
 // agent's answers.
 func notifyReporterThroughTask(ctx context.Context, db contenteditor.DB, actor Actor, projectID, queryID, replyID, body string) error {
-	var title, reporter, keyID, locale string
+	var title, reporter, keyID string
+	var queryLocale *string // nil when the query is about the string in every language
 	err := db.QueryRow(ctx, `
         select i.title, i.reporter_user_id::text, i.translation_key_id::text, i.target_locale
         from issue_sheet_issues i
         join organization_memberships m on m.organization_id = i.organization_id and m.user_id = i.reporter_user_id
         where i.organization_id = $1 and i.project_id = $2 and i.id = $3
-            and i.translation_key_id is not null and i.target_locale is not null
+            and i.translation_key_id is not null
             and `+contenteditor.ActiveOrgMembershipSQL,
-		actor.OrganizationID, projectID, queryID).Scan(&title, &reporter, &keyID, &locale)
+		actor.OrganizationID, projectID, queryID).Scan(&title, &reporter, &keyID, &queryLocale)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && reporter == actor.UserID) {
 		return nil
 	}
@@ -231,9 +238,9 @@ func notifyReporterThroughTask(ctx context.Context, db contenteditor.DB, actor A
 	if err != nil || opensProject {
 		return err
 	}
-	var taskID string
+	var taskID, locale string
 	err = db.QueryRow(ctx, taskaudience.OwnedFileTaskOfKeySQL(),
-		actor.OrganizationID, projectID, reporter, locale, keyID).Scan(&taskID)
+		actor.OrganizationID, projectID, reporter, queryLocale, keyID).Scan(&taskID, &locale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

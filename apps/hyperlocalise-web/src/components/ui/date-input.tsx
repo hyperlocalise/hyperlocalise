@@ -31,6 +31,8 @@ import { InputGroup, InputGroupAddon, InputGroupButton } from "./input-group";
 import { inputVariants } from "./input";
 import { useTopLayerContainer } from "./popout-document";
 import { POPUP_MOTION_CLASS_NAME } from "./popup-motion";
+import { useViewOnly, ViewOnlyValue } from "./view-only-fields";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 type DateRules = {
   /** The first and the last day allowed, as ISO days. */
@@ -51,7 +53,7 @@ type DateValueProps = DateRules & {
 };
 
 function formatDay(intl: IntlShape, day: string) {
-  return intl.formatDate(`${day}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" });
+  return formatFullDay(day, intl);
 }
 
 /** The state both the field and the button share. */
@@ -123,7 +125,7 @@ function DatePickerPopup({
       <div className="flex w-full items-center justify-between gap-2">
         <SDK.DatePickerPreset
           value={today ?? calendarDay(new Date(), displayTimeZone(intl))}
-          render={<Button type="button" variant="ghost" size="xs" className="disabled:invisible" />}
+          render={<Button type="button" variant="ghost" size="xs" disabledLook="hidden" />}
         >
           {intl.formatMessage(messages.today)}
         </SDK.DatePickerPreset>
@@ -222,6 +224,14 @@ export function DateInput({
   >) {
   const intl = useIntl();
   const { root, onClear } = useDatePicker(date);
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={id} label={label}>
+        {date.value ? formatDay(intl, date.value) : null}
+      </ViewOnlyValue>
+    );
+  }
   return (
     <SDK.DatePicker {...root} className="flex w-full min-w-0 flex-col gap-1">
       {({ invalid: wrong }) => (
@@ -365,7 +375,7 @@ export function DateRangeInput({
   if (labels === "visible") {
     return (
       <div data-slot="date-range-input" className="@container w-full">
-        <div className="grid gap-3 @sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2">
           <Field>
             <FieldLabel size="xsmall" tone="subtle">
               {fromLabel}

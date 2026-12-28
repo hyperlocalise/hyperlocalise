@@ -16,8 +16,8 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryRunMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -56,7 +56,7 @@ import {
 import { uiText } from "../helpers/ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
-const messages = glossaryInterchangeHistoryMessages;
+const messages = glossaryRunMessages;
 const importMessages = glossaryImportMessages;
 const TEST_TIMEOUT_MS = 300_000;
 /** The history retries a failed load three times, with back-off, before it shows the error. */
@@ -186,7 +186,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       await openGlossary(page, glossaries);
       const { runId, run } = await importCsvInApp(
         page,
-        detailMessages.importModeReplace,
+        glossaryImportMessages.importModeReplace,
         REPLACEMENT_ROWS,
         filename,
       );
@@ -249,7 +249,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       await openGlossary(page, glossaries);
       const { run } = await importCsvInApp(
         page,
-        detailMessages.importModeReplace,
+        glossaryImportMessages.importModeReplace,
         REPLACEMENT_ROWS,
         filename,
       );
@@ -334,7 +334,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       await openGlossary(page, glossaries);
       const { previewId } = await previewFileInApp(
         page,
-        detailMessages.importModeReplace,
+        glossaryImportMessages.importModeReplace,
         csvFile(replaceFile, [...REPLACEMENT_ROWS, BAD_ROW]),
       );
       const blocked = await reloadReport(page, previewId);
@@ -366,7 +366,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       await openGlossary(page, glossaries);
       const merged = await importCsvInApp(
         page,
-        detailMessages.importModeMerge,
+        glossaryImportMessages.importModeMerge,
         [...REPLACEMENT_ROWS, BAD_ROW],
         mergeFile,
       );
@@ -400,7 +400,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       await openGlossary(page, glossaries);
       const { runId, run } = await importCsvInApp(
         page,
-        detailMessages.importModeReplace,
+        glossaryImportMessages.importModeReplace,
         REPLACEMENT_ROWS,
         filename,
       );

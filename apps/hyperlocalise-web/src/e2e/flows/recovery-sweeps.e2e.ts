@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { guidelineDocumentsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-documents-section.messages";
+import { guidelineListMessages } from "@/packages/guidelines/browsing-guidelines/guideline-list.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -381,7 +381,7 @@ describe("guideline-ingest-sweep", () => {
       await openKnowledge(page, world);
       const row = guidelineRow(page, world.title);
       await row
-        .getByText(uiText(guidelineDocumentsSectionMessages.processing), { exact: true })
+        .getByText(uiText(guidelineListMessages.processing), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // Two runs an hour apart, before the worker gets to either message.
@@ -399,7 +399,7 @@ describe("guideline-ingest-sweep", () => {
       });
 
       await row
-        .getByText(uiText(guidelineDocumentsSectionMessages.ready), { exact: true })
+        .getByText(uiText(guidelineListMessages.ready), { exact: true })
         .waitFor({ state: "visible", timeout: INDEXED.timeout });
       await waitForIdleWorker(WORKER);
       await waitUntilIndexed(documentId, world.content);
@@ -464,7 +464,7 @@ describe("guideline-ingest-sweep", () => {
       expect(await indexedRows(documentId)).toEqual([]);
       await openKnowledge(page, world);
       await guidelineRow(page, world.title)
-        .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
+        .getByText(uiText(guidelineListMessages.failed), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
@@ -500,7 +500,7 @@ describe("guideline-ingest-sweep", () => {
       });
       await openKnowledge(page, world);
       await guidelineRow(page, world.title)
-        .getByText(uiText(guidelineDocumentsSectionMessages.failed), { exact: true })
+        .getByText(uiText(guidelineListMessages.failed), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const content = `${world.content} Never shorten it.`;
