@@ -58,6 +58,8 @@ export type TableControlledColumn = ArrangedColumn & {
   label: ReactNode;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
   name?: string;
+  /** What the figures mean, for a heading that needs a sentence. Shows on hover and focus. */
+  help?: string;
   /** A decorative icon before the label. */
   icon?: ReactNode;
   /** Shows figures at the end of the column. */
@@ -335,11 +337,11 @@ export function TableColumnHead({
           {column.icon}
         </span>
       ) : null}
-      <Tooltip whenTruncated>
+      <Tooltip whenTruncated={!column.help}>
         <TooltipTrigger render={<span className="min-w-0 truncate" />}>
           {column.label}
         </TooltipTrigger>
-        <TooltipContent>{column.label}</TooltipContent>
+        <TooltipContent>{column.help ?? column.label}</TooltipContent>
       </Tooltip>
     </>
   );

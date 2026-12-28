@@ -92,7 +92,7 @@ export const Default: Story = {
 
 export const MarkdownReportExpanded: Story = {
   play: async ({ canvas, userEvent }) => {
-    const [markdownRow] = canvas.getAllByRole("button", { expanded: false });
+    const [markdownRow] = canvas.getAllByRole("button", { name: /^Run details/ });
     await userEvent.click(markdownRow!);
 
     await expect(await canvas.findByLabelText("Run report")).toBeInTheDocument();
@@ -109,7 +109,7 @@ export const MarkdownReportExpanded: Story = {
 export const StepDigestExpanded: Story = {
   args: { runs: [stepDigestRun] },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { expanded: false }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Run details/ }));
 
     await expect(
       await canvas.findByRole("heading", { name: "Repository Digest: acme/website" }),
