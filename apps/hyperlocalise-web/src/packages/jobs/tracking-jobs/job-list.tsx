@@ -43,7 +43,6 @@ import {
   TABLE_COLUMN_REM,
   tableColumnWidths,
   LANGUAGES_COLUMN_SIZE,
-  NUMBER_COLUMN_SIZE,
   type TableSort,
 } from "@/components/ui/table-column-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -173,7 +172,7 @@ export function useJobListColumns({
       id: "words",
       kind: "number",
       label: intl.formatMessage(jobTableMessages.words),
-      ...NUMBER_COLUMN_SIZE,
+      width: "narrow",
     },
     {
       id: "progress",
@@ -185,7 +184,8 @@ export function useJobListColumns({
       id: "comments",
       kind: "number",
       label: intl.formatMessage(jobTableMessages.openComments),
-      ...NUMBER_COLUMN_SIZE,
+      width: "compact",
+      minRem: 7.75,
     },
     {
       id: "due",

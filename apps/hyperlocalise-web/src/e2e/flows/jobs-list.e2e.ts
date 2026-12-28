@@ -17,7 +17,9 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { jobNumbersMessages } from "@/packages/jobs/tracking-jobs/describing-jobs/job-numbers.messages";
 import { jobPlanFilterMessages } from "@/packages/jobs/tracking-jobs/job-plan-filter.messages";
+import { jobTableMessages } from "@/packages/jobs/tracking-jobs/job-table.messages";
 import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
@@ -130,6 +132,14 @@ function removeFilterButton(page: Page, field: string) {
 
 function clearFiltersButton(page: Page) {
   return page.getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true });
+}
+
+/** What a job's row says in the column with this heading. */
+async function jobCell(page: Page, job: SeededListJob, heading: string) {
+  const headings = await page.getByRole("columnheader").allTextContents();
+  const index = headings.findIndex((text) => text.includes(heading));
+  expect(index, `the list has a ${heading} column`).toBeGreaterThan(-1);
+  return page.getByRole("row").filter({ hasText: job.title }).locator("th, td").nth(index);
 }
 
 async function openWorkspaceJobs(page: Page) {
@@ -249,6 +259,74 @@ describe("finding jobs on the jobs list", () => {
     await removeFilterButton(page, field("dueDate")).click();
     await expectShownJobs(page, world.jobs);
     await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs.progress > home.jobs.find
+  it("filters by how far the jobs are, also from a copied link and in a project", async () => {
+    const page = getE2ePage();
+    const progress = uiText(jobPlanFilterMessages.progress);
+    await openWorkspaceJobs(page);
+
+    for (const value of ["not_started", "translating", "to_review", "done"] as const) {
+      await toggleFilter(page, progress, uiText(jobPlanFilterMessages[value]));
+      await waitForListQuery(page, { progress: value });
+      const shown = jobsWhere((job) => job.progress === value);
+      expect(shown).toHaveLength(1);
+      await expectShownJobs(page, shown);
+      await activeFilter(page, progress, uiText(jobPlanFilterMessages[value])).waitFor();
+      await removeFilterButton(page, progress).click();
+      await waitForListQuery(page, {});
+    }
+
+    // Two values show the jobs of both. Jobs without strings are in neither.
+    await toggleFilter(page, progress, uiText(jobPlanFilterMessages.translating));
+    await toggleFilter(page, progress, uiText(jobPlanFilterMessages.to_review));
+    const underWay = jobsWhere(
+      (job) => job.progress === "translating" || job.progress === "to_review",
+    );
+    await expectShownJobs(page, underWay);
+    await waitForListQuery(page, { progress: "translating,to_review" });
+    const copiedUrl = page.url();
+
+    const second = await openSecondBrowser(page);
+    try {
+      await loginAsIdentity(second.page, admin);
+      await second.page.goto(copiedUrl, { waitUntil: "domcontentloaded" });
+      await expectShownJobs(second.page, underWay);
+    } finally {
+      await second.close();
+    }
+
+    await showProjectAs(page, world.projectA.id, "row");
+    await toggleFilter(page, progress, uiText(jobPlanFilterMessages.done));
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.progress === "done"),
+    );
+  }, 120_000);
+
+  // @journey home.jobs.numbers
+  it("shows the words, progress and open comments of each job", async () => {
+    const page = getE2ePage();
+    await openWorkspaceJobs(page);
+
+    const words = await jobCell(page, world.startedJob, uiText(jobTableMessages.words));
+    await words.getByText("8", { exact: true }).waitFor();
+    // The resolved comment does not count.
+    const comments = await jobCell(page, world.startedJob, uiText(jobTableMessages.openComments));
+    await comments.getByText("1", { exact: true }).waitFor();
+    const progress = await jobCell(page, world.startedJob, uiText(jobTableMessages.progress));
+    await progress
+      .getByRole("meter", {
+        name: uiText(jobNumbersMessages.progress, { translated: 33, approved: 0 }),
+      })
+      .waitFor();
+
+    // A job without strings has no numbers, which is not the same as none.
+    const [noStrings] = jobsWhere((job) => job.progress === undefined);
+    const noWords = await jobCell(page, noStrings!, uiText(jobTableMessages.words));
+    await noWords.getByRole("img").waitFor();
+    await expect(noWords.getByText("0", { exact: true }).count()).resolves.toBe(0);
   }, 120_000);
 
   // @journey home.jobs.save

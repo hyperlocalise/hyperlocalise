@@ -258,7 +258,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 		registerAuthenticated(mux, verifier, pattern, api.handleFor(fn, true))
 	}
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs", bindActor(api, (*projectAPI).orgJobsListHandler))
-	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/numbers", bindActor(api, (*projectAPI).jobNumbersHandler))
+	route("GET "+orgRoutePrefix+"/jobs/numbers", bindActor(api, (*projectAPI).jobNumbersHandler))
 	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}", bindActor(api, (*projectAPI).orgJobDetailHandler))
 	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}", bindActor(api, (*projectAPI).orgJobUpdateHandler))
 	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/description", bindActor(api, (*projectAPI).orgJobDescriptionHandler))

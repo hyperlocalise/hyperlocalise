@@ -82,6 +82,16 @@
               "who": "Manager"
             },
             {
+              "id": "home.jobs.progress",
+              "title": "Filter jobs by how far they are",
+              "who": "Manager"
+            },
+            {
+              "id": "home.jobs.numbers",
+              "title": "See the words, progress and open comments of each job in the list",
+              "who": "Manager"
+            },
+            {
               "id": "home.jobs.save",
               "title": "Save the filters as a view, and open it in a project",
               "who": "Anyone"

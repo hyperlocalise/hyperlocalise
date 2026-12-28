@@ -175,9 +175,6 @@ export const TABLE_COLUMN_REM = {
 /** A column of languages, with a `LanguageList` that `collapses`. */
 export const LANGUAGES_COLUMN_SIZE = { width: "medium", minRem: 8.25, maxRem: 18 } as const;
 
-/** A column of plain numbers, such as words or comments. */
-export const NUMBER_COLUMN_SIZE = { width: "narrow", minRem: 5.5 } as const;
-
 /** Beside its name, a row can show its second line. */
 const NAME_REM = 20;
 /** Once the other columns are as narrow as they get, the name gives way too. */

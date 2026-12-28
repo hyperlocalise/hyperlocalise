@@ -13,10 +13,21 @@ Above the jobs of the workspace or of one project, select **Filter** and choose 
 - **Language**: jobs that translate into any of the languages you tick.
 - **Assigned to**: jobs of the people you tick. **Me** is whoever reads the list, **No one** finds jobs that nobody has yet, and **AI agent** finds the ones that AI does by itself.
 - **Due date**: **Overdue**, **Today**, **Next 7 days** and **No due date**, or the days you pick. **Overdue** leaves out jobs that are done or cancelled. **Next 7 days** starts today. Days follow the time zone in your **Preferences**.
+- **Progress**: **Not started**, **Partly translated**, **Translated, not all approved** and **All approved**. Hidden strings don't count, and a job in several languages counts each string once for each language. Jobs without strings, such as a sync, are left out while you filter by progress.
 
 You can tick several values of a field: the list shows jobs with any of them. A job has to match every field you filter by. The filters are in the page's address, so you can share a link, and **Save view** keeps them for later. A view with **Me** or **Today** stays current.
 
-**My Jobs** has **Language** and **Due date**. So do jobs from an external TMS, because the people there are not members of your workspace.
+**My Jobs** has **Language**, **Due date** and **Progress**. Jobs from an external TMS have **Language** and **Due date** only, because the people there are not members of your workspace, and Hyperlocalise doesn't have their strings to count. In **My Jobs**, a filter by progress leaves those jobs out.
+
+## See how big each job is
+
+The jobs list has three columns with numbers for native jobs:
+
+- **Words**: the words of the source strings. A string counts once, however many languages the job has.
+- **Progress**: how much is translated. The green part of the bar is approved.
+- **Open comments**: comments on the job's strings, in its languages, that nobody has resolved. Replies don't count on their own.
+
+A dash means that the job has no strings. The numbers load after the jobs. To hide a column, move it or change its width, use **Columns** above the list.
 
 ## Due dates and ordering
 

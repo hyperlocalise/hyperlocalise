@@ -148,7 +148,7 @@ type jobNumbers struct {
 
 // jobNumbersHandler answers the numbers of the jobs named by job=<id>, which may repeat. Jobs the
 // actor may not open are left out, and so are jobs of a connected TMS, whose strings we do not have.
-// The lists ask for it apart, so that they do not wait for it. Open to vendors.
+// The lists ask for it apart, so that they do not wait for it. Closed to vendors, who have no list with these columns.
 func (api *projectAPI) jobNumbersHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobIDs := r.URL.Query()["job"]
 	if len(jobIDs) > jobListMaxLimit {

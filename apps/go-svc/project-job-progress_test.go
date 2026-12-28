@@ -148,20 +148,16 @@ func TestJobOpenComments(t *testing.T) {
 
 // A person gets the numbers of the jobs whose pages they may open, and of no other.
 func TestJobNumbersAccess(t *testing.T) {
-	for _, role := range []string{"translator", vendorRole} {
-		t.Run(role, func(t *testing.T) {
-			f := newTaskFixture(t, role)
-			teamID := f.scope.MustTeam(t, "others-"+f.scope.OrganizationID[:8], "Others", "")
-			f.mustExec(t, `delete from team_memberships where team_id = $1`, teamID)
-			f.mustExec(t, `update projects set team_id = $2 where id = $1`, f.scope.ProjectID, teamID)
-			other := mustSecondUser(t, f.scope)
-			mine := f.mustTask(t, taskSeed{})
-			notMine := f.mustTask(t, taskSeed{owner: &other})
-			numbers := f.jobNumbers(t, mine, notMine)
-			require.Contains(t, numbers, mine)
-			require.NotContains(t, numbers, notMine)
-		})
-	}
+	f := newTaskFixture(t, "translator")
+	teamID := f.scope.MustTeam(t, "others-"+f.scope.OrganizationID[:8], "Others", "")
+	f.mustExec(t, `delete from team_memberships where team_id = $1`, teamID)
+	f.mustExec(t, `update projects set team_id = $2 where id = $1`, f.scope.ProjectID, teamID)
+	other := mustSecondUser(t, f.scope)
+	mine := f.mustTask(t, taskSeed{})
+	notMine := f.mustTask(t, taskSeed{owner: &other})
+	numbers := f.jobNumbers(t, mine, notMine)
+	require.Contains(t, numbers, mine)
+	require.NotContains(t, numbers, notMine)
 }
 
 func TestJobNumbersRequest(t *testing.T) {

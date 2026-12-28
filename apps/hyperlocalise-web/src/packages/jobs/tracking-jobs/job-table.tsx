@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { NoValue } from "@/components/ui/no-value";
-import { LANGUAGES_COLUMN_SIZE, NUMBER_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
@@ -89,7 +89,7 @@ export function useJobTableColumns({
       id: "words",
       kind: "number",
       label: intl.formatMessage(messages.words),
-      ...NUMBER_COLUMN_SIZE,
+      width: "narrow",
       render: ({ job }) => <JobWords job={job} />,
     },
     {
@@ -103,7 +103,8 @@ export function useJobTableColumns({
       id: "comments",
       kind: "number",
       label: intl.formatMessage(messages.openComments),
-      ...NUMBER_COLUMN_SIZE,
+      width: "compact",
+      minRem: 7.75,
       render: ({ job }) => <JobOpenComments job={job} />,
     },
     {
