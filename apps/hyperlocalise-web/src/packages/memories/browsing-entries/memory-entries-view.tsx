@@ -404,7 +404,7 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
             onClearFailure();
           }}
           busy={busy}
-          failure={failure}
+          failure={chosen.count === 0 ? null : failure}
           result={result}
           progress={
             reviewRun
