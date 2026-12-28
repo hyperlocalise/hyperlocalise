@@ -37,10 +37,14 @@ import {
   type PreviewBlockClick,
 } from "@/packages/strings/describing-strings/string-in-page";
 
+import { DocumentRows } from "./document-rows";
 import { FileViewLoading, FileViewPaneState } from "./file-view-layout";
+import { readMarkupDocument, type DocumentBlock } from "./markup-document";
 import { showingFilesMessages } from "./showing-files.messages";
 import {
   columnWidths,
+  firstRows,
+  SHOWN_CHARACTERS_LIMIT,
   stringFileView,
   subtitleLines,
   tableRows,
@@ -54,6 +58,7 @@ import { useRowsInView } from "./use-rows-in-view";
 type LoadedFile =
   | { view: "table"; shown: Shown<string[]> }
   | { view: "subtitles"; shown: Shown<SubtitleLine> }
+  | { view: "document"; shown: Shown<DocumentBlock> }
   | { view: "text"; shown: Shown<string> }
   /** An object URL. */
   | { view: "picture"; url: string }
@@ -66,6 +71,7 @@ export type ReadAnimation = (bytes: ArrayBuffer, filename: string) => Promise<Lo
 async function loadStringFile(
   src: string,
   filename: string,
+  role: "source" | "target",
   signal: AbortSignal,
   readAnimation?: ReadAnimation,
 ): Promise<LoadedFile> {
@@ -92,15 +98,28 @@ async function loadStringFile(
     }
     return { view, url };
   }
+  // An archive, such as memoQ's .mqxlz, is not text.
+  if (isZip(bytes)) throw new Error("Not a text file");
   const text = decodeText(new Uint8Array(bytes));
   switch (view) {
     case "table":
       return { view, shown: tableRows(filename, text) };
     case "subtitles":
       return { view, shown: subtitleLines(text) };
+    case "document": {
+      const blocks = text.length > SHOWN_CHARACTERS_LIMIT ? null : readMarkupDocument(text, role);
+      return blocks
+        ? { view, shown: firstRows(blocks, false) }
+        : { view: "text", shown: textLines(text) };
+    }
     case "text":
       return { view, shown: textLines(text) };
   }
+}
+
+function isZip(bytes: ArrayBuffer) {
+  const [first, second, third, fourth] = new Uint8Array(bytes.slice(0, 4));
+  return first === 0x50 && second === 0x4b && third === 3 && fourth === 4;
 }
 
 function release(file: LoadedFile | null) {
@@ -109,7 +128,7 @@ function release(file: LoadedFile | null) {
 
 /**
  * A file made of strings, as close to how people see it as the format allows: a table, a list of
- * timed subtitles, a drawing, an animation, or else its text. When `src` changes, as it does after
+ * timed subtitles, a drawing, an animation, a document to read, or else its text. When `src` changes, as it does after
  * each save, the file on screen stays until the new one is there. Fills its container, which needs
  * a height.
  */
@@ -144,7 +163,7 @@ export function ContentEditorStringFileViewerPane({
     async function load(from: string) {
       setStatus("loading");
       try {
-        const loaded = await loadStringFile(from, filename, signal, readAnimation);
+        const loaded = await loadStringFile(from, filename, role, signal, readAnimation);
         if (signal.aborted) {
           release(loaded);
           return;
@@ -159,7 +178,7 @@ export function ContentEditorStringFileViewerPane({
     }
     void load(src);
     return () => abortController.abort();
-  }, [attempt, filename, readAnimation, src]);
+  }, [attempt, filename, readAnimation, role, src]);
 
   useEffect(
     () => () => {
@@ -295,6 +314,8 @@ function LoadedFileView({
         <TableRows rows={file.shown.rows} label={filename} lang={lang} />
       ) : file.view === "subtitles" ? (
         <SubtitleRows rows={file.shown.rows} label={filename} lang={lang} />
+      ) : file.view === "document" ? (
+        <DocumentRows blocks={file.shown.rows} lang={lang} scrollRef={scrollRef} />
       ) : (
         <TextRows rows={file.shown.rows} lang={lang} scrollRef={scrollRef} />
       )}

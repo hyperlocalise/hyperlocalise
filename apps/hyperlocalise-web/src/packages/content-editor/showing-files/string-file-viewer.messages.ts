@@ -50,4 +50,9 @@ export const stringFileViewerMessages = defineMessages({
     id: "FATmS2sLgH",
     description: "Column of a subtitle file's preview: the text of a subtitle",
   },
+  untranslated: {
+    defaultMessage: "Untranslated",
+    id: "cA7b8Od7f1",
+    description: "In a file's preview, above a text that shows its source as it has no translation",
+  },
 });
