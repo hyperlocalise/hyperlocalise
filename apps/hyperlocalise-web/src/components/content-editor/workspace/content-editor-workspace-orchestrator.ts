@@ -64,7 +64,10 @@ import { ContentEditorPanelLocaleController } from "./controllers/content-editor
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
 import { ContentEditorQueueStore } from "./store/content-editor-queue-store";
 import type { ContentEditorSegmentDraft } from "./store/content-editor-segment-draft";
-import { ContentEditorSegmentStore } from "./store/content-editor-segment-store";
+import {
+  ContentEditorSegmentStore,
+  type ContentEditorServerCommentsSource,
+} from "./store/content-editor-segment-store";
 import {
   ContentEditorSegmentTargetSync,
   type ContentEditorServerTargetSource,
@@ -190,7 +193,6 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly targets = new ContentEditorSegmentTargetSync({
     queue: this.queue,
     segments: this.segments,
-    intelligence: this.intelligenceState,
   });
   readonly ui: ContentEditorWorkspaceUiStore;
   /**
@@ -347,6 +349,22 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.targets.attachSource(source);
   }
 
+  /** Reads comments from a cache instead of copying them. Returns a function that detaches it. */
+  attachServerCommentsSource(source: ContentEditorServerCommentsSource) {
+    const detach = this.segments.attachCommentsSource(source);
+    const unsubscribe = source.subscribe((segmentId) => this.noteCommentsChanged(segmentId));
+    return () => {
+      unsubscribe();
+      detach();
+    };
+  }
+
+  private noteCommentsChanged(segmentId: string) {
+    if (!this.queue.segmentMeta.has(segmentId)) return;
+    this.segments.noteCommentsChanged(segmentId);
+    this.flagNeedsReviewWhenIssuesOpen(segmentId);
+  }
+
   get isApproving() {
     return this.segments.pendingWrites.get(this.queue.selectedSegmentId) === "approve";
   }
@@ -422,7 +440,7 @@ export class ContentEditorWorkspaceOrchestrator {
       fileContext: this.fileContext,
       meta,
       draft: this.targetState(segmentId),
-      comments: this.segments.comments.get(segmentId),
+      comments: this.segments.commentsOf(segmentId),
       openIssueCount: this.segments.openIssueCounts.get(segmentId),
       intelligence: this.intelligenceState.bySegment[segmentId],
     });
@@ -529,7 +547,7 @@ export class ContentEditorWorkspaceOrchestrator {
         return workspace.targetState(meta.id)?.status ?? "pending";
       },
       get comments() {
-        return workspace.segments.comments.get(meta.id);
+        return workspace.segments.commentsOf(meta.id);
       },
       get tags() {
         return workspace.getSegmentView(meta.id)?.tags;
@@ -572,7 +590,7 @@ export class ContentEditorWorkspaceOrchestrator {
     const view = composeLazySegmentView(meta, {
       fileContext: () => workspace.fileContext,
       draft: () => workspace.targetState(segmentId),
-      comments: () => workspace.segments.comments.get(segmentId),
+      comments: () => workspace.segments.commentsOf(segmentId),
       openIssueCount: () => workspace.segments.openIssueCounts.get(segmentId),
       intelligence: () => workspace.intelligenceState.bySegment[segmentId],
     });
@@ -885,7 +903,8 @@ export class ContentEditorWorkspaceOrchestrator {
       return;
     }
 
-    this.segments.setComments(segmentId, mapSegmentComments(comments));
+    if (this.segments.isCommentsSourceAttached()) this.segments.noteCommentsChanged(segmentId);
+    else this.segments.setComments(segmentId, mapSegmentComments(comments));
     this.flagNeedsReviewWhenIssuesOpen(segmentId);
   }
 

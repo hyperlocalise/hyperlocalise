@@ -86,6 +86,8 @@ type Subscription = {
   retries: number;
   retry?: ReturnType<typeof setTimeout>;
   listeners: Set<Listener>;
+  /** The unsent edits its listeners were last shown. */
+  published: readonly Pending[];
   peers: readonly ScopePeer[];
   peerListeners: Set<PeersListener>;
 };
@@ -127,6 +129,10 @@ const WEBSOCKET_RETRY = 5 * 60 * 1000;
 function jitter(ms: number) {
   return ms / 2 + (Math.random() * ms) / 2;
 }
+
+const isSamePending = (left: readonly Pending[], right: readonly Pending[]) =>
+  left.length === right.length &&
+  left.every(({ mutation }, index) => mutation.mutationId === right[index].mutation.mutationId);
 
 export class HarmoniaClient {
   private subscriptions = new Map<string, Subscription>();
@@ -283,6 +289,7 @@ export class HarmoniaClient {
       cache,
       id: crypto.randomUUID(),
       listeners: new Set(),
+      published: [],
       peers: [],
       peerListeners: new Set(),
       snapshot: emptyCache(),
@@ -387,6 +394,7 @@ export class HarmoniaClient {
   private publish(sub: Subscription) {
     if (this.closed || !sub.listeners.size) return;
     const pending = this.pending(sub);
+    sub.published = pending;
     const { cursor: _cursor, ...rows } = emptyCache();
     for (const kind of CACHE_KINDS)
       for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
@@ -464,11 +472,16 @@ export class HarmoniaClient {
     }
   }
 
-  private async syncScopes() {
+  /** Follows the scope of the edit to send next, and lets go of scopes that nothing needs. */
+  private async syncHead() {
     // Only the head can be sent. Do not open every offline file at once.
     const head = this.queue?.edits[0];
     if (head) await this.ensure(head.scope);
     this.prune();
+  }
+
+  private async syncScopes() {
+    await this.syncHead();
     for (const sub of this.subscriptions.values()) this.publish(sub);
     this.publishEdits();
   }
@@ -564,7 +577,13 @@ export class HarmoniaClient {
       if ("version" in outcome) this.options.onApplied?.(edit, outcome.version);
       else this.options.onRejected(edit, outcome.rejection);
     }
-    await this.syncScopes();
+    await this.syncHead();
+    // The answer changes this scope. The queue is shared, so another tab can have changed others.
+    this.publish(sub);
+    for (const other of this.subscriptions.values())
+      if (other !== sub && !isSamePending(other.published, this.pending(other)))
+        this.publish(other);
+    this.publishEdits();
     this.flush();
   }
 
