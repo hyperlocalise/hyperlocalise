@@ -275,6 +275,7 @@ GET /v1/orgs/{}/jobs/{}/reference-files/{}/download-url
 POST /v1/orgs/{}/jobs/{}/release
 POST /v1/orgs/{}/jobs/{}/reopen
 POST /v1/orgs/{}/jobs/{}/retry
+POST /v1/orgs/{}/jobs/{}/undo-translations
 PUT /v1/orgs/{}/jobs/{}/urgent
 GET /v1/orgs/{}/language-groups
 POST /v1/orgs/{}/language-groups
@@ -302,6 +303,7 @@ GET /v1/orgs/{}/notifications
 POST /v1/orgs/{}/notifications/read-all
 GET /v1/orgs/{}/notifications/unread-count
 POST /v1/orgs/{}/notifications/{}/read
+GET /v1/orgs/{}/operations/{}
 GET /v1/orgs/{}/overview/activity
 GET /v1/orgs/{}/overview/automations
 GET /v1/orgs/{}/overview/board
