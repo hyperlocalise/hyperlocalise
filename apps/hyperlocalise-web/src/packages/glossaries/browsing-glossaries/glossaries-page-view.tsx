@@ -27,6 +27,8 @@ import type { TableSort } from "@/components/ui/table-column-layout";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 
 import {
   CreateGlossaryDialog,
@@ -251,6 +253,7 @@ export function GlossariesPageView({
     onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
+    <SearchMatchProvider matcher={wordsMatcher(searchQuery)}>
     <PageShell spacing="3u" data-testid="page-glossaries">
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
@@ -330,5 +333,6 @@ export function GlossariesPageView({
         onSubmit={onSubmitCreateGlossary}
       />
     </PageShell>
+    </SearchMatchProvider>
   );
 }

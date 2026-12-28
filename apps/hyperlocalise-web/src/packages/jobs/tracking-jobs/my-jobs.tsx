@@ -44,6 +44,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchMatch } from "@/components/ui/search-match";
 import { cn } from "@/lib/primitives/cn";
 
 import { compareUrgentFirst } from "./job-order";
@@ -240,7 +241,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
                 tone="content"
                 size="inherit"
               >
-                {job.name}
+                <SearchMatch text={job.name} />
               </Text>
               <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
                 <JobStatusText job={job} />
@@ -715,26 +716,28 @@ function AvailableJobsCard({
               paddingY="1u"
             >
               <Column alignY="center">
-                {detailHref
-                  ? context.renderJobLink({
-                      href: detailHref,
-                      kind: "title",
-                      children: (
-                        <Row
-                          tagName="span"
-                          spacing="0.5u"
-                          alignY="center"
-                          constrainChildren={false}
-                          width="auto"
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {job.name}
-                          </Text>
-                          <JobUrgentBadge job={job} />
-                        </Row>
-                      ),
-                    })
-                  : job.name}
+                {detailHref ? (
+                  context.renderJobLink({
+                    href: detailHref,
+                    kind: "title",
+                    children: (
+                      <Row
+                        tagName="span"
+                        spacing="0.5u"
+                        alignY="center"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Text tagName="span" lineClamp={1} size="inherit">
+                          <SearchMatch text={job.name} />
+                        </Text>
+                        <JobUrgentBadge job={job} />
+                      </Row>
+                    ),
+                  })
+                ) : (
+                  <SearchMatch text={job.name} />
+                )}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
                   {job.subtitle}
                   {dueDate ? (

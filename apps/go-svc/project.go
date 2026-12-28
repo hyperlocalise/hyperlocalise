@@ -676,8 +676,9 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 		filters = append(filters, "false")
 	}
 	if query.search != "" {
-		args = append(args, containsPattern(query.search))
-		filters = append(filters, fmt.Sprintf("(ranked.source_path ilike $%d or ranked.filename ilike $%d)", len(args), len(args)))
+		var clause string
+		clause, args = everyWordClause(query.search, args, "ranked.source_path", "ranked.filename")
+		filters = append(filters, clause)
 	}
 	if query.locale != "" && query.locale != "all" {
 		args = append(args, query.locale)

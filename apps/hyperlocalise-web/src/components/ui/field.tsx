@@ -27,6 +27,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
+import { FormMistakesContext } from "@/components/ui/use-form-mistakes";
 import { cn } from "@/lib/primitives/cn";
 import { Separator } from "@/components/ui/separator";
 
@@ -335,7 +336,9 @@ function ShownFieldError({
   ...props
 }: PartProps<typeof SDK.FieldDescription> & { size: keyof typeof TEXT_SIZE_CLASS_NAMES }) {
   const showError = useContext(ShownErrorContext);
+  const countError = useContext(FormMistakesContext)?.countError;
   useLayoutEffect(() => showError?.(), [showError]);
+  useLayoutEffect(() => countError?.(), [countError]);
 
   // ui-sdk's own error part shares one announcer, so of several errors shown at once only the last
   // is read out. A description links to the control the same way, and the alert role reads each one.

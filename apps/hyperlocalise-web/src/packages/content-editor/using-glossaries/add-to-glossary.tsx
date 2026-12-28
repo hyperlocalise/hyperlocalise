@@ -32,7 +32,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAction } from "@/hooks/use-action";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -42,6 +42,7 @@ import { localeDirection } from "@/lib/i18n/locales";
 import { Text, Title } from "@/components/ui/typography";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { useRequired } from "@/components/ui/use-form-mistakes";
 
 import { addToGlossaryMessages } from "./add-to-glossary.messages";
 
@@ -256,6 +257,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         label={<FormattedMessage {...addToGlossaryMessages.addToGlossaryPrimaryLabel} />}
         locale={sourceLocale}
         term={primaryTerm}
+        required={intl.formatMessage(addToGlossaryMessages.addToGlossaryPrimaryRequired)}
         onTermChange={(term) => store.setPrimaryTerm(term)}
         metadata={sourceMetadata}
         onMetadataChange={(draft) => store.setSourceMetadata(draft)}
@@ -352,7 +354,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       }
       submitIcon={<PlusIcon data-icon="inline-start" />}
       submitLabel={<FormattedMessage {...addToGlossaryMessages.addToGlossaryAction} />}
-      submitDisabled={!canSubmit || createGlossary.isPending}
+      submitDisabled={!requests || createGlossary.isPending}
+      missing={[
+        !selectedGlossary && intl.formatMessage(addToGlossaryMessages.addToGlossaryPickerRequired),
+      ]}
       pending={addConcept.isPending}
       onSubmit={start}
     >
@@ -411,7 +416,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           </Row>
         }
         submitLabel={<FormattedMessage {...addToGlossaryMessages.addToGlossaryCreateAction} />}
-        submitDisabled={!newGlossaryName.trim() || !canCreate}
+        submitDisabled={!canCreate}
         pending={createGlossary.isPending}
         onSubmit={() => {
           if (requests) createGlossary.start({ requests });
@@ -421,6 +426,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           label={intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateNameLabel)}
           placeholder={defaultGlossaryName}
           value={newGlossaryName}
+          required={intl.formatMessage(addToGlossaryMessages.addToGlossaryNameRequired)}
           disabled={createGlossary.isPending}
           onValueChange={(name) => store.setNewName(name)}
         />
@@ -433,6 +439,7 @@ function ConceptTermFields({
   label,
   locale,
   term,
+  required,
   onTermChange,
   metadata,
   onMetadataChange,
@@ -441,12 +448,15 @@ function ConceptTermFields({
   label: ReactNode;
   locale: string;
   term: string;
+  /** What to enter, when the dialog needs this term. */
+  required?: string;
   onTermChange: (term: string) => void;
   metadata: GlossaryTermMetadataDraft;
   onMetadataChange: (draft: GlossaryTermMetadataDraft) => void;
   disabled: boolean;
 }) {
   const id = useId();
+  const missing = useRequired(term, required);
   return (
     <Box display="grid" minWidth="0" spacing="1u" alignY="start">
       <Field density="compact">
@@ -464,6 +474,7 @@ function ConceptTermFields({
           onChange={(event) => onTermChange(event.target.value)}
           disabled={disabled}
         />
+        <FieldError>{missing}</FieldError>
       </Field>
       <GlossaryTermMetadataFields
         value={metadata}

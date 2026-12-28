@@ -82,6 +82,8 @@ import {
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import { QaProjectUiStoreProvider, useQaProjectUiStore } from "../store/qa-project-store-context";
@@ -543,26 +545,28 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   ) : null}
                   {findings.length || keepsTable ? (
                     <Box entrance="fade" pending={detail.isPlaceholderData}>
-                      <WorkspaceQaFindingsTable
-                        showsOpenOnly={status === "open"}
-                        onKeepOpen={setKeepsTable}
-                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
-                        organizationSlug={organizationSlug}
-                        projectId={projectId}
-                        findings={findings}
-                        isFiltered={filtered}
-                        total={detail.data?.pages[0]?.total ?? 0}
-                        shownCount={findings.length}
-                        canPromote={canReview}
-                        canSendToIssueTracker={canSendToIssueTracker}
-                        promoteScope="project"
-                        onOpenCheckSetting={(check) => pageStore.settings.open(check)}
-                        hasMore={detail.hasNextPage}
-                        isLoadingMore={detail.isFetchingNextPage}
-                        onLoadMore={() => {
-                          void detail.fetchNextPage();
-                        }}
-                      />
+                      <SearchMatchProvider matcher={phraseMatcher(search)}>
+                        <WorkspaceQaFindingsTable
+                          showsOpenOnly={status === "open"}
+                          onKeepOpen={setKeepsTable}
+                          key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                          organizationSlug={organizationSlug}
+                          projectId={projectId}
+                          findings={findings}
+                          isFiltered={filtered}
+                          total={detail.data?.pages[0]?.total ?? 0}
+                          shownCount={findings.length}
+                          canPromote={canReview}
+                          canSendToIssueTracker={canSendToIssueTracker}
+                          promoteScope="project"
+                          onOpenCheckSetting={(check) => pageStore.settings.open(check)}
+                          hasMore={detail.hasNextPage}
+                          isLoadingMore={detail.isFetchingNextPage}
+                          onLoadMore={() => {
+                            void detail.fetchNextPage();
+                          }}
+                        />
+                      </SearchMatchProvider>
                     </Box>
                   ) : null}
                   <Text size="xsmall" tone="subtle">

@@ -481,13 +481,13 @@ describe("WorkspaceMemoryEntries", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
 
     resolveStale?.(jsonResponse(createPage([createEntry({ sourceText: "Stale checkout" })])));
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
     expect(screen.queryByText("Stale checkout")).not.toBeInTheDocument();
   });

@@ -51,6 +51,7 @@ import { useRangeSelection } from "@/hooks/use-range-selection";
 import { contentLang } from "@/lib/i18n/content-language";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { SearchMatch } from "@/components/ui/search-match";
 
 import {
   TermUsageDot,
@@ -95,7 +96,7 @@ function TermText({ term, isLead }: { term: ConceptTerm; isLead: boolean }) {
         breakBehavior="anywhere"
         minWidth="0"
       >
-        {term.term}
+        <SearchMatch text={term.term} />
       </Text>
       {status && flagged ? (
         <>
@@ -389,7 +390,7 @@ export function GlossaryConceptTable({
                                 sourceTerms.length > 0 ? (
                                   <TermList terms={sourceTerms} />
                                 ) : (
-                                  concept.primaryTerm
+                                  <SearchMatch text={concept.primaryTerm} />
                                 )
                               }
                               fullName={
@@ -408,7 +409,7 @@ export function GlossaryConceptTable({
                                         />
                                       }
                                     >
-                                      {concept.definition}
+                                      <SearchMatch text={concept.definition} />
                                     </TooltipTrigger>
                                     <TooltipContent>{concept.definition}</TooltipContent>
                                   </Tooltip>

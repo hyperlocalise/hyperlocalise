@@ -20,6 +20,7 @@ import { DueDate } from "@/components/ui/due-date";
 import { LanguageList } from "@/components/ui/language";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { RowName } from "@/components/ui/row-name";
+import { SearchMatch } from "@/components/ui/search-match";
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 import { FieldTable } from "@/packages/custom-fields/listing-by-fields/field-table";
 import type { FieldTableColumn } from "@/packages/custom-fields/listing-by-fields/field-table-columns";
@@ -154,7 +155,7 @@ export function ProjectFieldTable({
             projectId: project.id,
             prefetch: true,
             onClick: () => onOpenProject(project.id),
-            children: project.name,
+            children: <SearchMatch text={project.name} />,
           })}
           mark={pinning ? <ProjectPinButton project={project} pinning={pinning} /> : null}
           detail={project.descriptionValue}

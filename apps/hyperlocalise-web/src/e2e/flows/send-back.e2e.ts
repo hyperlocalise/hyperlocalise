@@ -315,9 +315,9 @@ describe("a string sent back", () => {
         exact: true,
       });
       const reason = dialog.getByRole("textbox", { name: uiText(sendBackMessages.reasonLabel) });
-      expect(await confirm.isDisabled()).toBe(true);
       await reason.fill("   ");
-      expect(await confirm.isDisabled()).toBe(true);
+      await confirm.click();
+      await dialog.getByText(uiText(sendBackMessages.reasonRequired), { exact: true }).waitFor();
 
       // Tess saves another text while the reviewer writes. Theirs was about the old one.
       await reason.fill("Too short");

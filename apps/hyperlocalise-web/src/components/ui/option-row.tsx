@@ -39,6 +39,7 @@ import { SwitchValue } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { useRequired } from "@/components/ui/use-form-mistakes";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -398,6 +399,7 @@ export function OptionInput({
   icon,
   width = "small",
   invalid = false,
+  required,
   onValueChange,
   ...props
 }: Pick<
@@ -422,8 +424,11 @@ export function OptionInput({
   /** `code` is for a few letters or digits. */
   width?: "code" | "small" | "full";
   invalid?: boolean;
+  /** What to enter. In a `FormDialog`, nothing is sent, and it shows, while this is empty. */
+  required?: string;
   onValueChange: (value: string) => void;
 }) {
+  const missing = useRequired(value, required);
   return (
     <div className={cn("py-0.5 ps-2", width !== "code" && "w-full")}>
       <InputGroup width={width} disabled={props.disabled}>
@@ -431,11 +436,12 @@ export function OptionInput({
         <InputGroupInput
           {...props}
           aria-label={label}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || missing !== undefined || undefined}
           value={value}
           onChange={(event) => onValueChange(event.target.value)}
         />
       </InputGroup>
+      <FieldError>{missing}</FieldError>
     </div>
   );
 }

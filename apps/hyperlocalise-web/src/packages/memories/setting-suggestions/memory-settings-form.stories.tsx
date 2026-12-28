@@ -51,7 +51,7 @@ export const Default: Story = {
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(args.onDirtyChange).toHaveBeenLastCalledWith(false));
     await expect(args.onSave).toHaveBeenCalledWith({ draftPenalty: 30 });
-    await expect(canvas.getByText("Saved")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
 

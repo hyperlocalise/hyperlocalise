@@ -29,6 +29,7 @@ import {
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { TableLayoutState } from "@/components/ui/use-table-layout";
 import { LanguageList } from "@/components/ui/language";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { DictionaryLinkRenderer, DictionaryListRow } from "../dictionary-list";
 import { DictionaryStatusBadge } from "@/packages/dictionaries/editing-dictionaries/dictionary-status";
@@ -114,7 +115,10 @@ export function useDictionariesTableColumns(
         <ResourceIdentity
           id={dictionary.id}
           kind="dictionary"
-          name={renderDictionaryLink({ dictionaryId: dictionary.id, children: dictionary.name })}
+          name={renderDictionaryLink({
+            dictionaryId: dictionary.id,
+            children: <SearchMatch text={dictionary.name} />,
+          })}
           description={dictionary.description}
         />
       ),

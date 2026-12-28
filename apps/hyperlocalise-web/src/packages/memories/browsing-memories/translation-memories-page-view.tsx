@@ -34,6 +34,8 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import {
   MemoryLibraryActiveFilters,
   MemoryLibraryFilterMenu,
@@ -192,6 +194,7 @@ export function TranslationMemoriesPageView({
       })
     : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyDescription);
   return (
+    <SearchMatchProvider matcher={wordsMatcher(filters.searchQuery)}>
     <PageShell spacing="3u" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
@@ -362,10 +365,13 @@ export function TranslationMemoriesPageView({
               />
             }
             error={createErrors.importFile}
-            onFiles={([file]) => onCreateFormChange(withMemoryImportFile(createForm, file ?? null))}
+              onFiles={([file]) =>
+                onCreateFormChange(withMemoryImportFile(createForm, file ?? null))
+              }
           />
         )}
       </FormDialog>
     </PageShell>
+    </SearchMatchProvider>
   );
 }

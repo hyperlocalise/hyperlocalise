@@ -72,6 +72,8 @@ import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
@@ -414,25 +416,27 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               ) : null}
               {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
-                  <WorkspaceQaFindingsTable
-                    showsOpenOnly={status === "open"}
-                    onKeepOpen={setKeepsTable}
-                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
-                    organizationSlug={organizationSlug}
-                    isFiltered={filtered}
-                    findings={findings}
-                    total={findingsQuery.data?.pages[0]?.total ?? 0}
-                    shownCount={findings.length}
-                    canPromote={canPromoteFindings}
-                    canSendToIssueTracker={canSendToIssueTracker}
-                    promoteScope="workspace"
-                    lastCompletedByProject={lastCompletedByProject}
-                    hasMore={findingsQuery.hasNextPage}
-                    isLoadingMore={findingsQuery.isFetchingNextPage}
-                    onLoadMore={() => {
-                      void findingsQuery.fetchNextPage();
-                    }}
-                  />
+                  <SearchMatchProvider matcher={phraseMatcher(search)}>
+                    <WorkspaceQaFindingsTable
+                      showsOpenOnly={status === "open"}
+                      onKeepOpen={setKeepsTable}
+                      key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                      organizationSlug={organizationSlug}
+                      findings={findings}
+                      isFiltered={filtered}
+                      total={findingsQuery.data?.pages[0]?.total ?? 0}
+                      shownCount={findings.length}
+                      canPromote={canPromoteFindings}
+                      canSendToIssueTracker={canSendToIssueTracker}
+                      promoteScope="workspace"
+                      lastCompletedByProject={lastCompletedByProject}
+                      hasMore={findingsQuery.hasNextPage}
+                      isLoadingMore={findingsQuery.isFetchingNextPage}
+                      onLoadMore={() => {
+                        void findingsQuery.fetchNextPage();
+                      }}
+                    />
+                  </SearchMatchProvider>
                 </Box>
               ) : null}
             </Rows>

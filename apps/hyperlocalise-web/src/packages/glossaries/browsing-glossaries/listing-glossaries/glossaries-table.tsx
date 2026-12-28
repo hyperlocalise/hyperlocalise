@@ -25,6 +25,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListLinks, type GlossaryListRow } from "../glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
@@ -138,14 +139,15 @@ function GlossaryNameCell({
   glossary: GlossaryListRow;
   renderLink: GlossaryListLinks["glossary"];
 }) {
+  const label = <SearchMatch text={glossary.name} />;
   const name = glossary.detailId ? (
-    renderLink({ glossaryId: glossary.detailId, children: glossary.name })
+    renderLink({ glossaryId: glossary.detailId, children: label })
   ) : glossary.externalUrl ? (
     <a href={glossary.externalUrl} target="_blank" rel="noreferrer">
-      {glossary.name}
+      {label}
     </a>
   ) : (
-    glossary.name
+    label
   );
 
   return (

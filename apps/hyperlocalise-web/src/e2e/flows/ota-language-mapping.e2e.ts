@@ -15,6 +15,7 @@
  * language to the texts of another, from the next release on. Each rule is checked in the published
  * manifest and with the JavaScript SDK, which is what decides the language in an app.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -283,6 +284,9 @@ describe("Over-the-air language mapping", () => {
         .getByText(uiText(messages.aliasDuplicate, { alias: "ES_419", existing: LATIN_AMERICA }))
         .waitFor();
       await dialog.getByRole("button", { name: uiText(messages.cancel) }).click();
+      await page
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click();
       const response = await page.request.post(
         distributionsUrl(project, `/${id}/language-mapping`),
         {

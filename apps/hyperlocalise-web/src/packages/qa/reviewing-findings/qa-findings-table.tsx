@@ -105,6 +105,7 @@ import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { QaText, type FindingTone } from "./showing-findings/qa-text";
 import { qaGuidelineMessages } from "./qa-guideline.messages";
 import { ExactTime } from "@/components/ui/relative-time";
+import { SearchMatch } from "@/components/ui/search-match";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
   projectName?: string;
@@ -771,7 +772,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 font="mono"
                 breakBehavior="anywhere"
               >
-                {finding.key}
+                <SearchMatch text={finding.key} />
               </Text>
               {finding.projectName ? (
                 <Text tagName="span" size="inherit" breakBehavior="anywhere">
@@ -1078,7 +1079,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         ) : null}
         <DescriptionList layout="inline" labelWidth="narrow">
           <DescriptionItem label={intl.formatMessage(originalMessages.key)} mono>
-            {finding.key}
+            <SearchMatch text={finding.key} />
           </DescriptionItem>
           {finding.sourcePath ? (
             <DescriptionItem label={intl.formatMessage(originalMessages.file)} mono>

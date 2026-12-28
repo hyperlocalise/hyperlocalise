@@ -361,13 +361,9 @@ func buildIssueListWhere(organizationID, projectID, actorUserID string, query is
 		add("i.metadata #>> '{qaFinding,checkType}' = $%d", query.qaCheckType)
 	}
 	if query.search != "" {
-		pattern := containsPattern(query.search)
-		args = append(args, pattern)
-		n := len(args)
-		parts = append(parts, fmt.Sprintf(
-			`(i.identifier ilike $%d or i.title ilike $%d or i.description ilike $%d or i.source_path ilike $%d)`,
-			n, n, n, n,
-		))
+		var clause string
+		clause, args = everyWordClause(query.search, args, "i.identifier", "i.title", "i.description", "i.source_path")
+		parts = append(parts, clause)
 	}
 
 	return strings.Join(parts, " and "), args, needsPriorityJoin

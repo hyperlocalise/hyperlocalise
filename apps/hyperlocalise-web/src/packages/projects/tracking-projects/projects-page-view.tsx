@@ -39,6 +39,8 @@ import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { cn } from "@/lib/primitives/cn";
@@ -134,7 +136,7 @@ function RecentProjectsStrip({
               }
             />
             <Text tagName="span" lineClamp={1} size="inherit">
-              {project.name}
+              <SearchMatch text={project.name} />
             </Text>
           </Button>
         ))}
@@ -624,6 +626,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       : undefined;
 
   return (
+    <SearchMatchProvider matcher={wordsMatcher(pageStore.searchQuery)}>
     <PageShell minWidth="0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageViewMessages.pageTitle)}
@@ -893,5 +896,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       />
       {fields?.dialogs}
     </PageShell>
+    </SearchMatchProvider>
   );
 });
