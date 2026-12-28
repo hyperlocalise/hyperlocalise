@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  changedWorkspaceAutomationFormParts,
   describeWorkspaceAutomationDiscard,
   describeWorkspaceAutomationFormChange,
   describeWorkspaceAutomationReload,
@@ -38,6 +39,30 @@ describe("diffWorkspaceAutomationFormFields", () => {
 
   it("is empty for equal forms", () => {
     expect(diffWorkspaceAutomationFormFields(base, { ...base })).toEqual([]);
+  });
+});
+
+describe("changedWorkspaceAutomationFormParts", () => {
+  const partsOf = (change: Partial<typeof base>, saved = base) => [
+    ...changedWorkspaceAutomationFormParts({ ...saved, ...change }, saved),
+  ];
+
+  it("counts a part of the form once, however many of its fields changed", () => {
+    expect(partsOf({ name: "Weekly", scheduledHourUtc: 4, scheduledDayOfWeek: 3 })).toEqual([
+      "name",
+      "trigger",
+    ]);
+    expect(partsOf({ emailEnabled: true, emailRecipients: ["a@example.com"] })).toEqual(["tools"]);
+  });
+
+  it("is empty when a save has nothing to do", () => {
+    expect(partsOf({})).toEqual([]);
+  });
+
+  it("puts a connection under the trigger that uses it", () => {
+    const change = { contentfulConnectionId: "contentful-2" };
+    expect(partsOf(change)).toEqual(["tools"]);
+    expect(partsOf(change, { ...base, triggerMode: "contentful" })).toEqual(["trigger"]);
   });
 });
 

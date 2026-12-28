@@ -57,6 +57,8 @@ type TriggerSettingsProps = {
   onChange: (next: WorkspaceAutomationFormState) => void;
   organizationSlug: string;
   repositories: GithubRepositoryOption[];
+  /** Changed since the automation was saved. */
+  unsaved?: boolean;
 };
 
 const GITHUB_EVENTS = {
@@ -317,6 +319,7 @@ export function TriggerSettings(props: TriggerSettingsProps) {
       }
       error={errors.trigger}
       disabled={disabled}
+      unsaved={props.unsaved}
       onSelect={(trigger) => onChange(selectTrigger(form, trigger, repositories))}
     />
   );

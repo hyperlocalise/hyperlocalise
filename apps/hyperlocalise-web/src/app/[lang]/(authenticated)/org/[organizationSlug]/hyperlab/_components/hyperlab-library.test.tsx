@@ -357,11 +357,12 @@ describe("flag editor", () => {
     renderFlag(hyperlabThemeFlag.id);
     const editor = await screen.findByRole("textbox", { name: "JSON value" });
     fireEvent.change(editor, { target: { value: '{"a":1,"a":2}' } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/The key a appears twice/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
     fireEvent.change(editor, { target: { value: "{" } });
+    fireEvent.click(button("Save changes"));
     expect(screen.getByText(/not valid JSON/)).toBeInTheDocument();
-    expect(button("Save changes")).toBeDisabled();
+    expect(mocks.flag.putConfig).not.toHaveBeenCalled();
   });
 
   it("keeps the value a failed save did not store, and retries only that", async () => {

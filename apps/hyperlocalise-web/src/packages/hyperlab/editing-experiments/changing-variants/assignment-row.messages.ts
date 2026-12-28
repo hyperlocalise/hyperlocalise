@@ -13,9 +13,9 @@
 import { defineMessages } from "react-intl";
 
 export const assignmentRowMessages = defineMessages({
-  saveValue: {
-    defaultMessage: "Save value",
-    id: "mS2hY66+uu",
-    description: "Button that saves the value of a flag",
+  on: {
+    defaultMessage: "On",
+    id: "VbPNahznrU",
+    description: "Beside the checkbox that turns a flag on for one version of an experiment",
   },
 });

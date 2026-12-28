@@ -38,6 +38,7 @@ import {
 import { SwitchValue } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useRequired } from "@/components/ui/use-form-mistakes";
 import { cn } from "@/lib/primitives/cn";
@@ -50,6 +51,7 @@ export function OptionRow({
   label,
   help,
   error,
+  unsaved = false,
   children,
 }: {
   label: ReactNode;
@@ -57,6 +59,8 @@ export function OptionRow({
   help?: ReactNode;
   /** What is wrong with the value, in red below it. */
   error?: ReactNode;
+  /** Says "Not saved" after the value, for one that was changed in a `SaveForm`. */
+  unsaved?: boolean;
   /**
    * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput`, `OptionText` or
    * `PropertyMenu showCaret`.
@@ -75,7 +79,23 @@ export function OptionRow({
       </span>
       <div className="min-w-0">
         {/* A value has 8px of its own, which this takes back. */}
-        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1">{children}</div>
+        <div className="-ms-2 flex min-w-0 items-start gap-x-3">
+          <div
+            className={cn(
+              "flex min-h-7 min-w-0 flex-wrap items-center gap-x-1",
+              unsaved
+                ? "has-data-[slot=input-group]:flex-1 has-data-[slot=textarea]:flex-1"
+                : "flex-1",
+            )}
+          >
+            {children}
+          </div>
+          {unsaved ? (
+            <span className="flex min-h-7 items-center">
+              <UnsavedMark />
+            </span>
+          ) : null}
+        </div>
         {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>

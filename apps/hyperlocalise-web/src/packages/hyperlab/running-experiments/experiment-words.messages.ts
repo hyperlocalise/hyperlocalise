@@ -31,8 +31,8 @@ export const experimentWordsMessages = defineMessages({
   },
   flagEnabledLabel: {
     defaultMessage: "{flag} on for this version",
-    id: "0+RE5QzdLh",
-    description: "Accessible name of the switch that turns one flag on for a version",
+    id: "aGR1JzirSq",
+    description: "Accessible name of the checkbox that turns one flag on for a version",
   },
   removeFlag: {
     defaultMessage: "Remove",

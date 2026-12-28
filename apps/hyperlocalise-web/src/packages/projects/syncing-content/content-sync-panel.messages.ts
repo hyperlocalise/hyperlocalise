@@ -162,16 +162,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "a1QYZOb8v/",
     description: "Shows when the next scheduled project sync will start",
   },
-  save: {
-    defaultMessage: "Save",
-    id: "OawVGF0jzY",
-    description: "Button that saves the project sync settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "qtB7+3Uye/",
-    description: "Save button text while the project sync settings are saving",
-  },
   syncNow: {
     defaultMessage: "Sync now",
     id: "HgPHDYcLMY",

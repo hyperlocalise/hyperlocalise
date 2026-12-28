@@ -92,7 +92,7 @@ export const GithubTriggerHidesRun: Story = {
       await canvas.findByDisplayValue("Validate localisation on push"),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run now" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
@@ -145,7 +145,7 @@ export const ScheduledTriggerShowsRun: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByDisplayValue("Weekly translation sync")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   },
 };
 
@@ -167,11 +167,11 @@ export const ManualTriggerShowsRun: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByDisplayValue("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   },
 };
 
-export const SaveEnablesAfterFormChange: Story = {
+export const SaveBarAfterFormChange: Story = {
   args: {
     automationId: scheduledAutomation.id,
   },
@@ -188,10 +188,10 @@ export const SaveEnablesAfterFormChange: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, "Nightly translation sync");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeInTheDocument();
   },
@@ -255,11 +255,11 @@ export const RunFollowed: Story = {
 
 /** The Save button says that it saved. */
 export const Saved: Story = {
-  ...SaveEnablesAfterFormChange,
+  ...SaveBarAfterFormChange,
   play: async ({ canvas, userEvent }) => {
     const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
     await userEvent.type(nameInput, " 2");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
   },
 };
@@ -323,7 +323,7 @@ export const SaveConflict: Story = {
   play: async ({ canvas, userEvent }) => {
     const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
     await userEvent.type(nameInput, " 2");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     const notice = await canvas.findByRole("alert");
     await expect(notice).toHaveTextContent("Couldn't save the automation");
     await expect(within(notice).getByRole("button", { name: "Undo" })).toBeEnabled();
@@ -352,7 +352,7 @@ export const SavePendingDisablesDelete: Story = {
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, "Nightly translation sync");
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await expect(canvas.getByRole("button", { name: /Saving/ })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -427,7 +427,7 @@ export const DeletePendingDisablesSave: Story = {
     const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, "Nightly translation sync");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
     const dialog = body.getByRole("alertdialog", { name: "Delete Weekly translation sync?" });
@@ -436,7 +436,7 @@ export const DeletePendingDisablesSave: Story = {
       "aria-disabled",
       "true",
     );
-    await expect(canvas.getByRole("button", { name: "Save", hidden: true })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Save changes", hidden: true })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "More actions", hidden: true })).toBeDisabled();
   },
 };

@@ -58,7 +58,8 @@ export const Default: Story = {
     await expect(canvas.getByDisplayValue("JP")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Add rule" })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Review changes" })).toBeDisabled();
+    // Nothing is changed yet.
+    await expect(canvas.queryByRole("button", { name: "Review changes" })).not.toBeInTheDocument();
   },
 };
 
