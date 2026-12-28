@@ -16,6 +16,7 @@ func TestParseJobPlanFilterRefusesWhatItCannotRead(t *testing.T) {
 	for key, values := range map[string][]string{
 		"locale":   {""},
 		"assignee": {"someone"},
+		"progress": {"", "half", "100"},
 		"due":      {"today", "..", "2026-12-26", "2026-12-26..2026-12-27", "later..", "..later"},
 	} {
 		for _, value := range values {

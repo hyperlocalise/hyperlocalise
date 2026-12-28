@@ -32,6 +32,7 @@ import {
   type JobRow,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
+import type { JobNumbersOf } from "./use-job-numbers";
 import { buildJobContentEditorHref, buildJobDetailHref, jobDueDate } from "./jobs-view-helpers";
 
 /**
@@ -61,10 +62,13 @@ export function useTrackedJobs(
   jobs: JobRow[],
   {
     buildJobDetailHref: buildDetailHref,
+    numbersOf,
     organizationSlug,
     projectId,
   }: {
     buildJobDetailHref: typeof buildJobDetailHref;
+    /** Leave out where the list has no numbers. */
+    numbersOf?: JobNumbersOf;
     organizationSlug: string;
     projectId?: string;
   },
@@ -112,6 +116,7 @@ export function useTrackedJobs(
               locales: formatLocaleNameList(intl, failure.failedLocales),
             })
           : null,
+      numbers: numbersOf?.(job.id),
       detailHref: buildDetailHref(organizationSlug, jobProjectId, job.id),
       editorHref: contentEditorHref(session, organizationSlug, jobProjectId, job),
       fieldValues: job.customFieldValues,

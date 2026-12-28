@@ -103,7 +103,7 @@ export class JobsPageStore {
     this.state = { ...this.state, availableOnly };
   }
 
-  /** The languages, people and due dates the list is narrowed to. */
+  /** The languages, people, due dates and progress the list is narrowed to. */
   get plan(): JobPlanFilter {
     return this.state.plan ?? NO_JOB_PLAN_FILTER;
   }

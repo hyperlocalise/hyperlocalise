@@ -69,6 +69,7 @@ import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { jobDueDate } from "./jobs-view-helpers";
+import { useJobNumbers } from "./use-job-numbers";
 import { useJobPlanFilters } from "./use-job-plan-filters";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
@@ -400,12 +401,16 @@ export const JobsPageContent = observer(function JobsPageContent({
   const createdNativeJobs = toNativeJobRows(toJobRows(createdNativeJobsQuery.data ?? []));
   const availableNativeJobs = toNativeJobRows(toJobRows(availableNativeJobsQuery.data ?? []));
   const allTmsJobs = toJobRows(tmsJobsQuery.data ?? []);
-  const tmsJobs = filterTmsJobsByPlan(
-    filterJobsByStatus(allTmsJobs, statusFilter),
-    plan,
-    now,
-    timeZone,
-  );
+  // We can't tell how far a TMS job is. My jobs has them in one list with ours, so there a filter by
+  // progress leaves them out. The TMS list doesn't offer it.
+  const tmsJobs =
+    scope === "personal" && plan.progress.length > 0
+      ? []
+      : filterTmsJobsByPlan(filterJobsByStatus(allTmsJobs, statusFilter), plan, now, timeZone);
+  const numbersOf = useJobNumbers(organizationSlug, nativeJobs, {
+    // My jobs has cards and the board has none of these columns.
+    enabled: scope !== "personal" && !pageStore.isBoardView,
+  });
 
   const nativeError =
     loadingError(nativeJobsQuery) ??
@@ -436,6 +441,7 @@ export const JobsPageContent = observer(function JobsPageContent({
       ...availableNativeJobs,
     ],
     offersPeople: scope !== "personal" && !isVendor && !isProviderProjectScope,
+    offersProgress: !isProviderProjectScope,
   });
 
   return (
@@ -504,6 +510,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         isTmsLoading={tmsJobsQuery.isLoading && !tmsJobsQuery.data}
         nativeError={nativeError}
         nativeJobs={nativeJobs}
+        numbersOf={numbersOf}
         pageStore={pageStore}
         planFilters={planFilters}
         organizationSlug={organizationSlug}

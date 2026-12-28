@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { NoValue } from "@/components/ui/no-value";
-import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { LANGUAGES_COLUMN_SIZE, NUMBER_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
@@ -28,6 +28,7 @@ import type {
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import { JobOpenComments, JobProgress, JobWords } from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
@@ -83,6 +84,27 @@ export function useJobTableColumns({
       label: intl.formatMessage(messages.languages),
       ...LANGUAGES_COLUMN_SIZE,
       render: ({ job }) => <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
+    },
+    {
+      id: "words",
+      kind: "number",
+      label: intl.formatMessage(messages.words),
+      ...NUMBER_COLUMN_SIZE,
+      render: ({ job }) => <JobWords job={job} />,
+    },
+    {
+      id: "progress",
+      kind: "number",
+      label: intl.formatMessage(messages.progress),
+      width: "narrow",
+      render: ({ job }) => <JobProgress job={job} />,
+    },
+    {
+      id: "comments",
+      kind: "number",
+      label: intl.formatMessage(messages.openComments),
+      ...NUMBER_COLUMN_SIZE,
+      render: ({ job }) => <JobOpenComments job={job} />,
     },
     {
       id: "due",
