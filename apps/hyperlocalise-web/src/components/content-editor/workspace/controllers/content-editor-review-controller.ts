@@ -52,6 +52,7 @@ import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
@@ -134,6 +135,7 @@ export class ContentEditorReviewController {
   private ports: ContentEditorReviewControllerPorts;
   private selectedSegmentDisposer?: IReactionDisposer;
   private visibleSegmentsDisposer?: IReactionDisposer;
+  private memoryMatchesDisposer?: IReactionDisposer;
   private disposed = false;
   private validationTimeout: ReturnType<typeof setTimeout> | null = null;
   private validationAbortController: AbortController | null = null;
@@ -144,6 +146,8 @@ export class ContentEditorReviewController {
   private grammarAbortController: AbortController | null = null;
   /** The last live grammar answer of each string. It holds for exactly this text. */
   private grammarAnswers = new Map<string, { text: string; checks: ContentEditorFormatCheck[] }>();
+  /** Strings whose unedited match row comes from the matches the editor has, not from a scan. */
+  private liveUneditedMatches = new Set<string>();
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
   /** How many problems the checks found in each string's saved text. */
@@ -163,6 +167,7 @@ export class ContentEditorReviewController {
     const previousResolveServerTargetQaChecks = this.ports.services?.resolveServerTargetQaChecks;
     const previousRunGuidelineCheck = this.ports.services?.runGuidelineCheck;
     const previousRunGrammarCheck = this.ports.services?.runGrammarCheck;
+    const previousCheckUneditedMatch = this.ports.services?.checkUneditedMatch;
     const wasStarted = Boolean(this.selectedSegmentDisposer);
     this.ports = ports;
     if (!wasStarted) return;
@@ -181,6 +186,9 @@ export class ContentEditorReviewController {
     }
     if (previousRunGrammarCheck !== ports.services?.runGrammarCheck) {
       this.scheduleGrammarCheck(selected, selected.targetText);
+    }
+    if (previousCheckUneditedMatch !== ports.services?.checkUneditedMatch) {
+      this.refreshUneditedMatch(selected.id);
     }
   }
 
@@ -257,6 +265,20 @@ export class ContentEditorReviewController {
       { fireImmediately: true },
     );
 
+    // Matches load after the other checks have run, and are forgotten when a string is approved.
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = reaction(
+      () => {
+        const segmentId = this.workspace.queue.selectedSegmentId;
+        return { segmentId, matches: this.memoryMatchesFor(segmentId) };
+      },
+      ({ segmentId }) => this.refreshUneditedMatch(segmentId),
+      {
+        equals: (before, after) =>
+          before.segmentId === after.segmentId && before.matches === after.matches,
+      },
+    );
+
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = reaction(
       () => {
@@ -327,6 +349,8 @@ export class ContentEditorReviewController {
     this.selectedSegmentDisposer = undefined;
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = undefined;
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = undefined;
   }
 
   invalidateFileScope() {
@@ -689,9 +713,12 @@ export class ContentEditorReviewController {
       [
         ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          this.withLiveGrammar(
+          this.withLiveUneditedMatch(
             segmentId,
-            checks.filter((check) => !isOtherFailure(check)),
+            this.withLiveGrammar(
+              segmentId,
+              checks.filter((check) => !isOtherFailure(check)),
+            ),
           ),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
@@ -706,6 +733,52 @@ export class ContentEditorReviewController {
     return answer && answer.text === this.workspace.getSegmentView(segmentId)?.targetText
       ? mergeGrammarFormatChecks(checks, answer.checks)
       : checks;
+  }
+
+  private memoryMatchesFor(segmentId: string) {
+    return this.workspace.intelligenceState.bySegment[segmentId]?.translationMemoryMatches;
+  }
+
+  /** Adds the live row, unless a scan already found the same in this text. */
+  private withLiveUneditedMatch(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    this.liveUneditedMatches.delete(segmentId);
+    const checkUneditedMatch = this.ports.services?.checkUneditedMatch;
+    const matches = this.memoryMatchesFor(segmentId);
+    const segment = this.workspace.getSegmentView(segmentId);
+    if (
+      !checkUneditedMatch ||
+      !matches?.length ||
+      !segment ||
+      this.isAssetSegment(segment) ||
+      checks.some((check) => check.id === UNEDITED_MATCH_CHECK_ID)
+    ) {
+      return checks;
+    }
+    const saved = this.workspace.getServerTarget?.(segmentId);
+    const check = checkUneditedMatch(
+      segment,
+      segment.targetText,
+      matches,
+      saved?.text === segment.targetText ? saved.origin : undefined,
+    );
+    if (!check) return checks;
+    this.liveUneditedMatches.add(segmentId);
+    return [...checks, check];
+  }
+
+  private refreshUneditedMatch(segmentId: string) {
+    const current = this.formatChecksFor(segmentId);
+    const hadLiveRow = this.liveUneditedMatches.has(segmentId);
+    const others = hadLiveRow
+      ? current.filter((check) => check.id !== UNEDITED_MATCH_CHECK_ID)
+      : current;
+    const next = this.withLiveUneditedMatch(segmentId, others);
+    if (!hadLiveRow && next === others) return;
+    this.workspace.setFormatChecks(
+      segmentId,
+      next,
+      this.workspace.queue.selectedSegmentId === segmentId,
+    );
   }
 
   private commitGrammarChecks(segmentId: string, grammarChecks: ContentEditorFormatCheck[]) {

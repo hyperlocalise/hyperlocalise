@@ -39,6 +39,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK, Arabic and Hindi end marks such as `。`, `：`, `؟` and `।` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
+| **Unedited memory match** | Platform only | Off | The translation is still the one of a close [translation memory](/platform/knowledge/translation-memory) match, whose source text is different. See [Unedited memory matches](#unedited-memory-matches). |
 | **Custom checks** | Platform only | Warning | The translation breaks a rule you wrote yourself. See [Custom checks](#custom-checks). |
 | **Grammar** | Platform only | Off | AI finds words that break a grammar rule of the target language, such as a wrong article, case or verb form. Uses AI. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
@@ -62,6 +63,21 @@ The QA view marks spacing problems so you can see them. Select **Show spaces** t
 
 - Spaces at the start or end of the translation that differ from the source.
 - A dropped non-breaking space that the source uses to keep words together, such as a number and its unit.
+
+### Unedited memory matches
+
+A close match translates a similar text, not this one. **Unedited memory match** finds the translations that someone, or a job, took from such a match and left as they were. It also finds a translation that nobody changed after its source text did. The finding names the match's source text and its score, so you can see what differs.
+
+It is off by default, because two similar texts can have the same translation. Turn it on in **QA** → **QA settings**, under **Language and terminology**. It is for native projects, and runs in project QA scans and in the Content Editor, once the matches of the open string have loaded.
+
+It does not report a translation when:
+
+- The match's source differs only in capital letters or spaces.
+- Only numbers, tags or placeholders differ, and the match got the string's own. A match that still has the old numbers is reported.
+- The memory has the same translation for exactly this source text, from an import, a person or another project.
+- AI wrote it and nobody changed it.
+- The match is pending review, comes from another language, or scores below the memory's lowest suggested match.
+- The string is one form of a plural that is stored as a string per form.
 
 ### Custom checks
 

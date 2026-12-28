@@ -126,7 +126,13 @@ const CHECK_GROUPS: {
   },
   {
     id: "language",
-    checks: ["spelling", "glossary_violation", "punctuation_mismatch", "character_case_mismatch"],
+    checks: [
+      "spelling",
+      "glossary_violation",
+      "punctuation_mismatch",
+      "character_case_mismatch",
+      "unedited_match",
+    ],
   },
   { id: "custom", checks: ["custom_check"] },
   { id: "ai", checks: ["grammar", "guideline", "quality_estimate"] },

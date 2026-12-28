@@ -90,6 +90,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   custom_check: { enabled: true, severity: "warning" },
   // Off: it uses AI credit.
   grammar: { enabled: false, severity: "warning" },
+  // Off: a close match can be right as it is.
+  unedited_match: { enabled: false, severity: "warning" },
 };
 
 /**
