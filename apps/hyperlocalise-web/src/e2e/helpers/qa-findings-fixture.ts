@@ -86,11 +86,12 @@ export type StoredFinding = Awaited<ReturnType<typeof readRunFindings>>[number];
 export async function provisionQaProject(
   strings: readonly SeededString[] = PROBLEM_STRINGS,
   numbers: Partial<QaCheckPolicy["numbers_mismatch"]> = {},
+  options: { checks?: Partial<QaCheckPolicy>; targetLocales?: string[] } = {},
 ) {
   const page = getE2ePage();
   await page.context().clearCookies();
   const admin = await loginAsAdmin(page);
-  const { project, file } = await provisionEditorFixture(admin, strings);
+  const { project, file } = await provisionEditorFixture(admin, strings, options);
   const glossary = await seedGlossary(project.organizationId, {
     concepts: { cart: { "en-US": "cart", "fr-FR": "panier" } },
   });
@@ -101,6 +102,7 @@ export async function provisionQaProject(
       qaCheckPolicy: {
         ...DEFAULT_QA_POLICY,
         numbers_mismatch: { enabled: true, severity: "error", ...numbers },
+        ...options.checks,
       },
     })
     .where(eq(schema.projects.id, project.projectId));

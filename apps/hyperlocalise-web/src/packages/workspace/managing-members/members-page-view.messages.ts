@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const membersPageContentMessages = defineMessages({
+  loading: {
+    defaultMessage: "Loading members...",
+    id: "cYAVUJiv07",
+    description: "Loading state while fetching workspace members",
+  },
   loadFailed: {
     defaultMessage: "Couldn't load members",
     id: "rgP3OHBUzx",
@@ -65,11 +70,6 @@ export const membersPageContentMessages = defineMessages({
     defaultMessage: "Workspace members",
     id: "zl55Vhhf0L",
     description: "Accessible label for the workspace members list section",
-  },
-  loading: {
-    defaultMessage: "Loading members...",
-    id: "cYAVUJiv07",
-    description: "Loading state while fetching workspace members",
   },
   loadErrorTitle: {
     defaultMessage: "Couldn't load members.",
@@ -152,16 +152,10 @@ export const membersPageContentMessages = defineMessages({
       "Shown in the Last active column for a member with no activity in the last 180 days",
   },
   showLastActive: {
-    defaultMessage: "Show",
-    id: "YEKSkQupAm",
+    defaultMessage: "Show last active",
+    id: "NhaacRXQ0G",
     description:
-      "Button in the Last active column header that loads when each member was last active",
-  },
-  showLastActiveLabel: {
-    defaultMessage: "Show when each member was last active",
-    id: "ZOL2LsWQQT",
-    description:
-      "Accessible name of the button that loads the Last active column on the Members page",
+      "Button above the list of workspace members that adds a column with when each member was last active",
   },
   noProjects: {
     defaultMessage: "No projects",
@@ -170,9 +164,10 @@ export const membersPageContentMessages = defineMessages({
       "Read by screen readers for the dash that stands where a member can open no projects",
   },
   lastActiveFailed: {
-    defaultMessage: "Couldn't load",
-    id: "vBXR78ZrhG",
-    description: "Shown in the Last active column header when loading last activity failed",
+    defaultMessage: "Couldn't load last active. Try again",
+    id: "qiepF0m9cI",
+    description:
+      "Button above the list of workspace members, after loading when each member was last active failed",
   },
   viewContributions: {
     defaultMessage: "View contributions",

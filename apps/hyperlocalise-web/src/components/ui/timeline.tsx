@@ -14,6 +14,7 @@
  */
 import {
   ArrowClockwiseIcon,
+  DownloadSimpleIcon,
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   CalendarBlankIcon,
@@ -64,6 +65,7 @@ export type TimelineAction =
   | "hide"
   | "qa"
   | "import"
+  | "export"
   | "add"
   | "remove"
   | "fail"
@@ -84,6 +86,7 @@ const ACTIONS: Record<TimelineAction, { icon: Icon; intent: SemanticIntent }> = 
   hide: { icon: EyeSlashIcon, intent: "neutral" },
   qa: { icon: QaIcon, intent: "warning" },
   import: { icon: ImportIcon, intent: "info" },
+  export: { icon: DownloadSimpleIcon, intent: "neutral" },
   add: { icon: PlusIcon, intent: "info" },
   remove: { icon: TrashIcon, intent: "destructive" },
   fail: { icon: XIcon, intent: "destructive" },
@@ -184,6 +187,8 @@ export type TimelineProps<Item> = {
   timeOf: (item: Item) => string;
   /** Draws one item as a `TimelineEntry`. */
   children: (item: Item) => ReactNode;
+  /** `compact` puts more rows on a screen, for a long log. */
+  density?: "default" | "compact";
   /** Fixes the moment that "Today" is counted from. Without it the headings follow the clock. */
   now?: number;
 };
@@ -197,6 +202,7 @@ export function Timeline<Item>({
   keyOf,
   timeOf,
   children,
+  density = "default",
   now: fixedNow,
 }: TimelineProps<Item>) {
   const intl = useIntl();
@@ -205,7 +211,11 @@ export function Timeline<Item>({
   const timeZone = displayTimeZone(intl);
 
   return (
-    <div data-slot="timeline" className="flex min-w-0 flex-col gap-5">
+    <div
+      data-slot="timeline"
+      data-density={density}
+      className="group/timeline flex min-w-0 flex-col gap-5"
+    >
       {groupByDay(items, timeOf, timeZone).map(({ day, items: dayItems }) => (
         <div key={day} className="min-w-0">
           <p id={`${id}-${day}`} className="mb-3 text-xs font-medium text-muted-foreground">
@@ -263,7 +273,7 @@ export function TimelineEntry({
       data-action={action}
       data-activity-kind={activityKind}
       className={cn(
-        "group/timeline-entry relative flex min-w-0 gap-3 rounded-lg pb-5 last:pb-0",
+        "group/timeline-entry relative flex min-w-0 gap-3 rounded-lg pb-5 group-data-[density=compact]/timeline:pb-2 last:pb-0!",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
       )}
     >

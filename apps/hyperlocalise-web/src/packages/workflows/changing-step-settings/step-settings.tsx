@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon, DisclosureIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import {
   normalizeDifferentReviewer,
@@ -70,11 +71,9 @@ import type {
 import {
   ArrowsClockwiseIcon,
   CaretDownIcon,
-  ArrowLeftIcon,
   CaretUpIcon,
   TrashIcon,
   PlusIcon,
-  CaretRightIcon,
   CheckIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -558,7 +557,7 @@ export function StepSettings({
                 aria-label={intl.formatMessage(messages.backToPicker)}
                 onClick={onBack}
               >
-                <ArrowLeftIcon />
+                <BackIcon />
               </Button>
             }
           />
@@ -4482,7 +4481,7 @@ export function StepSettings({
                 }
               >
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
+                  <DisclosureIcon open={failOpen} className="size-3.5" />
                   <FormattedMessage {...messages.ifStepFails} />
                 </Row>
                 <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
@@ -5187,10 +5186,7 @@ function PickAssigneeFields({
                   : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
               </Text>
             </Rows>
-            <CaretRightIcon
-              aria-hidden
-              className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90"
-            />
+            <DisclosureIcon aria-hidden className="ms-auto size-4 shrink-0 text-muted-foreground" />
           </CollapsibleTrigger>
           <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
             <Text size="small" tone="subtle">
@@ -5501,7 +5497,7 @@ function AssignmentRuleRow({
       <Row spacing="1u" alignY="start" width="auto">
         <button
           type="button"
-          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           aria-expanded={open}
           aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
           onClick={() => onOpenChange(!open)}

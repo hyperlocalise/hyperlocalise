@@ -22,7 +22,21 @@
             {
               "id": "home.overview.attention",
               "title": "See late and failed work, and open it",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "home.overview.attention.dismiss",
+                  "title": "Dismiss a failed job for everyone, or take that back",
+                  "who": "Manager",
+                  "missing": "No test yet."
+                },
+                {
+                  "id": "home.overview.attention.settled",
+                  "title": "A failure leaves the list once a later job has translated the file",
+                  "who": "System",
+                  "missing": "No test yet."
+                }
+              ]
             },
             {
               "id": "home.overview.own",
@@ -82,9 +96,27 @@
               "who": "Manager"
             },
             {
+              "id": "home.jobs.progress",
+              "title": "Filter jobs by how far they are",
+              "who": "Manager"
+            },
+            {
+              "id": "home.jobs.numbers",
+              "title": "Turn on columns with the words, progress and open comments of each job",
+              "who": "Manager"
+            },
+            {
               "id": "home.jobs.save",
               "title": "Save the filters as a view, and open it in a project",
-              "who": "Anyone"
+              "who": "Anyone",
+              "steps": [
+                {
+                  "id": "home.jobs.save.columns",
+                  "title": "The view keeps its own columns too",
+                  "who": "Anyone",
+                  "missing": "No test yet."
+                }
+              ]
             },
             {
               "id": "home.jobs.board",
@@ -110,6 +142,24 @@
               "id": "home.jobs.same",
               "title": "One Filter menu that works the same on every list, and any filter can be saved as a view",
               "who": "Anyone"
+            },
+            {
+              "id": "home.jobs.sort",
+              "title": "Sort a list by pressing the heading of a column",
+              "who": "Manager",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.jobs.columns",
+              "title": "Resize, move and hide the columns of a list, and find them the same on another computer",
+              "who": "Anyone",
+              "missing": "No test yet."
+            },
+            {
+              "id": "home.jobs.menu",
+              "title": "Right-click a row, or several ticked ones, to change them",
+              "who": "Manager",
+              "missing": "No test yet."
             }
           ]
         },

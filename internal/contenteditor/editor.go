@@ -131,6 +131,25 @@ func (a Actor) CanResolveComment(commentType string, authorUserID, parentID *str
 	return (authorUserID != nil && *authorUserID == a.UserID) || a.CanApproveLocale(locale)
 }
 
+// CanEditComment lets people change only their own words. Issues are changed as queries.
+func (a Actor) CanEditComment(commentType string, authorUserID *string, locale string) bool {
+	return commentType == "comment" && authorUserID != nil && *authorUserID == a.UserID && a.CanEditLocale(locale)
+}
+
+// CanDeleteComment is the author, and the people who can delete the comments of several strings at
+// once (CanManageSegments), unless they are here through a task.
+func (a Actor) CanDeleteComment(commentType string, authorUserID *string, locale string) bool {
+	return a.CanEditComment(commentType, authorUserID, locale) ||
+		(commentType == "comment" && a.TaskScope == nil && a.CanManageSegments())
+}
+
+// SetCommentRights says on a comment what the person asking may do with it.
+func (a Actor) SetCommentRights(comment *Comment, locale string) {
+	comment.CanResolve = a.CanResolveComment(comment.Type, comment.AuthorUserID, comment.ParentCommentID, locale)
+	comment.CanEdit = a.CanEditComment(comment.Type, comment.AuthorUserID, locale)
+	comment.CanDelete = a.CanDeleteComment(comment.Type, comment.AuthorUserID, locale)
+}
+
 // CanManageSegments is the manager roles: hiding, locking, unlocking and limiting the length of
 // strings shape what translators may change, so translators, reviewers and developers do not.
 func (a Actor) CanManageSegments() bool {

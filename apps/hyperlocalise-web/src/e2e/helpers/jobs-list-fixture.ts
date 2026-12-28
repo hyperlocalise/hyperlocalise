@@ -13,6 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { db, schema } from "@/lib/database/client";
+import type { JobProgress } from "@/packages/jobs/tracking-jobs/job-plan-filter";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import {
   ensureDefaultWorkspaceTeam,
@@ -50,6 +51,8 @@ export type SeededListJob = {
   /** False for a job nobody has. The admin has the others. */
   hasOwner: boolean;
   dueInDays?: number;
+  /** How far the job's strings are. Left out for a job without strings. */
+  progress?: JobProgress;
 };
 
 export type JobsListFixture = {
@@ -63,6 +66,8 @@ export type JobsListFixture = {
   titledFileName: string;
   /** An open task nobody has yet that the admin may claim: their only Available job. */
   openTask: SeededListJob;
+  /** Eight words in three strings, one of them translated, and one comment that is not resolved. */
+  startedJob: SeededListJob;
   /** A translator in project A's team only, signed in never. */
   translator: EmulatorIdentity;
 };
@@ -140,8 +145,8 @@ async function insertProject(input: {
 
 /**
  * Seeds the admin's workspace with projects A (the default team) and B (a team of its own), ten
- * jobs over every status and date group, a job titled apart from its file, and an open task in
- * project A that the admin may claim. Adds a translator to the default team, so they reach
+ * jobs over every status and date group, a job titled apart from its file, an open task in
+ * project A that the admin may claim, and two more jobs on files: one started and one approved. Adds a translator to the default team, so they reach
  * project A only. The admin must have signed in once.
  */
 export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise<JobsListFixture> {
@@ -177,6 +182,7 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
     unassigned?: boolean;
     file?: SeededFile;
     openTask?: boolean;
+    progress?: JobProgress;
   }) {
     const language = input.language ?? "fr-FR";
     const hasOwner = !input.openTask && !input.unassigned;
@@ -229,6 +235,7 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
       language,
       hasOwner,
       dueInDays: input.dueInDays,
+      progress: input.progress,
     };
     jobs.push(job);
     return job;
@@ -249,6 +256,7 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
     status: "queued",
     ageMs: AGE.daysAgo(1, 10),
     file: titledFile,
+    progress: "not_started",
   });
 
   const openTaskFile = await seedSourceFile(projectARef, `locales/open-task-${suffix}.json`, [
@@ -261,15 +269,61 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
     ageMs: AGE.daysAgo(3, 10),
     file: openTaskFile,
     openTask: true,
+    progress: "to_review",
   });
   await db
     .insert(schema.jobAudienceEntries)
     .values({ organizationId, jobId: openTask.id, kind: "user", userId, position: 0 });
+
+  const startedFile = await seedSourceFile(projectARef, `locales/started-${suffix}.json`, [
+    { key: "form.save", sourceText: "Save the changes", text: "Enregistrer" },
+    { key: "form.cancel", sourceText: "Cancel" },
+    { key: "form.address", sourceText: "Choose another delivery address" },
+  ]);
+  const comment = {
+    organizationId,
+    projectId: projectA.id,
+    translationKeyId: startedFile.keyIds["form.save"]!,
+    targetLocale: "fr-FR",
+    authorUserId: userId,
+  };
+  await db.insert(schema.projectTranslationComments).values([
+    { ...comment, text: "Is this the right tone?" },
+    { ...comment, text: "Fixed the typo.", resolvedAt: new Date(now) },
+  ]);
+  const startedJob = await seedJob({
+    title: `Jobs list started ${suffix}`,
+    project: "a",
+    status: "waiting_for_review",
+    ageMs: AGE.today(5),
+    file: startedFile,
+    progress: "translating",
+  });
+  const approvedFile = await seedSourceFile(projectARef, `locales/approved-${suffix}.json`, [
+    { key: "nav.home", sourceText: "Home page", text: "Accueil", status: "approved" },
+  ]);
+  await seedJob({
+    title: `Jobs list approved ${suffix}`,
+    project: "a",
+    status: "succeeded",
+    ageMs: AGE.today(6),
+    file: approvedFile,
+    progress: "done",
+  });
 
   const translator = await provisionWorkspaceMember(admin, "translator");
   const translatorIds = await localIds(translator);
   await ensureDefaultWorkspaceTeamMembership({ organizationId, userId: translatorIds.userId });
 
   jobs.sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
-  return { projectA, projectB, jobs, titledFileJob, titledFileName, openTask, translator };
+  return {
+    projectA,
+    projectB,
+    jobs,
+    titledFileJob,
+    titledFileName,
+    openTask,
+    startedJob,
+    translator,
+  };
 }

@@ -12,11 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, Fragment, useMemo, useState, type ReactNode } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import {
+  createElement,
+  Fragment,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { DisclosureIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -27,15 +36,18 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableHead,
   TableHeader,
   TableLoadingRows,
   TableRow,
+  TableRowHeader,
   TableStateRow,
   type TableAlign,
   type TableColumnWidth,
   type TableLoadingColumn,
 } from "@/components/ui/table";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 
 import { NoValue } from "./no-value";
@@ -69,7 +81,7 @@ export type GroupedTableAlign = TableAlign;
  */
 export type GroupedTableWidth = Extract<
   TableColumnWidth,
-  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide"
+  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide" | "text"
 >;
 
 /** How a cell handles content wider than its column. */
@@ -106,6 +118,8 @@ export type GroupedTableColumn<T> = {
   actions?: boolean;
   /** The label as plain text, for menus and screen readers. Needed when `label` isn't a string. */
   name?: string;
+  /** With `table`: what the figures mean, for a heading that needs a sentence. */
+  help?: string;
   /** What the column holds, which decides how it sorts. Defaults to `number` when `numeric`. */
   kind?: TableColumnKind;
   /**
@@ -120,6 +134,26 @@ export type GroupedTableServerSort = {
   columnIds: readonly string[];
   sort: TableSort | null;
   onSortChange: (sort: TableSort | null) => void;
+};
+
+/** Checkboxes before the rows. Holding Shift selects every row in between, as they are sorted now. */
+export type GroupedTableSelection<T> = {
+  selectedIds: ReadonlySet<string>;
+  onSelect: (ids: readonly string[], selected: boolean) => void;
+  /** Names the checkbox of a row, such as "Select Agency". */
+  label: (item: T) => string;
+  /** Names the checkbox in the heading. */
+  allLabel: string;
+  disabled?: boolean;
+  /** For a row that is on its way out, such as one that says "Approved". */
+  isRowDisabled?: (item: T) => boolean;
+};
+
+/** Rows that open to show more under them. Put a `RowDetailsButton` in the name of the row. */
+export type GroupedTableDetails<T> = {
+  /** Null for a row with nothing more to show. */
+  render: (item: T) => ReactNode;
+  isOpen: (item: T) => boolean;
 };
 
 /** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
@@ -193,6 +227,11 @@ export function GroupedTable<T>({
   table,
   serverSort,
   loadingRows,
+  selection,
+  details,
+  onRowClick,
+  isCurrentRow,
+  onPhones = "rows",
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -213,6 +252,18 @@ export function GroupedTable<T>({
   serverSort?: GroupedTableServerSort;
   /** Rows to hold while a group loads, from `useLoadingRows`. */
   loadingRows?: number;
+  /** Needs `table`. */
+  selection?: GroupedTableSelection<T>;
+  details?: GroupedTableDetails<T>;
+  /** A bigger target for the pointer. The keyboard needs a link or a button in the name. */
+  onRowClick?: (item: T) => void;
+  /** Tints the row that is open beside the list. */
+  isCurrentRow?: (item: T) => boolean;
+  /**
+   * `rows` puts the values of a row under its name. `columns` is for figures that people compare: the
+   * table slides, and the name stays.
+   */
+  onPhones?: "rows" | "columns";
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -236,23 +287,37 @@ export function GroupedTable<T>({
       serverSort ? serverSort.onSortChange(sort) : table?.onSortChange(sort),
   });
   const shown = table ? controls.shown : columns;
-  const columnCount = shown.length;
-  const widths = table ? tableColumnWidths(shown, table.layout.widths) : null;
+  const hasCheckbox = table !== undefined && selection !== undefined;
+  const columnCount = shown.length + (hasCheckbox ? 1 : 0);
+  const widths = table ? tableColumnWidths(shown, table.layout.widths, { hasCheckbox }) : null;
+  const stacks = onPhones === "rows";
   // A controlled table has its widths on the columns.
   const shownShapes = table ? shown.map((column) => ({ ...column, width: undefined })) : shown;
   const sortValue = localSort
     ? columns.find((column) => column.id === localSort.columnId)?.sortValue
     : undefined;
+  const sorted = groups.map((group) =>
+    localSort && sortValue
+      ? sortRowsBy(group.items, sortValue, localSort.descending, intl.locale)
+      : group.items,
+  );
+  const select = useRangeSelection({
+    ids: selection
+      ? sorted
+          .flat()
+          .filter((item) => !selection.isRowDisabled?.(item))
+          .map(getRowId)
+      : [],
+    selectedCount: selection?.selectedIds.size ?? 0,
+    onSelect: (ids, selected) => selection?.onSelect(ids, selected),
+  });
 
   const list = (
     <Rows spacing="1.5u">
       {groups.map((group, groupIndex) => {
         const isCollapsed = showGroupHeaders && (collapsed[group.id] ?? false);
         const tableLabel = groupIndex === 0 ? ariaLabel : group.title;
-        const items =
-          localSort && sortValue
-            ? sortRowsBy(group.items, sortValue, localSort.descending, intl.locale)
-            : group.items;
+        const items = sorted[groupIndex]!;
         const hasItems = items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
         const showEmpty = group.query.isSuccess && !hasItems;
@@ -309,8 +374,8 @@ export function GroupedTable<T>({
                   >
                     {group.count}
                   </Text>
-                  {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
-                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
+                  {createElement(isCollapsed ? ForwardIcon : CaretDownIcon, {
+                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground",
                   })}
                 </button>
                 {group.headerActions ? (
@@ -328,18 +393,23 @@ export function GroupedTable<T>({
                   table ? (table.rowSize === "compact" ? "one-line" : "two-lines") : undefined
                 }
                 minWidth={{ rem: widths?.total ?? minWidthRem(columns) }}
-                stickyFirstColumn={table !== undefined}
-                stickyOn="above-phones"
+                stickyFirstColumn={hasCheckbox ? "after-checkbox" : table !== undefined || !stacks}
+                stickyOn={stacks ? "above-phones" : "all"}
                 stickyLastColumn={table !== undefined && shown.some(({ actions }) => actions)}
                 surface="card"
-                stackBelow="small"
+                stackBelow={stacks ? "small" : undefined}
                 rowHover
                 busy={group.query.isLoading || group.isLoadingMore}
                 aria-label={tableLabel}
               >
-                {widths ? <TableColumnWidths widths={widths} stacks /> : null}
+                {widths ? (
+                  <TableColumnWidths widths={widths} hasCheckbox={hasCheckbox} stacks={stacks} />
+                ) : null}
                 <TableHeader background={table ? "muted" : "none"}>
                   <TableRow>
+                    {hasCheckbox ? (
+                      <SelectAllHead selection={selection} items={items} getRowId={getRowId} />
+                    ) : null}
                     {shown.map((column) =>
                       table && !column.actions ? (
                         <TableColumnHead
@@ -365,32 +435,63 @@ export function GroupedTable<T>({
                 </TableHeader>
                 <TableBody>
                   {group.query.isLoading ? (
-                    <TableLoadingRows columns={shownShapes} rows={loadingRows} />
+                    <TableLoadingRows
+                      columns={hasCheckbox ? [{}, ...shownShapes] : shownShapes}
+                      rows={loadingRows}
+                    />
                   ) : null}
                   {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
                   {showRows
                     ? items.map((item) => {
                         const failure = rowFailure?.(item);
                         const menu = rowMenu?.(item);
+                        const detail = details?.render(item);
+                        const id = getRowId(item);
+                        const isSelected = selection?.selectedIds.has(id) ?? false;
                         const row = (
-                          <TableRow flash={isNewRow?.(item)}>
+                          <TableRow
+                            flash={isNewRow?.(item)}
+                            selected={isSelected || isCurrentRow?.(item) || undefined}
+                            onClick={onRowClick ? () => onRowClick(item) : undefined}
+                          >
+                            {hasCheckbox ? (
+                              <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
+                                <Checkbox
+                                  checked={isSelected}
+                                  disabled={selection.disabled || selection.isRowDisabled?.(item)}
+                                  onCheckedChange={(checked, { shiftKey }) =>
+                                    select(id, checked === true, shiftKey)
+                                  }
+                                  aria-label={selection.label(item)}
+                                />
+                              </TableCell>
+                            ) : null}
                             {shown.map((column) => (
                               <GroupedTableCell
                                 key={column.id}
                                 column={column}
                                 value={column.cell(item)}
                                 controlled={table !== undefined}
+                                stacks={stacks}
                               />
                             ))}
                           </TableRow>
                         );
                         return (
-                          <Fragment key={getRowId(item)}>
+                          <Fragment key={id}>
                             {rowMenu ? <RowMenu {...(menu ?? NO_ROW_MENU)}>{row}</RowMenu> : row}
                             {failure ? (
                               <TableRow>
                                 <TableCell colSpan={columnCount}>{failure}</TableCell>
                               </TableRow>
+                            ) : null}
+                            {detail ? (
+                              <TableDetailRow
+                                colSpan={columnCount}
+                                open={details?.isOpen(item) ?? false}
+                              >
+                                {detail}
+                              </TableDetailRow>
                             ) : null}
                           </Fragment>
                         );
@@ -441,6 +542,100 @@ export function GroupedTable<T>({
   );
 }
 
+function SelectAllHead<T>({
+  selection,
+  items,
+  getRowId,
+}: {
+  selection: GroupedTableSelection<T>;
+  items: readonly T[];
+  getRowId: (item: T) => string;
+}) {
+  const ids = items.filter((item) => !selection.isRowDisabled?.(item)).map(getRowId);
+  const count = ids.filter((id) => selection.selectedIds.has(id)).length;
+  const isAll = ids.length > 0 && count === ids.length;
+  return (
+    <TableHead alignY="middle">
+      <Checkbox
+        checked={isAll || (count > 0 && "indeterminate")}
+        disabled={selection.disabled}
+        onCheckedChange={() => selection.onSelect(ids, !isAll)}
+        aria-label={selection.allLabel}
+      />
+    </TableHead>
+  );
+}
+
+/** The arrow before the name of a row that opens. See `details` of `GroupedTable`. */
+export function RowDetailsButton({
+  open,
+  label,
+  onToggle,
+}: {
+  open: boolean;
+  /** Says which row it opens, because every row has this button. */
+  label: string;
+  /** Leave it out for a row with nothing more to show. Its name stays in line with the others. */
+  onToggle?: () => void;
+}) {
+  if (!onToggle) return <span className="size-6 shrink-0" />;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      tone="muted"
+      aria-expanded={open}
+      aria-label={label}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+    >
+      <DisclosureIcon open={open} className="size-3.5" />
+    </Button>
+  );
+}
+
+/**
+ * One list in a `GroupedTable`, without a heading over it. The page says what to show instead when
+ * there are no rows or they didn't load.
+ */
+export function ListTable<T>({
+  rows,
+  isLoading = false,
+  isPartial = false,
+  isRefreshing = false,
+  ...props
+}: Omit<ComponentProps<typeof GroupedTable<T>>, "groups" | "showGroupHeaders" | "table"> & {
+  rows: readonly T[];
+  isLoading?: boolean;
+  /** These are not all of the rows, so the headings don't sort them. */
+  isPartial?: boolean;
+  /** Newer rows are on their way, while these still show. */
+  isRefreshing?: boolean;
+  table: TableLayoutState;
+}) {
+  return (
+    <GroupedTable
+      {...props}
+      showGroupHeaders={false}
+      groups={[
+        {
+          id: "rows",
+          title: props.ariaLabel,
+          count: rows.length,
+          items: [...rows],
+          query: { isLoading, isError: false, isSuccess: !isLoading, error: null },
+          emptyTitle: "",
+          hasMore: isPartial,
+          isLoadingMore: isRefreshing,
+        },
+      ]}
+    />
+  );
+}
+
 function defaultKind<T>({ numeric }: GroupedTableColumn<T>): TableColumnKind {
   return numeric ? "number" : "text";
 }
@@ -449,30 +644,53 @@ function GroupedTableCell<T>({
   column,
   value,
   controlled,
+  stacks,
 }: {
   column: GroupedTableColumn<T>;
   value: ReactNode;
   /** The table sets the widths, and can fit a column to what its cells hold. */
   controlled: boolean;
+  /** On phones a value has a line of its own, so all of it shows. */
+  stacks: boolean;
 }) {
   const truncate = (column.overflow ?? "truncate") === "truncate";
 
-  return (
-    <TableCell
-      align={column.align}
-      numeric={column.numeric}
-      width={controlled ? undefined : column.width}
-      tone={column.primary ? "content" : "subtle"}
-      weight={column.primary ? "medium" : undefined}
-      // Shown beside the value on phones. A name or a menu needs none.
-      label={column.primary || column.hideLabel ? undefined : column.label}
+  const style = {
+    align: column.align,
+    numeric: column.numeric,
+    width: controlled ? undefined : column.width,
+  };
+  const content = (
+    <div
+      data-column-content={controlled ? column.id : undefined}
+      className={cn(
+        "min-w-0",
+        truncate ? "truncate" : "break-words",
+        stacks && "max-sm:wrap-anywhere max-sm:whitespace-normal",
+        stacks && !column.primary && "max-sm:text-end",
+      )}
     >
-      <div
-        data-column-content={controlled ? column.id : undefined}
-        className={cn("min-w-0", truncate ? "truncate" : "break-words")}
-      >
-        {isMissingCellValue(value) ? <NoValue /> : value}
-      </div>
+      {isMissingCellValue(value) ? <NoValue /> : value}
+    </div>
+  );
+
+  if (column.primary) {
+    return (
+      <TableRowHeader {...style} tone="content">
+        {content}
+      </TableRowHeader>
+    );
+  }
+  return (
+    // The label is beside the value on phones. A menu needs none.
+    <TableCell
+      {...style}
+      tone="subtle"
+      label={column.hideLabel ? undefined : column.label}
+      // A menu stays beside the name there. Wider buttons get a line of their own.
+      stackAtEnd={column.actions && column.width === "icon"}
+    >
+      {content}
     </TableCell>
   );
 }

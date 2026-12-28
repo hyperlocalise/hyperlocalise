@@ -167,6 +167,10 @@ export interface ContentEditorWorkspaceReview {
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */
   onEditKeyTags?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Opens the character limit dialog for the ticked strings (native projects). */
+  onEditKeyLimits?: (segmentIds: string[], onSaved: () => void) => void;
+  /** Asks which comments on the ticked strings to delete (native projects). */
+  onDeleteComments?: (segmentIds: string[], onDeleted: () => void) => void;
 }
 
 export type ContentEditorStringScreenshots = {
@@ -214,6 +218,15 @@ export interface ContentEditorWorkspaceServices {
     value: string,
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[]>;
+  /**
+   * The AI grammar check of the selected segment, which in Chinese and Japanese also reads the
+   * spelling. Null when there is no answer: what a scan found stays.
+   */
+  runGrammarCheck?: (
+    segment: ContentEditorSegment,
+    value: string,
+    options?: { signal?: AbortSignal },
+  ) => Promise<ContentEditorFormatCheck[] | null>;
   /** On-demand Luna explanation for a classifier guideline finding. */
   runGuidelineExplain?: (
     segment: ContentEditorSegment,

@@ -84,25 +84,37 @@ function queryApi(project: NativeProjectFixture, query: Query, path = "") {
 }
 
 function comment(page: Page, text: string) {
-  return page.getByTestId("issue-comment").filter({ hasText: text });
+  return page.locator("[data-slot=comment]").filter({ hasText: text });
 }
 
-/** The card of the thread that has this comment. */
+/** The thread that has this comment. */
 function thread(page: Page, text: string) {
-  return page.getByRole("article").filter({ has: comment(page, text) });
+  return page.locator("[data-slot=comment-thread]").filter({ has: comment(page, text) });
 }
 
-/** Writes in the last comment box of the page or of a thread, and sends it. */
-async function send(page: Page, scope: Page | Locator, text: string) {
-  await scope.locator(".ProseMirror").last().click();
+/** Writes in the box at the end of the query, and sends it. */
+async function send(page: Page, text: string) {
+  await page.locator(".ProseMirror").last().click();
   await page.keyboard.type(text);
-  const response = await saveQuery(page, () => button(scope, messages.send).last().click());
+  await post(page, text, button(page, messages.send).last());
+}
+
+/** Opens the reply box of a thread, writes in it, and sends it. */
+async function reply(page: Page, to: Locator, text: string) {
+  await button(to, messages.reply).click();
+  await to.locator(".ProseMirror").last().click();
+  await page.keyboard.type(text);
+  await post(page, text, button(to, messages.sendReply));
+}
+
+async function post(page: Page, text: string, sendButton: Locator) {
+  const response = await saveQuery(page, () => sendButton.click());
   expect(response.status()).toBe(201);
   await comment(page, text).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function deleteComment(page: Page, text: string) {
-  await button(comment(page, text), messages.delete).click();
+  await chooseMenuItem(page, button(comment(page, text), messages.more), uiText(messages.delete));
   const response = await saveQuery(page, () => confirmInDialog(page, messages.deleteConfirmAction));
   expect(response.status()).toBe(204);
   await waitForDone(page, messages.deleted);
@@ -163,13 +175,13 @@ describe("query comments and deletion", () => {
 
       await switchTo(page, translator);
       await openQuery(page, project, query);
-      await send(page, page, "Should this be formal?");
+      await send(page, "Should this be formal?");
       await expectQueryNotices(query, [["comment", admin]]);
 
       await switchTo(page, admin);
       await openQuery(page, project, query);
-      await send(page, page, "The deadline is Friday.");
-      await send(page, thread(page, "Should this be formal?"), "Yes, please keep it formal.");
+      await send(page, "The deadline is Friday.");
+      await reply(page, thread(page, "Should this be formal?"), "Yes, please keep it formal.");
       await expectQueryNotices(query, [
         ["comment", admin],
         ["comment", translator],
@@ -177,7 +189,7 @@ describe("query comments and deletion", () => {
       ]);
 
       await openQuery(page, project, query);
-      const cards = page.getByRole("article").filter({ has: page.getByTestId("issue-comment") });
+      const cards = page.locator("[data-slot=comment-thread]");
       await vi.waitFor(async () => expect(await cards.count()).toBe(2), {
         timeout: UI_TIMEOUT_MS,
         interval: 250,
@@ -186,7 +198,7 @@ describe("query comments and deletion", () => {
         ["Should this be formal?", ["Should this be formal?", "Yes, please keep it formal."]],
         ["The deadline is Friday.", ["The deadline is Friday."]],
       ] as const) {
-        const shown = thread(page, card).getByTestId("issue-comment");
+        const shown = thread(page, card).locator("[data-slot=comment]");
         expect(await shown.count(), card).toBe(texts.length);
         for (const [index, text] of texts.entries()) {
           expect(await shown.nth(index).innerText()).toContain(text);
@@ -212,7 +224,7 @@ describe("query comments and deletion", () => {
       const { page, project } = await signInWithProject();
       const query = await addQuery(project, { title: "Which header is this?" });
       await openQuery(page, project, query);
-      await send(page, page, "The one on the first page.");
+      await send(page, "The one on the first page.");
       const box = () => page.locator(".ProseMirror").last();
       const replyBox = () =>
         thread(page, "The one on the first page.").locator(".ProseMirror").last();
@@ -224,6 +236,7 @@ describe("query comments and deletion", () => {
           },
           { timeout: UI_TIMEOUT_MS, interval: 250 },
         );
+      await button(thread(page, "The one on the first page."), messages.reply).click();
       await replyBox().click();
       await page.keyboard.type("Half a reply");
       await box().click();
@@ -266,14 +279,14 @@ describe("query comments and deletion", () => {
 
       await switchTo(page, translator);
       await openQuery(page, project, query);
-      await send(page, page, "Is it one item or many?");
+      await send(page, "Is it one item or many?");
       const own = comment(page, "Is it one item or many?");
-      await button(own, messages.edit).click();
-      await page.getByTestId("issue-comment").locator(".ProseMirror").click();
+      await chooseMenuItem(page, button(own, messages.more), uiText(messages.edit));
+      await page.locator("[data-slot=comment]").locator(".ProseMirror").click();
       await page.keyboard.press("End");
       await page.keyboard.type(" Both occur.");
       const edited = await saveQuery(page, () =>
-        button(page.getByTestId("issue-comment"), messages.save).click(),
+        button(page.locator("[data-slot=comment]"), messages.save).click(),
       );
       expect(edited.status()).toBe(200);
       await waitForDone(page, doneMarkMessages.saved);
@@ -287,9 +300,7 @@ describe("query comments and deletion", () => {
       await switchTo(page, reviewer);
       await openQuery(page, project, query);
       await comment(page, body).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      for (const message of [messages.edit, messages.delete]) {
-        expect(await button(comment(page, body), message).count(), uiText(message)).toBe(0);
-      }
+      expect(await button(comment(page, body), messages.more).count()).toBe(0);
       const path = queryApi(project, query, `/comments/${asked!.id}`);
       for (const [method, change] of [
         ["PATCH", { body: "Changed", mentionedUserIds: [], mentionedIssueIds: [] }],
@@ -300,11 +311,15 @@ describe("query comments and deletion", () => {
       expect(await readComments(query.id)).toEqual([asked]);
 
       // Cancel keeps it. Then the replies go with it, as the question says.
-      await send(page, thread(page, body), "Only plural here.");
+      await reply(page, thread(page, body), "Only plural here.");
       await switchTo(page, translator);
       await openQuery(page, project, query);
-      await send(page, page, "Unrelated note.");
-      await button(comment(page, body), messages.delete).click();
+      await send(page, "Unrelated note.");
+      await chooseMenuItem(
+        page,
+        button(comment(page, body), messages.more),
+        uiText(messages.delete),
+      );
       await page
         .getByRole("alertdialog")
         .getByText(uiText(messages.deleteConfirmDescription, { count: 1 }), { exact: true })
@@ -343,7 +358,7 @@ describe("query comments and deletion", () => {
       await expectQueryNotices(query, [["assigned", translator]]);
 
       await openQuery(page, project, query);
-      await send(page, page, "Please check the invoice too.");
+      await send(page, "Please check the invoice too.");
       expect((await linkQuery(page, kinds.blocks, other)).ok()).toBe(true);
       await expectLink(page, kinds.blocks, other);
 

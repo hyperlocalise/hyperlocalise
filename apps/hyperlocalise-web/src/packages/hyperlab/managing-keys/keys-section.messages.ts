@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const keysSectionMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "API keys",
+    id: "YVP0SrEg8H",
+    description: "Names the list of Hyperlab keys for screen readers",
+  },
   create: {
     defaultMessage: "Create Hyperlab key",
     id: "gikJ2LjKeN",

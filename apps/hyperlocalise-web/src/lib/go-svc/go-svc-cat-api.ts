@@ -546,6 +546,36 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Gives a string comment new words. Only its author may (native projects). */
+  async editComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    body: { text: string; mentionedUserIds: string[] },
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { comment } = await this.request.json<ProjectFileContentEditorCommentResolveResponse>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "PATCH", body, ...options, query: { ...options.query, ...query } },
+    );
+    return comment;
+  }
+
+  /** Deletes a string comment for good, and with a thread's first comment its replies. */
+  async deleteComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "DELETE", ...options, query: { ...options.query, ...query } },
+    );
+  }
+
   /** The first comments of a string's threads that this person follows. */
   async followedThreads(
     organizationSlug: string,
@@ -1366,6 +1396,48 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectFileContentEditorMaxLengthResponse>(
       catPath(organizationSlug, projectId, "segments", externalStringId, "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Gives several native strings one character limit, or removes it (null). With `group`, the one
+   * string's identical copies in that scope get it too.
+   */
+  setMaxLengths(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      maxLength: number | null;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; maxLength: number | null }>(
+      catPath(organizationSlug, projectId, "strings", "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /**
+   * Deletes the comments on several native strings in one language for good, or only the resolved
+   * threads. The count has the replies in it. Queries stay.
+   */
+  deleteComments(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringIds: string[];
+      onlyResolved: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "strings", "comments", "delete"),
       { method: "POST", body, ...options },
     );
   }

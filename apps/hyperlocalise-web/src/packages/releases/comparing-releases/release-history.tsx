@@ -12,22 +12,21 @@
  */
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { StatusBadge } from "@/components/ui/status-badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { NoValue } from "@/components/ui/no-value";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { RowName } from "@/components/ui/row-name";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -37,7 +36,6 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
 import {
@@ -54,7 +52,7 @@ import {
   type ReleaseSummary,
 } from "./release-comparisons";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
-import { personName, ReleasePerson } from "./release-person";
+import { personName } from "./release-person";
 
 type FilterField = "publishedBy" | "dates";
 
@@ -82,6 +80,132 @@ export function ReleaseName({
   );
 }
 
+const releaseStatusKind = ({ isLive, status }: ReleaseSummary): StatusKind =>
+  isLive ? "done" : status === "success" ? "stopped" : "failed";
+
+const changeCount = ({ changes }: ReleaseSummary) =>
+  changes && changes.added + changes.updated + changes.removed;
+
+function useReleaseColumns(
+  onOpenRelease: (releaseId: string) => void,
+): GroupedTableColumn<ReleaseSummary>[] {
+  const intl = useIntl();
+  const notRecorded = <NoValue label={intl.formatMessage(messages.notRecorded)} />;
+  return [
+    {
+      id: "release",
+      label: intl.formatMessage(messages.columnRelease),
+      primary: true,
+      kind: "number",
+      sortValue: ({ sequence }) => sequence,
+      cell: ({ sequence }) => (
+        <RowName name={<FormattedMessage {...messages.releaseName} values={{ sequence }} />} />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "compact",
+      minRem: 7.5,
+      sortValue: (release) => statusSortValue(releaseStatusKind(release)),
+      cell: (release) => {
+        const kind = releaseStatusKind(release);
+        return (
+          <StatusBadge status={kind}>
+            <FormattedMessage
+              {...(kind === "done"
+                ? messages.live
+                : kind === "failed"
+                  ? messages.failed
+                  : messages.replaced)}
+            />
+          </StatusBadge>
+        );
+      },
+    },
+    {
+      id: "published-by",
+      label: intl.formatMessage(messages.columnPublishedBy),
+      width: "medium",
+      minRem: 9.5,
+      sortValue: ({ publishedBy }) => publishedBy && personName(intl, publishedBy),
+      cell: ({ publishedBy }) => (
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          {publishedBy ? (
+            <PersonAvatar userId={publishedBy.id} name={personName(intl, publishedBy)} />
+          ) : null}
+          <CellText tone="subtle">{personName(intl, publishedBy)}</CellText>
+        </Row>
+      ),
+    },
+    {
+      id: "translations",
+      label: intl.formatMessage(messages.columnTranslations),
+      numeric: true,
+      width: "medium",
+      minRem: 10,
+      sortValue: changeCount,
+      cell: (release) => {
+        const count = changeCount(release);
+        return count === null ? notRecorded : intl.formatNumber(count);
+      },
+    },
+    {
+      id: "languages",
+      label: intl.formatMessage(messages.columnLocales),
+      numeric: true,
+      width: "medium",
+      minRem: 10,
+      sortValue: ({ changes }) => changes?.localesChanged,
+      cell: ({ changes }) =>
+        changes ? (
+          <FormattedMessage
+            {...messages.localesChanged}
+            values={{ changed: changes.localesChanged, total: changes.localesTotal }}
+          />
+        ) : (
+          notRecorded
+        ),
+    },
+    {
+      id: "published",
+      label: intl.formatMessage(messages.columnPublished),
+      kind: "date",
+      width: "medium",
+      sortValue: ({ releasedAt }) => Date.parse(releasedAt),
+      cell: ({ releasedAt }) => (
+        <time dateTime={releasedAt}>
+          {intl.formatDate(releasedAt, { dateStyle: "medium", timeStyle: "short" })}
+        </time>
+      ),
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      align: "end",
+      width: "compact",
+      cell: ({ id, sequence }) => (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          aria-label={intl.formatMessage(messages.viewChangesLabel, { sequence })}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenRelease(id);
+          }}
+        >
+          <FormattedMessage {...messages.viewChanges} />
+          <NextIcon data-icon="inline-end" />
+        </Button>
+      ),
+    },
+  ];
+}
+
 /** Every release of a distribution, newest first, one server page at a time. */
 export function ReleaseHistory({
   page: { releases, total, nextCursor, publishers },
@@ -100,6 +224,8 @@ export function ReleaseHistory({
 }) {
   const intl = useIntl();
   const { filters, cursors } = position;
+  const table = useTableLayout("releases");
+  const columns = useReleaseColumns(onOpenRelease);
 
   function updateFilters(next: Partial<ReleaseHistoryFilters>) {
     onPositionChange({ filters: { ...filters, ...next }, cursors: [] });
@@ -182,6 +308,7 @@ export function ReleaseHistory({
               activeCount={filters.publishedBy ? 1 : 0}
               ariaLabel={intl.formatMessage(messages.filterLabel)}
             />
+            <TableColumnsMenu columns={columns} table={table} />
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
@@ -196,37 +323,15 @@ export function ReleaseHistory({
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
       ) : (
         <Box display="flex" flexDirection="column" spacing="1.5u" pending={isRefreshing}>
-          <Table density="comfortable" minWidth="large" stackBelow="small" frame="outline">
-            <TableHeader background="muted">
-              <TableRow>
-                <TableHead>
-                  <FormattedMessage {...messages.columnRelease} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnPublished} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnPublishedBy} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnTranslations} />
-                </TableHead>
-                <TableHead>
-                  <FormattedMessage {...messages.columnLocales} />
-                </TableHead>
-                <TableHead>
-                  <VisuallyHidden>
-                    <FormattedMessage {...messages.columnActions} />
-                  </VisuallyHidden>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {releases.map((release) => (
-                <ReleaseRow key={release.id} release={release} onOpen={onOpenRelease} />
-              ))}
-            </TableBody>
-          </Table>
+          <ListTable
+            ariaLabel={intl.formatMessage(messages.historyTitle)}
+            columns={columns}
+            table={table}
+            rows={releases}
+            getRowId={({ id }) => id}
+            onRowClick={({ id }) => onOpenRelease(id)}
+            isPartial={releases.length < total}
+          />
           <ListPagination
             page={{
               items: releases,
@@ -248,69 +353,5 @@ export function ReleaseHistory({
         </Box>
       )}
     </Rows>
-  );
-}
-
-function ReleaseRow({
-  release,
-  onOpen,
-}: {
-  release: ReleaseSummary;
-  onOpen: (releaseId: string) => void;
-}) {
-  const intl = useIntl();
-  const { changes } = release;
-  const notRecorded = (
-    <Text tagName="span" tone="subtle" size="inherit">
-      <FormattedMessage {...messages.notRecorded} />
-    </Text>
-  );
-  return (
-    <TableRow>
-      <TableCell>
-        <ReleaseName release={release} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.columnPublished} />}>
-        <time dateTime={release.releasedAt}>
-          {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-        </time>
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.columnPublishedBy} />}>
-        <ReleasePerson person={release.publishedBy} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.columnTranslations} />}>
-        {changes ? (
-          <TypographyP size="small">
-            {intl.formatNumber(changes.added + changes.updated + changes.removed)}
-          </TypographyP>
-        ) : (
-          notRecorded
-        )}
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
-        {changes ? (
-          <FormattedMessage
-            {...messages.localesChanged}
-            values={{ changed: changes.localesChanged, total: changes.localesTotal }}
-          />
-        ) : (
-          notRecorded
-        )}
-      </TableCell>
-      <TableCell align="end">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          aria-label={intl.formatMessage(messages.viewChangesLabel, {
-            sequence: release.sequence,
-          })}
-          onClick={() => onOpen(release.id)}
-        >
-          <FormattedMessage {...messages.viewChanges} />
-          <CaretRightIcon data-icon="inline-end" className="rtl:rotate-180" />
-        </Button>
-      </TableCell>
-    </TableRow>
   );
 }

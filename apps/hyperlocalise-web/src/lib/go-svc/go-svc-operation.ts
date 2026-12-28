@@ -103,7 +103,7 @@ export async function runOperation<T>(
   if (operation.status !== "succeeded") {
     throw new GoSvcClientError({
       code: operation.error?.code ?? "operation_cancelled",
-      message: operation.error?.message ?? "This was cancelled. Nothing was changed.",
+      message: operation.error?.message ?? "This was cancelled before it finished.",
     });
   }
   return operation.result as T;

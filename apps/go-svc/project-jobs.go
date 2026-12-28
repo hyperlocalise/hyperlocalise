@@ -586,24 +586,19 @@ func (api *projectAPI) attachJobSourceFiles(ctx context.Context, jobs []jobWithP
 }
 
 func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, orderBy string, args []any) ([]jobWithProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
+	jobs := make([]jobWithProjectRecord, 0)
+	if err := queryWithoutJIT(ctx, api.pool, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
 		"\n        where "+strings.Join(conditions, "\n            and ")+
 		"\n        order by "+orderBy+
-		"\n        limit $"+strconv.Itoa(len(args)), args...)
-	if err != nil {
-		return nil, fmt.Errorf("list jobs: %w", err)
-	}
-	defer rows.Close()
-	jobs := make([]jobWithProjectRecord, 0)
-	for rows.Next() {
+		"\n        limit $"+strconv.Itoa(len(args)), args, func(rows pgx.Rows) error {
 		job, err := scanJobRecord(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scan job: %w", err)
+			return fmt.Errorf("scan job: %w", err)
 		}
 		jobs = append(jobs, job)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate jobs: %w", err)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
@@ -651,6 +646,10 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	case "available":
 		args = append(args, actor.userID)
 		conditions = append(conditions, availableTaskSQL(1, len(args)))
+	}
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
 	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
@@ -768,6 +767,10 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
 	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
+	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)
@@ -904,11 +907,11 @@ func (api *projectAPI) audienceTaskAssignableOwners(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, fmt.Errorf("list task audience owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"members": members, "teams": []map[string]string{}}, http.StatusOK, nil
+	return map[string]any{"members": members, "teams": []map[string]any{}}, http.StatusOK, nil
 }
 
 func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -973,30 +976,42 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
 	// Such a task can also be given to a vendor team, whose managers hand it on.
-	teams := []map[string]string{}
+	teams := []map[string]any{}
 	if fileTask {
 		teamRows, err := api.pool.Query(r.Context(), `
-            select t.id::text, t.name from teams t
+            select t.id::text, t.name, (select count(*)::int from team_memberships tm where tm.team_id = t.id)
+            from teams t
             where t.organization_id = $1 and `+assignableVendorTeamSQL+`
             order by lower(t.name), t.id`, actor.organizationID)
 		if err != nil {
 			return nil, 0, fmt.Errorf("list assignable vendor teams: %w", err)
 		}
 		defer teamRows.Close()
+		teamIDs := []string{}
 		for teamRows.Next() {
 			var id, name string
-			if err := teamRows.Scan(&id, &name); err != nil {
+			var memberCount int
+			if err := teamRows.Scan(&id, &name, &memberCount); err != nil {
 				return nil, 0, fmt.Errorf("scan assignable vendor team: %w", err)
 			}
-			teams = append(teams, map[string]string{"id": id, "name": name})
+			teamIDs = append(teamIDs, id)
+			teams = append(teams, map[string]any{"id": id, "name": name, "memberCount": memberCount})
 		}
 		if err := teamRows.Err(); err != nil {
 			return nil, 0, fmt.Errorf("iterate assignable vendor teams: %w", err)
+		}
+		teamRows.Close()
+		languages, err := loadTeamLanguages(r.Context(), api.pool, actor.organizationID, teamIDs)
+		if err != nil {
+			return nil, 0, err
+		}
+		for i, teamID := range teamIDs {
+			teams[i]["languages"] = languagesOf(languages, teamID)
 		}
 	}
 	return map[string]any{"members": members, "teams": teams}, http.StatusOK, nil
@@ -1045,15 +1060,16 @@ func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("list team task owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, http.StatusOK, nil
 }
 
-// scanAssignableOwners reads the people and adds when they are away or have time for more work.
-func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
+// scanAssignableOwners reads the people and adds what helps to choose between them
+// (people-workload.go).
+func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actor projectActor) ([]map[string]any, error) {
 	defer rows.Close()
 	members := []map[string]any{}
 	userIDs := []string{}
@@ -1076,19 +1092,15 @@ func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, 
 			"lastName":      lastName,
 			"displayName":   display,
 			"avatarUrl":     avatarURL,
-			"isCurrentUser": userID == actorUserID,
+			"isCurrentUser": userID == actor.userID,
 		})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate assignable owners: %w", err)
 	}
 	rows.Close()
-	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
-	if err != nil {
+	if err := addPeopleDetails(ctx, api.pool, actor.organizationID, actor.role, userIDs, members); err != nil {
 		return nil, err
-	}
-	for i, userID := range userIDs {
-		members[i]["availability"] = availabilityOf(availability, userID)
 	}
 	return members, nil
 }

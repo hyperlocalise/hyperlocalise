@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY,
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
+  CONTENT_EDITOR_HIDDEN_TM_MATCH_DETAILS_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
   CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY,
   CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY,
@@ -25,6 +26,7 @@ import {
   readContentEditorSegmentNumbers,
   readContentEditorNearbyStrings,
   readContentEditorContextNotes,
+  readContentEditorHiddenTmMatchDetails,
   readContentEditorScreenshotColumn,
   readContentEditorTextSize,
   readContentEditorTmMatchColumn,
@@ -107,6 +109,28 @@ describe("content editor density", () => {
 
     ui.setShowContextNotes(false);
     expect(new ContentEditorWorkspaceUiStore().showContextNotes).toBe(false);
+  });
+
+  it("shows every detail of a memory match by default and remembers the hidden ones", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.hiddenTmMatchDetails).toEqual([]);
+
+    ui.setTmMatchDetailShown("source", false);
+    ui.setTmMatchDetailShown("memory", false);
+    ui.setTmMatchDetailShown("memory", false);
+    expect(new ContentEditorWorkspaceUiStore().hiddenTmMatchDetails).toEqual(["source", "memory"]);
+
+    ui.setTmMatchDetailShown("source", true);
+    expect(new ContentEditorWorkspaceUiStore().hiddenTmMatchDetails).toEqual(["memory"]);
+  });
+
+  it("ignores hidden match details it does not know", () => {
+    window.localStorage.setItem(
+      CONTENT_EDITOR_HIDDEN_TM_MATCH_DETAILS_STORAGE_KEY,
+      "penalty,score",
+    );
+
+    expect(readContentEditorHiddenTmMatchDetails()).toEqual(["penalty"]);
   });
 
   it("shows the Match % column by default and remembers turning it off", () => {

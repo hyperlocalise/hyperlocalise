@@ -59,7 +59,7 @@ export function ProjectAvatar({
           <ProjectIconTile icon={icon} size={size} />
         )}
         {providerMark && !compact ? (
-          <span className="absolute -right-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
+          <span className="absolute -end-1 -bottom-1 rounded-md border border-border bg-background p-0.5 shadow-resting">
             {providerMark}
           </span>
         ) : null}

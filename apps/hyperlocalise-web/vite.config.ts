@@ -222,11 +222,14 @@ export default defineConfig({
       "hyperlocalise/spacing-steps": "error",
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
+      "hyperlocalise/no-hand-made-history": "error",
+      "hyperlocalise/no-hand-made-list-table": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-made-side-panel": "error",
       "hyperlocalise/no-hover-only": "error",
       "hyperlocalise/no-wide-fixed-width": "error",
+      "hyperlocalise/start-end-classes": "error",
       "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
@@ -244,6 +247,10 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        files: ["**/*.test.{ts,tsx}"],
+        rules: { "hyperlocalise/start-end-classes": "off" },
+      },
       {
         // Sample uploads, and the drawings laid side by side.
         files: ["**/*.{stories,test,fixture}.{ts,tsx}"],
@@ -264,6 +271,7 @@ export default defineConfig({
           "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/no-hand-made-list-table": "off",
           "hyperlocalise/table-phone-layout": "off",
         },
       },
@@ -284,12 +292,34 @@ export default defineConfig({
         rules: { "hyperlocalise/no-hand-made-side-panel": "off" },
       },
       {
+        files: [
+          // Small tables in dialogs and on settings pages.
+          "src/packages/ai/setting-default-models/language-models.tsx",
+          "src/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog.tsx",
+          "src/packages/projects/sharing-projects/project-access-people-section.tsx",
+          "src/packages/releases/delivering-languages/*.tsx",
+          "src/packages/reports/pricing-work/manage-rates-sheet.tsx",
+          // Steps of an import or a check, where every row waits for an answer.
+          "src/packages/glossaries/exchanging-terms/**",
+          "src/packages/memories/aligning-files/correcting-pairs/aligned-pairs.tsx",
+          "src/packages/memories/reviewing-imports/**",
+          "src/packages/qa/checking-samples/sample-strings.tsx",
+          // Reports, to read from top to bottom.
+          "src/packages/reports/reporting-on-tasks/task-report.tsx",
+          "src/packages/ux-audits/checking-markets/reading-results/report-problems.tsx",
+          // Hyperlab's own lists.
+          "src/packages/hyperlab/showing-pages/table.tsx",
+        ],
+        rules: { "hyperlocalise/no-hand-made-list-table": "off" },
+      },
+      {
         // The parts that know their own way to fit a phone.
         files: ["src/components/ui/**", "**/*-story-decorators.tsx"],
         rules: {
           "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/no-hand-made-list-table": "off",
           "hyperlocalise/table-phone-layout": "off",
         },
       },

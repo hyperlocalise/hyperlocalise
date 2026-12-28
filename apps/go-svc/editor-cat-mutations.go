@@ -157,7 +157,7 @@ func (api *editorCatAPI) listSegmentComments(r *http.Request, actor editorCatAct
         select c.id, c.type, c.status, c.text, c.created_at, c.target_locale,
                u.first_name, u.last_name, u.email,
                c.author_user_id::text, c.parent_id::text, c.mentioned_user_ids, c.resolved_at,
-               ru.first_name, ru.last_name
+               ru.first_name, ru.last_name, c.edited_at
         from project_translation_comments c
         left join users u on u.id = c.author_user_id
         left join users ru on ru.id = c.resolved_by_user_id
@@ -179,11 +179,11 @@ func (api *editorCatAPI) listSegmentComments(r *http.Request, actor editorCatAct
 		var status, first, last, email *string
 		var authorUserID, parentID, resolvedFirst, resolvedLast *string
 		var mentionedRaw []byte
-		var resolvedAt *time.Time
+		var resolvedAt, editedAt *time.Time
 		var created time.Time
 		var comment editorCatComment
 		if err := rows.Scan(&comment.ExternalCommentID, &commentType, &status, &text, &created, &locale, &first, &last, &email,
-			&authorUserID, &parentID, &mentionedRaw, &resolvedAt, &resolvedFirst, &resolvedLast); err != nil {
+			&authorUserID, &parentID, &mentionedRaw, &resolvedAt, &resolvedFirst, &resolvedLast, &editedAt); err != nil {
 			return nil, err
 		}
 		comment.AuthorUserID = authorUserID
@@ -194,13 +194,17 @@ func (api *editorCatAPI) listSegmentComments(r *http.Request, actor editorCatAct
 			comment.ResolvedAt = &formatted
 			comment.ResolvedBy = formatEditorCatAuthor(resolvedFirst, resolvedLast, nil)
 		}
+		if editedAt != nil {
+			formatted := formatGlossaryTime(*editedAt)
+			comment.EditedAt = &formatted
+		}
 		createdAt := formatGlossaryTime(created)
 		comment.Type = commentType
 		comment.Status = status
 		comment.Text = text
 		comment.CreatedAt = &createdAt
 		comment.Locale = &locale
-		comment.CanResolve = actor.CanResolveComment(commentType, authorUserID, parentID, locale)
+		actor.SetCommentRights(&comment, locale)
 		if actor.TaskScope != nil {
 			// Names only: a member's email address is not for someone here through a task.
 			email = nil
@@ -494,7 +498,7 @@ func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, pro
 	if r.PathValue("externalStringId") != trimEditorCat(body.ExternalStringID) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if body.MaxLength != nil && (*body.MaxLength < 1 || *body.MaxLength > 100_000) {
+	if body.MaxLength != nil && (*body.MaxLength < 1 || *body.MaxLength > editorCatMaxCharacterLimit) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)

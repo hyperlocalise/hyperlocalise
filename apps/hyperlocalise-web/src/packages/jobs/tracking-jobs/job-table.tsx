@@ -28,6 +28,7 @@ import type {
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
 
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import { JobOpenComments, JobProgress, JobWords } from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
@@ -83,6 +84,31 @@ export function useJobTableColumns({
       label: intl.formatMessage(messages.languages),
       ...LANGUAGES_COLUMN_SIZE,
       render: ({ job }) => <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
+    },
+    {
+      id: "words",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.words),
+      width: "narrow",
+      render: ({ job }) => <JobWords job={job} />,
+    },
+    {
+      id: "progress",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.progress),
+      width: "narrow",
+      render: ({ job }) => <JobProgress job={job} />,
+    },
+    {
+      id: "comments",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(messages.openComments),
+      width: "compact",
+      minRem: 7.75,
+      render: ({ job }) => <JobOpenComments job={job} />,
     },
     {
       id: "due",

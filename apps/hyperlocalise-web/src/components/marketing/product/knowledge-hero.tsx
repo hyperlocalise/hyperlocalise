@@ -13,7 +13,8 @@
  * Version 2.0 or later.
  */
 import { motion, useReducedMotion, type Variants } from "motion/react";
-import { ArrowRightIcon, BrainIcon, DatabaseIcon, TranslateIcon } from "@phosphor-icons/react";
+import { BrainIcon, DatabaseIcon, TranslateIcon } from "@phosphor-icons/react";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage } from "react-intl";
 
@@ -130,7 +131,7 @@ export function KnowledgeHero({
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               <FormattedMessage {...knowledgeMockMessages.requestDemo} />
-              <ArrowRightIcon data-icon="inline-end" className="size-4" />
+              <ForwardIcon data-icon="inline-end" className="size-4" />
             </Button>
           </Reveal>
 

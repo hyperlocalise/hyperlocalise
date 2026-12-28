@@ -12,16 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { List } from "@/components/ui/list";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text, Title } from "@/components/ui/typography";
+import {
+  Timeline,
+  TimelineEntry,
+  TimelineSkeleton,
+  type TimelineAction,
+} from "@/components/ui/timeline";
+import { Text } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -29,10 +33,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
-import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
+import { activityLogTimelineActor } from "@/packages/workspace/following-activity/activity-log-actor";
 
 import { dictionaryStatusLabel, type DictionaryStatus } from "./dictionary-status";
 import { dictionaryActivityMessages as messages } from "./dictionary-activity-sheet.messages";
@@ -95,22 +96,29 @@ function statusName(value: unknown, intl: IntlShape): string {
     : status;
 }
 
-/** One activity entry as a sentence, or null for an event this panel doesn't describe. */
-function describe(item: DictionaryActivityEvent, intl: IntlShape): ReactNode {
-  const actorName = text(item.actor.displayName);
+const EVENT_ACTIONS: Partial<Record<string, TimelineAction>> = {
+  dictionary_words_added: "add",
+  dictionary_words_removed: "remove",
+  dictionary_words_moved: "edit",
+  dictionary_word_match_case_changed: "edit",
+  dictionary_imported: "import",
+  dictionary_status_changed: "edit",
+  dictionary_updated: "edit",
+  dictionary_project_attached: "add",
+  dictionary_project_detached: "remove",
+  dictionary_created: "add",
+};
+
+const strong = (chunks: ReactNode[]) => (
+  <Text tagName="span" weight="medium" size="inherit">
+    {chunks}
+  </Text>
+);
+
+/** An event as a sentence. */
+function describe(item: DictionaryActivityEvent, actor: ReactNode, intl: IntlShape): ReactNode {
   const payload = item.payload;
-  const rich = {
-    actor: () => (
-      <Text tagName="span" weight="semibold" tone="content" size="inherit">
-        {actorName}
-      </Text>
-    ),
-    b: (chunks: ReactNode[]) => (
-      <Text tagName="span" weight="semibold" tone="content" size="inherit">
-        {chunks}
-      </Text>
-    ),
-  };
+  const rich = { actor: () => actor, b: strong };
   const project = text(item.target.displayName) || intl.formatMessage(messages.aProject);
   switch (item.eventType) {
     case "dictionary_words_added":
@@ -181,6 +189,40 @@ function describe(item: DictionaryActivityEvent, intl: IntlShape): ReactNode {
   }
 }
 
+function DictionaryActivityRow({
+  item,
+  action,
+}: {
+  item: DictionaryActivityEvent;
+  action: TimelineAction;
+}) {
+  const intl = useIntl();
+  const skipped = number(item.payload.skippedCount);
+  return (
+    <TimelineEntry
+      actor={activityLogTimelineActor(item.actor)}
+      action={action}
+      at={item.createdAt}
+      title={(name) => describe(item, name, intl)}
+      details={
+        item.eventType === "dictionary_imported" ? (
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(
+              skipped > 0 ? messages.importSummarySkipped : messages.importSummary,
+              {
+                b: strong,
+                added: intl.formatNumber(number(item.payload.itemCount)),
+                skipped: intl.formatNumber(skipped),
+                locale: text(item.payload.locale),
+              },
+            )}
+          </Text>
+        ) : null
+      }
+    />
+  );
+}
+
 /** What people did to a dictionary, by day. */
 export function DictionaryActivitySheet({
   open,
@@ -194,6 +236,7 @@ export function DictionaryActivitySheet({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  now,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -207,56 +250,12 @@ export function DictionaryActivitySheet({
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
   const intl = useIntl();
-  const [now] = useState(() => new Date());
-
-  const items = events
-    .map((item) => ({ item, sentence: describe(item, intl) }))
-    .filter((entry) => entry.sentence !== null);
-
-  const timeZone = displayTimeZone(intl);
-  const groups: { key: string; label: string; entries: typeof items }[] = [];
-  for (const entry of items) {
-    const date = new Date(entry.item.createdAt);
-    const key = calendarDay(date, timeZone);
-    const daysAgo = calendarDaysBetween(date, now, timeZone);
-    let group = groups.find((candidate) => candidate.key === key);
-    if (!group) {
-      group = {
-        key,
-        label:
-          daysAgo === 0
-            ? intl.formatMessage(messages.today)
-            : daysAgo === 1
-              ? intl.formatMessage(messages.yesterday)
-              : intl.formatDate(date, { weekday: "long", month: "short", day: "numeric" }),
-        entries: [],
-      };
-      groups.push(group);
-    }
-    group.entries.push(entry);
-  }
-
-  function when(createdAt: string): string {
-    const date = new Date(createdAt);
-    const daysAgo = calendarDaysBetween(date, now, timeZone);
-    const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
-    if (daysAgo === 0) {
-      return minutes < 60
-        ? intl.formatRelativeTime(-Math.max(minutes, 0), "minute", { numeric: "auto" })
-        : intl.formatRelativeTime(-Math.round(minutes / 60), "hour", { numeric: "auto" });
-    }
-    const time = intl.formatTime(date, { hour: "2-digit", minute: "2-digit" });
-    return daysAgo === 1
-      ? intl.formatMessage(messages.yesterdayAt, { time })
-      : intl.formatDate(date, {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-  }
+  // A newer server can send an event that this panel can't describe.
+  const items = events.filter(({ eventType }) => EVENT_ACTIONS[eventType]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -295,96 +294,30 @@ export function DictionaryActivitySheet({
         <ScrollArea overscroll="contain" height="fill">
           <Box paddingX="2u" paddingBottom="3u">
             {isLoading ? (
-              <Box display="grid" spacing="2u" paddingTop="1u">
-                {[0, 1, 2, 3].map((index) => (
-                  <Row key={index} spacing="1.5u" width="auto">
-                    <Skeleton shape="round" size={7} />
-                    <Box display="grid" flexSize="grow" spacing="1u">
-                      <Skeleton height={3.5} width="4/5" />
-                      <Skeleton height={3} width={24} />
-                    </Box>
-                  </Row>
-                ))}
+              <Box paddingTop="1u">
+                <TimelineSkeleton rows={4} />
               </Box>
             ) : loadError ? (
               <LoadError title={loadError.message} onRetry={loadError.onRetry} />
-            ) : groups.length === 0 ? (
+            ) : items.length === 0 ? (
               <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.empty} />
               </Box>
             ) : (
               <Box display="grid" spacing="3u">
-                {groups.map((group) => (
-                  <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
-                    <Title tagName="h3" typographyRole="label-title" tone="subtle">
-                      {group.label}
-                    </Title>
-                    <List ordered spacing="2u">
-                      {group.entries.map(({ item, sentence }) => {
-                        const actorName = text(item.actor.displayName);
-                        const imported = item.eventType === "dictionary_imported";
-                        return (
-                          <Row tagName="li" key={item.id} spacing="1.5u" width="auto">
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
-                                identityTintClass(actorName),
-                              )}
-                            >
-                              {identityInitials(actorName)}
-                            </span>
-                            <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
-                              <Text size="small" tone="subtle">
-                                {sentence}
-                              </Text>
-                              {imported ? (
-                                <Box display="flex">
-                                  <Box
-                                    tagName="p"
-                                    borderRadius="standard"
-                                    border="standard"
-                                    background="muted"
-                                    paddingX="1.5u"
-                                    paddingY="0.5u"
-                                    textSize="xsmall"
-                                    textTone="subtle"
-                                  >
-                                    {intl.formatMessage(
-                                      number(item.payload.skippedCount) > 0
-                                        ? messages.importSummarySkipped
-                                        : messages.importSummary,
-                                      {
-                                        b: (chunks: ReactNode[]) => (
-                                          <Text
-                                            tagName="span"
-                                            weight="semibold"
-                                            tone="content"
-                                            size="inherit"
-                                          >
-                                            {chunks}
-                                          </Text>
-                                        ),
-                                        added: intl.formatNumber(number(item.payload.itemCount)),
-                                        skipped: intl.formatNumber(
-                                          number(item.payload.skippedCount),
-                                        ),
-                                        locale: text(item.payload.locale),
-                                      },
-                                    )}
-                                  </Box>
-                                </Box>
-                              ) : null}
-                              <Text size="xsmall" tone="subtle">
-                                {when(item.createdAt)}
-                              </Text>
-                            </Box>
-                          </Row>
-                        );
-                      })}
-                    </List>
-                  </Box>
-                ))}
+                <Timeline
+                  items={items}
+                  keyOf={({ id }) => id}
+                  timeOf={({ createdAt }) => createdAt}
+                  now={now}
+                >
+                  {(item) => (
+                    <DictionaryActivityRow
+                      item={item}
+                      action={EVENT_ACTIONS[item.eventType] ?? "edit"}
+                    />
+                  )}
+                </Timeline>
                 {hasMore ? (
                   <Button
                     type="button"

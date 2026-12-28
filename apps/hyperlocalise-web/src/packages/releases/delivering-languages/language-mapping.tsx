@@ -15,7 +15,6 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwiseIcon,
-  ArrowLeftIcon,
   FloppyDiskIcon,
   InfoIcon,
   PlusIcon,
@@ -25,6 +24,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { BackIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
@@ -206,7 +206,7 @@ export function LanguageMapping({
               aria-label={intl.formatMessage(messages.back)}
               onClick={onBack}
             >
-              <ArrowLeftIcon className="rtl:rotate-180" />
+              <BackIcon />
             </Button>
             <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.openMapping} />

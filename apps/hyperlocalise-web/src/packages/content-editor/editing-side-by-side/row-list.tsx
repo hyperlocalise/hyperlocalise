@@ -510,9 +510,9 @@ export const ContentEditorSideBySideVirtualList = observer(
     });
     const rowMenuSelection = useContentEditorRowMenuSelection();
     const [rowMenu] = useState(() => createDropdownMenuController<string>());
-    const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
+    const latestRowMenuInputs = useRef({ items, focusedSegmentId, canEdit });
     useLayoutEffect(() => {
-      latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
+      latestRowMenuInputs.current = { items, focusedSegmentId, canEdit };
     });
     const [rowMenuStringActions] = useState<ContentEditorRowMenuStringActions>(() => ({
       findSegment: (segmentId) => {
@@ -539,10 +539,7 @@ export const ContentEditorSideBySideVirtualList = observer(
         if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
       },
       addToIssueSheet: (segmentId) => rowActions.addToIssueSheet(segmentId),
-      shareUrlFor: (segmentId) =>
-        latestRowMenuInputs.current.focusedSegmentId === segmentId
-          ? latestRowMenuInputs.current.segmentShareUrl
-          : null,
+      isOpen: (segmentId) => latestRowMenuInputs.current.focusedSegmentId === segmentId,
     }));
     const rowMenuStrings = useMemo<ContentEditorRowMenuStringActions>(
       () => ({

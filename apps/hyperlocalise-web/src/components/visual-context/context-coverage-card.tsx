@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, CaretDownIcon, ImageIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ImageIcon } from "@phosphor-icons/react";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import { StatusDot } from "@/components/ui/status-dot";
 import Link from "next/link";
@@ -194,7 +195,7 @@ export function ContextCoverageCardView({
                   {...messages.pendingLink}
                   values={{ count: coverage.pendingStrings }}
                 />
-                <ArrowRightIcon />
+                <ForwardIcon />
               </Link>
             ) : null}
             {coverage.uncoveredStrings > 0 ? (
@@ -207,7 +208,7 @@ export function ContextCoverageCardView({
                   {...messages.uncoveredLink}
                   values={{ count: coverage.uncoveredStrings }}
                 />
-                <ArrowRightIcon />
+                <ForwardIcon />
               </Link>
             ) : null}
           </Row>

@@ -21,8 +21,8 @@ export const commentsMessages = defineMessages({
     description: "Section heading for reviewer comments on the current segment",
   },
   noComments: {
-    defaultMessage: "No comments yet. Add a note for reviewers or translators.",
-    id: "EQ94/v/KcI",
+    defaultMessage: "No comments yet. Ask about this string, or leave a note for the reviewer.",
+    id: "51EtCx8Psh",
     description: "Empty state for the segment comments section",
   },
   commentPlaceholder: {
@@ -31,14 +31,19 @@ export const commentsMessages = defineMessages({
     description: "Placeholder for the segment comment input",
   },
   addComment: {
-    defaultMessage: "Add comment",
-    id: "Iv9Zw2Kz/I",
+    defaultMessage: "Comment",
+    id: "op0+DGKRTT",
     description: "Button to submit a new segment comment",
   },
   commentIssueLabel: {
     defaultMessage: "Issue",
     id: "rfurrkqR11",
     description: "Badge label for an unresolved TMS issue on a segment",
+  },
+  resolvedIssueLabel: {
+    defaultMessage: "Resolved issue",
+    id: "Np7bmhI13a",
+    description: "Status of a comment that is a resolved issue in the connected TMS",
   },
   postingComment: {
     defaultMessage: "Posting…",

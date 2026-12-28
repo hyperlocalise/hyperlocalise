@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,7 +111,7 @@ export function LocalisationAuditForm({
         />
         <Button type="submit" size="lg" pending={pending} pendingLabel={copy.submitting}>
           {copy.submit}
-          {pending ? null : <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />}
+          {pending ? null : <ForwardIcon className="size-4" aria-hidden />}
         </Button>
       </div>
 

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PersonChoice } from "@/packages/workspace/choosing-people/person-choice";
 import { FolderIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,13 @@ function trackedJob(job: Partial<TrackedJob> & Pick<TrackedJob, "id" | "name">):
     isAgent: false,
     failureReason: null,
     unfinishedLocales: null,
+    numbers: {
+      words: 1240,
+      strings: 180,
+      translatedStrings: 81,
+      approvedStrings: 36,
+      openComments: 0,
+    },
     detailHref: `#${job.id}`,
     editorHref: null,
     ...job,
@@ -54,6 +62,13 @@ export const trackedJobs: TrackedJob[] = [
     dueDate: "2026-06-16T09:00:00.000Z",
     assigneeNames: ["Mina Chen", "Otto Berg", "Lena Ruiz"],
     editorHref: "#job-101-editor",
+    numbers: {
+      words: 860,
+      strings: 124,
+      translatedStrings: 124,
+      approvedStrings: 70,
+      openComments: 3,
+    },
   }),
   trackedJob({
     id: "job-102",
@@ -82,6 +97,13 @@ export const trackedJobs: TrackedJob[] = [
     updatedAt: "2026-06-10T15:00:00.000Z",
     completedAt: "2026-06-10T15:00:00.000Z",
     editorHref: "#job-104-editor",
+    numbers: {
+      words: 412,
+      strings: 60,
+      translatedStrings: 60,
+      approvedStrings: 60,
+      openComments: 0,
+    },
   }),
   trackedJob({
     id: "job-105",
@@ -89,6 +111,7 @@ export const trackedJobs: TrackedJob[] = [
     urgentFileCount: 2,
     dueDate: "2026-06-12T09:00:00.000Z",
     updatedAt: "2026-05-02T15:00:00.000Z",
+    numbers: null,
   }),
 ];
 
@@ -132,6 +155,13 @@ export const worstCaseJobs: TrackedJob[] = [
       "Đặng Thị Ngọc Hân",
     ],
     editorHref: "#job-201-editor",
+    numbers: {
+      words: 12_845_902,
+      strings: 48_000_000,
+      translatedStrings: 47_999_999,
+      approvedStrings: 1,
+      openComments: 128_431,
+    },
   }),
   trackedJob({
     id: "job-202",
@@ -143,6 +173,7 @@ export const worstCaseJobs: TrackedJob[] = [
     locales: ["ja"],
     assigneeNames: ["J"],
     editorHref: "#job-202-editor",
+    numbers: "loading",
   }),
   trackedJob({
     id: "job-203",
@@ -154,6 +185,7 @@ export const worstCaseJobs: TrackedJob[] = [
       "The provider answered 429 Too Many Requests for https://example.com/v1/projects/q3-launch/strings?locale=zh-Hant-TW&page=48",
     unfinishedLocales: "Unfinished: Chinese (Traditional, Taiwan), Portuguese (Brazil)",
     locales: ["zh-Hant-TW", "sr-Latn-RS"],
+    numbers: "failed",
   }),
   trackedJob({
     id: "job-204",
@@ -229,11 +261,35 @@ export const renderStoryJobLink: JobLinkRenderer = ({
   );
 };
 
-export const storyPeople = [
-  { id: "user_mina", name: "Mina Chen", email: "mina@acme.test" },
-  { id: "user_otto", name: "Otto Berg", email: "otto@acme.test" },
-  { id: "user_lena", name: "Lena Ruiz", email: "lena@acme.test" },
-  { id: "user_tomas", name: "Tomás Almeida", email: "tomas@acme.test" },
+export const storyPeople: PersonChoice[] = [
+  {
+    id: "user_mina",
+    name: "Mina Chen",
+    email: "mina@acme.test",
+    languages: ["fr-FR"],
+    workload: { openJobs: 6, dueSoonJobs: 2, overdueJobs: 1 },
+  },
+  {
+    id: "user_otto",
+    name: "Otto Berg",
+    email: "otto@acme.test",
+    languages: ["de-DE", "nl-NL"],
+    workload: { openJobs: 2, dueSoonJobs: 0, overdueJobs: 0 },
+  },
+  {
+    id: "user_lena",
+    name: "Lena Ruiz",
+    email: "lena@acme.test",
+    languages: ["es-ES"],
+    workload: { openJobs: 0, dueSoonJobs: 0, overdueJobs: 0 },
+  },
+  {
+    id: "user_tomas",
+    name: "Tomás Almeida",
+    email: "tomas@acme.test",
+    languages: ["pt-BR"],
+    workload: { openJobs: 4, dueSoonJobs: 1, overdueJobs: 0 },
+  },
 ];
 
 const WORST_CASE_NAMES = [
@@ -276,6 +332,7 @@ export function storyJobEditing(
                   name: job.assigneeNames[0],
                 }
               : null,
+          locales: job.locales,
           dueAt: job.dueDate,
           urgent: job.urgent ?? false,
           cancellable: !isClosedJobStatus(job.status),

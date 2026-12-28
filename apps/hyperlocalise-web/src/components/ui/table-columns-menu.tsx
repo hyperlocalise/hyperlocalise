@@ -31,7 +31,7 @@ import {
 
 import { PropertyPill } from "./property-menu";
 import { tableColumnName, type TableControlledColumn } from "./table-column-head";
-import { orderColumns } from "./table-column-layout";
+import { isColumnShown, orderColumns, showColumn } from "./table-column-layout";
 import { tableColumnsMessages as messages } from "./table-columns.messages";
 import type { TableLayoutState } from "./use-table-layout";
 
@@ -85,18 +85,12 @@ export function TableColumnsMenu({
             <FormattedMessage {...messages.columns} />
           </DropdownMenuLabel>
           {orderColumns(columns, layout.order)
-            .filter((column) => !column.primary && !column.actions)
+            .filter((column) => !column.primary && !column.actions && !column.onHide)
             .map((column) => (
               <DropdownMenuCheckboxItem
                 key={column.id}
-                checked={!layout.hidden.includes(column.id)}
-                onCheckedChange={(shown) =>
-                  onLayoutChange({
-                    hidden: shown
-                      ? layout.hidden.filter((id) => id !== column.id)
-                      : [...layout.hidden, column.id],
-                  })
-                }
+                checked={isColumnShown(column, layout)}
+                onCheckedChange={(isShown) => onLayoutChange(showColumn(column, layout, isShown))}
               >
                 {column.icon}
                 {tableColumnName(column)}

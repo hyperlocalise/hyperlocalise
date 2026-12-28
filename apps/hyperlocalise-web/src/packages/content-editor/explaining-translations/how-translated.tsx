@@ -11,11 +11,17 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowRightIcon, CheckCircleIcon, FolderIcon, WarningIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, FolderIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CommentIcon, GuidelineIcon, JobsIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
+import {
+  CommentIcon,
+  ForwardIcon,
+  GuidelineIcon,
+  JobsIcon,
+  ScreenshotsIcon,
+} from "@/components/ui/app-icons";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Estimate, NumberSource } from "@/components/ui/estimate";
 import { Box } from "@/components/ui/layout/box";
@@ -337,10 +343,7 @@ function TermLine({
       >
         {term.source}
       </mark>{" "}
-      <ArrowRightIcon
-        aria-hidden
-        className="inline size-3 text-muted-foreground rtl:-scale-x-100"
-      />{" "}
+      <ForwardIcon aria-hidden className="inline size-3 text-muted-foreground" />{" "}
       <Text tagName="span" size="inherit" lang={contentLang(targetLocale)}>
         {term.target}
       </Text>

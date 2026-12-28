@@ -12,26 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableDetailRow,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+  ListTable,
+  RowDetailsButton,
+  type GroupedTableColumn,
+} from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
+import { sortRowsBy } from "@/components/ui/table-column-layout";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { useMemo, useState, type ReactNode } from "react";
-import {
-  CaretDownIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  FunnelSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
@@ -73,13 +67,12 @@ import {
   buildLanguageRows,
   countLanguagesByFilter,
   filterLanguageRows,
-  LANGUAGE_SORTS,
+  LANGUAGE_STATUS_ORDER,
   LANGUAGE_STATUS_FILTERS,
   paginate,
   PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD,
   PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
   type LanguageRowModel,
-  type LanguageSort,
   type LanguageStatus,
   type LanguageStatusFilter,
 } from "./project-overview-languages-model";
@@ -226,200 +219,119 @@ export function LanguageProgressBar({
   );
 }
 
-const COLUMN_COUNT = 6;
-
-function LanguagesHeader({
-  selecting,
-  allChecked,
-}: {
-  selecting: SelectionProps | null;
-  allChecked: boolean | "indeterminate";
-}) {
-  const intl = useIntl();
-  return (
-    <TableHeader background="muted">
-      <TableRow>
-        {selecting ? (
-          <TableHead width="icon">
-            <Checkbox
-              checked={allChecked}
-              onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
-              aria-label={intl.formatMessage(messages.selectAll)}
-            />
-          </TableHead>
-        ) : null}
-        <TableHead width="quarter">
-          <FormattedMessage {...messages.columnLanguage} />
-        </TableHead>
-        <TableHead width="quarter">
-          <FormattedMessage {...messages.columnProgress} />
-        </TableHead>
-        <TableHead numeric>
-          <FormattedMessage {...messages.columnTranslated} />
-        </TableHead>
-        <TableHead numeric>
-          <FormattedMessage {...messages.columnApproved} />
-        </TableHead>
-        <TableHead>
-          <FormattedMessage {...messages.columnStatus} />
-        </TableHead>
-        <TableHead hideLabel>
-          <FormattedMessage {...messages.columnAction} />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function SkeletonRows({ count, selecting }: { count: number; selecting: boolean }) {
-  return Array.from({ length: count }, (_, index) => (
-    <TableRow key={index} aria-hidden="true">
-      {selecting ? <TableCell /> : null}
-      <TableCell>
-        <Skeleton height={2.5} width={28} />
-      </TableCell>
-      <TableCell>
-        <Skeleton height={2.5} width="full" />
-      </TableCell>
-      <TableCell>
-        <Skeleton height={2.5} width={10} align="end" />
-      </TableCell>
-      <TableCell>
-        <Skeleton height={2.5} width={10} align="end" />
-      </TableCell>
-      <TableCell>
-        <Skeleton height={2.5} width={24} />
-      </TableCell>
-      {/* As tall as the action it stands in for, so the rows keep their height. */}
-      <TableCell>
-        <Skeleton height={7} width={16} align="end" />
-      </TableCell>
-    </TableRow>
-  ));
-}
-
 type SelectionProps = {
   selected: ReadonlySet<string>;
-  onToggle: (locale: string, checked: boolean) => void;
-  onToggleAll: (checked: boolean) => void;
+  onSelect: (locales: readonly string[], checked: boolean) => void;
 };
 
-function LanguageRow({
-  model,
+function useLanguageColumns({
   mode,
-  expanded,
-  onToggleExpanded,
+  openLocale,
+  onToggleOpen,
   onAction,
-  details,
-  flash,
-  selecting,
 }: {
-  model: LanguageRowModel;
   mode: LanguagesMode;
-  expanded: boolean;
-  onToggleExpanded: () => void;
+  openLocale: string | null;
+  /** Null while the rows don't open. */
+  onToggleOpen: ((locale: string) => void) | null;
   onAction: (action: LanguageRowAction) => void;
-  details: ReactNode;
-  flash: boolean;
-  selecting: SelectionProps | null;
-}) {
+}): GroupedTableColumn<LanguageRowModel>[] {
   const intl = useIntl();
-  const { row, status } = model;
-  const action = languageRowAction(status, row.locale, mode);
-  const checked = selecting?.selected.has(row.locale) ?? false;
-  const canExpand = Boolean(details) && !selecting;
-
-  return (
-    <>
-      <TableRow
-        selected={checked}
-        flash={flash}
-        onClick={
-          canExpand
-            ? (event) => {
-                // The trailing action and its link handle their own clicks.
-                if ((event.target as HTMLElement).closest("a,button,[role=checkbox]")) return;
-                onToggleExpanded();
-              }
-            : undefined
-        }
-      >
-        {selecting ? (
-          <TableCell width="icon">
-            <Checkbox
-              checked={checked}
-              onCheckedChange={(next) => selecting.onToggle(row.locale, next === true)}
-              aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
-            />
-          </TableCell>
-        ) : null}
-        <TableRowHeader>
-          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-            <LanguageFlag locale={row.locale} />
-            {canExpand ? (
-              <button
-                type="button"
-                onClick={onToggleExpanded}
-                aria-expanded={expanded}
-                className="-mx-1 min-w-0 truncate rounded-sm px-1 text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-              >
-                {model.label}
-              </button>
-            ) : (
-              <Text
-                tagName="span"
-                minWidth="0"
-                lineClamp={1}
-                weight="medium"
-                tone="content"
-                size="inherit"
-              >
-                {model.label}
-              </Text>
-            )}
-          </Row>
-        </TableRowHeader>
-        <TableCell>
-          <LanguageProgressBar
-            row={row}
-            label={intl.formatMessage(messages.progressLabel, { language: model.label })}
-          />
-        </TableCell>
-        <TableCell numeric>
-          <FormattedMessage
-            {...messages.percent}
-            values={{ percent: percentDone(row.translationProgress) }}
-          />
-        </TableCell>
-        <TableCell numeric>
-          <FormattedMessage
-            {...messages.percent}
-            values={{ percent: percentDone(row.approvalProgress) }}
-          />
-        </TableCell>
-        <TableCell overflow="nowrap">
-          <StatusBadge status={languageStatusKind(status)}>
-            {languageStatusLabel(status, mode, intl)}
-          </StatusBadge>
-        </TableCell>
-        <TableCell align="end">
-          <button
-            type="button"
-            onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          >
+  return [
+    {
+      id: "language",
+      label: intl.formatMessage(messages.columnLanguage),
+      primary: true,
+      sortValue: ({ label }) => label,
+      cell: ({ row, label }) => (
+        <RowName
+          leading={
+            <>
+              {onToggleOpen ? (
+                <RowDetailsButton
+                  open={openLocale === row.locale}
+                  label={intl.formatMessage(messages.languageDetails, { language: label })}
+                  onToggle={() => onToggleOpen(row.locale)}
+                />
+              ) : null}
+              <LanguageFlag locale={row.locale} />
+            </>
+          }
+          name={label}
+          fullName={label}
+          detail={row.locale}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "medium",
+      minRem: 9.5,
+      sortValue: ({ status }) => LANGUAGE_STATUS_ORDER.indexOf(status.kind),
+      cell: ({ status }) => (
+        <StatusBadge status={languageStatusKind(status)}>
+          {languageStatusLabel(status, mode, intl)}
+        </StatusBadge>
+      ),
+    },
+    {
+      id: "progress",
+      label: intl.formatMessage(messages.columnProgress),
+      width: "wide",
+      minRem: 6,
+      cell: ({ row, label }) => (
+        <LanguageProgressBar
+          row={row}
+          label={intl.formatMessage(messages.progressLabel, { language: label })}
+        />
+      ),
+    },
+    {
+      id: "translated",
+      label: intl.formatMessage(messages.columnTranslated),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ translatedPercent }) => translatedPercent,
+      cell: ({ row }) => (
+        <FormattedMessage
+          {...messages.percent}
+          values={{ percent: percentDone(row.translationProgress) }}
+        />
+      ),
+    },
+    {
+      id: "approved",
+      label: intl.formatMessage(messages.columnApproved),
+      numeric: true,
+      width: "narrow",
+      sortValue: ({ approvedPercent }) => approvedPercent,
+      cell: ({ row }) => (
+        <FormattedMessage
+          {...messages.percent}
+          values={{ percent: percentDone(row.approvalProgress) }}
+        />
+      ),
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(messages.columnAction),
+      hideLabel: true,
+      actions: true,
+      align: "end",
+      width: "compact",
+      cell: ({ row, status }) => {
+        const action = languageRowAction(status, row.locale, mode);
+        return (
+          <Button type="button" variant="ghost" size="xs" onClick={() => onAction(action)}>
             {actionLabel(action, mode, intl)}
-            <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-          </button>
-        </TableCell>
-      </TableRow>
-      {canExpand ? (
-        <TableDetailRow colSpan={COLUMN_COUNT} open={expanded}>
-          {details}
-        </TableDetailRow>
-      ) : null}
-    </>
-  );
+            <NextIcon data-icon="inline-end" />
+          </Button>
+        );
+      },
+    },
+  ];
 }
 
 function MobileLanguageRow({
@@ -478,12 +390,12 @@ function MobileLanguageRow({
         )}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("[role=checkbox]")) return;
-          selecting.onToggle(model.row.locale, !checked);
+          selecting.onSelect([model.row.locale], !checked);
         }}
       >
         <Checkbox
           checked={checked}
-          onCheckedChange={(next) => selecting.onToggle(model.row.locale, next === true)}
+          onCheckedChange={(next) => selecting.onSelect([model.row.locale], next === true)}
           aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
         />
         {body}
@@ -498,7 +410,7 @@ function MobileLanguageRow({
       className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-accent-muted"
     >
       {body}
-      <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
+      <NextIcon className="size-4 shrink-0 text-muted-foreground" />
     </button>
   );
 }
@@ -560,44 +472,6 @@ function StatusFilterMenu({
   );
 }
 
-const SORT_MESSAGES = {
-  az: messages.sortAz,
-  za: messages.sortZa,
-  "least-translated": messages.sortLeastTranslated,
-  "most-translated": messages.sortMostTranslated,
-} as const satisfies Record<LanguageSort, unknown>;
-
-function SortMenu({
-  sort,
-  onChange,
-}: {
-  sort: LanguageSort;
-  onChange: (sort: LanguageSort) => void;
-}) {
-  const intl = useIntl();
-  const label = (value: LanguageSort) => intl.formatMessage(SORT_MESSAGES[value]);
-  return (
-    <DropdownMenu presentation="auto">
-      <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
-        {label(sort)}
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} minWidth="3xs">
-        <DropdownMenuRadioGroup
-          value={sort}
-          onValueChange={(value) => onChange(value as LanguageSort)}
-        >
-          {LANGUAGE_SORTS.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} closeOnSelect indicator="start">
-              {label(option)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export type ProjectOverviewLanguagesProps = {
   locales: readonly ProjectLocaleProgressRow[];
   jobs: readonly ApiJob[];
@@ -643,7 +517,7 @@ export function ProjectOverviewLanguages({
   const intl = useIntl();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LanguageStatusFilter>("all");
-  const [sort, setSort] = useState<LanguageSort>("az");
+  const table = useTableLayout("project-languages");
   const [page, setPage] = useState(1);
   const [expandedLocale, setExpandedLocale] = useState<string | null>(null);
 
@@ -657,11 +531,27 @@ export function ProjectOverviewLanguages({
     [intl, jobs, locales],
   );
   const counts = useMemo(() => countLanguagesByFilter(rows), [rows]);
-  const visible = useMemo(
-    () => filterLanguageRows(rows, { query, filter, sort }),
-    [filter, query, rows, sort],
+  const visible = useMemo(() => filterLanguageRows(rows, { query, filter }), [filter, query, rows]);
+  const canExpand = Boolean(renderDetails) && !selection;
+  const toggleOpen = (locale: string) =>
+    setExpandedLocale((current) => (current === locale ? null : locale));
+  const columns = useLanguageColumns({
+    mode,
+    openLocale: expandedLocale,
+    onToggleOpen: canExpand ? toggleOpen : null,
+    onAction,
+  });
+  const sortValue = columns.find(({ id }) => id === table.sort?.columnId)?.sortValue;
+  const sorted =
+    table.sort && sortValue
+      ? sortRowsBy(visible, sortValue, table.sort.descending, intl.locale)
+      : visible;
+  // While people choose languages, all of them are on one page, so "Select all" means all.
+  const paged = paginate(
+    sorted,
+    page,
+    selection ? Math.max(sorted.length, 1) : PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
   );
-  const paged = paginate(visible, page, PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE);
   const isFiltered = filter !== "all" || query.trim() !== "";
   const showSearch = rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD || query !== "";
   const showTools = !isLoading && !isError && rows.length > 0;
@@ -670,22 +560,17 @@ export function ProjectOverviewLanguages({
   const selecting: SelectionProps | null = selection
     ? {
         selected: selection.selected,
-        onToggle: (locale, checked) => {
+        onSelect: (changed, checked) => {
           const next = new Set(selection.selected);
-          if (checked) next.add(locale);
-          else next.delete(locale);
+          for (const locale of changed) {
+            if (checked) next.add(locale);
+            else next.delete(locale);
+          }
           selection.onSelectedChange(next);
         },
-        onToggleAll: (checked) =>
-          selection.onSelectedChange(
-            checked ? new Set(visible.map((row) => row.row.locale)) : new Set(),
-          ),
       }
     : null;
   const selectedCount = selection?.selected.size ?? 0;
-  const allChecked: boolean | "indeterminate" =
-    selectedCount === 0 ? false : selectedCount >= visible.length ? true : "indeterminate";
-
   const resetPage = () => setPage(1);
 
   return (
@@ -792,13 +677,7 @@ export function ProjectOverviewLanguages({
                 ) : null}
               </Row>
               <Box hideBelow="small">
-                <SortMenu
-                  sort={sort}
-                  onChange={(next) => {
-                    setSort(next);
-                    resetPage();
-                  }}
-                />
+                <TableColumnsMenu columns={columns} table={table} />
               </Box>
             </>
           ) : null}
@@ -866,47 +745,39 @@ export function ProjectOverviewLanguages({
         <>
           {/* Desktop table */}
           <Box hideBelow="small">
-            {/* oxlint-disable-next-line hyperlocalise/table-phone-layout -- phones get the list below */}
-            <Table
-              frame="card"
-              minWidth="large"
-              rowHover={Boolean(renderDetails) && !selecting}
-              aria-label={intl.formatMessage(messages.title)}
-              busy={busy}
-            >
-              <LanguagesHeader selecting={selecting} allChecked={allChecked} />
-              {busy ? (
-                <TableBody>
-                  <SkeletonRows
-                    count={Math.min(
-                      Math.max(expectedLocaleCount, 1),
-                      PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-                    )}
-                    selecting={Boolean(selecting)}
-                  />
-                </TableBody>
-              ) : (
-                <TableBody fadeIn>
-                  {paged.items.map((model) => (
-                    <LanguageRow
-                      key={model.row.locale}
-                      model={model}
-                      mode={mode}
-                      expanded={expandedLocale === model.row.locale}
-                      onToggleExpanded={() =>
-                        setExpandedLocale((current) =>
-                          current === model.row.locale ? null : model.row.locale,
-                        )
-                      }
-                      onAction={onAction}
-                      flash={isJustStarted?.(model.row.locale) ?? false}
-                      details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
-                      selecting={selecting}
-                    />
-                  ))}
-                </TableBody>
+            <ListTable
+              ariaLabel={intl.formatMessage(messages.title)}
+              columns={columns}
+              table={table}
+              rows={paged.items}
+              isLoading={busy}
+              loadingRows={Math.min(
+                Math.max(expectedLocaleCount, 1),
+                PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
               )}
-            </Table>
+              getRowId={({ row }) => row.locale}
+              isNewRow={({ row }) => isJustStarted?.(row.locale) ?? false}
+              selection={
+                selecting
+                  ? {
+                      selectedIds: selecting.selected,
+                      onSelect: selecting.onSelect,
+                      label: ({ label }) =>
+                        intl.formatMessage(messages.selectLanguage, { language: label }),
+                      allLabel: intl.formatMessage(messages.selectAll),
+                    }
+                  : undefined
+              }
+              details={
+                canExpand
+                  ? {
+                      isOpen: ({ row }) => row.locale === expandedLocale,
+                      render: (model) => renderDetails?.(model, () => setExpandedLocale(null)),
+                    }
+                  : undefined
+              }
+              onRowClick={canExpand ? ({ row }) => toggleOpen(row.locale) : undefined}
+            />
           </Box>
 
           {/* Mobile list */}
@@ -964,7 +835,7 @@ export function ProjectOverviewLanguages({
                     size="sm"
                     onClick={() => setPage(paged.page - 1)}
                   >
-                    <CaretLeftIcon data-icon="inline-start" />
+                    <PreviousIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.previousPage} />
                   </Button>
                 ) : null}
@@ -975,7 +846,7 @@ export function ProjectOverviewLanguages({
                     size="sm"
                     onClick={() => setPage(paged.page + 1)}
                   >
-                    <CaretRightIcon data-icon="inline-start" />
+                    <NextIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.nextPage} />
                   </Button>
                 ) : null}

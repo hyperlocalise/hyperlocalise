@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const allApiKeysTableMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "API keys",
+    id: "p/rYcm0nvc",
+    description: "Accessible name of the list of API keys",
+  },
   typeToken: {
     defaultMessage: "Personal access token",
     id: "fQ10eoFEhK",

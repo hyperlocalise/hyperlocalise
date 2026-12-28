@@ -25,6 +25,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/translationundo"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -78,12 +79,19 @@ func main() {
 	handler := &operationHandler{
 		logger: logger,
 		worker: &operations.Worker{
-			Pool: pool, Handlers: branchHandlers(connectDirect, objects), Reserve: saveReserve,
+			Pool: pool, Handlers: handlers(pool, connectDirect, objects), Reserve: saveReserve,
 		},
 		queue:      operations.QueuePublisher{Queue: queue},
 		retryAfter: queue.RetryAfter,
 	}
 	lambda.Start(handler.Handle)
+}
+
+func handlers(pool *pgxpool.Pool, connectDirect func(context.Context) (*pgxpool.Pool, error), objects *objectstore.Registry) map[string]operations.Handler {
+	all := branchHandlers(connectDirect, objects)
+	// Its transactions are short, so it shares the pool through PgBouncer.
+	all[translationundo.Type] = translationundo.Handler(pool)
+	return all
 }
 
 // branchHandlers does branch operations on a direct database connection. Their transactions can take

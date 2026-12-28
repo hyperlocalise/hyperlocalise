@@ -109,9 +109,7 @@ describe("ContentEditorOfficeSegmentFieldsPane", () => {
     expect(onSaveDrafts).toHaveBeenCalledWith(["b"], {
       b: `Lisez les ${OPEN}conditions${CLOSE}`,
     });
-    expect(
-      await screen.findByRole("button", { name: "Save 0 drafts" }, SAVE_TIMEOUT),
-    ).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Save drafts" }, SAVE_TIMEOUT)).toBeDisabled();
   });
 
   it("takes the space typed after a word, and saves without one at the end", async () => {

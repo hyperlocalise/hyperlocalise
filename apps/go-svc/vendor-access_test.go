@@ -648,6 +648,8 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			{"hide", http.MethodPost, "/strings/hidden", `{"sourcePath":"` + f.path + `",` + ids + `,"isHidden":true}`},
 			{"lock", http.MethodPost, "/strings/locked", `{` + own + `,` + ids + `,"isLocked":true}`},
 			{"string limit", http.MethodPost, "/segments/" + f.keyID + "/max-length", `{"sourcePath":"` + f.path + `","maxLength":10}`},
+			{"limit of several strings", http.MethodPost, "/strings/max-length", `{"sourcePath":"` + f.path + `",` + ids + `,"maxLength":10}`},
+			{"comments of several strings", http.MethodPost, "/strings/comments/delete", `{` + own + `,` + ids + `,"onlyResolved":false}`},
 			{"tags", http.MethodPost, "/strings/tags", `{"sourcePath":"` + f.path + `",` + ids + `,"addTags":["x"]}`},
 			{"design link", http.MethodPost, "/segments/" + f.keyID + "/design-url", `{"sourcePath":"` + f.path + `","designUrl":"https://example.test"}`},
 			{"context note", http.MethodPost, "/segments/" + f.keyID + "/context", `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","context":"Note"}`},
@@ -1204,6 +1206,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// Take back a comment the person wrote on a string of the task.
+		"DELETE cat/comments/{commentId}",
 		// Leave a comment thread of the task, so that its replies are no longer news.
 		"DELETE cat/comments/{commentId}/follow",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
@@ -1239,6 +1243,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs/{jobId}/reference-files/{fileId}/download-url",
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
+		// Change a comment the person wrote on a string of the task.
+		"PATCH cat/comments/{commentId}",
 		"POST cat/comments",
 		"POST cat/comments/images",
 		// Speak a translation of the task and get it back as text. Nothing is written.

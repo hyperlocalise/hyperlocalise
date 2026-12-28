@@ -44,12 +44,14 @@ import {
 } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
+  alreadySaved,
   changedSinceJobStarted,
   findTranslationSnapshot,
   holdsJobText,
 } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   listLockedSegments,
+  dateUndoneTranslations,
   loadJobStartedAt,
   lockedSegmentId,
   projectTranslationRevisionColumns,
@@ -1737,11 +1739,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
         });
         // Nor does a translation someone changed after the job started.
         const startedAt = await loadJobStartedAt(tx, input);
+        const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
         const writable = translationValues.filter(
           (translation) =>
             !locked.has(lockedSegmentId(key.id, translation.targetLocale)) &&
             !changedSinceJobStarted(
-              findTranslationSnapshot(before, key.id, translation.targetLocale),
+              findTranslationSnapshot(dated, key.id, translation.targetLocale),
               { jobId: input.jobId, startedAt },
             ),
         );
@@ -1871,7 +1874,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     matchedKeyCount: number;
     /**
      * Keys whose text the project did not take from the job: missing or hidden, or the project
-     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them.
+     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them,
+     * nor is one that already held the job's answer.
      */
     unsavedKeys: string[];
   } | null> {
@@ -2000,9 +2004,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
             tx,
           );
           const startedAt = await loadJobStartedAt(tx, input);
+          const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
           const written = translationBatch.filter((translation) => {
             const existing = findTranslationSnapshot(
-              before,
+              dated,
               translation.translationKeyId,
               input.targetLocale,
             );
@@ -2017,7 +2022,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
             // Its source text went back to review while the job ran.
             if (waiting.has(translation.translationKeyId)) return false;
             // A translation someone changed after the job started keeps their text.
-            return !changedSinceJobStarted(existing, { jobId: input.jobId, startedAt });
+            if (changedSinceJobStarted(existing, { jobId: input.jobId, startedAt })) return false;
+            // It keeps its own text and job, and writing it would still log a change.
+            if (existing?.status === "approved") return false;
+            if (alreadySaved(existing, translation)) {
+              savedKeyIds.add(translation.translationKeyId);
+              return false;
+            }
+            return true;
           });
           if (written.length === 0) {
             return { changes: [], written };
@@ -2047,7 +2059,6 @@ export class ProjectTranslationService extends ProjectServiceBase {
             written.map(({ translationKeyId, text }) => [translationKeyId, text]),
           );
           for (const row of saved) {
-            // A translation approved before the job keeps its own text and job.
             const text = texts.get(row.translationKeyId);
             if (text !== undefined && holdsJobText(row, { jobId: input.jobId, text })) {
               savedKeyIds.add(row.translationKeyId);

@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DoneIcon, FailedIcon, QueuedIcon } from "@/components/ui/app-icons";
+import { DisclosureIcon, DoneIcon, FailedIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { useContext, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { CaretRightIcon, ClockIcon, XIcon } from "@phosphor-icons/react";
+import { ClockIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
@@ -850,10 +850,7 @@ export function JobRunTimeline({
         }}
       >
         <CollapsibleTrigger variant="text" width="full">
-          <CaretRightIcon
-            className={cn("size-4 rtl:-scale-x-100", open && "rotate-90")}
-            aria-hidden
-          />
+          <DisclosureIcon open={open} className="size-4" aria-hidden />
           <Text tagName="span" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...(open ? messages.timeline : messages.showTimeline)} />
           </Text>
@@ -876,6 +873,7 @@ export function JobRunTimeline({
           )}
         </CollapsibleTrigger>
         <CollapsibleContent>
+          {/* oxlint-disable-next-line hyperlocalise/no-hand-made-history -- The steps of one run, with how long each took. */}
           <Box tagName="ol" paddingTop="1u">
             {groups.map(({ step, context, reuse }) => {
               const active =
@@ -1021,12 +1019,10 @@ export function JobRunTimeline({
                           </Text>
                         )}
                       </span>
-                      <CaretRightIcon
+                      <DisclosureIcon
                         aria-hidden
-                        className={cn(
-                          "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
-                          active && !host && "rotate-90",
-                        )}
+                        open={active && !host}
+                        className="size-3.5 shrink-0 text-muted-foreground"
                       />
                     </span>
                   </button>

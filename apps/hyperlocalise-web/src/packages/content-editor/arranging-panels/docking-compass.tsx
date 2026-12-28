@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The marks sit at measured places on the screen. */
 import { Box } from "@/components/ui/layout/box";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useIntl } from "react-intl";

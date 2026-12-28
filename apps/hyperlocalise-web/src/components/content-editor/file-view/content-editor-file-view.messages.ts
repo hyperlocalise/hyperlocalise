@@ -96,6 +96,12 @@ export const contentEditorFileViewMessages = defineMessages({
     id: "PugY2uNCND",
     description: "Button to show the source file pane in CAT File view",
   },
+  showTranslated: {
+    defaultMessage: "Show translation",
+    id: "k9P5nokKmH",
+    description:
+      "Button that switches the file pane from the source file back to the translated one",
+  },
   hideSource: {
     defaultMessage: "Hide source",
     id: "hGlGhqryiM",

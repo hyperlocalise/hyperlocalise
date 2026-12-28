@@ -44,4 +44,13 @@ describe("hyperlocalise/one-icon-per-meaning", () => {
       ),
     ).toHaveLength(4);
   });
+
+  it("reports arrows that don't turn around in right-to-left languages", () => {
+    expect(
+      lint(
+        "one-icon-per-meaning",
+        `import { ArrowRightIcon, CaretLeftIcon, CaretDownIcon } from "@phosphor-icons/react";`,
+      ),
+    ).toHaveLength(2);
+  });
 });

@@ -11,10 +11,11 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CaretRightIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -22,7 +23,10 @@ import { LoadError } from "@/components/ui/load-error";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { Spinner } from "@/components/ui/spinner";
+import { tableColumnName } from "@/components/ui/table-column-head";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
+import { ViewToolbarDisplayMenu } from "@/components/ui/view-toolbar";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { GlossaryTermUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import { cn } from "@/lib/primitives/cn";
@@ -40,6 +44,10 @@ import type {
   GlossaryTableLanguage,
 } from "./glossary-concept";
 import { glossaryConceptListMessages as messages } from "./glossary-concept-list.messages";
+import {
+  useGlossaryConceptColumns,
+  useGlossaryConceptsLayout,
+} from "./listing-concepts/glossary-concept-columns";
 import {
   GlossaryConceptTable,
   GlossaryConceptTableFooter,
@@ -114,6 +122,17 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
   const visibleTargetLanguages = targetLanguages.filter((language) =>
     visibleTargetLocales.includes(language.locale),
   );
+  const toggleLanguage = (locale: string) =>
+    store.toggleTargetLocale(
+      locale,
+      targetLanguages.map((language) => language.locale),
+    );
+  const columns = useGlossaryConceptColumns({
+    sourceLanguage,
+    targetLanguages: visibleTargetLanguages,
+    onHideLanguage: toggleLanguage,
+  });
+  const table = useGlossaryConceptsLayout();
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
   const selectedConcepts = concepts.filter((concept) => store.isSelected(concept.id));
   const pageFrom = concepts.length > 0 ? store.pageOffset * pageSize + 1 : 0;
@@ -156,14 +175,28 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
             <GlossaryLanguagesMenu
               languages={targetLanguages}
               visibleLocales={visibleTargetLocales}
-              onToggle={(locale) =>
-                store.toggleTargetLocale(
-                  locale,
-                  targetLanguages.map((language) => language.locale),
-                )
-              }
+              onToggle={toggleLanguage}
             />
             <GlossaryConceptFilterMenu store={store} languages={languages} authors={authors} />
+            {/* The headings sort in the table. On phones the rows have none, and no columns. */}
+            <Box hideAbove="small">
+              <ViewToolbarDisplayMenu
+                orderOptions={columns
+                  .filter((column) => !column.actions)
+                  .map((column) => ({ value: column.id, label: tableColumnName(column) }))}
+                orderBy={store.sort.columnId}
+                onOrderByChange={(columnId) =>
+                  store.setSort({ columnId, descending: columnId === "updated" })
+                }
+                orderDirection={store.sort.descending ? "desc" : "asc"}
+                onOrderDirectionToggle={() =>
+                  store.setSort({ ...store.sort, descending: !store.sort.descending })
+                }
+              />
+            </Box>
+            <Box hideBelow="small">
+              <TableColumnsMenu columns={columns} table={table} />
+            </Box>
           </Row>
         </Row>
         <GlossaryConceptActiveFilters store={store} languages={languages} authors={authors} />
@@ -184,7 +217,9 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
           <GlossaryConceptTable
             concepts={concepts}
             sourceLanguage={sourceLanguage}
-            targetLanguages={visibleTargetLanguages}
+            columns={columns}
+            sort={store.sort}
+            onSortChange={(sort) => store.setSort(sort)}
             selectable={canContribute}
             canDelete={canManage}
             isSelected={(conceptId) => store.isSelected(conceptId)}
@@ -259,7 +294,7 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
                         disabled={!nextCursor || isFetching}
                         onClick={() => store.goToNextPage(nextCursor)}
                       >
-                        <CaretRightIcon data-icon="inline-start" />
+                        <NextIcon data-icon="inline-start" />
                         <FormattedMessage {...messages.nextPage} />
                       </Button>
                     </Row>

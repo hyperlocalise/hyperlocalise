@@ -5,6 +5,8 @@ Translates a picture: finds its text, generates the translated picture and edits
 - `image-workspace.tsx`: `ContentEditorImageWorkspace`, the whole screen for one picture
 - `image-canvas.tsx`: the picture and the comparison slider
 - `text-frames.tsx`: the frame around each text, which videos use too
+- `text-number.tsx`: the number of a text, the same in the list, on its frame and on the time of a
+  video. Amber is a text that may not fit
 - `image-text-list.tsx`: every text with its translation, beside the picture. The numbers are those
   of the frames
 - `image-text-state.ts`: where each wording stands against the localised image. "Matches" and

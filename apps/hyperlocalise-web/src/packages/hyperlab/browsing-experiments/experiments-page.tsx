@@ -18,6 +18,9 @@ import type { ReactElement, ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
 import {
   Select,
   SelectContent,
@@ -26,14 +29,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { Text } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
+import { ViewToolbar, ViewToolbarControls, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import type {
   HyperlabExperimentListItem,
   HyperlabOtaDistribution,
 } from "@/packages/hyperlab/running-experiments/experiment";
 import {
   EXPERIMENT_STATES,
+  experimentState,
   filterExperiments,
   type ExperimentListFilters,
 } from "@/packages/hyperlab/running-experiments/experiment-state";
@@ -41,17 +47,12 @@ import {
   EXPERIMENT_STATE_MESSAGES,
   HyperlabStatusBadge,
 } from "@/packages/hyperlab/running-experiments/status-badge";
-import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
+import { formatScheduleDays } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
 import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-state";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
 import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
 import { HyperlabPageShell } from "@/packages/hyperlab/showing-pages/page-shell";
-import {
-  HyperlabTable,
-  HyperlabTableCell,
-  HyperlabTableRow,
-} from "@/packages/hyperlab/showing-pages/table";
 import { allocationBarMessages } from "@/packages/hyperlab/splitting-traffic/allocation-bar.messages";
 import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
 import { audienceSelectorMessages } from "@/packages/hyperlab/building-audiences/audience-selector.messages";
@@ -82,6 +83,8 @@ export function HyperlabExperimentsPage({
   const intl = useIntl();
   const experiments = loaded.data ?? [];
   const visible = filterExperiments(experiments, filters);
+  const table = useTableLayout("hyperlab-experiments");
+  const columns = useExperimentColumns(renderExperimentLink);
 
   const createAction = createLink ? (
     <Button render={createLink}>
@@ -132,12 +135,15 @@ export function HyperlabExperimentsPage({
                 })
               }
             />
-            <ScopeSelect
-              experiments={experiments}
-              distributions={distributions}
-              projectId={filters.projectId}
-              onChange={(projectId) => updateFilters({ ...filters, projectId })}
-            />
+            <ViewToolbarControls>
+              <ScopeSelect
+                experiments={experiments}
+                distributions={distributions}
+                projectId={filters.projectId}
+                onChange={(projectId) => updateFilters({ ...filters, projectId })}
+              />
+              <TableColumnsMenu columns={columns} table={table} />
+            </ViewToolbarControls>
           </ViewToolbar>
           {visible.length === 0 ? (
             <HyperlabEmptyState
@@ -154,7 +160,13 @@ export function HyperlabExperimentsPage({
               }
             />
           ) : (
-            <ExperimentsTable renderExperimentLink={renderExperimentLink} experiments={visible} />
+            <ListTable
+              ariaLabel={intl.formatMessage(experimentPageMessages.experimentsTitle)}
+              columns={columns}
+              table={table}
+              rows={visible}
+              getRowId={(experiment) => experiment.id}
+            />
           )}
         </>
       ) : null}
@@ -213,78 +225,102 @@ function ScopeSelect({
   );
 }
 
-function ExperimentsTable({
-  renderExperimentLink,
-  experiments,
-}: {
-  renderExperimentLink: (experiment: { id: string; name: string }) => ReactNode;
-  experiments: readonly HyperlabExperimentListItem[];
-}) {
+function useExperimentColumns(
+  renderExperimentLink: (experiment: { id: string; name: string }) => ReactNode,
+): GroupedTableColumn<HyperlabExperimentListItem>[] {
   const intl = useIntl();
-  return (
-    <HyperlabTable
-      rows="stack"
-      headers={[
-        intl.formatMessage(experimentWordsMessages.experimentNameLabel),
-        intl.formatMessage(messages.columnControl),
-        intl.formatMessage(messages.columnAudience),
-        intl.formatMessage(messages.columnSplit),
-        intl.formatMessage(messages.experimentStatusLabel),
-      ]}
-    >
-      {experiments.map((experiment) => (
-        <HyperlabTableRow key={experiment.id}>
-          <HyperlabTableCell>
-            {renderExperimentLink(experiment)}
-            <TypographyP size="xsmall" tone="subtle">
-              <FormattedMessage
-                {...(experiment.kind === "toggle"
-                  ? experimentWordsMessages.experimentKindToggle
-                  : experimentWordsMessages.experimentKindAb)}
-              />
-              {" · "}
-              {formatScheduleRange(
-                experiment.startAt,
-                experiment.endAt,
-                experiment.timezone || "UTC",
-                intl.locale,
-              )}
-            </TypographyP>
-          </HyperlabTableCell>
-          <HyperlabTableCell label={intl.formatMessage(messages.columnControl)}>
-            {experiment.controlDistributionName ??
-              (experiment.projectIds.length === 0 ? (
-                <Text tagName="span" tone="subtle" size="inherit">
-                  <FormattedMessage {...experimentWordsMessages.flagOnly} />
-                </Text>
-              ) : (
-                <NoValue />
-              ))}
-          </HyperlabTableCell>
-          <HyperlabTableCell label={intl.formatMessage(messages.columnAudience)}>
-            {experiment.audienceName ?? (
-              <FormattedMessage {...audienceSelectorMessages.audienceEveryone} />
-            )}
-          </HyperlabTableCell>
-          <HyperlabTableCell label={intl.formatMessage(messages.columnSplit)}>
-            <Text tagName="span" numeric="tabular" size="inherit">
-              {(experiment.kind === "toggle"
-                ? [experiment.rolloutPercentage]
-                : experiment.variants.map((variant) => variant.rolloutPercentage)
-              )
-                .map((share) =>
-                  intl.formatMessage(allocationBarMessages.percent, {
-                    value: rolloutToPercent(share),
-                  }),
-                )
-                .join(" / ")}
-            </Text>
-          </HyperlabTableCell>
-          <HyperlabTableCell label={intl.formatMessage(messages.experimentStatusLabel)}>
-            <HyperlabStatusBadge experiment={experiment} />
-          </HyperlabTableCell>
-        </HyperlabTableRow>
-      ))}
-    </HyperlabTable>
-  );
+  return [
+    {
+      id: "experiment",
+      label: intl.formatMessage(experimentWordsMessages.experimentNameLabel),
+      primary: true,
+      sortValue: (experiment) => experiment.name,
+      cell: (experiment) => (
+        <RowName
+          name={renderExperimentLink(experiment)}
+          fullName={experiment.name}
+          detail={intl.formatMessage(
+            experiment.kind === "toggle"
+              ? experimentWordsMessages.experimentKindToggle
+              : experimentWordsMessages.experimentKindAb,
+          )}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.experimentStatusLabel),
+      kind: "status",
+      width: "compact",
+      sortValue: (experiment) => EXPERIMENT_STATES.indexOf(experimentState(experiment)),
+      cell: (experiment) => <HyperlabStatusBadge experiment={experiment} />,
+    },
+    {
+      id: "control",
+      label: intl.formatMessage(messages.columnControl),
+      width: "wide",
+      minRem: 10,
+      sortValue: (experiment) => experiment.controlDistributionName,
+      cell: (experiment) =>
+        experiment.controlDistributionName ? (
+          <CellText>{experiment.controlDistributionName}</CellText>
+        ) : experiment.projectIds.length === 0 ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...experimentWordsMessages.flagOnly} />
+          </Text>
+        ) : (
+          <NoValue />
+        ),
+    },
+    {
+      id: "audience",
+      label: intl.formatMessage(messages.columnAudience),
+      width: "medium",
+      minRem: 8,
+      sortValue: (experiment) => experiment.audienceName,
+      cell: (experiment) => (
+        <CellText>
+          {experiment.audienceName ?? (
+            <FormattedMessage {...audienceSelectorMessages.audienceEveryone} />
+          )}
+        </CellText>
+      ),
+    },
+    {
+      id: "split",
+      label: intl.formatMessage(messages.columnSplit),
+      width: "compact",
+      minRem: 7,
+      cell: (experiment) => (
+        <CellText>
+          {(experiment.kind === "toggle"
+            ? [experiment.rolloutPercentage]
+            : experiment.variants.map((variant) => variant.rolloutPercentage)
+          )
+            .map((share) =>
+              intl.formatMessage(allocationBarMessages.percent, { value: rolloutToPercent(share) }),
+            )
+            .join(" / ")}
+        </CellText>
+      ),
+    },
+    {
+      id: "dates",
+      label: intl.formatMessage(messages.columnDates),
+      kind: "date",
+      width: "wide",
+      minRem: 11,
+      sortValue: (experiment) => Date.parse(experiment.startAt),
+      cell: (experiment) => (
+        <CellText>
+          {formatScheduleDays(
+            experiment.startAt,
+            experiment.endAt,
+            experiment.timezone || "UTC",
+            intl.locale,
+          )}
+        </CellText>
+      ),
+    },
+  ];
 }

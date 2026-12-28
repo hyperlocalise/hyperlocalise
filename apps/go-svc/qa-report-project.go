@@ -384,6 +384,17 @@ func keepGrammarCheck(checks map[string]qaCheckSetting, saved []byte) {
 	}
 }
 
+// keepAISpelling puts the project's saved choice about AI spelling back into a request that does not
+// name it: an app from before the choice existed must not switch it off.
+func keepAISpelling(checks map[string]qaCheckSetting, saved []byte) {
+	requested, named := checks[qapolicy.SpellingCheckType]
+	if !named || requested.AI != nil {
+		return
+	}
+	requested.AI = qaChecksFromPolicy(saved)[qapolicy.SpellingCheckType].AI
+	checks[qapolicy.SpellingCheckType] = requested
+}
+
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var body qaSettingsBody
 	if err := readQaReportBody(r, &body); err != nil {
@@ -391,6 +402,7 @@ func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaRepo
 	}
 	keepCustomChecks(body.Checks, project.QaCheckPolicy)
 	keepGrammarCheck(body.Checks, project.QaCheckPolicy)
+	keepAISpelling(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)

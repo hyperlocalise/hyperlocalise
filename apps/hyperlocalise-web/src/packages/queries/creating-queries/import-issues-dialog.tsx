@@ -14,7 +14,6 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowLeftIcon,
   EyeIcon,
   HashIcon,
   KeyIcon,
@@ -32,7 +31,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
-import { ProjectFilesIcon, QueuedIcon } from "@/components/ui/app-icons";
+import { BackIcon, ProjectFilesIcon, QueuedIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
@@ -389,7 +388,7 @@ export function ImportIssuesDialog({
               setStep("map");
             }}
           >
-            <ArrowLeftIcon data-icon="inline-start" />
+            <BackIcon data-icon="inline-start" />
             <FormattedMessage {...messages.back} />
           </Button>
         ) : null

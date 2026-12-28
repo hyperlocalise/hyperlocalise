@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -29,6 +28,7 @@ import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section"
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
@@ -459,7 +459,7 @@ export function HyperlabPage() {
                 size="lg"
                 render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
               >
-                <FormattedMessage {...messages.requestDemo} /> <ArrowRightIcon className="size-4" />
+                <FormattedMessage {...messages.requestDemo} /> <ForwardIcon className="size-4" />
               </Button>
               <Button size="lg" variant="outline" render={<a href="#hyperlab" />}>
                 <FormattedMessage {...messages.exploreHyperlab} /> ↓
@@ -558,8 +558,7 @@ export function HyperlabPage() {
                   variant="gold"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
-                  <FormattedMessage {...messages.requestDemo} />{" "}
-                  <ArrowRightIcon className="size-4" />
+                  <FormattedMessage {...messages.requestDemo} /> <ForwardIcon className="size-4" />
                 </Button>
                 <span className="text-xs text-[#e5edf9]">
                   <FormattedMessage {...messages.ctaNote} />

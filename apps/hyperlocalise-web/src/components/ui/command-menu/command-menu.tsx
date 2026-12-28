@@ -26,13 +26,7 @@ import {
   createCommandController,
 } from "@ui-sdk/react/command";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
-import {
-  ArrowLeftIcon,
-  CaretRightIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, MagnifyingGlassIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import {
   useEffect,
@@ -45,6 +39,7 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon, NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -244,7 +239,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
               controller.focus();
             }}
           >
-            <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+            <BackIcon aria-hidden />
             <span className="sr-only">
               <FormattedMessage {...messages.back} />
             </span>
@@ -368,9 +363,7 @@ function CommandMenuRow({
               </>
             ) : null}
             {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
-            {"opens" in command ? (
-              <CaretRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
-            ) : null}
+            {"opens" in command ? <NextIcon aria-hidden className="size-3.5" /> : null}
           </span>
         </>
       )}

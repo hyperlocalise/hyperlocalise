@@ -73,7 +73,7 @@ export function GlossaryPageSkeleton() {
           {Array.from({ length: 10 }).map((_, index) => (
             <div
               key={index}
-              className="grid sm:min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
+              className="grid sm:min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-2 last:border-b-0"
             >
               <Row spacing="1u" alignY="center" width="auto">
                 <Skeleton height={4} width={36} maxWidth="full" />

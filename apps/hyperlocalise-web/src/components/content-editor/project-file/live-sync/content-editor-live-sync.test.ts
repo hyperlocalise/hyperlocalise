@@ -199,7 +199,14 @@ describe("ContentEditorLiveSync", () => {
       queryKey: queueKey,
       rowsCanMove: false,
       grouped: false,
-      viewer: { userId: "me", userName: "Me", taskScoped: false, canEdit: true, canApprove: false },
+      viewer: {
+        userId: "me",
+        userName: "Me",
+        taskScoped: false,
+        canEdit: true,
+        canApprove: false,
+        canManage: false,
+      },
       ...extra,
     };
     queryClient.setQueryData(queueKey, {
@@ -473,6 +480,7 @@ describe("ContentEditorLiveSync", () => {
       type: CommentType.COMMENT,
       text: "Check this",
       authorUserId: "me",
+      version: BigInt(1),
       createdAt: { seconds: BigInt(1_700_000_000), nanos: 123_456_000 },
     };
     queryClient.setQueryData(commentsKey("a"), [
@@ -483,7 +491,13 @@ describe("ContentEditorLiveSync", () => {
       view({
         comments: [
           comment,
-          { ...comment, id: "c2", authorUserId: "you", authorName: "You" },
+          {
+            ...comment,
+            id: "c2",
+            authorUserId: "you",
+            authorName: "You",
+            editedAt: comment.createdAt,
+          },
           { ...comment, id: "c3", type: CommentType.ISSUE, linkedToQuery: true },
         ],
       }),
@@ -493,9 +507,19 @@ describe("ContentEditorLiveSync", () => {
         externalCommentId: "c1",
         author: "me@example.com",
         canResolve: true,
+        canEdit: true,
+        canDelete: true,
+        editedAt: null,
         createdAt: "2023-11-14T22:13:20.123456Z",
       },
-      { externalCommentId: "c2", author: "You", canResolve: false },
+      {
+        externalCommentId: "c2",
+        author: "You",
+        canResolve: false,
+        canEdit: false,
+        canDelete: false,
+        editedAt: "2023-11-14T22:13:20.123456Z",
+      },
     ]);
   });
 

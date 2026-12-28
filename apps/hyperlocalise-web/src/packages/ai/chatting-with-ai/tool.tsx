@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Rows } from "@/components/ui/layout/rows";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
@@ -19,7 +20,6 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { isValidElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -208,7 +208,7 @@ function ToolJsonSection({
   return (
     <Collapsible defaultOpen={defaultOpen}>
       <CollapsibleTrigger variant="text" width="full">
-        <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
+        <DisclosureIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <Text tagName="span" size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {label}
         </Text>

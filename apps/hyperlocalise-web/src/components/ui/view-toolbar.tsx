@@ -283,7 +283,7 @@ export function ViewToolbar({
       className={cn(
         "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
         // The views slide beside the controls, or above them when there is a search field or a select.
-        "max-sm:has-data-[slot=view-toolbar-views]:has-data-[slot=view-toolbar-controls]:not-has-data-[slot=input-group]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
+        "max-sm:has-data-[slot=view-toolbar-views]:has-data-[slot=view-toolbar-controls]:not-has-data-[slot=input-group]:not-has-data-[slot=select-trigger]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
         variant === "bar" && "bg-background px-4",
       )}
     >
@@ -711,7 +711,7 @@ export function ViewToolbarControls({
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2"
+      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2 max-sm:has-data-[slot=select-trigger]:w-full max-sm:has-data-[slot=select-trigger]:justify-between"
     >
       {children}
     </div>

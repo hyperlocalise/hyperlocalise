@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { sharedMaxLength } from "@/packages/strings/describing-strings/shared-max-length";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import {
   ContentEditorCommentThreadsProvider,
+  type ContentEditorCommentChanging,
   type ContentEditorThreadFollowing,
 } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -44,6 +48,8 @@ import {
 } from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
+import { ContentEditorDeleteCommentsDialog } from "./content-editor-delete-comments-dialog";
+import { ContentEditorKeyLimitDialog } from "./content-editor-key-limit-dialog";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
 import {
   ContentEditorKeyDetailsEditingContext,
@@ -118,18 +124,22 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
+  aiChecksSpelling,
+  runsAiProofreading,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
 import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
+import { fetchEditorGrammarChecks, type GrammarAnswerCache } from "./content-editor-grammar-checks";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
 } from "@/lib/qa/merge-format-checks";
 import {
   createSpellcheckPhraseMatcher,
+  createUnspacedSpellcheckWordMatcher,
   createSpellcheckWordMatcher,
 } from "@/lib/spellcheck-dictionary/accepted-words";
 import {
@@ -137,6 +147,7 @@ import {
   fetchEditorGuidelineExplain,
   qaSaveBlockingChecks,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { contentEditorGrammarCheckMessages } from "@/packages/content-editor/showing-checks/grammar-checks.messages";
 import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 
 import {
@@ -571,6 +582,7 @@ export function ProjectFileContentEditorWorkspace({
   const liveRows = contentEditorFile?.segments;
   const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
   const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
+  const liveCanManage = contentEditorFile?.canManageStrings ?? false;
   useLayoutEffect(() => {
     liveSync?.configure({
       organizationSlug,
@@ -588,6 +600,7 @@ export function ProjectFileContentEditorWorkspace({
         taskScoped,
         canEdit: liveCanEdit,
         canApprove: liveCanApprove,
+        canManage: liveCanManage,
       },
     });
   }, [
@@ -599,6 +612,7 @@ export function ProjectFileContentEditorWorkspace({
     isGrouped,
     liveCanApprove,
     liveCanEdit,
+    liveCanManage,
     liveRows,
     liveSync,
     organizationSlug,
@@ -946,6 +960,8 @@ export function ProjectFileContentEditorWorkspace({
     uploadCommentImage,
     listFollowedThreads,
     setThreadFollowed,
+    editComment,
+    deleteComment,
     regenerateImage,
     editImage,
     uploadImage,
@@ -957,6 +973,8 @@ export function ProjectFileContentEditorWorkspace({
     undoSourceApproval,
     isSavingSourceReview,
     setMaxLength,
+    setMaxLengths,
+    deleteComments,
     isSavingMaxLength,
     setSourceText,
     isSavingSourceText,
@@ -1194,6 +1212,56 @@ export function ProjectFileContentEditorWorkspace({
     },
     [failures, intl, keyStringIds],
   );
+  const [keyLimits, setKeyLimits] = useState<{
+    stringIds: string[];
+    sharedLimit: number | null;
+    canRemove: boolean;
+    onSaved: () => void;
+  } | null>(null);
+  const openKeyLimitDialog = useCallback(
+    (segmentIds: string[], onSaved: () => void) => {
+      const stringIds = keyStringIds(segmentIds);
+      if (stringIds.length === 0) {
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noLimitStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noLimitStrings),
+        });
+        return;
+      }
+      const ticked = new Set(stringIds);
+      const strings = (contentEditorFile?.segments ?? []).filter((segment) =>
+        ticked.has(segment.externalStringId),
+      );
+      setKeyLimits({
+        stringIds,
+        sharedLimit: strings.length === ticked.size ? sharedMaxLength(strings) : null,
+        // A ticked string that is not loaded may have a limit.
+        canRemove:
+          strings.length < ticked.size ||
+          strings.some((segment) => segment.maxLength || segment.otherCopiesMaxLength),
+        onSaved,
+      });
+    },
+    [contentEditorFile, failures, intl, keyStringIds],
+  );
+  const [commentDeletion, setCommentDeletion] = useState<{
+    stringIds: string[];
+    onDeleted: () => void;
+  } | null>(null);
+  const openDeleteCommentsDialog = useCallback(
+    (segmentIds: string[], onDeleted: () => void) => {
+      const stringIds = keyStringIds(segmentIds);
+      if (stringIds.length === 0) {
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noCommentStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noCommentStrings),
+        });
+        return;
+      }
+      setCommentDeletion({ stringIds, onDeleted });
+    },
+    [failures, intl, keyStringIds],
+  );
   const glossaryTermsForQaGate = useCallback(
     async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
@@ -1418,8 +1486,29 @@ export function ProjectFileContentEditorWorkspace({
     };
     const isAcceptedWord = createSpellcheckWordMatcher(accepted);
     const isInAcceptedPhrase = createSpellcheckPhraseMatcher(accepted);
-    return (word: string, text: string) => isAcceptedWord(word) || isInAcceptedPhrase(word, text);
-  }, [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords]);
+    // Chinese and Japanese have no spaces to find a word by.
+    const isInAcceptedWord = aiChecksSpelling(targetLocale)
+      ? createUnspacedSpellcheckWordMatcher(accepted)
+      : null;
+    return (word: string, text: string) =>
+      isAcceptedWord(word) || (isInAcceptedWord ?? isInAcceptedPhrase)(word, text);
+  }, [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords, targetLocale]);
+  const [grammarAnswers] = useState<GrammarAnswerCache>(() => new Map());
+  const runGrammarCheck = useCallback(
+    (segment: ContentEditorSegment, value: string, options?: { signal?: AbortSignal }) =>
+      fetchEditorGrammarChecks({
+        organizationSlug,
+        projectId,
+        segment,
+        value,
+        policy: qaPolicy,
+        acceptsWord,
+        limitMessage: intl.formatMessage(contentEditorGrammarCheckMessages.limitReached),
+        cache: grammarAnswers,
+        signal: options?.signal,
+      }),
+    [acceptsWord, grammarAnswers, intl, organizationSlug, projectId, qaPolicy],
+  );
 
   const { getScanChecks, runQaChecks } = useCatScanFindings({
     organizationSlug,
@@ -1662,7 +1751,13 @@ export function ProjectFileContentEditorWorkspace({
       const saved = await uploadImage({
         externalStringId: segmentId,
         file,
-        baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+        baseFileId:
+          storedFileIdFromAssetSrc(options.shownSrc) ??
+          // A document with no saved copy is shown as written from its strings.
+          (isCatDocumentFileViewSegmentId(segmentId, contentEditorFile?.documentView) &&
+          options.shownSrc === contentEditorFile?.documentView?.targetAssetUrl
+            ? ""
+            : undefined),
         onSent: options.onSent,
       });
       return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
@@ -1841,6 +1936,14 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const currentUser = useOptionalAppShellSession()?.currentUser;
+  const commentWriter = useMemo(
+    () =>
+      currentUser
+        ? { userId: currentUser.id, name: currentUser.name, avatarUrl: currentUser.avatarUrl }
+        : null,
+    [currentUser],
+  );
   const uploadCommentImageRef = useRef(uploadCommentImage);
   uploadCommentImageRef.current = uploadCommentImage;
   const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
@@ -1859,10 +1962,32 @@ export function ProjectFileContentEditorWorkspace({
     }),
     [],
   );
+  const changeCommentsRef = useRef({ editComment, deleteComment });
+  changeCommentsRef.current = { editComment, deleteComment };
+  const commentChanging = useMemo<ContentEditorCommentChanging>(
+    () => ({
+      edit: (segmentId, commentId, input, options) =>
+        changeCommentsRef.current.editComment({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          ...input,
+          ...options,
+        }),
+      delete: (segmentId, commentId, onDeleted, options) =>
+        changeCommentsRef.current.deleteComment({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          onDeleted,
+          ...options,
+        }),
+    }),
+    [],
+  );
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
+            writer: commentWriter,
             mentions: commentMentions,
             imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
               upload: (image: File) =>
@@ -1870,6 +1995,7 @@ export function ProjectFileContentEditorWorkspace({
             }),
             onReopenComment: handleReopenComment,
             following: threadFollowing,
+            changing: commentChanging,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
@@ -1877,7 +2003,9 @@ export function ProjectFileContentEditorWorkspace({
         : null,
     [
       canEditFile,
+      commentChanging,
       commentMentions,
+      commentWriter,
       handleReopenComment,
       isNativeProject,
       taskScoped,
@@ -2130,6 +2258,11 @@ export function ProjectFileContentEditorWorkspace({
 
   // A merged row stands for several strings, and an edit would change only one of them.
   const canEditKeyDetails = Boolean(editorBehavior?.canEditKeyDetails && isNativeProject);
+  // A limit holds in every language, and deleting comments takes them from everyone, so both are
+  // for people who manage the strings.
+  const canManageTickedStrings = Boolean(
+    contentEditorFile && isNativeProject && canManageStrings && !taskScoped && catGoSvcClient,
+  );
   // The filter menu sets the qualifier and the other fields after this.
   const showQuickFilter = useCallback(
     (filter: ContentEditorQueueFilter) => {
@@ -3267,6 +3400,12 @@ export function ProjectFileContentEditorWorkspace({
                                                 !taskScoped
                                                   ? runGuidelineExplain
                                                   : undefined,
+                                              runGrammarCheck:
+                                                isNativeProject &&
+                                                aiFeaturesAllowed &&
+                                                runsAiProofreading(qaPolicy, targetLocale)
+                                                  ? runGrammarCheck
+                                                  : undefined,
                                               lookupSegmentConcordance,
                                               lookupSyncedGlossaryTerms:
                                                 syncedLanguage?.lookupTerms,
@@ -3391,6 +3530,12 @@ export function ProjectFileContentEditorWorkspace({
                                               ...(canEditKeyDetails
                                                 ? { onEditKeyTags: openKeyTagsDialog }
                                                 : {}),
+                                              ...(canManageTickedStrings
+                                                ? {
+                                                    onEditKeyLimits: openKeyLimitDialog,
+                                                    onDeleteComments: openDeleteCommentsDialog,
+                                                  }
+                                                : {}),
                                             }}
                                             initialSegmentKeyOrId={
                                               openedSegmentKey ?? initialSegmentKey
@@ -3484,6 +3629,77 @@ export function ProjectFileContentEditorWorkspace({
                       projectId={projectId}
                       segment={linkedIssuesSegment}
                     />
+                    {canManageTickedStrings ? (
+                      <ContentEditorDeleteCommentsDialog
+                        open={commentDeletion != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setCommentDeletion(null);
+                          }
+                        }}
+                        stringCount={commentDeletion?.stringIds.length ?? 0}
+                        language={formatLocaleDisplayName(intl, targetLocale)}
+                        onDelete={async (onlyResolved, onProgress) => {
+                          if (!commentDeletion) {
+                            return;
+                          }
+                          const { stringIds, onDeleted } = commentDeletion;
+                          const { deletedCount } = await deleteComments({
+                            externalStringIds: stringIds,
+                            onlyResolved,
+                            onProgress,
+                          });
+                          onDeleted();
+                          const nothingDeleted = onlyResolved
+                            ? projectFileCatWorkspaceMessages.noResolvedCommentsToDelete
+                            : projectFileCatWorkspaceMessages.noCommentsToDelete;
+                          failures.results.showOnStrings(stringIds, {
+                            title: intl.formatMessage(
+                              deletedCount > 0
+                                ? projectFileCatWorkspaceMessages.commentsDeleted
+                                : nothingDeleted,
+                              { count: deletedCount },
+                            ),
+                          });
+                        }}
+                      />
+                    ) : null}
+                    {canManageTickedStrings ? (
+                      <ContentEditorKeyLimitDialog
+                        open={keyLimits != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setKeyLimits(null);
+                          }
+                        }}
+                        stringCount={keyLimits?.stringIds.length ?? 0}
+                        sharedLimit={keyLimits?.sharedLimit ?? null}
+                        canRemove={keyLimits?.canRemove ?? false}
+                        onSave={async (maxLength, onProgress) => {
+                          if (!keyLimits) {
+                            return;
+                          }
+                          const { stringIds, onSaved } = keyLimits;
+                          await setMaxLengths({
+                            externalStringIds: stringIds,
+                            maxLength,
+                            onProgress,
+                          });
+                          onSaved();
+                          failures.results.showOnStrings(stringIds, {
+                            title:
+                              maxLength === null
+                                ? intl.formatMessage(projectFileCatWorkspaceMessages.limitRemoved, {
+                                    count: stringIds.length,
+                                  })
+                                : intl.formatMessage(projectFileCatWorkspaceMessages.limitSaved, {
+                                    count: stringIds.length,
+                                    limit: maxLength,
+                                  }),
+                          });
+                        }}
+                      />
+                    ) : null}
                     {canEditKeyDetails ? (
                       <ContentEditorKeyTagsDialog
                         open={keyTags != null}

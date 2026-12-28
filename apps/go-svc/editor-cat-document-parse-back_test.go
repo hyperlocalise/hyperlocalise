@@ -245,6 +245,8 @@ func TestIsEditorCatMarkdownMatchesMarkdownAndMDX(t *testing.T) {
 	for path, want := range map[string]bool{
 		"docs/guide.md":    true,
 		"docs/GUIDE.MDX":   true,
+		"docs/a.markdown":  true,
+		"docs/a.mkd":       true,
 		"docs/page.html":   false,
 		"docs/notes.txt":   false,
 		"docs/readme.adoc": false,

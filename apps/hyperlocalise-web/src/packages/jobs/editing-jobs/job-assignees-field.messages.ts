@@ -50,11 +50,6 @@ export const jobAssigneesFieldMessages = defineMessages({
     id: "bFbk34uFYE",
     description: "Loading state in the Crowdin assignee picker",
   },
-  clearAll: {
-    defaultMessage: "Clear all",
-    id: "dAeEJyCLaY",
-    description: "Action to clear all Crowdin assignees",
-  },
   selectedCount: {
     defaultMessage: "{count, plural, =0 {No assignees} one {# assignee} other {# assignees}}",
     id: "/140Sd9x8r",

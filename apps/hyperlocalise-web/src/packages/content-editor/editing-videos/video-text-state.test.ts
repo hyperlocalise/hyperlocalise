@@ -12,7 +12,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
-import { isAtMoment, markLines, videoMoments, videoTextState } from "./video-text-state";
+import {
+  isAtMoment,
+  markLines,
+  videoMoments,
+  videoTextLonger,
+  videoTextState,
+} from "./video-text-state";
 
 function element(change: Partial<VideoTextElement> = {}): VideoTextElement {
   return {
@@ -40,6 +46,15 @@ describe("videoTextState", () => {
     expect(
       videoTextState(element({ keepOriginal: true, replacement: "Hallo", madeWith: kept })),
     ).toBe("unchecked");
+  });
+});
+
+describe("videoTextLonger", () => {
+  it("says how much longer a translation is, but not for a text that stays as it is", () => {
+    const long = { text: "Welcome", replacement: "Herzlich willkommen" };
+    expect(videoTextLonger(element(long))).toBeGreaterThan(1);
+    expect(videoTextLonger(element({ ...long, keepOriginal: true }))).toBeNull();
+    expect(videoTextLonger(element({ replacement: "Hallo" }))).toBeNull();
   });
 });
 

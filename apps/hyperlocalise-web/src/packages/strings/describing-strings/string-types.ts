@@ -86,6 +86,11 @@ export interface ContentEditorSegmentComment {
   resolvedBy?: string | null;
   /** Whether go-svc lets this person resolve or reopen it, in the comment's own language. */
   canResolve?: boolean;
+  /** When its author last changed the text. */
+  editedAt?: string | null;
+  /** Whether go-svc lets this person change the text, which only its author may. */
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 /** One form of a key-per-form plural that is not in the queue's language. */
@@ -196,6 +201,8 @@ export interface ContentEditorFileContext {
     targetAssetUrl?: string | null;
     imageVariantId?: string | null;
   };
+  /** A string file and its translated copy, to look at while its strings are translated. */
+  filePreview?: { sourceAssetUrl: string; targetAssetUrl: string };
   ingestState?: SourceFileIngestState;
   ingestError?: string | null;
   messageFormat?: MessageFormat;
@@ -362,6 +369,21 @@ export type ContentEditorTmSegmentRef =
       externalSegmentId: string;
     };
 
+/**
+ * Where a memory match comes from. A name is left out when it is not known, or when the memory
+ * hides people and projects from this person.
+ */
+export interface ContentEditorTmMatchProvenance {
+  /** When the entry last changed, as an ISO time. */
+  lastChangedAt?: string;
+  /** Who approved the entry. */
+  approvedBy?: string;
+  /** Who added the entry, when nobody is known to have approved it. */
+  addedBy?: string;
+  /** The project the entry was saved from. */
+  projectName?: string;
+}
+
 export interface ContentEditorTranslationMemoryMatch {
   id: string;
   sourceText: string;
@@ -380,6 +402,7 @@ export interface ContentEditorTranslationMemoryMatch {
   contextLabel?: string;
   /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */
   needsReview?: boolean;
+  provenance?: ContentEditorTmMatchProvenance;
   canEdit?: boolean;
   canDelete?: boolean;
   segmentRef?: ContentEditorTmSegmentRef;

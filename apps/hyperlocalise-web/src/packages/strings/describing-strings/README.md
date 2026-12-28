@@ -15,6 +15,7 @@ someone can't translate it.
 - `occurrence-badge.tsx` and `repeat-count.ts`: how many identical strings a row stands for
 - `string-in-page.ts`: finds a string's text in a rendered document, and the string behind a click
 - `format-check-tone.ts`: the color of a check
+- `shared-max-length.ts`: the character limit that several strings have in common
 - `share-link.ts`: the address that opens one string
 
 ```tsx

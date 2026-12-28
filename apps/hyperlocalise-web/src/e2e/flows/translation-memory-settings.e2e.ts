@@ -82,7 +82,16 @@ async function provisionWorld(role: "localization_manager" | "translator") {
   const memory = await seedMemory(project.organizationId, `Settings memory ${suffix}`);
   await attachMemoryWithRole(project, memory.id, "working", { priority: 0 });
   await signInMember(page, owner, role);
-  return { page, slug: project.organizationSlug, suffix, project, sourceText, file, memory };
+  return {
+    page,
+    owner,
+    slug: project.organizationSlug,
+    suffix,
+    project,
+    sourceText,
+    file,
+    memory,
+  };
 }
 
 async function readSettings(memoryId: string) {
@@ -91,6 +100,7 @@ async function readSettings(memoryId: string) {
       suggestionMinScore: schema.memories.suggestionMinScore,
       draftPenalty: schema.memories.draftPenalty,
       autoAddFromProjects: schema.memories.autoAddFromProjects,
+      provenanceVisibility: schema.memories.provenanceVisibility,
       localeFallbacks: schema.memories.localeFallbacks,
     })
     .from(schema.memories)
@@ -102,6 +112,7 @@ const STARTING_SETTINGS = {
   suggestionMinScore: 50,
   draftPenalty: 0,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [],
 };
 
@@ -292,6 +303,56 @@ describe("translation memory settings", () => {
         expect(added.map((entry) => entry.targetText)).toEqual([translation]);
       }, SAVED);
       expect(await snapshotEntries(memory.id)).toEqual({});
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.settings.people
+  // @journey editor.suggest.memory > editor.suggest.memory.provenance
+  it(
+    "shows a translator who approved a match and its project, until a manager hides them",
+    async () => {
+      const { page, owner, slug, suffix, project, sourceText, file, memory } =
+        await provisionWorld("localization_manager");
+      const { userId } = await signInMember(page, owner, "reviewer", {
+        firstName: "Ada",
+        lastName: `Lovelace ${suffix}`,
+      });
+      const translation = `Bienvenue à bord du ferry ${suffix}`;
+      const [entryId] = await seedEntries(memory.id, [
+        { sourceText, targetText: translation, projectId: project.projectId },
+      ]);
+      await db
+        .update(schema.memoryEntries)
+        .set({ provenance: "approved_job", reviewedByUserId: userId, reviewedAt: new Date() })
+        .where(eq(schema.memoryEntries.id, entryId!));
+      const approvedBy = uiText(tmMatchesMessages.matchApprovedBy, {
+        name: `Ada Lovelace ${suffix}`,
+      });
+      const projectLabel = uiText(tmMatchesMessages.matchProject, { project: "" }).trim();
+
+      await signInMember(page, owner, "translator");
+      await openStringWithTm(page, project, file.sourcePath, sourceText);
+      const named = await waitForTmMatch(page, translation);
+      await named.getByText(approvedBy, { exact: true }).waitFor({ state: "visible" });
+      expect(await named.innerText()).toContain(projectLabel);
+
+      await signInMember(page, owner, "localization_manager");
+      const { settings } = await openSettings(page, slug, memory.id);
+      await settings
+        .getByRole("radio", { name: uiText(messages.provenanceManagers), exact: true })
+        .click();
+      await save(page);
+      expect(await readSettings(memory.id)).toEqual({
+        ...STARTING_SETTINGS,
+        provenanceVisibility: "managers",
+      });
+
+      await signInMember(page, owner, "translator");
+      await openStringWithTm(page, project, file.sourcePath, sourceText);
+      const text = await (await waitForTmMatch(page, translation)).innerText();
+      expect(text).not.toContain("Lovelace");
+      expect(text).not.toContain(projectLabel);
     },
     TEST_TIMEOUT_MS,
   );

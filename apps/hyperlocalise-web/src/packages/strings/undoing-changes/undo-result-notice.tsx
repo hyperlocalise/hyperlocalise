@@ -130,6 +130,7 @@ function SkippedStrings({ strings }: { strings: readonly SkippedString[] }) {
               breakBehavior="word"
               preserveWhitespace
               lineClamp={2}
+              lineHeight="loose"
               dir="auto"
               lang=""
             >

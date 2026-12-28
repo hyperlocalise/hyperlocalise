@@ -495,6 +495,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "o2Y08elyIM",
     description: "Activity log event type label for string comments",
   },
+  stringSegmentCommentsDeletedEventType: {
+    defaultMessage: "String Comments Deleted",
+    id: "r8E8CfpEAE",
+    description: "Activity log event type label for deleting the comments on strings",
+  },
   stringSegmentQaFindingIgnoredEventType: {
     defaultMessage: "QA Issue Ignored",
     id: "GILUuurR/X",
@@ -1300,6 +1305,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "UKiNYTCKL8",
     description: "Action for a string comment activity",
   },
+  stringSegmentCommentsDeletedAction: {
+    defaultMessage: "deleted comments on strings",
+    id: "YYnkhMFO9O",
+    description: "Action for an activity of deleting the comments on one or several strings",
+  },
   stringSegmentQaFindingIgnoredAction: {
     defaultMessage: "ignored a QA issue on a string",
     id: "hbSX2yIO8N",
@@ -1824,6 +1834,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "synced a branch",
     id: "MedaYcnkyH",
     description: "Activity log action for project branch synced",
+  },
+  translationsRevertedEventType: {
+    defaultMessage: "Translations Undone",
+    id: "M8HmUMEBR8",
+    description: "Activity log event type label for undoing the translations that a job saved",
+  },
+  translationsRevertedAction: {
+    defaultMessage: "undid the translations of a job",
+    id: "RnZG04AYSO",
+    description: "Activity log action for undoing the translations that a job saved",
   },
   projectTemplateCreatedEventType: {
     defaultMessage: "Project Template Created",

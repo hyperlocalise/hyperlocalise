@@ -50,7 +50,7 @@ export function ContentEditorFileGenerateDialog({
   mode: "generate" | "regenerate";
   viewerId: ContentEditorFileViewerId | null;
   isSubmitting?: boolean;
-  imageContext?: { targetLocale: string; layerCount: number; hasUnsavedLayers: boolean };
+  imageContext?: { targetLocale: string; layerCount: number; hasChanges: boolean };
   onSubmit: (instructions: string) => void | Promise<void>;
   /** Why the app refused the work, such as a used up AI credit. */
   describeRefusal?: (cause: unknown) => string | null;
@@ -106,7 +106,9 @@ export function ContentEditorFileGenerateDialog({
           {...(imageContext
             ? mode === "generate"
               ? generateImageMessages.localise
-              : generateImageMessages.regenerate
+              : imageContext.hasChanges
+                ? generateImageMessages.update
+                : generateImageMessages.regenerate
             : titleMessage)}
         />
       }
@@ -127,12 +129,10 @@ export function ContentEditorFileGenerateDialog({
       submitLabel={
         <FormattedMessage
           {...(imageContext
-            ? imageContext.hasUnsavedLayers
-              ? mode === "generate"
-                ? generateImageMessages.saveLocalise
-                : generateImageMessages.saveRegenerate
-              : mode === "generate"
-                ? generateImageMessages.localise
+            ? mode === "generate"
+              ? generateImageMessages.localise
+              : imageContext.hasChanges
+                ? generateImageMessages.update
                 : generateImageMessages.regenerate
             : submitMessage)}
         />

@@ -48,6 +48,7 @@ function listQuery(page: Page) {
     "language",
     "assignee",
     "due",
+    "progress",
   ]) {
     const value = params.get(key);
     if (value !== null) query[key] = value;

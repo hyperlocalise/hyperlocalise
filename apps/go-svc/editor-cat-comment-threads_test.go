@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -487,4 +488,133 @@ func TestFollowStringCommentThread(t *testing.T) {
 			require.Equal(t, http.StatusNotFound, f.cat(http.MethodPut, path, "").Code, name)
 		}
 	})
+}
+
+func TestEditComment(t *testing.T) {
+	for _, tc := range []struct {
+		role string
+		own  bool
+		want int
+	}{
+		{"translator", true, http.StatusOK},
+		{"translator", false, http.StatusForbidden},
+		{"localization_manager", false, http.StatusForbidden},
+	} {
+		t.Run(fmt.Sprintf("%s own=%t", tc.role, tc.own), func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, tc.role)
+			keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+			commentID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+			if !tc.own {
+				_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set author_user_id=$2 where id=$1`, commentID, mustSecondUser(t, scope))
+				require.NoError(t, err)
+			}
+			list := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/comments?sourcePath=a.json&targetLocale=fr"), "")
+			require.Contains(t, list.Body.String(), fmt.Sprintf(`"canEdit":%t`, tc.want == http.StatusOK))
+			require.Contains(t, list.Body.String(), `"editedAt":null`)
+
+			path := editorCatPathFor(scope, "/files/detail/cat/comments/"+commentID+"?sourcePath=a.json&targetLocale=fr")
+			rec := editorCatRequestScope(api, scope, http.MethodPatch, path, `{"text":" Which menu? "}`)
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			var text string
+			var edited bool
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, edited_at is not null from project_translation_comments where id=$1`, commentID).Scan(&text, &edited))
+			require.Equal(t, tc.want == http.StatusOK, edited)
+			if tc.want != http.StatusOK {
+				require.Equal(t, "Which one?", text)
+				return
+			}
+			require.Equal(t, "Which menu?", text)
+			require.Contains(t, rec.Body.String(), `"text":"Which menu?"`)
+			require.NotContains(t, rec.Body.String(), `"editedAt":null`)
+		})
+	}
+}
+
+func TestEditCommentRefusals(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	mustEditorCatSourceFile(t, scope, "b.json")
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+	commentID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+	issueID := mustEditorCatComment(t, scope, keyID, "fr", "issue", "unresolved", "Wrong word")
+	path := func(id, sourcePath, locale string) string {
+		return editorCatPathFor(scope, "/files/detail/cat/comments/"+id+"?sourcePath="+sourcePath+"&targetLocale="+locale)
+	}
+	for name, tc := range map[string]struct {
+		path, body string
+		want       int
+	}{
+		"empty text":       {path(commentID, "a.json", "fr"), `{"text":"  "}`, http.StatusBadRequest},
+		"too long":         {path(commentID, "a.json", "fr"), `{"text":"` + strings.Repeat("a", 16385) + `"}`, http.StatusBadRequest},
+		"another file":     {path(commentID, "b.json", "fr"), `{"text":"New"}`, http.StatusNotFound},
+		"another language": {path(commentID, "a.json", "de"), `{"text":"New"}`, http.StatusNotFound},
+		"an issue":         {path(issueID, "a.json", "fr"), `{"text":"New"}`, http.StatusForbidden},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rec := editorCatRequestScope(api, scope, http.MethodPatch, tc.path, tc.body)
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+func TestEditCommentTellsOnlyNewlyMentioned(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+	commentID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+	mentioned := addGlossaryTestMember(t, scope, "admin")
+	path := editorCatPathFor(scope, "/files/detail/cat/comments/"+commentID+"?sourcePath=a.json&targetLocale=fr")
+	told := func() int {
+		var count int
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select count(*) from issue_notifications where payload->>'commentId'=$1`, commentID).Scan(&count))
+		return count
+	}
+	edit := func(text string, ids ...string) {
+		body, err := json.Marshal(map[string]any{"text": text, "mentionedUserIds": ids})
+		require.NoError(t, err)
+		rec := editorCatRequestScope(api, scope, http.MethodPatch, path, string(body))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	}
+	edit("Which menu?")
+	require.Zero(t, told())
+	edit("Which menu, Sam?", mentioned)
+	require.Equal(t, 1, told())
+	edit("Which menu is it, Sam?", mentioned)
+	require.Equal(t, 1, told())
+}
+
+func TestDeleteComment(t *testing.T) {
+	for _, tc := range []struct {
+		role string
+		own  bool
+		want int
+	}{
+		{"translator", true, http.StatusOK},
+		{"translator", false, http.StatusForbidden},
+		{"localization_manager", false, http.StatusOK},
+	} {
+		t.Run(fmt.Sprintf("%s own=%t", tc.role, tc.own), func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, tc.role)
+			keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+			rootID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Which one?")
+			replyID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "The first")
+			otherID := mustEditorCatComment(t, scope, keyID, "fr", "comment", "", "Another thread")
+			_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set parent_id=$2 where id=$1`, replyID, rootID)
+			require.NoError(t, err)
+			if !tc.own {
+				_, err := scope.Pool.Exec(t.Context(), `update project_translation_comments set author_user_id=$2 where id=$1`, rootID, mustSecondUser(t, scope))
+				require.NoError(t, err)
+			}
+			rec := editorCatRequestScope(api, scope, http.MethodDelete, editorCatPathFor(scope, "/files/detail/cat/comments/"+rootID+"?sourcePath=a.json&targetLocale=fr"), "")
+			require.Equal(t, tc.want, rec.Code, rec.Body.String())
+			rows, err := scope.Pool.Query(t.Context(), `select id::text from project_translation_comments where translation_key_id=$1`, keyID)
+			require.NoError(t, err)
+			left, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			if tc.want == http.StatusOK {
+				require.Contains(t, rec.Body.String(), `"deletedCount":2`)
+				require.Equal(t, []string{otherID}, left)
+			} else {
+				require.Len(t, left, 3)
+			}
+		})
+	}
 }

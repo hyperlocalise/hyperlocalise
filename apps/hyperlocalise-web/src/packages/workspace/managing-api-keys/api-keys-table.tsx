@@ -13,21 +13,18 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { Rows } from "@/components/ui/layout/rows";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Text } from "@/components/ui/typography";
 
 import { formatKeyDate, type ApiKey } from "./api-keys";
@@ -60,92 +57,111 @@ export function ApiKeysTable({
   editLabel?: string;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("personal-api-keys");
+  const columns: GroupedTableColumn<ApiKey>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.columnName),
+      primary: true,
+      sortValue: (token) => token.name,
+      cell: (token) => (
+        <RowName
+          name={token.name}
+          fullName={token.name}
+          mark={
+            revokedMarkAt?.(token.id) ??
+            done?.markAt(token.id) ??
+            (token.revokedAt ? <StatusBadge status="stopped">{revokedLabel}</StatusBadge> : null)
+          }
+        />
+      ),
+    },
+    {
+      id: "prefix",
+      label: intl.formatMessage(messages.columnPrefix),
+      width: "compact",
+      cell: (token) => (
+        <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+          {token.keyPrefix}…
+        </Text>
+      ),
+    },
+    {
+      id: "permissions",
+      label: intl.formatMessage(messages.columnPermissions),
+      kind: "number",
+      width: "text",
+      minRem: 9,
+      sortValue: (token) => token.permissions.length,
+      cell: (token) => (
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text
+                tagName="span"
+                display="block"
+                lineClamp={1}
+                font="mono"
+                size="xsmall"
+                tone="subtle"
+              />
+            }
+          >
+            {token.permissions.join(", ")}
+          </TooltipTrigger>
+          <TooltipContent>{token.permissions.join(", ")}</TooltipContent>
+        </Tooltip>
+      ),
+    },
+    {
+      id: "last-used",
+      label: intl.formatMessage(messages.columnLastUsed),
+      kind: "date",
+      width: "compact",
+      sortValue: (token) => (token.lastUsedAt ? Date.parse(token.lastUsedAt) : null),
+      cell: (token) => formatKeyDate(intl, token.lastUsedAt, neverUsedLabel),
+    },
+  ];
+  if (onEdit || canRevoke) {
+    columns.push({
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      width: "medium",
+      align: "end",
+      cell: (token) =>
+        token.revokedAt || revokedMarkAt?.(token.id) ? (
+          <></>
+        ) : (
+          <Row spacing="0.5u" alignX="end" alignY="center" constrainChildren={false}>
+            {onEdit ? (
+              <Button variant="ghost" size="xs" onClick={() => onEdit(token)}>
+                {editLabel}
+              </Button>
+            ) : null}
+            {canRevoke ? (
+              <Button variant="ghost" size="xs" tone="critical" onClick={() => onRevoke(token)}>
+                {revokeLabel}
+              </Button>
+            ) : null}
+          </Row>
+        ),
+    });
+  }
 
   return (
-    <Table frame="outline" stackBelow="medium">
-      <TableHeader background="muted">
-        <TableRow>
-          <TableHead width="quarter">
-            <FormattedMessage {...messages.columnName} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.columnPrefix} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.columnPermissions} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.columnLastUsed} />
-          </TableHead>
-          <TableHead align="end">
-            <FormattedMessage {...messages.columnActions} />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {tokens.map((token) => (
-          <TableRow key={token.id}>
-            <TableRowHeader overflow="wrap">
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <Text size="small" weight="medium" tone="content">
-                  {token.name}
-                </Text>
-                {revokedMarkAt?.(token.id) ?? done?.markAt(token.id)}
-              </Row>
-              {token.revokedAt ? <StatusBadge status="stopped">{revokedLabel}</StatusBadge> : null}
-            </TableRowHeader>
-            <TableCell
-              label={<FormattedMessage {...messages.columnPrefix} />}
-              mono
-              overflow="nowrap"
-              tone="subtle"
-            >
-              <FormattedMessage
-                {...messages.startsWithPrefix}
-                values={{ prefix: token.keyPrefix }}
-              />
-            </TableCell>
-            <TableCell
-              label={<FormattedMessage {...messages.columnPermissions} />}
-              mono
-              overflow="wrap"
-              tone="subtle"
-            >
-              {token.permissions.join(", ")}
-            </TableCell>
-            <TableCell
-              label={<FormattedMessage {...messages.columnLastUsed} />}
-              overflow="nowrap"
-              tone="subtle"
-            >
-              <Text numeric="tabular" size="small" tone="subtle">
-                {formatKeyDate(intl, token.lastUsedAt, neverUsedLabel)}
-              </Text>
-            </TableCell>
-            <TableCell align="end">
-              {!token.revokedAt && !revokedMarkAt?.(token.id) && (onEdit || canRevoke) ? (
-                <Row spacing="0.5u" alignX="end" alignY="center">
-                  {onEdit ? (
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>
-                      {editLabel}
-                    </Button>
-                  ) : null}
-                  {canRevoke ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      tone="critical"
-                      onClick={() => onRevoke(token)}
-                    >
-                      {revokeLabel}
-                    </Button>
-                  ) : null}
-                </Row>
-              ) : null}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <Rows spacing="1u">
+      <Row spacing="0" alignX="end">
+        <TableColumnsMenu columns={columns} table={table} />
+      </Row>
+      <ListTable
+        ariaLabel={intl.formatMessage(messages.tableLabel)}
+        columns={columns}
+        table={table}
+        rows={tokens}
+        getRowId={(token) => token.id}
+      />
+    </Rows>
   );
 }

@@ -16,17 +16,26 @@ import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
-import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-model";
-import { qaCheckLevelForLocale, type QaCheckSetting } from "@/packages/qa/setting-checks/qa-policy";
+import { hyperlocaliseProofreadingModelId } from "@/lib/providers/managed-model-ids";
+import {
+  createUnspacedSpellcheckWordMatcher,
+  normalizeSpellcheckLocale,
+} from "@/lib/spellcheck-dictionary/accepted-words";
+import { loadAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/project-accepted-words";
+import {
+  aiProofreadingFor,
+  qaCheckLevelForLocale,
+  type QaCheckPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
 
 import {
   findGrammarMistakes,
-  GRAMMAR_CHECK_VERSION,
+  grammarCheckVersion,
   isGrammarCheckable,
   repeatsSpelling,
   type GrammarGenerate,
-  type GrammarMistake,
 } from "./grammar-check";
+import { grammarMistakeMessage, type GrammarMistake } from "./grammar-mistake";
 import { QA_CHECK_VERSION } from "./scan-segment-validation";
 
 const logger = createLogger("translation-qa-scan");
@@ -56,15 +65,17 @@ type GrammarPageResult = {
 };
 
 /**
- * Runs the `grammar` check on one page of translations. It runs on our own small model whatever
- * model the workspace chose, and asks only about strings that changed since the last answer.
+ * Runs the `grammar` check on one page of translations, and `spelling` in Chinese and Japanese,
+ * which the spellchecker skips. One call finds both and the project's settings decide what is
+ * reported (`aiProofreadingFor`), so changing them asks about nothing again. It runs on our own small
+ * model whatever model the workspace chose, and asks only about strings that changed.
  */
 export async function checkGrammarPage(input: {
   runId: string;
   organizationId: string;
   projectId: string;
   sourceLocale: string;
-  setting: QaCheckSetting;
+  policy: Pick<QaCheckPolicy, "grammar" | "spelling">;
   rows: readonly GrammarRow[];
   generate?: GrammarGenerate;
 }): Promise<GrammarPageResult> {
@@ -86,11 +97,7 @@ export async function checkGrammarPage(input: {
   const misses: GrammarRow[] = [];
   for (const row of rows) {
     const previous = storedById.get(row.translationId);
-    if (
-      previous?.sourceHash === row.sourceHash &&
-      previous.targetHash === row.targetHash &&
-      previous.checkVersion === GRAMMAR_CHECK_VERSION
-    ) {
+    if (previous && answersGrammarOf(previous, row)) {
       answered.set(row.translationId, previous.mistakes);
     } else {
       misses.push(row);
@@ -117,7 +124,7 @@ export async function checkGrammarPage(input: {
         source: "translation_qa_grammar",
         lineItemId: "ai.check.tokens",
         tokenUsage: result.tokenUsage,
-        modelId: hyperlocaliseManagedGatewayModelId,
+        modelId: hyperlocaliseProofreadingModelId,
         credentialSource: "gateway",
         projectId: input.projectId,
       });
@@ -132,11 +139,11 @@ export async function checkGrammarPage(input: {
           mistakes,
           sourceHash: row.sourceHash,
           targetHash: row.targetHash,
-          checkVersion: GRAMMAR_CHECK_VERSION,
+          checkVersion: grammarCheckVersion(row.targetLocale),
         });
       }
       // Saved before the page is committed, so a retried step does not pay for them again.
-      await saveAnswers(answers);
+      await saveGrammarAnswers(answers);
     } else {
       logger.warn(
         { runId: input.runId, projectId: input.projectId, code: allowed.error.code },
@@ -145,15 +152,34 @@ export async function checkGrammarPage(input: {
     }
   }
 
+  const hasSpelling = [...answered.values()].flat().some((mistake) => mistake.kind === "spelling");
+  const acceptedWords = hasSpelling
+    ? await loadAcceptedSpellcheckWords(
+        input,
+        rows.map((row) => row.targetLocale),
+      )
+    : new Map();
+  const matchers = new Map(
+    [...acceptedWords].map(([locale, words]) => [
+      locale,
+      createUnspacedSpellcheckWordMatcher(words),
+    ]),
+  );
+
   const findings: GrammarPageResult["findings"] = [];
   const reported: GrammarPageResult["mistakes"] = new Map();
   for (const row of rows) {
     const misspelled = misspelledByTranslation.get(row.translationId) ?? new Set();
     const mistakes = (answered.get(row.translationId) ?? []).filter(
-      (mistake) => !repeatsSpelling(mistake, misspelled),
+      (mistake) =>
+        !repeatsSpelling(mistake, misspelled) &&
+        aiProofreadingFor(input.policy, row.targetLocale)[mistake.kind ?? "grammar"],
     );
+    const isAcceptedWord = matchers.get(normalizeSpellcheckLocale(row.targetLocale));
     reported.set(row.translationId, mistakes);
     for (const mistake of mistakes) {
+      const checkType = mistake.kind ?? "grammar";
+      if (checkType === "spelling" && isAcceptedWord?.(mistake.text, row.targetText)) continue;
       findings.push({
         runId: input.runId,
         organizationId: input.organizationId,
@@ -163,17 +189,17 @@ export async function checkGrammarPage(input: {
         sourcePath: row.sourcePath,
         key: row.key,
         targetLocale: row.targetLocale,
-        checkType: "grammar",
-        severity: qaCheckLevelForLocale(input.setting, row.targetLocale).severity,
-        category: "qa",
-        message: `${mistake.explanation} Suggestion: ${mistake.suggestion}`,
+        checkType,
+        severity: qaCheckLevelForLocale(input.policy[checkType], row.targetLocale).severity,
+        category: checkType === "spelling" ? "spelling" : "qa",
+        message: grammarMistakeMessage(mistake),
         relatedTokens: [mistake.text, mistake.suggestion],
         sourceText: row.sourceText,
         targetText: row.targetText,
         ruleVersion: QA_CHECK_VERSION,
         origin: "ai",
         mqmDimension: "linguistic_conventions",
-        mqmSubcategory: "grammar",
+        mqmSubcategory: checkType,
         spanStart: mistake.spanStart,
         spanEnd: mistake.spanEnd,
       });
@@ -187,7 +213,7 @@ export async function checkGrammarPage(input: {
   };
 }
 
-async function saveAnswers(answers: GrammarAnswer[]) {
+export async function saveGrammarAnswers(answers: GrammarAnswer[]) {
   if (answers.length === 0) return;
   await db
     .insert(schema.translationGrammarChecks)
@@ -204,7 +230,19 @@ async function saveAnswers(answers: GrammarAnswer[]) {
     });
 }
 
-/** The words that this run's spelling check flagged in each translation, in lower case. */
+/** Whether a stored answer is for this source text and translation, by the rules of today. */
+export function answersGrammarOf(
+  stored: Pick<GrammarAnswer, "sourceHash" | "targetHash" | "checkVersion">,
+  row: Pick<GrammarRow, "sourceHash" | "targetHash" | "targetLocale">,
+) {
+  return (
+    stored.sourceHash === row.sourceHash &&
+    stored.targetHash === row.targetHash &&
+    stored.checkVersion === grammarCheckVersion(row.targetLocale)
+  );
+}
+
+/** The words that the spellchecker flagged in each translation in this run, in lower case. */
 async function loadMisspelledWords(runId: string, translationIds: string[]) {
   const findings = await db
     .select({
@@ -216,6 +254,7 @@ async function loadMisspelledWords(runId: string, translationIds: string[]) {
       and(
         eq(schema.translationQaFindings.runId, runId),
         eq(schema.translationQaFindings.checkType, "spelling"),
+        eq(schema.translationQaFindings.origin, "automatic"),
         inArray(schema.translationQaFindings.translationId, translationIds),
       ),
     );

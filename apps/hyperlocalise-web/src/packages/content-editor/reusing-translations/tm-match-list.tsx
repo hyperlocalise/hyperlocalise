@@ -31,6 +31,7 @@ import type { ContentEditorShortcutId } from "@/packages/content-editor/using-sh
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import type { ContentEditorTmMatchDetail } from "./tm-match-details";
 import { tmMatchesMessages } from "./tm-matches.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,8 @@ import {
 } from "./edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
 
+const NO_HIDDEN_DETAILS: readonly ContentEditorTmMatchDetail[] = [];
+
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
 const TM_CLAMP_MIN_CHARS = 140;
 
@@ -62,6 +65,48 @@ function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
     default:
       return null;
   }
+}
+
+/** Who approved or added the match, its project and when it last changed, as far as known. */
+function TmMatchProvenance({
+  match,
+  hiddenDetails,
+}: {
+  match: ContentEditorTranslationMemoryMatch;
+  hiddenDetails: readonly ContentEditorTmMatchDetail[];
+}) {
+  const intl = useIntl();
+  const { approvedBy, addedBy, projectName, lastChangedAt } = match.provenance ?? {};
+  const person = approvedBy ?? addedBy;
+  const showPerson = Boolean(person) && !hiddenDetails.includes("person");
+  const showProject = Boolean(projectName) && !hiddenDetails.includes("project");
+  const showChanged = Boolean(lastChangedAt) && !hiddenDetails.includes("changed");
+  if (!showPerson && !showProject && !showChanged) return null;
+  return (
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+      {showPerson ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage
+            {...(approvedBy ? tmMatchesMessages.matchApprovedBy : tmMatchesMessages.matchAddedBy)}
+            values={{ name: person }}
+          />
+        </Text>
+      ) : null}
+      {showProject ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage {...tmMatchesMessages.matchProject} values={{ project: projectName }} />
+        </Text>
+      ) : null}
+      {showChanged ? (
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...tmMatchesMessages.matchChanged}
+            values={{ date: intl.formatDate(lastChangedAt, { dateStyle: "medium" }) }}
+          />
+        </Text>
+      ) : null}
+    </Row>
+  );
 }
 
 type OnTmSegmentMutated = (
@@ -80,6 +125,7 @@ function TranslationMemoryRow({
   onTmSegmentMutated,
   mark,
   isRemoved,
+  hiddenDetails,
   sourceLocale,
   targetLocale,
 }: {
@@ -99,6 +145,7 @@ function TranslationMemoryRow({
   /** Says what was just done to the entry. */
   mark?: ReactNode;
   isRemoved: boolean;
+  hiddenDetails: readonly ContentEditorTmMatchDetail[];
 }) {
   const intl = useIntl();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -107,11 +154,10 @@ function TranslationMemoryRow({
   );
   const target = formatInternalMarkupForDisplay(match.targetText);
   const source = formatInternalMarkupForDisplay(match.sourceText);
-  const isLong =
-    target.length > TM_CLAMP_MIN_CHARS ||
-    source.length > TM_CLAMP_MIN_CHARS ||
-    target.includes("\n") ||
-    source.includes("\n");
+  const showSource = !hiddenDetails.includes("source");
+  const isLong = (showSource ? [target, source] : [target]).some(
+    (text) => text.length > TM_CLAMP_MIN_CHARS || text.includes("\n"),
+  );
   const clamp = isLong && !isExpanded;
   const showDifferences = match.matchPercent < 100 && currentSourceText !== undefined;
   const sourceNode = useMemo(
@@ -152,7 +198,7 @@ function TranslationMemoryRow({
                   />
                 </Badge>
               ) : null}
-              {match.matchPenalty ? (
+              {match.matchPenalty && !hiddenDetails.includes("penalty") ? (
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   <FormattedMessage
                     {...tmMatchesMessages.matchPenalty}
@@ -160,18 +206,18 @@ function TranslationMemoryRow({
                   />
                 </Text>
               ) : null}
-              {match.originalTargetText !== undefined ? (
+              {match.originalTargetText !== undefined && !hiddenDetails.includes("adapted") ? (
                 <Text tagName="span" size="xsmall" tone="subtle" data-tm-adapted="">
                   {intl.formatMessage(tmMatchesMessages.tmMatchAdapted)}
                 </Text>
               ) : null}
-              {kindLabel && !mark ? (
+              {kindLabel && !mark && !hiddenDetails.includes("kind") ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
                 </Text>
               ) : null}
               {/* The mark takes the place of the quiet details, so the match doesn't grow. */}
-              {match.contextLabel && !mark ? (
+              {match.contextLabel && !mark && !hiddenDetails.includes("memory") ? (
                 <Text tagName="span" maxWidth="9rem" lineClamp={1} size="xsmall" tone="subtlest">
                   {match.contextLabel}
                 </Text>
@@ -214,19 +260,21 @@ function TranslationMemoryRow({
             target={pluralTarget}
             suggestion={match.targetText}
           />
-          <Text
-            wrapStyle="pretty"
-            preserveWhitespace
-            breakBehavior="anywhere"
-            lineHeight="relaxed"
-            lineClamp={clamp ? 2 : undefined}
-            size="small"
-            tone="content"
-            dir="auto"
-            lang={contentLang(sourceLocale)}
-          >
-            {sourceNode}
-          </Text>
+          {showSource ? (
+            <Text
+              wrapStyle="pretty"
+              preserveWhitespace
+              breakBehavior="anywhere"
+              lineHeight="relaxed"
+              lineClamp={clamp ? 2 : undefined}
+              size="small"
+              tone="content"
+              dir="auto"
+              lang={contentLang(sourceLocale)}
+            >
+              {sourceNode}
+            </Text>
+          ) : null}
           {isLong ? (
             <Button
               type="button"
@@ -243,6 +291,7 @@ function TranslationMemoryRow({
               />
             </Button>
           ) : null}
+          <TmMatchProvenance match={match} hiddenDetails={hiddenDetails} />
         </Rows>
       </Rows>
     </li>
@@ -262,6 +311,7 @@ export function ContentEditorTmMatchList({
   onTmSegmentMutated,
   markAt,
   removedMatchId,
+  hiddenDetails = NO_HIDDEN_DETAILS,
   pluralTarget,
   sourceLocale,
   targetLocale,
@@ -286,6 +336,8 @@ export function ContentEditorTmMatchList({
   markAt?: (matchId: string) => ReactNode;
   /** The match that was just deleted. It has no buttons. */
   removedMatchId?: string;
+  /** What the person turned off in `ContentEditorTmMatchDetailsMenu`. */
+  hiddenDetails?: readonly ContentEditorTmMatchDetail[];
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const hiddenCount = matches.length - TM_COLLAPSED_MATCH_COUNT;
@@ -311,6 +363,7 @@ export function ContentEditorTmMatchList({
             onTmSegmentMutated={onTmSegmentMutated}
             mark={markAt?.(match.id)}
             isRemoved={match.id === removedMatchId}
+            hiddenDetails={hiddenDetails}
           />
         ))}
       </List>

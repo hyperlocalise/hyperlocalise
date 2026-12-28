@@ -44,7 +44,9 @@ import {
   rowText,
   saveDraft,
   saveRowDraft,
+  seedTranslations,
   signInMember,
+  typeTranslation,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
@@ -67,6 +69,7 @@ import {
   qaLevelField,
   readFinding,
   readRunFindings,
+  readRuns,
   runScan,
   seedScannedFinding,
   seedScannedFindings,
@@ -759,6 +762,103 @@ describe("QA scan findings", () => {
       expect(await aiRequestsWithText(wrong)).toHaveLength(1);
       const nextRun = await runScan(page, project);
       expect(await readMistakes(nextRun.id)).toEqual(expected);
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.typing
+  it(
+    "finds a grammar mistake while someone types, fixes it with one click and asks once",
+    async () => {
+      const id = randomUUID().slice(0, 8);
+      const PAY = "Pay now";
+      const clean = `Payer maintenant ${id}`;
+      const wrong = `Payer MOCK_AI_GRAMMAR ${id}`;
+      const fixed = `Payer corrected ${id}`;
+      const { page, project, file } = await provisionQaProject(
+        [
+          { key: "grammar.live", sourceText: PAY, text: clean },
+          { key: "grammar.other", sourceText: "Save your changes", text: `Tout enregistrer ${id}` },
+        ],
+        {},
+        { checks: { grammar: { enabled: true, severity: "warning" } } },
+      );
+      await openContentEditor(page, project, file.sourcePath);
+      const row = editorRow(page, PAY);
+      const issues = row.getByTestId("content-editor-inline-qa");
+      const suggestion = issues.getByText(
+        uiText(rowChecksMessages.qaIssueSuggested, { suggestion: "corrected" }),
+      );
+      await typeTranslation(page, row, wrong);
+      await suggestion.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // Nothing was saved or scanned, and AI read the text once, not every word as it was typed.
+      expect((await readTranslations(project.projectId))["grammar.live"]!.text).toBe(clean);
+      expect(await readRuns(project.projectId)).toEqual([]);
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+
+      // Coming back to the string shows the mistake again without asking again.
+      await openRow(editorRow(page, "Save your changes"));
+      await openRow(row);
+      await suggestion.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+
+      await issues
+        .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await vi.waitFor(async () => expect(await rowText(row)).toBe(fixed), SAVED);
+      await suggestion.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.characters
+  it(
+    "finds a wrong character in Japanese, in a scan and in the editor",
+    async () => {
+      const OPINION = "Tell us your opinion";
+      const id = randomUUID().slice(0, 8);
+      const wrong = `お客様の以見をお聞かせください ${id}`;
+      const { page, project, file } = await provisionQaProject(
+        [{ key: "japanese.opinion", sourceText: OPINION }],
+        {},
+        {
+          checks: { spelling: { enabled: true, severity: "warning", ai: true } },
+          targetLocales: ["ja-JP"],
+        },
+      );
+      await seedTranslations(project, "ja-JP", {
+        "japanese.opinion": { text: wrong, status: "needs_review" },
+      });
+
+      const run = await runScan(page, project);
+      const findings = await readRunFindings(run.id);
+      expect(
+        findings.map(({ checkType, category, relatedTokens }) => [
+          checkType,
+          category,
+          relatedTokens,
+        ]),
+      ).toEqual([["spelling", "spelling", ["以見", "意見"]]]);
+      // AI read the spelling, so the scan does not say that it was skipped.
+      expect(run.summary.skippedChecksByLocale).toEqual({});
+
+      await openContentEditor(page, project, file.sourcePath, undefined, "ja-JP");
+      const row = editorRow(page, OPINION);
+      await openRow(row);
+      const issues = row.getByTestId("content-editor-inline-qa");
+      await issues
+        .getByText(uiText(rowChecksMessages.qaIssueSuggested, { suggestion: "意見" }))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await issues
+        .getByRole("button", { name: uiText(rowChecksMessages.qaIssueFix), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await vi.waitFor(
+        async () => expect(await rowText(row)).toBe(wrong.replace("以見", "意見")),
+        SAVED,
+      );
+      await issues.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      // The editor used the scan's answer for the saved text.
       expect(await aiRequestsWithText(wrong)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,

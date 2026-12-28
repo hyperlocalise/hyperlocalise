@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon } from "@/components/ui/app-icons";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import * as React from "react";
-import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
@@ -69,6 +70,8 @@ const MAX_HEIGHT_CLASS_NAMES = {
   small: "max-h-[min(16rem,40vh)]",
   medium: "max-h-[min(24rem,50vh)]",
   large: "max-h-[min(36rem,70vh)]",
+  // As high as the container, which needs a height.
+  container: "max-h-full",
 } as const;
 
 const FRAME_CLASS_NAMES = {
@@ -84,6 +87,7 @@ const COLUMN_WIDTH_CLASS_NAMES = {
   compact: "w-36",
   medium: "w-48",
   wide: "w-56",
+  text: "w-80",
   quarter: "w-1/4",
   third: "w-1/3",
   half: "w-1/2",
@@ -515,8 +519,12 @@ function Table({
               ? "[--table-row-hover:var(--accent-muted)]"
               : "[--table-row-hover:transparent]",
             // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
-            stickyHeader &&
+            stickyHeader && [
               "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
+              // The cell that stays covers that line, so it draws its own.
+              stickyFirstColumn === true &&
+                "ltr:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),1px_0_0_var(--border-faint)] rtl:[&>thead>tr>:first-child:not([colspan])]:shadow-[inset_0_-1px_0_var(--border),-1px_0_0_var(--border-faint)]",
+            ],
             stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
             stickyOnPhones === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
             stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
@@ -939,7 +947,7 @@ function TableGroupRow({
   children: React.ReactNode;
 }) {
   const role = useTableRole("rowheader");
-  const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
+  const Caret = collapsed ? NextIcon : CaretDownIcon;
   const label = (
     <>
       <span className="min-w-0 break-words">{children}</span>
@@ -968,13 +976,7 @@ function TableGroupRow({
               data-slot="table-group-label"
               className="touch-area relative flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Caret
-                aria-hidden
-                className={cn(
-                  "size-3 shrink-0 text-muted-foreground",
-                  collapsed && "rtl:rotate-180",
-                )}
-              />
+              <Caret aria-hidden className="size-3 shrink-0 text-muted-foreground" />
               {label}
             </button>
           ) : (

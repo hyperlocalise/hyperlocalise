@@ -17,6 +17,7 @@ import {
   capAcceptedSpellcheckWords,
   createSpellcheckPhraseMatcher,
   createSpellcheckWordMatcher,
+  createUnspacedSpellcheckWordMatcher,
   spellcheckLocaleGroup,
   type SpellcheckWordRow,
 } from "./accepted-words";
@@ -140,5 +141,20 @@ describe("capAcceptedSpellcheckWords", () => {
     const capped = capAcceptedSpellcheckWords({ words, caseSensitiveWords: words });
     expect(capped.words.length).toBeLessThan(4_000);
     expect(capped.caseSensitiveWords).toEqual(capped.words);
+  });
+});
+
+describe("createUnspacedSpellcheckWordMatcher", () => {
+  const accepts = createUnspacedSpellcheckWordMatcher({ words: ["海珀本地"] });
+
+  it("accepts characters inside an accepted word", () => {
+    expect(accepts("珀", "欢迎使用海珀本地平台")).toBe(true);
+    expect(accepts("海珀本地", "欢迎使用海珀本地平台")).toBe(true);
+  });
+
+  it("does not accept them where they also stand outside it, or without the word", () => {
+    expect(accepts("珀", "海珀本地的琥珀")).toBe(false);
+    expect(accepts("珀", "琥珀")).toBe(false);
+    expect(accepts("海珀本地平", "海珀本地平台")).toBe(false);
   });
 });

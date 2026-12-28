@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
 import {
   ArticleIcon,
   ArrowDownIcon,
@@ -28,29 +27,30 @@ import {
   MinusIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { cloneElement, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import {
+  cloneElement,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { ChatIcon, ImportIcon, IntegrationsIcon, JobsIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { NoValue } from "@/components/ui/no-value";
 import { RelativeTime } from "@/components/ui/relative-time";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableGroupRow,
-  TableHead,
-  TableHeader,
-  TableLoadingRows,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { RowName } from "@/components/ui/row-name";
+import { statusSortValue } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { useAction } from "@/hooks/use-action";
 
 import {
@@ -64,10 +64,8 @@ import {
   type SourceTrigger,
 } from "./content-source";
 import { OriginIcon } from "./origin-icon";
-import { SourceState } from "./source-state";
+import { SourceOutcomeBadge, SourceStart, sourceStatusKind } from "./source-state";
 import { sourcesTableMessages as messages } from "./sources-table.messages";
-
-const COLUMN_COUNT = 7;
 
 type Tone = ComponentProps<typeof Text>["tone"];
 type Cue = { icon: Icon; tone: Tone; message: MessageDescriptor };
@@ -194,93 +192,43 @@ function sendsBack(source: ContentSource): Cue {
   };
 }
 
-/** One line that is cut where it doesn't fit, and shows in full on hover. */
-function Line({
-  size,
+/** An icon and a line, with a quieter part at its end. */
+function CueLine({
+  icon: CueIcon,
   tone,
   weight,
-  children,
-}: Pick<ComponentProps<typeof Text>, "size" | "tone" | "weight" | "children">) {
-  return (
-    <Tooltip whenTruncated>
-      <TooltipTrigger
-        render={<Text tagName="div" size={size} tone={tone} weight={weight} lineClamp={1} />}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{children}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-/** An icon, a line, and a quieter line under it. */
-function CueLines({
-  icon,
   detail,
   children,
 }: {
-  icon: ReactNode;
+  icon: Icon;
+  tone: Tone;
+  weight?: "regular" | "fill";
   detail?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Row spacing="1u" alignY="center" minWidth="0">
-      {icon}
-      <Box minWidth="0" flexSize="grow">
+    <Row spacing="1u" alignY="center" minWidth="0" constrainChildren={false}>
+      <Text tagName="span" size="small" tone={tone} aria-hidden flexSize="fixed">
+        <CueIcon className="size-4" weight={weight} />
+      </Text>
+      <CellText>
         {children}
         {detail ? (
-          <Line size="xsmall" tone="subtle">
+          <Text tagName="span" size="xsmall" tone="subtle">
+            {" · "}
             {detail}
-          </Line>
+          </Text>
         ) : null}
-      </Box>
+      </CellText>
     </Row>
   );
 }
 
 function CueCell({ cue, detail }: { cue: Cue; detail?: ReactNode }) {
-  const { icon: CueIcon, tone, message } = cue;
   return (
-    <CueLines
-      icon={
-        <Text tagName="span" size="small" tone={tone} aria-hidden flexSize="fixed">
-          <CueIcon className="size-4" />
-        </Text>
-      }
-      detail={detail}
-    >
-      <Line size="small">
-        <FormattedMessage {...message} />
-      </Line>
-    </CueLines>
-  );
-}
-
-function FolderCell({ folder, fileCount }: { folder: string | null; fileCount: number | null }) {
-  const intl = useIntl();
-  return (
-    <CueLines
-      icon={
-        <Text tagName="span" size="small" tone="info" aria-hidden flexSize="fixed">
-          <FolderSimpleIcon className="size-4" weight="fill" />
-        </Text>
-      }
-      detail={
-        fileCount === null ? undefined : (
-          <FormattedMessage {...messages.fileCount} values={{ count: fileCount }} />
-        )
-      }
-    >
-      <Line size="small" tone={folder ? undefined : "subtle"}>
-        {folder ? (
-          `${folder}/`
-        ) : fileCount === null ? (
-          <NoValue label={intl.formatMessage(messages.noFolder)} />
-        ) : (
-          <FormattedMessage {...messages.wholeProject} />
-        )}
-      </Line>
-    </CueLines>
+    <CueLine icon={cue.icon} tone={cue.tone} detail={detail}>
+      <FormattedMessage {...cue.message} />
+    </CueLine>
   );
 }
 
@@ -296,184 +244,38 @@ function sourceDetail(source: ContentSource, via: string | null): string {
     .join(" · ");
 }
 
-function SourceRow({
+/** A sync, or the files that one tool added. */
+type SourceRow =
+  | { id: string; source: ContentSource; group?: undefined }
+  | { id: string; group: AddedFileGroup; source?: undefined };
+
+function SyncNowButton({
   source,
-  link,
-  integrationsLink,
   onSyncNow,
+  onStart,
+  onFail,
 }: {
   source: ContentSource;
-  link: ReactElement;
-  integrationsLink?: ReactElement;
-  onSyncNow?: () => Promise<void>;
+  onSyncNow: (source: ContentSource) => Promise<void>;
+  onStart: () => void;
+  onFail: (error: unknown) => void;
 }) {
   const intl = useIntl();
-  const failure = useFailureNotice();
   const syncNow = useAction<void>({
-    onStart: failure.clear,
-    run: async () => onSyncNow?.(),
-    onFail: (_input, error) => failure.show(intl.formatMessage(messages.syncFailed), error),
+    onStart,
+    run: () => onSyncNow(source),
+    onFail: (_input, error) => onFail(error),
   });
-  const via =
-    source.setUpIn === "automation"
-      ? intl.formatMessage(messages.viaAutomation)
-      : source.setUpIn === "workflow"
-        ? intl.formatMessage(messages.viaWorkflow)
-        : null;
-  const needsLook = source.status === "failed" || source.status === "needs_look";
-
   return (
-    <>
-      <TableRow>
-        <TableRowHeader>
-          <CueLines
-            icon={<OriginIcon origin={source.service} />}
-            detail={sourceDetail(source, via)}
-          >
-            <Line size="small" weight="medium">
-              {cloneElement(link, undefined, source.name)}
-            </Line>
-          </CueLines>
-        </TableRowHeader>
-        <TableCell label={<FormattedMessage {...messages.folder} />}>
-          {source.bringsIn ? (
-            <FolderCell folder={source.projectFolder} fileCount={source.fileCount} />
-          ) : (
-            <CueCell cue={NOTHING_NEW} />
-          )}
-        </TableCell>
-        <TableCell label={<FormattedMessage {...messages.sendsBack} />}>
-          <CueCell cue={sendsBack(source)} />
-        </TableCell>
-        <TableCell label={<FormattedMessage {...messages.runs} />}>
-          <CueCell
-            cue={TRIGGERS[source.trigger]}
-            detail={
-              source.alsoOnPush ? (
-                <FormattedMessage
-                  {...(source.service === "contentful"
-                    ? messages.alsoOnPublish
-                    : messages.alsoOnPush)}
-                />
-              ) : source.nextRunAt ? (
-                <FormattedMessage
-                  {...messages.nextRun}
-                  values={{ time: <RelativeTime value={source.nextRunAt} /> }}
-                />
-              ) : undefined
-            }
-          />
-        </TableCell>
-        <TableCell label={<FormattedMessage {...messages.newContent} />}>
-          <CueCell cue={source.bringsIn ? NEW_CONTENT[source.newContent] : NOTHING_NEW} />
-        </TableCell>
-        <TableCell label={<FormattedMessage {...messages.status} />}>
-          <SourceState source={source} />
-        </TableCell>
-        <TableCell align="end">
-          {source.cause === "sign_in_expired" ? (
-            integrationsLink ? (
-              <Button
-                size="xs"
-                variant="outline"
-                aria-label={intl.formatMessage(messages.reconnectLabel, { name: source.name })}
-                render={integrationsLink}
-              >
-                <FormattedMessage {...messages.reconnect} />
-              </Button>
-            ) : (
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.askAnAdmin} />
-              </Text>
-            )
-          ) : needsLook ? (
-            <Button
-              size="xs"
-              variant="outline"
-              aria-label={intl.formatMessage(messages.seeWhyLabel, { name: source.name })}
-              render={link}
-            >
-              <FormattedMessage {...messages.seeWhy} />
-            </Button>
-          ) : onSyncNow ? (
-            <Button
-              size="xs"
-              variant="outline"
-              pending={syncNow.isPending || source.status === "running"}
-              aria-label={intl.formatMessage(messages.syncNowLabel, { name: source.name })}
-              onClick={() => syncNow.start()}
-            >
-              <FormattedMessage {...messages.syncNow} />
-            </Button>
-          ) : null}
-        </TableCell>
-      </TableRow>
-      {failure.notice ? (
-        <TableRow>
-          <TableCell colSpan={COLUMN_COUNT}>{failure.notice}</TableCell>
-        </TableRow>
-      ) : null}
-    </>
-  );
-}
-
-function AddedFilesRow({
-  group,
-  newContent,
-}: {
-  group: AddedFileGroup;
-  newContent: NewContentHandling;
-}) {
-  const intl = useIntl();
-  const tool = toolRow(group.origin);
-  const keyNames = group.origin === "api" ? group.apiKeyNames : [];
-  return (
-    <TableRow>
-      <TableRowHeader>
-        <CueLines
-          icon={<OriginIcon origin={group.origin} />}
-          detail={
-            keyNames.length > 0 ? (
-              <FormattedMessage
-                {...messages.apiKeys}
-                values={{
-                  count: keyNames.length,
-                  names: intl.formatList(keyNames, { type: "unit" }),
-                }}
-              />
-            ) : (
-              <FormattedMessage {...tool.detail} values={{ count: group.peopleCount }} />
-            )
-          }
-        >
-          <Line size="small" weight="medium">
-            {typeof tool.name === "string" ? tool.name : <FormattedMessage {...tool.name} />}
-          </Line>
-        </CueLines>
-      </TableRowHeader>
-      <TableCell label={<FormattedMessage {...messages.folder} />}>
-        <FolderCell folder={group.projectFolder} fileCount={group.fileCount} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.sendsBack} />}>
-        <CueCell cue={tool.back} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.runs} />}>
-        <CueCell cue={tool.runs} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.newContent} />}>
-        <CueCell cue={NEW_CONTENT[newContent]} />
-      </TableCell>
-      <TableCell label={<FormattedMessage {...messages.status} />} colSpan={2}>
-        {group.lastAddedAt ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.lastAdded}
-              values={{ time: <RelativeTime value={group.lastAddedAt} /> }}
-            />
-          </Text>
-        ) : null}
-      </TableCell>
-    </TableRow>
+    <Button
+      size="xs"
+      variant="outline"
+      pending={syncNow.isPending || source.status === "running"}
+      aria-label={intl.formatMessage(messages.syncNowLabel, { name: source.name })}
+      onClick={() => syncNow.start()}
+    >
+      <FormattedMessage {...messages.syncNow} />
+    </Button>
   );
 }
 
@@ -493,74 +295,249 @@ export function SourcesTable({
   onSyncNow?: (source: ContentSource) => Promise<void>;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("sources");
+  const failure = useFailureNotice();
+  const [failedId, setFailedId] = useState<string | null>(null);
+
+  const rows: SourceRow[] = [
+    ...(project?.sources ?? []).map((source) => ({ id: source.id, source })),
+    ...(project?.files ?? []).map((group) => ({ id: `files:${group.origin}`, group })),
+  ];
+
+  const nameOf = ({ source, group }: SourceRow) => {
+    if (source) return source.name;
+    const { name } = toolRow(group.origin);
+    return typeof name === "string" ? name : intl.formatMessage(name);
+  };
+  const detailOf = ({ source, group }: SourceRow) => {
+    if (source) {
+      return sourceDetail(
+        source,
+        source.setUpIn === "automation"
+          ? intl.formatMessage(messages.viaAutomation)
+          : source.setUpIn === "workflow"
+            ? intl.formatMessage(messages.viaWorkflow)
+            : null,
+      );
+    }
+    const keyNames = group.origin === "api" ? group.apiKeyNames : [];
+    return keyNames.length > 0
+      ? intl.formatMessage(messages.apiKeys, {
+          count: keyNames.length,
+          names: intl.formatList(keyNames, { type: "unit" }),
+        })
+      : intl.formatMessage(toolRow(group.origin).detail, { count: group.peopleCount });
+  };
+  const backOf = ({ source, group }: SourceRow) =>
+    source ? sendsBack(source) : toolRow(group.origin).back;
+  const runsOf = ({ source, group }: SourceRow): Cue =>
+    source ? TRIGGERS[source.trigger] : toolRow(group.origin).runs;
+  const runsDetailOf = ({ source }: SourceRow) => {
+    if (source?.alsoOnPush) {
+      return (
+        <FormattedMessage
+          {...(source.service === "contentful" ? messages.alsoOnPublish : messages.alsoOnPush)}
+        />
+      );
+    }
+    return source?.nextRunAt ? (
+      <FormattedMessage
+        {...messages.nextRun}
+        values={{ time: <RelativeTime value={source.nextRunAt} /> }}
+      />
+    ) : null;
+  };
+  const newContentOf = ({ source, group }: SourceRow): Cue => {
+    if (group) return project ? NEW_CONTENT[project.newContent] : NOTHING_NEW;
+    return source.bringsIn ? NEW_CONTENT[source.newContent] : NOTHING_NEW;
+  };
+  /** Null for a sync that brings nothing in. */
+  const folderOf = ({ source, group }: SourceRow) => {
+    const { projectFolder, fileCount } = source ?? group;
+    if (source && !source.bringsIn) return null;
+    if (projectFolder) return `${projectFolder}/`;
+    return fileCount === null ? null : intl.formatMessage(messages.wholeProject);
+  };
+  const filesOf = ({ source, group }: SourceRow) =>
+    source && !source.bringsIn ? null : (source ?? group).fileCount;
+  const lastOf = ({ source, group }: SourceRow) =>
+    source ? source.lastSyncedAt : group.lastAddedAt;
+
+  const actionOf = ({ source }: SourceRow) => {
+    if (!source) return <></>;
+    if (source.cause === "sign_in_expired") {
+      return integrationsLink ? (
+        <Button
+          size="xs"
+          variant="outline"
+          aria-label={intl.formatMessage(messages.reconnectLabel, { name: source.name })}
+          render={integrationsLink}
+        >
+          <FormattedMessage {...messages.reconnect} />
+        </Button>
+      ) : (
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <FormattedMessage {...messages.askAnAdmin} />
+        </Text>
+      );
+    }
+    if (source.status === "failed" || source.status === "needs_look") {
+      return (
+        <Button
+          size="xs"
+          variant="outline"
+          aria-label={intl.formatMessage(messages.seeWhyLabel, { name: source.name })}
+          render={sourceLink(source)}
+        >
+          <FormattedMessage {...messages.seeWhy} />
+        </Button>
+      );
+    }
+    if (source.setUpIn !== "sync" || !onSyncNow) return <></>;
+    return (
+      <SyncNowButton
+        source={source}
+        onSyncNow={onSyncNow}
+        onStart={failure.clear}
+        onFail={(error) => {
+          setFailedId(source.id);
+          failure.show(intl.formatMessage(messages.syncFailed), error);
+        }}
+      />
+    );
+  };
+
+  const columns: GroupedTableColumn<SourceRow>[] = [
+    {
+      id: "from",
+      label: intl.formatMessage(messages.from),
+      primary: true,
+      loadingShape: "identity",
+      sortValue: nameOf,
+      cell: (row) => (
+        <RowName
+          leading={<OriginIcon origin={row.source?.service ?? row.group!.origin} />}
+          name={
+            row.source ? cloneElement(sourceLink(row.source), undefined, nameOf(row)) : nameOf(row)
+          }
+          fullName={nameOf(row)}
+          detail={detailOf(row)}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.status),
+      kind: "status",
+      width: "medium",
+      minRem: 8.5,
+      sortValue: ({ source }) => source && statusSortValue(sourceStatusKind(source)),
+      cell: ({ source }) => (source ? <SourceOutcomeBadge outcome={source} /> : null),
+    },
+    {
+      id: "folder",
+      label: intl.formatMessage(messages.folder),
+      width: "medium",
+      minRem: 7.5,
+      maxRem: 18,
+      sortValue: folderOf,
+      cell: (row) => {
+        const folder = folderOf(row);
+        return folder ? (
+          <CueLine icon={FolderSimpleIcon} tone="info" weight="fill">
+            {folder}
+          </CueLine>
+        ) : (
+          <NoValue
+            label={intl.formatMessage(
+              row.source?.bringsIn === false ? messages.nothingNew : messages.noFolder,
+            )}
+          />
+        );
+      },
+    },
+    {
+      id: "runs",
+      label: intl.formatMessage(messages.runs),
+      kind: "choice",
+      width: "medium",
+      minRem: 8,
+      maxRem: 18,
+      sortValue: (row) => intl.formatMessage(runsOf(row).message),
+      cell: (row) => <CueCell cue={runsOf(row)} detail={runsDetailOf(row)} />,
+    },
+    {
+      id: "new-content",
+      label: intl.formatMessage(messages.newContent),
+      kind: "choice",
+      width: "medium",
+      minRem: 8.25,
+      sortValue: (row) => intl.formatMessage(newContentOf(row).message),
+      cell: (row) => <CueCell cue={newContentOf(row)} />,
+    },
+    {
+      id: "sends-back",
+      label: intl.formatMessage(messages.sendsBack),
+      kind: "choice",
+      width: "medium",
+      minRem: 9.25,
+      sortValue: (row) => intl.formatMessage(backOf(row).message),
+      cell: (row) => <CueCell cue={backOf(row)} />,
+    },
+    {
+      id: "files",
+      label: intl.formatMessage(messages.files),
+      numeric: true,
+      width: "narrow",
+      minRem: 4.5,
+      sortValue: filesOf,
+      cell: (row) => {
+        const count = filesOf(row);
+        return count === null ? null : intl.formatNumber(count);
+      },
+    },
+    {
+      id: "last-update",
+      label: intl.formatMessage(messages.lastUpdate),
+      kind: "date",
+      width: "compact",
+      minRem: 8.25,
+      sortValue: (row) => {
+        const last = lastOf(row);
+        return last ? Date.parse(last) : null;
+      },
+      cell: (row) => {
+        const last = lastOf(row);
+        if (last) return <RelativeTime value={last} />;
+        return row.source ? <SourceStart source={row.source} /> : null;
+      },
+    },
+    {
+      id: "actions",
+      label: intl.formatMessage(messages.actions),
+      hideLabel: true,
+      actions: true,
+      align: "end",
+      width: "narrow",
+      cell: actionOf,
+    },
+  ];
+
   return (
-    <Table
-      frame="outline"
-      layout="fixed"
-      rowHover
-      minWidth="xlarge"
-      stackBelow="medium"
-      busy={!project}
-      aria-label={intl.formatMessage(messages.tableLabel)}
-    >
-      <TableHeader background="muted">
-        <TableRow>
-          <TableHead width="wide">
-            <FormattedMessage {...messages.from} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.folder} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.sendsBack} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.runs} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.newContent} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...messages.status} />
-          </TableHead>
-          <TableHead width="narrow" hideLabel>
-            <FormattedMessage {...messages.actions} />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      {project ? null : (
-        <TableBody>
-          <TableLoadingRows columns={COLUMN_COUNT} rows={4} />
-        </TableBody>
-      )}
-      {project && project.sources.length > 0 ? (
-        <TableBody>
-          <TableGroupRow colSpan={COLUMN_COUNT} count={intl.formatNumber(project.sources.length)}>
-            <FormattedMessage {...messages.syncs} />
-          </TableGroupRow>
-          {project.sources.map((source) => (
-            <SourceRow
-              key={source.id}
-              source={source}
-              link={sourceLink(source)}
-              integrationsLink={integrationsLink}
-              onSyncNow={
-                source.setUpIn === "sync" && onSyncNow ? () => onSyncNow(source) : undefined
-              }
-            />
-          ))}
-        </TableBody>
-      ) : null}
-      {project && project.files.length > 0 ? (
-        <TableBody>
-          <TableGroupRow colSpan={COLUMN_COUNT} count={intl.formatNumber(project.files.length)}>
-            <FormattedMessage {...messages.addedFiles} />
-          </TableGroupRow>
-          {project.files.map((group) => (
-            <AddedFilesRow key={group.origin} group={group} newContent={project.newContent} />
-          ))}
-        </TableBody>
-      ) : null}
-    </Table>
+    <Rows spacing="1u">
+      <Row spacing="0" alignX="end">
+        <TableColumnsMenu columns={columns} table={table} />
+      </Row>
+      <ListTable
+        ariaLabel={intl.formatMessage(messages.tableLabel)}
+        columns={columns}
+        table={table}
+        rows={rows}
+        isLoading={!project}
+        loadingRows={4}
+        getRowId={({ id }) => id}
+        rowFailure={({ id }) => (id === failedId ? failure.notice : null)}
+      />
+    </Rows>
   );
 }

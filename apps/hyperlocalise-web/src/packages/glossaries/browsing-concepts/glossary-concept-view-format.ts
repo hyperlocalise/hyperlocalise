@@ -24,6 +24,7 @@ import {
   type ConceptFilters,
   type ConceptListState,
 } from "./concept-list-store";
+import { DEFAULT_CONCEPT_SORT, readConceptSort } from "./concept-sort";
 
 const MODIFIED_PRESETS = ["24h", "7d", "30d"] as const;
 
@@ -62,7 +63,9 @@ export function glossaryConceptViewFormat(
       ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(usageStatus ? { usageStatus } : {}),
-      ...(sort === "desc" ? { sort } : {}),
+      ...(sort.columnId !== DEFAULT_CONCEPT_SORT.columnId || sort.descending
+        ? { sort: sort.columnId, sortDir: sort.descending ? "desc" : "asc" }
+        : {}),
     }),
     read: (saved) => {
       const filters = readFilters(saved);
@@ -71,7 +74,7 @@ export function glossaryConceptViewFormat(
         search: text(saved.search),
         usageStatus: known(glossaryTermUsageStatusValues, saved.usageStatus),
         filters,
-        sort: saved.sort === "desc" ? "desc" : "asc",
+        sort: readConceptSort(saved.sort, saved.sortDir, locales),
       };
     },
   };

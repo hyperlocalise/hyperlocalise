@@ -22,7 +22,11 @@ import {
 } from "@/packages/queries/tracking-queries/issue-grouped-list";
 
 import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
-import { buildIssueDetailHref, type IssueDetailHrefScope } from "./issue-detail/issue-detail-utils";
+import {
+  buildIssueCatHref,
+  buildIssueDetailHref,
+  type IssueDetailHrefScope,
+} from "./issue-detail/issue-detail-utils";
 
 /** A list of the workspace's queries: its links open them, and its people can be changed. */
 export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
@@ -36,20 +40,27 @@ export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
   /** Whether a query opens in the workspace's list or in its project. */
   detailScope?: IssueDetailHrefScope;
 }) {
+  const hrefOf = (issue: IssueGroupedListItem) =>
+    buildIssueDetailHref({
+      organizationSlug,
+      projectId: issue.projectId,
+      issueId: issue.identifier,
+      scope: detailScope,
+    });
   return (
     <IssueGroupedList
       {...props}
-      renderIssueLink={({ issue, ...link }) => (
-        <Link
-          href={buildIssueDetailHref({
-            organizationSlug,
-            projectId: issue.projectId,
-            issueId: issue.identifier,
-            scope: detailScope,
-          })}
-          {...link}
-        />
-      )}
+      renderIssueLink={({ issue, ...link }) => <Link href={hrefOf(issue)} {...link} />}
+      renderMenuLink={({ issue, to }) => {
+        if (to === "query") return <Link href={hrefOf(issue)} />;
+        const { sourcePath = null, segmentId = null } = issue;
+        const href = buildIssueCatHref(organizationSlug, issue.projectId, {
+          ...issue,
+          sourcePath,
+          segmentId,
+        });
+        return href ? <Link href={href} /> : null;
+      }}
       renderProjectLink={
         showProject
           ? ({ issue, ...link }) => (
@@ -65,6 +76,7 @@ export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
           organizationSlug={organizationSlug}
           projectId={issue.projectId}
           issueId={issue.id}
+          targetLocale={issue.targetLocale}
           assigneeUserId={issue.assigneeUserId}
           assigneeLabel={issue.assignee}
           disabled={disabled}

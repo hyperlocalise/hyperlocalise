@@ -117,8 +117,8 @@ describe("RunHistoryTable", () => {
     const button = renderTable();
     expect(button).toHaveAttribute("aria-expanded", "false");
 
-    await user.tab();
-    expect(button).toHaveFocus();
+    // After the button for columns and the headings.
+    while (document.activeElement !== button) await user.tab();
     await user.keyboard("{Enter}");
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Validated files")).toBeInTheDocument();

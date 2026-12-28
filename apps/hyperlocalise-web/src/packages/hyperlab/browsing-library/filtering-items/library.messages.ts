@@ -38,21 +38,6 @@ export const libraryMessages = defineMessages({
     id: "6DFNRt5PJL",
     description: "Label of the active search text in a Hyperlab library",
   },
-  orderUpdated: {
-    defaultMessage: "Last updated",
-    id: "azE5b197kC",
-    description: "Sort order of a Hyperlab library",
-  },
-  orderName: {
-    defaultMessage: "Name",
-    id: "MlzFgSQXbd",
-    description: "Sort order of a Hyperlab library",
-  },
-  orderUsage: {
-    defaultMessage: "Most used",
-    id: "G0yJ8cBX7U",
-    description: "Sort order of a Hyperlab library by number of experiments",
-  },
   noMatches: {
     defaultMessage: "Nothing matches this view",
     id: "7YZ/ErJUBZ",

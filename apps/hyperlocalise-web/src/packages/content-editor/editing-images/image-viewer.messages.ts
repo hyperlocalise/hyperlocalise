@@ -36,23 +36,23 @@ export const imageViewerMessages = defineMessages({
     description: "Image viewer: extracting",
   },
   save: {
-    id: "WYgLOUJFzG",
-    defaultMessage: "Save layers",
+    id: "/HG+2hkb4l",
+    defaultMessage: "Save",
     description: "Image viewer: save",
   },
   saving: {
-    id: "kY6WTj458b",
-    defaultMessage: "Saving layers…",
+    id: "BA8Wpf6Cnn",
+    defaultMessage: "Saving…",
     description: "Image viewer: saving",
   },
   saved: {
-    id: "QvT2rHSxpM",
-    defaultMessage: "Layers saved",
+    id: "kk7P1KZHUg",
+    defaultMessage: "Saved. The image shows your latest changes.",
     description: "Image viewer: saved",
   },
   unsaved: {
-    id: "vB9oObJ76R",
-    defaultMessage: "Your text-layer edits will be saved before localising the image.",
+    id: "+WaAaqBPio",
+    defaultMessage: "Unsaved changes. They are saved before the image is made.",
     description: "Image viewer: unsaved",
   },
   empty: {
@@ -131,8 +131,6 @@ export const imageViewerMessages = defineMessages({
     defaultMessage: "Original and localised image divider",
     description: "Image viewer: wipePosition",
   },
-  zoom: { id: "ALGNLtky0A", defaultMessage: "Image zoom", description: "Image viewer: zoom" },
-  fit: { id: "Bqk3bamIsK", defaultMessage: "Fit", description: "Image viewer: fit" },
   original: {
     id: "fmu4X2/dDf",
     defaultMessage: "Original \u00b7 {locale}",
@@ -215,9 +213,8 @@ export const imageViewerMessages = defineMessages({
     description: "Image viewer: comparisonAlt",
   },
   previewOutdated: {
-    id: "4z9+RgG2Ms",
-    defaultMessage:
-      "Text layers have changed. Regenerate the image to apply them before approving.",
+    id: "5fhSVqmh8C",
+    defaultMessage: "Saved, but not in the image yet. Update the image to apply your changes.",
     description: "Image viewer: previewOutdated",
   },
   dividerValue: {

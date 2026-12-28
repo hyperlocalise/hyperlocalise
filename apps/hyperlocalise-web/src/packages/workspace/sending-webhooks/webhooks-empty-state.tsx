@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   BracketsCurlyIcon,
   FunnelSimpleIcon,
   LinkIcon,
@@ -22,6 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -51,7 +51,7 @@ function WebhookPreview() {
         renderRow={({ event, payload }, delay) => (
           <>
             <FirstRunLine width={event} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3 shrink-0 text-muted-foreground" />
             <FirstRunLine width={payload} delay={delay} />
             <FirstRunMark delay={delay}>
               <BracketsCurlyIcon weight="bold" className="size-3 text-foreground" />

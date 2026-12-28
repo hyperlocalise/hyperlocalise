@@ -49,6 +49,7 @@ function StoryToolbar({
         onChange: setPlan,
         languages: { list: ["fr-FR", "de-DE", "ja-JP", "vi-VN"] },
         people: { list: people, currentUserId: "user_mina" },
+        offersProgress: true,
       }}
       onClearFilters={() => {
         setSearch("");
@@ -93,6 +94,7 @@ export const LanguagePersonAndDueDate: Story = {
       locales: ["fr-FR", "de-DE"],
       assignees: ["none"],
       due: ["2026-12-01..2026-12-20"],
+      progress: [],
     },
   },
   play: async ({ canvas, userEvent }) => {
@@ -108,6 +110,20 @@ export const LanguagePersonAndDueDate: Story = {
     await userEvent.click(menu.getByRole("menuitemcheckbox", { name: "Today" }));
     await expect(menu.getByRole("menuitemcheckbox", { name: "Today" })).toBeChecked();
     await expect(menu.getByRole("menuitemcheckbox", { name: "Overdue" })).toBeChecked();
+  },
+};
+
+/** How much of a job is translated and approved. Only for our own jobs. */
+export const Progress: Story = {
+  args: { initialPlan: { ...NO_JOB_PLAN_FILTER, progress: ["not_started"] } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Progress: Not started/ }));
+    await userEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Partly translated" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("menuitemcheckbox", { name: "Partly translated" })).toBeChecked(),
+    );
   },
 };
 

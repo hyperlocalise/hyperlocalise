@@ -51,6 +51,12 @@
               "id": "editor.open.first",
               "title": "Learn on the first real strings, with four steps instead of a tour",
               "who": "Translator"
+            },
+            {
+              "id": "editor.open.progress",
+              "title": "See how far each language is when you switch to it",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         },
@@ -283,6 +289,16 @@
                   "id": "editor.suggest.memory.lookup",
                   "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.provenance",
+                  "title": "See who approved a match, its project and when it changed",
+                  "who": "Translator"
+                },
+                {
+                  "id": "editor.suggest.memory.details",
+                  "title": "Choose which details of a memory match are shown",
+                  "who": "Translator"
                 }
               ]
             },
@@ -294,7 +310,21 @@
             {
               "id": "editor.suggest.ai",
               "title": "From AI, or ask the AI chat about the string",
-              "who": "Translator"
+              "who": "Translator",
+              "steps": [
+                {
+                  "id": "editor.suggest.ai.how",
+                  "title": "See which terms, matches and context AI used for a translation",
+                  "who": "Translator",
+                  "missing": "No test yet."
+                },
+                {
+                  "id": "editor.suggest.ai.check",
+                  "title": "See which AI translations need a check, and why",
+                  "who": "Reviewer",
+                  "missing": "No test yet."
+                }
+              ]
             },
             {
               "id": "editor.suggest.term",
@@ -360,7 +390,18 @@
             }
           ]
         },
-        { "id": "editor.limit", "title": "Stay within the character limit", "who": "Translator" },
+        {
+          "id": "editor.limit",
+          "title": "Stay within the character limit",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.limit.many",
+              "title": "Set one character limit for several strings together",
+              "who": "Manager"
+            }
+          ]
+        },
         {
           "id": "editor.split",
           "title": "Split a segment or join two",
@@ -508,7 +549,24 @@
             }
           ]
         },
-        { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }
+        {
+          "id": "editor.history",
+          "title": "See who changed what in the file",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "editor.history.versions",
+              "title": "See what each version of the source file changed, and download it",
+              "who": "Manager",
+              "missing": "No test yet."
+            }
+          ]
+        },
+        {
+          "id": "editor.menu",
+          "title": "Right-click one or several strings to change them",
+          "who": "Translator"
+        }
       ]
     },
     {

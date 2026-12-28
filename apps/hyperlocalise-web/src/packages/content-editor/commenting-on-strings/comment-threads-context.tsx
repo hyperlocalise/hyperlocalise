@@ -15,6 +15,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
+import type { Person } from "@/components/ui/person-avatar";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
@@ -30,12 +31,31 @@ export type ContentEditorThreadFollowing = {
   ) => Promise<void>;
 };
 
+/** Changes and deletes a comment. go-svc says on each comment who may: `canEdit`, `canDelete`. */
+export type ContentEditorCommentChanging = {
+  edit: (
+    segmentId: string,
+    commentId: string,
+    input: { text: string; mentionedUserIds: string[] },
+    options?: { targetLocale?: string },
+  ) => Promise<void>;
+  /** Call `onDeleted` before the comments change, so that the comment can say it is gone. */
+  delete: (
+    segmentId: string,
+    commentId: string,
+    onDeleted: () => void,
+    options?: { targetLocale?: string },
+  ) => Promise<void>;
+};
+
 /**
  * Native projects support string comment threads: replies, mentions, and resolving or reopening
  * a thread. The content editor provides this where they are available; elsewhere (connected
  * TMS projects) comments stay a flat list.
  */
 export type ContentEditorCommentThreads = {
+  /** Who writes here, for the picture beside the reply field. */
+  writer?: Person | null;
   /** Finds the people to mention. */
   mentions: MarkdownMentions;
   /**
@@ -55,6 +75,8 @@ export type ContentEditorCommentThreads = {
    * between renders: a new one reads the list again. Leave it out and threads have no button for it.
    */
   following?: ContentEditorThreadFollowing;
+  /** Leave it out and comments stay as they were written. */
+  changing?: ContentEditorCommentChanging;
   /**
    * Whether this person may resolve and reopen the thread. go-svc decides for each comment, as a
    * Multilingual cell's thread can be in a language with other rights than the file's.
