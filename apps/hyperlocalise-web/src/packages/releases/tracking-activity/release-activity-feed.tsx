@@ -30,13 +30,11 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import {
-  ReleasesFirstUse,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesFirstUse } from "@/packages/releases/browsing-distributions/releases-states";
 import {
   DateRangeFilter,
   formatDateRange,
@@ -258,7 +256,11 @@ export function ReleaseActivity({
       </Box>
 
       {entries.length === 0 ? (
-        <ReleasesNoMatches onClear={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)} />
+        <NothingFound
+          things="activity"
+          isFiltered
+          onClearFilters={() => onFiltersChange(EMPTY_ACTIVITY_FILTERS)}
+        />
       ) : (
         <Box display="flex" flexDirection="column" spacing="2u" pending={isRefreshing}>
           <TypographyP size="small" tone="subtle">

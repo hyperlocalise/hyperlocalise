@@ -129,6 +129,6 @@ export const NothingMatches: Story = {
     await expect(await dialog.findByText(/approved the translation/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("combobox", { name: "Change" }));
     await userEvent.click(await body.findByRole("option", { name: "QA reviews" }));
-    await expect(await dialog.findByText("No activity matches these filters.")).toBeInTheDocument();
+    await expect(await dialog.findByText("No activity matches your filters")).toBeInTheDocument();
   },
 };

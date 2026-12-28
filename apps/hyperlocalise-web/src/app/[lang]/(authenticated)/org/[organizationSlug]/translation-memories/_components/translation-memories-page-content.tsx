@@ -151,10 +151,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           },
     [externalTmsEnabled, pageStore.filters],
   );
-  const hasActiveFilters = externalTmsEnabled
-    ? pageStore.hasActiveFilters(useLiveProviderMemories)
-    : libraryFilters.searchQuery.trim() !== "" ||
-      libraryFilters.projectFilter !== "all" ||
+  const hasOtherFilters = externalTmsEnabled
+    ? pageStore.hasOtherFilters(useLiveProviderMemories)
+    : libraryFilters.projectFilter !== "all" ||
       libraryFilters.accessFilter !== "all" ||
       libraryFilters.draftsOnly;
   const createForm = pageStore.createForm;
@@ -495,8 +494,8 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         totals={library.totals}
         filters={libraryFilters}
         onFiltersChange={(changes) => pageStore.changeFilters(changes)}
-        onClearFilters={() => pageStore.clearFilters()}
-        hasActiveFilters={hasActiveFilters}
+        onClearFilters={(options) => pageStore.clearFilters(options)}
+        hasOtherFilters={hasOtherFilters}
         projects={filterProjects}
         tmsProjects={tmsProjects}
         providerKinds={providerKinds}

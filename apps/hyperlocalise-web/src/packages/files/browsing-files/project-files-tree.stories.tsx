@@ -167,7 +167,7 @@ export const SearchWithNoMatch: Story = {
     const search = canvas.getByRole("searchbox", { name: "Search files" });
     await userEvent.type(search, "nothing-like-this");
 
-    await expect(await canvas.findByText("No files match this search.")).toBeVisible();
+    await expect(await canvas.findByText("No files match “nothing-like-this”")).toBeVisible();
     await expect(canvasElement.querySelector("file-tree-container")).not.toBeVisible();
     await expect(search).toBeVisible();
   },

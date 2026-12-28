@@ -38,6 +38,7 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { cn } from "@/lib/primitives/cn";
@@ -779,23 +780,11 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       !hasFilteredResults &&
       !nativeQuery.isLoading &&
       !isTmsProjectsLoading ? (
-        <Box border="top" paddingX="0.5u" paddingY="4u" textSize="small" textTone="subtle">
-          <FormattedMessage
-            {...projectsPageViewMessages.noSearchResults}
-            values={{
-              clear: (chunks) => (
-                <Button
-                  variant="link"
-                  onClick={() => pageStore.setSearchQuery("")}
-                  underline="always"
-                  tone="muted"
-                >
-                  {chunks}
-                </Button>
-              ),
-            }}
-          />
-        </Box>
+        <NothingFound
+          things="projects"
+          query={pageStore.searchQuery}
+          onClearSearch={() => pageStore.setSearchQuery("")}
+        />
       ) : null}
 
       {isFirstVisit ? (

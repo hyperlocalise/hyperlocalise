@@ -536,7 +536,7 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
               membersLoading={membersQuery.isLoading}
               onSearchDraftChange={setSearchDraft}
               onStateChange={updateState}
-              onClearFilters={clearFilters}
+              onClearFilters={() => clearFilters()}
               reviewCounts={{
                 pending: reviewSummaryQuery.data?.pending ?? 0,
                 rejected: reviewSummaryQuery.data?.rejected ?? 0,
@@ -562,6 +562,12 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
         usage={usage}
         filters={state}
         isFiltered={hasTmEntryListFilters(state)}
+        nothingFound={{
+          query: state.search,
+          isFiltered: hasTmEntryListFilters({ ...state, search: "" }),
+          onClearSearch: () => setSearchDraft(""),
+          onClearFilters: () => clearFilters({ keepSearch: true }),
+        }}
         onFiltersChange={updateState}
         pageKey={`${filterKey} ${state.cursor ?? ""}`}
         paging={{

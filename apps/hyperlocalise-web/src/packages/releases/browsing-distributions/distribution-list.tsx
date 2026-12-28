@@ -38,6 +38,7 @@ import {
   type ViewToolbarActiveFilter,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   EMPTY_DISTRIBUTION_FILTERS,
@@ -58,7 +59,7 @@ import {
 import { distributionsMessages } from "./distributions.messages";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
-import { ReleasesNoMatches } from "./releases-states";
+import {} from "./releases-states";
 
 type DistributionFilterField = "status" | "format";
 
@@ -373,7 +374,13 @@ export function DistributionList({
       </Rows>
 
       {filtered.length === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)} />
+        <NothingFound
+          things="distributions"
+          query={filters.query}
+          isFiltered={filters.status !== "all" || filters.format !== "all"}
+          onClearSearch={() => updateFilters({ query: "" })}
+          onClearFilters={() => updateFilters({ status: "all", format: "all" })}
+        />
       ) : (
         <>
           <ListTable

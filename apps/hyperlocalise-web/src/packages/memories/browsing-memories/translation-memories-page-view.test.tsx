@@ -89,9 +89,8 @@ describe("TranslationMemoriesPageView", () => {
   it("does not say that nothing matches while a source still loads or failed", () => {
     const filtered = {
       filters: { ...memoryLibraryFixture.filters, searchQuery: "brand" },
-      hasActiveFilters: true,
     };
-    const noMatches = "No translation memories match your filters.";
+    const noMatches = "No translation memories match your filters";
     const { unmount } = renderPage({ ...filtered, hasMore: true });
     expect(screen.queryByText(noMatches)).not.toBeInTheDocument();
     unmount();
@@ -107,13 +106,13 @@ describe("TranslationMemoriesPageView", () => {
   it("keeps the chosen source, the filters and the totals when there are no matches", () => {
     renderPage({
       filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms" },
-      hasActiveFilters: true,
+      hasOtherFilters: true,
       totals: memoryLibraryFixture.totals,
     });
 
     expect(screen.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
-    expect(screen.getByText("No translation memories match your filters.")).toBeInTheDocument();
+    expect(screen.getByText("No translation memories match your filters")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(screen.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();

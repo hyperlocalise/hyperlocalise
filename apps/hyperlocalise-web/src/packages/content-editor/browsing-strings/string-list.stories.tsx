@@ -119,7 +119,7 @@ export const NearbyStrings: Story = {
 export const Empty: Story = { render: () => <Example segments={[]} /> };
 
 export const NoMatches: Story = {
-  render: () => <Example segments={[]} search="invoice" onResetFilters={fn()} />,
+  render: () => <Example segments={[]} search="invoice" onClearSearch={fn()} />,
 };
 
 export const ReadingTheFile: Story = {

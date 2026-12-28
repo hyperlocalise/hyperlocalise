@@ -531,7 +531,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       searchQuery={searchQuery}
       onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
       hasActiveFilters={hasActiveFilters}
-      onClearFilters={() => pageStore.clearFilters()}
+      onClearFilters={(options) => pageStore.clearFilters(options)}
       nativeHasMore={Boolean(nativeGlossariesQuery.hasNextPage)}
       nativeIsLoadingMore={nativeGlossariesQuery.isFetchingNextPage}
       onNativeLoadMore={() => {

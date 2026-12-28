@@ -289,7 +289,7 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByText("No entries match this search.")).toBeInTheDocument();
+      expect(screen.getByText("No TM entries match “invoice”")).toBeInTheDocument();
     });
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
       "acme",

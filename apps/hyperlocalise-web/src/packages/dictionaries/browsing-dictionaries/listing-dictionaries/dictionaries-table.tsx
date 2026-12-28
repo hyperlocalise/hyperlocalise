@@ -24,7 +24,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   GroupedTable,
   type GroupedTableColumn,
-  type GroupedTableStateContent,
   type GroupedTableQuery,
 } from "@/components/ui/grouped-table";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -200,7 +199,7 @@ export function DictionariesTable({
   query: GroupedTableQuery;
   emptyTitle: string;
   emptyDescription: string;
-  noResults?: GroupedTableStateContent;
+  noResults?: ReactNode;
   count: number;
   hasMore?: boolean;
   isLoadingMore?: boolean;

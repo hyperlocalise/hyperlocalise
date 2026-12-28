@@ -172,7 +172,7 @@ export function JobsSection({
   now,
   fromTms = false,
   isLoading,
-  isFiltered,
+  nothingFound,
   error,
   showProject,
   locales,
@@ -198,7 +198,8 @@ export function JobsSection({
   fromTms?: boolean;
   isLoading: boolean;
   /** A search or filter narrows the jobs. */
-  isFiltered: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   /** What to say when the jobs didn't load, such as `JobsLoadError`. */
   error?: ReactNode;
   showProject: boolean;
@@ -222,7 +223,6 @@ export function JobsSection({
   download?: JobsDownload;
   renderJobLink: JobLinkRenderer;
 }) {
-  const intl = useIntl();
   const table = view === "table" && fields ? fields : null;
   const downloadMenu = download ? (
     <JobsDownloadMenu
@@ -232,7 +232,7 @@ export function JobsSection({
     />
   ) : null;
   const collection = {
-    emptyLabel: intl.formatMessage(messages.noMatches),
+    emptyLabel: nothingFound,
     isLoading,
     jobs,
     newJobIds,
@@ -269,7 +269,7 @@ export function JobsSection({
         >
           {error}
         </Box>
-      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
+      ) : !isLoading && jobs.length === 0 && !nothingFound ? (
         <NoJobs fromTms={fromTms} locales={locales} />
       ) : view === "kanban" ? (
         <JobBoard {...collection} />

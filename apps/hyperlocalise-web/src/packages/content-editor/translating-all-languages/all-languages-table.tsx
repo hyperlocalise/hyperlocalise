@@ -151,6 +151,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments,
   selectedSegmentId,
   isLoading = false,
+  empty,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -171,6 +172,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
   isLoading?: boolean;
+  /** Stands in for the strings when there are none, or when a search or filters hide them. */
+  empty?: ReactNode;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -716,11 +719,13 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             }}
           />
         ) : null}
-        {items.length === 0 ? (
+        {items.length > 0 ? null : isLoading ? (
           <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
-            {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
+            {intl.formatMessage(messages.loading)}
           </Box>
-        ) : null}
+        ) : (
+          empty
+        )}
       </div>
       <Box
         display="flex"

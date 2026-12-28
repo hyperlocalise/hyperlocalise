@@ -105,7 +105,7 @@ describe("InboxList filters", () => {
     await user.click(screen.getByRole("button", { name: "Unread" }));
     await chooseFilter(user, "Conversations", "Email");
 
-    expect(screen.getByText("No inbox items match these filters.")).toBeInTheDocument();
+    expect(screen.getByText("No updates match your filters")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
     // The row of active filters has one too, which leaves the read state as it is.
     await user.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1)!);

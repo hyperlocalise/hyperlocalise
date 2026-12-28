@@ -34,7 +34,6 @@ import { contentEditorSegmentActionsMessages } from "../../packages/content-edit
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
-import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { nearbyStringsMessages } from "../../packages/content-editor/browsing-strings/nearby-strings.messages";
 import { contentEditorRowSizeMessages } from "../../packages/content-editor/choosing-row-size/row-size.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
@@ -42,6 +41,11 @@ import { listSizeMessages } from "../../packages/content-editor/filtering-string
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { writtenByMessages } from "@/components/ui/written-by.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import {
+  nothingFoundFilterTitles,
+  nothingFoundMessages,
+  nothingFoundTitles,
+} from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -999,7 +1003,7 @@ describe("quick filters, search, sort and links in the editor", () => {
       await search.fill("zzqx-nothing");
       await expectShown(page, await none, []);
       await page
-        .getByText(uiText(noMatchingStringsMessages.emptySearchResults), { exact: true })
+        .getByText(uiText(nothingFoundTitles.strings, { query: "zzqx-nothing" }), { exact: true })
         .waitFor();
       expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
     },
@@ -1820,9 +1824,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         await applyQuickFilter(page, pick, { queueFilter: "qa_issues", locale: GERMAN }),
         [],
       );
-      await page
-        .getByText(uiText(noMatchingStringsMessages.emptyFilterResults), { exact: true })
-        .waitFor();
+      await page.getByText(uiText(nothingFoundFilterTitles.strings), { exact: true }).waitFor();
       expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
 
       await clearQuickFilter(page, pick);
@@ -1869,15 +1871,17 @@ describe("quick filters, search, sort and links in the editor", () => {
           { exact: true },
         )
         .waitFor({ timeout: UI_TIMEOUT });
-      await named
-        .getByText(uiText(emptyStateMessages.activeSearch, { search: SOURCE_WORD }), {
-          exact: true,
-        })
+      await empty
+        .getByText(uiText(nothingFoundTitles.strings, { query: SOURCE_WORD }), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT });
 
-      // Reset turns off the filter and the search: every string is back, and the address
-      // carries neither. The unfiltered list may come from the editor's cache.
-      await empty.getByRole("button", { name: uiText(emptyStateMessages.reset) }).click();
+      // The search and the filter are cleared on their own. Without both, every string is back, and
+      // the address carries neither. The unfiltered list may come from the editor's cache.
+      await empty.getByRole("button", { name: uiText(nothingFoundMessages.clearSearch) }).click();
+      await empty
+        .getByText(uiText(nothingFoundFilterTitles.strings), { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT });
+      await empty.getByRole("button", { name: uiText(nothingFoundMessages.clearFilters) }).click();
       await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));
       expect(await searchBox(page).inputValue()).toBe("");
       const params = new URL(page.url()).searchParams;

@@ -12,19 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { GithubLogoIcon } from "@phosphor-icons/react";
 
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { TextSetting } from "@/components/settings/text-setting";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { List } from "@/components/ui/list";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -37,8 +39,10 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+
+import { useAction } from "@/hooks/use-action";
+import { useChangesInTurn } from "@/hooks/use-changes-in-turn";
 
 import { AutomationIconTile } from "./automation-icon-tile";
 import { githubAutoReviewRowMessages as messages } from "./github-auto-review-row.messages";
@@ -57,74 +61,65 @@ export type GithubAutoReviewSettings = GithubAutoReviewChange & {
 
 const ADDITIONAL_PROMPT_MAX_LENGTH = 8_000;
 
+const NO_REPOSITORIES: string[] = [];
+const ENABLED_PLACE = "enabled";
+
+/** Each setting is saved by itself. */
 function GithubAutoReviewSettingsForm({
   renderIntegrationsLink,
   settings,
   isLoading,
   error,
-  isSaving = false,
   onSave,
+  onDirtyChange,
 }: {
   /** Links to the page where people connect GitHub. */
   renderIntegrationsLink: (label: ReactNode) => ReactNode;
   settings?: GithubAutoReviewSettings | null;
   isLoading: boolean;
   error?: unknown;
-  isSaving?: boolean;
-  onSave?: (input: GithubAutoReviewChange) => Promise<void>;
+  onSave: (input: GithubAutoReviewChange) => Promise<void>;
+  onDirtyChange: (isDirty: boolean) => void;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
-  const saved = useDoneMark();
-  const [enabled, setEnabled] = useState(false);
-  const [additionalPrompt, setAdditionalPrompt] = useState("");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const done = useDoneMark();
+  const [failedPlace, setFailedPlace] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!settings) {
-      return;
-    }
-    setEnabled(settings.enabled);
-    setAdditionalPrompt(settings.additionalPrompt);
-    setSelectedIds(settings.githubInstallationRepositoryIds);
-  }, [settings]);
+  const saved = useMemo<GithubAutoReviewChange>(
+    () => ({
+      enabled: settings?.enabled ?? false,
+      additionalPrompt: settings?.additionalPrompt ?? "",
+      githubInstallationRepositoryIds: settings?.githubInstallationRepositoryIds ?? NO_REPOSITORIES,
+    }),
+    [settings],
+  );
+  const changes = useChangesInTurn(saved, onSave);
 
-  const selectableRepositories =
-    settings?.repositories.filter((repository) => repository.enabled && !repository.archived) ?? [];
-  const hasAnyRepositories = (settings?.repositories.length ?? 0) > 0;
-  const hasChanges =
-    settings != null &&
-    (enabled !== settings.enabled ||
-      additionalPrompt !== settings.additionalPrompt ||
-      selectedIds.length !== settings.githubInstallationRepositoryIds.length ||
-      selectedIds.some((id) => !settings.githubInstallationRepositoryIds.includes(id)));
-
-  function toggleRepository(repositoryId: string, checked: boolean) {
-    setSelectedIds((current) =>
-      checked
-        ? current.includes(repositoryId)
-          ? current
-          : [...current, repositoryId]
-        : current.filter((id) => id !== repositoryId),
-    );
-  }
-
-  async function handleSave() {
-    if (!onSave) {
-      return;
-    }
-    failure.clear();
-    try {
-      await onSave({
-        enabled,
-        additionalPrompt,
-        githubInstallationRepositoryIds: selectedIds,
+  type Change = { place: string; edit: (last: GithubAutoReviewChange) => GithubAutoReviewChange };
+  const saving = useAction({
+    onStart: failure.clear,
+    run: ({ edit }: Change) => changes.change(edit),
+    onDone: (_result, { place }) => done.show(intl.formatMessage(doneMarkMessages.saved), place),
+    onFail: (change, cause) => {
+      setFailedPlace(change.place);
+      failure.show(intl.formatMessage(messages.saveError), cause, {
+        label: intl.formatMessage(messages.tryAgain),
+        onClick: () => saving.start(change),
       });
-      saved.show(intl.formatMessage(doneMarkMessages.saved));
-    } catch (error) {
-      failure.show(intl.formatMessage(messages.saveError), error);
-    }
-  }
+    },
+  });
+  const failureAt = (place: string) => (failedPlace === place ? failure.notice : null);
+
+  const prompt = useTextSetting({
+    saved: saved.additionalPrompt,
+    onSave: (additionalPrompt) => changes.save((last) => ({ ...last, additionalPrompt })),
+    failed: intl.formatMessage(messages.saveError),
+  });
+  const { isDirty } = prompt;
+  const reportDirty = useEffectEvent(onDirtyChange);
+  useEffect(() => reportDirty(isDirty), [isDirty]);
+  useEffect(() => () => reportDirty(false), []);
 
   if (isLoading) {
     return (
@@ -135,7 +130,7 @@ function GithubAutoReviewSettingsForm({
     );
   }
 
-  if (error) {
+  if (error || !settings) {
     return (
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.loadError} />
@@ -143,88 +138,80 @@ function GithubAutoReviewSettingsForm({
     );
   }
 
+  const selectableRepositories = settings.repositories.filter(
+    (repository) => repository.enabled && !repository.archived,
+  );
+  const selectedIds = changes.value.githubInstallationRepositoryIds;
+
   return (
-    <Rows spacing="3u">
-      <Row spacing="2u" alignX="spaceBetween" alignY="center">
-        <Label htmlFor="github-auto-review-enabled">
-          <FormattedMessage {...messages.enabledLabel} />
-        </Label>
-        <Switch
-          id="github-auto-review-enabled"
-          checked={enabled}
-          disabled={isSaving || !settings}
-          onCheckedChange={setEnabled}
-          aria-label={intl.formatMessage(messages.enabledLabel)}
+    <Rows spacing="4u">
+      <Rows spacing="0">
+        <SettingsItem
+          htmlFor="github-auto-review-enabled"
+          label={<FormattedMessage {...messages.enabledLabel} />}
+          description={<FormattedMessage {...messages.mentionNote} />}
+          done={done.markAt(ENABLED_PLACE)}
+          note={failureAt(ENABLED_PLACE)}
+        >
+          <Switch
+            id="github-auto-review-enabled"
+            checked={changes.value.enabled}
+            onCheckedChange={(enabled) =>
+              saving.start({ place: ENABLED_PLACE, edit: (last) => ({ ...last, enabled }) })
+            }
+          />
+        </SettingsItem>
+        <TextSetting
+          id="github-auto-review-prompt"
+          label={intl.formatMessage(messages.additionalPromptLabel)}
+          setting={prompt}
+          multiline
+          maxLength={ADDITIONAL_PROMPT_MAX_LENGTH}
+          placeholder={intl.formatMessage(messages.additionalPromptPlaceholder)}
         />
-      </Row>
+      </Rows>
 
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.mentionNote} />
-      </TypographyP>
-
-      <Rows spacing="1u">
-        <Label>
-          <FormattedMessage {...messages.repositoriesLabel} />
-        </Label>
-        {!hasAnyRepositories ? (
+      <SettingsSection title={<FormattedMessage {...messages.repositoriesLabel} />}>
+        {selectableRepositories.length === 0 ? (
           <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noGithub} />{" "}
-            {renderIntegrationsLink(<FormattedMessage {...messages.integrationsLink} />)}
-          </TypographyP>
-        ) : selectableRepositories.length === 0 ? (
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noEnabledRepos} />{" "}
+            {settings.repositories.length === 0 ? (
+              <FormattedMessage {...messages.noGithub} />
+            ) : (
+              <FormattedMessage {...messages.noEnabledRepos} />
+            )}{" "}
             {renderIntegrationsLink(<FormattedMessage {...messages.integrationsLink} />)}
           </TypographyP>
         ) : (
-          <List spacing="1u">
-            {selectableRepositories.map((repository) => {
-              const checkboxId = `github-auto-review-repo-${repository.id}`;
-              return (
-                <Row tagName="li" key={repository.id} spacing="1u" alignY="center" width="auto">
-                  <Checkbox
-                    id={checkboxId}
-                    checked={selectedIds.includes(repository.id)}
-                    disabled={isSaving}
-                    onCheckedChange={(checked) => toggleRepository(repository.id, checked === true)}
-                  />
-                  <Label htmlFor={checkboxId} weight="regular">
-                    {repository.fullName}
-                  </Label>
-                </Row>
-              );
-            })}
-          </List>
+          selectableRepositories.map(({ id, fullName }) => (
+            <SettingsItem
+              key={id}
+              htmlFor={`github-auto-review-repo-${id}`}
+              label={fullName}
+              done={done.markAt(id)}
+              note={failureAt(id)}
+            >
+              <Switch
+                id={`github-auto-review-repo-${id}`}
+                checked={selectedIds.includes(id)}
+                onCheckedChange={(checked) =>
+                  saving.start({
+                    place: id,
+                    edit: (last) => {
+                      const others = last.githubInstallationRepositoryIds.filter(
+                        (other) => other !== id,
+                      );
+                      return {
+                        ...last,
+                        githubInstallationRepositoryIds: checked ? [...others, id] : others,
+                      };
+                    },
+                  })
+                }
+              />
+            </SettingsItem>
+          ))
         )}
-      </Rows>
-
-      <Rows spacing="1u">
-        <Label htmlFor="github-auto-review-prompt">
-          <FormattedMessage {...messages.additionalPromptLabel} />
-        </Label>
-        <Textarea
-          id="github-auto-review-prompt"
-          value={additionalPrompt}
-          maxLength={ADDITIONAL_PROMPT_MAX_LENGTH}
-          disabled={isSaving}
-          placeholder={intl.formatMessage(messages.additionalPromptPlaceholder)}
-          onChange={(event) => setAdditionalPrompt(event.target.value)}
-        />
-      </Rows>
-
-      {onSave ? (
-        <Button
-          type="button"
-          disabled={isSaving || !hasChanges}
-          done={saved.labelAt()}
-          onClick={() => {
-            void handleSave();
-          }}
-        >
-          <FormattedMessage {...messages.save} />
-        </Button>
-      ) : null}
-      {failure.notice}
+      </SettingsSection>
     </Rows>
   );
 }
@@ -266,18 +253,22 @@ export function GithubAutoReviewRow({
   settings,
   isLoading,
   error,
-  isSaving = false,
   onSave,
+  onDirtyChange,
 }: {
   /** Links to the page where people connect GitHub. */
   renderIntegrationsLink: (label: ReactNode) => ReactNode;
   settings?: GithubAutoReviewSettings | null;
   isLoading: boolean;
   error?: unknown;
-  isSaving?: boolean;
-  onSave?: (input: GithubAutoReviewChange) => Promise<void>;
+  /** Resolves once the page has the new settings. */
+  onSave: (input: GithubAutoReviewChange) => Promise<void>;
+  /** Whether a prompt is typed and not saved. */
+  onDirtyChange?: (isDirty: boolean) => void;
 }) {
   const [configOpen, setConfigOpen] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  const [isAsking, setIsAsking] = useState(false);
 
   return (
     <Box
@@ -317,7 +308,13 @@ export function GithubAutoReviewRow({
           <FormattedMessage {...messages.configure} />
         </Button>
       </Row>
-      <Sheet open={configOpen} onOpenChange={setConfigOpen}>
+      <Sheet
+        open={configOpen}
+        onOpenChange={(open) => {
+          if (!open && isDirty) setIsAsking(true);
+          else setConfigOpen(open);
+        }}
+      >
         <SheetContent size="2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
@@ -334,10 +331,26 @@ export function GithubAutoReviewRow({
               settings={settings}
               isLoading={isLoading}
               error={error}
-              isSaving={isSaving}
               onSave={onSave}
+              onDirtyChange={(dirty) => {
+                setIsDirty(dirty);
+                onDirtyChange?.(dirty);
+              }}
             />
           </Box>
+          <ConfirmDialog
+            open={isAsking}
+            onOpenChange={setIsAsking}
+            title={<FormattedMessage {...messages.discardTitle} />}
+            description={<FormattedMessage {...messages.discardDescription} />}
+            cancelLabel={<FormattedMessage {...messages.keepEditing} />}
+            confirmLabel={<FormattedMessage {...messages.discard} />}
+            destructive
+            onConfirm={() => {
+              setIsAsking(false);
+              setConfigOpen(false);
+            }}
+          />
         </SheetContent>
       </Sheet>
     </Box>

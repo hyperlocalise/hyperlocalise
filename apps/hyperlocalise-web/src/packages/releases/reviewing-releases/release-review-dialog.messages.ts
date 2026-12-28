@@ -182,15 +182,10 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "r23gxqRZv5",
     description: "Placeholder of the release review search field",
   },
-  noMatches: {
-    defaultMessage: "No changes match these filters.",
-    id: "/M8n76MvyG",
-    description: "Shown when the filters hide every change",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "ob8jdWFSOD",
-    description: "Button that clears the release review filters",
+  noChanges: {
+    defaultMessage: "No changes.",
+    id: "cvwKe7U1Lm",
+    description: "Shown in place of the list of changes when a release has none",
   },
   truncated: {
     defaultMessage:

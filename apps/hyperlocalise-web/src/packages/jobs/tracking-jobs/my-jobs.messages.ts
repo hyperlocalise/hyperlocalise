@@ -116,11 +116,6 @@ export const myJobsMessages = defineMessages({
     id: "8Wy5rIDIWg",
     description: "Empty state on the Created by me tab",
   },
-  emptyFiltered: {
-    defaultMessage: "No jobs match your search or filter.",
-    id: "ZkMfQ/KVc2",
-    description: "Empty state on a My Jobs tab when search or filters hide every job",
-  },
   loadingAria: {
     defaultMessage: "Loading jobs",
     id: "4+LRtrBx3P",

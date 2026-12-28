@@ -17,7 +17,6 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
-import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
@@ -27,6 +26,7 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import type { TableSort } from "@/components/ui/table-column-layout";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   CreateGlossaryDialog,
@@ -125,7 +125,7 @@ export function GlossariesPageView({
   searchQuery: string;
   onSearchQueryChange: (value: string) => void;
   hasActiveFilters: boolean;
-  onClearFilters: () => void;
+  onClearFilters: (options?: { keepSearch: boolean }) => void;
   nativeHasMore: boolean;
   nativeIsLoadingMore: boolean;
   onNativeLoadMore: () => void;
@@ -167,9 +167,17 @@ export function GlossariesPageView({
   const showsTms = externalTmsEnabled && (hasConnectedProvider || externalTotal > 0);
   const columns = useGlossariesTableColumns(links, { showsSource: showsTms });
   const hasAnyResults = nativeTotal > 0 || (externalTmsEnabled && externalTotal > 0);
-  const groupNoResults = {
-    title: intl.formatMessage(glossariesPageViewMessages.groupNoFilterMatches),
-  };
+  const nothingFound = {
+    things: "glossaries",
+    size: "compact",
+    query: searchQuery,
+    isFiltered: Boolean(
+      filters.projectId || filters.locale || (externalTmsEnabled && filters.source),
+    ),
+    onClearSearch: () => onSearchQueryChange(""),
+    onClearFilters: () => onClearFilters({ keepSearch: true }),
+  } as const;
+  const groupNoResults = <NothingFound {...nothingFound} />;
   const queriesHaveNoResults = nativeQuery.isSuccess && externalQuery.isSuccess && !hasAnyResults;
   // Live non-Crowdin glossaries are listed per TMS project, so an empty list
   // there needs the project picker rather than the first-run explainer.
@@ -275,24 +283,13 @@ export function GlossariesPageView({
           shownCount={unifiedGroup.count}
           totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
           onFilterChange={onFilterChange}
-          onClearAll={onClearFilters}
+          onClearAll={() => onClearFilters()}
           onSortChange={onSortChange}
           columnsMenu={showTable ? <TableColumnsMenu columns={columns} table={table} /> : null}
         />
       )}
 
-      {showNoFilterMatches ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyDescription>
-            <FormattedMessage {...glossariesPageViewMessages.noFilterMatches} />
-          </EmptyDescription>
-          <EmptyContent>
-            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
-              <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
-            </Button>
-          </EmptyContent>
-        </Empty>
-      ) : null}
+      {showNoFilterMatches ? <NothingFound {...nothingFound} frame="dashed" /> : null}
 
       {showTable && liveProviderControls ? (
         <Row spacing="0" alignX="end" width="auto">

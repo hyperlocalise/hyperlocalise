@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { nothingFoundFilterTitles } from "@/components/ui/nothing-found.messages";
 import { waitForDone } from "../helpers/done-mark";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -347,7 +348,7 @@ describe("glossary term review and usage status", () => {
       await expectControlsKept(fixture);
       await expectFrenchStatusResults(page, fixture, "forbidden", []);
       await page
-        .getByText(uiText(tableMessages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.concepts), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await expectFrenchStatusResults(page, fixture, "preferred", [CHECKOUT, PAYMENT]);
       await expectFrenchStatusResults(page, fixture, "admitted", []);

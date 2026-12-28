@@ -39,6 +39,7 @@ const SCENES: { scene: EmptySceneName; use: string }[] = [
   { scene: "question", use: "Queries" },
   { scene: "hello", use: "A new chat" },
   { scene: "rest", use: "All done" },
+  { scene: "search", use: "A search or filters found nothing" },
   { scene: "lost", use: "Page not found" },
 ];
 

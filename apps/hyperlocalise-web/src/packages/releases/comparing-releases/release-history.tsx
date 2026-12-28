@@ -38,10 +38,7 @@ import {
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
-import {
-  ReleasesFirstUse,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesFirstUse } from "@/packages/releases/browsing-distributions/releases-states";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import {
@@ -54,6 +51,7 @@ import {
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
 import { ExactTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 type FilterField = "publishedBy" | "dates";
 
@@ -317,7 +315,11 @@ export function ReleaseHistory({
       </Box>
 
       {total === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
+        <NothingFound
+          things="releases"
+          isFiltered
+          onClearFilters={() => updateFilters(EMPTY_HISTORY_FILTERS)}
+        />
       ) : (
         <Box display="flex" flexDirection="column" spacing="1.5u" pending={isRefreshing}>
           <ListTable

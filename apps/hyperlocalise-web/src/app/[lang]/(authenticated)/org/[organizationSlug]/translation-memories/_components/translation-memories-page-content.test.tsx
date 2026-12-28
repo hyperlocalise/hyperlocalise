@@ -237,12 +237,12 @@ describe("TranslationMemoriesPageContent", () => {
     await screen.findByText("Product UI");
 
     search("German");
-    expect(await screen.findByText("No translation memories match your filters.")).toBeVisible();
+    expect(await screen.findByText("No translation memories match “German”")).toBeVisible();
     const query = mocks.listMemories.mock.lastCall![1];
     expect(query).toMatchObject({ search: "German", searchIn: "all" });
     expect(query.searchLocale).toContain("de-DE");
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByText("Clear search"));
     expect(await screen.findByText("Product UI")).toBeInTheDocument();
   });
 

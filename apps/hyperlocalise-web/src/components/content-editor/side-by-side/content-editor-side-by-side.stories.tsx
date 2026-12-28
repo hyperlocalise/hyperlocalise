@@ -568,6 +568,31 @@ export const SearchMatches: Story = {
 };
 
 /** Comfortable rows have the room to say it on a line of its own. */
+/** Nothing matches: the grid says what was searched, and clears the search or the filters. */
+export const SearchFindsNothing: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: {
+      ...sideBySideArgs.initialState,
+      segments: [],
+      queueSegments: [],
+      selectedSegmentId: "",
+    },
+    queueSearch: "refund polcy",
+    queueFilter: "untranslated",
+    onQueueSearchChange: fn(),
+    onQueueFilterChange: fn(),
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvas, args }) => {
+    await expect(await canvas.findByText("No strings match “refund polcy”")).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
+    await expect(args.onQueueSearchChange).toHaveBeenLastCalledWith("");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(args.onQueueFilterChange).toHaveBeenLastCalledWith("all");
+  },
+};
+
 export const SearchMatchesComfortable: Story = {
   args: SearchMatches.args,
   decorators: ComfortableDensity.decorators,

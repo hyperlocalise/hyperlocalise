@@ -42,6 +42,8 @@ import { SettingsItem } from "./settings-item";
 import { textSettingMessages as messages } from "./text-setting.messages";
 import type { TextSettingState } from "./use-text-setting";
 
+type TextKind = "text" | "code" | "number";
+
 /**
  * A setting that is text, on a page where every setting saves by itself. The field is always open.
  * Once the text changes it gets Cancel and Save inside it: Enter saves, and Escape puts the saved
@@ -59,6 +61,9 @@ export function TextSetting({
   font,
   textKind = "text",
   autoComplete = "off",
+  placeholder,
+  maxLength,
+  unit,
   icon,
   note,
   viewOnly,
@@ -70,10 +75,17 @@ export function TextSetting({
   multiline?: boolean;
   /** `mono` for a code or an address. */
   font?: "mono";
-  /** `code` keeps a phone from correcting it and from starting it with a capital. */
-  textKind?: "text" | "code";
+  /**
+   * `code` keeps a phone from correcting it and from starting it with a capital. `number` opens a
+   * phone's number keys, and the field is as wide as a few digits need.
+   */
+  textKind?: TextKind;
   /** What a browser may fill in, such as `given-name` for people's own name. */
   autoComplete?: HTMLInputAutoCompleteAttribute;
+  placeholder?: string;
+  maxLength?: number;
+  /** After the text, such as "%". */
+  unit?: ReactNode;
   /** Before the field, such as the button that changes a project's icon. */
   icon?: ReactNode;
   /** Something else that went wrong in this row, such as an icon that couldn't be saved. */
@@ -82,12 +94,13 @@ export function TextSetting({
   viewOnly?: "plain" | "locked";
 }) {
   const errorId = `${id}-error`;
+  const control = multiline ? "below" : textKind === "number" ? "select" : "field";
   const hasNote = Boolean(setting.error || setting.failure || note);
 
   if (viewOnly) {
     return (
       <SettingsItem
-        control={multiline ? "below" : "field"}
+        control={control}
         label={label}
         description={description}
         done={viewOnly === "locked" ? <LockedIcon kind="viewOnly" size="sm" /> : null}
@@ -95,7 +108,14 @@ export function TextSetting({
       >
         {icon}
         <Text size="small" weight="medium" wrapStyle="pretty">
-          {setting.value || <NoValue />}
+          {setting.value ? (
+            <>
+              {setting.value}
+              {unit}
+            </>
+          ) : (
+            <NoValue />
+          )}
         </Text>
       </SettingsItem>
     );
@@ -103,7 +123,7 @@ export function TextSetting({
 
   return (
     <SettingsItem
-      control={multiline ? "below" : "field"}
+      control={control}
       htmlFor={id}
       label={label}
       description={description}
@@ -127,6 +147,9 @@ export function TextSetting({
         font={font}
         textKind={textKind}
         autoComplete={autoComplete}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        unit={unit}
         errorId={errorId}
       />
     </SettingsItem>
@@ -148,6 +171,7 @@ export function TextSettingField({
   autoComplete = "off",
   placeholder,
   maxLength,
+  unit,
   errorId,
   describedBy,
 }: {
@@ -159,10 +183,12 @@ export function TextSettingField({
   setting: TextSettingState;
   multiline?: boolean;
   font?: "mono";
-  textKind?: "text" | "code";
+  textKind?: TextKind;
   autoComplete?: HTMLInputAutoCompleteAttribute;
   placeholder?: string;
   maxLength?: number;
+  /** After the text, such as "%". Not in a field of several lines. */
+  unit?: ReactNode;
   /** The element that shows `setting.error`. */
   errorId?: string;
   /** The element that explains the field. */
@@ -186,6 +212,7 @@ export function TextSettingField({
       autoCorrect: "off",
       spellCheck: false,
     }),
+    ...(textKind === "number" && { inputMode: "numeric" as const }),
     "aria-invalid": setting.error ? true : undefined,
     "aria-label": hasLabel ? undefined : label,
     "aria-describedby":
@@ -221,6 +248,7 @@ export function TextSettingField({
 
   return (
     <InputGroup
+      width={textKind === "number" ? "small" : "full"}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) leaveAfterPress();
       }}
@@ -238,7 +266,12 @@ export function TextSettingField({
       ) : (
         <>
           <InputGroupInput {...fieldProps} enterKeyHint="done" />
-          {actions ? <InputGroupAddon align="inline-end">{actions}</InputGroupAddon> : null}
+          {unit || actions ? (
+            <InputGroupAddon align="inline-end">
+              {unit}
+              {actions}
+            </InputGroupAddon>
+          ) : null}
         </>
       )}
     </InputGroup>

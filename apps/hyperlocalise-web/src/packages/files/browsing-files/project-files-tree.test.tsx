@@ -369,7 +369,7 @@ describe("ProjectFilesTree search", () => {
     </IntlProvider>
   );
   const host = (container: HTMLElement) => container.querySelector("file-tree-container");
-  const noMatches = "No files match this search.";
+  const noMatches = "No files match “nothing-like-this”";
 
   it("says so when nothing matches the caller's search, and brings the files back", async () => {
     const { container, rerender } = render(tree(""));

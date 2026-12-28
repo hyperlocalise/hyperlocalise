@@ -91,8 +91,8 @@ export const memorySettingsMessages = defineMessages({
   },
   fallbackEnabled: {
     defaultMessage: "On",
-    id: "tj6mRH4lYt",
-    description: "Checkbox that turns one fallback rule of a translation memory on",
+    id: "7YM9SWerL2",
+    description: "Switch that turns one fallback rule of a translation memory on",
   },
   fallbackRemove: {
     defaultMessage: "Remove rule",
@@ -186,9 +186,9 @@ export const memorySettingsMessages = defineMessages({
   },
   autoAdd: {
     defaultMessage: "Add translations from projects automatically",
-    id: "chxZjUMVFc",
+    id: "jnQ/GVSh92",
     description:
-      "Checkbox that lets projects save their translations to the translation memory by themselves",
+      "Switch that lets projects save their translations to the translation memory by themselves",
   },
   autoAddDescription: {
     defaultMessage:
@@ -236,13 +236,13 @@ export const memorySettingsMessages = defineMessages({
   },
   appliesToNew: {
     defaultMessage: "Suggestion settings apply to new matches. Saved entries stay as they are.",
-    id: "XjmZsmv963",
-    description: "Note beside the button that saves the settings of a translation memory",
+    id: "HNCHazNfOD",
+    description: "Note under the settings for the matches translators see",
   },
-  save: {
-    defaultMessage: "Save settings",
-    id: "99pVL20xtr",
-    description: "Button that saves the settings of a translation memory",
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "oP3cf65GBB",
+    description: "Button that saves a setting of a translation memory again after it failed",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the memory settings",

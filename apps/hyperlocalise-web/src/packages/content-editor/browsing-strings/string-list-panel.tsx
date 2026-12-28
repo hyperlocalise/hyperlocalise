@@ -62,7 +62,8 @@ export function ContentEditorQueuePanel({
   queueFilterQualifier,
   queueAdvanced,
   tagsShown = false,
-  onResetFilters,
+  onClearSearch,
+  onClearFilters,
   onSearchComments,
   renderTranslatedByOptions,
   newStringsNotice,
@@ -93,8 +94,10 @@ export function ContentEditorQueuePanel({
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Native projects search by tag, so the empty state names their tags. */
   tagsShown?: boolean;
-  /** Turns off the filter, search and tags, from the empty state. */
-  onResetFilters?: () => void;
+  /** Empties the search, from the empty state. */
+  onClearSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search, from the empty state. */
+  onClearFilters?: () => void;
   /** Looks for the search in comments instead, from the empty state. */
   onSearchComments?: () => void;
   /** Names the member or job of a "Translated by" filter in the empty state. */
@@ -121,12 +124,7 @@ export function ContentEditorQueuePanel({
   const activeFilters = { queueFilter, search, queueFilterQualifier, queueAdvanced, tagsShown };
   const hasSearch = search.trim().length > 0;
   const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
-  const emptyCopy = resolveContentEditorQueueEmptyCopy({
-    hasSearch,
-    hasActiveFilter,
-    ingestState,
-    ingestError,
-  });
+  const emptyCopy = resolveContentEditorQueueEmptyCopy({ ingestState, ingestError });
   const ingestInProgress = isSourceFileIngestInProgress(ingestState);
   const showExtractingSpinner =
     segments.length === 0 && !hasSearch && !hasActiveFilter && ingestInProgress;
@@ -157,7 +155,8 @@ export function ContentEditorQueuePanel({
           copy={emptyCopy}
           showSpinner={showExtractingSpinner}
           filters={activeFilters}
-          onReset={onResetFilters}
+          onClearSearch={onClearSearch}
+          onClearFilters={onClearFilters}
           onSearchComments={onSearchComments}
           renderTranslatedByOptions={renderTranslatedByOptions}
         />

@@ -21,7 +21,6 @@ import {
   ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
-  ReleasesNoMatches,
 } from "./releases-states";
 
 const meta = {
@@ -48,7 +47,5 @@ export const FirstUse: Story = {
 export const Loading: Story = { render: () => <ReleasesLoadingRows /> };
 
 export const NotLoaded: Story = { render: () => <ReleasesLoadError onRetry={fn()} /> };
-
-export const NoMatches: Story = { render: () => <ReleasesNoMatches onClear={fn()} /> };
 
 export const AccessDenied: Story = { render: () => <ReleasesAccessDenied /> };

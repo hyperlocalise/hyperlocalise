@@ -115,7 +115,7 @@ export const Filtered: Story = {
       syncFilter: "synced",
       accessFilter: "view",
     },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
@@ -303,12 +303,10 @@ export const NoFilterMatches: Story = {
     memories: [],
     sourceCounts: { native: 0, external_tms: 0 },
     filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms", searchQuery: "xyz" },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(
-      canvas.getByText("No translation memories match your filters."),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No translation memories match “xyz”")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Source: TMS. Change" })).toBeInTheDocument();
     // The totals are those of the whole library.
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();

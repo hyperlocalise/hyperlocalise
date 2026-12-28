@@ -54,9 +54,4 @@ export const jobsSectionMessages = defineMessages({
     id: "ieSONIOcEN",
     description: "Jobs list label for All jobs",
   },
-  noMatches: {
-    defaultMessage: "No jobs match your search or filters.",
-    id: "35PqJF9Yr8",
-    description: "Shown when a search or filter hides every job",
-  },
 });

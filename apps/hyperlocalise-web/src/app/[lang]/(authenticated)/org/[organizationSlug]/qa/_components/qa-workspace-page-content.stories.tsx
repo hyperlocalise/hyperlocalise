@@ -288,8 +288,8 @@ export const SearchFindings: Story = {
 
     await userEvent.clear(search);
     await userEvent.type(search, "nowhere");
-    await expect(await canvas.findByText("No findings match these filters.")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
+    await expect(await canvas.findByText("No findings match “nowhere”")).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await expect(search).toHaveValue("");
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
   },

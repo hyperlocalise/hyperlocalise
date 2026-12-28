@@ -17,7 +17,6 @@ import { NoValue } from "@/components/ui/no-value";
 import { Fragment } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -25,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { NothingFound, type NothingFoundSearch } from "@/components/ui/nothing-found";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 
@@ -190,7 +190,7 @@ export function AutomationList({
   showProject,
   isLoading,
   error,
-  onClearFilters,
+  nothingFound,
   renderLink,
   now,
 }: {
@@ -201,7 +201,8 @@ export function AutomationList({
   isLoading: boolean;
   error?: unknown;
   /** Offered when no automation matches. Leave it out when nothing is filtered. */
-  onClearFilters?: () => void;
+  /** What was searched for, and the ways out when it leaves no automation. */
+  nothingFound?: NothingFoundSearch;
   renderLink: AutomationLinkRenderer;
   now?: number;
 }) {
@@ -251,23 +252,7 @@ export function AutomationList({
           </TypographyP>
         </Box>
       ) : automations.length === 0 ? (
-        <Box
-          display="flex"
-          flexDirection="column"
-          alignY="start"
-          spacing="1.5u"
-          paddingX="2u"
-          paddingY="5u"
-        >
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noMatches} />
-          </TypographyP>
-          {onClearFilters ? (
-            <Button variant="outline" size="sm" onClick={onClearFilters}>
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
-          ) : null}
-        </Box>
+        <NothingFound things="automations" {...nothingFound} />
       ) : (
         automations.map((automation) => (
           <Fragment key={`${automation.type}:${automation.id}`}>

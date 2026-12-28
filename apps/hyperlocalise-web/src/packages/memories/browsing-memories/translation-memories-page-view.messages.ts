@@ -87,16 +87,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "TKS/jcVkYV",
     description: "Sync filter option for translation memories with sync errors",
   },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "pWWasO8LM0",
-    description: "Button to reset translation memory list filters",
-  },
-  noFilterMatches: {
-    defaultMessage: "No translation memories match your filters.",
-    id: "OG18YpAMTM",
-    description: "Shown above a clear-filters button when filters hide every translation memory",
-  },
   chooseTmsProjectTitle: {
     defaultMessage: "Choose a TMS project",
     id: "P1Kmf2k4/K",

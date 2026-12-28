@@ -31,7 +31,6 @@ import {
   CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
-  FunnelSimpleIcon,
   GitBranchIcon,
   LinkIcon,
   TrashIcon,
@@ -68,7 +67,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
@@ -108,6 +106,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import {
   MatchStringsDialog,
   type ProjectScreenshotKeyOption,
@@ -473,29 +472,18 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
               ))}
             </Grid>
           ) : screenshots.length === 0 ? (
-            <Empty frame="dashed">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FunnelSimpleIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  <FormattedMessage {...messages.noResultsTitle} />
-                </EmptyTitle>
-                <EmptyDescription>
-                  <FormattedMessage {...messages.noResultsDescription} />
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    onQueryChange({ search: "", filter: "all", source: "all", sourcePath: null })
-                  }
-                >
-                  <FormattedMessage {...messages.clearFilters} />
-                </Button>
-              </EmptyContent>
-            </Empty>
+            <NothingFound
+              things="screenshots"
+              frame="dashed"
+              query={query.search}
+              isFiltered={
+                query.filter !== "all" || query.source !== "all" || query.sourcePath !== null
+              }
+              onClearSearch={() => onQueryChange({ search: "" })}
+              onClearFilters={() =>
+                onQueryChange({ filter: "all", source: "all", sourcePath: null })
+              }
+            />
           ) : (
             <Grid
               tagName="ul"

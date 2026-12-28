@@ -363,11 +363,7 @@ export const NoSearchMatches: Story = {
     searchQuery: "missing glossary",
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText((content) =>
-        content.includes("No glossaries match your search and filters."),
-      ),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No glossaries match “missing glossary”")).toBeInTheDocument();
   },
 };
 

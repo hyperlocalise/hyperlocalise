@@ -64,6 +64,7 @@ import { useTrackedJobs, useTrackJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -357,16 +358,16 @@ export const JobsPageView = observer(function JobsPageView({
     writeJobsViewMode(nextViewMode);
   };
 
-  const handleClearFilters = () => {
+  const handleClearFilters = ({ keepSearch = false } = {}) => {
     if (pageStore) {
-      pageStore.clearFilters();
+      pageStore.clearFilters({ keepSearch });
       return;
     }
-    if (onClearFilters) {
+    if (onClearFilters && !keepSearch) {
       onClearFilters();
       return;
     }
-    setSearch("");
+    if (!keepSearch) setSearch("");
     handleStatusFilterChange("all");
   };
 
@@ -433,11 +434,21 @@ export const JobsPageView = observer(function JobsPageView({
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
 
   const isFiltered =
-    search.trim() !== "" ||
     statusFilter !== "all" ||
     isPlanFiltered ||
     (pageStore?.availableOnly ?? false) ||
     (shownFields !== undefined && (pageStore?.fieldFilters.length ?? 0) > 0);
+  const nothingFound =
+    search.trim() !== "" || isFiltered ? (
+      <NothingFound
+        things="jobs"
+        size="compact"
+        query={search}
+        isFiltered={isFiltered}
+        onClearSearch={() => setSearch("")}
+        onClearFilters={() => handleClearFilters({ keepSearch: true })}
+      />
+    ) : null;
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
   const sorting = pageStore && {
@@ -473,7 +484,7 @@ export const JobsPageView = observer(function JobsPageView({
     <WorkspaceJobsSection
       {...actions}
       buildJobDetailHref={buildDetailHref}
-      isFiltered={isFiltered}
+      nothingFound={nothingFound}
       error={nativeError ? renderError({ error: nativeError, organizationSlug }) : undefined}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
@@ -514,7 +525,7 @@ export const JobsPageView = observer(function JobsPageView({
   const tmsSection = (
     <WorkspaceJobsSection
       buildJobDetailHref={buildDetailHref}
-      isFiltered={isFiltered}
+      nothingFound={nothingFound}
       fromTms
       error={tmsError ? renderError({ error: tmsError, organizationSlug }) : undefined}
       isLoading={isTmsLoading}
@@ -539,7 +550,7 @@ export const JobsPageView = observer(function JobsPageView({
         onSearchDraftChange={setSearch}
         statusFilter={selectedStatusFilter}
         onStatusFilterChange={handleStatusFilterChange}
-        onClearFilters={handleClearFilters}
+        onClearFilters={() => handleClearFilters()}
         plan={shownPlan}
         savedViews={savedViews}
         showStatusFilter={
@@ -577,7 +588,7 @@ export const JobsPageView = observer(function JobsPageView({
           availableJobs={availableNativeJobs}
           buildJobDetailHref={buildDetailHref}
           createdJobs={visibleCreatedNativeJobs}
-          hasFilters={search.trim() !== "" || statusFilter !== "all" || isPlanFiltered}
+          nothingFound={nothingFound}
           isAssignedLoading={isNativeLoading}
           isCreatedLoading={isNativeLoading}
           isTmsLoading={showTmsSection && isTmsLoading}

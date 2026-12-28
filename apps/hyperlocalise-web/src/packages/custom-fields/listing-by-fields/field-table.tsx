@@ -99,7 +99,7 @@ export function FieldTable<T extends FieldTableRow>({
   highlightedIds?: ReadonlySet<string>;
   isLoading?: boolean;
   /** Said when no row is left by the search and the filters. */
-  emptyLabel: string;
+  emptyLabel: ReactNode;
 }) {
   const intl = useIntl();
   const group = fields.find(
@@ -308,7 +308,7 @@ export function FieldTable<T extends FieldTableRow>({
             {!isLoading && rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={span}>
-                  <Text size="small" tone="subtle">
+                  <Text tagName="div" size="small" tone="subtle">
                     {emptyLabel}
                   </Text>
                 </TableCell>
