@@ -14,6 +14,7 @@
  */
 import {
   ClockCounterClockwiseIcon,
+  CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   KeyboardIcon,
@@ -45,6 +46,8 @@ export function ContentEditorMoreMenu({
   onFindReplace,
   onExport,
   isExporting = false,
+  onCopyTranslation,
+  isCopyingTranslation = false,
   onImport,
   isImporting = false,
   onShowActivity,
@@ -52,6 +55,8 @@ export function ContentEditorMoreMenu({
   onFindReplace?: () => void;
   onExport?: () => void;
   isExporting?: boolean;
+  onCopyTranslation?: () => void;
+  isCopyingTranslation?: boolean;
   onImport?: () => void;
   isImporting?: boolean;
   onShowActivity?: () => void;
@@ -82,7 +87,7 @@ export function ContentEditorMoreMenu({
         <TooltipContent side="bottom">{intl.formatMessage(messages.triggerAria)}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" width="sm">
-        {onFindReplace || onExport || onImport || onShowActivity ? (
+        {onFindReplace || onExport || onCopyTranslation || onImport || onShowActivity ? (
           <>
             <DropdownMenuGroup>
               {onFindReplace ? (
@@ -98,6 +103,12 @@ export function ContentEditorMoreMenu({
                 <DropdownMenuItem disabled={isExporting} onClick={onExport}>
                   <DownloadSimpleIcon className="size-4" aria-hidden />
                   <FormattedMessage {...messages.downloadFilteredView} />
+                </DropdownMenuItem>
+              ) : null}
+              {onCopyTranslation ? (
+                <DropdownMenuItem disabled={isCopyingTranslation} onClick={onCopyTranslation}>
+                  <CopyIcon className="size-4" aria-hidden />
+                  <FormattedMessage {...messages.copyTranslation} />
                 </DropdownMenuItem>
               ) : null}
               {onImport ? (

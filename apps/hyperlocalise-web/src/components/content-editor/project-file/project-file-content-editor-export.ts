@@ -53,6 +53,8 @@ export async function downloadProjectFileContentEditorExport(input: {
   batchNativeTargets?: boolean;
   /** Export only this string, by key or id: the list shows a linked string alone. */
   onlySegment?: string | null;
+  /** The version branch the editor has open. */
+  branch?: string | null;
   intl: ContentEditorFormatMessageIntl;
 }): Promise<{ exported: number; truncated: boolean }> {
   const collected = await collectCatFilteredExportRows({
@@ -71,6 +73,7 @@ export async function downloadProjectFileContentEditorExport(input: {
     sourcePaths: input.sourcePaths,
     batchNativeTargets: input.batchNativeTargets,
     onlySegment: input.onlySegment,
+    branch: input.branch,
     intl: input.intl,
     goSvcClient: input.goSvcClient,
   });

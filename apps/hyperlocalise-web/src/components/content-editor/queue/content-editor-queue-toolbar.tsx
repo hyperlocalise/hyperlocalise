@@ -62,6 +62,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   organizationSlug,
   projectId,
   onDownloadFilteredView,
+  onCopyTranslation,
   onImportBilingualFile,
   findReplace,
   ...toolbar
@@ -89,6 +90,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   organizationSlug?: string;
   projectId?: string;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
+  onCopyTranslation?: (unsavedCount: number) => void;
   onImportBilingualFile?: CatBilingualImportHandler;
   findReplace?: ContentEditorFindReplaceHandlers;
 }) {
@@ -178,6 +180,8 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
             }
             onDownloadFilteredView={onDownloadFilteredView}
             isDownloadingFilteredView={toolbar.isDownloadingFilteredView}
+            onCopyTranslation={onCopyTranslation}
+            isCopyingTranslation={Boolean(toolbar.copyTranslationProgress)}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={toolbar.isImportingBilingualFile}
             findReplace={findReplace}

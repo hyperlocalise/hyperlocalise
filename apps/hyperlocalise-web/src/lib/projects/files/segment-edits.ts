@@ -72,6 +72,11 @@ export function isSegmentJoinKey(key: string): boolean {
   return splitSegmentJoinKey(key) !== null;
 }
 
+/** The key of the paragraph that `key` is a part of, or null when it is no part. */
+export function spanParagraphKey(key: string): string | null {
+  return SRX_SPAN_KEY.exec(key)?.[1] ?? null;
+}
+
 /** Whether `key` is a part of a paragraph or joins several, so the file itself lacks it. */
 export function isEditedSegmentKey(key: string): boolean {
   return SRX_SPAN_KEY.test(key) || isSegmentJoinKey(key);
@@ -284,7 +289,7 @@ function splitJoinedText(text: string, count: number): string[] | null {
 }
 
 /** A part's translation with the space its source starts with, which translators often drop. */
-function withLeadingSpaceOf(source: string, translated: string): string {
+export function withLeadingSpaceOf(source: string, translated: string): string {
   const lead = /^\s*/.exec(source)![0];
   return translated.startsWith(lead) ? translated : lead + translated.trimStart();
 }

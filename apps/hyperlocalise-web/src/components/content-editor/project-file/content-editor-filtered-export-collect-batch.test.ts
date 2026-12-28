@@ -260,4 +260,32 @@ describe("collectCatFilteredExportRows with batched native targets", () => {
     expect(loadTargetBatch).not.toHaveBeenCalled();
     expect(loadSegmentTarget).toHaveBeenCalledTimes(2);
   });
+
+  it("reads the strings of the branch it is given", async () => {
+    const loadQueuePage = pagedQueue(makeSegments(1));
+
+    await collectCatFilteredExportRows(
+      { ...baseInput, branch: "release" },
+      deps({ loadQueuePage } as never),
+    );
+
+    expect(loadQueuePage).toHaveBeenCalledWith(expect.objectContaining({ branch: "release" }));
+  });
+
+  it("leaves out strings and says how far it got, page by page", async () => {
+    const loadTargetBatch = batchReturning((id) => ({ text: `t:${id}` }) as never);
+    const onProgress = vi.fn();
+
+    const result = await collectCatFilteredExportRows(
+      { ...baseInput, includeSegment: ({ key }) => key !== "key.1", onProgress },
+      deps({ loadQueuePage: pagedQueue(makeSegments(150)), loadTargetBatch } as never),
+    );
+
+    expect(result.kind === "ok" && result.rows.map(({ key }) => key)).not.toContain("key.1");
+    expect(result.kind === "ok" && result.rows).toHaveLength(149);
+    expect(onProgress.mock.calls).toEqual([
+      [100, 150],
+      [150, 150],
+    ]);
+  });
 });
