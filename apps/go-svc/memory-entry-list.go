@@ -1,13 +1,17 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
@@ -54,6 +58,10 @@ func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, i
 	if err != nil {
 		return nil, 0, err
 	}
+	order, err := api.memoryEntryListOrder(r.Context(), filters)
+	if err != nil {
+		return nil, 0, err
+	}
 	countArgs := append([]any{}, args...)
 	where := filterWhere
 	if cursor := trimMemoryInput(r.URL.Query().Get("cursor")); cursor != "" {
@@ -67,12 +75,13 @@ func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, i
 		if filters.SortDir == "asc" {
 			cmp = ">"
 		}
-		where += ` and (` + memoryEntryListSortColumn(filters.Sort) + ` ` + cmp + ` $` + itoa(pos-1) + `::timestamptz or (` + memoryEntryListSortColumn(filters.Sort) + ` = $` + itoa(pos-1) + `::timestamptz and e.id ` + cmp + ` $` + itoa(pos) + `::uuid))`
+		value := `$` + itoa(pos-1) + `::text::` + order.sqlType
+		where += ` and (` + order.by + ` ` + cmp + ` ` + value + ` or (` + order.by + ` = ` + value + ` and e.id ` + cmp + ` $` + itoa(pos) + `::uuid))`
 		offset = 0
 	}
 	args = append(args, limit+1)
 	limitPos := len(args)
-	query := `select ` + memoryEntryColumns + `, to_char(` + memoryEntryListSortColumn(filters.Sort) + ` at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') from memory_entries e where ` + where + ` order by ` + memoryEntryListSortColumn(filters.Sort) + ` ` + filters.SortDir + `, e.id ` + filters.SortDir + ` limit $` + itoa(limitPos)
+	query := `select ` + memoryEntryColumns + `, ` + order.cursorValueSQL() + ` from memory_entries e` + order.join + ` where ` + where + ` order by ` + order.by + ` ` + filters.SortDir + `, e.id ` + filters.SortDir + ` limit $` + itoa(limitPos)
 	if offset > 0 {
 		args = append(args, offset)
 		query += ` offset $` + itoa(len(args))
@@ -144,11 +153,64 @@ func memoryEntryListWhere(m memoryRecord, filters memoryEntryListFilters) (strin
 	return where, args, nil
 }
 
-func memoryEntryListSortColumn(sort string) string {
-	if sort == "updated_at" {
-		return "e.updated_at"
+// memoryEntrySortedTextLength is how much of a text the order of entries looks at, which keeps a
+// cursor short enough for an address.
+const memoryEntrySortedTextLength = 100
+
+// memoryEntryListOrder is what a list of entries is ordered by. The id breaks a tie.
+type memoryEntryListOrder struct {
+	by      string
+	sqlType string
+	// What by needs beside the entries (alias e).
+	join string
+}
+
+func (api *memoryAPI) memoryEntryListOrder(ctx context.Context, filters memoryEntryListFilters) (memoryEntryListOrder, error) {
+	text := func(column, locale string) (memoryEntryListOrder, error) {
+		collation, err := alphabetCollation(ctx, api.pool, locale)
+		by := editorCatAlphabeticalSQL("left("+column+", "+itoa(memoryEntrySortedTextLength)+")", collation)
+		return memoryEntryListOrder{by: by, sqlType: "text"}, err
 	}
-	return "e.created_at"
+	switch filters.Sort {
+	case "source_text":
+		return text("e.source_text", filters.SourceLocale)
+	case "target_text":
+		return text("e.target_text", filters.TargetLocale)
+	case "review_status":
+		// What needs work first. An unknown status counts as a draft.
+		return memoryEntryListOrder{by: "(case e.review_status when 'rejected' then 1 when 'approved' then 2 else 0 end)", sqlType: "int"}, nil
+	case "suggested_count":
+		return memoryEntryListOrder{
+			by: "coalesce(eu.suggested_count, 0)", sqlType: "bigint",
+			join: " left join memory_entry_usage eu on eu.memory_entry_id=e.id",
+		}, nil
+	case "updated_at":
+		return memoryEntryListOrder{by: "e.updated_at", sqlType: "timestamptz"}, nil
+	}
+	return memoryEntryListOrder{by: "e.created_at", sqlType: "timestamptz"}, nil
+}
+
+// cursorValueSQL is what the last entry of a page is ordered by, as text for the cursor.
+func (o memoryEntryListOrder) cursorValueSQL() string {
+	if o.sqlType == "timestamptz" {
+		return `to_char(` + o.by + ` at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+	}
+	return `(` + o.by + `)::text`
+}
+
+// validMemoryEntrySortValue is false for a cursor's value that the database would refuse.
+func validMemoryEntrySortValue(sort, value string) bool {
+	switch sort {
+	case "source_text", "target_text":
+		return utf8.ValidString(value) && !strings.ContainsRune(value, 0)
+	case "review_status":
+		return value == "0" || value == "1" || value == "2"
+	case "suggested_count":
+		_, err := strconv.ParseInt(value, 10, 64)
+		return err == nil
+	}
+	_, err := time.Parse(time.RFC3339Nano, value)
+	return err == nil
 }
 
 func hashMemoryEntryListFilters(filters memoryEntryListFilters) string {
@@ -192,16 +254,14 @@ func decodeMemoryEntryListCursor(cursor string, filters memoryEntryListFilters) 
 		return memoryEntryCursorPayload{}, invalidMemoryEntryCursor()
 	}
 	var payload memoryEntryCursorPayload
-	if json.Unmarshal(raw, &payload) != nil || payload.SortValue == "" || !validMemoryID(payload.ID) {
+	if json.Unmarshal(raw, &payload) != nil || !validMemoryID(payload.ID) {
 		return memoryEntryCursorPayload{}, invalidMemoryEntryCursor()
 	}
 	if payload.Sort != filters.Sort || payload.Dir != filters.SortDir || payload.FilterHash != hashMemoryEntryListFilters(filters) {
 		return memoryEntryCursorPayload{}, invalidMemoryEntryCursor()
 	}
-	if _, parseErr := time.Parse(time.RFC3339Nano, payload.SortValue); parseErr != nil {
-		if _, parseErr = time.Parse("2006-01-02T15:04:05.000000Z", payload.SortValue); parseErr != nil {
-			return memoryEntryCursorPayload{}, invalidMemoryEntryCursor()
-		}
+	if !validMemoryEntrySortValue(payload.Sort, payload.SortValue) {
+		return memoryEntryCursorPayload{}, invalidMemoryEntryCursor()
 	}
 	return payload, nil
 }

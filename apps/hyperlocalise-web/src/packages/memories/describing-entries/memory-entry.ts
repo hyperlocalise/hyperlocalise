@@ -22,6 +22,7 @@ export type MemoryEntry = {
   provenance: string;
   reviewStatus: string;
   version: number;
+  updatedAt: string;
   createdByUserId?: string | null;
   importBatchId?: string | null;
   /** How often it was suggested. Left out while nobody counts. */

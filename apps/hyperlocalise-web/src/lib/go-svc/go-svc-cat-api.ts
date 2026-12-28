@@ -144,6 +144,7 @@ import type {
   CatRestoreRevisionResponse,
   CatSegmentRevisionsQuery,
   CatSegmentRevisionsResponse,
+  CatOperationResponse,
   CatUndoOperationResponse,
 } from "./go-svc-cat-revisions.types";
 
@@ -366,6 +367,19 @@ export class GoSvcCatApi {
         "restore",
       ),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** What an operation wrote and how much of it can still be undone. */
+  operation(
+    organizationSlug: string,
+    projectId: string,
+    operationId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<CatOperationResponse>(
+      catPath(organizationSlug, projectId, "operations", operationId),
+      options,
     );
   }
 

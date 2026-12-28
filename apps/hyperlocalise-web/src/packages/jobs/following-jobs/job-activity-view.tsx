@@ -70,6 +70,8 @@ export type JobActivityViewProps = {
   resolveActorName: (userId: string | null) => string | null;
   renderJobLink: JobLinkRenderer;
   loadFailed: boolean;
+  /** On the last run once no run works: the button that undoes the job, and what the undo did. */
+  undo?: { action: ReactNode; notice: ReactNode };
   now: number;
 };
 
@@ -81,6 +83,7 @@ const ACTION_MESSAGE = {
   job_marked_failed: messages.jobMarkedFailed,
   job_marked_done: messages.jobMarkedDone,
   job_reopened: messages.jobReopened,
+  job_undone: messages.jobUndone,
 } as const satisfies Record<Exclude<JobActivityAction["type"], "job_details_changed">, unknown>;
 
 const ACTION_KIND = {
@@ -89,6 +92,7 @@ const ACTION_KIND = {
   job_marked_failed: "fail",
   job_marked_done: "done",
   job_reopened: "restore",
+  job_undone: "restore",
 } as const satisfies Record<
   Exclude<JobActivityAction["type"], "job_details_changed">,
   TimelineAction
@@ -216,7 +220,7 @@ function ActionEntry({
       </TimelineEntry>
     );
   }
-  const { type, locales } = action;
+  const { type, locales, undone } = action;
   return (
     <TimelineEntry
       actor={actor}
@@ -237,7 +241,23 @@ function ActionEntry({
           <FormattedMessage {...ACTION_MESSAGE[type]} values={{ name: who }} />
         )
       }
+      details={undone ? <UndoneCounts {...undone} /> : null}
     />
+  );
+}
+
+function UndoneCounts({ restoredCount, skippedCount }: NonNullable<JobActivityAction["undone"]>) {
+  return (
+    <>
+      <Text tagName="span" size="inherit" tone="positive" numeric="tabular">
+        <FormattedMessage {...messages.undoneRestored} values={{ count: restoredCount }} />
+      </Text>
+      {skippedCount > 0 ? (
+        <Text tagName="span" size="inherit" tone="warn" numeric="tabular">
+          <FormattedMessage {...messages.undoneSkipped} values={{ count: skippedCount }} />
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -537,6 +557,7 @@ function RunEntry({
   renderJobLink,
   explained,
   stale,
+  undo,
   now,
 }: {
   run: JobActivityRun;
@@ -547,6 +568,7 @@ function RunEntry({
   explained: boolean;
   /** The last refresh failed, so this may be old news and must not look live. */
   stale: boolean;
+  undo?: JobActivityViewProps["undo"];
   now: number;
 }) {
   const intl = useIntl();
@@ -570,6 +592,8 @@ function RunEntry({
           <RunSummary run={run} explained={explained} />
         </Text>
       }
+      actions={undo?.action}
+      notice={undo?.notice}
     >
       <Rows spacing="1u">
         {live && run.stage === "preparing" ? (
@@ -651,9 +675,12 @@ export function JobActivityView({
   resolveActorName,
   renderJobLink,
   loadFailed,
+  undo,
   now,
 }: JobActivityViewProps) {
   const intl = useIntl();
+  const lastRun = items?.findLast((item) => item.kind === "run");
+  const undoRunId = lastRun && !isRunActive(lastRun.stage) ? lastRun.id : null;
   const [selectedId, onSelect] = useState<string | null>(null);
   const fallbackName = intl.formatMessage(messages.someone);
 
@@ -688,6 +715,7 @@ export function JobActivityView({
                   run={item}
                   renderJobLink={renderJobLink}
                   explained={item.id === explainedRunId}
+                  undo={item.id === undoRunId ? undo : undefined}
                   stale={loadFailed}
                   now={now}
                 />

@@ -622,7 +622,13 @@ export type MemoryEntryListQuery = GoSvcPageQuery & {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
-  sort?: "created_at" | "updated_at";
+  sort?:
+    | "created_at"
+    | "updated_at"
+    | "source_text"
+    | "target_text"
+    | "review_status"
+    | "suggested_count";
   sortDir?: "asc" | "desc";
 };
 

@@ -86,7 +86,7 @@ describe("tm-entry-list-state", () => {
     const restored = parseTmEntryListSearchParams(
       new URLSearchParams({
         reviewStatus: "published",
-        sort: "source_text",
+        sort: "metadata",
         sortDir: "sideways",
         createdByUserId: "not-a-uuid",
         importBatchId: "also-not",

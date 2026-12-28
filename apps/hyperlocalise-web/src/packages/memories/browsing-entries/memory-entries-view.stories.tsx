@@ -74,7 +74,7 @@ const meta = {
     total: 128,
     entryCount: 4200,
     usage: { countedSince: "2026-01-05T00:00:00.000Z", unusedKnownFrom: null },
-    filters: {},
+    filters: { sort: "created_at", sortDir: "desc" },
     isFiltered: true,
     onFiltersChange: fn(),
     pageKey: "first",
@@ -116,6 +116,59 @@ export const Default: Story = {
   },
 };
 
+/** The headings of the texts, review, use and date sort, as the service does. */
+export const Sorted: Story = {
+  args: {
+    filters: { sort: "review_status", sortDir: "asc" },
+    entries: [1, 2, 0, 3].map((index) => memoryEntriesFixture[index]!),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const heading = (name: RegExp) => within(canvas.getByRole("columnheader", { name }));
+    await expect(canvas.getByRole("columnheader", { name: /^Review/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
+    await userEvent.click(heading(/^Used/).getByRole("button", { name: "Used" }));
+    await expect(args.onFiltersChange).toHaveBeenLastCalledWith({
+      sort: "suggested_count",
+      sortDir: "desc",
+    });
+    await expect(heading(/^Origin/).queryByRole("button", { name: "Origin" })).toBeNull();
+  },
+};
+
+const LONG_SOURCE =
+  "Your subscription for {workspace} renews on {date}. If you change your plan before then, we charge only the difference, and <b>nothing</b> is lost: projects, glossaries and translation memories all stay as they are.";
+
+/** Long texts, languages without spaces or written right to left, and different language pairs. */
+export const WorstCase: Story = {
+  args: {
+    entries: [
+      {
+        ...memoryEntriesFixture[0]!,
+        targetLocale: "de-DE",
+        sourceText: LONG_SOURCE,
+        targetText:
+          "Rechtsschutzversicherungsgesellschaften: Ihr Abonnement für {workspace} verlängert sich am {date}. Wenn Sie Ihren Tarif vorher ändern, berechnen wir nur die Differenz, und <b>nichts</b> geht verloren.",
+        suggestedCount: 1284032,
+      },
+      {
+        ...memoryEntriesFixture[1]!,
+        targetLocale: "ar",
+        sourceText: "OK",
+        targetText: "يتم تجديد اشتراكك في {workspace} بتاريخ {date}، ولن تفقد أي شيء من مشاريعك.",
+      },
+      {
+        ...memoryEntriesFixture[2]!,
+        targetLocale: "ja-JP",
+        targetText:
+          "{workspace}のサブスクリプションは{date}に更新されます。それまでにプランを変更した場合は差額のみが請求されます。",
+      },
+      { ...memoryEntriesFixture[3]!, targetLocale: "zh-Hant-TW", targetText: "刪除帳號" },
+    ],
+  },
+};
+
 /** The bar offers what the person may do with the selected entries. */
 export const Selected: Story = {
   args: { initialIds: ["checkout", "basket"] },
@@ -134,6 +187,16 @@ export const FailedHalfWay: Story = {
         reason="2,000 entries were updated before this failed: The memory is busy."
       />
     ),
+  },
+};
+
+/** A right-click on a row opens the same menu as the button at its end. */
+export const RightClickOnEntry: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getAllByRole("button", { name: /Actions for/ })[1]!;
+    await userEvent.pointer({ keys: "[MouseRight]", target: button.closest("tr")! });
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Edit/ }));
+    await expect(args.onOpenEntry).toHaveBeenCalledWith(memoryEntriesFixture[1], { edit: true });
   },
 };
 
