@@ -740,19 +740,19 @@ describe("creating, editing and finding projects", () => {
       const { organizationId } = await localIds(identity);
       const typed = "Not saved E2E";
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(projectDialogMessages.discardTitle),
+        name: uiText(formDialogMessages.discardTitle),
       });
 
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
       await nameField(dialog).fill(typed);
       await page.keyboard.press("Escape");
-      await button(confirm, projectDialogMessages.keepEditing).click();
+      await button(confirm, formDialogMessages.keepEditing).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await nameField(dialog).inputValue()).toBe(typed);
 
       await button(dialog, formDialogMessages.cancel).click();
-      await button(confirm, projectDialogMessages.discard).click();
+      await button(confirm, formDialogMessages.discard).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectNames(organizationId)).toEqual([]);

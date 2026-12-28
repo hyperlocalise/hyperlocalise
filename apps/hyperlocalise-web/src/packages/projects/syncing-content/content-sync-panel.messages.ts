@@ -806,26 +806,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     description:
       "Button that closes the dialog of a new repository sync when no service is connected",
   },
-  discardTitle: {
-    defaultMessage: "Discard this sync?",
-    id: "b8tISts6WH",
-    description: "Title of the question before closing an unfinished new sync",
-  },
-  discardDescription: {
-    defaultMessage: "Your choices will be lost.",
-    id: "dzUozU8gsj",
-    description: "Explains that closing loses the choices made for a new sync",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "NthmB70zg1",
-    description: "Button that closes an unfinished new sync",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "XHe4jOlaEb",
-    description: "Button that goes back to an unfinished new sync",
-  },
   contentfulBehaviour: {
     defaultMessage:
       "Approved translations go back to the entries as drafts. Entries unpublished there are hidden here.",

@@ -17,7 +17,6 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Rows } from "@/components/ui/layout/rows";
@@ -60,7 +59,6 @@ export function CreateSyncDialog({
 }) {
   const intl = useIntl();
   const [showMissing, setShowMissing] = useState(false);
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
   const failure = useFailureNotice();
   const create = useAction({
     onStart: failure.clear,
@@ -99,9 +97,7 @@ export function CreateSyncDialog({
         open
         size="2xl"
         onOpenChange={(open) => {
-          if (open || create.isPending) return;
-          if (isDirty) setIsDiscardOpen(true);
-          else onClose();
+          if (!open && !create.isPending) onClose();
         }}
         title={<FormattedMessage {...messages.newTitle} />}
         description={<FormattedMessage {...messages.newDescription} />}
@@ -111,6 +107,7 @@ export function CreateSyncDialog({
         submitIcon={<PlusIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...messages.addSync} />}
         submitDisabled={isLoading}
+        hasChanges={isDirty}
         pending={create.isPending}
         onSubmit={() => {
           setShowMissing(true);
@@ -137,16 +134,6 @@ export function CreateSyncDialog({
           />
         )}
       </FormDialog>
-      <ConfirmDialog
-        open={isDiscardOpen}
-        onOpenChange={setIsDiscardOpen}
-        title={<FormattedMessage {...messages.discardTitle} />}
-        description={<FormattedMessage {...messages.discardDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
-        confirmLabel={<FormattedMessage {...messages.discard} />}
-        destructive
-        onConfirm={onClose}
-      />
     </>
   );
 }

@@ -88,9 +88,24 @@ export const addMemoryEntryDialogMessages = defineMessages({
     id: "94HPYbDku0",
     description: "Shown in the Add entry dialog while the translation has no locale",
   },
-  textsMissing: {
-    defaultMessage: "Enter both texts and their languages",
-    id: "NTI2QLl+pK",
-    description: "Beside the disabled Add entry button: what is still missing",
+  sourceLocaleRequired: {
+    defaultMessage: "Choose the source language.",
+    id: "A8d7hjNEVU",
+    description: "Error when an entry is added to a translation memory without a source language",
+  },
+  targetLocaleRequired: {
+    defaultMessage: "Choose the target language.",
+    id: "y5JWJWwD42",
+    description: "Error when an entry is added to a translation memory without a target language",
+  },
+  sourceTextRequired: {
+    defaultMessage: "Enter the source text.",
+    id: "PKreNWC50I",
+    description: "Error when an entry is added to a translation memory without a source text",
+  },
+  targetTextRequired: {
+    defaultMessage: "Enter the translation.",
+    id: "OmopkQxOvn",
+    description: "Error when an entry is added to a translation memory without a translation",
   },
 });

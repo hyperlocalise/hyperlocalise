@@ -422,6 +422,7 @@ export const QaSettingsDialog = observer(function QaSettingsDialog({
       submitLabel={intl.formatMessage(d.saveSettings)}
       submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
       submitDisabled={changes === 0 || store.customCheckDraft !== null}
+      hasChanges={changes > 0 && canManage}
       pending={isSaving}
       onSubmit={() =>
         onSave({

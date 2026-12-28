@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { FileTextIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siNotion } from "simple-icons";
@@ -95,7 +95,7 @@ export function GuidelineTextDialog({
   /** The guideline whose saved text is in `content`. The editor waits for it. */
   const [contentLoadedFor, setContentLoadedFor] = useState<string | null>(null);
   /** The saved text as the editor writes it, so that opening it does not count as an edit. */
-  const unchangedContentRef = useRef("");
+  const [unchangedContent, setUnchangedContent] = useState("");
 
   // The text of a linked guideline is edited on its page.
   const linked = guideline?.source != null;
@@ -109,6 +109,7 @@ export function GuidelineTextDialog({
     if (open) {
       setTitle(guideline?.title ?? "");
       setContent("");
+      setUnchangedContent("");
       setEditorEpoch(0);
       setReplacementFile(null);
       setTitleError(null);
@@ -120,14 +121,14 @@ export function GuidelineTextDialog({
   useEffect(() => {
     if (open && savedText && contentLoadedFor !== savedText.guidelineId) {
       setContent(savedText.content);
-      unchangedContentRef.current = savedText.content;
+      setUnchangedContent(savedText.content);
       setContentLoadedFor(savedText.guidelineId);
     }
   }, [open, savedText, contentLoadedFor]);
 
   const handleInitialContent = (initialContent: string) => {
     setContent(initialContent);
-    unchangedContentRef.current = initialContent;
+    setUnchangedContent(initialContent);
   };
 
   const save = useAction({
@@ -167,8 +168,7 @@ export function GuidelineTextDialog({
     if (!validate()) return;
     const contentChanged =
       contentEditable &&
-      (guideline == null ||
-        (contentLoadedFor === guideline.id && content !== unchangedContentRef.current));
+      (guideline == null || (contentLoadedFor === guideline.id && content !== unchangedContent));
     save.start({
       title: title.trim(),
       file: replacementFile ?? (contentChanged ? markdownFile(title.trim(), content) : null),
@@ -193,6 +193,11 @@ export function GuidelineTextDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
+      hasChanges={
+        title !== (guideline?.title ?? "") ||
+        replacementFile !== null ||
+        (contentEditable && content !== unchangedContent)
+      }
       size="4xl"
       title={<FormattedMessage {...(editing ? messages.editTitle : messages.createTitle)} />}
       description={

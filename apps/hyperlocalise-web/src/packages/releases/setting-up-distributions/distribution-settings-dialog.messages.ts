@@ -162,26 +162,6 @@ export const distributionSettingsDialogMessages = defineMessages({
     id: "6fy2weyoCK",
     description: "Title of the error shown when saving CDN distribution settings fails",
   },
-  discardTitle: {
-    defaultMessage: "Discard unsaved changes?",
-    id: "uFJ3nRm5FJ",
-    description: "Title of the confirmation shown when closing settings with unsaved changes",
-  },
-  discardDescription: {
-    defaultMessage: "Your changes to this distribution's settings will be lost.",
-    id: "LxVBOj7DyZ",
-    description: "Description of the confirmation shown when closing settings with unsaved changes",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "67m/fyuk/b",
-    description: "Button that returns to the settings dialog instead of discarding changes",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "XMEHDoOlUm",
-    description: "Button that discards unsaved CDN distribution settings",
-  },
   viewOnly: {
     defaultMessage: "Ask an admin or localization manager to change this distribution.",
     id: "1m8N3O5iZv",

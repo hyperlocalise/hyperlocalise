@@ -549,8 +549,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A field turns red only when people are done with it: a wrong text when they leave the field, an empty one when they press the button. The message goes as soon as the text is right.** It says what to enter ("Enter a project name."), not that something is required or invalid, and the help text stays. What people typed is never taken away, also when the server refuses it: its reason shows at that field.
   Why: a warning while someone still types is noise, and putting the old value back beside an error hides what was wrong with the new one.
-  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  In a dialog the button can always be pressed. It then shows every mistake at once, counts them beside itself ("2 fields to fix"), and moves the cursor to the first. It is off only while something loads, or when there is nothing to send. Give a field `required="Enter a name."`, and a [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx) `missing` for a choice that isn't made. The dialog does the rest.
+  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx), and Fields To Fix in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
   <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
+
+- **A dialog asks before it closes when people typed something in it: "Discard your changes?", with Keep editing and Discard. A dialog with nothing new in it closes at once.** A search is not something to lose.
+  `FormDialog` notices typed text by itself. Tell it with `hasChanges` when people choose more than they type, and give it `false` when closing loses nothing.
+  Why: Escape and a click beside the dialog are easy to hit by accident, and what was typed can't be brought back.
+  Example: Asks Before Closing in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" (HL-2640) -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.

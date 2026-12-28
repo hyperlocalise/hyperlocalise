@@ -44,9 +44,6 @@ import type { NewMemoryEntry } from "./memory-entry-details";
 const APPROVER_STATUSES = ["pending", "approved"] as const;
 const DRAFT_ONLY = ["pending"] as const;
 
-const isFilled = ({ sourceLocale, targetLocale, sourceText, targetText }: NewMemoryEntry) =>
-  [sourceLocale, targetLocale, sourceText, targetText].every((value) => value.trim().length > 0);
-
 /** Adds one entry to a memory. */
 export function AddMemoryEntryDialog({
   open,
@@ -73,7 +70,6 @@ export function AddMemoryEntryDialog({
   const intl = useIntl();
   const targetRef = useRef<HTMLTextAreaElement>(null);
   const failure = useFailureNotice();
-  const canSubmit = isFilled(entry);
 
   const addition = useAction<NewMemoryEntry>({
     onStart: failure.clear,
@@ -107,10 +103,12 @@ export function AddMemoryEntryDialog({
       description={<FormattedMessage {...messages.addEntryDialogDescription} />}
       submitLabel={<FormattedMessage {...messages.addEntry} />}
       submitIcon={<PlusIcon data-icon="inline-start" />}
-      submitDisabled={!canSubmit}
+      missing={[
+        !entry.sourceLocale.trim() && intl.formatMessage(messages.sourceLocaleRequired),
+        !entry.targetLocale.trim() && intl.formatMessage(messages.targetLocaleRequired),
+      ]}
       pending={addition.isPending}
       failure={failure.notice}
-      note={canSubmit ? null : <FormattedMessage {...messages.textsMissing} />}
       onSubmit={() => addition.start(entry)}
     >
       <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
@@ -141,6 +139,7 @@ export function AddMemoryEntryDialog({
           dir={localeDirection(entry.sourceLocale)}
           autoFocus
           value={entry.sourceText}
+          required={intl.formatMessage(messages.sourceTextRequired)}
           onValueChange={(sourceText) => onEntryChange({ sourceText })}
         />
         <FormDialogTextFrame
@@ -162,6 +161,7 @@ export function AddMemoryEntryDialog({
           dir={localeDirection(entry.targetLocale)}
           ref={targetRef}
           value={entry.targetText}
+          required={intl.formatMessage(messages.targetTextRequired)}
           onValueChange={(targetText) => onEntryChange({ targetText })}
         />
       </Grid>
