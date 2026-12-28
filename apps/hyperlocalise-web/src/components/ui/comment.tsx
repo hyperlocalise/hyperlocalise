@@ -60,13 +60,27 @@ function AuthorPicture({ author }: { author: CommentAuthor }) {
   );
 }
 
-/** Threads one below the other, with a hairline between them. */
-export function CommentList({ busy, children }: { busy?: boolean; children: ReactNode }) {
+/** Threads one below the other. */
+export function CommentList({
+  busy,
+  separator = "line",
+  children,
+}: {
+  busy?: boolean;
+  /** `space` for comments among events, or without replies, where a hairline would divide too much. */
+  separator?: "line" | "space";
+  children: ReactNode;
+}) {
   return (
     <ul
       data-slot="comment-list"
       aria-busy={busy || undefined}
-      className="flex min-w-0 list-none flex-col divide-y divide-border-faint *:py-4 *:first:pt-0 *:last:pb-0"
+      className={cn(
+        "flex min-w-0 list-none flex-col",
+        separator === "line"
+          ? "divide-y divide-border-faint *:py-4 *:first:pt-0 *:last:pb-0"
+          : "gap-4",
+      )}
     >
       {children}
     </ul>
@@ -161,6 +175,8 @@ export function CommentThread({
 export type CommentProps = {
   author: CommentAuthor;
   at?: string | null;
+  /** The author changed it later. */
+  edited?: boolean;
   /** It mentions the person who reads it, so it has a pale blue ground. */
   mentionsReader?: boolean;
   /** After the time, such as the status of an issue or a `DoneMark`. */
@@ -177,6 +193,7 @@ export type CommentProps = {
 export function Comment({
   author,
   at,
+  edited = false,
   mentionsReader = false,
   mark,
   actions,
@@ -214,6 +231,12 @@ export function Comment({
             {at ? (
               <span className="shrink-0 text-xs text-muted-foreground">
                 <RelativeTime value={at} format="compact" now={now} />
+                {edited ? (
+                  <>
+                    {" · "}
+                    <FormattedMessage {...messages.edited} />
+                  </>
+                ) : null}
               </span>
             ) : null}
             {mark}
@@ -224,6 +247,39 @@ export function Comment({
         </div>
         {children}
       </div>
+    </li>
+  );
+}
+
+/** Something that happened between the comments, such as a new status. It stands in a `CommentList`. */
+export function CommentEvent({
+  author,
+  icon,
+  at,
+  children,
+  now,
+}: {
+  author: Omit<Person, "name"> & { name: string };
+  /** Says what kind of event it is, in place of the author's picture. */
+  icon?: ReactNode;
+  at: string;
+  /** What happened, with the name of who did it. */
+  children: ReactNode;
+  now?: number;
+}) {
+  return (
+    <li
+      data-slot="comment-event"
+      className={cn(rowClassName, "[[data-slot=comment-event]+&]:-mt-2.5")}
+    >
+      <span aria-hidden className="flex h-5 items-center justify-center">
+        {icon ?? <PersonAvatar {...author} size="2xs" />}
+      </span>
+      <span className="min-w-0 text-xs leading-5 wrap-anywhere text-muted-foreground">
+        {children}
+        {" · "}
+        <RelativeTime value={at} format="compact" now={now} />
+      </span>
     </li>
   );
 }

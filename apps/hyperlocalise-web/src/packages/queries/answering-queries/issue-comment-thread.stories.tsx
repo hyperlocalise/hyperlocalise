@@ -48,10 +48,41 @@ export const MoreToLoad: Story = {
   },
 };
 
+/** The text stays where it is, and becomes a box. */
+export const Editing: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: "More actions" })[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(args.actions.onEdit).toHaveBeenCalledWith(
+        expect.objectContaining({ commentId: "comment_1" }),
+      ),
+    );
+  },
+};
+
+export const Replying: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Reply…" }));
+    await waitFor(() => expect(canvas.getByLabelText("Write a reply…")).toHaveFocus());
+    // Typed this fast, the text editor misses letters, so the text itself is not checked.
+    await userEvent.keyboard("On it");
+    await userEvent.click(canvas.getByRole("button", { name: "Reply" }));
+    await waitFor(() =>
+      expect(args.actions.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ parentId: "comment_1" }),
+      ),
+    );
+    await expect(await canvas.findByRole("button", { name: "Reply…" })).toBeVisible();
+  },
+};
+
 /** The comment says it is gone, and then leaves. */
 export const Deleting: Story = {
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getAllByRole("button", { name: "Delete" })[0]!);
+    await userEvent.click(canvas.getAllByRole("button", { name: "More actions" })[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: /Delete/ }));
     await waitFor(() =>

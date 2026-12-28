@@ -18,6 +18,11 @@ export const commentMessages = defineMessages({
     id: "iQ/Z5EWOMe",
     description: "Who wrote a comment, when their name is not known",
   },
+  edited: {
+    defaultMessage: "edited",
+    id: "NQXbZL6zkg",
+    description: "After the time of a comment that its author changed later, as in: 2h · edited",
+  },
   moreReplies: {
     defaultMessage: "{count, plural, one {Show # more reply} other {Show # more replies}}",
     id: "GmVn9RLcVc",

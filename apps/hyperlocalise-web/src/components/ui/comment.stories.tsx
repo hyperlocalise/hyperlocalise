@@ -18,6 +18,7 @@ import { expect, fn } from "storybook/test";
 import { Button } from "./button";
 import {
   Comment,
+  CommentEvent,
   CommentList,
   CommentReply,
   CommentReplyButton,
@@ -58,7 +59,14 @@ const rootActions = (
 const meta = {
   title: "UI/Comment",
   component: Comment,
-  subcomponents: { CommentList, CommentThread, MoreReplies, CommentReply, CommentReplyButton },
+  subcomponents: {
+    CommentList,
+    CommentEvent,
+    CommentThread,
+    MoreReplies,
+    CommentReply,
+    CommentReplyButton,
+  },
   tags: ["autodocs"],
   decorators: [
     (Story) => (
@@ -95,6 +103,31 @@ export const Default: Story = {
           <CommentReplyButton onClick={fn()}>Reply…</CommentReplyButton>
         </CommentReply>
       </CommentThread>
+    </CommentList>
+  ),
+};
+
+/** Among comments, events are small, so the talk stands out. */
+export const WithEvents: Story = {
+  render: () => (
+    <CommentList separator="space">
+      <CommentEvent author={{ name: "Linh Tran" }} at="2026-12-07T09:00:00Z" now={NOW}>
+        Linh Tran created the query
+      </CommentEvent>
+      <CommentEvent author={{ name: "Jonas Weber" }} at="2026-12-07T10:00:00Z" now={NOW}>
+        Jonas Weber changed the type to Context request
+      </CommentEvent>
+      <CommentThread>
+        <Comment author={LINH} at="2026-12-08T10:00:00Z" edited now={NOW}>
+          <Words>Where does this text show?</Words>
+        </Comment>
+        <Comment author={AGENT} at="2026-12-08T10:02:00Z" now={NOW}>
+          <Words>On the last step of checkout.</Words>
+        </Comment>
+      </CommentThread>
+      <CommentEvent author={{ name: "Jonas Weber" }} at="2026-12-08T11:00:00Z" now={NOW}>
+        Jonas Weber set the priority to High
+      </CommentEvent>
     </CommentList>
   ),
 };

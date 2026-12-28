@@ -24,8 +24,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { StatusIcon } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
-import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
-import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 
 import type { IssueCommentActions } from "../issue-comment-actions";
 import { issueAgentReplyMessages as messages } from "./issue-agent-reply-status.messages";
@@ -72,53 +70,47 @@ export function IssueAgentReplyStatus({
   const failed = comment.agentReply?.status === "failed";
 
   return (
-    <>
-      <AgentAvatar />
-      <Rows spacing="0.5u" minWidth="0">
-        <Text tagName="span" size="small" weight="medium" tone="content">
-          {AGENT_DISPLAY_NAME}
-        </Text>
-        {failed ? (
-          <Alert variant="default" announce="polite">
-            <Row spacing="2u" alignY="center" alignX="spaceBetween" collapseBelow="small">
-              <Row spacing="1u" alignY="start" width="auto" minWidth="0">
-                <Box paddingTop="0.25u">
-                  <StatusIcon status="failed" />
-                </Box>
-                <Text size="small" tone="content">
-                  <FormattedMessage {...failureMessage(errorCode)} />
-                </Text>
-              </Row>
-              <Row spacing="0.5u" alignY="center" width="auto" wrap="wrap">
-                {errorCode && REPOSITORY_CODES.includes(errorCode) ? (
-                  <Button variant="quiet" size="sm" render={repositorySettingsLink}>
-                    <FormattedMessage {...messages.repositorySettings} />
-                  </Button>
-                ) : null}
-                {onAskAgentAgain ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    pending={askAgain.isPending}
-                    onClick={() => askAgain.start(undefined)}
-                  >
-                    <FormattedMessage {...messages.tryAgain} />
-                  </Button>
-                ) : null}
-              </Row>
+    <Rows spacing="0.5u" minWidth="0" data-testid="issue-agent-reply-status">
+      {failed ? (
+        <Alert variant="default" announce="polite">
+          <Row spacing="2u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+            <Row spacing="1u" alignY="start" width="auto" minWidth="0">
+              <Box paddingTop="0.25u">
+                <StatusIcon status="failed" />
+              </Box>
+              <Text size="small" tone="content">
+                <FormattedMessage {...failureMessage(errorCode)} />
+              </Text>
             </Row>
-          </Alert>
-        ) : (
-          <Row spacing="1u" alignY="center" role="status">
-            <AgentLoader />
-            <Text tagName="span" size="small" tone="subtle">
-              <FormattedMessage {...messages.findingContext} />
-            </Text>
+            <Row spacing="0.5u" alignY="center" width="auto" wrap="wrap">
+              {errorCode && REPOSITORY_CODES.includes(errorCode) ? (
+                <Button variant="quiet" size="sm" render={repositorySettingsLink}>
+                  <FormattedMessage {...messages.repositorySettings} />
+                </Button>
+              ) : null}
+              {onAskAgentAgain ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  pending={askAgain.isPending}
+                  onClick={() => askAgain.start(undefined)}
+                >
+                  <FormattedMessage {...messages.tryAgain} />
+                </Button>
+              ) : null}
+            </Row>
           </Row>
-        )}
-        {failure.notice}
-      </Rows>
-    </>
+        </Alert>
+      ) : (
+        <Row spacing="1u" alignY="center" role="status">
+          <AgentLoader />
+          <Text tagName="span" size="small" tone="subtle">
+            <FormattedMessage {...messages.findingContext} />
+          </Text>
+        </Row>
+      )}
+      {failure.notice}
+    </Rows>
   );
 }
