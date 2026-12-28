@@ -199,13 +199,14 @@ Read this before you build or change UI. Find what you need to do, and use the c
 
 ## Conversations
 
-| You want to                                        | Use                                                         | Not when                                             | Example                                                 |
-| -------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------- |
-| Show a message from a person or the assistant      | [`Message`](src/components/ui/message.tsx)                  | It is a comment in a record list (`List`).           | [Story](src/components/ui/message.stories.tsx)          |
-| Show what the agent put on a message               | [`MessageReaction`](src/components/ui/message-reaction.tsx) | It is a status of the work (`StatusMark`).           | [Story](src/components/ui/message-reaction.stories.tsx) |
-| Change one line that says what the agent does      | [`FadingLine`](src/components/ui/fading-line.tsx)           | The words move while they stay the same (`Shimmer`). | [Story](src/components/ui/fading-line.stories.tsx)      |
-| Mark an event or a date between messages           | [`Marker`](src/components/ui/marker.tsx)                    | You are outside a conversation (`Separator`).        | [Story](src/components/ui/marker.stories.tsx)           |
-| Keep a conversation scrolled to the latest message | [`MessageScroller`](src/components/ui/message-scroller.tsx) | The content isn't a conversation (`ScrollArea`).     | [Story](src/components/ui/message-scroller.stories.tsx) |
+| You want to                                              | Use                                                                                                             | Not when                                                    | Example                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| Show a message from a person or the assistant            | [`Message`](src/components/ui/message.tsx)                                                                      | It is a comment on someone's work (`Comment`).              | [Story](src/components/ui/message.stories.tsx)          |
+| Show comments and replies on a string, a file or a query | [`Comment`, `CommentThread`, `CommentList`](src/components/ui/comment.tsx), with `CommentComposer` to write one | It is a chat (`Message`) or a list of changes (`Timeline`). | [Story](src/components/ui/comment.stories.tsx)          |
+| Show what the agent put on a message                     | [`MessageReaction`](src/components/ui/message-reaction.tsx)                                                     | It is a status of the work (`StatusMark`).                  | [Story](src/components/ui/message-reaction.stories.tsx) |
+| Change one line that says what the agent does            | [`FadingLine`](src/components/ui/fading-line.tsx)                                                               | The words move while they stay the same (`Shimmer`).        | [Story](src/components/ui/fading-line.stories.tsx)      |
+| Mark an event or a date between messages                 | [`Marker`](src/components/ui/marker.tsx)                                                                        | You are outside a conversation (`Separator`).               | [Story](src/components/ui/marker.stories.tsx)           |
+| Keep a conversation scrolled to the latest message       | [`MessageScroller`](src/components/ui/message-scroller.tsx)                                                     | The content isn't a conversation (`ScrollArea`).            | [Story](src/components/ui/message-scroller.stories.tsx) |
 
 ## Not for features
 

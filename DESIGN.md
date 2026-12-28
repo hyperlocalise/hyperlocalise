@@ -188,6 +188,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
+- **Comments and replies look the same everywhere: no boxes, and a thin line that joins the pictures of one thread. Use [`Comment`](apps/hyperlocalise-web/src/components/ui/comment.tsx) and its parts, and write with [`CommentComposer`](apps/hyperlocalise-web/src/packages/documents/commenting/comment-composer.tsx).**
+  Every comment of a thread starts at the same edge. Its first line has the name, how long ago it was, and at the end the actions: Resolve as a word on the first comment, the rest in a menu. A comment that mentions the reader has a pale blue ground. A resolved thread folds to one row that says who resolved it, but a thread that someone resolves stays open until they leave. ⌘ Enter or Ctrl Enter sends, and text that could not be sent stays in the box.
+  A mention has a color by what it is: the reader is solid blue, other people pale blue, a team or everyone pale blue with an icon, the agent pink with the unicorn, and a query grey with its icon.
+  Why: translators and reviewers read comments in narrow panels all day, where boxes in boxes leave little room for the text, and they first look for what is meant for them.
+  Not for: a query itself, which is the card in the rule above, or a chat with the agent (`Message`).
+  Example: the Threads story in [`comments-section.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/commenting-on-strings/comments-section.stories.tsx).
+  <!-- 2026-12-28: "Work on 2-5 separately", about one look for comments and mentions, then chose "A. One line" (HL-2632) -->
+
 - **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
   Why: translators scan long lists all day. They find a color or a shape before they read, and the word confirms it.
   Not for: prose, form labels, and columns where every row would have the same icon.

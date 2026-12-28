@@ -544,6 +544,11 @@ export function commentThread(page: Page, text: string) {
     .first();
 }
 
+/** Opens a thread that was resolved before, which shows as one row. */
+export async function openResolvedThread(thread: Locator) {
+  await thread.locator("button[aria-expanded=false]").first().click({ timeout: UI_TIMEOUT_MS });
+}
+
 /** Replies to the open string's thread that has this text, then resolves it. */
 export async function replyAndResolve(page: Page, question: string, answer: string) {
   await openPanel(page, "comments");
