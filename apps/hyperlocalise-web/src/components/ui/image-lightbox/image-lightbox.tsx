@@ -13,12 +13,7 @@
  * Version 2.0 or later.
  */
 import * as SDK from "@ui-sdk/react/dialog";
-import {
-  ArrowLeftIcon,
-  XIcon,
-  MagnifyingGlassPlusIcon,
-  MagnifyingGlassMinusIcon,
-} from "@phosphor-icons/react";
+import { XIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import {
   useCallback,
   useEffect,
@@ -30,6 +25,7 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -631,7 +627,7 @@ export function ImageLightbox({
         {workspace ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <DialogClose render={<Button type="button" variant="ghost" size="sm" />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               {workspaceBackLabel}
             </DialogClose>
             <SDK.DialogTitle className="min-w-0 flex-1 truncate border-s ps-3 text-sm font-semibold sm:text-base">

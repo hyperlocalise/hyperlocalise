@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   BroomIcon,
   CheckIcon,
   FolderSimpleIcon,
@@ -23,6 +22,7 @@ import {
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -50,7 +50,7 @@ function MemoryPreview() {
         renderRow={({ source, target }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={delay} />
             <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3.5 text-foreground" />

@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, SidebarSimpleIcon } from "@phosphor-icons/react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
 import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
 import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
@@ -91,7 +92,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
               )}
               shortcut="toggleFilesPanel"
               isMac={isMac}
-              icon={<SidebarSimpleIcon className="size-4 text-foreground" />}
+              icon={<SidebarSimpleIcon className="size-4 text-foreground rtl:-scale-x-100" />}
               onToggle={() => ui.toggleFilesPanel()}
             />
           </Box>
@@ -182,7 +183,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
 function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: boolean }) {
   const intl = useIntl();
   const label = intl.formatMessage(back.to === "job" ? messages.backToJob : messages.backToFiles);
-  const icon = <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden />;
+  const icon = <BackIcon className="size-4" aria-hidden />;
   if (!iconOnly) {
     return (
       <Button variant="ghost" size="sm" render={<Link href={back.href} />}>

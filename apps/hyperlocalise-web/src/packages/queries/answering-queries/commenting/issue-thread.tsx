@@ -27,13 +27,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { MessageReaction } from "@/components/ui/message-reaction";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
-import { CommentComposer } from "@/packages/documents/commenting/comment-composer";
+import { CommentEditor } from "@/packages/documents/commenting/comment-editor";
 import { CommentText } from "@/packages/documents/commenting/comment-text";
 import { LongThread } from "@/packages/documents/commenting/long-thread";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
@@ -61,61 +61,6 @@ function commentAuthor({ author }: IssueComment): CommentAuthor {
 /** The server sets both times at once when a comment is new. */
 function isEdited(comment: IssueComment) {
   return Date.parse(comment.updatedAt) - Date.parse(comment.createdAt) >= 1000;
-}
-
-/** The box that takes the place of a comment while its author changes it. */
-function EditedComment({
-  comment,
-  actions,
-  onSaved,
-  onCancel,
-}: {
-  comment: IssueComment;
-  actions: IssueCommentActions;
-  onSaved: () => void;
-  onCancel: () => void;
-}) {
-  const intl = useIntl();
-  const [draft, setDraft] = useState(comment.body);
-  const [isSaving, setIsSaving] = useState(false);
-  const failure = useFailureNotice();
-
-  async function save() {
-    const body = draft.trim();
-    const { mentionedUserIds, mentionedIssueIds } = extractMentionIdsFromMarkdown(body);
-    failure.clear();
-    setIsSaving(true);
-    try {
-      await actions.onEdit({ commentId: comment.id, body, mentionedUserIds, mentionedIssueIds });
-      onSaved();
-    } catch (error) {
-      failure.show(
-        intl.formatMessage(messages.saveFailed),
-        error instanceof Error ? error.message : undefined,
-      );
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  return (
-    <Box paddingTop="0.5u">
-      <CommentComposer
-        value={draft}
-        onChange={setDraft}
-        onSend={() => void save()}
-        sendLabel={<FormattedMessage {...messages.save} />}
-        sendIcon={false}
-        sending={isSaving}
-        onCancel={onCancel}
-        placeholder={intl.formatMessage(messages.editPlaceholder)}
-        mentions={{ search: actions.searchMentions, onOpen: actions.onOpenMention }}
-        images={actions.images}
-        autoFocus
-        failure={failure.notice}
-      />
-    </Box>
-  );
 }
 
 function IssueThreadComment({
@@ -192,14 +137,20 @@ function IssueThreadComment({
       }
     >
       {isEditing ? (
-        <EditedComment
-          comment={comment}
-          actions={actions}
-          onSaved={() => {
+        <CommentEditor
+          text={comment.body}
+          onSave={async (body) => {
+            await actions.onEdit({
+              commentId: comment.id,
+              body,
+              ...extractMentionIdsFromMarkdown(body),
+            });
             setIsEditing(false);
             saved.show(intl.formatMessage(doneMarkMessages.saved));
           }}
           onCancel={() => setIsEditing(false)}
+          mentions={{ search: actions.searchMentions, onOpen: actions.onOpenMention }}
+          images={actions.images}
         />
       ) : (
         <CommentText value={comment.body} onOpenMention={actions.onOpenMention} />

@@ -12,11 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ScreenshotsIcon } from "@/components/ui/app-icons";
+import { BackIcon, ForwardIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Language } from "@/components/ui/language";
@@ -185,7 +184,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(sideBySideMessages.previousString)}
         >
-          <ArrowLeftIcon className="rtl:rotate-180" />
+          <BackIcon />
         </Button>
         <Column width="3.5rem" alignY="center">
           <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
@@ -203,7 +202,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(sideBySideMessages.nextString)}
         >
-          <ArrowRightIcon className="rtl:rotate-180" />
+          <ForwardIcon />
         </Button>
       </Box>
     </Box>

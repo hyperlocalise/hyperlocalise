@@ -230,11 +230,13 @@ export default defineConfig({
       "hyperlocalise/no-hand-made-side-panel": "error",
       "hyperlocalise/no-hover-only": "error",
       "hyperlocalise/no-wide-fixed-width": "error",
+      "hyperlocalise/start-end-classes": "error",
       "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
+      "hyperlocalise/one-date-look": "error",
       "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",
@@ -247,6 +249,22 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        // The shared functions, and pages, emails and checks that write dates their own way.
+        files: [
+          "src/lib/time-zone/**",
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/components/emails/**",
+          "src/e2e/**",
+        ],
+        rules: { "hyperlocalise/one-date-look": "off" },
+      },
+      {
+        files: ["**/*.test.{ts,tsx}"],
+        rules: { "hyperlocalise/start-end-classes": "off" },
+      },
       {
         // Sample uploads, and the drawings laid side by side.
         files: ["**/*.{stories,test,fixture}.{ts,tsx}"],

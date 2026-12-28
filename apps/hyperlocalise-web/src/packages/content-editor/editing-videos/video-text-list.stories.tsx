@@ -28,7 +28,6 @@ const meta = {
     sourceLocale: "en",
     targetLocale: "de",
     selectedId: null,
-    time: 0,
     disabled: false,
     stateOf: videoTextState as VideoTextListProps["stateOf"],
     onSelect: fn(),

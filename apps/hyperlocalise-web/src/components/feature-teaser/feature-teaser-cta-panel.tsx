@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { MessageDescriptor } from "react-intl";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
@@ -61,7 +61,7 @@ export function FeatureTeaserCtaPanel({
       <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
         <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <FormattedMessage {...featureTeaserMessages.requestDemo} />
-          <ArrowRightIcon data-icon="inline-end" />
+          <ForwardIcon data-icon="inline-end" />
         </Button>
         <Button variant="outline" render={<a href={mailtoHref} />}>
           <FormattedMessage {...featureTeaserMessages.contactSupport} />

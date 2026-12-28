@@ -16,9 +16,10 @@ import * as React from "react";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
-import { ArrowRightIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
+import { DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { breadcrumbMessages } from "@/components/ui/breadcrumb.messages";
 
 /** Where a page sits, with links to the pages above it. The app shell already shows one. */
@@ -112,7 +113,7 @@ function BreadcrumbSeparator({ children, ...props }: WithoutStyling<React.Compon
       aria-hidden="true"
       className={cn("[&>svg]:size-4", hiddenWhenNarrow)}
     >
-      {children ?? <ArrowRightIcon className="rtl:rotate-180" />}
+      {children ?? <ForwardIcon />}
     </li>
   );
 }

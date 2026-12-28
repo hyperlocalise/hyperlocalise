@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { ContentEditorPictureLanguages } from "@/components/content-editor/file-view/content-editor-picture-languages";
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
 import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
@@ -32,6 +33,7 @@ import {
 import { loadOriginalDocumentContext } from "../../content-editor-original-document-context";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
+import { usePictureView } from "./use-picture-view";
 import {
   previewSegmentCandidates,
   SavedTranslationsTracker,
@@ -53,7 +55,19 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const [savedTranslations] = useState(() => new SavedTranslationsTracker());
   const inputs = readViewInputs(store);
   const editorSegment = inputs.selectedSegment;
-  if (!editorSegment) {
+  const capabilities = editorSegment
+    ? resolveCatFileViewCapabilities({
+        sourcePath: editorSegment.sourcePath ?? inputs.shell.fileContext.sourcePath,
+        contentKind: editorSegment.contentKind,
+        providerKind: inputs.shell.fileContext.providerKind,
+      })
+    : null;
+  const pictureKind =
+    capabilities?.viewerId === "image" || capabilities?.viewerId === "video"
+      ? capabilities.viewerId
+      : null;
+  const pictureViews = usePictureView(store, capabilities ? pictureKind !== null : undefined);
+  if (!editorSegment || !capabilities) {
     return null;
   }
 
@@ -62,11 +76,6 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
   const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
   const { hasPreviousSegment, hasNextSegment } = selectEditorNavigation(store);
   const selectedSegmentIntelligence = selectSegmentIntelligence(store, editorSegment.id);
-  const capabilities = resolveCatFileViewCapabilities({
-    sourcePath: editorSegment.sourcePath ?? shell.fileContext.sourcePath,
-    contentKind: editorSegment.contentKind,
-    providerKind: shell.fileContext.providerKind,
-  });
   const fileViewSegment = overlayCatDocumentFileViewSegment(editorSegment, shell.fileContext);
   // The target Office file is generated from segment translations, so edits go to segments.
   const isGeneratedFileView =
@@ -133,6 +142,14 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
       : null;
 
+  const { multilingual } = inputs;
+  const isMakingImage = isContentEditorImageGenerating({
+    isPending: inputs.isImageGenerating ?? false,
+    pendingExternalStringId: inputs.generatingImageSegmentId,
+    targetLocale: editorSegment.targetLocale,
+    externalStringId: editorSegment.id,
+  });
+
   const panel = (
     <ContentEditorFileViewPanel
       segment={fileViewSegment}
@@ -155,16 +172,30 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           : undefined
       }
       filename={shell.fileContext.filename}
+      pictureViews={pictureViews}
+      pictureLanguages={
+        // A single language has nothing to choose from.
+        multilingual?.onOpenTranslation && multilingual.targetLocales.length > 1 && pictureKind
+          ? (stage) => (
+              <ContentEditorPictureLanguages
+                {...stage}
+                config={multilingual}
+                segment={fileViewSegment}
+                kind={pictureKind}
+                sourceSrc={fileViewSegment.sourceAssetUrl ?? null}
+                isMaking={(locale) =>
+                  (locale === fileViewSegment.targetLocale && isMakingImage) ||
+                  store.imageGenerations.get(fileViewSegment.id, locale)?.isRunning === true
+                }
+              />
+            )
+          : undefined
+      }
       canEdit={canEditFileView}
       canApprove={canEditFileView && canApprove}
       isApproving={store.isApproving}
       isImageBusy={inputs.isImageBusy ?? false}
-      isImageGenerating={isContentEditorImageGenerating({
-        isPending: inputs.isImageGenerating ?? false,
-        pendingExternalStringId: inputs.generatingImageSegmentId,
-        targetLocale: editorSegment.targetLocale,
-        externalStringId: editorSegment.id,
-      })}
+      isImageGenerating={isMakingImage}
       isSegmentTargetLoading={store.isSegmentTargetLoading}
       primaryActionLabel={shell.primaryActionLabel}
       hasPreviousSegment={hasPreviousSegment}

@@ -34,7 +34,6 @@ import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { useNow } from "@/hooks/use-now";
 import { cn } from "@/lib/primitives/cn";
 import { calendarDay, DAY_MS, displayTimeZone } from "@/lib/time-zone/calendar-day";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   CommentIcon,
@@ -51,8 +50,8 @@ import { PersonAvatar } from "./person-avatar";
 import type { SemanticIntent } from "./semantic-intent";
 import { Skeleton } from "./skeleton";
 import { timelineMessages as messages } from "./timeline.messages";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { VisuallyHidden } from "./visually-hidden";
+import { ExactTime } from "@/components/ui/relative-time";
 
 /** What was done. Each has one icon and color, on the picture of who did it. */
 export type TimelineAction =
@@ -156,6 +155,7 @@ function dayLabel(day: string, now: number, timeZone: string, intl: IntlShape): 
   if (Date.parse(`${today}T00:00:00Z`) - midnight === DAY_MS) {
     return intl.formatMessage(messages.yesterday);
   }
+  // oxlint-disable-next-line hyperlocalise/one-date-look -- A heading over a day's changes has room for the whole month.
   return intl.formatDate(midnight, {
     timeZone: "UTC",
     month: "long",
@@ -266,7 +266,6 @@ export function TimelineEntry({
   flash = false,
   "data-activity-kind": activityKind,
 }: TimelineEntryProps) {
-  const intl = useIntl();
   return (
     <li
       data-slot="timeline-entry"
@@ -297,21 +296,9 @@ export function TimelineEntry({
               </span>,
             )}
           </p>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <time
-                  dateTime={at}
-                  className="shrink-0 text-xs leading-5 whitespace-nowrap text-muted-foreground tabular-nums"
-                  // The server writes it in its own time zone.
-                  suppressHydrationWarning
-                />
-              }
-            >
-              {intl.formatDate(at, { timeStyle: "short" })}
-            </TooltipTrigger>
-            <TooltipContent>{formatTimestamp(at, intl)}</TooltipContent>
-          </Tooltip>
+          <span className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums">
+            <ExactTime value={at} show="time" />
+          </span>
         </div>
         {details ? (
           <div

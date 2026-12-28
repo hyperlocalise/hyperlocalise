@@ -12,9 +12,9 @@
  */
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { CellText } from "@/components/ui/cell-text";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
@@ -53,6 +53,7 @@ import {
 } from "./release-comparisons";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
 
 type FilterField = "publishedBy" | "dates";
 
@@ -174,11 +175,7 @@ function useReleaseColumns(
       kind: "date",
       width: "medium",
       sortValue: ({ releasedAt }) => Date.parse(releasedAt),
-      cell: ({ releasedAt }) => (
-        <time dateTime={releasedAt}>
-          {intl.formatDate(releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-        </time>
-      ),
+      cell: ({ releasedAt }) => <ExactTime value={releasedAt} />,
     },
     {
       id: "actions",
@@ -199,7 +196,7 @@ function useReleaseColumns(
           }}
         >
           <FormattedMessage {...messages.viewChanges} />
-          <CaretRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+          <NextIcon data-icon="inline-end" />
         </Button>
       ),
     },

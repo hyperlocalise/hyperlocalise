@@ -46,8 +46,9 @@ import { JobInspectorHost } from "@/packages/jobs/following-jobs/job-inspector-h
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
 
 export type JobDetailViewMetric = {
+  id: string;
   icon: Icon;
-  label: string;
+  label: ReactNode;
 };
 
 export type JobDetailViewProperty = {
@@ -58,7 +59,7 @@ export type JobDetailViewProperty = {
 };
 
 // Run details render beside the task on wide screens and beside the selected event otherwise.
-function MetricItem({ icon, label }: JobDetailViewMetric) {
+function MetricItem({ icon, label }: Omit<JobDetailViewMetric, "id">) {
   return (
     <Box
       tagName="span"
@@ -312,7 +313,7 @@ export function JobDetailView({
             <Box paddingTop="1u">
               <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 {metrics.map((metric) => (
-                  <MetricItem key={metric.label} {...metric} />
+                  <MetricItem key={metric.id} icon={metric.icon} label={metric.label} />
                 ))}
               </Row>
             </Box>

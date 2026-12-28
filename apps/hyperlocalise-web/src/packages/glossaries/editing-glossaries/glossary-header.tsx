@@ -10,11 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon } from "@/components/ui/app-icons";
 import { ProjectIconPicker } from "@/packages/projects/choosing-project-icons/project-icon-picker";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -121,7 +122,7 @@ export function GlossaryHeader({
   return (
     <Rows tagName="section" spacing="1.5u">
       <Button variant="ghost" size="sm" width="content" flushStart render={backLink}>
-        <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+        <BackIcon data-icon="inline-start" />
         <FormattedMessage {...messages.backToList} />
       </Button>
       <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>

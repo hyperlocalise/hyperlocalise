@@ -35,6 +35,7 @@ import type {
 import { imageTextListMessages as messages } from "./image-text-list.messages";
 import { longerThanOriginal, type ImageTextState } from "./image-text-state";
 import { imageViewerMessages } from "./image-viewer.messages";
+import { TextNumber } from "./text-number";
 
 /** The kind of status of each state, also for the frames on the image. */
 export const IMAGE_TEXT_STATUS = {
@@ -151,9 +152,9 @@ export function ImageTextList({
                 {/* Lines up with the text inside the fields. */}
                 <Box paddingX="1u">
                   <Row spacing="1u" alignX="spaceBetween" alignY="center">
-                    <Text tagName="span" size="small" weight="semibold" numeric="tabular">
+                    <TextNumber state={state} mayNotFit={longer !== null} isPicked={isSelected}>
                       {intl.formatNumber(number)}
-                    </Text>
+                    </TextNumber>
                     {state ? <ImageTextStateBadge state={state} /> : null}
                   </Row>
                 </Box>

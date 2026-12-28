@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import { useId } from "react";
 import { observer } from "mobx-react-lite";
-import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/packages/workspace/managing-members/members";
@@ -198,7 +199,7 @@ export const TeamStep = observer(function TeamStep() {
             disabled={busy}
             onClick={() => store.back()}
           >
-            <ArrowLeftIcon aria-hidden />
+            <BackIcon aria-hidden />
             <FormattedMessage {...messages.back} />
           </Button>
         ) : null}

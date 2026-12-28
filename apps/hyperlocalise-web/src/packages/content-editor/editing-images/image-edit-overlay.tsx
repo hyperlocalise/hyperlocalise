@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The marks sit at places on the picture. */
 import { ImageIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ClipboardEvent, type PointerEvent } from "react";
 import { isComposing } from "@ui-sdk/core";

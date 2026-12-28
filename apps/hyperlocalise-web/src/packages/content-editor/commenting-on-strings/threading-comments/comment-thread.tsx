@@ -12,36 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  BellIcon,
-  BellSlashIcon,
-  CheckIcon,
-  ArrowCounterClockwiseIcon,
-  DotsThreeIcon,
-} from "@phosphor-icons/react";
-import { useState } from "react";
+import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
-  Comment,
   CommentReply,
   CommentReplyButton,
   CommentThread as CommentThreadRow,
 } from "@/components/ui/comment";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { CommentComposer } from "@/packages/documents/commenting/comment-composer";
-import { CommentText } from "@/packages/documents/commenting/comment-text";
 import { LongThread } from "@/packages/documents/commenting/long-thread";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
-import { useMentionReader } from "@/packages/documents/editing-markdown/mention-reader";
 import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
@@ -51,7 +37,10 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "../commen
 import type { ContentEditorCommentThreads } from "../comment-threads-context";
 import { commentAuthor } from "./comment-author";
 import type { CommentThread } from "./group-comment-threads";
+import { ThreadComment } from "./thread-comment";
 import type { FollowedThreads } from "./use-followed-threads";
+
+const commentKey = (comment: ContentEditorSegmentComment) => comment.id;
 
 /** A comment with its replies, which people can answer, resolve and open again. */
 export function ContentEditorCommentThreadItem({
@@ -62,6 +51,8 @@ export function ContentEditorCommentThreadItem({
   followed,
   canAddComment,
   isBusy,
+  deletedMark,
+  onDeleted,
   isResolvingComment,
   resolvingCommentId,
   onAddComment,
@@ -76,14 +67,17 @@ export function ContentEditorCommentThreadItem({
   followed: FollowedThreads | null;
   canAddComment: boolean;
   isBusy: boolean;
+  /** For the first comment, which stays for a moment once it is deleted with its replies. */
+  deletedMark: ReactNode;
+  onDeleted: () => void;
   isResolvingComment: boolean;
   resolvingCommentId: string | null;
   onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
   onResolveComment?: (commentId: string) => void | Promise<void>;
 }) {
   const intl = useIntl();
-  const readerId = useMentionReader();
   const { root, replies } = thread;
+  const shownReplies = useRemovedRow(replies, commentKey);
   const isResolved = Boolean(root.resolvedAt);
   // A thread that was resolved before folds. One resolved here stays open, with a way back.
   const [isOpen, setIsOpen] = useState(!isResolved);
@@ -95,7 +89,8 @@ export function ContentEditorCommentThreadItem({
   const failure = useFailureNotice();
   const isThreadRoot = root.type === "comment" && !root.parentId;
   const canResolve = isThreadRoot && threads.canResolve(root);
-  const canReply = isThreadRoot && !isResolved && canAddComment && Boolean(onAddComment);
+  const canReply =
+    !deletedMark && isThreadRoot && !isResolved && canAddComment && Boolean(onAddComment);
   const isFollowed = followed?.ids.has(root.id) ?? false;
 
   async function sendReply() {
@@ -173,51 +168,30 @@ export function ContentEditorCommentThreadItem({
       </Button>
     ) : null;
 
-  const menu =
-    isThreadRoot && !isResolved && followed ? (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-compact"
-              aria-label={intl.formatMessage(threadMessages.more)}
-            />
-          }
-        >
-          <DotsThreeIcon weight="bold" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => void toggleFollowing()}>
-            {isFollowed ? <BellSlashIcon /> : <BellIcon />}
-            <FormattedMessage {...(isFollowed ? threadMessages.unfollow : threadMessages.follow)} />
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ) : null;
-
-  const shown = (comment: ContentEditorSegmentComment) => (
-    <Comment
-      key={comment.id}
-      author={commentAuthor(comment, threads.writer)}
-      at={comment.createdAt}
-      mentionsReader={
-        readerId !== null &&
-        extractMentionIdsFromMarkdown(comment.text).mentionedUserIds.includes(readerId)
-      }
-      actions={
-        comment === root && (resolveButton || menu) ? (
-          <>
-            {resolveButton}
-            {menu}
-          </>
-        ) : null
-      }
-    >
-      <CommentText value={comment.text} />
-    </Comment>
-  );
+  const shown = (comment: ContentEditorSegmentComment) => {
+    const isRoot = comment.id === root.id;
+    return (
+      <ThreadComment
+        key={comment.id}
+        comment={comment}
+        segmentId={segmentId}
+        threads={threads}
+        replyCount={isRoot ? replies.length : 0}
+        actions={isRoot ? resolveButton : null}
+        following={
+          isRoot && isThreadRoot && !isResolved && followed
+            ? { isFollowed, onToggle: () => void toggleFollowing() }
+            : null
+        }
+        deletedMark={isRoot ? deletedMark : shownReplies.markAt(comment.id)}
+        onDeleted={() =>
+          isRoot
+            ? onDeleted()
+            : shownReplies.remove(comment, intl.formatMessage(threadMessages.deleted))
+        }
+      />
+    );
+  };
 
   return (
     <CommentThreadRow
@@ -235,7 +209,7 @@ export function ContentEditorCommentThreadItem({
       notice={failure.notice}
     >
       <LongThread
-        comments={[root, ...replies]}
+        comments={deletedMark ? [root] : [root, ...shownReplies.rows]}
         authorOf={(comment) => commentAuthor(comment, threads.writer)}
       >
         {shown}

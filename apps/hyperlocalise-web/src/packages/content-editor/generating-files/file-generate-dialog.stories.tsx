@@ -41,7 +41,7 @@ export const Image: Story = {
     aiCost: sampleAiCost(0.21),
     mode: "regenerate",
     viewerId: "image",
-    imageContext: { targetLocale: "de", layerCount: 4, hasUnsavedLayers: true },
+    imageContext: { targetLocale: "de", layerCount: 4, hasChanges: true },
   },
 };
 

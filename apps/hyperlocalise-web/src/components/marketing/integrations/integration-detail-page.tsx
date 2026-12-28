@@ -16,8 +16,6 @@ import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
   ArrowUpRightIcon,
   ArrowsClockwiseIcon,
   CaretDownIcon,
@@ -42,6 +40,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -218,7 +217,7 @@ function WorkflowCard({
                   className="flex items-center justify-center py-0.5 text-muted-foreground/60 md:w-6 md:py-0"
                 >
                   <ArrowDownIcon className="size-3.5 md:hidden" weight="bold" />
-                  <ArrowRightIcon className="hidden size-3.5 md:block" weight="bold" />
+                  <ForwardIcon className="hidden size-3.5 md:block" weight="bold" />
                 </span>
               ) : null}
             </li>
@@ -265,7 +264,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
               className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
               href={integrationsIndexHref}
             >
-              <ArrowLeftIcon className="size-4" />
+              <BackIcon className="size-4" />
               {copy.backToIntegrations}
             </Link>
 

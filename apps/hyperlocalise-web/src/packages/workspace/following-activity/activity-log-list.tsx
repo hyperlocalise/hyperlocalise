@@ -15,6 +15,7 @@
 import {
   AutomationsIcon,
   DictionariesIcon,
+  DisclosureIcon,
   GlossariesIcon,
   GuidelineIcon,
   IntegrationsIcon,
@@ -37,7 +38,7 @@ import {
   type TimelineAction,
   type TimelineActor,
 } from "@/components/ui/timeline";
-import { CaretRightIcon, EnvelopeIcon, GlobeIcon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
+import { EnvelopeIcon, GlobeIcon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -571,12 +572,7 @@ function ActivityLogRow({
             aria-controls={detailsId}
             onClick={() => setDetailsOpen((open) => !open)}
           >
-            <CaretRightIcon
-              size={14}
-              weight="bold"
-              aria-hidden="true"
-              className={cn("transition-transform", detailsOpen && "rotate-90")}
-            />
+            <DisclosureIcon size={14} weight="bold" aria-hidden="true" open={detailsOpen} />
             {intl.formatMessage(messages.showDetails)}
           </button>
         </>

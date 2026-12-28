@@ -200,6 +200,7 @@ export function DocumentEditorBlockHandle({
       data-document-block-handle=""
       // Moves with `translate`, not `top`: it follows the pointer from block to block, and `top`
       // would re-run layout on every step.
+      // oxlint-disable-next-line hyperlocalise/start-end-classes -- It moves to a measured place in the editor.
       className="absolute top-0 left-0 z-10 flex items-center gap-0.5 transition-[translate] duration-75"
       style={{ translate: `0 ${hovered.top}px` }}
     >

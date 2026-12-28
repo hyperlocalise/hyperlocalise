@@ -44,6 +44,7 @@ import {
   type WorkspaceRole,
 } from "./members";
 import { membersPageContentMessages } from "./members-page-view.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 const statusKind = (member: MembersListMember) =>
   member.status === "invited" ? "waiting" : "done";
@@ -132,13 +133,10 @@ function MemberLastActive({
   lastActive: MembersLastActive;
   workosUserId: string;
 }) {
-  const intl = useIntl();
   if (lastActive.status === "loading") return <Skeleton height={4} width={16} />;
   const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
   if (!lastActiveAt) return <FormattedMessage {...membersPageContentMessages.noRecentActivity} />;
-  return (
-    <time dateTime={lastActiveAt}>{intl.formatDate(lastActiveAt, { dateStyle: "medium" })}</time>
-  );
+  return <RelativeTime value={lastActiveAt} />;
 }
 
 /** What people can do with a member, or null when there is nothing. */

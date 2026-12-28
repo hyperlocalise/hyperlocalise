@@ -546,6 +546,36 @@ export class GoSvcCatApi {
     );
   }
 
+  /** Gives a string comment new words. Only its author may (native projects). */
+  async editComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    body: { text: string; mentionedUserIds: string[] },
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { comment } = await this.request.json<ProjectFileContentEditorCommentResolveResponse>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "PATCH", body, ...options, query: { ...options.query, ...query } },
+    );
+    return comment;
+  }
+
+  /** Deletes a string comment for good, and with a thread's first comment its replies. */
+  async deleteComment(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "comments", commentId),
+      { method: "DELETE", ...options, query: { ...options.query, ...query } },
+    );
+  }
+
   /** The first comments of a string's threads that this person follows. */
   async followedThreads(
     organizationSlug: string,

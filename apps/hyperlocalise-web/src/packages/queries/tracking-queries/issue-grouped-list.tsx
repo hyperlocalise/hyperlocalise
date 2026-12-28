@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { NoValue } from "@/components/ui/no-value";
 import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
@@ -130,7 +131,7 @@ function StatusGroupHeader({
 }) {
   const intl = useIntl();
   const label = issueStatusLabel(intl, status);
-  const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
+  const chevron = collapsed ? ForwardIcon : CaretDownIcon;
 
   return (
     <button

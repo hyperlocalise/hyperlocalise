@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { CaretUpIcon } from "@phosphor-icons/react";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -317,10 +319,7 @@ function AiCreditQuickView({
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
-                    date: intl.formatDate(new Date(meter.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(meter.resetAt, intl),
                   }}
                 />
               </Text>
@@ -343,7 +342,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
+        <ForwardIcon aria-hidden className="size-4" />
       </Link>
     </>
   );

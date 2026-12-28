@@ -38,6 +38,7 @@ import { addDays } from "@/packages/reports/measuring-work/report-period";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
 import { saveReportFile } from "@/packages/reports/showing-figures/save-report-file";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 const DEFAULT_VALID_DAYS = 30;
 
@@ -163,10 +164,7 @@ export function QuoteDialog({
           help={
             daysValid
               ? intl.formatMessage(messages.validUntil, {
-                  date: intl.formatDate(`${addDays(today, days)}T00:00:00Z`, {
-                    dateStyle: "long",
-                    timeZone: "UTC",
-                  }),
+                  date: formatFullDay(addDays(today, days), intl),
                 })
               : null
           }

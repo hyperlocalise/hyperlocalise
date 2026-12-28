@@ -12,14 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The marks sit at places on the picture. */
 import { useIntl } from "react-intl";
-import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
-import { IMAGE_TEXT_STATUS } from "./image-text-list";
 import { imageTextListMessages } from "./image-text-list.messages";
 import type { ImageTextState } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
+import { TextNumber } from "./text-number";
 
 /** One text on a picture. Its number is the one in the list beside the picture. */
 export type TextFrame = {
@@ -28,21 +28,19 @@ export type TextFrame = {
   /** Its place, as parts of the width and height of the picture. */
   bounds: ImageTextRegion["bounds"];
   state: ImageTextState | null;
+  /** Its translation is much longer than the original. */
+  mayNotFit?: boolean;
 };
 
-/** The color of a frame and its number. Only what needs a person stands out from the others. */
-const FRAME_CLASS_NAMES = {
-  plain: { frame: "border-primary/60", number: "bg-primary-solid text-primary-foreground" },
-  outdated: { frame: "border-warning-solid", number: "bg-warning-solid text-warning-foreground" },
-  mismatch: {
-    frame: "border-destructive-solid",
-    number: "bg-destructive-solid text-destructive-foreground",
-  },
-  matches: { frame: "border-success-solid", number: "bg-success-solid text-success-foreground" },
-} as const;
-
-function frameLook(state: ImageTextState | null) {
-  return state === null || state === "unchecked" || state === "adapted" ? "plain" : state;
+/**
+ * Two thin lines, light and dark, so that a frame is seen on any picture and colors none of it.
+ * Only the picked text and what needs work have a color.
+ */
+function frameLines({ state, mayNotFit }: TextFrame, isPicked: boolean) {
+  if (isPicked) return "border-2 border-primary-solid outline-background";
+  if (state === "mismatch") return "border-2 border-destructive-solid outline-background";
+  if (mayNotFit) return "border-2 border-warning-solid outline-background";
+  return "border border-background outline-foreground/40";
 }
 
 /** Smaller frames go on top, or a card's own frame would keep people from the texts on it. */
@@ -56,7 +54,10 @@ export function textFrameId(listId: string, textId: string) {
   return `${listId}-frame-${textId}`;
 }
 
-/** The frames around the texts of a picture. Put them in a box of the size of the picture. */
+/**
+ * The frames around the texts of a picture, thin and without color so that people look at the
+ * picture. Put them in a box of the size of the picture.
+ */
 export function TextFrames({
   frames,
   selectedId,
@@ -72,10 +73,13 @@ export function TextFrames({
 }) {
   const intl = useIntl();
   return frames.map((frame) => {
-    const { id, number, bounds, state } = frame;
-    const look = frameLook(state);
-    const status = look === "plain" ? null : IMAGE_TEXT_STATUS[look];
-    const StateIcon = status && STATUS_STYLES[status].icon;
+    const { id, number, bounds, state, mayNotFit } = frame;
+    const states = [
+      state && imageTextListMessages[state],
+      mayNotFit && imageTextListMessages.mayNotFit,
+    ]
+      .filter((message) => message !== null && message !== false && message !== undefined)
+      .map((message) => intl.formatMessage(message));
     const isSelected = selectedId === id;
     const name = intl.formatMessage(messages.select, { index: number });
     return (
@@ -85,22 +89,18 @@ export function TextFrames({
         type="button"
         data-slot="media-mark"
         aria-label={
-          state === null
+          states.length === 0
             ? name
             : intl.formatMessage(messages.selectWithState, {
                 name,
-                state: intl.formatMessage(imageTextListMessages[state]),
+                state: intl.formatList(states, { type: "unit" }),
               })
         }
         aria-pressed={isSelected}
         onClick={(event) => onSelect(id, event.detail > 0)}
         className={cn(
-          // Faint, and only where it helps: the text under a frame has to stay readable.
-          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The picture shows through.
-          "pointer-events-auto absolute border duration-feedback hover:bg-primary-solid/10 hover:transition-[background-color] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-          FRAME_CLASS_NAMES[look].frame,
-          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The picture shows through.
-          isSelected && "bg-primary-solid/10 ring-2 ring-primary-solid",
+          "pointer-events-auto absolute rounded-xs outline-1 focus-visible:outline-2 focus-visible:outline-ring",
+          frameLines(frame, isSelected),
         )}
         style={{
           left: `${bounds.x * 100}%`,
@@ -110,14 +110,10 @@ export function TextFrames({
           zIndex: stackingOf(frame, frames),
         }}
       >
-        <span
-          className={cn(
-            "absolute -top-4 left-0 flex items-center gap-0.5 rounded-sm px-1 text-2xs tabular-nums sm:-top-5 sm:text-xs",
-            FRAME_CLASS_NAMES[look].number,
-          )}
-        >
-          {number}
-          {StateIcon ? <StateIcon aria-hidden className="size-3.5" /> : null}
+        <span className="absolute bottom-full left-0 mb-0.5">
+          <TextNumber state={state} mayNotFit={mayNotFit} isPicked={isSelected} onPicture>
+            {intl.formatNumber(number)}
+          </TextNumber>
         </span>
       </button>
     );

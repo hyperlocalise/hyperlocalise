@@ -14,8 +14,6 @@
  */
 import { useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
   CellSignalFullIcon,
   CellSignalLowIcon,
   CellSignalMediumIcon,
@@ -29,6 +27,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
@@ -191,13 +190,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   > = {
     details: {
       submitLabel: intl.formatMessage(messages.continue),
-      submitIcon: <ArrowRightIcon />,
+      submitIcon: <ForwardIcon />,
       note: pending ? intl.formatMessage(messages.preparing) : undefined,
       submit: () => void controller.claim(),
     },
     connect: {
       submitLabel: intl.formatMessage(messages.continue),
-      submitIcon: <ArrowRightIcon />,
+      submitIcon: <ForwardIcon />,
       note: intl.formatMessage(pending ? messages.findingMarkets : messages.checkedLater),
       submit: () => void controller.recommendMarkets(),
       back: "details",
@@ -271,7 +270,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
       otherAction={
         back ? (
           <Button type="button" variant="ghost" disabled={pending} onClick={() => store.goTo(back)}>
-            <ArrowLeftIcon data-icon="inline-start" />
+            <BackIcon data-icon="inline-start" />
             {intl.formatMessage(messages.back)}
           </Button>
         ) : null

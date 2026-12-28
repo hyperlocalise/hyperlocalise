@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji, localeBadgeCode } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
@@ -74,7 +74,15 @@ export function LanguageFlag({ locale }: { locale: string }) {
   );
 }
 
-function LanguageText({ locale, show }: { locale: string; show: LanguageShow | "flag" }) {
+function LanguageText({
+  locale,
+  show,
+  wraps = false,
+}: {
+  locale: string;
+  show: LanguageShow | "flag";
+  wraps?: boolean;
+}) {
   const intl = useIntl();
   const name = formatLocaleDisplayName(intl, locale);
 
@@ -97,7 +105,7 @@ function LanguageText({ locale, show }: { locale: string; show: LanguageShow | "
           <VisuallyHidden>{name}</VisuallyHidden>
         </>
       ) : (
-        <span className="min-w-0 truncate">{name}</span>
+        <span className={cn("min-w-0", wraps ? "wrap-break-word" : "truncate")}>{name}</span>
       )}
       {show === "full" && name !== locale ? (
         <>
@@ -118,6 +126,7 @@ const LANGUAGE_CLASS_NAME = "inline-flex max-w-full min-w-0 items-center gap-1 a
 export function Language({
   locale,
   show = "full",
+  wraps = false,
 }: {
   /** A BCP-47 code, such as `fr-FR`. */
   locale: string;
@@ -126,11 +135,22 @@ export function Language({
    * and gives it on hover and to screen readers.
    */
   show?: LanguageShow;
+  /**
+   * Puts a long name on more lines instead of cutting it, for a narrow list where the end tells
+   * two apart, such as Portuguese of Portugal and of Brazil.
+   */
+  wraps?: boolean;
 }) {
   if (show !== "code") {
     return (
-      <span data-slot="language" className={LANGUAGE_CLASS_NAME}>
-        <LanguageText locale={locale} show={show} />
+      <span
+        data-slot="language"
+        className={cn(
+          LANGUAGE_CLASS_NAME,
+          wraps && "items-start [&>[data-slot=language-flag]]:mt-0.5",
+        )}
+      >
+        <LanguageText locale={locale} show={show} wraps={wraps} />
       </span>
     );
   }
@@ -298,7 +318,7 @@ export function LanguageRoute({
     >
       {source ? <Language locale={source} show={show} /> : null}
       {source && targets.length > 0 ? (
-        <ArrowRightIcon aria-hidden className="size-icon shrink-0 opacity-70 rtl:rotate-180" />
+        <ForwardIcon aria-hidden className="size-icon shrink-0 opacity-70" />
       ) : null}
       <LanguageList locales={targets} show={show} limit={limit} />
     </span>

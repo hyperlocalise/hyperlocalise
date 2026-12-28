@@ -36,6 +36,7 @@ import { tmMatchesMessages } from "./tm-matches.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -75,7 +76,6 @@ function TmMatchProvenance({
   match: ContentEditorTranslationMemoryMatch;
   hiddenDetails: readonly ContentEditorTmMatchDetail[];
 }) {
-  const intl = useIntl();
   const { approvedBy, addedBy, projectName, lastChangedAt } = match.provenance ?? {};
   const person = approvedBy ?? addedBy;
   const showPerson = Boolean(person) && !hiddenDetails.includes("person");
@@ -101,7 +101,7 @@ function TmMatchProvenance({
         <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...tmMatchesMessages.matchChanged}
-            values={{ date: intl.formatDate(lastChangedAt, { dateStyle: "medium" }) }}
+            values={{ date: <RelativeTime value={lastChangedAt} inSentence /> }}
           />
         </Text>
       ) : null}

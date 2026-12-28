@@ -50,6 +50,7 @@ import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/crea
 
 import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
 
@@ -266,10 +267,6 @@ export function useUpdatedColumn<T extends LibraryItem>(): GroupedTableColumn<T>
     kind: "date",
     width: "compact",
     sortValue: (item) => Date.parse(item.updatedAt),
-    cell: (item) => (
-      <time dateTime={item.updatedAt}>
-        {intl.formatDate(item.updatedAt, { dateStyle: "medium" })}
-      </time>
-    ),
+    cell: (item) => <RelativeTime value={item.updatedAt} />,
   };
 }

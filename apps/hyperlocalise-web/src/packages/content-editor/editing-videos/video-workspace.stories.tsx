@@ -16,6 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 
+import { SampleLanguages } from "@/packages/content-editor/arranging-pictures/picture-languages.fixture";
 import {
   EMPTY_VIDEO_REFINEMENTS,
   type VideoRefinements,
@@ -73,6 +74,14 @@ const meta = {
   title: "Packages/Content editor/Editing videos/Video Workspace",
   component: ContentEditorVideoWorkspace,
   parameters: { layout: "fullscreen" },
+  // As high as the window, like in the app.
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     refinementRequestsFor: {
       control: { type: "inline-radio" },
@@ -99,6 +108,28 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Every language with its own small picture. The original opens on the same stage. */
+export const WithLanguages: Story = {
+  args: {
+    languages: (stage) => (
+      <SampleLanguages
+        {...stage}
+        kind="video"
+        sourceSrc={SAMPLE_VIDEO_EN}
+        targetSrc={SAMPLE_VIDEO_DE}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const original = await canvas.findByRole("button", { name: /^English.*Original/ });
+    await userEvent.click(original);
+    await expect(original).toHaveAttribute("aria-current", "true");
+    await expect(canvas.getByRole("heading", { name: /^Original/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^German.*Needs review/ }));
+    await expect(canvas.getByRole("heading", { name: /^Localised/ })).toBeVisible();
+  },
+};
 
 export const Translated: Story = {};
 
@@ -139,9 +170,10 @@ export const SaveAndGenerate: Story = {
     await userEvent.click(save);
     await waitFor(() => expect(save).toBeDisabled());
     await expect(canvas.getByText(/^Saved, but not in the video yet/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Generate new version" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Update video" }));
     await waitFor(() => expect(canvas.queryByText(/need update/)).toBeNull());
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
+    // Nothing is waiting any more, so making it again is not the next step.
+    await expect(canvas.getByRole("button", { name: "Regenerate video" })).toBeVisible();
   },
 };
 
@@ -181,7 +213,7 @@ export const SwitchLanguage: Story = {
     await fireEvent.change(playhead, { target: { value: "6" } });
     await userEvent.click(canvas.getByRole("radio", { name: "English" }));
     await expect(canvas.getByRole("region", { name: "Original" })).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Translated" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Localised" })).toBeNull();
     await expect(playhead).toHaveValue("6");
   },
 };
@@ -210,7 +242,6 @@ export const FindsText: Story = {
     await userEvent.click(find);
     const slow = { timeout: 5000 };
     await expect(await canvas.findByDisplayValue("NORTHWIND", {}, slow)).toBeVisible();
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
     await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
     await waitFor(() => expect(find).toBeEnabled(), slow);
     await userEvent.click(find);

@@ -18,13 +18,13 @@ import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
   ContentEditorIcon,
+  ForwardIcon,
   ProjectFilesIcon,
   SettingsIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowRightIcon,
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
@@ -188,7 +188,7 @@ function BranchSwitcher({
                         <Text tagName="span" size="xsmall" weight="medium" tone="info">
                           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                             <FormattedMessage {...messages.switchBranch} />
-                            <ArrowRightIcon className="size-3.5" />
+                            <ForwardIcon className="size-3.5" />
                           </Row>
                         </Text>
                       </span>
@@ -211,7 +211,7 @@ function BranchSwitcher({
               className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
             >
               <FormattedMessage {...messages.manageBranches} />
-              <ArrowRightIcon className="size-3.5" />
+              <ForwardIcon className="size-3.5" />
             </Link>
           </Box>
         </Box>
@@ -431,7 +431,10 @@ export function ProjectOverviewHeader({
         hideAbove="small"
       >
         <Row spacing="1u" alignY="center" width="content">
-          <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
+          <SidebarSimpleIcon
+            className="size-4 text-muted-foreground rtl:-scale-x-100"
+            aria-hidden
+          />
           <Text tagName="span" size="small" weight="medium">
             <FormattedMessage {...messages.mobileTitle} />
           </Text>

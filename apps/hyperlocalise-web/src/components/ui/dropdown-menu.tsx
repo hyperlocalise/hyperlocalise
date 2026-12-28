@@ -16,11 +16,12 @@ import * as React from "react";
 import * as SDK from "@ui-sdk/react/menu";
 import { FormattedMessage } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
-import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 
 import { dropdownMenuMessages } from "./dropdown-menu.messages";
 
@@ -269,7 +270,7 @@ function DropdownMenuSubTrigger({
       {children}
       <MenuItemValue>{value}</MenuItemValue>
       <SDK.MenuItemIcon mirror className={value === undefined ? "ms-auto" : undefined}>
-        <CaretRightIcon />
+        <NextIcon />
       </SDK.MenuItemIcon>
     </SDK.MenuSubTrigger>
   );

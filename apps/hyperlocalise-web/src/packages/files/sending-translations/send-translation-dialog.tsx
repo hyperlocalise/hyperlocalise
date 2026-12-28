@@ -37,9 +37,11 @@ import {
   type ProjectIcon,
 } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { TranslationAsSourceSend } from "../browsing-files/sent-files";
 import { sendTranslationDialogMessages as messages } from "./send-translation-dialog.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 /** A project that can take the translation as its source. */
 export type TranslationDestination = {
@@ -77,7 +79,7 @@ function describeDestinationFile(intl: IntlShape, file: DestinationFile, project
   const values = {
     project,
     file: file.path,
-    date: intl.formatDate(file.addedAt ?? undefined, { dateStyle: "medium", timeStyle: "short" }),
+    date: formatTimestamp(file.addedAt ?? "", intl),
   };
   if (file.state === "from_sync") {
     return intl.formatMessage(messages.destinationFromSync, values);
@@ -264,7 +266,7 @@ export function SendTranslationDialog({
               }
             >
               <SetValue icon={<ClockIcon className="size-4" aria-hidden />}>
-                {intl.formatDate(lastSend.sentAt, { dateStyle: "medium", timeStyle: "short" })}
+                <ExactTime value={lastSend.sentAt} />
               </SetValue>
             </OptionRow>
           ) : null}

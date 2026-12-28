@@ -343,7 +343,7 @@ export function SourcesTable({
     return source?.nextRunAt ? (
       <FormattedMessage
         {...messages.nextRun}
-        values={{ time: <RelativeTime value={source.nextRunAt} /> }}
+        values={{ time: <RelativeTime inSentence value={source.nextRunAt} /> }}
       />
     ) : null;
   };

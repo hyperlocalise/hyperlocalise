@@ -58,6 +58,7 @@ import {
 } from "@/packages/content-editor/choosing-row-size/text-size";
 
 import { preferencesFormMessages as messages } from "./app-preferences-form.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 type TimezoneOption = {
   id: string;
@@ -134,11 +135,14 @@ export function AppPreferencesForm({
   }, [intl.locale, preferences.timezone]);
   const selectedTimezone =
     timezoneItems.find((item) => item.id === preferences.timezone) ?? timezoneItems[0];
-  const preview = intl.formatDate(new Date(), {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: preferences.timezone,
-    hourCycle: preferences.hourCycle,
+  const preview = formatTimestamp(new Date(), {
+    formatDate: (at, options) =>
+      // oxlint-disable-next-line hyperlocalise/one-date-look -- The shared function gives the options.
+      intl.formatDate(at, {
+        ...options,
+        timeZone: preferences.timezone,
+        hourCycle: preferences.hourCycle,
+      }),
   });
 
   if (isLoading) {

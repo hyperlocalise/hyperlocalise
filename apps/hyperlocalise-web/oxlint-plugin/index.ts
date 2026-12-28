@@ -15,6 +15,7 @@ import { definePlugin } from "@oxlint/plugins";
 import dialogShape from "./rules/dialog-shape.ts";
 import personAvatar from "./rules/person-avatar.ts";
 import viewOnlyFields from "./rules/view-only-fields.ts";
+import startEndClasses from "./rules/start-end-classes.ts";
 import oneName from "./rules/one-name.ts";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
@@ -46,6 +47,7 @@ import noSuccessToast from "./rules/no-success-toast.ts";
 import noWideFixedWidth from "./rules/no-wide-fixed-width.ts";
 import oneChangedText from "./rules/one-changed-text.ts";
 import oneChoiceControl from "./rules/one-choice-control.ts";
+import oneDateLook from "./rules/one-date-look.ts";
 import iconSize from "./rules/icon-size.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
 import oneUnicorn from "./rules/one-unicorn.ts";
@@ -97,8 +99,10 @@ export default definePlugin({
     "no-sparkles-icon": noSparklesIcon,
     "no-success-toast": noSuccessToast,
     "no-wide-fixed-width": noWideFixedWidth,
+    "start-end-classes": startEndClasses,
     "one-changed-text": oneChangedText,
     "one-choice-control": oneChoiceControl,
+    "one-date-look": oneDateLook,
     "icon-size": iconSize,
     "one-icon-per-meaning": oneIconPerMeaning,
     "one-unicorn": oneUnicorn,

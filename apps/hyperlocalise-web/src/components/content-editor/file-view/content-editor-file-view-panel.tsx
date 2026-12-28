@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { useFileProgress } from "@/hooks/use-file-progress";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -19,6 +20,8 @@ import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-str
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ContentEditorWorkspaceVideo } from "./content-editor-workspace-video";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
+import type { StudioLanguages } from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { ContentEditorWorkspaceImage } from "./content-editor-workspace-image";
 
 import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
@@ -26,14 +29,7 @@ import type { DocumentAssistantServices } from "@/packages/documents/editing-doc
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  DotsThreeIcon,
-  UploadSimpleIcon,
-  EyeIcon,
-  EyeSlashIcon,
-} from "@phosphor-icons/react";
+import { DotsThreeIcon, UploadSimpleIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
@@ -216,6 +212,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onUpload,
   onRegenerate,
   onEditImage,
+  pictureLanguages,
+  pictureViews,
   selectionAi,
   documentAssistant,
   className,
@@ -249,6 +247,10 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** Runs a targeted AI edit on the localised image. */
   onEditImage?: (input: ContentEditorImageEditInput) => Promise<void>;
+  /** An image or a video in every language, beside it. */
+  pictureLanguages?: StudioLanguages;
+  /** How much room an image or a video gets. */
+  pictureViews?: StudioViews;
   className?: string;
   /** Edits a generated Office file through its segments instead of the file itself. */
   officeSegments?: ContentEditorOfficeSegmentFieldsConfig;
@@ -512,7 +514,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasPreviousSegment || !onPrevious}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.previousFileAria)}
                 >
-                  <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+                  <BackIcon aria-hidden />
                 </Button>
                 <Button
                   variant="outline"
@@ -521,7 +523,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasNextSegment || !onNext}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.nextFileAria)}
                 >
-                  <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
+                  <ForwardIcon aria-hidden />
                 </Button>
               </Row>
             </Column>
@@ -689,6 +691,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isGenerating={isImageGenerating}
             isLoading={isSegmentTargetLoading}
             actions={hasTargetFileActions ? targetFileActions : null}
+            languages={pictureLanguages}
+            views={pictureViews}
             onDirtyChange={setImageLayersDirty}
             onRegenerate={onRegenerate}
             onEdit={onEditImage}
@@ -707,6 +711,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isBusy={isImageBusy}
             isLoading={isSegmentTargetLoading}
             actions={hasTargetFileActions ? targetFileActions : null}
+            languages={pictureLanguages}
+            views={pictureViews}
             onDirtyChange={setVideoDirty}
             onRegenerate={onRegenerate}
           />

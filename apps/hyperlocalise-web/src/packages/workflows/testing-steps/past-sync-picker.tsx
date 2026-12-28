@@ -24,6 +24,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { pastSyncPickerMessages as messages } from "./past-sync-picker.messages";
 
@@ -144,10 +145,7 @@ export function PastSyncPicker({
                 {batches.map((batch) => {
                   const source = sourceLabel(intl, batch.source);
                   const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
-                  const when = intl.formatDate(batch.createdAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  });
+                  const when = formatTimestamp(batch.createdAt, intl);
                   return (
                     <Box tagName="li" key={batch.id}>
                       <button

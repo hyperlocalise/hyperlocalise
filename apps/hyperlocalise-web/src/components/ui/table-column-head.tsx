@@ -15,8 +15,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import {
   ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
   ArrowUpIcon,
   ArrowsHorizontalIcon,
   CaretDownIcon,
@@ -25,6 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -440,13 +439,13 @@ export function TableColumnHead({
               </DropdownMenuItem>
               {canMoveBack ? (
                 <DropdownMenuItem onClick={() => controls.moveBy(column, false)}>
-                  <ArrowLeftIcon className="rtl:-scale-x-100" />
+                  <BackIcon />
                   <FormattedMessage {...messages.moveBack} />
                 </DropdownMenuItem>
               ) : null}
               {canMoveForward ? (
                 <DropdownMenuItem onClick={() => controls.moveBy(column, true)}>
-                  <ArrowRightIcon className="rtl:-scale-x-100" />
+                  <ForwardIcon />
                   <FormattedMessage {...messages.moveForward} />
                 </DropdownMenuItem>
               ) : null}

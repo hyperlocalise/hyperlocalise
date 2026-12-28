@@ -14,7 +14,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
-import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
@@ -38,6 +38,7 @@ import { PanelActions } from "@/packages/integrations/browsing-integrations/pane
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 
 import { contentfulConnectionPanelMessages as messages } from "./contentful-connection-panel.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export type ContentfulConnection = {
   id: string;
@@ -333,11 +334,7 @@ export function ContentfulConnectionPanel({
               ) : null}
               <DescriptionItem label={<FormattedMessage {...messages.lastDeliveryLabel} />}>
                 {connection.webhook.lastDeliveredAt ? (
-                  <FormattedDate
-                    value={connection.webhook.lastDeliveredAt}
-                    dateStyle="medium"
-                    timeStyle="short"
-                  />
+                  <RelativeTime value={connection.webhook.lastDeliveredAt} />
                 ) : (
                   <FormattedMessage {...messages.noDeliveries} />
                 )}

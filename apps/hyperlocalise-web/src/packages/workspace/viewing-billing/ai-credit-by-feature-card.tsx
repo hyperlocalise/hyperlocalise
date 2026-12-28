@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps, ReactElement } from "react";
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -57,7 +57,7 @@ export function AiCreditByFeatureCard({
           children: (
             <>
               <FormattedMessage {...messages.viewAiUsage} />
-              <ArrowRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
+              <ForwardIcon aria-hidden className="size-4" />
             </>
           ),
         })}

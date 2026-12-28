@@ -21,12 +21,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import { type DateRange, EMPTY_DATE_RANGE } from "./date-range";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 /** The chosen range in words, or null when both sides are open. */
 export function formatDateRange(intl: IntlShape, range: DateRange): string | null {
   // A calendar day has no time zone: format it in the one it is parsed in.
-  const label = (day: string) =>
-    intl.formatDate(`${day}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" });
+  const label = (day: string) => formatFullDay(day, intl);
   if (range.from && range.to) {
     return intl.formatMessage(messages.dateBetween, {
       from: label(range.from),

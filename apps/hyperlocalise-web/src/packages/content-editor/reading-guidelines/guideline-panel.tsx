@@ -12,11 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GuidelineIcon } from "@/components/ui/app-icons";
+import { DisclosureIcon, GuidelineIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -34,7 +33,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LanguageList } from "@/components/ui/language";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorGuidelinePanelMessages as messages } from "./guideline-panel.messages";
 
@@ -194,10 +192,7 @@ function GuidelineDocumentRow({
               />
             }
           >
-            <CaretRightIcon
-              aria-hidden="true"
-              className={cn("transition-transform", open && "rotate-90")}
-            />
+            <DisclosureIcon open={open} aria-hidden />
           </CollapsibleTrigger>
           <Box minWidth="0" flexSize="grow" paddingY="0.5u">
             {renderDocumentLink ? (

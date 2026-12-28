@@ -23,11 +23,16 @@ const meta = {
   args: {
     selectedId: "matches",
     onSelect: fn(),
-    frames: ([null, "outdated", "mismatch", "matches"] as const).map((state, index) => ({
-      id: state ?? "plain",
+    frames: [
+      { id: "plain", state: null },
+      { id: "outdated", state: "outdated" as const },
+      { id: "long", state: "outdated" as const, mayNotFit: true },
+      { id: "mismatch", state: "mismatch" as const },
+      { id: "matches", state: "matches" as const },
+    ].map((frame, index) => ({
+      ...frame,
       number: index + 1,
-      bounds: { x: 0.05 + index * 0.24, y: 0.3, width: 0.18, height: 0.4 },
-      state,
+      bounds: { x: 0.04 + index * 0.19, y: 0.3, width: 0.15, height: 0.4 },
     })),
   },
   decorators: [
@@ -42,8 +47,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Not compared, needs an update, doesn't match, and matches. */
-export const EveryState: Story = {};
+/** Not compared, needs an update, may not fit, doesn't match, and matches, which is picked. */
+export const EveryState: Story = {
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Select text layer 3: Needs update, May not fit" }),
+    ).toBeVisible();
+  },
+};
 
 /** A frame says whether it was opened with the keyboard. */
 export const Select: Story = {
