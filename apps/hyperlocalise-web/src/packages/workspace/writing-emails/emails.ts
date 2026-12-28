@@ -13,7 +13,14 @@
 import type { EmailType } from "./email-names";
 
 /** Written as `{{due}}` in a text, and filled in for each email. */
-export type EmailVariable = "recipient" | "title" | "actor" | "project" | "due" | "workspace";
+export type EmailVariable =
+  | "recipient"
+  | "title"
+  | "actor"
+  | "project"
+  | "words"
+  | "due"
+  | "workspace";
 
 /** For readers whose language has no words of its own. */
 export const EVERY_LANGUAGE = "all";

@@ -50,6 +50,7 @@ export function withOwnText(
     actor: item.actorName,
     // Only work without a project falls back to the workspace it is in.
     project: project ?? workspace,
+    words: copy.words(item),
     due: copy.due(item),
     workspace,
   };

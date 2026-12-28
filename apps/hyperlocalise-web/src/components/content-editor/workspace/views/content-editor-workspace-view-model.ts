@@ -371,7 +371,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
         return count === undefined ? null : badge(count, "count");
       }
       return badge(
-        store.segments.comments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        store.segments.commentsOf(segment.id)?.length ?? segment.comments?.length ?? 0,
         "count",
       );
     }

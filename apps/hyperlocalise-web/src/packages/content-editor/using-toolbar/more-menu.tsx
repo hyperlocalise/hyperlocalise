@@ -107,7 +107,7 @@ export function ContentEditorMoreMenu({
               ) : null}
               {onCopyTranslation ? (
                 <DropdownMenuItem disabled={isCopyingTranslation} onClick={onCopyTranslation}>
-                  <CopyIcon className="size-4" aria-hidden />
+                  <CopyIcon aria-hidden />
                   <FormattedMessage {...messages.copyTranslation} />
                 </DropdownMenuItem>
               ) : null}
