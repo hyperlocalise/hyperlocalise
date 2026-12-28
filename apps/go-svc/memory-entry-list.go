@@ -155,6 +155,7 @@ func memoryEntryListWhere(m memoryRecord, filters memoryEntryListFilters) (strin
 	if err := refuseHiddenCreatorFilter(m, filters); err != nil {
 		return "", nil, err
 	}
+	filters.HideProvenance = m.hideProvenance
 	where, args := memoryentries.Where(m.ID, m.readLocales, filters)
 	return where, args, nil
 }

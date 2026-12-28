@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -85,6 +86,22 @@ func TestMemoryPagesHidePeopleAndProjectsFromNonManagers(t *testing.T) {
 			}
 			require.Equal(t, test.shown, strings.Contains(detail.Body.String(), "Ada Lovelace"))
 
+			// A search finds what the reader may see, and a name only when they may see names.
+			for search, found := range map[string]bool{
+				"grace": test.shown, "Secret": test.shown, "grace vos": test.shown, "launch/en.json": test.shown,
+				"modifications": true, "save changes": true,
+			} {
+				var page struct {
+					MemoryEntries []json.RawMessage `json:"memoryEntries"`
+					Total         int               `json:"total"`
+				}
+				rec := memoryRequest(api, scope, http.MethodGet, base+"?search="+url.QueryEscape(search), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &page))
+				require.Equal(t, found, len(page.MemoryEntries) == 1, search)
+				require.Equal(t, found, page.Total == 1, search)
+			}
+
 			filtered := memoryRequest(api, scope, http.MethodGet, base+"?createdByUserId="+scope.UserID, "")
 			if test.shown {
 				require.Equal(t, http.StatusOK, filtered.Code, filtered.Body.String())
@@ -127,6 +144,37 @@ func TestMemoryExportLeavesOutHiddenPeopleAndProjects(t *testing.T) {
 	hidden := memoryRequest(api, scope, http.MethodGet, path, "").Body.String()
 	require.Contains(t, hidden, "Enregistrer")
 	require.NotContains(t, hidden, "grace")
+}
+
+func TestMemoryExportHistoryHidesTheCreatorFilter(t *testing.T) {
+	api, scope := memoryTestAPI(t, "member")
+	api.interchange = &recordingMemoryInterchangePublisher{}
+	memoryID := scope.MustMemory(t, "", "Product")
+	base := scope.OrgPath("/translation-memories/" + memoryID)
+	const creator = "11111111-2222-4333-8444-555555555555"
+	created := memoryRequest(api, scope, http.MethodPost, base+"/entries/export/selection?format=csv", `{"filters":{"search":"pay","createdByUserId":"`+creator+`"}}`)
+	require.Equal(t, http.StatusAccepted, created.Code, created.Body.String())
+	var attemptID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id from memory_import_attempts where memory_id=$1`, memoryID).Scan(&attemptID))
+
+	paths := []string{base + "/import-attempts", base + "/import-attempts/" + attemptID, base + "/import-attempts/" + attemptID + "/report"}
+	for _, path := range paths {
+		require.Contains(t, memoryRequest(api, scope, http.MethodGet, path, "").Body.String(), creator, path)
+	}
+	mustMemorySettings(t, scope, memoryID, `provenance_visibility='managers'`)
+	for _, path := range paths {
+		rec := memoryRequest(api, scope, http.MethodGet, path, "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "pay", path)
+		require.NotContains(t, rec.Body.String(), creator, path)
+	}
+
+	// The worker is told to keep the names out of the search. The person can't say otherwise.
+	hidden := memoryRequest(api, scope, http.MethodPost, base+"/entries/export/selection?format=csv&hideProvenance=false", `{"filters":{"search":"grace"}}`)
+	require.Equal(t, http.StatusAccepted, hidden.Code, hidden.Body.String())
+	var saved bool
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select options->'hideProvenance'='true'::jsonb from memory_import_attempts where memory_id=$1 and id<>$2`, memoryID, attemptID).Scan(&saved))
+	require.True(t, saved)
 }
 
 func TestMemoryExportDownloadNamingPeopleIsRefusedWhenHidden(t *testing.T) {

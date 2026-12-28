@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 )
 
 // Who sees the people and projects behind a memory's entries (memories.provenance_visibility).
@@ -34,13 +35,6 @@ func seesMemoryProvenance(visibility string, managesMemories, vendor bool) bool 
 	}
 }
 
-// memoryProvenanceMetadataKeys are the metadata values that name a person, a project or a file.
-var memoryProvenanceMetadataKeys = []string{
-	"projectId", "sourcePath", "translationId", "storedFileId", "imageVariantId",
-	memoryinterchange.MetadataExternalProject,
-	memoryinterchange.METADATA_EXTERNAL_CREATED_BY_KEY, memoryinterchange.METADATA_EXTERNAL_UPDATED_BY_KEY,
-}
-
 // withoutProvenance is the entry without the people and the project it comes from.
 func (e memoryEntryRecord) withoutProvenance() memoryEntryRecord {
 	e.CreatedByUserID, e.ModifiedByUserID, e.ReviewedByUserID = nil, nil, nil
@@ -49,7 +43,7 @@ func (e memoryEntryRecord) withoutProvenance() memoryEntryRecord {
 		e.Metadata = json.RawMessage(`{}`)
 		return e
 	}
-	for _, key := range memoryProvenanceMetadataKeys {
+	for _, key := range memoryentries.ProvenanceMetadataKeys {
 		delete(metadata, key)
 	}
 	e.Metadata = json.RawMessage(mustMemoryEventJSON(metadata))

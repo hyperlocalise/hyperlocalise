@@ -471,7 +471,7 @@ func scanMemoryImportAttempt(row pgx.Row, m memoryRecord) (map[string]any, error
 	return map[string]any{
 		"id": id, "organizationId": orgID, "memoryId": memoryID, "createdByUserId": createdBy,
 		"actorDisplayName": actorName, "operation": operation, "status": status, "mode": mode, "importBatchId": id, "format": format,
-		"options": publicAttemptOptions(options), "sourceFilename": sourceFilename, "sourceByteSize": sourceByteSize,
+		"options": publicAttemptOptions(options, m.hideProvenance), "sourceFilename": sourceFilename, "sourceByteSize": sourceByteSize,
 		"sourceSha256": sha, "counts": countsValue, "headerSrclang": headerSrclang,
 		"diagnosticsTruncated": diagnosticsTruncated, "diagnosticsAvailability": diagnosticsAvailability,
 		"diagnosticsExpiresAt": formatMemoryTimePtr(diagnosticsExpiresAt), "retentionPolicy": "indefinite",
@@ -482,20 +482,27 @@ func scanMemoryImportAttempt(row pgx.Row, m memoryRecord) (map[string]any, error
 }
 
 // publicAttemptOptions returns an attempt's options without what go-svc sets for the worker: the
-// project list, which can hold IDs of projects the reader cannot open, and the languages the
-// exporter may read.
-func publicAttemptOptions(raw []byte) any {
+// project list, which can hold IDs of projects the reader cannot open, the languages the exporter
+// may read, and whether names were hidden from them. A reader who may not see who made an entry
+// doesn't get the creator that a selection was filtered by either.
+func publicAttemptOptions(raw []byte, hideProvenance bool) any {
 	var options map[string]json.RawMessage
-	if json.Unmarshal(raw, &options) == nil {
-		_, hasProjects := options[memoryinterchange.ExportOptionVisibleProjects]
-		_, hasLocales := options[memoryinterchange.ExportOptionReadLocales]
-		if hasProjects || hasLocales {
-			delete(options, memoryinterchange.ExportOptionVisibleProjects)
-			delete(options, memoryinterchange.ExportOptionReadLocales)
+	if json.Unmarshal(raw, &options) != nil || options == nil {
+		return jsonObjectOrEmpty(raw)
+	}
+	delete(options, memoryinterchange.ExportOptionVisibleProjects)
+	delete(options, memoryinterchange.ExportOptionReadLocales)
+	delete(options, memoryinterchange.ExportOptionHideProvenance)
+	if saved, ok := options[memoryinterchange.ExportOptionFilters]; ok && hideProvenance {
+		var filters map[string]json.RawMessage
+		if json.Unmarshal(saved, &filters) != nil {
+			delete(options, memoryinterchange.ExportOptionFilters)
 			return options
 		}
+		delete(filters, "createdByUserId")
+		options[memoryinterchange.ExportOptionFilters] = json.RawMessage(mustMemoryEventJSON(filters))
 	}
-	return jsonObjectOrEmpty(raw)
+	return options
 }
 
 func (api *memoryAPI) getMemoryImportAttempt(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string) (any, int, error) {

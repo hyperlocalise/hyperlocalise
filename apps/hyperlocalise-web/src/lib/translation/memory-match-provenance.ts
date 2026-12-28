@@ -55,6 +55,12 @@ function textOf(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/** An imported author, which is free text, unless it holds an email address. */
+function importedAuthor(value: unknown): string | null {
+  const author = textOf(value);
+  return author?.includes("@") ? null : author;
+}
+
 function isoTimeOf(value: unknown): string | undefined {
   const text = textOf(value);
   const time = text ? Date.parse(text) : Number.NaN;
@@ -80,7 +86,7 @@ function entryPerson(
   if (approvedBy) return { approvedBy };
   if (entry.provenance !== "manual" && entry.provenance !== "import") return {};
   const importedFrom =
-    entry.provenance === "import" ? textOf(entry.metadata.externalCreatedBy) : null;
+    entry.provenance === "import" ? importedAuthor(entry.metadata.externalCreatedBy) : null;
   const addedBy = importedFrom ?? personName(entry.creator);
   return addedBy ? { addedBy } : {};
 }

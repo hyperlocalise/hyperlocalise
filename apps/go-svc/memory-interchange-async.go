@@ -327,6 +327,10 @@ func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m m
 	if m.readLocales != nil {
 		options[memoryinterchange.ExportOptionReadLocales] = m.readLocales
 	}
+	delete(options, memoryinterchange.ExportOptionHideProvenance)
+	if m.hideProvenance {
+		options[memoryinterchange.ExportOptionHideProvenance] = true
+	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
 		return nil, 0, err

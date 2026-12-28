@@ -137,6 +137,15 @@ describe("loadMemoryMatchProvenance", () => {
     expect(await load(imported)).toEqual({ addedBy: "Grace Hopper", lastChangedAt });
   });
 
+  it.each(["alice@example.com", "Alice <alice@example.com>"])(
+    "names who imported an entry when its author is the address %s",
+    async (externalCreatedBy) => {
+      const { addEntry, load } = await setUp();
+      const imported = await addEntry({ provenance: "import", metadata: { externalCreatedBy } });
+      expect(await load(imported)).toEqual({ addedBy: "Ada Lovelace", lastChangedAt });
+    },
+  );
+
   it("gives a synced entry the time it changed in the TMS, or none", async () => {
     const { addEntry, load } = await setUp();
     const synced = await addEntry({
