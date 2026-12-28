@@ -191,6 +191,7 @@ export function ContentEditorPageShellStoryView({
                       // Reads go to the app route the story mocks.
                       externalResourceId: "story-file",
                       canEdit: true,
+                      onOpenTranslation: (_segment, locale) => setTargetLocale(locale),
                       onSaveTranslation: async (segment, locale, text) => {
                         saveStoryTranslation(segment.id, locale, text);
                       },

@@ -18,6 +18,7 @@ import { contentEditorLockedStringMessages } from "./locked-string.messages";
 import { contentEditorOutsideTaskMessages } from "./outside-task-badge.messages";
 import { contentEditorSourceReviewMessages } from "./source-review.messages";
 import type { ContentEditorSegment } from "./string-types";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 type ReadOnlySegment = Pick<
   ContentEditorSegment,
@@ -36,7 +37,7 @@ export function formatLockedStringReason(
   if (segment.isLocked && segment.lockedBy) {
     return intl.formatMessage(contentEditorLockedStringMessages.lockedBy, {
       name: segment.lockedBy.name,
-      date: intl.formatDate(segment.lockedBy.at, { month: "short", day: "numeric" }),
+      date: formatDay(segment.lockedBy.at, intl),
     });
   }
   if (segment.isLocked) {

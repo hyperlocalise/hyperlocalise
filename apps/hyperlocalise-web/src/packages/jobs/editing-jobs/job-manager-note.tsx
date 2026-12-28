@@ -261,7 +261,7 @@ function Writer({ person, at }: { person: Person | null; at: string }) {
         {person ? (
           <FormattedMessage
             {...messages.writer}
-            values={{ name: person.name, when: <RelativeTime value={at} /> }}
+            values={{ name: person.name, when: <RelativeTime inSentence value={at} /> }}
           />
         ) : (
           <RelativeTime value={at} />

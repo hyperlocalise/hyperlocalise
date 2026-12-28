@@ -48,7 +48,9 @@ import {
 import {
   NextStep,
   PictureStudio,
+  type StudioLanguages,
 } from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { imageTextFieldId } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { TextFrames, textFrameId } from "@/packages/content-editor/editing-images/text-frames";
@@ -87,6 +89,10 @@ export function ContentEditorVideoWorkspace(props: {
   isBusy: boolean;
   isLoading: boolean;
   actions: ReactNode;
+  /** The video in every language, beside the stage. */
+  languages?: StudioLanguages;
+  /** How much room the picture gets. */
+  views?: StudioViews;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** How to find the text in a frame, or null for a video the app does not keep. */
@@ -442,6 +448,13 @@ export function ContentEditorVideoWorkspace(props: {
   }
   return (
     <PictureStudio
+      views={props.views}
+      languages={props.languages?.({
+        isOriginalShown: displaySource && !comparison && Boolean(targetSrc),
+        onShowOriginal: () => changeView("source"),
+        onShowLocalised: () => targetSrc && changeView("target"),
+        saveFirst: async () => !isUnsaved || refinements.save(),
+      })}
       panelLabel={intl.formatMessage(messages.panel)}
       isComparing={comparison}
       bar={

@@ -19,7 +19,7 @@ import { useIntl } from "react-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Language } from "@/components/ui/language";
+import { Language, type LanguageShow } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Title } from "@/components/ui/typography";
@@ -28,11 +28,19 @@ import { StageFit } from "@/packages/content-editor/arranging-pictures/picture-s
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
 /** Which of the two videos it is, and its language. */
-export function VideoTitle({ title, locale }: { title: string; locale: string }) {
+export function VideoTitle({
+  title,
+  locale,
+  show,
+}: {
+  title: string;
+  locale: string;
+  show?: LanguageShow;
+}) {
   return (
     <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
       {`${title} · `}
-      <Language locale={locale} />
+      <Language locale={locale} show={show} />
     </Title>
   );
 }
@@ -89,7 +97,8 @@ export function VideoStage({
     >
       {showsTitle ? (
         <Box border="bottom" borderTone="faint" background="surface" paddingX="2u" paddingY="1u">
-          <VideoTitle title={title} locale={locale} />
+          {/* One line: the two titles have to be as high. */}
+          <VideoTitle title={title} locale={locale} show="code" />
         </Box>
       ) : null}
       {isLoading ? (

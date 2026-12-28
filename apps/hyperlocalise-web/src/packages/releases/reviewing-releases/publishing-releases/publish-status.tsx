@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { PublishPhase } from "../release-review";
 import { releaseReviewDialogMessages } from "../release-review-dialog.messages";
@@ -96,10 +97,7 @@ export function PublishStatus({
                   {...releaseReviewDialogMessages.stillLive}
                   values={{
                     sequence: phase.liveRelease.sequence,
-                    releasedAt: intl.formatDate(phase.liveRelease.releasedAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
+                    releasedAt: formatTimestamp(phase.liveRelease.releasedAt, intl),
                   }}
                 />
               </Text>

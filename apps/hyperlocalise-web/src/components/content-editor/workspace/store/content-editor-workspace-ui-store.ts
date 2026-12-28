@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { StudioView } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { makeAutoObservable } from "mobx";
 
 import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
@@ -158,6 +159,8 @@ export class ContentEditorWorkspaceUiStore {
   fileViewImageLayersDirty = false;
   /** Video editor has unsaved edits that should block approve. */
   fileViewVideoDirty = false;
+  /** How much room the open image or video gets. */
+  pictureView: StudioView = "studio";
   /** Document/HTML editor has unsaved edits that should block approve. */
   fileViewDocumentReviewBlocked = true;
   /** Generate/regenerate instructions dialog is open. */
@@ -415,6 +418,10 @@ export class ContentEditorWorkspaceUiStore {
     this.fileViewVideoDirty = false;
     this.fileViewDocumentReviewBlocked = true;
     this.fileViewGenerateDialogOpen = false;
+  }
+
+  setPictureView(view: StudioView) {
+    this.pictureView = view;
   }
 
   setFileViewImageLayersDirty(dirty: boolean) {

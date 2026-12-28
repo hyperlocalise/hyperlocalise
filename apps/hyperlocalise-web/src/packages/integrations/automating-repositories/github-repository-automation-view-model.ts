@@ -22,6 +22,7 @@ import {
 } from "@/lib/agents/github/github-repository-automation-settings";
 
 import { githubRepositoryAutomationViewModelMessages } from "./github-repository-automation-view-model.messages";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 export type GithubAutomationTriggerMode = "none" | "push" | "scheduled";
 
@@ -375,23 +376,10 @@ export function addBranchPattern(
   return { branches: [...branches, pattern] };
 }
 
-/**
- * Next scheduled run, with its UTC zone named. `dateStyle` and `timeStyle` cannot be combined
- * with `timeZoneName` (browsers throw), so the fields are listed one by one.
- */
-const NEXT_RUN_AT_FORMAT: Intl.DateTimeFormatOptions = {
-  year: "numeric",
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "UTC",
-  timeZoneName: "short",
-};
-
+/** When a schedule runs next, in the person's own time. */
 export function formatAutomationNextRunAt(
   nextRunAt: string | null,
-  intl: Pick<IntlShape, "formatDate">,
+  intl: Pick<IntlShape, "formatDate" | "timeZone">,
 ) {
   if (!nextRunAt) {
     return null;
@@ -402,5 +390,5 @@ export function formatAutomationNextRunAt(
     return null;
   }
 
-  return intl.formatDate(date, NEXT_RUN_AT_FORMAT);
+  return formatDayAndTime(date, intl);
 }

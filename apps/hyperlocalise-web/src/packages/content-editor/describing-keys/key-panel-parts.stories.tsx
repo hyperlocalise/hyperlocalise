@@ -125,7 +125,7 @@ export const NoAiCreditForContext: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: /Find context/ })).toBeDisabled();
-    await expect(canvas.getByText(/No AI credit left until Jan 1\./)).toBeInTheDocument();
+    await expect(canvas.getByText(/No AI credit left until Jan 1(, 2027)?\./)).toBeInTheDocument();
   },
 };
 

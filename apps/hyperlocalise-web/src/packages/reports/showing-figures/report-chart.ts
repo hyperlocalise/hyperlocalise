@@ -31,6 +31,7 @@ export function chartDayLabel(
   day: string,
   { monthly = false, withYear = false }: { monthly?: boolean; withYear?: boolean } = {},
 ) {
+  // oxlint-disable-next-line hyperlocalise/one-date-look -- The year depends on the whole chart, not on today.
   return intl.formatDate(`${day}T00:00:00Z`, {
     ...(monthly ? {} : { day: "numeric" }),
     month: "short",

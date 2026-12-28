@@ -22,7 +22,9 @@ import {
   NextStep,
   PictureStudio,
   StageZoom,
+  type StudioLanguages,
 } from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { ImageCanvas } from "./image-canvas";
 import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
@@ -83,6 +85,10 @@ type ImageWorkspaceProps = {
   isGenerating?: boolean;
   isLoading: boolean;
   actions: ReactNode;
+  /** The image in every language, beside the stage. */
+  languages?: StudioLanguages;
+  /** How much room the picture gets. */
+  views?: StudioViews;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the localised image. */
@@ -370,16 +376,18 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       behavior: byPointer ? preferredScrollBehavior() : "auto",
     });
   }
+  // Next to each other there is room for one line only, and both have to stay as high.
+  const languageShow = props.sourcePaneVisible && !wipe ? "code" : "full";
   const originalLabel = (
     <FormattedMessage
       {...messages.original}
-      values={{ locale: <Language locale={props.sourceLocale} /> }}
+      values={{ locale: <Language locale={props.sourceLocale} show={languageShow} /> }}
     />
   );
   const translatedLabel = (
     <FormattedMessage
       {...messages.translated}
-      values={{ locale: <Language locale={props.targetLocale} /> }}
+      values={{ locale: <Language locale={props.targetLocale} show={languageShow} /> }}
     />
   );
   const displaySource = view === "source" || (!props.targetSrc && !props.sourcePaneVisible);
@@ -470,6 +478,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   return (
     <>
       <PictureStudio
+        views={props.views}
+        languages={props.languages?.({
+          isOriginalShown: displaySource && !isComparing && !wipe && Boolean(props.targetSrc),
+          onShowOriginal: () => changeView("source"),
+          onShowLocalised: () => props.targetSrc && changeView("target"),
+          saveFirst: async () => !dirty || persist("save"),
+        })}
         panelLabel={intl.formatMessage(messages.layers)}
         isComparing={isComparing}
         bar={

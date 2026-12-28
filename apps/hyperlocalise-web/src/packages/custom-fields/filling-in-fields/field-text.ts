@@ -19,6 +19,7 @@ import {
   type CustomFieldType,
   type CustomFieldValue,
 } from "@/packages/custom-fields/defining-fields/custom-field";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { fillingInFieldsMessages as messages } from "./filling-in-fields.messages";
 
@@ -44,11 +45,7 @@ export function fieldText(
     case "number":
       return intl.formatNumber(Number(value), { maximumFractionDigits: 20 });
     case "date":
-      return intl.formatDate(`${String(value)}T00:00:00Z`, {
-        dateStyle: "medium",
-        // A date is a day, the same one for everybody.
-        timeZone: "UTC",
-      });
+      return formatFullDay(String(value), intl);
     case "url":
       return String(value)
         .replace(/^https?:\/\/(www\.)?/i, "")

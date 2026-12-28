@@ -23,6 +23,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { StatGroup } from "@/components/ui/stat";
 import { TypographyP } from "@/components/ui/typography";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { domainMetricMessages as messages } from "./domain-metric.messages";
 import { DomainOverviewTables } from "./domain-overview-tables";
@@ -136,7 +137,7 @@ export function DomainOverview({
               {snapshot ? (
                 <FormattedMessage
                   {...overviewMessages.capturedAt}
-                  values={{ date: intl.formatDate(snapshot.capturedAt, { dateStyle: "medium" }) }}
+                  values={{ date: formatFullDay(snapshot.capturedAt, intl) }}
                 />
               ) : (
                 <FormattedMessage {...overviewMessages.noSnapshot} />

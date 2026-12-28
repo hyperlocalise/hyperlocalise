@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { FULL_DAY } from "@/lib/time-zone/format-timestamp";
+
 export const HYPERLAB_TIMEZONES = [
   { value: "Pacific/Honolulu", label: "Hawaii" },
   { value: "America/Los_Angeles", label: "US Pacific" },
@@ -200,7 +202,7 @@ export function formatScheduleDays(
   timeZone: string,
   locale: string,
 ): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "medium" }).formatRange(
+  return new Intl.DateTimeFormat(locale, { ...FULL_DAY, timeZone }).formatRange(
     new Date(startAt),
     new Date(endAt),
   );

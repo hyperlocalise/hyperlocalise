@@ -60,7 +60,7 @@ function SyncsDetail({ state, syncs }: { state: ConnectionStateName; syncs: Acco
   return (
     <FormattedMessage
       {...(state === "connected" ? messages.syncedAt : messages.lastSyncedAt)}
-      values={{ time: <RelativeTime value={syncs.lastSyncedAt} /> }}
+      values={{ time: <RelativeTime inSentence value={syncs.lastSyncedAt} /> }}
     />
   );
 }
