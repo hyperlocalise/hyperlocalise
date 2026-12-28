@@ -71,7 +71,7 @@ export const bulkActionMessages = defineMessages({
   },
   bulkEditLimits: {
     defaultMessage: "Set character limit…",
-    id: 'xBguYsL6ut',
+    id: "xBguYsL6ut",
     description: "Bulk action that sets or removes one character limit on the selected strings",
   },
   bulkCreateTask: {

@@ -71,7 +71,7 @@ export const contentEditorRowContextMenuMessages = defineMessages({
   },
   characterLimit: {
     defaultMessage: "Character limit…",
-    id: 'Y1X6qxZtS0',
+    id: "Y1X6qxZtS0",
     description:
       "Right-click menu item that opens the dialog to set one character limit on the selected strings. The limit they share stands beside it",
   },
