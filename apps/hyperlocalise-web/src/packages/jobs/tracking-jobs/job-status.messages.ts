@@ -27,8 +27,8 @@ export const jobStatusMessages = defineMessages({
     description: "Job status label for running jobs",
   },
   statusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "FcadZC4Ojx",
+    defaultMessage: "Done",
+    id: "tVuUGaxK1A",
     description: "Job status label for succeeded jobs",
   },
   statusFailed: {
@@ -37,8 +37,8 @@ export const jobStatusMessages = defineMessages({
     description: "Job status label for failed jobs",
   },
   statusWaitingForReview: {
-    defaultMessage: "Waiting for review",
-    id: "iGnaQ/kXrJ",
+    defaultMessage: "Needs review",
+    id: "xgOMrgCthv",
     description: "Job status label for jobs waiting for review",
   },
   statusCancelled: {

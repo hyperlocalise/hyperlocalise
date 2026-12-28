@@ -48,15 +48,15 @@ export const intercomPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Intercom drafts on push",
   },
   pushPolicyKeepRemote: {
-    id: "GGSImhEeDv",
+    id: "obnVF6zm30",
     defaultMessage:
-      "Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
+      "Keep Intercom drafts that people edited after the last push. Unchanged approved text is skipped.",
     description:
       "Explains the selected automation keeps newer Intercom drafts and skips unchanged locales",
   },
   searchArticlesLabel: {
-    id: "I2X0NI6aJ0",
     defaultMessage: "Search articles",
+    id: "I2X0NI6aJ0",
     description: "Accessible label for the Intercom article search field",
   },
   loadingArticles: {

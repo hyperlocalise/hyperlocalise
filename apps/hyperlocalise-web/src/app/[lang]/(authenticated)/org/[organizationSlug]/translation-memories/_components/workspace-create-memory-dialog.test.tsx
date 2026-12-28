@@ -72,12 +72,12 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("creates the memory with its languages and projects in one request", async () => {
     const { onClose, onCreated, user } = renderDialog();
     await fillIn(user);
-    expect(screen.getByText(/can't change once the memory has entries/)).toBeInTheDocument();
+    expect(screen.getByText(/can't change once the TM has entries/)).toBeInTheDocument();
     await user.click(button(/^Use in projects:/));
     await user.click(await screen.findByRole("option", { name: /Help center/ }));
     await user.keyboard("{Escape}");
     expect(screen.getByText(/Projects use it as Reference, read-only/)).toBeInTheDocument();
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("memory-1"));
     expect(onClose).toHaveBeenCalled();
@@ -93,7 +93,7 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("asks for a name and both languages before it creates anything", async () => {
     const { user } = renderDialog();
     await screen.findByRole("dialog");
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
     for (const error of [
       "Enter a name.",
       "Choose a source language.",
@@ -108,7 +108,7 @@ describe("WorkspaceCreateMemoryDialog", () => {
     createMock.mockRejectedValue(new Error("offline"));
     const { onClose, user } = renderDialog();
     await fillIn(user);
-    await user.click(button("Create memory"));
+    await user.click(button("Create translation memory"));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^Name/ })).toHaveValue(" Onboarding emails ");
     expect(onClose).not.toHaveBeenCalled();

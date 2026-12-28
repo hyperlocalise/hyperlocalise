@@ -352,7 +352,7 @@ describe("translation memory import and export", () => {
       expect(await targets()).toEqual({
         "Save changes": "Enregistrer",
         Cancel: "Annuler",
-        "Log out": "Quitter",
+        "Sign out": "Quitter",
       });
       expect(await snapshotEntries(memoryId)).toMatchObject(before);
 
@@ -364,7 +364,7 @@ describe("translation memory import and export", () => {
       expect(await targets()).toEqual({
         "Save changes": "Sauvegarder",
         Cancel: "Annuler",
-        "Log out": "Quitter",
+        "Sign out": "Quitter",
       });
     },
     TEST_TIMEOUT_MS,
@@ -408,7 +408,7 @@ describe("translation memory import and export", () => {
       body: () =>
         workbook([
           ["source_locale", "target_locale", "source_text", "context"],
-          ["en-US", "fr-FR", "Log out", "Button"],
+          ["en-US", "fr-FR", "Sign out", "Button"],
         ]),
       code: "missing_columns",
       reason:
@@ -483,7 +483,7 @@ describe("translation memory import and export", () => {
     {
       format: "TMX unit",
       name: "one-bad-unit.tmx",
-      body: `${TMX_START}${[["Save changes", "Enregistrer"], ["Log out"], ["Cancel", "Annuler"]]
+      body: `${TMX_START}${[["Save changes", "Enregistrer"], ["Sign out"], ["Cancel", "Annuler"]]
         .map(
           ([source, target]) =>
             `<tu><tuv xml:lang="en-US"><seg>${source}</seg></tuv>${

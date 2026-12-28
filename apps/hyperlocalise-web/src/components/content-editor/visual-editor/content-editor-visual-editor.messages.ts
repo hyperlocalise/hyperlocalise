@@ -37,8 +37,8 @@ export const contentEditorVisualEditorMessages = defineMessages({
     description: "Label for translated string count in visual editor progress",
   },
   inReviewCount: {
-    defaultMessage: "In review",
-    id: "BUGP6fk/PM",
+    defaultMessage: "Needs review",
+    id: "Wjdde45w7Z",
     description: "Label for in-review string count in visual editor progress",
   },
   untranslatedCount: {

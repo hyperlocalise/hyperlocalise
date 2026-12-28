@@ -219,7 +219,7 @@ export const CreateEmpty: Story = {
     await expect(canvas.queryByRole("tablist")).not.toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Trigger" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Add at least one supported tool to activate this automation."),
+      canvas.getByText("Add at least one supported tool to turn on this automation."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toHaveTextContent("GPT-6 Luna");
@@ -446,7 +446,9 @@ export const AddSkillEnablesTools: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(
-      canvas.getByText("Pick what this automation should do. Each skill adds the tools it needs."),
+      canvas.getByText(
+        "Choose what this automation should do. Each skill adds the tools it needs.",
+      ),
     ).toBeInTheDocument();
     await openSkillCategory(canvas, body, userEvent, "Research");
     await fireEvent.click(await body.findByRole("menuitem", { name: /^Research the web/ }));
@@ -695,7 +697,7 @@ export const DetailRunHistory: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await userEvent.click(canvas.getByRole("button", { name: "Refresh" }));
     await expect(args.onRefreshRunHistory).toHaveBeenCalledOnce();
-    await expect(canvas.getByText("Succeeded")).toBeInTheDocument();
+    await expect(canvas.getByText("Done")).toBeInTheDocument();
     await expect(canvas.getByText("Failed")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     // The summary reads as a sentence when collapsed and in full, by field, when opened.

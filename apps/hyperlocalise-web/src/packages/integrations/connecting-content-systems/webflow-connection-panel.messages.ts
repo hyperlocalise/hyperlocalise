@@ -61,14 +61,14 @@ export const webflowConnectionPanelMessages = defineMessages({
     description: "Label for the Webflow site API token field.",
   },
   siteTokenDescription: {
-    id: "G2B8B5FmrH",
+    id: "yp0v/1UQcw",
     defaultMessage:
-      "Create a site token in Webflow (Site settings → Apps & integrations → API access) with sites:read and cms:read. Add cms:write and components:read for push writeback.",
+      "Create a site token in Webflow (Site settings → Apps & integrations → API access) with sites:read and cms:read. Add cms:write and components:read to push.",
     description: "Help text explaining which Webflow API scopes the site token needs.",
   },
   siteLabel: {
-    id: "MPyG43fCju",
     defaultMessage: "Site",
+    id: "MPyG43fCju",
     description: "Label for the Webflow site picker.",
   },
   collectionsLabel: {

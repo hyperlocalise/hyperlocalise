@@ -107,10 +107,10 @@ export const qaCheckMessages = defineMessages({
     id: "YIQA/M8s0K",
   },
   unedited_match: {
-    defaultMessage: "Unedited memory match",
+    defaultMessage: "Unedited TM match",
+    id: "/MKqZZbUJR",
     description:
       "QA review: check for a translation used from a similar translation memory entry without a change",
-    id: "4O25Uzfohe",
   },
   reviewer_annotation: {
     defaultMessage: "Marked by a reviewer",

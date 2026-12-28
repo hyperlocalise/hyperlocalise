@@ -63,9 +63,8 @@ export const qaOverviewMessages = defineMessages({
     description: "Project QA overview metric detail for counts from the selected scan",
   },
   languagesWithFindings: {
-    defaultMessage:
-      "{count, plural, one {# language has findings} other {# languages have findings}}",
-    id: "hI5mcHlF5p",
+    defaultMessage: "{count, plural, one {# language has issues} other {# languages have issues}}",
+    id: "wzhKwjbWBo",
     description: "Project QA overview metric detail for languages with findings",
   },
   estimateMetric: {
@@ -104,14 +103,14 @@ export const qaOverviewMessages = defineMessages({
   },
   reviewedScore: {
     defaultMessage:
-      "Reviewed score {score} from {count, plural, one {# reviewed finding} other {# reviewed findings}}",
-    id: "lWD2na2Vc9",
+      "Reviewed score {score} from {count, plural, one {# reviewed issue} other {# reviewed issues}}",
+    id: "kC/m83/egY",
     description:
       "Project QA overview: the quality score counting only findings a person added, reclassified or reviewed",
   },
   reviewedScoreNone: {
-    defaultMessage: "No reviewed findings yet",
-    id: "ArQdm3I5Bq",
+    defaultMessage: "No reviewed issues yet",
+    id: "50R+EBvDe5",
     description: "Project QA overview: no person has reviewed or added a finding in this scan",
   },
   qualityFailedDetail: {

@@ -111,7 +111,7 @@ export const NotConnected: Story = {
   parameters: { msw: { handlers: projectsErrorHandlers("jira_not_connected", 400) } },
   play: async (context) => {
     await meta.play(context);
-    await expectShown("Connect your Jira account to send findings there.");
+    await expectShown("Connect your Jira account to send QA issues there.");
     await waitFor(() => expect(screen.getByText("Connect Jira")).toBeVisible());
   },
 };
@@ -129,7 +129,7 @@ export const TooMany: Story = {
   parameters: { msw: { handlers: [] } },
   play: async (context) => {
     await meta.play(context);
-    await expectShown("Select 25 findings or fewer to send them to Jira.");
+    await expectShown("Select 25 QA issues or fewer to send them to Jira.");
   },
 };
 

@@ -66,7 +66,7 @@ describe("MemoryRowMenuItems", () => {
       "Rename",
       "Export",
       "Import history",
-      "Delete memory",
+      "Delete translation memory",
     ]);
     const href = (name: string) => screen.getByRole("menuitem", { name }).getAttribute("href");
     expect(href("Open")).toBe(`/org/acme/translation-memories/${memory.id}`);

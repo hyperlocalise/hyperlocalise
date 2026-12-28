@@ -32,8 +32,8 @@ export const jobFailureNoticeMessages = defineMessages({
   },
   incompleteFile: {
     defaultMessage:
-      "{language}: {failed, number} of {total, plural, one {# string} other {# strings}} not translated",
-    id: "hDyQdcHuX8",
+      "{language}: {failed, number} of {total, plural, one {# string} other {# strings}} untranslated",
+    id: "XBUdWJ5Gv8",
     description:
       "A language whose file can be downloaded although a few of its strings have no translation",
   },

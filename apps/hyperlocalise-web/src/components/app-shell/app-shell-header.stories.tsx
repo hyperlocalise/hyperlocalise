@@ -287,7 +287,7 @@ export const AccountMenu: Story = {
     await expect(menu.getByRole("menuitem", { name: "Members" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "API keys" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: "Billing" })).toBeInTheDocument();
-    await expect(menu.getByRole("menuitem", { name: "Log out" })).toBeInTheDocument();
+    await expect(menu.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitemradio", { name: "System" })).toBeInTheDocument();
     await expect(menu.getByRole("menuitem", { name: /Language/ })).toBeInTheDocument();
   },

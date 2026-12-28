@@ -22,8 +22,8 @@ export const guidelinePickerMessages = defineMessages({
   },
   sectionDescription: {
     defaultMessage:
-      "Pick an organization guideline that is not scoped to all projects and assign it to this project.",
-    id: "TPD0ka6ZHC",
+      "Choose a workspace guideline that is not scoped to all projects and assign it to this project.",
+    id: "dlL/dVZuFT",
     description: "Help text below Assign new guideline on a project page",
   },
   selectGuideline: {

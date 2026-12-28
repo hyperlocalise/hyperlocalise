@@ -78,8 +78,8 @@ export const integrationsPageContentMessages = defineMessages({
   },
   tmsNativeDetail: {
     defaultMessage:
-      "Manage translations, jobs, and memories in Hyperlocalise without an external TMS.",
-    id: "M+1IVHnYL6",
+      "Manage translations, jobs, and translation memories in Hyperlocalise without an external TMS.",
+    id: "j903ZD4LLL",
     description: "Built-in translation workspace description on the integrations page",
   },
   tmsCrowdinName: {
@@ -125,8 +125,8 @@ export const integrationsPageContentMessages = defineMessages({
     description: "Contentful CMS integration name on the integrations page",
   },
   contentfulDetail: {
-    defaultMessage: "CMS connector for agentic article translation and draft writeback.",
-    id: "YrDOYyksrv",
+    defaultMessage: "CMS connector for agentic article translation that pushes drafts back.",
+    id: "bOdLubLu5m",
     description: "Contentful CMS integration description on the integrations page",
   },
   disconnect: {

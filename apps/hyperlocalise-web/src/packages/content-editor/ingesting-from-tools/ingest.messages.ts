@@ -16,23 +16,23 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorIngestButtonMessages = defineMessages({
   ingestButton: {
-    id: "/YdY1bOwtr",
-    defaultMessage: "Ingest",
+    id: "ppnVmgCi4n",
+    defaultMessage: "Import",
     description: "Button that queues a workspace automation import run from the Content editor",
   },
   ingestQueued: {
-    id: "pmbWIp5jA6",
-    defaultMessage: "Ingest queued",
+    defaultMessage: "Import queued",
+    id: "GwvKLcUINm",
     description: "Toast after an automation ingest run is queued",
   },
   ingestFailed: {
-    id: "2oxQIZbdGc",
     defaultMessage: "Couldn't start the import",
+    id: "2oxQIZbdGc",
     description: "Title of the notice when an automation ingest run could not be queued",
   },
   chooseAutomationTitle: {
-    id: "PozUnU6K5l",
-    defaultMessage: "Ingest with automation",
+    id: "VE5e9BhGCU",
+    defaultMessage: "Import with automation",
     description: "Title of the dialog for choosing which automation to ingest",
   },
   chooseAutomationDescription: {

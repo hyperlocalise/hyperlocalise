@@ -359,7 +359,7 @@ export const GlossaryProposalsWaitingSelected: Story = {
     jobs: [],
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("link", { name: "Review proposals" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Review suggestions" })).toHaveAttribute(
       "href",
       "/org/acme/glossaries/glossary_product?tab=proposals",
     );

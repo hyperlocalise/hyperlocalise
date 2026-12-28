@@ -232,7 +232,7 @@ export const AllCaughtUp: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("You’re all caught up. All 14 languages have been reviewed."),
+      canvas.getByText("You’re all caught up. All 14 languages are approved."),
     ).toBeInTheDocument();
     await expect(canvas.queryByText("View queries")).not.toBeInTheDocument();
   },

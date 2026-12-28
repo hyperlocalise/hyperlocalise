@@ -14,9 +14,8 @@ import { defineMessages } from "react-intl";
 
 export const pretranslationOptionsMessages = defineMessages({
   aiFill: {
-    defaultMessage:
-      "Strings without a memory match go to AI instead of staying empty for your team.",
-    id: "aFec94NTJh",
+    defaultMessage: "Strings without a TM match go to AI instead of staying empty for your team.",
+    id: "EuCKIRydD5",
     description: "Checkbox: AI translates the strings that translation memory did not fill",
   },
   memoryExamples: {
@@ -32,8 +31,8 @@ export const pretranslationOptionsMessages = defineMessages({
     description: "Checkbox: a translation must follow the glossary to be saved",
   },
   lock: {
-    defaultMessage: "Lock the strings that are confirmed, so they skip post-editing.",
-    id: "M4b6zWVBEC",
+    defaultMessage: "Lock the strings that are approved, so they skip post-editing.",
+    id: "SM7kb9D3rq",
     description: "Checkbox: lock the exact translation memory matches that a job confirms",
   },
 });

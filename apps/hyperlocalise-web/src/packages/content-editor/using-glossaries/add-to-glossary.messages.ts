@@ -31,8 +31,8 @@ export const addToGlossaryMessages = defineMessages({
     description: "Default team glossary name and helper copy when adding from CAT",
   },
   addToGlossaryNoteFallback: {
-    defaultMessage: "Shared with teammates.",
-    id: "HdldZ1uNLS",
+    defaultMessage: "Shared with other members.",
+    id: "M4H/tfQ3tg",
     description: "Fallback CAT add-concept note when the project has no team name",
   },
   addToGlossaryPickerLabel: {

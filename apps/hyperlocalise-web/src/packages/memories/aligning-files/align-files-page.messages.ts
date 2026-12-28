@@ -195,8 +195,8 @@ export const alignFilesPageMessages = defineMessages({
     description: "Announced while the translation memory loads",
   },
   loadFailedTitle: {
-    defaultMessage: "Couldn't load this memory",
-    id: "SguB0T9Flz",
+    defaultMessage: "Couldn't load this translation memory",
+    id: "VG5WpvtkUh",
     description: "Error title when the translation memory failed to load",
   },
   loadFailedDescription: {
@@ -205,13 +205,13 @@ export const alignFilesPageMessages = defineMessages({
     description: "Error description when the translation memory failed to load",
   },
   readOnlyTitle: {
-    defaultMessage: "You can’t add entries to this memory",
-    id: "9HgFTFDUly",
+    defaultMessage: "You can’t add entries to this TM",
+    id: "WheK6k4Dh1",
     description: "Title when the person may not edit the translation memory",
   },
   readOnlyDescription: {
-    defaultMessage: "Ask a workspace admin for access, or choose another memory.",
-    id: "dh4A8r6Cdl",
+    defaultMessage: "Ask a workspace admin for access, or choose another TM.",
+    id: "rSkJ/W43l6",
     description: "Description when the person may not edit the translation memory",
   },
 });

@@ -83,8 +83,8 @@ export const zernioConnectionPanelMessages = defineMessages({
     description: "Validation error when Zernio API key is missing on create",
   },
   enabled: {
-    defaultMessage: "Enabled",
-    id: "Pq7Qwu7wbl",
+    defaultMessage: "Turned on",
+    id: "xweHApl9GO",
     description: "Badge shown when a Zernio connection is enabled",
   },
   disconnectBody: {

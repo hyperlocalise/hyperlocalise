@@ -75,7 +75,7 @@ async function provisionWorld(role: "localization_manager" | "translator") {
   await page.context().clearCookies();
   const owner = await loginAsAdmin(page);
   const suffix = randomUUID().slice(0, 8);
-  const project = await provisionNativeProjectFixture(owner, "Memory settings");
+  const project = await provisionNativeProjectFixture(owner, "Translation memory settings");
   const sourceText = `Welcome aboard the ${suffix} ferry`;
   const file = await seedSourceFile(project, `locales/settings-${suffix}.json`, [
     { key: STRING_KEY, sourceText },

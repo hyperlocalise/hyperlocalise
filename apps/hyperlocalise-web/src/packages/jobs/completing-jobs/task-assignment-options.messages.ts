@@ -34,13 +34,13 @@ export const taskAssignmentOptionsMessages = defineMessages({
     description: "Option: Hyperlocalise gives the job to one of the chosen people when it opens",
   },
   modeAutoHint: {
-    defaultMessage: "Hyperlocalise picks one of the people below when the job opens.",
-    id: "3J23KgUlRX",
+    defaultMessage: "Hyperlocalise chooses one of the people below when the job opens.",
+    id: "WLt7T0ozcH",
     description: "Explains the Assign automatically option for who does a job",
   },
   strategyLabel: {
-    defaultMessage: "How to pick",
-    id: "cFJ8cyupL5",
+    defaultMessage: "How to choose",
+    id: "BQ9M5OjYTE",
     description: "Label of the select for how Hyperlocalise picks the person it assigns",
   },
   strategyLeastBusy: {

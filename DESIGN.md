@@ -279,7 +279,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | `waiting` | Amber, three quarters full | Waits for a person                     | Needs review, Not verified           |
   | `problem` | Amber, exclamation mark    | Went partly wrong                      | Partly imported, Out of date         |
   | `failed`  | Red, cross                 | Went wrong                             | Failed, Rejected                     |
-  | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
+  | `done`    | Green, check               | Went well, or is on                    | Done, Approved, Live, Connected      |
   | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
 
   Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
@@ -755,10 +755,29 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
-  What is translated into is a "language", never a "locale". A text to translate is a "string", never a "segment". "Segment" stays for translation memories and for the rules that split text, and "locale" for what another service or a file calls so.
+  The names for what has had two or more:
+
+  | Say                                                                              | Not                                                                              |
+  | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | String                                                                           | Segment, except in the rules that split text                                     |
+  | Language, also for images and videos                                             | Locale, except where another service or a file says so. Market, except in Domains |
+  | Translation memory, or TM where room is short. A row in it is an entry           | Memory, TM segment                                                               |
+  | QA issue                                                                         | Finding                                                                          |
+  | Suggestion                                                                       | Recommendation, proposal                                                         |
+  | Query                                                                            | Question. Issue, except in Linear, Jira and Crowdin                              |
+  | Workspace, member, due date                                                      | Organization, teammate or user, deadline                                         |
+  | Untranslated, Needs review, Approved. "3 to review" with a number                | Not translated, in review, waiting for review, ready for review, unreviewed      |
+  | Done, Mark done                                                                  | Succeeded, Complete anyway                                                       |
+  | Approve a translation, a term or an entry. Accept a job, invitation or suggestion | Confirm                                                                          |
+  | Import what comes in, push what goes out                                         | Ingest, write-back. Pull, except in Git and on the command line                  |
+  | Choose from a list, select rows or objects                                       | Pick                                                                             |
+  | Turn on, turn off                                                                | Enable, disable, activate                                                        |
+  | Sign out                                                                         | Log out                                                                          |
+
+  These stay apart, because they mean two things: Delete is gone for good, and Remove takes something out of a place where it still exists. "New job" opens the dialog, and "Create job" is its last button. Add puts something into a list. Review is checking and approving, and Proofread is a kind of job. Source is the text to translate, and Original is the first version of an image, a video or its sound.
   Lint: `hyperlocalise/one-name`, which knows the words that were replaced.
   Why: two names look like two features.
-  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string" -->
+  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string"; 2026-12-28: chose "Approve the whole list" from the word list (HL-2652) -->
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 
@@ -800,7 +819,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: the same action then behaves the same everywhere, and a new tab has no way back.
   Lint: `hyperlocalise/own-pages-same-tab`.
   How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
-  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  Example: the issues in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
   <!-- 2026-12-28: same request as the path -->
 
 ## Progress and waiting

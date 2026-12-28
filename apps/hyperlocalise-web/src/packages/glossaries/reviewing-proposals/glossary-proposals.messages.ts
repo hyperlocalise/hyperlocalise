@@ -166,8 +166,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Button that rejects every selected proposal",
   },
   selectAll: {
-    defaultMessage: "Select all proposals",
-    id: "+qaBg9PKdo",
+    defaultMessage: "Select all suggestions",
+    id: "ip7C/2czqq",
     description: "Accessible label of the checkbox that selects every loaded proposal",
   },
   selectTerm: {
@@ -242,8 +242,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Toast when proposals could not be approved or rejected",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load proposals",
-    id: "FOpJoxun7B",
+    defaultMessage: "Couldn't load the suggestions",
+    id: "YmPtBAJI/r",
     description: "Error when the proposals could not be loaded",
   },
   emptyTitle: {

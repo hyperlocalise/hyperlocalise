@@ -26,13 +26,13 @@ export const qaSendToJiraMenuMessages = defineMessages({
     description: "Label above the list of Jira projects to file QA findings in",
   },
   notConnected: {
-    defaultMessage: "Connect your Jira account to send findings there.",
-    id: "s4rVz21Eo1",
+    defaultMessage: "Connect your Jira account to send QA issues there.",
+    id: "2/9E6YdVTW",
     description: "Shown on the QA page when the person has not connected their Jira account",
   },
   tooMany: {
-    defaultMessage: "Select {max} findings or fewer to send them to Jira.",
-    id: "hF0zlVmTdY",
+    defaultMessage: "Select {max} QA issues or fewer to send them to Jira.",
+    id: "KwIaM2YWwz",
     description: "Shown instead of the Jira projects when too many QA findings are selected",
   },
   sent: {
@@ -44,15 +44,15 @@ export const qaSendToJiraMenuMessages = defineMessages({
   },
   partlySent: {
     defaultMessage:
-      "Created {count} of {total} Jira issues in {destination}. The findings still selected have no issue.",
-    id: "WvYa+UJVLJ",
+      "Created {count} of {total} Jira issues in {destination}. The QA issues still selected have no Jira issue.",
+    id: "nPnHqPi0O7",
     description:
       "Shown in the bar of selected findings when only some QA findings were filed as Jira issues in a Jira project",
   },
   alreadySent: {
     defaultMessage:
-      "{count, plural, one {This finding already has a Jira issue} other {These # findings already have a Jira issue}}",
-    id: "7vGTJKxhDl",
+      "{count, plural, one {This QA issue already has a Jira issue} other {These # QA issues already have a Jira issue}}",
+    id: "6+SubGGQYz",
     description:
       "Shown in the bar of selected findings when every QA finding to send had been filed in Jira before",
   },

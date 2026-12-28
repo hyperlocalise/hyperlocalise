@@ -47,8 +47,8 @@ export const projectOverviewMessages = defineMessages({
     description: "Word progress legend: approved words",
   },
   legendAwaitingReview: {
-    defaultMessage: "Awaiting review",
-    id: "kbkxhnZvuT",
+    defaultMessage: "Needs review",
+    id: "9qw8/T1Ib4",
     description: "Word progress legend: translated words not yet approved",
   },
   legendUntranslated: {
@@ -68,8 +68,8 @@ export const projectOverviewMessages = defineMessages({
   },
   wordProgressSummary: {
     defaultMessage:
-      "{approved, number} approved, {awaiting, number} awaiting review, {untranslated, number} untranslated words",
-    id: "fjdXrAMZnM",
+      "{approved, number} approved, {awaiting, number} to review, {untranslated, number} untranslated words",
+    id: "7kGsFjf8OB",
     description: "Accessible summary of the compact word progress bar",
   },
   compactApproved: {
@@ -78,8 +78,8 @@ export const projectOverviewMessages = defineMessages({
     description: "Compact word progress legend: approved words",
   },
   compactInReview: {
-    defaultMessage: "{count} in review",
-    id: "JnGoIYXjc7",
+    defaultMessage: "{count} to review",
+    id: "qA2iQ7maZf",
     description: "Compact word progress legend: words awaiting review",
   },
   compactLeft: {

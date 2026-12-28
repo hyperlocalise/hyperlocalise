@@ -20,7 +20,7 @@ test("renders the selected view and supplied actions", () => {
   const html = renderToStaticMarkup(
     <IntlProvider locale="en">
       <WorkspaceListHeader
-        title="Memories"
+        title="Translation memories"
         views={[
           { value: "all", label: "All memories" },
           { value: "native", label: "Workspace" },
@@ -28,12 +28,12 @@ test("renders the selected view and supplied actions", () => {
         selectedView="native"
         onViewChange={() => {}}
         search={{ value: "", onChange: () => {} }}
-        actions={<button>Create memory</button>}
+        actions={<button>Create translation memory</button>}
       />
     </IntlProvider>,
   );
   expect(html).toContain('aria-pressed="true"');
   expect(html).toContain("Workspace");
-  expect(html).toContain("Create memory");
+  expect(html).toContain("Create translation memory");
   expect(html).toContain('aria-label="Search"');
 });

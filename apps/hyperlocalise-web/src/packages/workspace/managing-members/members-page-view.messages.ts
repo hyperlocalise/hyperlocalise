@@ -88,8 +88,8 @@ export const membersPageContentMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Invite teammates to assign localization ownership before work moves through the workspace.",
-    id: "i0qX7/ht0A",
+      "Invite members to assign localization ownership before work moves through the workspace.",
+    id: "ml5LyPdP9B",
     description: "Empty state description for the workspace members list",
   },
   columnMember: {

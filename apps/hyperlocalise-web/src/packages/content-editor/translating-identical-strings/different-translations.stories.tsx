@@ -101,7 +101,7 @@ export const WithAiSuggestion: Story = {
   args: { ai: suggesting("Rejoignez le club") },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const recommendation = await canvas.findByRole("complementary", { name: "AI recommendation" });
+    const recommendation = await canvas.findByRole("complementary", { name: "AI suggestion" });
     await userEvent.click(within(recommendation).getByRole("button", { name: "Apply to all" }));
     await expect(args.saveVariant).toHaveBeenCalledWith(
       expect.objectContaining({ text: "Rejoignez le club", approve: false }),

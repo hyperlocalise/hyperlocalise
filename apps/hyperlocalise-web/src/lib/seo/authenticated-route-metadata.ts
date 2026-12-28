@@ -398,8 +398,8 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document title for the page where people compare two translations",
     },
     description: {
-      defaultMessage: "Pick the better of two translations.",
-      id: "dvXpH1SEOy",
+      defaultMessage: "Choose the better of two translations.",
+      id: "+RPpLCYKU5",
       description: "Document description for the page where people compare two translations",
     },
   },
@@ -1306,8 +1306,8 @@ const AUTHENTICATED_ROUTE_COPY = {
   },
   translationMemoryImport: {
     title: {
-      defaultMessage: "Memory import",
-      id: "UK3GM6VD0o",
+      defaultMessage: "Translation memory import",
+      id: "aeR/CUJRSk",
       description: "Document title for a translation memory import page",
     },
     description: {
@@ -1331,8 +1331,8 @@ const AUTHENTICATED_ROUTE_COPY = {
   },
   translationMemorySettings: {
     title: {
-      defaultMessage: "Memory settings",
-      id: "TmS41ttlQ7",
+      defaultMessage: "Translation memory settings",
+      id: "p2WRN+atOZ",
       description: "Document title for the settings page of a translation memory",
     },
     description: {

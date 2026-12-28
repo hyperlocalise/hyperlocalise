@@ -85,8 +85,8 @@ export const refreshingMemoriesMessages = defineMessages({
       "After View only. Explains where a translation memory copied from a TMS can be changed",
   },
   failedTitle: {
-    defaultMessage: "Couldn't read this memory from {provider}",
-    id: "lzhs70TjrH",
+    defaultMessage: "Couldn't read this TM from {provider}",
+    id: "EJ6vBfiglQ",
     description: "Title of the notice when a translation memory could not be read from its TMS",
   },
   reasonSignIn: {
@@ -138,8 +138,8 @@ export const refreshingMemoriesMessages = defineMessages({
       "Title in place of the entries of a translation memory that is read live from a TMS",
   },
   entriesDescription: {
-    defaultMessage: "Open this memory in {provider} to browse or change its entries.",
-    id: "Kr7rV90Yg2",
+    defaultMessage: "Open this TM in {provider} to browse or change its entries.",
+    id: "3XoebrECIE",
     description: "Explains why a translation memory that is read live from a TMS lists no entries",
   },
 });

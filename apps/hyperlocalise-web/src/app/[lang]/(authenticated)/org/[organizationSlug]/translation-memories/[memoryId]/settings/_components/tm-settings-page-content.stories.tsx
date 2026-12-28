@@ -92,6 +92,6 @@ export const UnfinishedRule: Story = {
 export const ReadOnly: Story = {
   parameters: { msw: { handlers: [memoryHandler(false), ...settingsHandlers] } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("You can't change this memory's settings")).toBeVisible();
+    await expect(await canvas.findByText("You can't change this TM's settings")).toBeVisible();
   },
 };

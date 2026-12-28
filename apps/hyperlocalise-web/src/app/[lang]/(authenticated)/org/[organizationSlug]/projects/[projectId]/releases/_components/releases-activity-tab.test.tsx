@@ -121,7 +121,7 @@ describe("ReleasesActivityTab", () => {
     const base = "/org/acme/projects/project_1/releases?tab=distributions&distribution=dist_1";
     expect(linkOf("published release 2 of Web")).toBe(`${base}&view=history&release=release_2`);
     expect(linkOf("Unknown member moved Web")).toBe(base);
-    expect(linkOf("activated the experiment Checkout copy")).toBe(
+    expect(linkOf("turned on the experiment Checkout copy")).toBe(
       "/org/acme/hyperlab/experiments/exp_1",
     );
   });

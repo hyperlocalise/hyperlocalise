@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 
 const LANGUAGES = [
   { name: "French", code: "fr-FR", strings: 1284, reviewed: 1190, status: "Live" },
-  { name: "Japanese", code: "ja-JP", strings: 1284, reviewed: 640, status: "In review" },
+  { name: "Japanese", code: "ja-JP", strings: 1284, reviewed: 640, status: "Needs review" },
   { name: "Portuguese (Brazil)", code: "pt-BR", strings: 971, reviewed: 88, status: "Draft" },
   { name: "Vietnamese", code: "vi-VN", strings: 1111, reviewed: 1111, status: "Live" },
 ];
@@ -345,7 +345,7 @@ export const StackedOnPhones: Story = {
             <TableCell label="Strings" numeric>
               {language.strings}
             </TableCell>
-            <TableCell label="Reviewed" numeric>
+            <TableCell label="Approved" numeric>
               {language.reviewed}
             </TableCell>
             <TableCell label="Status">

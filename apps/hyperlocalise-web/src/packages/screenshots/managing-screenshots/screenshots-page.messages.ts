@@ -476,8 +476,8 @@ export const screenshotsPageMessages = defineMessages({
     description: "Summary of the match-after-upload scope",
   },
   matchScopeSummaryKeys: {
-    defaultMessage: "{count, plural, one {# picked string} other {# picked strings}}",
-    id: "HSMDgAXlpd",
+    defaultMessage: "{count, plural, one {# chosen string} other {# chosen strings}}",
+    id: "NAe6Wbghor",
     description: "Summary of the match-after-upload scope",
   },
   afterUpload: {

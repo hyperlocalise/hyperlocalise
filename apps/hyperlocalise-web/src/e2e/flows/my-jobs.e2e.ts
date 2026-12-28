@@ -133,7 +133,7 @@ describe("My jobs", () => {
       ]);
       const [cancelled, done] = await seedMyJobs(project, [
         task("Cancelled", { status: "cancelled", updatedDaysAgo: 2 }),
-        task("Finished", { status: "succeeded", updatedDaysAgo: 1 }),
+        task("Done", { status: "succeeded", updatedDaysAgo: 1 }),
       ]);
       // Someone else's work is not on the page.
       const [othersJob] = await seedMyJobs(project, [

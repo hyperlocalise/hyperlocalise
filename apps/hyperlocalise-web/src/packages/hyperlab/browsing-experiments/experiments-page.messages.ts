@@ -24,8 +24,8 @@ export const experimentsPageMessages = defineMessages({
     description: "Empty state title for the experiments list",
   },
   experimentsEmpty: {
-    defaultMessage: "Create a test, pick who sees it, then turn it on when you are ready.",
-    id: "ewtw4dTf/D",
+    defaultMessage: "Create a test, choose who sees it, then turn it on when you are ready.",
+    id: "7kaMJLYBA6",
     description: "Empty state for the experiments list",
   },
   createExperiment: {

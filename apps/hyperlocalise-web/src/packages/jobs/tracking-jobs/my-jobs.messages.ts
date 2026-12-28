@@ -62,13 +62,13 @@ export const myJobsMessages = defineMessages({
       "My Jobs section for jobs that need the current user: failed, waiting for review, or assigned and not started",
   },
   sectionAttentionAssignedDescription: {
-    defaultMessage: "Not started, waiting for review, or failed.",
-    id: "16o+7lGUt9",
+    defaultMessage: "Not started, needs review, or failed.",
+    id: "BnRyn5+eVZ",
     description: "Description under the Needs your attention section on the Assigned to me tab",
   },
   sectionAttentionCreatedDescription: {
-    defaultMessage: "Waiting for review or failed.",
-    id: "U8FVKXPrrC",
+    defaultMessage: "Needs review or failed.",
+    id: "/yMP2/U7rc",
     description: "Description under the Needs your attention section on the Created by me tab",
   },
   sectionInProgress: {
@@ -87,8 +87,8 @@ export const myJobsMessages = defineMessages({
     description: "Description under the No recent activity section on My Jobs",
   },
   sectionCompleted: {
-    defaultMessage: "Completed",
-    id: "BNuyPnOj05",
+    defaultMessage: "Done",
+    id: "BFdg13zT8+",
     description: "My Jobs section for succeeded and cancelled jobs",
   },
   showMore: {

@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const qaBreakdownMessages = defineMessages({
   label: {
-    defaultMessage: "Breakdown of findings",
-    id: "BC38SNG0Gi",
+    defaultMessage: "Breakdown of QA issues",
+    id: "Jbi3XdW7P1",
     description:
       "Accessible name of the column beside the QA findings with counts per check and language",
   },
@@ -32,8 +32,8 @@ export const qaBreakdownMessages = defineMessages({
     description: "Button that shortens a QA breakdown to its largest rows again",
   },
   countsNote: {
-    defaultMessage: "Counts include ignored and fixed findings.",
-    id: "Ns/jUAvkaD",
+    defaultMessage: "Counts include ignored and fixed issues.",
+    id: "j/kGFBqi/e",
     description: "Note under the QA breakdown: its counts cover findings of every review status",
   },
 });

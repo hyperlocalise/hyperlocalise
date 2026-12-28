@@ -52,8 +52,8 @@ export const inboxBellMessages = defineMessages({
     description: "Vendor job update: the job was assigned to them",
   },
   readyForReview: {
-    defaultMessage: "Ready for your review",
-    id: "PwrCFi75wP",
+    defaultMessage: "Needs your review",
+    id: "yM+GIudFQV",
     description: "Vendor job update: the job reached review",
   },
   opened: {

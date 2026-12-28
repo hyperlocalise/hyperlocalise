@@ -89,8 +89,8 @@ export const jobComesAfterFieldMessages = defineMessages({
     description: "Toast when changing the job a job comes after failed for an unexpected reason",
   },
   cycleError: {
-    defaultMessage: "That job already comes after this one. Pick another job.",
-    id: "5nzkrSRAe7",
+    defaultMessage: "That job already comes after this one. Choose another job.",
+    id: "Ss3T/4pejw",
     description:
       "Toast when a manager picks, as the earlier job, a job that itself waits for this job",
   },

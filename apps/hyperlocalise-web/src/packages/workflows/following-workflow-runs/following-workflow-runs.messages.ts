@@ -36,8 +36,8 @@ export const followingWorkflowRunsMessages = defineMessages({
     description: "Shown in the visual workflow executions tab when the selected run failed to load",
   },
   executionsEmpty: {
-    defaultMessage: "No runs yet. Test the workflow or activate a production trigger.",
-    id: "xCzhnb7LDc",
+    defaultMessage: "No runs yet. Test the workflow or turn on a production trigger.",
+    id: "SaRKJzXrv4",
     description: "Empty state for the visual workflow executions list",
   },
   executionsSelectRun: {

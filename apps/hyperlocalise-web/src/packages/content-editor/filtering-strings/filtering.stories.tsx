@@ -149,7 +149,7 @@ export const MemoryMatch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Memory match" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "TM match" }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "Fuzzy · 85–94%" }));
     await expect(
       await canvas.findByRole("button", { name: /Fuzzy · 85–94%/, hidden: true }),

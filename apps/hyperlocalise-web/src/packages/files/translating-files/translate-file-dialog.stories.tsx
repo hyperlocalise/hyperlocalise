@@ -75,7 +75,7 @@ const meta = {
     pretranslationOptions: (
       <OptionRow label="AI translation">
         <OptionCheckbox checked onCheckedChange={() => undefined}>
-          Strings without a memory match go to AI
+          Strings without a TM match go to AI
         </OptionCheckbox>
       </OptionRow>
     ),
@@ -115,7 +115,7 @@ export const PretranslationForThisJob: Story = {
     await userEvent.click(await screen.findByRole("combobox", { name: "Pre-translation" }));
     await userEvent.click(await screen.findByRole("option", { name: "Change for this job" }));
     await expect(
-      await screen.findByRole("checkbox", { name: /Strings without a memory match go to AI/ }),
+      await screen.findByRole("checkbox", { name: /Strings without a TM match go to AI/ }),
     ).toBeChecked();
   },
 };

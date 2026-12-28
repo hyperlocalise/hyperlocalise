@@ -20,8 +20,8 @@ export const replaceInMemoryDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Change a word or phrase in many entries of this memory at once. Changed entries go back to draft for review.",
-    id: "T66KUlBUcv",
+      "Change a word or phrase in many entries of this TM at once. Changed entries go back to draft for review.",
+    id: "3NPhxpDC/n",
     description: "Description of the find and replace dialog of a translation memory",
   },
   findLabel: {
@@ -156,8 +156,8 @@ export const replaceInMemoryDialogMessages = defineMessages({
     description: "Added to the toast after a find and replace that left some entries alone",
   },
   findFailed: {
-    defaultMessage: "Couldn't search the memory. Try again.",
-    id: "FM1ocedxgI",
+    defaultMessage: "Couldn't search the TM. Try again.",
+    id: "ReLKjVBMnX",
     description: "Error when the preview of a find and replace failed",
   },
   replaceFailed: {

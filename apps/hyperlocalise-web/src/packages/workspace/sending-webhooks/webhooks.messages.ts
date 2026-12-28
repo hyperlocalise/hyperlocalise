@@ -158,8 +158,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "First onboarding step instructions",
   },
   emptyStepTwo: {
-    defaultMessage: "Pick what matters",
-    id: "G0KuAQiGVl",
+    defaultMessage: "Choose what matters",
+    id: "wcgCU03iO2",
     description: "Second onboarding step heading",
   },
   emptyStepTwoDescription: {
@@ -179,8 +179,8 @@ export const webhooksPageContentMessages = defineMessages({
   },
   endpointActionHelp: {
     defaultMessage:
-      "Send test sends a webhook.test event. Disable stops delivery and drops queued events; enable restores future delivery. Rotate signing secret shows a new secret once, with the old one valid during the grace period.",
-    id: "FiJ+8+kTH4",
+      "Send test sends a webhook.test event. Turning an endpoint off stops delivery and drops queued events; turning it on restores future delivery. Rotate signing secret shows a new secret once, with the old one valid during the grace period.",
+    id: "v9rCio2RLq",
     description: "Brief explanation of the endpoint actions",
   },
   pendingRedeliveryUnavailable: {
@@ -194,8 +194,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Explanation for why a test webhook event cannot be redelivered",
   },
   disabledRedeliveryUnavailable: {
-    defaultMessage: "Enable this endpoint before sending the event again.",
-    id: "Fvt/ce86QB",
+    defaultMessage: "Turn on this endpoint before sending the event again.",
+    id: "UJsbW3oKk4",
     description: "Explanation for why a delivery cannot be redelivered to a disabled endpoint",
   },
   allEvents: {
@@ -204,18 +204,18 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Shown for an endpoint that receives every event type",
   },
   statusEnabled: {
-    defaultMessage: "Enabled",
-    id: "zUTzkuCY8C",
+    defaultMessage: "On",
+    id: "5xlum4oDd8",
     description: "Badge for an enabled webhook endpoint",
   },
   statusDisabled: {
-    defaultMessage: "Disabled",
-    id: "OwEU0Kwl34",
+    defaultMessage: "Off",
+    id: "Ad0wUKTGmg",
     description: "Badge for a disabled webhook endpoint",
   },
   statusAutoDisabled: {
-    defaultMessage: "Disabled after repeated failures",
-    id: "baC+vfP5oL",
+    defaultMessage: "Turned off after repeated failures",
+    id: "2B+zmpSTRe",
     description: "Badge for a webhook endpoint switched off after failing many times in a row",
   },
   sendTest: {
@@ -224,13 +224,13 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button that sends a test event to a webhook endpoint",
   },
   enableEndpoint: {
-    defaultMessage: "Enable endpoint",
-    id: "tK8skOdwTH",
+    defaultMessage: "Turn on endpoint",
+    id: "LhH3NlAW/M",
     description: "Button that enables a disabled webhook endpoint",
   },
   disableEndpoint: {
-    defaultMessage: "Disable endpoint",
-    id: "MwesATJRQA",
+    defaultMessage: "Turn off endpoint",
+    id: "efpZRKW9EL",
     description: "Button that disables an enabled webhook endpoint",
   },
   rotateSecret: {

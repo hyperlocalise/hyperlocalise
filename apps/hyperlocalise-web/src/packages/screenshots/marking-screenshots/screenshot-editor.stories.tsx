@@ -222,7 +222,7 @@ export const DrawAndBind: Story = {
     await fireEvent.pointerUp(layer, pointer(clientPoint(layer, 50, 40)));
 
     await expect(await body.findByTestId("image-lightbox-draft-marker")).toBeInTheDocument();
-    await expect(body.getByText("Pick a string for the new box")).toBeInTheDocument();
+    await expect(body.getByText("Choose a string for the new box")).toBeInTheDocument();
 
     const results = await body.findAllByRole("button", { name: "Tag box" });
     await userEvent.click(results[0]!);

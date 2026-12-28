@@ -22,8 +22,8 @@ export const exportMemoryDialogMessages = defineMessages({
   },
   exportDescription: {
     defaultMessage:
-      "Download the full memory, or limit the file to one source and target language pair. Choose a file format and the details to include.",
-    id: "8NBYDa2QuI",
+      "Download the full TM, or limit the file to one source and target language pair. Choose a file format and the details to include.",
+    id: "OgnWDPjSLj",
     description: "Description for the translation memory export dialog",
   },
   exportDownload: {

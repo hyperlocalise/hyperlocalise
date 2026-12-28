@@ -312,8 +312,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for a job sent back to the queue",
   },
   jobCompletedEventType: {
-    defaultMessage: "Job Completed",
-    id: "d0zROLTglv",
+    defaultMessage: "Job Done",
+    id: "FnhULiYIKg",
     description: "Activity log event type label for a job marked done",
   },
   jobClaimedEventType: {
@@ -361,13 +361,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for automation runs",
   },
   automationEnabledEventType: {
-    defaultMessage: "Automation Enabled",
-    id: "ejzfGTXY46",
+    defaultMessage: "Automation Turned On",
+    id: "aczR5R9zCc",
     description: "Activity log event type label for enabling automations",
   },
   automationDisabledEventType: {
-    defaultMessage: "Automation Disabled",
-    id: "uIkNdFV4AX",
+    defaultMessage: "Automation Turned Off",
+    id: "/3ESGHDZFW",
     description: "Activity log event type label for disabling automations",
   },
   automationCreatedEventType: {
@@ -396,13 +396,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Activity log event type label for publishing visual workflows",
   },
   visualWorkflowEnabledEventType: {
-    defaultMessage: "Visual Workflow Enabled",
-    id: "lkRSWA3RCX",
+    defaultMessage: "Visual Workflow Turned On",
+    id: "Oj1pYdufKV",
     description: "Activity log event type label for enabling visual workflows",
   },
   visualWorkflowDisabledEventType: {
-    defaultMessage: "Visual Workflow Disabled",
-    id: "s2nhkcZKAr",
+    defaultMessage: "Visual Workflow Turned Off",
+    id: "zA3iLhTdFG",
     description: "Activity log event type label for disabling visual workflows",
   },
   visualWorkflowRunStartedEventType: {
@@ -681,8 +681,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Option for showing activity from every actor",
   },
   selectedActor: {
-    defaultMessage: "Selected user",
-    id: "8wYoCh75Yk",
+    defaultMessage: "Selected member",
+    id: "/xTdcZI0Vn",
     description: "Fallback label for a selected user absent from the current activity page",
   },
   systemActor: {
@@ -1155,13 +1155,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for starting an automation run",
   },
   automationEnabledAction: {
-    defaultMessage: "enabled an automation",
-    id: "OzcJw6zkPj",
+    defaultMessage: "turned on an automation",
+    id: "IuObjOdwjU",
     description: "Action for enabling an automation",
   },
   automationDisabledAction: {
-    defaultMessage: "disabled an automation",
-    id: "MmRAbYJJub",
+    defaultMessage: "turned off an automation",
+    id: "yiErueZE3y",
     description: "Action for disabling an automation",
   },
   automationCreatedAction: {
@@ -1190,13 +1190,13 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Action for publishing a visual workflow",
   },
   visualWorkflowEnabledAction: {
-    defaultMessage: "enabled a visual workflow",
-    id: "Cz30wjZvqz",
+    defaultMessage: "turned on a visual workflow",
+    id: "nG+eUDlB/4",
     description: "Action for enabling a visual workflow",
   },
   visualWorkflowDisabledAction: {
-    defaultMessage: "disabled a visual workflow",
-    id: "du6Z5VSDjw",
+    defaultMessage: "turned off a visual workflow",
+    id: "cP1t/Kbbv0",
     description: "Action for disabling a visual workflow",
   },
   visualWorkflowRunStartedAction: {

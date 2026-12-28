@@ -78,7 +78,13 @@ export const Default: Story = {
 export const RowMenu: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Actions for Product UI" }));
-    for (const name of ["Open", "Rename", "Export", "Import history", "Delete memory"]) {
+    for (const name of [
+      "Open",
+      "Rename",
+      "Export",
+      "Import history",
+      "Delete translation memory",
+    ]) {
       await expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
     }
   },
@@ -119,7 +125,7 @@ export const Filtered: Story = {
     hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
+    await expect(canvas.getByText("1 TM matches")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: "Used in project: Product website. Change" }),
     ).toBeInTheDocument();
@@ -172,7 +178,9 @@ export const EmptyReadOnly: Story = {
   args: { ...emptyMemoryLibraryFixture, allowCreateMemories: false, hasConnectedProvider: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No translation memories yet")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Create memory" })).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Create translation memory" }),
+    ).not.toBeInTheDocument();
   },
 };
 
@@ -182,7 +190,7 @@ export const ImportDialogOpen: Story = {
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {
-      name: "Create a memory from a file",
+      name: "Create a translation memory from a file",
     });
     await expect(within(dialog).getByRole("button", { name: "Choose file" })).toBeInTheDocument();
   },
@@ -279,7 +287,7 @@ export const ProviderFailed: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin did not answer.")).toBeInTheDocument();
-    await expect(canvas.getByText("Without the memories of Crowdin")).toBeInTheDocument();
+    await expect(canvas.getByText("Without the TMs of Crowdin")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Workspace (1)" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Provider" })).toBeInTheDocument();
   },

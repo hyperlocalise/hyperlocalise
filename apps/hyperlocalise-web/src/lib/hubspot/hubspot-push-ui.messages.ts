@@ -59,13 +59,13 @@ export const hubspotPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer HubSpot copies on push",
   },
   pushPolicyKeepRemote: {
-    id: "+TnElwCqk4",
-    defaultMessage: "Keep HubSpot copies that teammates edited after the last push.",
+    id: "HopeyMhoHt",
+    defaultMessage: "Keep HubSpot copies that people edited after the last push.",
     description: "Explains the selected automation keeps newer HubSpot copies",
   },
   searchItemsLabel: {
-    id: "Atsclr94+y",
     defaultMessage: "Search items",
+    id: "Atsclr94+y",
     description: "Accessible label for the HubSpot item search field",
   },
   loadingItems: {

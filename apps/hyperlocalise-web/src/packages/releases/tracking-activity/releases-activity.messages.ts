@@ -208,8 +208,8 @@ export const releasesActivityMessages = defineMessages({
     description: "Release activity: a person changed a Hyperlab experiment",
   },
   experimentTurnedOn: {
-    defaultMessage: "{actor} activated the experiment {name}",
-    id: "zLqr0yirNc",
+    defaultMessage: "{actor} turned on the experiment {name}",
+    id: "yaOXcqkOfG",
     description: "Release activity: a Hyperlab experiment became active",
   },
   experimentPutAway: {

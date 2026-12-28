@@ -89,8 +89,8 @@ export const jobRowMenuMessages = defineMessages({
     description: "In the menu of a job: it is due by the end of the day in seven days",
   },
   pickDate: {
-    defaultMessage: "Pick a date…",
-    id: "u0AlvzOjzn",
+    defaultMessage: "Choose a date…",
+    id: "Qt7ehssFwL",
     description: "In the menu of a job: opens a calendar to choose when it is due",
   },
   markUrgent: {

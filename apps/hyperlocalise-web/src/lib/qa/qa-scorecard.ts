@@ -195,7 +195,7 @@ function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] 
   if (input.truncated) {
     rows.push([
       "Note",
-      `Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every finding.`,
+      `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every issue.`,
     ]);
   }
 
@@ -212,10 +212,10 @@ function buildQaScorecardSummaryRows(input: QaScorecardExportInput): string[][] 
         "Total words",
         "Completion %",
         "Penalty points per 1,000 words",
-        "Findings per 1,000 words",
+        "Issues per 1,000 words",
         "Reviewed score",
         "Reviewed passed",
-        "Reviewed findings",
+        "Reviewed issues",
       ],
     );
     for (const [locale, row] of Object.entries(quality.byLocale).toSorted(([a], [b]) =>
@@ -312,7 +312,7 @@ function findingsSheet(rows: string[][]): XlsxSheet {
   const [headings = [], ...findings] = rows;
   const points = headings.indexOf("Points");
   return {
-    name: "Findings",
+    name: "Issues",
     rows: [
       headingCells(headings),
       ...findings.map((row) =>
@@ -338,10 +338,10 @@ const LANGUAGE_HEADINGS = [
   "Total words",
   "Completion %",
   "Penalty points per 1,000 words",
-  "Findings per 1,000 words",
+  "Issues per 1,000 words",
   "Reviewed score",
   "Reviewed result",
-  "Reviewed findings",
+  "Reviewed issues",
 ];
 
 type QaQuality = NonNullable<ProjectQaReport["summary"]["quality"]>;
@@ -395,7 +395,7 @@ function scorecardSheets({
   if (truncated) {
     rows.push([
       textCell(
-        `Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every finding.`,
+        `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}; the scores cover every issue.`,
       ),
     ]);
   }
@@ -454,7 +454,7 @@ function scorecardSheets({
       numberCell(dimensionWeights?.[dimension] ?? 1),
     ]),
     [],
-    headingCells(["Not charged", "Findings"]),
+    headingCells(["Not charged", "Issues"]),
     [textCell("Repeats"), numberCell(uncountedFindings?.repeat ?? 0)],
     [textCell("Duplicates"), numberCell(uncountedFindings?.duplicate ?? 0)],
     [textCell("Unscored"), numberCell(uncountedFindings?.unscored ?? 0)],
@@ -515,7 +515,7 @@ function buildWorkspaceQaSummaryRows(input: WorkspaceQaExportInput): string[][] 
     ["Exported", exportedAt],
   ];
   if (input.truncated) {
-    rows.push(["Note", `Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`]);
+    rows.push(["Note", `Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`]);
   }
   if (input.reports.length > 0) {
     rows.push([], ["Project", "Status", "Last completed scan", "Errors", "Warnings", "Segments"]);
@@ -572,7 +572,7 @@ function workspaceSummarySheet(input: WorkspaceQaExportInput): XlsxSheet {
     [textCell("Exported"), dayCell(input.exportedAt ?? new Date().toISOString())],
   ];
   if (truncated) {
-    rows.push([textCell(`Findings stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`)]);
+    rows.push([textCell(`Issues stop at the first ${QA_SCORECARD_MAX_FINDINGS}.`)]);
   }
   if (reports.length > 0) {
     rows.push(
