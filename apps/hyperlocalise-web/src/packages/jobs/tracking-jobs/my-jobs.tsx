@@ -229,6 +229,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
           rowAccentClassName(job),
         )}
         data-job-id={job.id}
+        data-list-row={job.id}
       >
         <Box minWidth="0" flexSize="grow">
           <TitleLink context={context} job={job}>
@@ -290,6 +291,7 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: MyJob 
           ROW_MENU_OPEN_CLASS_NAME,
         )}
         data-job-id={job.id}
+        data-list-row={job.id}
       >
         <JobStatusIcon job={job} />
         <Column alignY="center">
