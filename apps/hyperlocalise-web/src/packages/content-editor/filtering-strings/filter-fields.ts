@@ -78,6 +78,7 @@ export type ContentEditorQueueFilterField =
   | "string_type"
   | "repetitions"
   | "numbers"
+  | "inline_tags"
   | "translation_status"
   | "approval_status"
   | "screenshots"
@@ -99,6 +100,7 @@ const advancedKeys: Partial<
   string_type: ["stringType"],
   repetitions: ["repetitions"],
   numbers: ["numbers"],
+  inline_tags: ["inlineTags"],
   translation_status: ["translationStatus"],
   approval_status: ["approvalStatus"],
   screenshots: ["screenshots"],
@@ -291,6 +293,7 @@ export function selectedQueueFilterValues(
     string_type: one(advanced.stringType),
     repetitions: one(advanced.repetitions),
     numbers: one(advanced.numbers),
+    inline_tags: one(advanced.inlineTags),
     translation_status: one(advanced.translationStatus),
     approval_status: one(advanced.approvalStatus),
     screenshots: one(advanced.screenshots),
@@ -371,6 +374,10 @@ export function toggleQueueFilterValue(
     case "numbers":
       return setAdvancedQueueFilter(filters, field, {
         numbers: value as ContentEditorAdvancedQueueFilter["numbers"],
+      });
+    case "inline_tags":
+      return setAdvancedQueueFilter(filters, field, {
+        inlineTags: value as ContentEditorAdvancedQueueFilter["inlineTags"],
       });
     case "translation_status":
       return setAdvancedQueueFilter(filters, field, {

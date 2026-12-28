@@ -123,6 +123,23 @@ export const RepetitionsAndNumbers: Story = {
   },
 };
 
+/** Keeps the strings with tags in their text, such as bold or links. Labels are another field. */
+export const InlineTags: Story = {
+  render: () => <Filters initial={{ filter: "all" }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Inline tags" }));
+    await expect(
+      await screen.findByRole("menuitemradio", { name: "No inline tags" }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Has inline tags" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Has inline tags/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
 /** Finds strings by the words in their comments, in the same menu as With comments. */
 export const WordsInComments: Story = {
   render: () => <Filters initial={{ filter: "all" }} />,

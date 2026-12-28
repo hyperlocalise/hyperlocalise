@@ -41,7 +41,10 @@ type editorCatAdvancedFilter struct {
 	// queue's files, and not_repeated for the others.
 	Repetitions string `json:"repetitions"`
 	// Numbers is only for the strings that are nothing but numbers, and not_only for the others.
-	Numbers           string `json:"numbers"`
+	Numbers string `json:"numbers"`
+	// InlineTags is with for the strings that have a tag in their source text, such as <b> or hidden
+	// formatting, and without for the others. The strings' own tags are the labels below.
+	InlineTags        string `json:"inlineTags"`
 	TranslationStatus string `json:"translationStatus"`
 	ApprovalStatus    string `json:"approvalStatus"`
 	QaIssues          string `json:"qaIssues"`
@@ -271,6 +274,11 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 	switch filter.Numbers {
 	case "only", "not_only":
 		out.Numbers = filter.Numbers
+		has = true
+	}
+	switch filter.InlineTags {
+	case "with", "without":
+		out.InlineTags = filter.InlineTags
 		has = true
 	}
 	switch filter.TranslationStatus {
@@ -587,6 +595,25 @@ func editorCatNumbersSQL(numbers string) string {
 	}
 }
 
+// editorCatInlineTagPattern matches one tag in a text: hidden formatting that the editor shows as a
+// tag, or a tag that is written out, such as <b>, </b>, <br/>, <color=#f00> or the <0> of a React
+// app. An opening tag and its closing tag are two. The mark between joined paragraphs (HLJNPH) is no
+// tag, and neither is <me@example.com> or a placeholder. The native TypeScript filter
+// (native-content-editor-queue-filter.ts) and Iris have the same pattern.
+const editorCatInlineTagPattern = `\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f` +
+	`|</?[A-Za-z][A-Za-z0-9:._-]*(?:[\s=][^<>]*)?/?>|</?[0-9]+/?>`
+
+func editorCatInlineTagsSQL(inlineTags string) string {
+	switch inlineTags {
+	case "with":
+		return ` and k.source_text ~ '` + editorCatInlineTagPattern + `'`
+	case "without":
+		return ` and k.source_text !~ '` + editorCatInlineTagPattern + `'`
+	default:
+		return ""
+	}
+}
+
 // editorCatScreenshotsSQL keeps the keys in one visual-context coverage state. A manual
 // binding covers a key (accepting an automatic match makes it manual); a key with only
 // automatic bindings waits for review. The lookups use idx_project_visual_context_bindings_key.
@@ -799,6 +826,7 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	add(editorCatDateBoundSQL("k.updated_at", filter.UpdatedFrom, filter.UpdatedTo, filter.TimeZone, args))
 	add(editorCatStringTypeSQL(filter.StringType))
 	add(editorCatNumbersSQL(filter.Numbers))
+	add(editorCatInlineTagsSQL(filter.InlineTags))
 
 	has := editorCatTranslationTestSQL(filter, orgN, projectN, localeN)
 	switch filter.TranslationStatus {
@@ -975,9 +1003,10 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 	on, matched := 0, 0
 	for _, field := range []struct{ on, matches bool }{
 		{filter.StringType != "", editorCatWholeFileStringTypeMatches(subject.contentKind, filter.StringType)},
-		// A whole file is neither text that repeats nor a number.
+		// A whole file is neither text that repeats nor a number, and has no tags.
 		{filter.Repetitions != "", filter.Repetitions != editorCatRepeated},
 		{filter.Numbers != "", filter.Numbers != "only"},
+		{filter.InlineTags != "", filter.InlineTags == "without"},
 		{filter.TranslationStatus != "", editorCatWholeFileTranslationMatches(subject.hasTarget, filter.TranslationStatus)},
 		{filter.ApprovalStatus != "", editorCatWholeFileApprovalMatches(subject.hasTarget, subject.status, filter.ApprovalStatus)},
 		{filter.QaIssues != "" || filter.QaIssueType != "", filter.QaIssues == "without" && filter.QaIssueType == ""},

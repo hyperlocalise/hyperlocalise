@@ -18,6 +18,7 @@ import {
   CheckCircleIcon,
   CircleDashedIcon,
   ClockCounterClockwiseIcon,
+  CodeIcon,
   EyeIcon,
   HashIcon,
   RepeatIcon,
@@ -486,6 +487,18 @@ function buildFields({
     options: [
       { value: "only", label: text(messages.onlyNumbers) },
       { value: "not_only", label: text(messages.notOnlyNumbers) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "inline_tags",
+    label: text(messages.inlineTags),
+    icon: <CodeIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "with", label: text(messages.withInlineTags) },
+      { value: "without", label: text(messages.withoutInlineTags) },
     ],
   });
   add(supportsAdvanced && advancedQueueFilterSupportsScreenshots(providerKind), {

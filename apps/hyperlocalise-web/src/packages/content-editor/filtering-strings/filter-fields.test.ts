@@ -299,6 +299,16 @@ describe("queue filter fields", () => {
     });
   });
 
+  it("filters by inline tags, beside the labels people give a string", () => {
+    const filters = choose(["labels", "checkout"], ["inline_tags", "with"]);
+    expect(filters.advanced).toMatchObject({ includeLabelIds: ["checkout"], inlineTags: "with" });
+    expect(on(filters)).toEqual({ labels: ["checkout"], inline_tags: ["with"] });
+    expect(on(toggleQueueFilterValue(filters, "inline_tags", "without"))).toEqual({
+      labels: ["checkout"],
+      inline_tags: ["without"],
+    });
+  });
+
   it("keeps the strings of a task when filters are cleared", () => {
     const filters: ContentEditorQueueFilters = {
       filter: "hidden",

@@ -22,6 +22,7 @@ import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
+import { nativeInlineTagCountSql } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
 import { getNativeProjectContentEditorFile } from "@/lib/projects/content-editor/native-content-editor-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
@@ -269,6 +270,54 @@ describe("native CAT queue search", () => {
     expect(await find({ numbers: "not_only", repetitions: "not_repeated" })).toEqual(
       others.filter((key) => !key.startsWith("price")),
     );
+  });
+
+  it("finds strings by the tags inside them, and counts the tags as go-svc does", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const [sourceFile] = await db
+      .select({ id: schema.repositorySourceFiles.id })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, project.id));
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      entries: [
+        { key: "tag.link", text: '<a href="/a">the <i>guide</i></a>', context: null },
+        { key: "tag.break", text: "One<br/>two", context: null },
+        {
+          key: "tag.formatting",
+          text: "\u001eHLHTPH_AB12_0\u001fSave\u001eHLHTPH_AB12_1\u001f",
+          context: null,
+        },
+        { key: "plain.joined", text: "One\u001eHLJNPH_0_1\u001ftwo", context: null },
+        { key: "plain.other", text: "{name}, 1 < 2 <ada@example.com>", context: null },
+      ],
+    });
+    const find = async (inlineTags: "with" | "without") => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: "",
+        advancedFilter: { inlineTags },
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+    expect(await find("with")).toEqual(["tag.break", "tag.formatting", "tag.link"]);
+    expect(await find("without")).toEqual(expect.arrayContaining(["plain.joined", "plain.other"]));
+
+    const counts = await db
+      .select({ key: schema.projectTranslationKeys.key, tags: nativeInlineTagCountSql() })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    expect(Object.fromEntries(counts.map(({ key, tags }) => [key, tags]))).toMatchObject({
+      "tag.link": 4,
+      "tag.break": 1,
+      "tag.formatting": 2,
+      "plain.joined": 0,
+      "plain.other": 0,
+    });
   });
 
   it("matches any of the filters, within the search", async () => {

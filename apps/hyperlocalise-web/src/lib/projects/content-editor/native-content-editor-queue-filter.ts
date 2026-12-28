@@ -492,6 +492,23 @@ function nativeNumbersSql(numbers: ContentEditorAdvancedQueueFilter["numbers"]) 
   return numbers === "only" ? onlyNumbers : sql`not ${onlyNumbers}`;
 }
 
+/**
+ * One tag in a text, such as `<b>`, `</b>` or hidden formatting. go-svc's `editorCatInlineTagPattern`
+ * is the same pattern and says what it holds.
+ */
+const INLINE_TAG_PATTERN = String.raw`\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f|</?[A-Za-z][A-Za-z0-9:._-]*(?:[\s=][^<>]*)?/?>|</?[0-9]+/?>`;
+
+function nativeInlineTagsSql(inlineTags: ContentEditorAdvancedQueueFilter["inlineTags"]) {
+  if (!inlineTags) return undefined;
+  const hasTag = sql`${schema.projectTranslationKeys.sourceText} ~ ${INLINE_TAG_PATTERN}`;
+  return inlineTags === "with" ? hasTag : sql`not ${hasTag}`;
+}
+
+/** The number of tags in a string's source text. */
+export function nativeInlineTagCountSql() {
+  return sql<number>`regexp_count(${schema.projectTranslationKeys.sourceText}, ${INLINE_TAG_PATTERN})`;
+}
+
 /** A valid IANA zone, or UTC. */
 export function nativeQueueFilterTimeZone(value: string | undefined) {
   if (!value) {
@@ -652,6 +669,7 @@ export function nativeQueueFilterCondition(input: NativeQueueFilterInput) {
       add(advanced.repetitions === "repeated" ? repeated : sql`not (${repeated})`);
     }
     add(nativeNumbersSql(advanced.numbers));
+    add(nativeInlineTagsSql(advanced.inlineTags));
 
     if (advanced.translationStatus === "untranslated") {
       add(

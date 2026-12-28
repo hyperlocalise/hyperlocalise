@@ -169,6 +169,11 @@ export const contentEditorAdvancedQueueFilterSchema = z
     /** Native projects only, as `numbers` is. */
     repetitions: z.enum(contentEditorRepetitionFilters).optional(),
     numbers: z.enum(contentEditorNumberFilters).optional(),
+    /**
+     * Whether the source text has a tag in it, such as `<b>` or hidden formatting. Native projects
+     * only. The tags people give a string are the labels above.
+     */
+    inlineTags: z.enum(contentEditorPresenceFilters).optional(),
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
@@ -253,7 +258,7 @@ export function advancedQueueFilterSupportsCommentText(providerKind: string | nu
   return providerKind == null || providerKind === "native";
 }
 
-/** Only native projects compare the source texts of their strings here, or look for numbers in them. */
+/** Only native projects compare the source texts of their strings here, or look for numbers and tags in them. */
 export function advancedQueueFilterSupportsSourceText(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
 }
@@ -310,6 +315,7 @@ export function compactAdvancedQueueFilter(
   if (filter.stringType) compacted.stringType = filter.stringType;
   if (filter.repetitions) compacted.repetitions = filter.repetitions;
   if (filter.numbers) compacted.numbers = filter.numbers;
+  if (filter.inlineTags) compacted.inlineTags = filter.inlineTags;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
   if (filter.qaIssues) compacted.qaIssues = filter.qaIssues;
@@ -559,6 +565,7 @@ export function countAdvancedQueueFilterFields(
     compacted.stringType,
     compacted.repetitions,
     compacted.numbers,
+    compacted.inlineTags,
     compacted.translationStatus,
     compacted.approvalStatus,
     compacted.qaIssues || compacted.qaIssueType,

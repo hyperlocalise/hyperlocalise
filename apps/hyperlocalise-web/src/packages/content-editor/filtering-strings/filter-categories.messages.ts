@@ -119,6 +119,24 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     description:
       "Content editor filter menu, under Numbers: every string that is not just a number, such as 10 kg or Page 2",
   },
+  inlineTags: {
+    defaultMessage: "Inline tags",
+    id: "6QJF/hNVyc",
+    description:
+      "Content editor filter menu: field for whether a string's source text has formatting tags in it, such as <b> or a link",
+  },
+  withInlineTags: {
+    defaultMessage: "Has inline tags",
+    id: "aq1I1gcygF",
+    description:
+      "Content editor filter menu, under Inline tags: strings with a formatting tag in their source text",
+  },
+  withoutInlineTags: {
+    defaultMessage: "No inline tags",
+    id: "CJHYBt9rL7",
+    description:
+      "Content editor filter menu, under Inline tags: strings with no formatting tag in their source text",
+  },
   anyOf: {
     defaultMessage: "any of",
     id: "wrXralj8wQ",
