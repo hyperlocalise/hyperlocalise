@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/subscribe.proto.
  */
 export const file_harmonia_v1_subscribe: GenFile = /*@__PURE__*/
-  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIrQBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZBIPCgd1c2VyX2lkGAcgASgJEhYKDnJlY2VudF9xdWVyaWVzGAggASgIIlcKCVN1YnNjcmliZRIXCg9zdWJzY3JpcHRpb25faWQYASABKAkSIQoFc2NvcGUYAiABKAsyEi5oYXJtb25pYS52MS5TY29wZRIOCgZjdXJzb3IYAyABKAkiJgoLVW5zdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJKs0CCglTY29wZUtpbmQSGgoWU0NPUEVfS0lORF9VTlNQRUNJRklFRBAAEh0KGVNDT1BFX0tJTkRfUFJPSkVDVF9TVEFUVVMQARIeChpTQ09QRV9LSU5EX1BST0pFQ1RfUVVFUklFUxACEiEKHVNDT1BFX0tJTkRfTEFOR1VBR0VfUkVTT1VSQ0VTEAMSIQodU0NPUEVfS0lORF9XT1JLU1BBQ0VfUFJPSkVDVFMQBBIcChhTQ09QRV9LSU5EX1BST0pFQ1RfRklMRVMQBRIeChpTQ09QRV9LSU5EX1dPUktTUEFDRV9UQVNLUxAGEhsKF1NDT1BFX0tJTkRfUEVSU09OX1RBU0tTEAcSIwofU0NPUEVfS0lORF9XT1JLU1BBQ0VfR1VJREVMSU5FUxAIEh8KG1NDT1BFX0tJTkRfUFJPSkVDVF9QUk9HUkVTUxAJQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw");
+  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIsUBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZBIPCgd1c2VyX2lkGAcgASgJEhYKDnJlY2VudF9xdWVyaWVzGAggASgIEg8KB2tleV9pZHMYCSADKAkiVwoJU3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCRIhCgVzY29wZRgCIAEoCzISLmhhcm1vbmlhLnYxLlNjb3BlEg4KBmN1cnNvchgDIAEoCSImCgtVbnN1YnNjcmliZRIXCg9zdWJzY3JpcHRpb25faWQYASABKAkqiAMKCVNjb3BlS2luZBIaChZTQ09QRV9LSU5EX1VOU1BFQ0lGSUVEEAASHQoZU0NPUEVfS0lORF9QUk9KRUNUX1NUQVRVUxABEh4KGlNDT1BFX0tJTkRfUFJPSkVDVF9RVUVSSUVTEAISIQodU0NPUEVfS0lORF9MQU5HVUFHRV9SRVNPVVJDRVMQAxIhCh1TQ09QRV9LSU5EX1dPUktTUEFDRV9QUk9KRUNUUxAEEhwKGFNDT1BFX0tJTkRfUFJPSkVDVF9GSUxFUxAFEh4KGlNDT1BFX0tJTkRfV09SS1NQQUNFX1RBU0tTEAYSGwoXU0NPUEVfS0lORF9QRVJTT05fVEFTS1MQBxIjCh9TQ09QRV9LSU5EX1dPUktTUEFDRV9HVUlERUxJTkVTEAgSHwobU0NPUEVfS0lORF9QUk9KRUNUX1BST0dSRVNTEAkSGwoXU0NPUEVfS0lORF9GSUxFX1NUUklOR1MQChIcChhTQ09QRV9LSU5EX0ZJTEVfQUNUSVZJVFkQC0JFWkNnaXRodWIuY29tL2h5cGVybG9jYWxpc2UvaHlwZXJsb2NhbGlzZS9wcm90by9oYXJtb25pYS92MTtoYXJtb25pYXYxYgZwcm90bzM");
 
 /**
  * Scope is the set of rows a subscription covers. Without a kind it is one
@@ -74,6 +74,15 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
    * @generated from field: bool recent_queries = 8;
    */
   recentQueries: boolean;
+
+  /**
+   * File strings only: the ids of the keys, in lower case and ascending order,
+   * each once. The server refuses more than 500. Ids that are not in the file
+   * have no rows.
+   *
+   * @generated from field: repeated string key_ids = 9;
+   */
+  keyIds: string[];
 };
 
 /**
@@ -140,8 +149,9 @@ export const UnsubscribeSchema: GenMessage<Unsubscribe> = /*@__PURE__*/
 /**
  * ScopeKind says which rows a scope covers, and so which of its fields are set.
  *
- * Every kind but a file leaves out branch and file_id. A server from before kinds existed
- * ignores the kind, and then refuses the scope because those are missing.
+ * Every kind but those of a file leaves out branch and file_id. A server from before kinds
+ * existed ignores the kind, and then refuses the scope because those are missing. The kinds of
+ * a file came later than that: a server that does not know them refuses the kind.
  *
  * @generated from enum harmonia.v1.ScopeKind
  */
@@ -220,6 +230,23 @@ export enum ScopeKind {
    * @generated from enum value: SCOPE_KIND_PROJECT_PROGRESS = 9;
    */
   PROJECT_PROGRESS = 9,
+
+  /**
+   * Some strings of one file in one target locale: those in key_ids, with their
+   * translations, comments and locks. For files too large to follow whole.
+   *
+   * @generated from enum value: SCOPE_KIND_FILE_STRINGS = 10;
+   */
+  FILE_STRINGS = 10,
+
+  /**
+   * What a client that follows only some of a file's strings has to know about
+   * the rest: who is in the file, how many strings it has, which were added, and
+   * whether any string or translation changed. It has the presence of the file.
+   *
+   * @generated from enum value: SCOPE_KIND_FILE_ACTIVITY = 11;
+   */
+  FILE_ACTIVITY = 11,
 }
 
 /**

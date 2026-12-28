@@ -752,6 +752,7 @@ go_integration_test(
         "harmonia-benchmark_test.go",
         "harmonia-compatibility_test.go",
         "harmonia-drain_test.go",
+        "harmonia-file-strings_test.go",
         "harmonia-gateway_test.go",
         "harmonia-language_test.go",
         "harmonia-lists_test.go",

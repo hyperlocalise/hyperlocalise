@@ -17,8 +17,7 @@ import {
   type Rejected,
   type SaveGroup,
 } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
-import type { ScopeView } from "@/lib/harmonia/harmonia-client";
-import { ownText, type Pending } from "@/lib/harmonia/replica";
+import { editedKey, ownText, type Pending } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { presenceFileKey as liveFileKey } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
@@ -31,7 +30,6 @@ import type { ContentEditorSourceChange } from "@/packages/content-editor/workin
 import { ContentEditorEditsStore } from "./content-editor-edits-store";
 import {
   cellKey,
-  editedKey,
   fileKey,
   pendingSave,
   savedGroup,
@@ -41,6 +39,7 @@ import {
   type ContentEditorLiveSave,
   type ContentEditorLiveTarget,
 } from "./content-editor-live-file";
+import type { FileView } from "@/lib/harmonia/file-parts";
 import type { ContentEditorLiveFiles } from "./content-editor-live-files";
 import type { ContentEditorLiveTranslations } from "./content-editor-live-translations";
 
@@ -368,10 +367,13 @@ export class ContentEditorLiveConflicts {
   }
 
   /** Says which strings on screen, or with unsaved text, were deleted. */
-  noteDeletedStrings(file: ContentEditorLiveFile, previous: ScopeView, view: ScopeView) {
+  noteDeletedStrings(file: ContentEditorLiveFile, previous: FileView, view: FileView) {
     const { sourcePath, targetLocale } = file;
-    for (const segmentId of previous.keys.keys()) {
-      if (view.keys.has(segmentId)) continue;
+    // Strings also leave the view of a large file as the person scrolls, so it names the deleted ones.
+    const deleted = view.partial
+      ? [...view.partial.removed].filter((id) => !previous.partial?.removed.has(id))
+      : [...previous.keys.keys()].filter((id) => !view.keys.has(id));
+    for (const segmentId of deleted) {
       const isShown = this.files.isOpenLocale(file) && this.deps.row(segmentId) !== undefined;
       if (isShown || this.drafts?.isDirty(segmentId, targetLocale)) {
         this.edits.conflicts.show({ kind: "deleted", sourcePath, targetLocale, segmentId });

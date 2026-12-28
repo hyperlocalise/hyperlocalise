@@ -6,8 +6,9 @@ option go_package = "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1;ha
 
 // ScopeKind says which rows a scope covers, and so which of its fields are set.
 //
-// Every kind but a file leaves out branch and file_id. A server from before kinds existed
-// ignores the kind, and then refuses the scope because those are missing.
+// Every kind but those of a file leaves out branch and file_id. A server from before kinds
+// existed ignores the kind, and then refuses the scope because those are missing. The kinds of
+// a file came later than that: a server that does not know them refuses the kind.
 enum ScopeKind {
   // One file in one target locale. Every field of the scope is set.
   SCOPE_KIND_UNSPECIFIED = 0;
@@ -34,6 +35,13 @@ enum ScopeKind {
   // Whether a project's strings or translations changed, and with them how much
   // of its files is translated. Vendors are refused.
   SCOPE_KIND_PROJECT_PROGRESS = 9;
+  // Some strings of one file in one target locale: those in key_ids, with their
+  // translations, comments and locks. For files too large to follow whole.
+  SCOPE_KIND_FILE_STRINGS = 10;
+  // What a client that follows only some of a file's strings has to know about
+  // the rest: who is in the file, how many strings it has, which were added, and
+  // whether any string or translation changed. It has the presence of the file.
+  SCOPE_KIND_FILE_ACTIVITY = 11;
 }
 
 // Scope is the set of rows a subscription covers. Without a kind it is one
@@ -57,6 +65,10 @@ message Scope {
   // ago, with their replies. One of those comes with all its replies when any of
   // it changes, so a query that the client has always has all its replies.
   bool recent_queries = 8;
+  // File strings only: the ids of the keys, in lower case and ascending order,
+  // each once. The server refuses more than 500. Ids that are not in the file
+  // have no rows.
+  repeated string key_ids = 9;
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a

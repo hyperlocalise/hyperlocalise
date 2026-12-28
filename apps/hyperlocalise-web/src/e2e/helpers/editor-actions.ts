@@ -544,9 +544,15 @@ export function commentThread(page: Page, text: string) {
     .first();
 }
 
-/** Opens a thread that was resolved before, which shows as one row. */
+/**
+ * Opens a resolved thread. It shows as one row, unless it was resolved while its string was open:
+ * then it is open already.
+ */
 export async function openResolvedThread(thread: Locator) {
-  await thread.locator("button[aria-expanded=false]").first().click({ timeout: UI_TIMEOUT_MS });
+  // Not the menus of its comments, which are closed buttons too.
+  const fold = thread.locator(":scope > button[aria-expanded]");
+  await fold.waitFor({ timeout: UI_TIMEOUT_MS });
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
 }
 
 /** Replies to the open string's thread that has this text, then resolves it. */
