@@ -32,6 +32,12 @@ const OUTCOME_KINDS = {
   too_few: "problem",
 } as const satisfies Record<EvalOutcome, StatusKind>;
 
+/** For sorting evals by how they went. */
+export const evalStatusKind = (run: Pick<EvalRun, "status" | "summary">): StatusKind =>
+  run.status === "done"
+    ? OUTCOME_KINDS[run.summary?.outcome ?? "too_few"]
+    : STATUS_KINDS[run.status];
+
 /** The result of an eval, or how far it is while there is none. */
 export function EvalBadge({ run }: { run: Pick<EvalRun, "status" | "summary"> }) {
   if (run.status !== "done") {

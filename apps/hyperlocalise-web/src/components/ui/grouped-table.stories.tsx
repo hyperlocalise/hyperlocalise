@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import { PlugIcon } from "@phosphor-icons/react";
 import { GlossariesIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "./button";
+import { CellText } from "./cell-text";
 import { TableColumnsMenu } from "./table-columns-menu";
 import { RowName } from "./row-name";
 import { StatusBadge, statusSortValue, type StatusKind } from "./status-badge";
@@ -24,6 +26,8 @@ import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { RelativeTime } from "./relative-time";
 import {
+  ListTable,
+  RowDetailsButton,
   GroupedTable,
   type GroupedTableColumn,
   type GroupedTableGroup,
@@ -391,5 +395,111 @@ export const WithoutDragging: Story = {
     await waitFor(() =>
       expect(headings(canvasElement)).toEqual(["name", "status", "project", "words", "updated"]),
     );
+  },
+};
+
+type Suggestion = { term: string; uses: number; example: string; done?: boolean };
+
+const SUGGESTIONS: Suggestion[] = [
+  { term: "Checkout", uses: 12, example: "Go to checkout to pay for everything in your basket." },
+  { term: "Basket", uses: 48, example: "Your basket is empty." },
+  { term: "Voucher", uses: 31, example: "Enter a voucher.", done: true },
+  { term: "Wish list", uses: 25, example: "Move it to your wish list." },
+];
+
+function SuggestionsTable() {
+  const table = useTableLayout("story-selection");
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+  const [openTerm, setOpenTerm] = useState<string>();
+  const toggle = ({ term }: Suggestion) => setOpenTerm(openTerm === term ? undefined : term);
+  return (
+    <ListTable
+      ariaLabel="Suggestions"
+      table={table}
+      rows={SUGGESTIONS}
+      getRowId={({ term }) => term}
+      columns={[
+        {
+          id: "term",
+          label: "Term",
+          primary: true,
+          sortValue: ({ term }) => term,
+          cell: (suggestion) => (
+            <RowName
+              leading={
+                <RowDetailsButton
+                  open={openTerm === suggestion.term}
+                  label={`Details: ${suggestion.term}`}
+                  onToggle={suggestion.done ? undefined : () => toggle(suggestion)}
+                />
+              }
+              name={suggestion.term}
+              fullName={suggestion.term}
+            />
+          ),
+        },
+        {
+          id: "example",
+          label: "Example",
+          width: "text",
+          minRem: 10,
+          cell: ({ example }) => <CellText lang="en">{example}</CellText>,
+        },
+        {
+          id: "uses",
+          label: "Uses",
+          help: "How often the term is in the source text",
+          numeric: true,
+          width: "narrow",
+          sortValue: ({ uses }) => uses,
+          cell: ({ uses }) => uses,
+        },
+      ]}
+      onRowClick={(suggestion) => (suggestion.done ? undefined : toggle(suggestion))}
+      details={{
+        isOpen: ({ term }) => term === openTerm,
+        render: ({ done, example }) => (done ? null : `Found in the shop: ${example}`),
+      }}
+      selection={{
+        selectedIds,
+        onSelect: (ids, selected) =>
+          setSelectedIds((current) => {
+            const next = new Set(current);
+            for (const id of ids) {
+              if (selected) next.add(id);
+              else next.delete(id);
+            }
+            return next;
+          }),
+        label: ({ term }) => `Select ${term}`,
+        allLabel: "Select all suggestions",
+        isRowDisabled: ({ done }) => done === true,
+      }}
+    />
+  );
+}
+
+/** Rows that people pick and open. Shift picks every row in between, in the order on screen. */
+export const PickAndOpen: Story = {
+  render: () => <SuggestionsTable />,
+  play: async ({ canvas }) => {
+    const user = userEvent.setup();
+    const box = (name: string) => canvas.getByRole("checkbox", { name });
+    await user.click(canvas.getByRole("button", { name: "Uses" }));
+    await user.click(box("Select Basket"));
+    await user.keyboard("{Shift>}");
+    await user.click(box("Select Checkout"));
+    await user.keyboard("{/Shift}");
+    await expect(box("Select Wish list")).toBeChecked();
+    // It is in between, but nobody can pick it any more.
+    await expect(box("Select Voucher")).not.toBeChecked();
+    await expect(box("Select all suggestions")).toBeChecked();
+
+    const open = canvas.getByRole("button", { name: "Details: Basket" });
+    await user.click(canvas.getByText("Your basket is empty."));
+    await expect(open).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(canvas.getByText(/^Found in the shop: Your basket/)).toBeVisible());
+    await user.click(open);
+    await expect(open).toHaveAttribute("aria-expanded", "false");
   },
 };

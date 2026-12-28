@@ -138,16 +138,6 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "UxGF7FfgaV",
     description: "Where an example sentence is from: project name and file path",
   },
-  moreExamples: {
-    defaultMessage: "{count, plural, one {# more example} other {# more examples}}",
-    id: "Ts5o5jqk56",
-    description: "Button that shows the other example sentences of a term",
-  },
-  fewerExamples: {
-    defaultMessage: "Show fewer examples",
-    id: "OWVeYtNQtP",
-    description: "Button that hides the other example sentences of a term",
-  },
   moreExamplesFor: {
     defaultMessage: "{count, plural, one {# more example} other {# more examples}} for {term}",
     id: "lTocMM7z23",
@@ -349,5 +339,10 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "x6eIh0rsY1",
     description:
       "Accessible label of the Undo button in the row of a term that was just ignored, which brings it back",
+  },
+  columnPlace: {
+    defaultMessage: "Found in",
+    id: "KBewJVJbuv",
+    description: "Column of the found terms: the project and the file of the example",
   },
 });

@@ -70,4 +70,14 @@ export const evalListMessages = defineMessages({
     id: "KnOxefbWcK",
     description: "How many strings an eval uses",
   },
+  project: {
+    defaultMessage: "Project",
+    id: "aXzPQ8NOvR",
+    description: "Column of the evals: the project whose translations they compare",
+  },
+  language: {
+    defaultMessage: "Language",
+    id: "1/tJ6oHhTE",
+    description: "Column of the evals: the language they translate into",
+  },
 });

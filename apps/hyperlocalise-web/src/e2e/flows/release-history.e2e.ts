@@ -68,25 +68,32 @@ async function switchTo(page: Page, identity: EmulatorIdentity) {
   await loginAsIdentity(page, identity);
 }
 
-/** The history's rows below its header, as text: release, time, person, changes, locales. */
+/** The history's rows below its header, as text: release, status, person, changes, locales. */
 function readHistory(page: Page) {
   return page
     .getByRole("region", { name: uiText(messages.historyTitle) })
     .getByRole("row")
     .filter({ hasNot: page.getByRole("columnheader") })
     .evaluateAll((rows) =>
-      rows.map((row) => [...row.children].slice(0, 5).map((cell) => cell.textContent.trim())),
+      rows.map((row) =>
+        [...row.children].slice(0, 5).map((cell) => {
+          // Without the label that a phone shows beside the value.
+          const value = cell.querySelector("[data-slot=table-cell-value]") ?? cell;
+          return value.textContent.trim();
+        }),
+      ),
     );
 }
 
 /** Waits until the history lists exactly these releases, in this order. */
 async function expectHistory(page: Page, sequences: readonly number[], live?: number) {
   await vi.waitFor(async () => {
-    expect((await readHistory(page)).map(([release]) => release)).toEqual(
-      sequences.map(
-        (sequence) =>
-          `${uiText(messages.releaseName, { sequence })}${sequence === live ? LIVE : ""}`,
-      ),
+    const rows = await readHistory(page);
+    expect(rows.map(([release]) => release)).toEqual(
+      sequences.map((sequence) => uiText(messages.releaseName, { sequence })),
+    );
+    expect(rows.flatMap(([, status], index) => (status!.endsWith(LIVE) ? [index] : []))).toEqual(
+      live === undefined ? [] : [sequences.indexOf(live)],
     );
   }, LISTED);
 }

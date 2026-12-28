@@ -264,6 +264,26 @@ export function GlossaryTermFinder({
   };
   const selectAll = () => setSelectedTerms(new Set(candidates.map(({ term }) => term)));
 
+  /** How many were found, and the way to the ignored ones. */
+  const summary = data ? (
+    <>
+      <Text tagName="span" size="small" tone="subtle" role="status">
+        <FormattedMessage
+          {...(data.total > candidates.length ? messages.totalShown : messages.total)}
+          values={{ count: data.total, shown: candidates.length }}
+        />
+      </Text>
+      {found.loading ? (
+        <Spinner size="sm" tone="subtle" aria-label={intl.formatMessage(messages.refreshing)} />
+      ) : null}
+      {data.ignoredCount > 0 ? (
+        <Button type="button" variant="ghost" size="sm" onClick={() => onIgnoredOpenChange(true)}>
+          <FormattedMessage {...messages.ignoredButton} values={{ count: data.ignoredCount }} />
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <Rows tagName="section" spacing="2u" aria-labelledby="glossary-find-terms-heading">
       <VisuallyHidden tagName="h2" id="glossary-find-terms-heading">
@@ -301,64 +321,39 @@ export function GlossaryTermFinder({
               </AlertDescription>
             </Alert>
           ) : null}
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <Text tagName="span" size="small" tone="subtle" role="status">
-              <FormattedMessage
-                {...(data.total > candidates.length ? messages.totalShown : messages.total)}
-                values={{ count: data.total, shown: candidates.length }}
-              />
-            </Text>
-            {found.loading ? (
-              <Spinner
-                size="sm"
-                tone="subtle"
-                aria-label={intl.formatMessage(messages.refreshing)}
-              />
-            ) : null}
-            <Row spacing="1u" pushToEnd alignY="center" width="auto">
-              {data.ignoredCount > 0 ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onIgnoredOpenChange(true)}
-                >
-                  <FormattedMessage
-                    {...messages.ignoredButton}
-                    values={{ count: data.ignoredCount }}
-                  />
-                </Button>
-              ) : null}
-            </Row>
-          </Row>
           {ignoredOpen ? null : restoreFailure.notice}
           {handledRow.rows.length === 0 ? (
-            <Empty size="compact" frame="dashed">
-              <EmptyHeader>
-                <EmptyTitle>
-                  <FormattedMessage {...messages.emptyTitle} />
-                </EmptyTitle>
-                <EmptyDescription>
-                  <FormattedMessage
-                    {...(data.scannedStrings === 0
-                      ? messages.noTextDescription
-                      : messages.emptyDescription)}
-                  />
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <>
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                {summary}
+              </Row>
+              <Empty size="compact" frame="dashed">
+                <EmptyHeader>
+                  <EmptyTitle>
+                    <FormattedMessage {...messages.emptyTitle} />
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    <FormattedMessage
+                      {...(data.scannedStrings === 0
+                        ? messages.noTextDescription
+                        : messages.emptyDescription)}
+                    />
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            </>
           ) : (
             <CandidatesTable
-              candidates={candidates}
+              summary={summary}
               handledRow={handledRow}
+              isPartial={data.total > candidates.length}
+              isRefreshing={outdated}
               restoredMark={restoredMark}
               restoring={restoring}
               ignoredTerm={ignoredTerm}
               onRestore={(term) => void restore([term])}
-              busy={outdated}
               disabled={pending}
-              selectedCount={selected.length}
-              isSelected={(term) => selectedTerms.has(term)}
+              selectedTerms={selectedTerms}
               onSelect={(terms, checked) =>
                 setSelectedTerms((current) => {
                   const next = new Set(current);
@@ -369,7 +364,6 @@ export function GlossaryTermFinder({
                   return next;
                 })
               }
-              onToggleAll={selected.length === candidates.length ? clearSelection : selectAll}
               onAdd={(term) => void add([term])}
               onIgnore={(term) => void ignore([term])}
               failedTerm={failedTerm}
