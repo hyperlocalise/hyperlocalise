@@ -38,15 +38,23 @@ export function useJobTemplateAssigneeOptions(
       return {
         people: members.members
           .filter((member) => member.status === "active")
-          .map(({ workosUserId, userId, displayName, email, avatarUrl, availability }) => ({
-            id: workosUserId,
-            name: displayName || email,
-            email: displayName ? email : undefined,
-            userId,
-            avatarUrl,
-            availability,
+          .map((member) => ({
+            id: member.workosUserId,
+            name: member.displayName || member.email,
+            email: member.email,
+            userId: member.userId,
+            avatarUrl: member.avatarUrl,
+            isCurrentUser: member.isCurrentUser,
+            languages: member.languages,
+            workload: member.workload,
+            availability: member.availability,
           })),
-        teams: teams.teams.map(({ id, name }) => ({ id, name })),
+        teams: teams.teams.map(({ id, name, memberCount, languages }) => ({
+          id,
+          name,
+          memberCount,
+          languages,
+        })),
       };
     },
   });

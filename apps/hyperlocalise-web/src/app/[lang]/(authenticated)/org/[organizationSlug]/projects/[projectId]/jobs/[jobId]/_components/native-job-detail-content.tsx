@@ -675,6 +675,7 @@ export function NativeJobDetailContent({
         ...property,
         value: (
           <TeamTaskHandOutField
+            locales={readJobTargetLocales(job.inputPayload)}
             organizationSlug={organizationSlug}
             jobId={jobId}
             ownerUserId={job.ownerUserId}
@@ -725,6 +726,7 @@ export function NativeJobDetailContent({
       ...property,
       value: (
         <NativeJobOwnerField
+          locales={readJobTargetLocales(job.inputPayload)}
           organizationSlug={organizationSlug}
           projectId={projectId}
           jobId={jobId}
@@ -1253,6 +1255,7 @@ export function NativeJobDetailContent({
 
       {job && audienceDialogOpen ? (
         <WorkspaceTaskAudienceDialog
+          locales={readJobTargetLocales(job.inputPayload)}
           open={audienceDialogOpen}
           onOpenChange={setAudienceDialogOpen}
           organizationSlug={organizationSlug}

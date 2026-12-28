@@ -30,12 +30,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { RowMenuLinkItems, type RowMenuContent } from "@/components/ui/row-menu";
 import { Text } from "@/components/ui/typography";
+import { fullBarOf, sortPeople } from "@/packages/workspace/choosing-people/person-choice";
+import { PersonMenuRow } from "@/packages/workspace/choosing-people/person-facts";
 
 import {
   AssigneeAvatar,
   memberPrimaryLabel,
+  personFromMember,
   type AssignableIssueMember,
-} from "./issue-assignee-picker";
+} from "./issue-assignee-options";
 import type { IssueGroupedListItem } from "./issue-grouped-list";
 import {
   issuePriorityLabel,
@@ -168,10 +171,14 @@ function AssigneeItem({
   );
   const member = people.list.find(({ userId }) => userId === current);
   const name = member ? memberPrimaryLabel(member) : targets[0]?.assignee;
+  const locales = [...new Set(targets.flatMap(({ targetLocale }) => targetLocale ?? []))];
+  const persons = sortPeople(people.list.map(personFromMember), locales);
   // The current person comes first, so a long list doesn't hide the check.
-  const list = member
-    ? [member, ...people.list.filter((person) => person !== member)]
-    : people.list;
+  const list = [
+    ...persons.filter(({ id }) => id === current),
+    ...persons.filter(({ id }) => id !== current),
+  ];
+  const full = fullBarOf(persons);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
@@ -205,29 +212,16 @@ function AssigneeItem({
             <UserCircleIcon />
             <FormattedMessage {...messages.nobody} />
           </DropdownMenuRadioItem>
-          {list.map((person) => {
-            const label = memberPrimaryLabel(person);
-            return (
-              <DropdownMenuRadioItem
-                key={person.userId}
-                value={person.userId}
-                label={label}
-                closeOnSelect
-              >
-                <AssigneeAvatar label={label} avatarUrl={person.avatarUrl} seed={person.userId} />
-                <Text
-                  tagName="span"
-                  size="inherit"
-                  lineClamp={2}
-                  breakBehavior="anywhere"
-                  dir="auto"
-                  lang=""
-                >
-                  {label}
-                </Text>
-              </DropdownMenuRadioItem>
-            );
-          })}
+          {list.map((person) => (
+            <DropdownMenuRadioItem
+              key={person.id}
+              value={person.id}
+              label={person.name}
+              closeOnSelect
+            >
+              <PersonMenuRow person={person} locales={locales} full={full} />
+            </DropdownMenuRadioItem>
+          ))}
         </DropdownMenuRadioGroup>
         {people.list.length === 0 ? (
           <DropdownMenuItem disabled>

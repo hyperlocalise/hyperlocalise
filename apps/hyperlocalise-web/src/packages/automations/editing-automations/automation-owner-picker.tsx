@@ -12,33 +12,27 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-} from "@/components/ui/command";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useAction } from "@/hooks/use-action";
+import { peopleGroups } from "@/packages/workspace/choosing-people/people-options";
+import type { PersonChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { automationOwnerPickerMessages as messages } from "./automation-owner-picker.messages";
 
 /** Someone who can own an automation. `name` is their email address when they have no name. */
-export type AutomationOwner = { id: string; name: string; email: string };
+export type AutomationOwner = Pick<
+  PersonChoice,
+  "id" | "name" | "email" | "userId" | "avatarUrl" | "isCurrentUser"
+>;
 
 /** Who an automation belongs to, and a list to give it to someone else. */
 export function AutomationOwnerPicker({
@@ -63,7 +57,6 @@ export function AutomationOwnerPicker({
   onSave: (ownerId: string) => Promise<unknown>;
 }) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
   const saved = useDoneMark();
   const triggerLabel =
     people.find((person) => person.id === ownerId)?.name ??
@@ -78,86 +71,43 @@ export function AutomationOwnerPicker({
 
   return (
     <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="link"
-              disabled={disabled || save.isPending}
-              tone="muted"
-              weight="regular"
-            />
-          }
-        >
-          <UserIcon className="size-4" />
-          <VisuallyHidden>
-            <FormattedMessage {...messages.ownerLabel} />:{" "}
-          </VisuallyHidden>
-          {status === "loading" ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
-          <CaretDownIcon className="size-3.5" />
-        </PopoverTrigger>
-        <PopoverContent align="start" padding="0" sideOffset={4}>
-          <Command>
-            <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
-            <CommandList>
-              <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
-                <CommandItems
-                  items={people}
-                  search={(person) => ({ label: person.name, keywords: [person.email] })}
-                >
-                  {(person) => (
-                    <CommandItem
-                      key={person.id}
-                      value={person.id}
-                      checked={ownerId === person.id}
-                      onSelect={() => {
-                        setOpen(false);
-                        if (person.id === ownerId || save.isPending) {
-                          return;
-                        }
-                        save.start(person.id);
-                      }}
-                    >
-                      <Text
-                        tagName="span"
-                        minWidth="0"
-                        flexSize="grow"
-                        lineClamp={1}
-                        size="inherit"
-                      >
-                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                          {person.name}
-                        </Text>
-                        {person.name !== person.email ? (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {person.email}
-                          </Text>
-                        ) : null}
-                      </Text>
-                    </CommandItem>
-                  )}
-                </CommandItems>
-              </CommandGroup>
-            </CommandList>
-            <CommandEmpty>
-              {status === "loading" ? (
-                <FormattedMessage {...messages.loading} />
-              ) : status === "failed" ? (
-                <FormattedMessage {...messages.loadFailed} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
-          </Command>
-        </PopoverContent>
-      </Popover>
+      <PropertyMenu
+        name={intl.formatMessage(messages.ownerLabel)}
+        value={triggerLabel}
+        trigger={
+          <Button
+            type="button"
+            variant="link"
+            disabled={disabled || save.isPending}
+            tone="muted"
+            weight="regular"
+          >
+            <UserIcon className="size-4" />
+            <VisuallyHidden>
+              <FormattedMessage {...messages.ownerLabel} />:{" "}
+            </VisuallyHidden>
+            {status === "loading" ? (
+              <Skeleton shape="round" height={3.5} width={20} />
+            ) : (
+              triggerLabel
+            )}
+            <CaretDownIcon className="size-3.5" />
+          </Button>
+        }
+        width="xl"
+        searchPlaceholder={intl.formatMessage(messages.searchPlaceholder)}
+        loading={status === "loading"}
+        emptyMessage={intl.formatMessage(
+          status === "failed" ? messages.loadFailed : messages.empty,
+        )}
+        groups={peopleGroups(intl, {
+          people: people.map((person) => ({ ...person, description: person.email })),
+          isChecked: (id) => id === ownerId,
+          onSelect: (id) => {
+            if (id !== ownerId && !save.isPending) save.start(id);
+          },
+        })}
+      />
       {saved.markAt()}
     </>
   );

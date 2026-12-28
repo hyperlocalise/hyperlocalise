@@ -70,7 +70,7 @@ import { ownerNoteFromIssue } from "./issue-detail-draft-store";
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
 import { issueStatusPanelMessages as statusPanelMessages } from "./issue-status-panel.messages";
 
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { IssueDetailIssue } from "./issue-detail";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";

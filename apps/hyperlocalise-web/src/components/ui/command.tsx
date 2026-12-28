@@ -167,12 +167,18 @@ function CommandInput({
   );
 }
 
-/** Holds groups and rows only. Messages, spinners and buttons go next to it, not in it. */
-function CommandList(props: SlotProps<typeof SDK.CommandList>) {
+/**
+ * Holds groups and rows only. Messages, spinners and buttons go next to it, not in it.
+ * `maxHeight="large"` is for rows with two lines, so that as many of them show.
+ */
+function CommandList({
+  maxHeight = "medium",
+  ...props
+}: SlotProps<typeof SDK.CommandList> & { maxHeight?: "medium" | "large" }) {
   return (
     <ScrollArea
       overscroll="contain"
-      maxHeight="medium"
+      maxHeight={maxHeight}
       list={<SDK.CommandList {...withoutLayoutOverrides(props)} />}
     />
   );
