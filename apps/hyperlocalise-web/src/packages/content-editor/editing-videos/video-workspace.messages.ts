@@ -26,8 +26,8 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: original",
   },
   translated: {
-    id: "eN54xrY8Cm",
-    defaultMessage: "Translated",
+    id: "tDqjpZwcOt",
+    defaultMessage: "Localised",
     description: "Video refinement workspace: translated",
   },
   sound: {
@@ -158,13 +158,13 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Replaces the changes to a video here with those another person saved",
   },
   unsavedHint: {
-    defaultMessage: "Unsaved changes. Generating a new version saves them too.",
-    id: "0x4muutPDi",
+    id: "sy+W9Dqzmj",
+    defaultMessage: "Unsaved changes. They are saved before the video is made.",
     description: "Below the generate button of a video, when some changes are not saved",
   },
   savedHint: {
-    defaultMessage: "Saved, but not in the video yet. Generate a new version to apply them.",
-    id: "FZyj0C39ZJ",
+    id: "oWIPol4wCZ",
+    defaultMessage: "Saved, but not in the video yet. Update the video to apply your changes.",
     description: "Below the generate button of a video, when changes are saved but not applied",
   },
   extractError: {
@@ -180,39 +180,34 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: external",
   },
   generate: {
-    id: "faIyp6TTsx",
-    defaultMessage: "Generate translation",
+    id: "nG0WBa5TW4",
+    defaultMessage: "Localise video",
     description: "Video refinement workspace: generate",
   },
   regenerate: {
-    id: "P2TLmiPIxh",
-    defaultMessage: "Generate new version",
+    id: "Zz11knL8Jo",
+    defaultMessage: "Regenerate video",
     description: "Video refinement workspace: regenerate",
   },
+  update: {
+    defaultMessage: "Update video",
+    id: "mTJK0hzXUm",
+    description: "Button that makes the video again with the wording and sound that changed since",
+  },
   generating: {
-    id: "ANXF+GhYTY",
-    defaultMessage: "Generating video\u2026",
+    id: "ZCZFDjKcbm",
+    defaultMessage: "Localising video…",
     description: "Video refinement workspace: generating",
   },
   generateHint: {
-    id: "1z2NqS5zgl",
-    defaultMessage: "Your refinements apply to a new video. Generation may take a few minutes.",
+    id: "PsSI4xxqcP",
+    defaultMessage: "Your changes go into a new video. Making it may take a few minutes.",
     description: "Video refinement workspace: generateHint",
   },
   generateError: {
     id: "Dp3sckcp/H",
     defaultMessage: "Generation failed. Your refinements are still here; try again.",
     description: "Video refinement workspace: generateError",
-  },
-  dirty: {
-    id: "ilLIBKFjbk",
-    defaultMessage: "Unapplied refinements",
-    description: "Video refinement workspace: dirty",
-  },
-  clean: {
-    id: "OCCQeJoWSL",
-    defaultMessage: "Ready to review",
-    description: "Video refinement workspace: clean",
   },
   draftHint: {
     id: "RAjERxjtJr",
@@ -272,11 +267,6 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage:
       "These refinements are too long. Shorten the text or directions before generating.",
     description: "Video refinement workspace: length",
-  },
-  pending: {
-    id: "naIxnIgyHB",
-    defaultMessage: "Review after generation",
-    description: "Video refinement workspace: pending",
   },
   askToChange: {
     id: "/aoWj+Q2R3",

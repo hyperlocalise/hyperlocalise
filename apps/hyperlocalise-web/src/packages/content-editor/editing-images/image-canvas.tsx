@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
 import type { ImageTextState } from "./image-text-state";
+import { StageFit } from "@/packages/content-editor/arranging-pictures/picture-studio";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
 import { TextFrames } from "./text-frames";
 
@@ -78,7 +79,7 @@ export function ImageCanvas({
     sourceRatio && comparisonRatio && Math.abs(sourceRatio - comparisonRatio) > 0.01,
   );
   return (
-    <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both px-4 py-6 sm:px-6">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {failed ? (
         <Box tagName="p" role="alert" padding="3u" textSize="small" textTone="critical">
           {intl.formatMessage(messages.imageError)}
@@ -89,10 +90,7 @@ export function ImageCanvas({
           <Spinner />
         </Box>
       ) : null}
-      <div
-        className={cn("relative mx-auto", (!loaded || sourceFailed) && "hidden")}
-        style={{ width: `${zoom}%` }}
-      >
+      <StageFit ratio={sourceRatio || 1} zoom={zoom} isHidden={!loaded || sourceFailed}>
         {/* Authenticated project asset. */}
         <img
           src={src}
@@ -192,9 +190,9 @@ export function ImageCanvas({
             />
           </div>
         ) : null}
-      </div>
+      </StageFit>
       {mismatched ? (
-        <Box tagName="p" paddingTop="1.5u" textSize="xsmall" textTone="subtle">
+        <Box tagName="p" paddingX="2u" paddingY="1u" textSize="xsmall" textTone="subtle">
           {intl.formatMessage(messages.differentSizes)}
         </Box>
       ) : null}

@@ -118,9 +118,6 @@ export function VideoTimeline({
       display="flex"
       flexDirection="column"
       spacing="1u"
-      border="standard"
-      borderTone="faint"
-      background="surface"
       paddingX="2u"
       paddingY="1.5u"
       aria-label={intl.formatMessage(videoWorkspaceMessages.timeline)}
