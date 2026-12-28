@@ -205,6 +205,7 @@ function IssueListRow({
     <>
       <RowMenu {...menu}>
         <div
+          data-list-row={issue.id}
           data-selected={selected || undefined}
           className={cn(
             ROW_MENU_OPEN_CLASS_NAME,

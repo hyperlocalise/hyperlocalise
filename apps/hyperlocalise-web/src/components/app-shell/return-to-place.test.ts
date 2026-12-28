@@ -68,6 +68,19 @@ describe("returnToPlace", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("marks a row that is not part of a table or list by its tag", async () => {
+    const list = openList();
+    list.load();
+    const link = list.area.querySelector<HTMLElement>("a[href$=job_2]")!;
+    const row = document.createElement("div");
+    row.dataset.listRow = "job_2";
+    list.area.append(row);
+    row.append(link);
+    returnToPlace(visitOf(0), vi.fn());
+    await vi.advanceTimersByTimeAsync(500);
+    expect(row.hasAttribute("data-came-back")).toBe(true);
+  });
+
   it("shows the opened row in a board column that scrolls on its own", async () => {
     const list = openList();
     list.load();

@@ -23,6 +23,9 @@ function scrollArea() {
   return document.querySelector<HTMLElement>("[data-page-scroll]");
 }
 
+/** A list whose rows have no such tag puts `data-list-row` with the item's id on them. */
+const ROWS = "[data-list-row], [data-inbox-row], tr, li, article, [role=row], [role=listitem]";
+
 /** The link that opened the page someone comes back from, or a page above that one. */
 function findOpenedLink(area: HTMLElement, leftFor: string) {
   let best: { link: HTMLAnchorElement; length: number } | null = null;
@@ -79,7 +82,7 @@ export function returnToPlace({ scrollTop, leftFor }: PageVisit, onDone: () => v
           showInInnerLists(link, area);
           // A page or dialog that took the focus itself keeps it.
           if (document.activeElement === document.body) link.focus({ preventScroll: true });
-          const row = link.closest<HTMLElement>("tr, li, article, [role=row], [role=listitem]");
+          const row = link.closest<HTMLElement>(ROWS);
           row?.setAttribute("data-came-back", "");
           row?.addEventListener("animationend", () => row.removeAttribute("data-came-back"), {
             once: true,
