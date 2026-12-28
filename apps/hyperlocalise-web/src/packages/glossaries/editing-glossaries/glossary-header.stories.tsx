@@ -43,7 +43,6 @@ const meta = {
     },
     canManage: true,
     canContribute: true,
-    backLink: <a href="/org/acme/glossaries" />,
     menu: (
       <GlossaryMenu
         historyLink={<a href="/org/acme/glossaries/glossary-1/imports" />}

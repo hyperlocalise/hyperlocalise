@@ -199,12 +199,12 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
     <>
       <HyperlabPageShell
         testId="page-hyperlab-audience-detail"
+        isDetail
         title={
           isNew
             ? intl.formatMessage(messages.newAudienceTitle)
             : (audience?.name ?? intl.formatMessage(messages.audiencesTitle))
         }
-        backLink={listLink}
         controls={
           <>
             <Badge variant="outline">

@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const alignFilesPageMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to memory",
-    id: "rhC2HaGPJA",
-    description: "Link from the align files page back to the translation memory",
-  },
   title: {
     defaultMessage: "Align files",
     id: "NuH/1eCjYM",

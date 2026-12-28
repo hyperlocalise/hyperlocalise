@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -169,6 +170,11 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       (await call(() => dictionaryClient.get({ param }), messages.loadFailed)).dictionary,
   });
   const dictionary = dictionaryQuery.data;
+  useAppShellBreadcrumbAppend({
+    id: "dictionary-detail",
+    label: dictionary?.name,
+    isLoading: dictionaryQuery.isLoading,
+  });
   const status: DictionaryStatus = dictionary?.status ?? "active";
   const canEdit = canWriteDictionaries && status !== "archived";
   const localeCounts = dictionary?.localeCounts ?? [];
@@ -606,7 +612,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         dictionary={dictionary ?? null}
         isLoading={dictionaryQuery.isLoading}
         loadError={dictionaryQuery.isError ? dictionaryQuery.error.message : null}
-        backLink={<OrgNavLink href={dictionariesHref} />}
         status={status}
         localeCounts={localeCounts}
         locale={locale}

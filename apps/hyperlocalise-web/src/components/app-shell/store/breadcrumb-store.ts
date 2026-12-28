@@ -68,6 +68,7 @@ export class BreadcrumbStore {
       for (const override of this.overrides.values()) {
         if (override.index === index) {
           return {
+            ...crumb,
             label: override.label,
             href: override.href ?? crumb.href,
             isLoading: override.isLoading,
@@ -80,6 +81,7 @@ export class BreadcrumbStore {
           const matchesLabel = crumb.label === override.matchSegment;
           if (matchesHref || matchesLabel) {
             return {
+              ...crumb,
               label: override.label,
               href: override.href ?? crumb.href,
               isLoading: override.isLoading,
@@ -100,6 +102,10 @@ export class BreadcrumbStore {
       render: append.render,
     }));
 
-    return [...overridden, ...appended];
+    // A page under the named thing, such as its history, stays last.
+    const subpages = overridden.filter((crumb) => crumb.isSubpage);
+    return subpages.length > 0
+      ? [...overridden.filter((crumb) => !crumb.isSubpage), ...appended, ...subpages]
+      : [...overridden, ...appended];
   }
 }

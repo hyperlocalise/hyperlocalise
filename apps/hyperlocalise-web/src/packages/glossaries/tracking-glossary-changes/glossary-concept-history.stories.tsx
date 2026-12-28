@@ -33,7 +33,6 @@ const meta = {
   parameters: { layout: "fullscreen", pageText: { disable: true } },
   args: {
     conceptName: "Agency",
-    backLink: <a href="/org/acme/glossaries/glossary-1/concepts/concept-1" />,
     languages: ["en-US", "fr-FR"],
     events: glossaryHistoryFixture.filter((event) => event.conceptId !== null),
     loading: false,

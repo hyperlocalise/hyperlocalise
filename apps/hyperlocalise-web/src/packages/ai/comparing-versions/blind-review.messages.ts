@@ -14,11 +14,6 @@
 import { defineMessages } from "react-intl";
 
 export const blindReviewMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to the eval",
-    id: "hpfLiufKTL",
-    description: "Link from the comparison to its eval",
-  },
   title: {
     defaultMessage: "Which translation is better?",
     id: "J5IIrFGoqg",

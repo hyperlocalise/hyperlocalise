@@ -66,7 +66,6 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   distributions: loadedDistributions,
   audiences,
   onSave,
-  listLink,
   renderIssueLink,
   renderAudienceLink,
   renderPackComparison,
@@ -77,8 +76,6 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   audiences: readonly HyperlabAudience[];
   /** Saves the draft, starts it when asked to, and leaves the page. */
   onSave: (draft: CreateExperimentStore["payload"], activate: boolean) => Promise<unknown>;
-  /** A link without content, back to the list. */
-  listLink: ReactElement;
   renderIssueLink: RenderExperimentLink;
   renderAudienceLink: (audienceId: string) => ReactElement;
   renderPackComparison: (variants: readonly ComparedVariant[]) => ReactNode;
@@ -117,8 +114,8 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   return (
     <HyperlabPageShell
       testId="page-hyperlab-experiment-new"
+      isDetail
       title={intl.formatMessage(messages.createExperimentTitle)}
-      backLink={listLink}
     >
       <Rows spacing="3u">
         <Box tagName="nav" aria-label={intl.formatMessage(messages.stepsLabel)}>

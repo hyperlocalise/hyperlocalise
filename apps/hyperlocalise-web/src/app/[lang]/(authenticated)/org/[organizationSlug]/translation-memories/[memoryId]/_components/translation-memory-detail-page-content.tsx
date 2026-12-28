@@ -189,7 +189,6 @@ const TranslationMemoryDetailPageContentView = observer(
 
     const providerKind = memory?.externalProviderKind ?? liveMemory?.providerKind;
     const provider = providerKind ? providerLabel(providerKind) : null;
-    const listLink = <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />;
     const providerStatus = provider ? (
       <ProviderMemoryStatus
         provider={provider}
@@ -236,7 +235,7 @@ const TranslationMemoryDetailPageContentView = observer(
           spacing="3u"
           data-testid="page-translation-memory"
         >
-          <UnreadMemoryHeader listLink={listLink} />
+          <UnreadMemoryHeader />
           {providerStatus}
         </Box>
       );
@@ -282,7 +281,6 @@ const TranslationMemoryDetailPageContentView = observer(
             }}
             can={{ edit: canEdit, replace: canFindReplace, delete: canDeleteMemory }}
             links={{
-              list: listLink,
               align: <OrgNavLink href={alignHref} />,
               analysis: (
                 <OrgNavLink

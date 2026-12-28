@@ -14,7 +14,7 @@
  */
 import { GuidelineIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { DownloadSimpleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -68,8 +68,6 @@ function GuidelineStatusBadge({ status }: { status: GuidelineStatus }) {
 
 type GuidelineViewProps = {
   guideline: Guideline;
-  /** Leads back to the list. */
-  backLink: ReactElement;
   canEdit: boolean;
   /** Over once the page shows what was saved. */
   onAlwaysApplyChange: (alwaysApply: boolean) => Promise<void>;
@@ -125,7 +123,6 @@ export function GuidelineView({
 
 function LoadedGuidelineView({
   guideline,
-  backLink,
   canEdit,
   onAlwaysApplyChange,
   onDownload,
@@ -165,10 +162,6 @@ function LoadedGuidelineView({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGuideline} />,
-          link: backLink,
-        }}
         title={guideline.title}
         badge={<GuidelineStatusBadge status={guideline.status} />}
         description={

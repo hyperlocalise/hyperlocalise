@@ -204,7 +204,6 @@ export function TeamDetailPageContent({
   return (
     <TeamDetailPageView
       navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
-      teamsLink={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
       renderProjectLink={(projectId, props) => (
         <OrgNavLink {...props} href={`/org/${organizationSlug}/projects/${projectId}`} />
       )}

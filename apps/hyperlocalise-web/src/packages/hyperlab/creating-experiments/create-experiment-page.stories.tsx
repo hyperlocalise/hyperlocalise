@@ -46,7 +46,6 @@ const meta = {
     distributions: loaded(hyperlabDistributionsFixture),
     audiences: hyperlabAudiencesFixture,
     onSave: fn(async () => {}),
-    listLink: sampleLink,
     renderIssueLink: renderSentenceLink,
     renderAudienceLink: () => sampleLink,
     renderPackComparison: () => null,

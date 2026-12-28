@@ -12,13 +12,11 @@
  */
 import type { Icon } from "@phosphor-icons/react";
 // Server components render this file, and the package's main entry needs React context.
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 
-import { BackIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 
 import { Badge } from "./badge";
-import { Button } from "./button";
 import { Box } from "./layout/box";
 import { Column } from "./layout/column";
 import { Row } from "./layout/row";
@@ -31,8 +29,10 @@ import { Text, Title, TypographyP } from "./typography";
  *
  * - `shell`: the app shell breadcrumb already names the page (Projects, Glossaries, …). The
  *   header keeps a screen-reader-only `h1` so the document still has one.
- * - `visible`: the shell does not name what is on screen (a HyperLab experiment, a team), or the
- *   page has a description to go with its name (settings), so the header shows the `h1`.
+ * - `visible`: the page has more to say beside its name, such as a description, a status or actions
+ *   (settings, a team, an experiment), so the header shows the `h1`.
+ *
+ * There is no way back here: the path in the app shell has one on every page.
  */
 export type PageHeaderTitleVisibility = "shell" | "visible";
 
@@ -54,7 +54,6 @@ type PageHeaderBaseProps = {
 type ShellTitlePageHeaderProps = PageHeaderBaseProps & {
   titleVisibility?: "shell";
   icon?: never;
-  back?: never;
   badge?: never;
   description?: never;
   meta?: never;
@@ -64,8 +63,6 @@ type VisibleTitlePageHeaderProps = PageHeaderBaseProps & {
   titleVisibility: "visible";
   /** Decorative; hidden from assistive technology so it never joins the title's name. */
   icon?: Icon;
-  /** The way back to the list a detail page belongs to. `link` is an empty link element. */
-  back?: { label: ReactNode; link: ReactElement };
   /** Beside the title: a `Badge`, or a menu that changes the resource's status. */
   badge?: ReactNode;
   description?: ReactNode;
@@ -108,15 +105,9 @@ export function PageHeader(props: PageHeaderProps) {
     );
   }
 
-  const { back, icon, badge, description, meta } = props;
+  const { icon, badge, description, meta } = props;
   return (
     <header data-slot="page-header" className="flex flex-col gap-3">
-      {back ? (
-        <Button variant="ghost" size="sm" width="content" flushStart render={back.link}>
-          <BackIcon data-icon="inline-start" />
-          {back.label}
-        </Button>
-      ) : null}
       <Row
         spacing="1.5u"
         alignY="start"

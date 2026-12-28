@@ -36,7 +36,6 @@ export function GlossaryRunHistory({
   status,
   onRetry,
   glossaryName,
-  backLink,
   reportLink,
   hasMore,
   loadingMore,
@@ -46,7 +45,6 @@ export function GlossaryRunHistory({
   status: "loading" | "failed" | "ready";
   onRetry: () => void;
   glossaryName?: string;
-  backLink: ReactElement;
   /** An empty link to the report of a run. */
   reportLink: (runId: string) => ReactElement;
   hasMore: boolean;
@@ -67,10 +65,6 @@ export function GlossaryRunHistory({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         meta={

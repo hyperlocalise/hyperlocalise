@@ -25,11 +25,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "gwktwVJXo1",
     description: "Title of the page that sets up a repository sync for a project",
   },
-  backToSync: {
-    defaultMessage: "Sync",
-    id: "KYvthihx85",
-    description: "Link from a repository sync back to the project's Sync page",
-  },
   errorGitHubAutomationOverlap: {
     defaultMessage:
       "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
