@@ -14,7 +14,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useCallback, useState } from "react";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -80,7 +80,10 @@ export const Menu: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: /^Filter queue/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Translated by" }));
-    await expect(await screen.findByRole("menuitemradio", { name: "Ada Lovelace" })).toBeVisible();
+    // The values fade in.
+    await waitFor(() =>
+      expect(screen.getByRole("menuitemradio", { name: "Ada Lovelace" })).toBeVisible(),
+    );
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Spring launch" }));
   },
 };
@@ -119,6 +122,24 @@ export const RepetitionsAndNumbers: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: /Not only numbers/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
+/** Keeps the strings with tags in their text, such as bold or links. Labels are another field. */
+export const InlineTags: Story = {
+  render: () => <Filters initial={{ filter: "all" }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Inline tags" }));
+    // The values fade in.
+    await waitFor(() =>
+      expect(screen.getByRole("menuitemradio", { name: "No inline tags" })).toBeVisible(),
+    );
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Has inline tags" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Has inline tags/, hidden: true }),
     ).toBeVisible();
   },
 };

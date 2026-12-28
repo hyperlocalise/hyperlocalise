@@ -46,6 +46,8 @@ export const projectFileCatQueueSortSchema = z.enum([
   "target_text_desc",
   "target_length_asc",
   "target_length_desc",
+  "inline_tags_desc",
+  "inline_tags_asc",
   "updated_desc",
   "updated_asc",
   "created_desc",

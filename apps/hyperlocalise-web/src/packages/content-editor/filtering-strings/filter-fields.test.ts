@@ -300,6 +300,16 @@ describe("queue filter fields", () => {
     });
   });
 
+  it("filters by inline tags, beside the labels people give a string", () => {
+    const filters = choose(["labels", "checkout"], ["inline_tags", "with"]);
+    expect(filters.advanced).toMatchObject({ includeLabelIds: ["checkout"], inlineTags: "with" });
+    expect(on(filters)).toEqual({ labels: ["checkout"], inline_tags: ["with"] });
+    expect(on(toggleQueueFilterValue(filters, "inline_tags", "without"))).toEqual({
+      labels: ["checkout"],
+      inline_tags: ["without"],
+    });
+  });
+
   it("filters by the score of a memory match, as one field", () => {
     const band = choose(["memory_match", "85-94"]);
     expect(band.advanced).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });

@@ -1168,6 +1168,8 @@ func isValidEditorCatQueueSort(sort string) bool {
 		"target_text_desc",
 		"target_length_asc",
 		"target_length_desc",
+		"inline_tags_desc",
+		"inline_tags_asc",
 		"updated_desc",
 		"updated_asc",
 		"created_desc",
@@ -1178,6 +1180,9 @@ func isValidEditorCatQueueSort(sort string) bool {
 		return false
 	}
 }
+
+// editorCatInlineTagCountSQL is the number of tags in a string's source text.
+const editorCatInlineTagCountSQL = `regexp_count(k.source_text, '` + editorCatInlineTagPattern + `')`
 
 // editorCatQueueOrder is how a queue's keys are sorted.
 type editorCatQueueOrder struct {
@@ -1280,6 +1285,10 @@ func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, a
 		return withTranslation(`char_length(`+targetText+`)`, `asc nulls last`)
 	case "target_length_desc":
 		return withTranslation(`char_length(`+targetText+`)`, `desc nulls last`)
+	case "inline_tags_desc":
+		return keysOnly(editorCatInlineTagCountSQL, `desc`)
+	case "inline_tags_asc":
+		return keysOnly(editorCatInlineTagCountSQL, `asc`)
 	case "updated_desc":
 		return withTranslation(updatedAt, `desc`)
 	case "updated_asc":

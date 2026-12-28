@@ -52,6 +52,8 @@ export const queueSortMessageByValue: Record<ContentEditorQueueSort, QueuePanelM
   target_text_desc: filterNameMessages.sortTargetTextDesc,
   target_length_asc: filterNameMessages.sortTargetLengthAsc,
   target_length_desc: filterNameMessages.sortTargetLengthDesc,
+  inline_tags_desc: filterNameMessages.sortInlineTagsDesc,
+  inline_tags_asc: filterNameMessages.sortInlineTagsAsc,
   updated_desc: filterNameMessages.sortUpdatedDesc,
   updated_asc: filterNameMessages.sortUpdatedAsc,
   created_desc: filterNameMessages.sortCreatedDesc,

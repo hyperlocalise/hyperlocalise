@@ -108,6 +108,11 @@
                   "id": "editor.find.sort.length",
                   "title": "Sort by the length of the translation",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.find.sort.inline-tags",
+                  "title": "Sort by the number of tags inside the text, such as bold or links",
+                  "who": "Translator"
                 }
               ]
             },
@@ -168,6 +173,11 @@
             {
               "id": "editor.find.numbers",
               "title": "Show only the strings that are just numbers, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.inline-tags",
+              "title": "Show only the strings with tags inside the text, or leave them out",
               "who": "Translator"
             },
             {
