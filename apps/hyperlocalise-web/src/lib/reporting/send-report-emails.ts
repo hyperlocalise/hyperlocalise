@@ -13,7 +13,7 @@
 import { render } from "@react-email/render";
 import { Resend } from "resend";
 
-import { brandLogomarkDarkModePngSrc } from "@/lib/brand/brand-assets";
+import { brandLogomarkEmailSrc } from "@/lib/brand/brand-assets";
 import { reportEmailQuery } from "@/components/reports/report-email-query";
 import {
   isReportEmailReport,
@@ -105,7 +105,7 @@ async function buildEmail(
     reportUrl,
     settingsUrl: `${reportUrl}#${REPORT_EMAILS_HASH}`,
     // Not the SVG: Gmail and Outlook do not show one.
-    brandLogoUrl: `${appOrigin()}${brandLogomarkDarkModePngSrc}`,
+    brandLogoUrl: `${appOrigin()}${brandLogomarkEmailSrc}`,
   };
   return {
     subject: reportEmailSubject(props),
