@@ -322,7 +322,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
-- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Columns and row size are kept with the person's account, so they are the same on another computer. Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
+- **Every list on a page is the same table. A row is one line of 36px, with the second line beside the name, so people see more at once. Each person can switch every list to two lines of 56px.** Columns and row size are kept with the person's account, so they are the same on another computer. A saved view keeps its own columns, and opening it never changes the usual ones. Use [`GroupedTable`](apps/hyperlocalise-web/src/components/ui/grouped-table.tsx) with `useTableLayout` and a [`TableColumnsMenu`](apps/hyperlocalise-web/src/components/ui/table-columns-menu.tsx), and [`RowName`](apps/hyperlocalise-web/src/components/ui/row-name.tsx) for the first column.
   - **Order:** checkbox, name, status, where it belongs (source, project, languages), people, numbers, dates, then the row's buttons. People can move every column but the name.
   - **Sort:** press a heading to sort, again to turn it around, and once more for the list's own order. Words start with A, numbers with the largest, dates with the newest, statuses with what needs work. Rows without a value come last both ways. A list that loads in parts sorts on the server, or its headings don't sort.
   - **Width:** drag the edge of a heading, double-click it to fit, or press Alt with an arrow key. The other columns keep their width, and the name stays in place when the list slides sideways.
@@ -487,6 +487,16 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: built-in fields such as status, assignee and due date, or the custom fields of a query, which change where they are shown.
   Example: [`custom-fields-card.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/filling-in-fields/custom-fields-card.tsx) and [`field-table.tsx`](apps/hyperlocalise-web/src/packages/custom-fields/listing-by-fields/field-table.tsx).
   <!-- 2026-12-26: "approve One form, with the table from Columns added to it", over "In place" and "Columns" in a prototype, approved with "write all" -->
+
+- **Anything with a "..." button opens the same menu on a right-click, in web and in Iris, on every page and not only in the editor. A right-click is never the only way to an action.** Use [`RowMenu`](apps/hyperlocalise-web/src/components/ui/row-menu.tsx) around the row or card and a `RowMenuButton` at its end, so both share one list of items.
+  - **Values:** an item that changes a field shows what it is set to now, with its icon and color: "Assignee", then the picture and name. Give `DropdownMenuSubTrigger` a `value`. Every action is one line with an icon.
+  - **Order:** open, change, share, then delete in red. What a person can't do is left out.
+  - **Several rows:** on a ticked row the menu changes every ticked row, and its first line says how many. On another row it changes only that one.
+  - **Text:** in a text field or over selected text, web keeps the browser's menu. Iris shows spelling, cut, copy and paste.
+
+  Why: people learn one menu and find it everywhere, and they see the state of a row without opening it.
+  Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
+  <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
 
 - **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
   Why: short rows are quicker to scan, and the icon already says which field it is.
@@ -712,10 +722,10 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Why: keyboard actions repeat all day, and a transition makes each one feel slower.
   Example: `data-[modality=keyboard]:transition-none` in [`dropdown-menu.tsx`](apps/hyperlocalise-web/src/components/ui/dropdown-menu.tsx).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
-- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
+- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. A menu that a right-click opens at the pointer shows at once, with its submenus, and only fades away: the computer's own menus do the same, and people open them all day. Marketing pages may run longer.
   Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
   Lint: `hyperlocalise/motion-tokens`, which also stops loaders made by hand.
-  <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
+  <!-- 2026-12-23: proposed in the animation review, approved with "write all"; 2026-12-28: the menu at the pointer, approved with "Write all" -->
 - **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.
   Why: a frozen spinner looks stuck, and a fade still shows that something changed.
   Lint: `hyperlocalise/motion-tokens` for smooth scrolling.

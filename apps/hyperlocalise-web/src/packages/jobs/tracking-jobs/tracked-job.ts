@@ -68,6 +68,8 @@ type JobLinkKind =
   /** The same in a row of a table, as low as the row allows. */
   | "row-content-editor"
   | "card-content-editor"
+  /** A plain link without content, for an item of a menu. */
+  | "menu"
   | "quiet";
 
 export type JobLinkRenderer = (props: {

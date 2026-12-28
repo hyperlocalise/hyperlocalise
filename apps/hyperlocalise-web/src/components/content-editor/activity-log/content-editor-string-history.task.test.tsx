@@ -68,6 +68,15 @@ function renderHistory(taskScope: ContentEditorTaskScope | null) {
         skippedChangedCount: 0,
         skippedLockedCount: 0,
         skippedSourceReviewCount: 2,
+        skippedStrings: [
+          {
+            externalStringId: "b-1",
+            key: "cart.total",
+            sourceText: "Total",
+            targetLocale: "de",
+            reason: "source_review",
+          },
+        ],
       })),
     },
   };
@@ -127,13 +136,16 @@ describe("a string whose source text waits for review", () => {
     );
   });
 
-  it("counts the strings an undo left alone", async () => {
+  it("lists the translations an undo left alone", async () => {
     renderHistory(null);
 
     const [undo] = await screen.findAllByRole("button", { name: "Undo this change everywhere" });
     await userEvent.click(undo!);
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
-    const left = await screen.findByText(/^2 strings were left as they are/);
+    const left = await screen.findByText("2 translations were left as they are");
     expect(left.closest("li")).toContainElement(undo!);
+    expect(screen.getByText("cart.total").closest("li")).toHaveTextContent(
+      "Source text waits for approval",
+    );
   });
 });

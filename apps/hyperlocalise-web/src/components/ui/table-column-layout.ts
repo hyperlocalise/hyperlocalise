@@ -168,6 +168,8 @@ export const TABLE_COLUMN_REM = {
   compact: 9,
   medium: 12,
   wide: 14,
+  /** For a long text that is as important as the name, such as a translation. Give it a `minRem`. */
+  text: 20,
 } as const;
 
 /** A column of languages, with a `LanguageList` that `collapses`. */

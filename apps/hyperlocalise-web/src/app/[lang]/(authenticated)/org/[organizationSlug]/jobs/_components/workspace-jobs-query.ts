@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { hashKey } from "@tanstack/react-query";
+
 import type { GoSvcJobApi, GoSvcJobListQuery } from "@/lib/go-svc/go-svc-job-api";
 import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
 import {
@@ -23,7 +25,7 @@ import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
 
-/** Narrows and sorts native jobs by the workspace's own fields. */
+/** Narrows native jobs by the workspace's own fields, and sorts them by a field or a column. */
 export type JobFieldQuery = { filters: readonly FieldFilter[]; sort: FieldSort | null };
 
 export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
@@ -68,9 +70,21 @@ export function nativeJobsQueryKey(
     input.statusFilter,
     input.projectId ?? "workspace",
     input.availableOnly ? "available" : "all",
-    ...(input.fields?.filters.length || input.fields?.sort ? [input.fields] : []),
+    ...(input.fields?.filters.length ? [{ filters: input.fields.filters }] : []),
     ...(input.plan && Object.keys(input.plan).length > 0 ? [input.plan] : []),
+    ...(input.fields?.sort ? [{ sort: input.fields.sort }] : []),
   ] as const;
+}
+
+const withoutSort = (key: readonly unknown[]) =>
+  hashKey(key.filter((part) => !(typeof part === "object" && part !== null && "sort" in part)));
+
+/** Whether two keys are of the same jobs in another order. The list can then stay in view. */
+export function sameJobsInAnotherOrder(
+  key: readonly unknown[] | undefined,
+  other: readonly unknown[],
+) {
+  return key !== undefined && withoutSort(key) === withoutSort(other);
 }
 
 export function tmsJobsQueryKey(

@@ -443,7 +443,7 @@ export class GoSvcJobApi {
     );
   }
 
-  /** A job's progress log. `includeDetails` adds the changes people made to its fields. */
+  /** A job's progress log. `includeDetails` adds the changes people made to its fields, and undos. */
   listEvents(
     organizationSlug: string,
     jobId: string,
@@ -452,7 +452,10 @@ export class GoSvcJobApi {
     const { includeDetails, ...requestOptions } = options;
     return this.request.json<{ events: JobEventRecord[]; names?: JobEventNames }>(
       orgPath(organizationSlug, "jobs", jobId, "events"),
-      { ...(includeDetails ? { query: { include: "details" } } : {}), ...requestOptions },
+      {
+        ...(includeDetails ? { query: { include: ["details", "undone"] } } : {}),
+        ...requestOptions,
+      },
     );
   }
 

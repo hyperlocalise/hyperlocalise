@@ -15,15 +15,19 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorPageHeaderMessages = defineMessages({
-  backToFiles: {
+  filesTitle: {
     defaultMessage: "Files",
-    id: "rvo4JsehgL",
-    description:
-      "Breadcrumb link at the start of the Content Editor header that goes back to the project's file list",
+    id: "0thruGPATO",
+    description: "Title of the content editor's page while no single file is open",
   },
-  backToFilesLabel: {
-    defaultMessage: "Back to the file list",
-    id: "y4VweikZn7",
-    description: "Accessible label for the Files breadcrumb link in the Content Editor header",
+  backToFiles: {
+    defaultMessage: "Back to files",
+    id: "B1jNMY+z5W",
+    description: "Link at the start of the content editor's header that goes to the Files page",
+  },
+  backToJob: {
+    defaultMessage: "Back to job",
+    id: "FrQllBl9DX",
+    description: "Link at the start of the content editor's header that goes back to the job",
   },
 });

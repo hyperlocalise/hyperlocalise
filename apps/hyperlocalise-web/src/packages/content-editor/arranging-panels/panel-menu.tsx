@@ -14,10 +14,12 @@
  */
 import {
   ArrowsOutCardinalIcon,
+  ArrowSquareOutIcon,
   CaretLineDownIcon,
   DotsThreeIcon,
   EyeSlashIcon,
 } from "@phosphor-icons/react";
+import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,7 @@ const EDGE_SLOTS = [
 export function ContentEditorPanelMenu({
   view,
   slot,
+  pageLink,
   canMove,
   canCollapse,
   canHide,
@@ -58,6 +61,8 @@ export function ContentEditorPanelMenu({
   view: ContentEditorViewDefinition;
   /** Where the panel is now. */
   slot: ContentEditorViewSlot | null;
+  /** An empty link to the page that shows the same thing in full, if there is one. */
+  pageLink?: ReactElement;
   /** False in a window of its own, whose panels aren't in the main layout. */
   canMove: boolean;
   canCollapse: boolean;
@@ -86,6 +91,15 @@ export function ContentEditorPanelMenu({
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" width="xs">
+        {pageLink ? (
+          <DropdownMenuItem render={pageLink}>
+            <ArrowSquareOutIcon aria-hidden />
+            <FormattedMessage
+              {...messages.openPage}
+              values={{ panel: intl.formatMessage(view.title) }}
+            />
+          </DropdownMenuItem>
+        ) : null}
         {view.kind === "tool" ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!canMove}>

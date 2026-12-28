@@ -216,7 +216,7 @@ export function TaskJobContentEditor({
         projectId,
         showFileSidebar: false,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: () => undefined,
         onLocaleChange: handleLocaleChange,

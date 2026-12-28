@@ -15,20 +15,15 @@
 import { NoValue } from "@/components/ui/no-value";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RowMenu, RowMenuButton, RowMenuLinkItems } from "@/components/ui/row-menu";
+import { MembersIcon, TeamsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DoneMarkState } from "@/components/ui/done-mark";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -96,70 +91,45 @@ function TeamsTableHeader() {
   );
 }
 
-function TeamRowActions({
+function TeamMenuItems({
   team,
   renderTeamLink,
   canManageTeams,
-  isDeletingTeam,
   onEditTeam,
   onDeleteTeam,
 }: {
   team: TeamSummaryRow;
   renderTeamLink: RenderTeamLink;
   canManageTeams: boolean;
-  isDeletingTeam: boolean;
   onEditTeam: (team: TeamSummaryRow) => void;
   onDeleteTeam: (team: TeamSummaryRow) => void;
 }) {
-  const intl = useIntl();
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            size="icon-sm"
-            aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
-              teamName: team.name,
-            })}
-            disabled={isDeletingTeam}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuItem render={renderTeamLink(team.id, {})}>
-            <FormattedMessage {...teamsPageViewMessages.openTeam} />
+    <>
+      <RowMenuLinkItems link={renderTeamLink(team.id, {})} icon={<TeamsIcon />}>
+        <FormattedMessage {...teamsPageViewMessages.openTeam} />
+      </RowMenuLinkItems>
+      <DropdownMenuSeparator />
+      {canManageTeams ? (
+        <DropdownMenuItem onClick={() => onEditTeam(team)}>
+          <PencilSimpleIcon />
+          <FormattedMessage {...teamsPageViewMessages.editTeam} />
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem render={renderTeamLink(team.id, {})}>
+        <MembersIcon />
+        <FormattedMessage {...teamsPageViewMessages.manageMembers} />
+      </DropdownMenuItem>
+      {canManageTeams ? (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={() => onDeleteTeam(team)}>
+            <TrashIcon />
+            <FormattedMessage {...teamsPageViewMessages.deleteTeamMenu} />
           </DropdownMenuItem>
-          {canManageTeams ? (
-            <DropdownMenuItem onClick={() => onEditTeam(team)}>
-              <FormattedMessage {...teamsPageViewMessages.editTeam} />
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem render={renderTeamLink(team.id, {})}>
-            <FormattedMessage {...teamsPageViewMessages.manageMembers} />
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        {canManageTeams ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => onDeleteTeam(team)}
-                disabled={isDeletingTeam}
-              >
-                <FormattedMessage {...teamsPageViewMessages.deleteTeamMenu} />
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -291,75 +261,87 @@ export function TeamsPageView({
             <TeamsTableHeader />
             <TableBody>
               {pageState.teams.map((team) => (
-                <TableRow key={team.id}>
-                  <TableRowHeader>
-                    <Row spacing="1.5u" alignY="center">
-                      <TeamAvatar team={team} />
-                      <Column alignY="center">
-                        {renderTeamLink(team.id, {
-                          className:
-                            "block min-w-0 rounded-md transition-colors hover:text-foreground",
-                          children: (
-                            <>
-                              <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-                                <Text lineClamp={1} size="small" weight="medium" tone="content">
-                                  {team.name}
-                                </Text>
-                                {team.isVendor ? (
-                                  <Badge variant="outline">
-                                    <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
-                                  </Badge>
-                                ) : null}
-                                {removedMarkAt?.(team.id) ?? done?.markAt(team.id)}
-                              </Row>
-                              <Box paddingTop="0.25u" hideAbove="medium">
-                                <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
-                                  {team.slug}
-                                </Text>
-                              </Box>
-                            </>
-                          ),
-                        })}
-                      </Column>
-                    </Row>
-                  </TableRowHeader>
-
-                  <TableCell hideBelow="medium">
-                    <Text lineClamp={1} size="small" tone="subtle">
-                      {team.slug}
-                    </Text>
-                  </TableCell>
-
-                  <TableCell label={<FormattedMessage {...teamsPageViewMessages.columnYourRole} />}>
-                    <Text tagName="span" size="small" tone="content">
-                      {team.currentUserRole ? (
-                        getTeamRoleLabel(team.currentUserRole, intl)
-                      ) : (
-                        <NoValue label={intl.formatMessage(teamsPageViewMessages.noRole)} />
-                      )}
-                    </Text>
-                  </TableCell>
-
-                  <TableCell
-                    label={<FormattedMessage {...teamsPageViewMessages.columnMembers} />}
-                    numeric
-                  >
-                    {team.memberCount}
-                  </TableCell>
-
-                  <TableCell align="end">
-                    {removedMarkAt?.(team.id) ? null : (
-                      <TeamRowActions
+                <RowMenu
+                  key={team.id}
+                  label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
+                    teamName: team.name,
+                  })}
+                  disabled={isDeletingTeam}
+                  items={
+                    removedMarkAt?.(team.id) ? null : (
+                      <TeamMenuItems
                         team={team}
                         renderTeamLink={renderTeamLink}
                         canManageTeams={pageState.canManageTeams}
-                        isDeletingTeam={isDeletingTeam}
                         onEditTeam={onEditingTeamChange}
                         onDeleteTeam={onDeletingTeamChange}
                       />
-                    )}
-                  </TableCell>
-                </TableRow>
+                    )
+                  }
+                >
+                  <TableRow>
+                    <TableRowHeader>
+                      <Row spacing="1.5u" alignY="center">
+                        <TeamAvatar team={team} />
+                        <Column alignY="center">
+                          {renderTeamLink(team.id, {
+                            className:
+                              "block min-w-0 rounded-md transition-colors hover:text-foreground",
+                            children: (
+                              <>
+                                <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+                                  <Text lineClamp={1} size="small" weight="medium" tone="content">
+                                    {team.name}
+                                  </Text>
+                                  {team.isVendor ? (
+                                    <Badge variant="outline">
+                                      <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
+                                    </Badge>
+                                  ) : null}
+                                  {removedMarkAt?.(team.id) ?? done?.markAt(team.id)}
+                                </Row>
+                                <Box paddingTop="0.25u" hideAbove="medium">
+                                  <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
+                                    {team.slug}
+                                  </Text>
+                                </Box>
+                              </>
+                            ),
+                          })}
+                        </Column>
+                      </Row>
+                    </TableRowHeader>
+
+                    <TableCell hideBelow="medium">
+                      <Text lineClamp={1} size="small" tone="subtle">
+                        {team.slug}
+                      </Text>
+                    </TableCell>
+
+                    <TableCell
+                      label={<FormattedMessage {...teamsPageViewMessages.columnYourRole} />}
+                    >
+                      <Text tagName="span" size="small" tone="content">
+                        {team.currentUserRole ? (
+                          getTeamRoleLabel(team.currentUserRole, intl)
+                        ) : (
+                          <NoValue label={intl.formatMessage(teamsPageViewMessages.noRole)} />
+                        )}
+                      </Text>
+                    </TableCell>
+
+                    <TableCell
+                      label={<FormattedMessage {...teamsPageViewMessages.columnMembers} />}
+                      numeric
+                    >
+                      {team.memberCount}
+                    </TableCell>
+
+                    <TableCell align="end">
+                      <RowMenuButton />
+                    </TableCell>
+                  </TableRow>
+                </RowMenu>
               ))}
             </TableBody>
           </Table>

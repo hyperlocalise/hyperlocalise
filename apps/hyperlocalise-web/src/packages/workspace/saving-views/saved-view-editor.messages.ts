@@ -45,6 +45,13 @@ export const savedViewEditorMessages = defineMessages({
     description:
       "Hint in the form for a saved view of a list. The filters are just above and below it",
   },
+  savesFiltersAndColumns: {
+    defaultMessage:
+      "Saves the filters, search, sort and columns you see now. Change them any time before you save.",
+    id: "q1buOEhhNp",
+    description:
+      "Hint in the form for a saved view of a list with columns. The filters and the Columns menu are just above and below it",
+  },
   nothingToSave: {
     defaultMessage: "Add a filter or a search to save it in this view.",
     id: "uh8u4tm+c3",

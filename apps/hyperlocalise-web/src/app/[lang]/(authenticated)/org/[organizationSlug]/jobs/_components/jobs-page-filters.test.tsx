@@ -124,4 +124,31 @@ describe("the filters above the jobs list", () => {
     expect(await screen.findByRole("menuitem", { name: /^Due date/ })).toBeVisible();
     expect(screen.queryByRole("menuitem", { name: /^Assigned to/ })).toBeNull();
   });
+
+  it("sorts by a heading at once, and asks the service which jobs come first", async () => {
+    const nativeJob = (id: string, title: string) => ({
+      id,
+      projectId: "website",
+      kind: "translation",
+      status: "queued",
+      inputPayload: { metadata: { title } },
+      updatedAt: `2026-06-0${id}T00:00:00Z`,
+      createdAt: "2026-06-01T00:00:00Z",
+    });
+    const jobs = [nativeJob("2", "Pricing"), nativeJob("1", "Banner")];
+    mocks.jobs.mockResolvedValueOnce({ jobs });
+    const user = openJobs();
+    await screen.findByRole("link", { name: "Pricing" });
+
+    let answer: (page: { jobs: unknown[] }) => void = () => {};
+    mocks.jobs.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await user.click(screen.getByRole("button", { name: "Job" }));
+    const names = () => screen.getAllByRole("link").map((link) => link.textContent);
+    await waitFor(() => expect(names()).toEqual(["Banner", "Pricing"]));
+    expect(lastQuery()).toMatchObject({ sortField: "name" });
+    expect(window.location.search).toBe("?sort=name");
+
+    answer({ jobs: [nativeJob("3", "About us"), ...jobs] });
+    await waitFor(() => expect(names()).toEqual(["About us", "Banner", "Pricing"]));
+  });
 });

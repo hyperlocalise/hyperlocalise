@@ -64,7 +64,14 @@ const isoDateTimeQuerySchema = z
   });
 
 export const memoryEntryReviewStatusSchema = z.enum(["approved", "pending", "rejected"]);
-export const memoryEntryListSortSchema = z.enum(["created_at", "updated_at"]);
+export const memoryEntryListSortSchema = z.enum([
+  "created_at",
+  "updated_at",
+  "source_text",
+  "target_text",
+  "review_status",
+  "suggested_count",
+]);
 export const memoryEntryListSortDirSchema = z.enum(["asc", "desc"]);
 
 export const listMemoryEntriesQuerySchema = z

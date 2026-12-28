@@ -21,6 +21,16 @@ export const MEMORY_ENTRY_ORIGINS = [
   "approved_job",
 ] as const;
 
+/** What the service can order entries by. By review, drafts come first, then rejected ones. */
+export const MEMORY_ENTRY_SORTS = [
+  "created_at",
+  "updated_at",
+  "source_text",
+  "target_text",
+  "review_status",
+  "suggested_count",
+] as const;
+
 /** What narrows and orders the list of entries. */
 export type MemoryEntryFilters = {
   search: string;
@@ -36,6 +46,11 @@ export type MemoryEntryFilters = {
   modifiedTo?: string;
   importBatchId?: string;
   neverSuggested?: boolean;
-  sort: "created_at" | "updated_at";
+  sort: (typeof MEMORY_ENTRY_SORTS)[number];
   sortDir: "asc" | "desc";
 };
+
+export type MemoryEntryOrder = Pick<MemoryEntryFilters, "sort" | "sortDir">;
+
+/** The newest first. */
+export const DEFAULT_MEMORY_ENTRY_SORT: MemoryEntryOrder = { sort: "created_at", sortDir: "desc" };

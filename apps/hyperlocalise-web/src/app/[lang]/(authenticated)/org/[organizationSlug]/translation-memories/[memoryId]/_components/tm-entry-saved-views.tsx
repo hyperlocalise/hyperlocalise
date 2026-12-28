@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
+import { MEMORY_ENTRIES_TABLE_ID } from "@/packages/memories/browsing-entries/memory-entries-table";
 import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
 import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
@@ -37,6 +38,7 @@ export function TmEntrySavedViews({
     format: tmEntryViewFormat(memoryId),
     state,
     onOpen,
+    tableId: MEMORY_ENTRIES_TABLE_ID,
   });
   return (
     <>

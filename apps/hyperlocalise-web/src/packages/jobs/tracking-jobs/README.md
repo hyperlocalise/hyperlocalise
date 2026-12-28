@@ -5,7 +5,8 @@ and urgency look.
 
 - `jobs-section.tsx`: `JobsSection`, the jobs of one source as a list or a board, or why there are none. `JobsLoadError` says that they didn't load
 - `jobs-view-switch.tsx`: `JobsViewSwitch`, the switch between the list and the board
-- `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`
+- `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`, and headings that sort when it is given `onSortChange`
+- `job-sort.ts`: `sortJobs`, the order by a column. go-svc's `project-job-sort.go` has the same columns and picks which jobs come first when there are more than a list holds
 - `job-table.tsx`: `JobTable`, the jobs with a column for each of the workspace's own fields
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`
@@ -29,4 +30,4 @@ and urgency look.
 
 The package doesn't load jobs or know the app's addresses. The app turns its own jobs into
 `TrackedJob`s with `useTrackedJobs`, which works out the names, labels and links. `WorkspaceMyJobs` does
-the same for `MyJobs`, and `WorkspaceJobSelectionBar` makes the changes `JobSelectionBar` asks for.
+the same for `MyJobs`, and `WorkspaceJobActions` makes the changes `JobSelectionBar` asks for.

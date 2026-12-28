@@ -811,6 +811,56 @@ func TestOrgJobsListSearch(t *testing.T) {
 	require.Equal(t, []string{titled}, search("spring", "&limit=1"))
 }
 
+func TestOrgJobsListSort(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	at := time.Now().Add(-time.Hour)
+	names := map[string]string{}
+	job := func(name, kind, status, payload string, dueInDays int) string {
+		at = at.Add(time.Minute)
+		id := mustProjectJob(t, f.scope, projectJobSeed{kind: kind, status: status, inputPayload: payload, updatedAt: at})
+		names[id] = name
+		if dueInDays != 0 {
+			_, err := f.scope.Pool.Exec(t.Context(), `update jobs set due_at = now() + $2 * interval '1 day' where id = $1`, id, dueInDays)
+			require.NoError(t, err)
+		}
+		return id
+	}
+	job("banner", "translation", "succeeded", `{"metadata":{"title":"Banner"}}`, -30)
+	job("checkout", "translation", "queued", `{"sourceText":"checkout text"}`, 3)
+	review := job("review", "review", "waiting_for_review", `{}`, 1)
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into review_job_details (job_id, criteria, target_locale, config) values ($1, 'brand tone', 'fr', '{}')`, review)
+	require.NoError(t, err)
+	stored := mustJobSourceStoredFile(t, f.scope, "pricing.json", `{}`)
+	job("pricing", "translation", "failed", `{"sourceFileId":"`+stored+`"}`, 0)
+
+	for sort, want := range map[string][]string{
+		"":         {"pricing", "review", "checkout", "banner"},
+		"name":     {"banner", "checkout", "pricing", "review"},
+		"-name":    {"review", "pricing", "checkout", "banner"},
+		"status":   {"review", "pricing", "checkout", "banner"},
+		"-status":  {"banner", "checkout", "pricing", "review"},
+		"due":      {"review", "checkout", "pricing", "banner"},
+		"-due":     {"checkout", "review", "pricing", "banner"},
+		"updated":  {"banner", "checkout", "review", "pricing"},
+		"-updated": {"pricing", "review", "checkout", "banner"},
+		"project":  {"pricing", "review", "checkout", "banner"},
+	} {
+		for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+			var got []string
+			for _, id := range decodeProjectJobIDs(t, f.get(t, path+"?sortField="+sort)) {
+				got = append(got, names[id])
+			}
+			require.Equal(t, want, got, "%s by %q", path, sort)
+		}
+	}
+	first := decodeProjectJobIDs(t, f.get(t, "/jobs?sortField=due&limit=1"))
+	require.Equal(t, []string{review}, first, "sorted before the list is cut")
+
+	order, args := jobListOrder(projectActor{role: "translator", vendor: true}, jobListQuery{sort: &jobSort{column: "name"}}, nil)
+	require.Equal(t, jobListOrderSQL(false), order)
+	require.Empty(t, args)
+}
+
 func TestOrgJobsListSearchHidesFieldsFromVendors(t *testing.T) {
 	require.Contains(t, jobNameSearchSQL(projectActor{role: "admin"}), "sourceText")
 	vendor := projectActor{role: "translator", vendor: true}

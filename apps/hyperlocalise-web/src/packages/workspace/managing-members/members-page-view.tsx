@@ -15,23 +15,23 @@
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NoValue, ValueLoadError } from "@/components/ui/no-value";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
+import {
+  ChartBarIcon,
+  IdentificationBadgeIcon,
+  PlusIcon,
+  SignOutIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -267,12 +267,10 @@ function MemberLastActive({
   );
 }
 
-function MemberRowActions({
+/** What people can do with a member, or null when there is nothing. */
+function memberMenuItems({
   contributionsLink,
   member,
-  canUpdateRole,
-  canRemove,
-  isBusy,
   onChangeRole,
   onRemove,
   onLeave,
@@ -280,82 +278,51 @@ function MemberRowActions({
   /** Opens what this person did, for people who have joined. */
   contributionsLink: (userId: string) => ReactElement;
   member: MembersListMember;
-  canUpdateRole: boolean;
-  canRemove: boolean;
-  isBusy: boolean;
   onChangeRole: (member: MembersListMember) => void;
   onRemove: (member: MembersListMember) => void;
   /** Set on the signed-in person's own row. */
   onLeave?: () => void;
 }) {
-  const intl = useIntl();
+  const canUpdateRole = member.canUpdateRole === true;
+  const canRemove = member.canRemove === true;
   const isPending = (member.status ?? "active") === "invited";
   const contributions = member.userId && !isPending ? contributionsLink(member.userId) : null;
+  const hasFirstGroup = contributions !== null || canUpdateRole;
 
-  if (!canUpdateRole && !canRemove && !onLeave && !contributions) {
-    return null;
-  }
+  if (!hasFirstGroup && !canRemove && !onLeave) return null;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
-              name: member.displayName,
-            })}
-            disabled={isBusy}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {contributions ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem render={contributions}>
-              <FormattedMessage {...membersPageContentMessages.viewContributions} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-        {contributions && (canUpdateRole || canRemove || onLeave) ? (
-          <DropdownMenuSeparator />
-        ) : null}
-        {canUpdateRole ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>
-              <FormattedMessage {...membersPageContentMessages.changeRole} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-        {canUpdateRole && canRemove ? <DropdownMenuSeparator /> : null}
-        {canRemove ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onRemove(member)}
-              disabled={isBusy}
-            >
-              {isPending ? (
-                <FormattedMessage {...membersPageContentMessages.revokeInvitationMenu} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.removeMemberMenu} />
-              )}
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-        {onLeave ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem variant="destructive" onClick={onLeave} disabled={isBusy}>
-              <FormattedMessage {...membersPageContentMessages.leaveWorkspaceMenu} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      {contributions ? (
+        <DropdownMenuItem render={contributions}>
+          <ChartBarIcon />
+          <FormattedMessage {...membersPageContentMessages.viewContributions} />
+        </DropdownMenuItem>
+      ) : null}
+      {canUpdateRole ? (
+        <DropdownMenuItem onClick={() => onChangeRole(member)}>
+          <IdentificationBadgeIcon />
+          <FormattedMessage {...membersPageContentMessages.changeRole} />
+        </DropdownMenuItem>
+      ) : null}
+      {hasFirstGroup && (canRemove || onLeave) ? <DropdownMenuSeparator /> : null}
+      {canRemove ? (
+        <DropdownMenuItem variant="destructive" onClick={() => onRemove(member)}>
+          <UserMinusIcon />
+          {isPending ? (
+            <FormattedMessage {...membersPageContentMessages.revokeInvitationMenu} />
+          ) : (
+            <FormattedMessage {...membersPageContentMessages.removeMemberMenu} />
+          )}
+        </DropdownMenuItem>
+      ) : null}
+      {onLeave ? (
+        <DropdownMenuItem variant="destructive" onClick={onLeave}>
+          <SignOutIcon />
+          <FormattedMessage {...membersPageContentMessages.leaveWorkspaceMenu} />
+        </DropdownMenuItem>
+      ) : null}
+    </>
   );
 }
 
@@ -563,103 +530,108 @@ export function MembersPageView({
                   const removedMark = removedMarkAt?.(member.email);
 
                   return (
-                    <TableRow
+                    <RowMenu
                       key={member.email}
-                      flash={Boolean(done?.markAt(memberPlace(member.email)))}
+                      label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
+                        name: member.displayName,
+                      })}
+                      disabled={isRemoving || isUpdatingRole}
+                      items={
+                        removedMark
+                          ? null
+                          : memberMenuItems({
+                              contributionsLink,
+                              member,
+                              onChangeRole: onEditingMemberChange,
+                              onRemove: onRemovingMemberChange,
+                              onLeave: member.isCurrentUser ? onLeaveWorkspace : undefined,
+                            })
+                      }
                     >
-                      <TableRowHeader>
-                        <Row spacing="1.5u" alignY="center" minWidth="0">
-                          <PersonAvatar
-                            userId={member.userId ?? member.workosUserId}
-                            name={member.displayName}
-                            avatarUrl={member.avatarUrl}
-                            size="default"
-                          />
-                          <Rows spacing="0.5u" minWidth="0">
-                            <Row
-                              spacing="1u"
-                              spacingY="0.5u"
-                              alignY="center"
-                              wrap="wrap"
-                              constrainChildren={false}
-                            >
-                              <Text lineClamp={1} size="small" weight="medium" tone="content">
-                                {member.displayName}
-                                {member.isCurrentUser ? (
-                                  <>
-                                    {" · "}
-                                    <FormattedMessage {...membersPageContentMessages.youBadge} />
-                                  </>
-                                ) : null}
+                      <TableRow flash={Boolean(done?.markAt(memberPlace(member.email)))}>
+                        <TableRowHeader>
+                          <Row spacing="1.5u" alignY="center" minWidth="0">
+                            <PersonAvatar
+                              userId={member.userId ?? member.workosUserId}
+                              name={member.displayName}
+                              avatarUrl={member.avatarUrl}
+                              size="default"
+                            />
+                            <Rows spacing="0.5u" minWidth="0">
+                              <Row
+                                spacing="1u"
+                                spacingY="0.5u"
+                                alignY="center"
+                                wrap="wrap"
+                                constrainChildren={false}
+                              >
+                                <Text lineClamp={1} size="small" weight="medium" tone="content">
+                                  {member.displayName}
+                                  {member.isCurrentUser ? (
+                                    <>
+                                      {" · "}
+                                      <FormattedMessage {...membersPageContentMessages.youBadge} />
+                                    </>
+                                  ) : null}
+                                </Text>
+                                {removedMark ?? done?.markAt(memberPlace(member.email))}
+                              </Row>
+                              <Text lineClamp={1} size="small" tone="subtle">
+                                {member.email}
                               </Text>
-                              {removedMark ?? done?.markAt(memberPlace(member.email))}
-                            </Row>
-                            <Text lineClamp={1} size="small" tone="subtle">
-                              {member.email}
-                            </Text>
-                          </Rows>
-                        </Row>
-                      </TableRowHeader>
+                            </Rows>
+                          </Row>
+                        </TableRowHeader>
 
-                      <TableCell
-                        label={<FormattedMessage {...membersPageContentMessages.columnStatus} />}
-                      >
-                        <StatusText status={status} intl={intl} />
-                      </TableCell>
-
-                      <TableCell
-                        label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
-                      >
-                        <Row
-                          spacing="1u"
-                          spacingY="0.5u"
-                          alignY="center"
-                          wrap="wrap"
-                          constrainChildren={false}
-                        >
-                          <RoleText role={member.role} intl={intl} />
-                          {done?.markAt(memberPlace(member.email, "role"))}
-                        </Row>
-                      </TableCell>
-
-                      {projectAccess ? (
                         <TableCell
-                          label={
-                            <FormattedMessage {...membersPageContentMessages.columnProjects} />
-                          }
+                          label={<FormattedMessage {...membersPageContentMessages.columnStatus} />}
                         >
-                          <MemberProjects projectAccess={projectAccess} member={member} />
+                          <StatusText status={status} intl={intl} />
                         </TableCell>
-                      ) : null}
 
-                      {lastActive ? (
                         <TableCell
-                          label={
-                            <FormattedMessage {...membersPageContentMessages.columnLastActive} />
-                          }
+                          label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
                         >
-                          <MemberLastActive
-                            lastActive={lastActive}
-                            workosUserId={member.workosUserId}
-                          />
+                          <Row
+                            spacing="1u"
+                            spacingY="0.5u"
+                            alignY="center"
+                            wrap="wrap"
+                            constrainChildren={false}
+                          >
+                            <RoleText role={member.role} intl={intl} />
+                            {done?.markAt(memberPlace(member.email, "role"))}
+                          </Row>
                         </TableCell>
-                      ) : null}
 
-                      <TableCell align="end">
-                        {removedMark ? null : (
-                          <MemberRowActions
-                            contributionsLink={contributionsLink}
-                            member={member}
-                            canUpdateRole={member.canUpdateRole === true}
-                            canRemove={member.canRemove === true}
-                            isBusy={isRemoving || isUpdatingRole}
-                            onChangeRole={onEditingMemberChange}
-                            onRemove={onRemovingMemberChange}
-                            onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
-                          />
-                        )}
-                      </TableCell>
-                    </TableRow>
+                        {projectAccess ? (
+                          <TableCell
+                            label={
+                              <FormattedMessage {...membersPageContentMessages.columnProjects} />
+                            }
+                          >
+                            <MemberProjects projectAccess={projectAccess} member={member} />
+                          </TableCell>
+                        ) : null}
+
+                        {lastActive ? (
+                          <TableCell
+                            label={
+                              <FormattedMessage {...membersPageContentMessages.columnLastActive} />
+                            }
+                          >
+                            <MemberLastActive
+                              lastActive={lastActive}
+                              workosUserId={member.workosUserId}
+                            />
+                          </TableCell>
+                        ) : null}
+
+                        <TableCell align="end">
+                          <RowMenuButton />
+                        </TableCell>
+                      </TableRow>
+                    </RowMenu>
                   );
                 })}
               </TableBody>

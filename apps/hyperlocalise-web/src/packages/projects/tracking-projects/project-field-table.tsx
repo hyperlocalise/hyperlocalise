@@ -30,6 +30,7 @@ import type {
 
 import { ProjectAvatar } from "./project-avatar";
 import { ProjectDueDate } from "./project-due-date";
+import { ProjectMenuItems, type ProjectMenuActions } from "./project-menu-items";
 import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListRow } from "./project-list";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
@@ -102,7 +103,9 @@ export function ProjectFieldTable({
   isNew,
   onOpenProject,
   pinning,
-}: {
+  menuDisabled = false,
+  ...menuActions
+}: ProjectMenuActions & {
   projects: readonly ProjectListRow[];
   /** The fields, and what the app does with them. */
   fields: FieldTableData;
@@ -114,6 +117,8 @@ export function ProjectFieldTable({
   onOpenProject: (projectId: string) => void;
   /** Lets people pin projects. */
   pinning?: ProjectPinning;
+  /** A project is being saved or deleted, so the menus don't open. */
+  menuDisabled?: boolean;
 }) {
   const intl = useIntl();
   const columns = useProjectFieldTableColumns(links);
@@ -134,6 +139,13 @@ export function ProjectFieldTable({
       highlightedIds={new Set(projects.map(({ id }) => id).filter(isNew))}
       isLoading={isLoading}
       emptyLabel={intl.formatMessage(projectsPageViewMessages.noProjectsInTable)}
+      rowMenu={({ project }) => ({
+        label: intl.formatMessage(messages.actionsForProject, { projectName: project.name }),
+        items: (
+          <ProjectMenuItems project={project} links={links} pinning={pinning} {...menuActions} />
+        ),
+        disabled: menuDisabled,
+      })}
       renderName={({ project }) => (
         <RowName
           fullName={project.name}
