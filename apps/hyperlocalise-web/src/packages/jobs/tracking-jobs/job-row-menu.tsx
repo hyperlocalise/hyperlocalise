@@ -45,19 +45,22 @@ import {
   displayTimeZone,
   endOfCalendarDay,
 } from "@/lib/time-zone/calendar-day";
+import {
+  fullBarOf,
+  sortPeople,
+  type PersonChoice,
+} from "@/packages/workspace/choosing-people/person-choice";
+import { PersonMenuRow } from "@/packages/workspace/choosing-people/person-facts";
 
 import { jobRowMenuMessages as messages } from "./job-row-menu.messages";
-import type {
-  JobSelectionAction,
-  JobSelectionConfirm,
-  JobSelectionPerson,
-} from "./job-selection-bar";
+import type { JobSelectionAction, JobSelectionConfirm } from "./job-selection-bar";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
 /** One job that the menu changes. */
 export type JobMenuTarget = {
   id: string;
   assignee: { id: string | null; name: string } | "agent" | null;
+  locales: readonly string[];
   dueAt: string | null;
   urgent: boolean;
   /** Not finished or cancelled yet. */
@@ -71,7 +74,7 @@ export type JobMenuTarget = {
 export type JobMenuEditing = {
   /** The job, or every selected job when it is one of them. */
   targets: readonly JobMenuTarget[];
-  people: { list: readonly JobSelectionPerson[]; isLoading: boolean; error?: string };
+  people: { list: readonly PersonChoice[]; isLoading: boolean; error?: string };
   /** An action is going, so nothing can change. */
   disabled: boolean;
   /** Called when the menu opens, so the people load only when needed. */
@@ -100,11 +103,14 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
   const { targets, people, disabled, onAction } = editing;
   const current = shared(targets, assigneeKey);
   const assignee = current === undefined ? undefined : targets[0]?.assignee;
+  const locales = [...new Set(targets.flatMap((target) => target.locales))];
+  const sorted = sortPeople(people.list, locales);
   // The current person comes first, so a long list doesn't hide the check.
   const list = [
-    ...people.list.filter((person) => person.id === current),
-    ...people.list.filter((person) => person.id !== current),
+    ...sorted.filter((person) => person.id === current),
+    ...sorted.filter((person) => person.id !== current),
   ];
+  const full = fullBarOf(sorted);
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
@@ -151,17 +157,7 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
               label={person.name}
               closeOnSelect
             >
-              <PersonAvatar userId={person.id} name={person.name} size="xs" />
-              <Text
-                tagName="span"
-                size="inherit"
-                lineClamp={2}
-                breakBehavior="anywhere"
-                dir="auto"
-                lang=""
-              >
-                {person.name}
-              </Text>
+              <PersonMenuRow person={person} locales={locales} full={full} />
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

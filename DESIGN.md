@@ -188,6 +188,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
+- **Comments and replies look the same everywhere: no boxes, and a thin line that joins the pictures of one thread. Use [`Comment`](apps/hyperlocalise-web/src/components/ui/comment.tsx) and its parts, and write with [`CommentComposer`](apps/hyperlocalise-web/src/packages/documents/commenting/comment-composer.tsx).**
+  Every comment of a thread starts at the same edge. Its first line has the name, how long ago it was, and at the end the actions: Resolve as a word on the first comment, the rest in a menu. A comment that mentions the reader has a pale blue ground. A resolved thread folds to one row that says who resolved it, but a thread that someone resolves stays open until they leave. ⌘ Enter or Ctrl Enter sends, and text that could not be sent stays in the box. Between comments, [`CommentEvent`](apps/hyperlocalise-web/src/components/ui/comment.tsx) says what else happened, such as a new status, in small text.
+  A mention has a color by what it is: the reader is solid blue, other people pale blue, a team or everyone pale blue with an icon, the agent pink with the unicorn, and a query grey with its icon.
+  Why: translators and reviewers read comments in narrow panels all day, where boxes in boxes leave little room for the text, and they first look for what is meant for them.
+  Not for: a query itself, which is the card in the rule above, or a chat with the agent (`Message`).
+  Example: the Threads story in [`comments-section.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/commenting-on-strings/comments-section.stories.tsx).
+  <!-- 2026-12-28: "Work on 2-5 separately", about one look for comments and mentions, then chose "A. One line" (HL-2632) -->
+
 - **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
   Why: translators scan long lists all day. They find a color or a shape before they read, and the word confirms it.
   Not for: prose, form labels, and columns where every row would have the same icon.
@@ -302,7 +310,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **When something happened is how long ago it was today, and its day after that: [`RelativeTime`](apps/hyperlocalise-web/src/components/ui/relative-time.tsx). A record that people look up later, such as a release, an import, an invoice or a run, always has its full date and time: `ExactTime`.**
 
-  | When              | Lists, comments, cards | Narrow rows (`format="compact"`) |
+  | When              | Lists and cards        | Narrow rows and comments (`format="compact"`) |
   | ----------------- | ---------------------- | -------------------------------- |
   | Under a minute    | `Now`                  | `now`                            |
   | Today             | `12 minutes ago`       | `12m`, `3h`                      |
@@ -501,6 +509,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: people learn one menu and find it everywhere, and they see the state of a row without opening it.
   Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
+
+- **A list to choose a person from says who can do the work and who has time. The first line is the name and the flags of the languages they have worked in, the second their open jobs, what is overdue or due soon, and their time off. People who have worked in the languages of the work come first, whoever has the least to do before the others, and people who are away last. Typing a language finds who knows it.**
+  Give a `PropertyMenu` the groups of [`peopleGroups`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-options.tsx) and the `locales` of the work, or use `PeopleMenu` for several people. Leave out what is not known, never guess it. Someone who is away can still be chosen.
+  Why: a list of names leaves people to remember who speaks what and to ask who is free.
+  Not for: a filter over people already shown in a list.
+  Example: the stories of [`people-menu.stories.tsx`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-menu.stories.tsx).
+  <!-- 2026-12-28: "A. Two lines", chosen from three looks -->
 
 - **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
   Why: short rows are quicker to scan, and the icon already says which field it is.

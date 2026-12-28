@@ -70,7 +70,7 @@ import { ownerNoteFromIssue } from "./issue-detail-draft-store";
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
 import { issueStatusPanelMessages as statusPanelMessages } from "./issue-status-panel.messages";
 
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { IssueDetailIssue } from "./issue-detail";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
@@ -168,9 +168,12 @@ export const IssueDetailView = observer(function IssueDetailView({
   const panelOpen = room ? sidebarOpen : slidesOver;
   const discussionRef = useRef<HTMLDivElement>(null);
   const writeComment = () => {
-    const field = discussionRef.current?.querySelector<HTMLElement>(
-      "[data-slot=comment-composer] [contenteditable=true]",
-    );
+    // The last one. The others are replies that someone left open.
+    const field = [
+      ...(discussionRef.current?.querySelectorAll<HTMLElement>(
+        "[data-slot=comment-box] [contenteditable=true]",
+      ) ?? []),
+    ].at(-1);
     field?.focus({ preventScroll: true });
     field?.scrollIntoView({ block: "center" });
   };

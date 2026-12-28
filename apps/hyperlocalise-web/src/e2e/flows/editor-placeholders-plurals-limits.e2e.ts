@@ -1316,7 +1316,7 @@ describe("character limits in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey editor.limit.many
+  // @journey editor.limit.many > editor.menu
   it(
     "sets one limit on several strings from the right-click menu, and removes it again",
     async () => {

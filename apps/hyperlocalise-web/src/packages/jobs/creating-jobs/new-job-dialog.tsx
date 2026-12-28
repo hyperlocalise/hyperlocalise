@@ -18,7 +18,6 @@ import { type ReactNode, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
@@ -40,12 +39,13 @@ import type { MarkdownImages } from "@/packages/documents/editing-markdown/markd
 import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
 import { formatDay } from "@/lib/time-zone/format-timestamp";
+import { PeopleMenu, type PeopleMenuAgent } from "@/packages/workspace/choosing-people/people-menu";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 import { JobFileTree, type JobFileMeta } from "./job-file-tree";
 import type { JobStringScope } from "./job-plan";
 import {
   type JobKind,
-  type JobReviewer,
   ReviewerProperty,
   SplitProperty,
   StringScopeProperty,
@@ -142,9 +142,9 @@ export function NewJobDialog({
     onRetry: () => void;
   };
   people: {
-    options: PeopleMenuChoice[];
-    /** Who can do the proofread step, teams included. */
-    reviewers: readonly JobReviewer[];
+    options: readonly PersonChoice[];
+    /** Teams that can do the proofread step. */
+    reviewTeams: readonly TeamChoice[];
     isLoading: boolean;
     loadError: string | null;
   };
@@ -202,19 +202,14 @@ export function NewJobDialog({
     );
   };
 
-  const assigneeChoices: PeopleMenuChoice[] = [
-    ...(agentAvailable
-      ? [
-          {
-            id: AGENT_ASSIGNEE_ID,
-            name: intl.formatMessage(messages.agentAssignee),
-            description: intl.formatMessage(messages.agentAssigneeHint),
-            icon: <AgentAvatar size="xs" />,
-          },
-        ]
-      : []),
-    ...people.options,
-  ];
+  const agent: PeopleMenuAgent | null = agentAvailable
+    ? {
+        id: AGENT_ASSIGNEE_ID,
+        name: intl.formatMessage(messages.agentAssignee),
+        description: intl.formatMessage(messages.agentAssigneeHint),
+        icon: <AgentAvatar size="xs" />,
+      }
+    : null;
 
   const canSubmit =
     !pending &&
@@ -284,7 +279,9 @@ export function NewJobDialog({
         <PeopleMenu
           name={intl.formatMessage(messages.assigneesLabel)}
           placeholder={intl.formatMessage(messages.assignPlaceholder)}
-          choices={assigneeChoices}
+          people={people.options}
+          agent={agent}
+          locales={form.locales}
           value={agentOnJob ? [AGENT_ASSIGNEE_ID] : form.assigneeIds}
           onValueChange={(ids) => {
             // The agent or people do a translation, never both, so the last choice counts.
@@ -321,7 +318,9 @@ export function NewJobDialog({
       {model.property}
       {!forConnectedTms && form.kind === "translation" && !withTemplate ? (
         <ReviewerProperty
-          reviewers={people.reviewers}
+          reviewers={people.options}
+          teams={people.reviewTeams}
+          locales={form.locales}
           withReviewStep={form.withReviewStep}
           reviewerId={form.reviewerId}
           onChange={onFormChange}
