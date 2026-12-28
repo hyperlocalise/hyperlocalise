@@ -49,6 +49,12 @@ export class QaProjectUiStore {
     this[key] = value;
   }
 
+  restoreFilters({ search, ...filters }: QaFindingFilterState & { search: string }) {
+    Object.assign(this, filters);
+    this.search.setDraft(search);
+    this.search.commit();
+  }
+
   setLocale(locale: string) {
     this.locale = locale;
   }

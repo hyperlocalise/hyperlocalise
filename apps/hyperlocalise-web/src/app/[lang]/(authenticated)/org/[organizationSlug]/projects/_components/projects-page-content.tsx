@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -100,6 +101,10 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       (view) => writeBrowserLocalStorageItem(VIEW_STORAGE_KEY, view),
     );
   }, [pageStore]);
+  const { searchQuery, sourceFilter, tableView, visibleCount } = pageStore;
+  useKeptFilters("projects", { searchQuery, sourceFilter, tableView, visibleCount }, (kept) =>
+    pageStore.restoreList(kept),
+  );
   const links = useMemo(() => projectListLinks(organizationSlug), [organizationSlug]);
 
   const nativeProjectsQuery = useQuery({

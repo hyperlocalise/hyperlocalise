@@ -266,6 +266,7 @@ function useTriggerParts({
                       />
                     ),
                     link: (
+                      // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
                       <Link
                         href={buildWorkspaceAutomationWebChatHref({
                           organizationSlug,

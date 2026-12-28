@@ -2,7 +2,7 @@
 
 The code repositories the assistant searches for a project, in the order it searches them.
 
-- `linked-repositories-panel.tsx`: `LinkedRepositoriesPanel`, the list to add to, order and save
+- `linked-repositories-panel.tsx`: `LinkedRepositoriesPanel`, the list to add to and order; each change is saved at once
 
 ```tsx
 <LinkedRepositoriesPanel

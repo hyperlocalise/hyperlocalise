@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { assignableMembersFixture } from "@/packages/queries/tracking-queries/listed-issues.fixture";
 
@@ -38,11 +38,24 @@ export const Default: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("combobox", { name: "Default template" }));
     await userEvent.click(await screen.findByRole("option", { name: "QA failure" }));
-    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
     await expect(args.onSave).toHaveBeenCalledWith({
       defaultTemplateKey: "tpl_qa_failure",
       assigneeByTemplate: {},
     });
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+  },
+};
+
+/** The select shows what is saved again, and Try again keeps the choice. */
+export const SaveFailed: Story = {
+  args: { onSave: fn(() => Promise.reject(new Error("Only project managers can change this."))) },
+  play: async ({ canvas }) => {
+    const select = canvas.getByRole("combobox", { name: "Default template" });
+    await userEvent.click(select);
+    await userEvent.click(await screen.findByRole("option", { name: "QA failure" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Only project managers");
+    await expect(select).toHaveTextContent("No template");
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 

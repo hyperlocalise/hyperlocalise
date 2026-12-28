@@ -41,8 +41,12 @@ func qaFindingSearch(r *http.Request) (string, error) {
 }
 
 // qaFindingSearchSQL matches the pattern in argument arg against the texts a findings list shows.
+// A whole finding ID finds that finding, for links to one that the list has not loaded.
 // Every list reads one scan's findings by run, so the match runs on those rows alone.
-func qaFindingSearchSQL(alias string, arg int) string {
+func qaFindingSearchSQL(alias, search string, arg int) string {
+	if _, err := uuid.Parse(strings.Trim(search, "%")); err == nil {
+		return fmt.Sprintf(`%sid::text ilike $%d`, alias, arg)
+	}
 	conditions := make([]string, 0, 4)
 	for _, column := range []string{"key", "source_text", "target_text", "message"} {
 		conditions = append(conditions, editorCatNFCTextSQL(alias+column)+fmt.Sprintf(` ilike $%d escape '\'`, arg))

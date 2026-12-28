@@ -12,7 +12,6 @@
  */
 import { eq } from "drizzle-orm";
 import type { Locator, Page, Route } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -69,6 +68,7 @@ import {
 import { openReport, startReporting, utcDay } from "../helpers/reporting-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
+import { textSettingButton } from "../helpers/text-setting";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -117,16 +117,10 @@ async function expectOverviewIn(page: Page, locale: AppLocale) {
 /** Changes a name on the Account page, which must be open, and waits until it is saved. */
 async function editName(page: Page, field: "firstName" | "lastName", value: string) {
   const label = uiText(accountProfileFormMessages[field]);
-  const edit = page.getByRole("button", {
-    name: uiText(accountProfileFormMessages.editField, { label }),
-    exact: true,
-  });
-  await edit.click();
   await page.getByRole("textbox", { name: label, exact: true }).fill(value);
-  await page
-    .getByRole("button", { name: uiText(accountProfileFormMessages.save), exact: true })
-    .click();
-  await edit.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const save = textSettingButton(page, "save", label);
+  await save.click();
+  await save.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** The text of a time or date, with the narrow spaces that some versions of ICU put in it. */
@@ -646,8 +640,6 @@ describe("personal preferences", () => {
         return saved;
       };
       const accountPage = page.getByTestId("page-settings-account");
-      const button = (message: MessageDescriptor) =>
-        accountPage.getByRole("button", { name: uiText(message), exact: true });
       const openAccount = async () => {
         await openPage(page, organizationPath(slug, "/settings/account"), "page-settings-account");
         await waitForSettledPage(page);
@@ -657,27 +649,27 @@ describe("personal preferences", () => {
       await editName(page, "firstName", "Marisol");
       await editName(page, "lastName", "Okafor");
       const firstName = uiText(accountProfileFormMessages.firstName);
-      await accountPage
-        .getByRole("button", {
-          name: uiText(accountProfileFormMessages.editField, { label: firstName }),
-          exact: true,
-        })
-        .click();
       const field = accountPage.getByRole("textbox", { name: firstName, exact: true });
       await field.fill("   ");
-      await button(accountProfileFormMessages.save).click();
-      await expectFailure(page, uiText(accountProfileFormMessages.firstNameRequired));
-      expect(await field.inputValue()).toBe("Marisol");
+      await textSettingButton(page, "save", firstName).click();
+      await accountPage
+        .getByRole("alert")
+        .filter({ hasText: uiText(accountProfileFormMessages.firstNameRequired) })
+        .waitFor({ state: "visible" });
+      expect(await field.inputValue()).toBe("   ");
       await field.fill("Someone else");
-      await button(accountProfileFormMessages.cancel).click();
-      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
+      await textSettingButton(page, "cancel", firstName).click();
+      expect(await field.inputValue()).toBe("Marisol");
       expect(await readName()).toEqual({ firstName: "Marisol", lastName: "Okafor" });
 
       await editName(page, "lastName", "");
       expect((await readName())?.lastName ?? "").toBe("");
       await openAccount();
-      await accountPage.getByText("Marisol", { exact: true }).waitFor({ state: "visible" });
-      expect(await accountPage.getByText("Okafor").count()).toBe(0);
+      expect(await field.inputValue()).toBe("Marisol");
+      const lastName = uiText(accountProfileFormMessages.lastName);
+      expect(
+        await accountPage.getByRole("textbox", { name: lastName, exact: true }).inputValue(),
+      ).toBe("");
     },
     TEST_TIMEOUT_MS,
   );

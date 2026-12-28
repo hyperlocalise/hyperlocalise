@@ -30,6 +30,7 @@ const meta = {
   tags: ["autodocs"],
   parameters: { layout: "padded" },
   args: {
+    quoteSender: { name: "Acme", flagUrl: () => null },
     view: { state: DEFAULT_REPORTS_STATE, today: reportsToday, startedDay: "2026-03-03" },
     estimate: loadedReport({ ...reportsCostEstimate, unit: "words" as const }),
     onDownload: failedDownload,

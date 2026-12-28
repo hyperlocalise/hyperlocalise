@@ -350,6 +350,8 @@ export interface ContentEditorGlossaryConcept {
   definition?: string | null;
   /** What a translator should know about the concept, for every language. */
   note?: string | null;
+  /** The picture stored with the concept. A picture on another site is left out. */
+  pictureUrl?: string;
   translatable?: boolean;
   sourceTerms: ContentEditorGlossaryConceptTerm[];
   targetTerms: ContentEditorGlossaryConceptTerm[];

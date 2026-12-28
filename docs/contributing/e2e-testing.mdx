@@ -417,7 +417,7 @@ A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers
 
 ### Harmonia
 
-`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
+`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person, and `harmoniaFilePart` names some of its strings, as the editor does for a large file. See [Operating Harmonia](/contributing/harmonia).
 
 ### Connection pooler
 
@@ -570,7 +570,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document.
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document. `content-editor-large-file.e2e.ts` covers live editing of a file that is too large to follow whole. It adds more than 50,000 strings, so it takes minutes. `connection.following()` there says which strings the page follows. What the service sends for a part is in `harmonia.e2e.ts`, which needs no large file.
 
 ### Test Iris offline
 

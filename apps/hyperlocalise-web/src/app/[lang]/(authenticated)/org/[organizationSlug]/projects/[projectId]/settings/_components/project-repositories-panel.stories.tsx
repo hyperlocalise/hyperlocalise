@@ -87,16 +87,16 @@ export const Linked: Story = {
   },
 };
 
-/** Save only shows while something changed. It stays a moment longer to say "Saved". */
-export const Saved: Story = {
+/** The new order is saved at once. */
+export const Moved: Story = {
   parameters: { msw: { handlers: repositoriesHandlers({ repositories: linked }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Move acme/ios up" }));
-    const save = canvas.getByRole("button", { name: /^Save/ });
-    await userEvent.click(save);
-    await waitFor(() => expect(save).toHaveTextContent("Saved"));
-    await expect(canvas.queryByRole("button", { name: /^Discard/ })).not.toBeInTheDocument();
-    await waitFor(() => expect(save).not.toBeInTheDocument(), { timeout: 4000 });
+    await waitFor(() => expect(canvas.getByText("Moved")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Move acme/ios up" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 

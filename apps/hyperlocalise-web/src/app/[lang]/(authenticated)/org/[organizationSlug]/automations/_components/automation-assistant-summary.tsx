@@ -44,6 +44,7 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
           : step,
       )}
       renderIntegrationsLink={(words) => (
+        // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The automation is not saved yet.
         <Link href={`/org/${organizationSlug}/integrations`} target="_blank" className="underline">
           {words}
         </Link>

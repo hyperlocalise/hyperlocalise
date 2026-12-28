@@ -290,7 +290,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **Every settings page looks the same, for a workspace and for a project. A menu with an icon for each page, the page's title, then sections of rows: the setting's name and one line about it at the start, its control at the end, and a line between rows. The parts are [`SettingsMenu`](apps/hyperlocalise-web/src/components/settings/settings-menu.tsx), [`SettingsSection`](apps/hyperlocalise-web/src/components/settings/settings-section.tsx) and [`SettingsItem`](apps/hyperlocalise-web/src/components/settings/settings-item.tsx).**
   The line under a name is one short sentence, and it is left out when the name says enough. Why a control can't be used is said only while it can't.
-  No grey cards around sections, and no colored icon beside a section's title. A long text gets its own line under the name (`control="below"`). Settings that are saved together have one Save button under the last row.
+  No grey cards around sections, and no colored icon beside a section's title. A long text gets its own line under the name (`control="below"`). Each setting is saved by itself, as the rule about saving in Interaction says.
   Why: people go from one settings page to the other, and a second look makes them search for the same kind of control again.
   Example: the General story in [`project-settings-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.stories.tsx).
   <!-- 2026-12-25: "The settings page is great but it doesn't have the same design language, project settings is different" -->
@@ -541,6 +541,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.
   Why: a translator reads these on a phone between other work, and in the old emails late work looked like everything else.
   Example: [`issue-inbox-notifications-email.stories.tsx`](apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.stories.tsx).
+  Slack messages start with a colored circle ([`slack-look.ts`](apps/hyperlocalise-web/src/lib/agents/slack/slack-look.ts)): red is late or failed, yellow waits for someone, blue is new, green is done. The facts are on the next line, and the button is last. Words that a person or the agent wrote go out as written.
+  What goes to a client, such as a quote, carries the workspace's name and not ours. An Excel file has real numbers and dates, the result first, and status words in color ([`xlsx-workbook.ts`](apps/hyperlocalise-web/src/lib/spreadsheet/xlsx-workbook.ts)). A CSV file keeps its columns, because other tools read them. A message never shows an id or an error code.
   <!-- 2026-12-28: chose "A. Facts card" from three mock-ups (HL-2641) -->
 
 ## Interaction
@@ -552,6 +554,17 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   Check: `vp run test:stories` ([`page-layout.ts`](apps/hyperlocalise-web/.storybook/page-layout.ts)), which also fails on text that is cut off above or below.
   <!-- 2026-12-24: same request as the type pairs -->
+
+- **On a settings page each setting is saved by itself. A switch, a choice or a list is saved at once and says "Saved" beside its name. Text is an open field that gets ✕ and ✓ inside it once it changes, for Cancel and Save: Enter saves, Escape puts the saved text back.** A long form whose fields belong together, such as a sync, an automation, an experiment or a flag, is saved as a whole, and its on and off choices are checkboxes. A dialog keeps its one button at the bottom. A page saves in one of these ways, never two.
+  Use [`TextSetting`](apps/hyperlocalise-web/src/components/settings/text-setting.tsx) with `useTextSetting`. A list of several choices is saved when it closes, and when its save fails it shows what is saved again, with a Try again. A list or group that is saved as a whole goes through [`useChangesInTurn`](apps/hyperlocalise-web/src/hooks/use-changes-in-turn.ts), so two quick changes don't undo each other. For a text in a row that has no label, use `TextSettingField`. A page with text that isn't saved asks before people leave it.
+  Why: a choice is easy to change back, but half a name is not a name, and people should not have to look for the button that belongs to what they changed.
+  Example: [`general-settings.tsx`](apps/hyperlocalise-web/src/packages/projects/editing-project-settings/general-settings.tsx) and the stories of [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  <!-- 2026-12-28: "do you mean option A for everything? C seems expected for some long form", then "ok" to this split (HL-2640) -->
+
+- **A field turns red only when people are done with it: a wrong text when they leave the field, an empty one when they press the button. The message goes as soon as the text is right.** It says what to enter ("Enter a project name."), not that something is required or invalid, and the help text stays. What people typed is never taken away, also when the server refuses it: its reason shows at that field.
+  Why: a warning while someone still types is noise, and putting the old value back beside an error hides what was wrong with the new one.
+  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.
@@ -744,6 +757,41 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/require-format-locale`.
   Example: [`plan-usage.ts`](apps/hyperlocalise-web/src/lib/billing/plan-usage.ts).
   <!-- 2026-12-23: same request as the rule above -->
+
+## Finding your way
+
+- **The path in the header ends with the page people are on. A page has no "Back to …" link of its own.**
+  Each page of the app has its icon there, and a thing with a name, such as a job, shows that name.
+  Why: the path says where a page lives and how to go up, on every page in the same place.
+  How: [`app-shell-title.ts`](apps/hyperlocalise-web/src/components/app-shell/app-shell-title.ts) makes the path from the address. A page adds its own name with `useAppShellBreadcrumbAppend`.
+  <!-- 2026-12-28: "one rule for page paths, the back button, and what opens in a side panel, a dialog or a new page"; "A. Path, and where you came from" -->
+
+- **People who came from a page that is not in the path get a button back to it before the path, such as "← My Jobs". On a phone, the one arrow leads there.**
+  Why: someone who works through My Jobs wants the next one of their jobs, not the project's list.
+  How: nothing to do for a new page. [`trail-store.ts`](apps/hyperlocalise-web/src/components/app-shell/store/trail-store.ts) knows the pages of the tab.
+  <!-- 2026-12-28: same request as the path -->
+
+- **Going back brings a list back as people left it: its filters, its scroll position, and the row they opened. Opening it from the navigation starts it afresh.**
+  Why: finding the place again after every row is most of the work in a long list.
+  How: write the filters to the address, or pass them to [`useKeptFilters`](apps/hyperlocalise-web/src/components/app-shell/store/use-kept-filters.ts). An element that scrolls instead of the page carries `data-page-scroll`.
+  <!-- 2026-12-28: same request as the path -->
+
+- **What opens where depends on what people do there.**
+
+  | They want to                                | It opens                                 | Its own link | Closes with    |
+  | ------------------------------------------- | ---------------------------------------- | ------------ | -------------- |
+  | Change one value                            | A menu, where the value is               | No           | Esc            |
+  | Make, choose or confirm one thing           | A dialog                                 | No           | Esc            |
+  | Go through a list, one row after another    | A side panel beside the list, with J and K | Yes        | Esc or Back    |
+  | Work in a thing that has a name             | A page                                   | Yes          | The path, Back |
+  | Read another website                        | A new tab                                | Yes          |                |
+
+  A page of the app never opens in a new tab, unless people would lose work that is not saved.
+  Why: the same action then behaves the same everywhere, and a new tab has no way back.
+  Lint: `hyperlocalise/own-pages-same-tab`.
+  How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
+  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  <!-- 2026-12-28: same request as the path -->
 
 ## Progress and waiting
 

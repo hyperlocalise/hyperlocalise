@@ -45,7 +45,8 @@ export function SettingsLayoutFrame({ nav, children }: { nav: ReactNode; childre
   return (
     <Box display="flex" flexSize="fill" overflow="hidden" collapseBelow="medium">
       <div className="w-full shrink-0 md:h-full md:w-auto">{nav}</div>
-      <Box flexSize="fill" overflow="scrollY">
+      {/* The app shell brings people back to where they were in it. */}
+      <Box flexSize="fill" overflow="scrollY" data-page-scroll="">
         <Box paddingTop="4u" paddingBottom="6u" paddingStart="4u" paddingEnd="6u">
           {children}
         </Box>

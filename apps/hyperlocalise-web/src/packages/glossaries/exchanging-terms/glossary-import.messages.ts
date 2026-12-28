@@ -467,6 +467,26 @@ export const glossaryImportMessages = defineMessages({
     id: "7Xj4+4dFC1",
     description: "Reason a file row is skipped",
   },
+  picturesTitle: {
+    defaultMessage: "Pictures left out",
+    id: "0nc6osCsmC",
+    description: "Heading of the table of term pictures an import leaves out of a glossary",
+  },
+  pictureMissing: {
+    defaultMessage: "The picture isn't in the file. The term is imported without it.",
+    id: "oZpectmBUr",
+    description: "Reason a term's picture is left out of a glossary import",
+  },
+  pictureTooLarge: {
+    defaultMessage: "The picture is empty or larger than 5 MB. The term is imported without it.",
+    id: "CsbBoQRMlT",
+    description: "Reason a term's picture is left out of a glossary import",
+  },
+  pictureUnsupported: {
+    defaultMessage: "The picture isn't a PNG, JPEG or WebP image. The term is imported without it.",
+    id: "gGIp+0VByP",
+    description: "Reason a term's picture is left out of a glossary import",
+  },
   beforeTitle: {
     defaultMessage: "Before you import",
     id: "JKGv7h6UZm",

@@ -282,6 +282,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore,
   onKeepOpen,
   showsOpenOnly = false,
+  openId,
+  onOpenChange,
 }: {
   findings: QaFindingRow[];
   total: number;
@@ -304,6 +306,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore?: () => void;
   /** Called with true while the table shows a result or an Undo, so keep it even when no finding is left. */
   onKeepOpen?: (keepOpen: boolean) => void;
+  /** The finding whose details are open. Pass it with `onOpenChange` to keep it in the address. */
+  openId?: string | null;
+  onOpenChange?: (id: string | null) => void;
 }) {
   const intl = useIntl();
   const bulkFailure = useFailureNotice();
@@ -325,7 +330,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     failure.show(intl.formatMessage(message));
   };
   const [store] = useState(() => new QaFindingsTableStore());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [ownActiveId, setOwnActiveId] = useState<string | null>(null);
+  const activeId = openId === undefined ? ownActiveId : openId;
+  const setActiveId = onOpenChange ?? setOwnActiveId;
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<{ id: string; top: number } | null>(null);

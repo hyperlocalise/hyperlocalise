@@ -20,7 +20,8 @@ const CONTROL_CLASS_NAMES = {
   inline: "flex shrink-0 items-center gap-2",
   // A long value is cut off before it squeezes the label.
   select: "flex min-w-0 items-center gap-2 sm:max-w-1/2 sm:shrink-0",
-  field: "flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0 sm:grow sm:basis-80",
+  field:
+    "flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-full sm:shrink-0 sm:grow sm:basis-80",
   below: "w-full min-w-0",
 } as const;
 

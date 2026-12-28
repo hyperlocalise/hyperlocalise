@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -128,6 +129,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
   const externalTmsEnabled = useExternalTmsEnabled();
+  // A link with other filters is another list: it must not bring back what this one showed.
+  const [listName] = useState(() => `memories ${JSON.stringify(pageStore.filters)}`);
+  useKeptFilters(listName, pageStore.filters, (kept) => pageStore.changeFilters(kept));
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
   const liveProviderKind = activeTmsProviderQuery.data?.providerKind ?? null;
   const useLiveProviderMemories = liveProviderKind !== null;

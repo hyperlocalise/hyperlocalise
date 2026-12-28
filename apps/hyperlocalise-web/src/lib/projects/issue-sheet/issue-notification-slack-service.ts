@@ -12,9 +12,23 @@
  */
 import { and, asc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 
-import { createEmailCopy } from "@/emails/issue-inbox-notifications-copy";
-import { sendSlackDirectMessage } from "@/lib/agents/slack/direct-messages";
+import {
+  createEmailCopy,
+  openInboxLabel,
+  type EmailCopy,
+} from "@/emails/issue-inbox-notifications-copy";
+import type { EmailNotificationItem } from "@/emails/issue-inbox-notifications-email";
+import {
+  arrangeNotifications,
+  LANGUAGES_IN_LIST,
+  NOTIFICATION_ICONS,
+  showsDueDate,
+  visibleLanguages,
+} from "@/emails/notification-looks";
+import { toneOfIcon } from "@/emails/parts/email-icons";
+import { sendSlackDirectMessage, type SlackUpdate } from "@/lib/agents/slack/direct-messages";
 import { getSlackBotTokenForOrganization } from "@/lib/agents/slack/post-channel-message";
+import { slackLanguage } from "@/lib/agents/slack/slack-look";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_SLACK_OFF } from "@/lib/database/schema/issue-sheet";
@@ -25,6 +39,7 @@ import { membershipIsNotVendor } from "@/lib/workos/vendor-membership";
 
 import {
   emailReader,
+  inboxUrl,
   loadNotificationRows,
   partitionByChoice,
   partitionByProjectAccess,
@@ -91,6 +106,25 @@ async function claim(ids: string[]): Promise<Set<string>> {
     .where(and(inArray(notifications.id, ids), isNull(notifications.slackedAt)))
     .returning({ id: notifications.id });
   return new Set(claimed.map(({ id }) => id));
+}
+
+/** The same status, facts and words as in the notification email. */
+function toSlackUpdate(item: EmailNotificationItem, copy: EmailCopy): SlackUpdate {
+  const { shown, hidden } = visibleLanguages(item, LANGUAGES_IN_LIST);
+  const isAboutProject = item.subjectKind === "project" || item.subjectKind === "qa";
+  return {
+    status: { tone: toneOfIcon(NOTIFICATION_ICONS[item.type]), text: copy.status(item) },
+    title: item.issueTitle,
+    url: item.actionHref,
+    facts: [
+      showsDueDate(item) ? copy.dueOn(item.dueAt!) : null,
+      ...shown.map((locale) => slackLanguage(locale, copy.locale)),
+      hidden > 0 ? copy.more(hidden) : null,
+      item.wordCount ? copy.words(item) : null,
+      isAboutProject ? null : item.projectName,
+    ].filter((fact) => fact != null),
+    quote: item.excerpt,
+  };
 }
 
 export class IssueNotificationSlackService {
@@ -164,17 +198,19 @@ export class IssueNotificationSlackService {
     const reader = emailReader(own[0]!);
     const copy = createEmailCopy(reader);
     const intl = getIntlShape(reader.locale);
+    const arranged = arrangeNotifications(
+      own.map((row) => toEmailItem(row, organizationSlug, intl)),
+      new Date(),
+    );
+    const items = [...arranged.needsYou, ...arranged.other];
+    const only = items.length === 1 ? items[0]! : null;
     const result = await sendSlackDirectMessage({
       botToken,
       slackUserId,
-      updates: own.map((row) => {
-        const item = toEmailItem(row, organizationSlug, intl);
-        return {
-          text: copy.subject([item]),
-          url: item.actionHref,
-          quote: item.excerpt ?? copy.detail(item),
-        };
-      }),
+      updates: items.map((item) => toSlackUpdate(item, copy)),
+      button: only
+        ? { text: copy.openLabel(only), url: only.actionHref }
+        : { text: openInboxLabel(intl), url: inboxUrl(organizationSlug) },
     });
     if (!isErr(result)) return true;
 

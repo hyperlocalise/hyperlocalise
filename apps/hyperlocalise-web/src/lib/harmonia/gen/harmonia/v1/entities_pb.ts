@@ -614,13 +614,17 @@ export const SourceImportStatusSchema: GenMessage<SourceImportStatus> = /*@__PUR
 export type ListStatus = Message<"harmonia.v1.ListStatus"> & {
   /**
    * "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
+   * A file activity scope has three rows instead: "size", whose mark is how many
+   * strings the file had at the snapshot, "strings", which changes when strings
+   * may have been added or removed, and "content", which changes with any string
+   * or translation of the file.
    *
    * @generated from field: string id = 1;
    */
   id: string;
 
   /**
-   * Another value after each change. Only compare it.
+   * Another value after each change. Only compare it, except for "size".
    *
    * @generated from field: string mark = 2;
    */

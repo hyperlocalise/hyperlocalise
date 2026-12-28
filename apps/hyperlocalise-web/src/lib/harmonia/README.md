@@ -169,6 +169,13 @@ same file open, the one that saved it last saves it alone until it has been quie
 A scope without a `kind` is a file in one locale. Other kinds cover a project's rows and leave out
 the branch and file; the gateway refuses a kind it has no source for, and the page reads over REST.
 
+`FILE_STRINGS` and `FILE_ACTIVITY` are parts of one file, for files too large to follow whole. The first
+has the strings named in `keyIds` (at most `MAX_SCOPE_STRINGS`, sorted). The second has the file's people,
+its marks and the strings added to it. Edits to such a file go to its activity scope, and show in every
+part that has the string: `editsKey` is the same for a file and all of its parts. Neither is stored in the
+browser. `FileParts` (`file-parts.ts`) puts the strings
+in parts and shows them as one view of the file. Iris uses it too.
+
 `PROJECT_STATUS` says when a project's jobs, QA scans and source file imports change. It is a signal,
 not a replica: it holds the ids and states of what is going on, and nothing of it is stored in the
 browser. Follow it with `useProjectStatusChanges`, which calls back when the page should read again

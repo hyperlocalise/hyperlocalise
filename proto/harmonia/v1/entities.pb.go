@@ -1355,8 +1355,12 @@ func (x *SourceImportStatus) GetState() string {
 type ListStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
+	// A file activity scope has three rows instead: "size", whose mark is how many
+	// strings the file had at the snapshot, "strings", which changes when strings
+	// may have been added or removed, and "content", which changes with any string
+	// or translation of the file.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Another value after each change. Only compare it.
+	// Another value after each change. Only compare it, except for "size".
 	Mark          string `protobuf:"bytes,2,opt,name=mark,proto3" json:"mark,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

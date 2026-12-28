@@ -122,20 +122,15 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description:
       "Follows 'View only.' above a project's code repositories, for people who can't change them",
   },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "+oGgKu4zPS",
+    description: "Button beside a failure that saves the change to the code repositories again",
+  },
   orderHelp: {
     defaultMessage:
       "Each search covers up to three: matching file patterns first, then this order.",
     id: "mZ8QdnmF7r",
     description: "Help text under the list of linked repositories explaining search order",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "UX7eNcsoui",
-    description: "Button that discards unsaved repository changes",
-  },
-  save: {
-    defaultMessage: "Save repositories",
-    id: "9ecsIPjr69",
-    description: "Button that saves the project's code repositories",
   },
 });

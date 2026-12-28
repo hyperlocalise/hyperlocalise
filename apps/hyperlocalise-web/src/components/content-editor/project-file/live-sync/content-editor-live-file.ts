@@ -14,8 +14,8 @@ import type { QueryKey } from "@tanstack/react-query";
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
 import type { Comment, Translation } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 import type { SaveGroup } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import type { FileParts, FileView } from "@/lib/harmonia/file-parts";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
-import type { Pending } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { presenceFileKey as liveFileKey } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
@@ -43,6 +43,8 @@ export type ContentEditorLiveSyncInput = {
   /** Rows summarise every occurrence of their source text. */
   grouped: boolean;
   viewer: ContentEditorCommentViewer;
+  /** How many strings the list has over all of its pages, when nothing narrows it. */
+  stringCount?: number;
 };
 
 /** One file in one language. */
@@ -50,7 +52,9 @@ export type ContentEditorLiveFile = {
   fileId: string;
   sourcePath: string;
   targetLocale: string;
-  view?: ScopeView;
+  view?: FileView;
+  /** Set when the file is too large to follow whole. */
+  parts?: FileParts;
   stop: () => void;
 };
 
@@ -117,12 +121,6 @@ export function pendingSave(view: ScopeView | undefined, segmentId: string) {
     ({ mutation: { intent } }) =>
       intent.case === "saveTranslation" && intent.value.keyId === segmentId,
   );
-}
-
-/** The string an edit is about. */
-export function editedKey(view: ScopeView | undefined, { mutation: { intent } }: Pending) {
-  if (intent.case === "resolveComment") return view?.comments.get(intent.value.commentId)?.keyId;
-  return intent.value && "keyId" in intent.value ? intent.value.keyId : undefined;
 }
 
 /** Keys whose record was added, replaced or removed. Records are never changed in place. */

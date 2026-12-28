@@ -73,3 +73,25 @@ export const Failed: Story = {
 export const AlreadyImported: Story = {
   args: { run: { ...previewReportFixture.report, committedRunId: "run-2" } },
 };
+
+/** The terms are imported, but some of their pictures can't be. */
+export const PicturesLeftOut: Story = {
+  args: {
+    run: {
+      ...previewReportFixture.report,
+      preview: {
+        ...previewReportFixture.report.preview!,
+        skipped: [],
+        pictures: [
+          { sourceRow: null, term: "Bezel", code: "picture_missing", message: "Missing." },
+          { sourceRow: null, term: "Crown", code: "picture_too_large", message: "Too large." },
+        ],
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Pictures left out" })).toBeVisible();
+    await expect(canvas.getByText(/^The picture isn't in the file\./)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Import 2 concepts" })).toBeEnabled();
+  },
+};

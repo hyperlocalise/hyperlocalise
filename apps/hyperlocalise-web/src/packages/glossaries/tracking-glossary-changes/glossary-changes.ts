@@ -17,6 +17,7 @@ import type { TimelineAction, TimelineActor } from "@/components/ui/timeline";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
+import { storedGlossaryPictureId } from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import { glossaryActivityMessages as messages } from "./glossary-changes.messages";
@@ -139,6 +140,14 @@ function iconValue(value: unknown, intl: IntlShape) {
   });
 }
 
+/** An uploaded picture, by the start of its id, because its full id says nothing to people. */
+function pictureValue(value: string, intl: IntlShape) {
+  const id = storedGlossaryPictureId(value);
+  return id
+    ? intl.formatMessage(messages.valuePicture, { code: id.replace("file_", "").slice(0, 6) })
+    : value;
+}
+
 /** A field value as people read it: languages by name, switches as On and Off. */
 export function glossaryFieldValue(field: string, value: unknown, intl: IntlShape): string {
   if (field === "icon") return iconValue(value, intl);
@@ -158,6 +167,7 @@ export function glossaryFieldValue(field: string, value: unknown, intl: IntlShap
     );
   }
   if (typeof value === "string") {
+    if (field === "figure") return pictureValue(value, intl);
     if (LOCALE_FIELDS.has(field)) return formatLocaleDisplayName(intl, value);
     return ENUM_FIELDS.has(field) ? readableEnumLabel(value) : value;
   }

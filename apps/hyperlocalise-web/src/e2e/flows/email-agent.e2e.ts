@@ -90,7 +90,7 @@ describe("translating files by email", () => {
       const result = replies.find(({ attachments }) => attachments.length > 0);
       expect(firstLine(receipt!)).toContain("I've queued the file for translation into fr-FR");
       expect(receipt!.text).toContain("- checkout.json");
-      expect(firstLine(result!)).toContain("I've converted checkout.json into fr-FR");
+      expect(firstLine(result!)).toContain("checkout.json is now in French (France) (fr-FR)");
       expect(filesIn([result!])).toEqual({
         "checkout-fr-FR.json": { title: "[fr-FR] Checkout", pay: "[fr-FR] Pay {amount}" },
       });
