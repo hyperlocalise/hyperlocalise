@@ -169,7 +169,7 @@ function InputGroupAddon({
       {...withoutLayoutOverrides(props)}
       className={cn(
         inputGroupAddonVariants({ align }),
-        keepsRoom && "min-h-10 px-2 pb-2",
+        keepsRoom && "min-h-11 px-2 pb-2",
         overflow === "scroll" &&
           "max-w-[60%] justify-start gap-1 overflow-x-auto py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       )}

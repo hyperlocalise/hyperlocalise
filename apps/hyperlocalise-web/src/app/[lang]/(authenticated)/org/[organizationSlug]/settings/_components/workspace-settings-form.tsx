@@ -72,7 +72,13 @@ export function WorkspaceSettingsForm({
     saved: organizationSlug,
     clean: (value) => value.trim().toLowerCase(),
     check: (value) => (value ? null : intl.formatMessage(workspaceSettingsFormMessages.slugEmpty)),
-    onSave: (value) => save({ slug: value }),
+    onSave: async (value) => {
+      // The page opens again at the new address, which would lose the name that is being typed.
+      if (name.isDirty) {
+        throw new Error(intl.formatMessage(workspaceSettingsFormMessages.saveNameFirst));
+      }
+      await save({ slug: value });
+    },
     failed,
     refusal,
   });

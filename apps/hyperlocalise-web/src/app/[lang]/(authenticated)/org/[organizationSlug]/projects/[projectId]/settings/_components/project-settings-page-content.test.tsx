@@ -442,7 +442,7 @@ describe("ProjectSettingsPageContent", () => {
     expect(updateMock).not.toHaveBeenCalled();
     expect(patchMock).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Use 1–10 letters or numbers, starting with a letter (e.g. HL)."),
+      screen.getByText("Use 1 to 10 letters or numbers, starting with a letter, such as HL."),
     ).toBeInTheDocument();
   });
 

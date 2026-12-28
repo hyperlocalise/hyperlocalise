@@ -74,6 +74,7 @@ export function GeneralSettings({
             description={<FormattedMessage {...messages.identifierHelp} />}
             setting={identifier}
             font="mono"
+            textKind="code"
           />
           <TextSetting
             id="project-description"

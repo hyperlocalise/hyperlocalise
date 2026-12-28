@@ -29,17 +29,25 @@ type PreviewProps = {
   canUpdateWorkspace: boolean;
   initialSampleLoaded: boolean;
   onSave: (value: string) => Promise<unknown>;
+  savedName?: string;
+  savedSlug?: string;
 };
 
-function GeneralSettingsPreview({ canUpdateWorkspace, initialSampleLoaded, onSave }: PreviewProps) {
+function GeneralSettingsPreview({
+  canUpdateWorkspace,
+  initialSampleLoaded,
+  onSave,
+  savedName = "Hyperlocalise",
+  savedSlug = "hyperlocalise",
+}: PreviewProps) {
   const failed = "Couldn't update the workspace";
   const name = useTextSetting({
-    saved: "Hyperlocalise",
+    saved: savedName,
     check: (value) => (value ? null : "Enter a workspace name."),
     onSave,
     failed,
   });
-  const slug = useTextSetting({ saved: "hyperlocalise", onSave, failed });
+  const slug = useTextSetting({ saved: savedSlug, onSave, failed });
   const [sampleLoaded, setSampleLoaded] = useState(initialSampleLoaded);
   const [aiDisabled, setAiDisabled] = useState(false);
   return (
@@ -125,3 +133,30 @@ export const EditAndSave: Story = {
     await expect(input).toHaveValue("Acme");
   },
 };
+
+const LONGEST = {
+  // The server takes names of 120 characters and slugs of 80.
+  savedName:
+    "Northwind Industries Holdings (EMEA) Benachrichtigungseinstellungen, Übersetzungsmanagement und Lokalisierung v12 – 2026",
+  savedSlug: "northwind-industries-holdings-emea-uebersetzungsmanagement-und-lokalisierung-v12",
+};
+
+export const WorstCase: Story = {
+  args: {
+    ...LONGEST,
+    onSave: fn(() =>
+      Promise.reject(
+        new Error(
+          "Use 2 to 80 lowercase letters and numbers, with single hyphens between words, and no reserved words, such as “test” or “demo”.",
+        ),
+      ),
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Workspace name" }), "{Backspace}");
+    await userEvent.type(canvas.getByRole("textbox", { name: "Workspace slug" }), "3{Enter}");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Use 2 to 80");
+  },
+};
+
+export const WorstCaseReadOnly: Story = { args: { ...LONGEST, canUpdateWorkspace: false } };

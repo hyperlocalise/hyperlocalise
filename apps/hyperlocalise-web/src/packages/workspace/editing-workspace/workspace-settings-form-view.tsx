@@ -54,6 +54,7 @@ export function WorkspaceSettingsFormView({
         label={intl.formatMessage(messages.organizationNameLabel)}
         description={intl.formatMessage(messages.nameHelp)}
         setting={name}
+        autoComplete="organization"
         viewOnly={viewOnly}
       />
       <TextSetting
@@ -61,6 +62,7 @@ export function WorkspaceSettingsFormView({
         label={intl.formatMessage(messages.workspaceSlugLabel)}
         description={intl.formatMessage(messages.slugHelp)}
         setting={slug}
+        textKind="code"
         viewOnly={viewOnly}
       />
     </SettingsSection>

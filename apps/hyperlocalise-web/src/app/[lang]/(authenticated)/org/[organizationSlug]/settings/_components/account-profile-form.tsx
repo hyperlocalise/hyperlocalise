@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { useTextSetting } from "@/components/settings/use-text-setting";
@@ -38,11 +38,19 @@ export function AccountProfileForm(profile: {
     lastName: profile.lastName,
   });
 
-  // One request holds both parts, so each save sends the other one as it was last saved.
-  async function save(part: Partial<typeof saved>) {
-    const next = { ...saved, ...part };
-    await withGoSvcErrorReason(client.account.updateProfile(next));
-    setSaved(next);
+  // One request holds both parts, so each save sends the other one as it was last saved. It waits
+  // for a save that is still going, or it would put the old text of the other part back.
+  const lastSaved = useRef(saved);
+  const lastSave = useRef<Promise<unknown>>(Promise.resolve());
+  function save(part: Partial<typeof saved>) {
+    const saving = lastSave.current.then(async () => {
+      const next = { ...lastSaved.current, ...part };
+      await withGoSvcErrorReason(client.account.updateProfile(next));
+      lastSaved.current = next;
+      setSaved(next);
+    });
+    lastSave.current = saving.catch(() => undefined);
+    return saving;
   }
 
   const firstName = useTextSetting({

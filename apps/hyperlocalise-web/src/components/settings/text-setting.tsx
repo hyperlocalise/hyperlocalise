@@ -10,8 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  type HTMLInputAutoCompleteAttribute,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from "react";
 import { isComposing } from "@ui-sdk/core";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { FieldError } from "@/components/ui/field";
@@ -26,7 +33,9 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedIcon } from "@/components/ui/locked";
 import { NoValue } from "@/components/ui/no-value";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { SettingsItem } from "./settings-item";
@@ -48,6 +57,8 @@ export function TextSetting({
   setting,
   multiline = false,
   font,
+  textKind = "text",
+  autoComplete = "off",
   icon,
   note,
   viewOnly,
@@ -59,6 +70,10 @@ export function TextSetting({
   multiline?: boolean;
   /** `mono` for a code or an address. */
   font?: "mono";
+  /** `code` keeps a phone from correcting it and from starting it with a capital. */
+  textKind?: "text" | "code";
+  /** What a browser may fill in, such as `given-name` for people's own name. */
+  autoComplete?: HTMLInputAutoCompleteAttribute;
   /** Before the field, such as the button that changes a project's icon. */
   icon?: ReactNode;
   /** Something else that went wrong in this row, such as an icon that couldn't be saved. */
@@ -67,6 +82,7 @@ export function TextSetting({
   viewOnly?: "plain" | "locked";
 }) {
   const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const leaveAfterPress = useLeaveAfterPress(setting.leave);
   const errorId = `${id}-error`;
   const hasNote = Boolean(setting.error || setting.failure || note);
 
@@ -93,6 +109,12 @@ export function TextSetting({
     value: setting.value,
     // Not disabled, which would take the keyboard out of the field while it saves.
     readOnly: setting.isSaving,
+    autoComplete,
+    ...(textKind === "code" && {
+      autoCapitalize: "none",
+      autoCorrect: "off",
+      spellCheck: false,
+    }),
     "aria-invalid": setting.error ? true : undefined,
     "aria-describedby": setting.error ? errorId : undefined,
     onChange: (event: { target: { value: string } }) => setting.change(event.target.value),
@@ -100,7 +122,7 @@ export function TextSetting({
       if (isComposing(event)) return;
       if (event.key === "Enter" && (!multiline || event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        setting.save();
+        if (setting.save()) closeTouchKeyboard(fieldRef.current);
       }
       // Several lines are too much to lose to one key.
       if (event.key === "Escape" && !multiline && setting.isDirty && !setting.isSaving) {
@@ -112,7 +134,16 @@ export function TextSetting({
   };
 
   const actions = setting.isDirty ? (
-    <TextSettingActions label={label} setting={setting} onDone={() => fieldRef.current?.focus()} />
+    <TextSettingActions
+      label={label}
+      setting={setting}
+      look="icons"
+      multiline={multiline}
+      onDone={(isRight) => {
+        fieldRef.current?.focus();
+        if (isRight) closeTouchKeyboard(fieldRef.current);
+      }}
+    />
   ) : null;
 
   return (
@@ -135,7 +166,7 @@ export function TextSetting({
       {icon}
       <InputGroup
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setting.leave();
+          if (!event.currentTarget.contains(event.relatedTarget)) leaveAfterPress();
         }}
       >
         {multiline ? (
@@ -150,7 +181,7 @@ export function TextSetting({
           </>
         ) : (
           <>
-            <InputGroupInput {...fieldProps} font={font} />
+            <InputGroupInput {...fieldProps} font={font} enterKeyHint="done" />
             {actions ? <InputGroupAddon align="inline-end">{actions}</InputGroupAddon> : null}
           </>
         )}
@@ -159,48 +190,141 @@ export function TextSetting({
   );
 }
 
-/** Cancel and Save of one text, for an editor that `TextSetting` doesn't have, such as Markdown. */
+/**
+ * Cancel and Save of one text. Icons inside a field, where the text needs the room, and words under
+ * an editor that `TextSetting` doesn't have, such as Markdown.
+ */
 export function TextSettingActions({
   label,
   setting,
-  size = "xs",
+  look = "words",
+  multiline = false,
   onDone,
 }: {
   /** The name of the setting, for screen readers. */
   label: string;
   setting: TextSettingState;
-  /** `sm` for buttons under an editor, not inside a field. */
-  size?: "xs" | "sm";
-  /** Puts the keyboard back in the field, as the buttons go away. */
-  onDone: () => void;
+  look?: "icons" | "words";
+  /** For the keys in the tooltips of the icons: Enter starts a new line in such a field. */
+  multiline?: boolean;
+  /** Puts the keyboard back in the field, as the buttons go away. False for a wrong text. */
+  onDone: (isRight: boolean) => void;
 }) {
+  const cancel = () => {
+    setting.cancel();
+    onDone(true);
+  };
+  const save = () => {
+    onDone(setting.save());
+  };
   const values = {
     label,
     hidden: (chunks: ReactNode) => <VisuallyHidden>{chunks}</VisuallyHidden>,
   };
+
+  if (look === "words") {
+    return (
+      <>
+        <InputGroupButton size="sm" disabled={setting.isSaving} onClick={cancel}>
+          <FormattedMessage {...messages.cancel} values={values} />
+        </InputGroupButton>
+        <InputGroupButton size="sm" variant="default" pending={setting.isSaving} onClick={save}>
+          <FormattedMessage {...messages.save} values={values} />
+        </InputGroupButton>
+      </>
+    );
+  }
+
   return (
     <>
-      <InputGroupButton
-        size={size}
-        disabled={setting.isSaving}
-        onClick={() => {
-          setting.cancel();
-          onDone();
-        }}
-      >
-        <FormattedMessage {...messages.cancel} values={values} />
-      </InputGroupButton>
-      <InputGroupButton
-        size={size}
-        variant="default"
-        pending={setting.isSaving}
-        onClick={() => {
-          setting.save();
-          onDone();
-        }}
-      >
-        <FormattedMessage {...messages.save} values={values} />
-      </InputGroupButton>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <InputGroupButton size="icon-compact" disabled={setting.isSaving} onClick={cancel}>
+              <XIcon aria-hidden />
+              <VisuallyHidden>
+                <FormattedMessage {...messages.cancel} values={{ label, hidden: plain }} />
+              </VisuallyHidden>
+            </InputGroupButton>
+          }
+        />
+        <TooltipContent>
+          <FormattedMessage {...messages.cancelTooltip} />
+          {multiline ? null : <Shortcut keys="escape" />}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <InputGroupButton
+              size="icon-compact"
+              variant="default"
+              pending={setting.isSaving}
+              onClick={save}
+            >
+              <CheckIcon aria-hidden weight="bold" />
+              <VisuallyHidden>
+                <FormattedMessage {...messages.save} values={{ label, hidden: plain }} />
+              </VisuallyHidden>
+            </InputGroupButton>
+          }
+        />
+        <TooltipContent>
+          <FormattedMessage {...messages.saveTooltip} />
+          <Shortcut keys={multiline ? "mod+enter" : "enter"} />
+        </TooltipContent>
+      </Tooltip>
     </>
   );
+}
+
+function plain(chunks: ReactNode) {
+  return <>{chunks}</>;
+}
+
+/** On a phone the keyboard covers half of the page, so it closes once the text is right. */
+function closeTouchKeyboard(field: HTMLElement | null) {
+  if (window.matchMedia("(pointer: coarse)").matches) field?.blur();
+}
+
+/**
+ * Leaving the field can add a message, which moves the rows below. People often leave it by
+ * pressing something in those rows, so the message waits until that press has landed.
+ */
+function useLeaveAfterPress(leave: () => void) {
+  const latestLeave = useRef(leave);
+  const isPressed = useRef(false);
+  const isLeaving = useRef(false);
+
+  useEffect(() => {
+    latestLeave.current = leave;
+  });
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const onPress = () => {
+      isPressed.current = true;
+    };
+    const onRelease = () => {
+      isPressed.current = false;
+      if (!isLeaving.current) return;
+      isLeaving.current = false;
+      // The click comes right after the release.
+      timer = window.setTimeout(() => latestLeave.current());
+    };
+    document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("pointerup", onRelease, true);
+    document.addEventListener("pointercancel", onRelease, true);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", onPress, true);
+      document.removeEventListener("pointerup", onRelease, true);
+      document.removeEventListener("pointercancel", onRelease, true);
+    };
+  }, []);
+
+  return () => {
+    if (isPressed.current) isLeaving.current = true;
+    else latestLeave.current();
+  };
 }

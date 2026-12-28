@@ -30,7 +30,7 @@ const inputAppearance = cva(
         inline:
           "border border-transparent bg-transparent shadow-none enabled:hover:bg-muted/60 not-aria-invalid:focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20",
         /** For a surface around it that draws the border and shows the focus, such as `InputGroup`. */
-        bare: "rounded-none border-0 bg-transparent py-1 shadow-none focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none",
+        bare: "rounded-none border-0 bg-transparent py-1 text-ellipsis shadow-none focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none",
         /** A name at the top of a page or dialog. It reads as a heading; `size="lg"` is for pages. */
         title:
           "rounded-none border-0 bg-transparent py-1 font-medium shadow-none focus-visible:ring-0",

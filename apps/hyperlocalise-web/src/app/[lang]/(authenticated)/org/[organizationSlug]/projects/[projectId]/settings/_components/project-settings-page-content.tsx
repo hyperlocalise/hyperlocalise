@@ -21,6 +21,7 @@ import { useTextSetting } from "@/components/settings/use-text-setting";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { PageActionsWhileShown } from "@/components/ui/page-actions";
 import { PageHeader } from "@/components/ui/page-header";
 import { TypographyP } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
@@ -358,12 +359,14 @@ export function ProjectSettingsPageContent({
 
           {metadataEditable ? (
             <Box hidden={activeNavItem !== "repositories"}>
-              <ProjectRepositoriesPanel
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                canManage={canManageSync}
-                onDirtyChange={setRepositoriesDirty}
-              />
+              <PageActionsWhileShown shown={activeNavItem === "repositories"}>
+                <ProjectRepositoriesPanel
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageSync}
+                  onDirtyChange={setRepositoriesDirty}
+                />
+              </PageActionsWhileShown>
             </Box>
           ) : null}
 

@@ -17,18 +17,28 @@ import { useTextSetting } from "@/components/settings/use-text-setting";
 
 import { AccountDetails } from "./account-details";
 
-function AccountDetailsDemo({ onSave }: { onSave: (value: string) => Promise<unknown> }) {
+function AccountDetailsDemo({
+  onSave,
+  email = "ines.vasconcelos@example.com",
+  savedFirstName = "Inês",
+  savedLastName = "Vasconcelos",
+}: {
+  onSave: (value: string) => Promise<unknown>;
+  email?: string;
+  savedFirstName?: string;
+  savedLastName?: string;
+}) {
   const failed = "Couldn't save your name.";
   return (
     <AccountDetails
-      email="ines.vasconcelos@example.com"
+      email={email}
       firstName={useTextSetting({
-        saved: "Inês",
+        saved: savedFirstName,
         check: (value) => (value ? null : "Enter a first name."),
         onSave,
         failed,
       })}
-      lastName={useTextSetting({ saved: "Vasconcelos", onSave, failed })}
+      lastName={useTextSetting({ saved: savedLastName, onSave, failed })}
     />
   );
 }
@@ -71,4 +81,23 @@ export const SaveFailed: Story = {
       "The name is managed by your company.",
     );
   },
+};
+
+const LONG_EMAIL = "bartholomew.fitzgerald@northwind-industries-holdings.example.com";
+
+export const WorstCase: Story = {
+  args: {
+    email: LONG_EMAIL,
+    savedFirstName: "María José Aleksandra de la Cruz",
+    savedLastName: "Wiśniewska-Kowalczyk y Fernández-Villaverde, Đặng Thị Ngọc Hân",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Last name" }), " III");
+    await expect(canvas.getByText(LONG_EMAIL)).toBeVisible();
+  },
+};
+
+/** One letter, and a last name that is not known. */
+export const ShortestNames: Story = {
+  args: { email: "a@b.test", savedFirstName: "J", savedLastName: "" },
 };

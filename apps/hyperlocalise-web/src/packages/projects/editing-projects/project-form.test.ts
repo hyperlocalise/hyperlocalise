@@ -100,8 +100,8 @@ describe("project form helpers", () => {
     expect(projectFormHasErrors(errors)).toBe(true);
     expect(errors).toEqual({
       name: "Enter a project name.",
-      description: "Description must be 10,000 characters or fewer.",
-      translationContext: "Translation context must be 20,000 characters or fewer.",
+      description: "Shorten the description to 10,000 characters or fewer.",
+      translationContext: "Shorten the style guide to 20,000 characters or fewer.",
     });
   });
 
@@ -212,11 +212,11 @@ describe("project form helpers", () => {
 
     expect(projectTextProblem("name", "  ", intl)).toBe("Enter a project name.");
     expect(projectTextProblem("identifier", "123", intl)).toBe(
-      "Use 1–10 letters or numbers, starting with a letter (e.g. HL).",
+      "Use 1 to 10 letters or numbers, starting with a letter, such as HL.",
     );
     expect(projectTextProblem("identifier", "", intl)).not.toBeNull();
     expect(projectTextProblem("translationContext", "x".repeat(20_001), intl)).toBe(
-      "Translation context must be 20,000 characters or fewer.",
+      "Shorten the style guide to 20,000 characters or fewer.",
     );
     expect(projectTextProblem("description", "", intl)).toBeNull();
   });

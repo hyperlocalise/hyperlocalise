@@ -92,14 +92,16 @@ export function useTextSetting({
       setError(null);
       failure.clear();
     },
+    /** Says whether the text is right, and so on its way. */
     save: () => {
-      if (saving.isPending) return;
+      if (saving.isPending) return true;
       const value = clean(edited.value);
       const problem = edited.isDirty ? check(value) : null;
       setError(problem);
-      if (problem) return;
+      if (problem) return false;
       if (edited.isDirty) saving.start(value);
       else edited.putBack();
+      return true;
     },
   };
 }

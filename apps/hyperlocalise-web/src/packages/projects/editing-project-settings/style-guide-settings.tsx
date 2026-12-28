@@ -58,7 +58,6 @@ export function StyleGuideSettings({ styleGuide }: { styleGuide: TextSettingStat
               <TextSettingActions
                 label={label}
                 setting={styleGuide}
-                size="sm"
                 onDone={() => document.getElementById(EDITOR_ID)?.focus()}
               />
             ) : null}

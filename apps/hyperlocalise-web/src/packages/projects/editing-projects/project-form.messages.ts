@@ -21,18 +21,18 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when the project name is empty",
   },
   nameTooLong: {
-    defaultMessage: "Project name must be 200 characters or fewer.",
-    id: "yDkVK1WUtt",
+    defaultMessage: "Shorten the project name to 200 characters or fewer.",
+    id: "NEr20jJWjm",
     description: "Validation error when the project name exceeds 200 characters",
   },
   descriptionTooLong: {
-    defaultMessage: "Description must be 10,000 characters or fewer.",
-    id: "Ckfjf7HRih",
+    defaultMessage: "Shorten the description to 10,000 characters or fewer.",
+    id: "uDh4KTI0I2",
     description: "Validation error when the project description exceeds 10,000 characters",
   },
   translationContextTooLong: {
-    defaultMessage: "Translation context must be 20,000 characters or fewer.",
-    id: "Ic0GDPpTRm",
+    defaultMessage: "Shorten the style guide to 20,000 characters or fewer.",
+    id: "mWI/4mVXaL",
     description: "Validation error when translation context exceeds 20,000 characters",
   },
   invalidSourceLocale: {
@@ -51,8 +51,8 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when no valid target locales are selected",
   },
   invalidIdentifier: {
-    defaultMessage: "Use 1–10 letters or numbers, starting with a letter (e.g. HL).",
-    id: "vkuQguUble",
+    defaultMessage: "Use 1 to 10 letters or numbers, starting with a letter, such as HL.",
+    id: "R8ebeOgaCf",
     description: "Validation error when the project issue identifier is invalid",
   },
   noLocalesConfigured: {

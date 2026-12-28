@@ -40,11 +40,13 @@ export function AccountDetails({
         id="account-first-name"
         label={intl.formatMessage(messages.firstName)}
         setting={firstName}
+        autoComplete="given-name"
       />
       <TextSetting
         id="account-last-name"
         label={intl.formatMessage(messages.lastName)}
         setting={lastName}
+        autoComplete="family-name"
       />
       <SettingsItem control="field" label={intl.formatMessage(messages.email)}>
         <Text tagName="span" size="small" tone="subtle">

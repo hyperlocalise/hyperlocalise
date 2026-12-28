@@ -124,6 +124,19 @@ describe("WorkspaceSettingsForm", () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
+  it("asks to save the name first, because a new slug opens the page again", async () => {
+    renderForm();
+
+    await userEvent.type(screen.getByLabelText("Workspace name"), " Localization");
+    await userEvent.type(screen.getByLabelText("Workspace slug"), "-2{Enter}");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Save or cancel the workspace name first.",
+    );
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Acme Localization");
+  });
+
   it("shows the go-svc error when the update is refused", async () => {
     mocks.update.mockRejectedValue(
       new GoSvcClientError({

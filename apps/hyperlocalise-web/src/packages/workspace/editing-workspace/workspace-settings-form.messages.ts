@@ -62,6 +62,12 @@ export const workspaceSettingsFormMessages = defineMessages({
     id: "hCQpZ2umI/",
     description: "Shown under the workspace slug setting when it is saved empty",
   },
+  saveNameFirst: {
+    defaultMessage: "Save or cancel the workspace name first.",
+    id: "3gY2Sd0Zhs",
+    description:
+      "Why the workspace slug wasn't saved: the page opens again at its new address, which would lose the name that is still being typed",
+  },
   slugHelp: {
     defaultMessage: "Used in workspace URLs and invite links.",
     id: "LW6FMzkTSa",

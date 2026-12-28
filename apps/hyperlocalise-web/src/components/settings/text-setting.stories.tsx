@@ -44,6 +44,17 @@ function TextSettingDemo({ saved, onSave, ...props }: DemoProps) {
   return <TextSetting id={`setting-${props.label}`} setting={setting} {...props} />;
 }
 
+/** Takes any text, so that only the server refuses it. */
+function WorstCaseDemo({ saved, onSave, ...props }: DemoProps) {
+  const setting = useTextSetting({
+    saved,
+    onSave,
+    failed: "Couldn't save the project settings",
+    refusal: (error) => (error instanceof Error ? error.message : null),
+  });
+  return <TextSetting id="setting-worst" setting={setting} {...props} />;
+}
+
 const meta = {
   title: "Components/Text setting",
   component: TextSettingDemo,
@@ -167,6 +178,28 @@ export const PutsTheSavedTextBack: Story = {
   },
 };
 
+/** Pressing the next row leaves the field. Its message waits, so that the press lands there. */
+export const MessageWaitsForThePress: Story = {
+  tags: ["!autodocs"],
+  render: (args) => (
+    <Rows spacing="0">
+      <TextSettingDemo {...args} />
+      <TextSettingDemo {...args} label="Name" />
+    </Rows>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Identifier" }), "-1");
+    const next = canvas.getByRole("textbox", { name: "Name" });
+    const top = next.getBoundingClientRect().top;
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: next });
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await expect(next.getBoundingClientRect().top).toBe(top);
+    await userEvent.pointer({ keys: "[/MouseLeft]", target: next });
+    await expect(await canvas.findByRole("alert")).toBeInTheDocument();
+    await expect(next).toHaveFocus();
+  },
+};
+
 /** An empty field is only wrong once people save it, and the message goes as soon as it is right. */
 export const EmptyWaitsForSave: Story = {
   tags: ["!autodocs"],
@@ -179,5 +212,36 @@ export const EmptyWaitsForSave: Story = {
     await expect(canvas.getByRole("alert")).toBeInTheDocument();
     await userEvent.type(field, "AB");
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+/**
+ * Long words in the name, the text and both messages. The name and the messages take more lines,
+ * and the text scrolls inside its field.
+ */
+export const WorstCase: Story = {
+  tags: ["!autodocs"],
+  args: {
+    label: "Benachrichtigungseinstellungen für Projektverantwortliche",
+    description: "Steht am Anfang der Kennung jeder neuen Rückfrage, zum Beispiel CHK-12.",
+    font: undefined,
+    saved:
+      "Benachrichtigungseinstellungen und Bestellbestätigungen, Northwind Industries Holdings (EMEA) v12",
+    onSave: fn(() =>
+      Promise.reject(
+        new Error(
+          "Another project uses this identifier: northwind-industries-holdings-emea-customer-notifications-and-order-confirmations.",
+        ),
+      ),
+    ),
+  },
+  render: (args) => <WorstCaseDemo {...args} />,
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole("textbox");
+    await userEvent.type(field, " 🦊{Enter}");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Another project");
+    const save = canvas.getByRole("button", { name: /^Save/ });
+    await expect(field.getBoundingClientRect().width).toBeGreaterThan(120);
+    await expect(save.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
   },
 };

@@ -19,10 +19,21 @@ export const textSettingMessages = defineMessages({
     description:
       "Button inside a text field in settings that puts the saved text back. The hidden part is for screen readers and names the setting.",
   },
+  cancelTooltip: {
+    defaultMessage: "Cancel",
+    id: "Lzw73Vvjes",
+    description:
+      "Tooltip of the icon inside a text field in settings that puts the saved text back.",
+  },
   save: {
     defaultMessage: "Save <hidden>{label}</hidden>",
     id: "HY3dEzyp/Y",
     description:
       "Button inside a text field in settings that saves only this field. The hidden part is for screen readers and names the setting.",
+  },
+  saveTooltip: {
+    defaultMessage: "Save",
+    id: "5zHZ4FAONm",
+    description: "Tooltip of the icon inside a text field in settings that saves only this field.",
   },
 });
