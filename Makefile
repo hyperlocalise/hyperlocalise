@@ -230,10 +230,10 @@ bench-go-svc: ## run the go-svc benchmarks that need no Postgres or Valkey
 
 # Merges, imports and first loads take seconds and prepare new data for each run, so they run fewer times.
 .PHONY: bench-database
-bench-database: ## run the editor, file list, Harmonia, public API, QA, memory match, branch, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
+bench-database: ## run the editor, file list, jobs list, Harmonia, public API, QA, memory match, branch, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
 	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
-	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Harmonia|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Harmonia|Jobs|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabase' -benchtime=3x -count=5 -timeout=30m ./apps/public-api
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc

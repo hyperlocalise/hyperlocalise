@@ -20,8 +20,11 @@ import {
   nextSort,
   orderColumns,
   parseTableColumnLayout,
+  showColumn,
   sortRowsBy,
   visibleColumns,
+  type ArrangedColumn,
+  type TableColumnLayout,
 } from "./table-column-layout";
 
 const columns = [
@@ -63,6 +66,34 @@ describe("visibleColumns", () => {
   it("never hides the name or the buttons", () => {
     const layout = { ...DEFAULT_TABLE_COLUMN_LAYOUT, hidden: ["name", "menu", "project"] };
     expect(ids(visibleColumns(columns, layout))).toEqual(["name", "status", "words", "menu"]);
+  });
+});
+
+describe("an optional column", () => {
+  const optional: ArrangedColumn[] = [
+    { id: "name", primary: true },
+    { id: "due" },
+    { id: "words", optional: true },
+  ];
+  const shownIds = (layout: TableColumnLayout) => ids(visibleColumns(optional, layout));
+
+  it("is off until somebody turns it on, and off again without a trace", () => {
+    const [, due, words] = optional;
+    expect(shownIds(DEFAULT_TABLE_COLUMN_LAYOUT)).toEqual(["name", "due"]);
+
+    const on = {
+      ...DEFAULT_TABLE_COLUMN_LAYOUT,
+      ...showColumn(words!, DEFAULT_TABLE_COLUMN_LAYOUT, true),
+    };
+    expect(shownIds(on)).toEqual(["name", "due", "words"]);
+    expect(isDefaultTableColumnLayout(on)).toBe(false);
+    expect(parseTableColumnLayout(on)).toEqual(on);
+
+    const off = { ...on, ...showColumn(words!, on, false) };
+    expect(isDefaultTableColumnLayout(off)).toBe(true);
+    // The other columns are listed while they are off.
+    expect(showColumn(due!, off, false)).toEqual({ hidden: ["due"] });
+    expect(showColumn(due!, { ...off, hidden: ["due"] }, true)).toEqual({ hidden: [] });
   });
 });
 

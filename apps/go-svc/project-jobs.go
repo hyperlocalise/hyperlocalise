@@ -586,24 +586,19 @@ func (api *projectAPI) attachJobSourceFiles(ctx context.Context, jobs []jobWithP
 }
 
 func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, orderBy string, args []any) ([]jobWithProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
+	jobs := make([]jobWithProjectRecord, 0)
+	if err := queryWithoutJIT(ctx, api.pool, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
 		"\n        where "+strings.Join(conditions, "\n            and ")+
 		"\n        order by "+orderBy+
-		"\n        limit $"+strconv.Itoa(len(args)), args...)
-	if err != nil {
-		return nil, fmt.Errorf("list jobs: %w", err)
-	}
-	defer rows.Close()
-	jobs := make([]jobWithProjectRecord, 0)
-	for rows.Next() {
+		"\n        limit $"+strconv.Itoa(len(args)), args, func(rows pgx.Rows) error {
 		job, err := scanJobRecord(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scan job: %w", err)
+			return fmt.Errorf("scan job: %w", err)
 		}
 		jobs = append(jobs, job)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate jobs: %w", err)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
@@ -651,6 +646,10 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	case "available":
 		args = append(args, actor.userID)
 		conditions = append(conditions, availableTaskSQL(1, len(args)))
+	}
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
 	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
@@ -768,6 +767,10 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
 	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
+	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)

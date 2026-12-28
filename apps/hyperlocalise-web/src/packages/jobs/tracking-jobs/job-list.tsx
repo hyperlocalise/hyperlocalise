@@ -54,8 +54,15 @@ import { useRangeSelection } from "@/hooks/use-range-selection";
 import { jobActionsMessages } from "./describing-jobs/job-actions.messages";
 import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
+import {
+  JobNumberFacts,
+  JobOpenComments,
+  JobProgress,
+  JobWords,
+} from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
+import { isJobNumberColumn } from "./job-number-columns";
 import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
 import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
@@ -116,6 +123,9 @@ type JobColumnId =
   | "project"
   | "assignees"
   | "languages"
+  | "words"
+  | "progress"
+  | "comments"
   | "due"
   | "updated"
   | "actions";
@@ -127,7 +137,14 @@ type JobColumn = TableControlledColumn & {
 };
 
 /** The columns of the list, for the list and for the menu above it. */
-export function useJobListColumns({ showProject }: { showProject: boolean }): JobColumn[] {
+export function useJobListColumns({
+  showProject,
+  showNumbers = true,
+}: {
+  showProject: boolean;
+  /** Off for the jobs of a TMS, whose strings we don't have to count. */
+  showNumbers?: boolean;
+}): JobColumn[] {
   const intl = useIntl();
   const columns: JobColumn[] = [
     { id: "name", label: intl.formatMessage(jobTableMessages.job), primary: true, width: "fill" },
@@ -151,6 +168,28 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
       ...LANGUAGES_COLUMN_SIZE,
     },
     {
+      id: "words",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.words),
+      width: "narrow",
+    },
+    {
+      id: "progress",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.progress),
+      width: "narrow",
+    },
+    {
+      id: "comments",
+      kind: "number",
+      optional: true,
+      label: intl.formatMessage(jobTableMessages.openComments),
+      width: "compact",
+      minRem: 7.75,
+    },
+    {
       id: "due",
       kind: "date",
       label: intl.formatMessage(jobTableMessages.due),
@@ -169,7 +208,9 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
       width: "compact",
     },
   ];
-  return columns.filter(({ id }) => showProject || id !== "project");
+  return columns.filter(({ id }) =>
+    id === "project" ? showProject : showNumbers || !isJobNumberColumn(id),
+  );
 }
 
 /** The list keeps the same columns as the table of jobs with their fields (`useFieldTable`). */
@@ -215,11 +256,13 @@ function JobUpdated({ job, now, showTime }: { job: TrackedJob; now: number; show
 
 /** On a phone the facts are under the name, because the columns have no room. */
 function JobFacts({
+  columns,
   job,
   now,
   showProject,
   showTime,
 }: {
+  columns: readonly JobColumn[];
   job: TrackedJob;
   now: number;
   showProject: boolean;
@@ -231,6 +274,7 @@ function JobFacts({
         <JobStatusBadge job={job} />
         {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
         <LanguageList locales={job.locales} show="code" limit={3} />
+        <JobNumberFacts job={job} columns={columns.map(({ id }) => id).filter(isJobNumberColumn)} />
         {showProject && job.projectName ? (
           <Text tagName="span" size="inherit" dir="auto" lang="">
             {job.projectName}
@@ -293,6 +337,9 @@ function JobListRow({
     assignees:
       job.assigneeNames.length > 0 || job.isAgent ? <JobAssignees job={job} /> : <NoValue />,
     languages: <LanguageList locales={job.locales} collapses empty={<NoValue />} />,
+    words: <JobWords job={job} />,
+    progress: <JobProgress job={job} />,
+    comments: <JobOpenComments job={job} />,
     due: <JobDueDate job={job} now={now} />,
     updated: <JobUpdated job={job} now={now} showTime={showTime} />,
   };
@@ -318,7 +365,13 @@ function JobListRow({
               <Box data-column-content={column.id} minWidth="0">
                 <JobRowName job={job} renderJobLink={renderJobLink} />
                 <Box hideAbove="small" paddingTop="0.5u">
-                  <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+                  <JobFacts
+                    columns={columns}
+                    job={job}
+                    now={now}
+                    showProject={showProject}
+                    showTime={showTime}
+                  />
                 </Box>
               </Box>
             </TableRowHeader>
@@ -362,6 +415,7 @@ export function JobList({
   editing,
   selection,
   showProject,
+  showNumbers = true,
   sort = null,
   onSortChange,
 }: {
@@ -377,6 +431,8 @@ export function JobList({
   selection?: JobListSelection;
   /** Say which project each job is in, for a list of several projects. */
   showProject: boolean;
+  /** Off for the jobs of a TMS, whose words and comments we don't have. */
+  showNumbers?: boolean;
   /** Null for the list's own order, newest first by day. */
   sort?: TableSort | null;
   /** Leave out for a list that can't be sorted. */
@@ -404,7 +460,7 @@ export function JobList({
   const menuOf = useJobRowMenu({ renderJobLink, editing });
   const table = useJobListLayout();
   const controls = useTableColumnControls({
-    columns: useJobListColumns({ showProject }),
+    columns: useJobListColumns({ showProject, showNumbers }),
     layout: table.layout,
     onLayoutChange: table.onLayoutChange,
     sort: shownSort,

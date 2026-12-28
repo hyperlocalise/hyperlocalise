@@ -12,6 +12,7 @@
  */
 import {
   CalendarBlankIcon,
+  ChartBarHorizontalIcon,
   ProhibitIcon,
   TranslateIcon,
   UserCircleIcon,
@@ -36,6 +37,7 @@ import {
   ASSIGNED_TO_ME,
   ASSIGNED_TO_NO_ONE,
   DUE_WORDS,
+  JOB_PROGRESS,
   duePeriodOf,
   readDuePeriod,
   withDuePeriod,
@@ -43,12 +45,12 @@ import {
 } from "./job-plan-filter";
 import { jobPlanFilterMessages as messages } from "./job-plan-filter.messages";
 
-export type JobPlanField = "language" | "assignee" | "due";
+export type JobPlanField = "language" | "assignee" | "due" | "progress";
 
 /** Choices that load once somebody looks for them. */
 type LoadedChoices = { isLoading?: boolean; onOpen?: () => void };
 
-/** What the app hands the toolbar to filter jobs by language, person and due date. */
+/** What the app hands the toolbar to filter jobs by language, person, due date and progress. */
 export type JobPlanFilters = {
   value: JobPlanFilter;
   onChange: (value: JobPlanFilter) => void;
@@ -61,6 +63,8 @@ export type JobPlanFilters = {
     onRetry?: () => void;
     failed?: boolean;
   };
+  /** Set where the jobs are our own. We don't have the strings of a TMS to count. */
+  offersProgress?: boolean;
 };
 
 function languageCategory(
@@ -171,7 +175,19 @@ function dueCategory(
   };
 }
 
-/** The language, person and due date fields of a Filter menu above a list of jobs. */
+function progressCategory(intl: IntlShape): ViewToolbarFilterCategory<JobPlanField> {
+  return {
+    id: "progress",
+    label: intl.formatMessage(messages.progress),
+    icon: <ChartBarHorizontalIcon className="size-4" aria-hidden />,
+    options: JOB_PROGRESS.map((value) => ({
+      value,
+      label: intl.formatMessage(messages[value]),
+    })),
+  };
+}
+
+/** The language, person, due date and progress fields of a Filter menu above a list of jobs. */
 export function jobPlanCategories(
   filters: JobPlanFilters | undefined,
   intl: IntlShape,
@@ -181,5 +197,6 @@ export function jobPlanCategories(
     languageCategory(intl, filters),
     ...(filters.people ? [assigneeCategory(intl, filters.value.assignees, filters.people)] : []),
     dueCategory(intl, filters),
+    ...(filters.offersProgress ? [progressCategory(intl)] : []),
   ];
 }
