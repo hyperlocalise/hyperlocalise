@@ -18,6 +18,7 @@ import { MessageChip } from "@/components/ui/message-chip";
 import { SearchMatch, useSearchMatcher } from "@/components/ui/search-match";
 import { clipRanges, type SearchRange } from "@/components/ui/search-match-ranges";
 import { Text } from "@/components/ui/typography";
+import { lastCharactersStart } from "@/packages/strings/describing-strings/translation-length";
 
 import {
   messageChips,
@@ -27,6 +28,7 @@ import {
   type MessageChipOptions,
   type MessageChips,
 } from "./message-chips";
+import { OverLimitMark } from "./over-limit-mark";
 
 export interface MessageTextProps extends MessageChipOptions {
   text: string;
@@ -45,6 +47,8 @@ export interface MessageTextProps extends MessageChipOptions {
    * words in it, and `problem` turns it red, such as a tag that a check names.
    */
   drawChip?: (chip: MessageTextChip) => "hidden" | "text" | "problem" | undefined;
+  /** How many characters the text is over its limit. That many are marked at its end. */
+  overLimit?: number;
   /**
    * Draws the text between the chips, to mark words in it. `matches` is what the search around this
    * found in that piece, for `HiddenCharacterMarks`.
@@ -61,6 +65,7 @@ export function MessageText({
   source,
   translations,
   drawChip,
+  overLimit = 0,
   renderText,
   messageFormat,
   placeholderPatterns,
@@ -82,42 +87,59 @@ export function MessageText({
       {renderText ? renderText(piece, key, matches) : <SearchMatch text={piece} ranges={matches} />}
     </Fragment>
   );
-  let position = 0;
-  const pieces = splitMessage(message.text, message.chips).map(({ key, text: piece, chip }) => {
-    const start = position;
-    // A chip can have a shorter label than the text it stands for.
-    position = chip ? chip.end : start + piece.length;
-    const matches = clipRanges(found, start, position);
-    if (!chip) {
+  const overStart = lastCharactersStart(message.text, overLimit);
+  const words = (piece: string, key: string, start: number, matches: readonly SearchRange[]) => {
+    const fits = overStart - start;
+    if (fits >= piece.length) {
       return plain(piece, key, matches);
     }
-    const look = drawChip?.(chip);
-    if (look === "hidden") {
-      return null;
-    }
-    if (look === "text") {
-      return plain(piece, key, matcher?.(piece) ?? []);
-    }
-    return (
-      <MessageChip
-        key={key}
-        kind={chip.kind}
-        hint={chip.markup ? chip.literal : undefined}
-        isSearchMatch={matches.length > 0}
-        problem={
-          unmatched.has(chip)
-            ? source === undefined
-              ? "missingFromTranslation"
-              : "notInSource"
-            : look === "problem"
-              ? "named"
-              : undefined
-        }
-      >
-        {chip.label}
-      </MessageChip>
+    const cut = Math.max(0, fits);
+    const over = (
+      <OverLimitMark key={`${key}-over`}>
+        {plain(piece.slice(cut), key, clipRanges(matches, cut, piece.length))}
+      </OverLimitMark>
     );
-  });
+    return cut === 0 ? over : [plain(piece.slice(0, cut), key, clipRanges(matches, 0, cut)), over];
+  };
+  const pieces = splitMessage(message.text, message.chips).map(
+    ({ key, start, text: piece, chip }) => {
+      // A chip can have a shorter label than the text it stands for.
+      const matches = clipRanges(found, start, chip ? chip.end : start + piece.length);
+      if (!chip) {
+        return words(piece, key, start, matches);
+      }
+      const look = drawChip?.(chip);
+      if (look === "hidden") {
+        return null;
+      }
+      // A plural is one chip, and which of its forms is too long doesn't show there.
+      const isOver = chip.end > overStart && chip.kind !== "form";
+      if (look === "text") {
+        const drawnText = plain(piece, key, matcher?.(piece) ?? []);
+        return isOver ? <OverLimitMark key={key}>{drawnText}</OverLimitMark> : drawnText;
+      }
+      const drawn = (
+        <MessageChip
+          key={key}
+          kind={chip.kind}
+          hint={chip.markup ? chip.literal : undefined}
+          isSearchMatch={matches.length > 0}
+          problem={
+            unmatched.has(chip)
+              ? source === undefined
+                ? "missingFromTranslation"
+                : "notInSource"
+              : look === "problem"
+                ? "named"
+                : undefined
+          }
+        >
+          {chip.label}
+        </MessageChip>
+      );
+      return isOver ? <OverLimitMark key={key}>{drawn}</OverLimitMark> : drawn;
+    },
+  );
   if (message.chips.length === 0) {
     return pieces;
   }

@@ -17,7 +17,6 @@ import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { ProblemIcon } from "@/components/ui/app-icons";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -34,6 +33,7 @@ import type {
 } from "@/lib/projects/files/image-text-layers";
 import { imageTextListMessages as messages } from "./image-text-list.messages";
 import { longerThanOriginal, type ImageTextState } from "./image-text-state";
+import { MayNotFit } from "./may-not-fit";
 import { imageViewerMessages } from "./image-viewer.messages";
 import { TextNumber } from "./text-number";
 
@@ -217,15 +217,7 @@ export function ImageTextList({
                 ) : null}
                 {longer === null ? null : (
                   <Box paddingX="1u">
-                    <Row spacing="0.5u" alignY="start">
-                      <ProblemIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                      <Text size="small">
-                        <FormattedMessage
-                          {...messages.longer}
-                          values={{ percent: intl.formatNumber(longer, { style: "percent" }) }}
-                        />
-                      </Text>
-                    </Row>
+                    <MayNotFit longer={longer} />
                   </Box>
                 )}
                 {canEdit || translation?.instructions ? (

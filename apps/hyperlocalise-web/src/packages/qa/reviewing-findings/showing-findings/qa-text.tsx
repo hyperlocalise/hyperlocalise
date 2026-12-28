@@ -40,6 +40,7 @@ export function QaText({
   lineClamp,
   source,
   translations,
+  overLimit,
 }: {
   text: string;
   /** The words a check named, such as a missing placeholder. They are marked in the text. */
@@ -48,7 +49,7 @@ export function QaText({
   tone?: FindingTone;
   lang?: string;
   lineClamp?: 3;
-} & Pick<MessageTextProps, "source" | "translations">) {
+} & Pick<MessageTextProps, "source" | "translations" | "overLimit">) {
   const intl = useIntl();
   const matchingTokens = [...new Set(tokens)].filter(Boolean).sort((a, b) => b.length - a.length);
   const nbspLabel = intl.formatMessage(m.nbsp);
@@ -90,6 +91,7 @@ export function QaText({
           text={text}
           source={source}
           translations={translations}
+          overLimit={overLimit}
           renderText={markWords}
           drawChip={(chip) => {
             if (matchingTokens.includes(chip.label)) {

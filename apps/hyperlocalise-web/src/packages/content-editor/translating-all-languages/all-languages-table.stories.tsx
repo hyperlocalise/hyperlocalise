@@ -194,6 +194,14 @@ export const LargeFile: Story = {};
 export const Loading: Story = { args: { isLoading: true } };
 export const Empty: Story = { args: { segments: [] } };
 
+/** A cell over the limit marks the letters and says how much to cut. The others show nothing. */
+export const LengthLimits: Story = {
+  args: { segments: meta.args.segments.map((segment) => ({ ...segment, maxLength: 24 })) },
+  play: async ({ canvas }) => {
+    await expect((await canvas.findAllByText(/^\d+ over$/)).length).toBeGreaterThan(0);
+  },
+};
+
 /** A plural kept as a key per form has a line for each form. */
 export const PluralForms: Story = { args: { segments: pluralForms } };
 

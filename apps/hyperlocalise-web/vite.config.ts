@@ -264,6 +264,7 @@ export default defineConfig({
           "src/packages/content-editor/reusing-translations/tm-differences.tsx",
           "src/packages/qa/**",
           "src/packages/strings/showing-messages/message-preview.tsx",
+          "src/packages/strings/showing-messages/over-limit-mark.tsx",
           "**/*.{stories,test,browser}.{ts,tsx}",
         ],
         rules: { "hyperlocalise/one-search-mark": "off" },

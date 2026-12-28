@@ -23,6 +23,7 @@ import { StatusPanelPropertyActions, StatusPanelPropertyField } from "@/componen
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { lengthLimitMessages } from "@/packages/content-editor/changing-strings/length-limit.messages";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -226,11 +227,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             <ContentEditorCharacterMeter
               count={characterCount}
               maxLength={shownLimit}
-              variant="inline"
-              unit={false}
               countOnly={showEditor}
-              // As tall as the label's line, so they stay level without the buttons beside it.
-              className="h-5"
             />
           ) : showEditor ? null : (
             (removed.notice ?? (
@@ -312,12 +309,13 @@ export function ContentEditorSegmentMaxLengthEditor({
     return (
       <div className="flex items-center gap-3">
         {characterCount != null ? (
-          <ContentEditorCharacterMeter
-            count={characterCount}
-            maxLength={maxLength}
-            variant="panel"
-            className="flex-1"
-          />
+          <Box flexSize="grow" minWidth="0">
+            <ContentEditorCharacterMeter
+              count={characterCount}
+              maxLength={maxLength}
+              variant="panel"
+            />
+          </Box>
         ) : (
           <p className="flex-1 text-sm text-foreground">
             {maxLength != null && maxLength > 0 ? (

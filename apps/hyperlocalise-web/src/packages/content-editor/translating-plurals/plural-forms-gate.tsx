@@ -38,6 +38,7 @@ export function ContentEditorPluralFormsGate({
   sourceText,
   messageFormat,
   value,
+  maxLength,
   locale,
   disabled = false,
   framed = false,
@@ -58,6 +59,8 @@ export function ContentEditorPluralFormsGate({
   sourceText: string;
   messageFormat?: string | null;
   value: string;
+  /** The most characters that each form may have. */
+  maxLength?: number | null;
   locale: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -73,6 +76,7 @@ export function ContentEditorPluralFormsGate({
     return (
       <ContentEditorPluralFormsCondensed
         state={state}
+        maxLength={maxLength}
         disabled={disabled}
         framed={framed}
         autoFocus={autoFocus}
@@ -95,7 +99,7 @@ export function ContentEditorPluralFormsGate({
         <ContentEditorPluralFormsModeToggle state={state} disabled={disabled} />
       </Row>
       {state.mode === "forms" ? (
-        <ContentEditorPluralFormsStacked state={state} disabled={disabled} />
+        <ContentEditorPluralFormsStacked state={state} maxLength={maxLength} disabled={disabled} />
       ) : (
         <>
           {renderRaw()}

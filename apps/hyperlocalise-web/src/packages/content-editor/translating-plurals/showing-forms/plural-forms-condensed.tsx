@@ -35,6 +35,7 @@ import {
   formatPluralFormExample,
   formatPluralFormFinding,
 } from "./plural-forms-parts";
+import { PLURAL_FIELD_OVER_MARKS, PluralFormLimit } from "./plural-form-limit";
 import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
 /*
@@ -149,8 +150,13 @@ export function PluralFormStatusIcon({ status }: { status: "ok" | "warning" | "e
   );
 }
 
+/** What the text of a condensed form field looks like. */
+export const CONDENSED_FIELD_TEXT_CLASS_NAME =
+  "rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere]";
+
 export function ContentEditorPluralFormsCondensed({
   state,
+  maxLength,
   disabled = false,
   framed = false,
   autoFocus = false,
@@ -159,6 +165,7 @@ export function ContentEditorPluralFormsCondensed({
   renderRaw,
 }: {
   state: ContentEditorPluralFormsState;
+  maxLength?: number | null;
   disabled?: boolean;
   framed?: boolean;
   autoFocus?: boolean;
@@ -207,27 +214,36 @@ export function ContentEditorPluralFormsCondensed({
                   <TooltipTrigger render={<PluralFormKey aria-hidden />}>{form.key}</TooltipTrigger>
                   <TooltipContent>{form.sourceText}</TooltipContent>
                 </Tooltip>
-                <textarea
-                  {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
-                  dir="auto"
-                  lang={contentLang(state.locale)}
-                  rows={1}
+                <PluralFormLimit
+                  locale={state.locale}
                   value={value}
-                  disabled={disabled}
-                  aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
-                  aria-invalid={status === "error"}
-                  aria-describedby={showFindings ? findingsId : undefined}
-                  placeholder={formatPluralFormExample(intl, form)}
-                  onChange={(event) => state.setFormValue(form.key, event.target.value)}
-                  onKeyDown={(event) => {
-                    if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
-                    insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
-                  }}
-                  className={cn(
-                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
-                    status === "error" && "outline-destructive",
-                  )}
-                />
+                  maxLength={maxLength}
+                  fieldClassName={CONDENSED_FIELD_TEXT_CLASS_NAME}
+                >
+                  <textarea
+                    {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
+                    dir="auto"
+                    lang={contentLang(state.locale)}
+                    rows={1}
+                    value={value}
+                    disabled={disabled}
+                    aria-label={intl.formatMessage(messages.fieldLabel, { form: form.key })}
+                    aria-invalid={status === "error"}
+                    aria-describedby={showFindings ? findingsId : undefined}
+                    placeholder={formatPluralFormExample(intl, form)}
+                    onChange={(event) => state.setFormValue(form.key, event.target.value)}
+                    onKeyDown={(event) => {
+                      if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
+                      insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
+                    }}
+                    className={cn(
+                      CONDENSED_FIELD_TEXT_CLASS_NAME,
+                      "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                      maxLength && PLURAL_FIELD_OVER_MARKS,
+                      status === "error" && "outline-destructive",
+                    )}
+                  />
+                </PluralFormLimit>
                 <PluralFormStatusIcon status={status} />
               </PluralFormLine>
             );

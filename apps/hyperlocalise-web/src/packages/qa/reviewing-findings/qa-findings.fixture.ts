@@ -64,6 +64,19 @@ export const qaGlossaryFinding = finding({
   targetText: "Régler",
 });
 
+export const qaLengthFinding = finding({
+  id: "finding_length",
+  key: "account.notifications.title",
+  sourcePath: "app/account/notifications.tsx",
+  checkType: "length",
+  severity: "error",
+  targetLocale: "de-DE",
+  category: "length",
+  message: "Translation exceeds 24 characters.",
+  sourceText: "Notification settings",
+  targetText: "Benachrichtigungseinstellungen",
+});
+
 export const qaSpellingFinding = finding({
   id: "finding_spelling",
   key: "legal.privacy.intro",

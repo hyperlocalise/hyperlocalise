@@ -17,7 +17,6 @@ import { announce, isComposing } from "@ui-sdk/core";
 import { TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ProblemIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -38,6 +37,7 @@ import {
 } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
+import { MayNotFit } from "@/packages/content-editor/editing-images/may-not-fit";
 import { TextNumber } from "@/packages/content-editor/editing-images/text-number";
 import { videoTextListMessages as messages } from "./video-text-list.messages";
 import { videoTextLonger } from "./video-text-state";
@@ -240,15 +240,7 @@ export function VideoTextList({
               {agentChangeOf?.(element.id, number)}
               {longer === null ? null : (
                 <Box paddingX="1u">
-                  <Row spacing="0.5u" alignY="start">
-                    <ProblemIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                    <Text size="small">
-                      <FormattedMessage
-                        {...messages.longer}
-                        values={{ percent: intl.formatNumber(longer, { style: "percent" }) }}
-                      />
-                    </Text>
-                  </Row>
+                  <MayNotFit longer={longer} />
                 </Box>
               )}
               <Box paddingX="1u">

@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/htmltagparity"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
@@ -57,7 +56,7 @@ func ValidateSegment(req Request) []Check {
 	// Sizing initial capacity to 1 allocates 112 bytes instead of 224 bytes.
 	checks := make([]Check, 0, 1)
 
-	if req.MaxLength > 0 && utf8.RuneCountInString(req.TargetText) > req.MaxLength {
+	if req.MaxLength > 0 && TranslationLength(req.TargetText, req.MessageFormat) > req.MaxLength {
 		checks = append(checks, Check{
 			ID:       "length",
 			Label:    "Length",

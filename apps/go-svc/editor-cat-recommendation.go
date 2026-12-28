@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
 
@@ -404,7 +404,7 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !ok {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Failed to generate AI translation recommendation")
 	}
-	if body.MaxLength != nil && utf8.RuneCountInString(suggestion) > *body.MaxLength {
+	if body.MaxLength != nil && segmentvalidate.TranslationLength(suggestion, segmentvalidate.MessageFormatAuto) > *body.MaxLength {
 		return nil, 0, editorCatFailure(400, "ai_recommendation_failed", "Recommendation exceeds maxLength")
 	}
 	api.ai.charge(r.Context(), irisOrgScope{OrganizationID: actor.OrganizationID, UserID: actor.UserID, Role: actor.Role}, irisCharge{

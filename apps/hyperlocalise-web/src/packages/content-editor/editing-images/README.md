@@ -9,6 +9,7 @@ Translates a picture: finds its text, generates the translated picture and edits
   video. Amber is a text that may not fit
 - `image-text-list.tsx`: every text with its translation, beside the picture. The numbers are those
   of the frames
+- `may-not-fit.tsx`: `MayNotFit`, which videos use too, for a translation that needs more room
 - `image-text-state.ts`: where each wording stands against the localised image. "Matches" and
   "Doesn't match" need the image to be read again after it is made, which the app does not do yet
 - `use-hold-to-compare.ts`: the original in place of the localised image while S is held

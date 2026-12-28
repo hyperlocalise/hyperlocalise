@@ -650,9 +650,31 @@ describe("ContentEditorSideBySideRow", () => {
 
     renderRow({ segment });
 
-    expect(screen.getByText("5 / 80 characters")).toBeInTheDocument();
-    expect(screen.getByText("Within limit")).toBeInTheDocument();
-    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "5");
+    expect(screen.getByText("75 left")).toBeInTheDocument();
+    expect(screen.getByText("5 / 80")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "5 of 80 characters used" })).toBeInTheDocument();
+  });
+
+  it("says at once on a closed row how far it is over its limit, and marks the letters", () => {
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      sourceText: "Try it",
+      maxLength: 5,
+      targetText: "Probieren 👋",
+    };
+
+    const { container } = renderRow({
+      segment,
+      isFocused: false,
+      density: "compact",
+      formatChecks: [],
+    });
+
+    expect(
+      screen.getByRole("button", { name: /6 characters over the limit of 5\./ }),
+    ).toHaveTextContent("6 over");
+    expect(container.querySelector("[data-over-limit]")).toHaveTextContent("eren 👋");
   });
 
   it("keeps the character count line on an empty translation and Generate AI next to Query", () => {
@@ -1420,12 +1442,12 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     const user = userEvent.setup();
     const { container } = renderRow({ density: "compact" });
 
-    // No action line or floating toolbar under the editor; the character count stays, on
-    // one line and in words, without the limit status.
+    // No action line or floating toolbar under the editor; what is left of the limit
+    // and the character count stay, on one line.
     expect(container.querySelector('[data-slot="target-toolbar"]')).toBeNull();
     expect(container.querySelector('[data-slot="row-toolbar"]')).toBeNull();
-    const meter = container.querySelector<HTMLElement>("[data-state][aria-live='polite']");
-    expect(meter?.textContent).toMatch(/^\d+( \/ \d+)? characters$/);
+    const meter = container.querySelector<HTMLElement>("[role='group'][data-state]");
+    expect(meter?.textContent).toMatch(/^\d+ left\d+ \/ \d+$/);
     const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]');
     expect(actions).not.toBeNull();
     expect(within(actions!).getByRole("button", { name: /Approve/i })).toBeInTheDocument();

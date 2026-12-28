@@ -12,4 +12,4 @@ A plural string with a field for each form its language needs, such as one, few,
   shortcuts for memory matches work in them.
 - `plural-forms.messages.ts`: the texts.
 
-`showing-forms/` has the lines, cards and checks that these share.
+`showing-forms/` has the lines, cards, limits and checks that these share.
