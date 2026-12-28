@@ -33,12 +33,14 @@ type finishResult struct {
 	Outcome string
 	Code    string
 	// Cause is why most of the job's failed strings failed, and FailureCounts is all of them.
-	Cause              string
-	FailureCounts      joblifecycle.FailureCounts
-	Settled            bool
-	LocaleCount        int
-	OutputCount        int
-	FailedLocaleCount  int
+	Cause             string
+	FailureCounts     joblifecycle.FailureCounts
+	Settled           bool
+	LocaleCount       int
+	OutputCount       int
+	FailedLocaleCount int
+	// IncompleteCount is how many of the failed locales have a file all the same.
+	IncompleteCount    int
 	PersistedCount     int
 	ProjectMatchedKeys int
 	UnmatchedValues    int
@@ -57,6 +59,7 @@ func (r finishResult) fields() []any {
 		"locale_count", r.LocaleCount,
 		"output_count", r.OutputCount,
 		"failed_locale_count", r.FailedLocaleCount,
+		"incomplete_count", r.IncompleteCount,
 		"persisted_count", r.PersistedCount,
 		"project_matched_key_count", r.ProjectMatchedKeys,
 		"unmatched_value_count", r.UnmatchedValues,
@@ -70,7 +73,8 @@ func (r finishResult) fields() []any {
 // finish does what the web app's file translation workflow did once its chunk pipeline returned:
 // it saves every locale's finished strings, writes each locale's file, and completes or fails
 // the job. Locales that failed are named in its outcome: the chunk worker already retried their
-// strings, so no other job is made for them. Every step can run again after a
+// strings, so no other job is made for them. One where only a few strings failed gets an
+// incomplete file, which people can download but nothing delivers. Every step can run again after a
 // crash: saves are upserts, outputs have fixed IDs, events already recorded are not recorded
 // again, and the job's outcome is written once, by the run that still holds it.
 func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runState) (finishResult, error) {
@@ -138,8 +142,10 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 
 	renderStarted := h.now()
 	outputs := []joblifecycle.OutputFile{}
+	incomplete := []joblifecycle.IncompleteFile{}
 	for _, locale := range targets {
-		if slices.Contains(failedLocales, locale) {
+		failure, failed := failures[locale]
+		if failed && !joblifecycle.AllowsIncompleteFile(failure.Counts.Total(), progress[locale].Total) {
 			continue
 		}
 		rows, err := h.store.RenderEntries(ctx, run.JobID, locale)
@@ -151,6 +157,10 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			// The parser's message can quote the file, so only the locale is logged.
 			log.WarnContext(ctx, "file_translation.finish.locale_render_failed", "locale", locale,
 				"extension", detection.SandboxInputExtension)
+			if failed {
+				// It keeps why its strings failed: a retry has to fix those first.
+				continue
+			}
 			failedLocales = append(failedLocales, locale)
 			failures[locale] = joblifecycle.LocaleFailure{Cause: joblifecycle.CodeOutputAssemblyFailed}
 			if leftover == nil {
@@ -173,10 +183,19 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		if err != nil {
 			return result, inPhase("store_output", err)
 		}
-		outputs = append(outputs, joblifecycle.OutputFile{FileID: fileID, Locale: locale, Filename: filename})
+		output := joblifecycle.OutputFile{FileID: fileID, Locale: locale, Filename: filename}
+		if !failed {
+			outputs = append(outputs, output)
+			continue
+		}
+		file := joblifecycle.IncompleteFile{OutputFile: output, FailedCount: failure.Counts.Total(), TotalCount: progress[locale].Total}
+		incomplete = append(incomplete, file)
+		failure.File = &file
+		failures[locale] = failure
 	}
 	result.RenderMs = h.now().Sub(renderStarted).Milliseconds()
 	result.OutputCount = len(outputs)
+	result.IncompleteCount = len(incomplete)
 
 	leftoverLocales := joblifecycle.UniqueLocales(failedLocales)
 	result.FailedLocaleCount = len(leftoverLocales)
@@ -185,7 +204,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 	}
 	result.Cause, result.FailureCounts = mainCause(leftoverLocales, failures)
 
-	if len(outputs) == 0 {
+	if len(outputs) == 0 && len(incomplete) == 0 {
 		if leftover == nil {
 			message := localeTranslationFailedMessage
 			if len(leftoverLocales) > 0 {
@@ -211,6 +230,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		ProjectID:       projectIDOf(run),
 		WorkflowRunID:   run.RunID,
 		OutputFiles:     outputs,
+		IncompleteFiles: incomplete,
 		TokenUsage:      &usages[0],
 		OtherModelUsage: usages[1:],
 		FailedLocales:   leftoverLocales,
@@ -222,7 +242,7 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		complete.Cause, complete.FailureCounts = result.Cause, result.FailureCounts
 		result.Code = complete.Code
 		log.WarnContext(ctx, "file_translation.finish.leftover_locales", "failed_locales", leftoverLocales,
-			"completed_locale_count", len(outputs), "error_kind", complete.Code, "cause", result.Cause)
+			"completed_locale_count", len(outputs), "incomplete_count", len(incomplete), "error_kind", complete.Code, "cause", result.Cause)
 	}
 	if err := h.jobs.Complete(ctx, complete); err != nil {
 		if errors.Is(err, joblifecycle.ErrNotOwned) {

@@ -106,7 +106,12 @@ export type JobEventPayloads = {
     /** Image jobs: glossary rules the localized image still broke after QA. */
     glossaryIssueCount?: number;
   };
-  locale_failed: JobFailureCause;
+  locale_failed: JobFailureCause & {
+    /** The file made all the same when only a few strings failed, with how many did. */
+    fileId?: string;
+    failedCount?: number;
+    totalCount?: number;
+  };
   job_succeeded: {
     completedLocales: string[];
     failedLocales: string[];

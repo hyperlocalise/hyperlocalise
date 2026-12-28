@@ -41,3 +41,16 @@ func TestLocaleCompletedEventsCountStringsLeftForPeople(t *testing.T) {
 		t.Fatalf("a locale with nothing left over only names its file: %+v", de)
 	}
 }
+
+func TestAllowsIncompleteFile(t *testing.T) {
+	for _, tc := range []struct {
+		failed, total int
+		want          bool
+	}{
+		{0, 100, false}, {1, 100, true}, {5, 100, true}, {6, 100, false}, {1, 20, true}, {1, 19, false}, {0, 0, false}, {1, 0, false},
+	} {
+		if got := AllowsIncompleteFile(tc.failed, tc.total); got != tc.want {
+			t.Errorf("%d of %d failed: %t", tc.failed, tc.total, got)
+		}
+	}
+}

@@ -49,6 +49,8 @@ func (c FailureCounts) Main() string {
 type LocaleFailure struct {
 	Cause  string
 	Counts FailureCounts
+	// File is the locale's file when so few strings failed that it was made all the same.
+	File *IncompleteFile
 }
 
 func (f LocaleFailure) payload() map[string]any {
@@ -58,6 +60,11 @@ func (f LocaleFailure) payload() map[string]any {
 	}
 	if len(f.Counts) > 0 {
 		payload["failureCounts"] = f.Counts
+	}
+	if f.File != nil {
+		payload["fileId"] = f.File.FileID
+		payload["failedCount"] = f.File.FailedCount
+		payload["totalCount"] = f.File.TotalCount
 	}
 	return payload
 }

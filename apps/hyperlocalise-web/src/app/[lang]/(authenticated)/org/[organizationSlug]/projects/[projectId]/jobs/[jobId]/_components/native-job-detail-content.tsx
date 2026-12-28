@@ -46,6 +46,8 @@ import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report"
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
+import { fetchStoredFile } from "@/lib/go-svc/stored-file-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { loadingError } from "@/lib/loading-error";
 import {
@@ -990,6 +992,10 @@ export function NativeJobDetailContent({
             reason: failureDetails.reason && formatJobFailureReason(failureDetails.reason),
           },
           renderJobLink: workspaceJobLink(organizationSlug, projectId),
+          onDownloadIncomplete: async (file: { fileId: string; filename: string }) => {
+            const blob = await fetchStoredFile(goSvcClient, organizationSlug, file.fileId);
+            saveGoSvcDownload({ blob, filename: file.filename }, file.filename);
+          },
           variant: isFailed ? ("failed" as const) : ("partial" as const),
           action: retryInNotice ? retryButton : null,
           actionNotice: retryInNotice ? failure.notice : null,

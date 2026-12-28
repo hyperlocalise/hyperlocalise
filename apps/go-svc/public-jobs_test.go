@@ -361,7 +361,7 @@ func TestPublicJobsRead(t *testing.T) {
             "lastError":"`+longError+`",
             "title":null,"description":null,"dueAt":null,"ownerEmail":null,
             "outputFiles":[{"fileId":"file_output_fr","locale":"fr-FR","filename":"source.fr-FR.xliff"}],
-            "failedLocales":[],"followUpJobId":null,
+            "failedLocales":[],"incompleteFiles":[],"followUpJobId":null,
             "sourceFile":null,"sourceLocale":null,"targetLocales":null,"step":null,"after":null,"delivery":null}}`, rec.Body.String())
 	})
 
@@ -461,11 +461,16 @@ func TestPublicJobsRead(t *testing.T) {
 		f := newPublicJobsFixture(t, "admin", nil)
 		id := mustPublicJob(t, f.scope, publicJobSeed{
 			jobType: "file", outcomeKind: "file_result",
-			outcomePayload: `{"outputFiles":[{"fileId":"f","locale":"fr-FR","filename":"a"}],"failedLocales":["sv-SE"],"followUpJobId":"job_retry"}`,
+			outcomePayload: `{"outputFiles":[{"fileId":"f","locale":"fr-FR","filename":"a"}],"failedLocales":["sv-SE"],"followUpJobId":"job_retry",
+				"incompleteFiles":[{"fileId":"s","locale":"sv-SE","filename":"b","failedCount":1,"totalCount":20}]}`,
 		})
 		job := decodePublicJob(t, f.get(t, "/v1/jobs/"+id))
 		require.Equal(t, "succeeded", job["status"])
 		require.Equal(t, []any{"sv-SE"}, job["failedLocales"])
+		require.Len(t, job["outputFiles"], 1)
+		require.Equal(t, []any{map[string]any{
+			"fileId": "s", "locale": "sv-SE", "filename": "b", "failedCount": 1.0, "totalCount": 20.0,
+		}}, job["incompleteFiles"])
 		require.Equal(t, "job_retry", job["followUpJobId"])
 	})
 
