@@ -32,7 +32,7 @@ import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { env } from "@/lib/env";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
-  brandLogoUrl,
+  emailImagesUrl,
   unsubscribeUrl,
 } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 import { inboxUrl, knownTimeZone } from "@/lib/projects/issue-sheet/issue-notification-rows";
@@ -98,14 +98,16 @@ export async function renderSampleNotificationEmail({
         workspace: workspace.name,
       }),
     ),
+    workspaceName: workspace.name,
+    now,
     reader,
     inboxUrl: inbox,
     inboxLabel: openInboxLabel(intl),
     unsubscribeUrl: unsubscribeUrl(workspace.slug),
-    brandLogoUrl: brandLogoUrl(),
+    imagesUrl: emailImagesUrl(),
   };
   return {
-    subject: copy.subject(props.notifications),
+    subject: copy.subject(props.notifications, now),
     /** Our own subject, for a field that is left blank. */
     standardSubject: copy.subject(samples.slice(0, 1)),
     html: await render(IssueInboxNotificationsEmail(props)),

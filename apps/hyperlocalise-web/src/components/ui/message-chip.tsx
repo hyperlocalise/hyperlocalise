@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { messageChipMessages as messages } from "./message-chip.messages";
+import { searchMatchClassName } from "./search-match";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 /** What a chip stands for. Each kind has its own colour. */
@@ -56,12 +57,15 @@ export function MessageChip({
   kind,
   problem,
   hint,
+  isSearchMatch = false,
   children,
 }: {
   kind: MessageChipKind;
   problem?: MessageChipProblem;
   /** What the chip is short for, shown when it is hovered. */
   hint?: string;
+  /** A search found it. */
+  isSearchMatch?: boolean;
   children: ReactNode;
 }) {
   const reason = problem && problem !== "named" ? messages[problem] : undefined;
@@ -72,9 +76,11 @@ export function MessageChip({
       data-slot="message-chip"
       data-kind={kind}
       data-problem={problem}
+      data-search-match={isSearchMatch || undefined}
       className={cn(
         "mx-px box-decoration-clone rounded-md border px-1 py-px font-mono text-xs [unicode-bidi:isolate]",
         messageChipTones[problem ? "problem" : kind],
+        isSearchMatch && [searchMatchClassName, "rounded-md"],
       )}
     >
       {/* Not selectable, so it isn't copied with the text. */}

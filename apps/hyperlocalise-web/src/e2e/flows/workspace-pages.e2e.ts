@@ -47,10 +47,9 @@ describe("workspace pages", () => {
     });
 
     await openPage(page, orgPath("/settings"), "page-settings-general");
-    const editWorkspaceName = uiText(workspaceSettingsFormMessages.editField, {
-      label: uiText(workspaceSettingsFormMessages.organizationNameLabel),
-    });
-    await page.getByRole("button", { name: editWorkspaceName }).waitFor({ state: "visible" });
+    await page
+      .getByRole("textbox", { name: uiText(workspaceSettingsFormMessages.organizationNameLabel) })
+      .waitFor({ state: "visible" });
 
     await openPage(page, orgPath("/settings/account"), "page-settings-account");
     await page

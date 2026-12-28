@@ -26,10 +26,12 @@ export function ProjectLivePreviewSettings({
   organizationSlug,
   projectId,
   canManage,
+  onDirtyChange,
 }: {
   organizationSlug: string;
   projectId: string;
   canManage: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -48,6 +50,7 @@ export function ProjectLivePreviewSettings({
       sites={behaviorQuery.data ? (behaviorQuery.data.livePreviewUrls ?? []) : undefined}
       loadFailed={behaviorQuery.isError}
       canManage={canManage}
+      onDirtyChange={onDirtyChange}
       onRetry={() => void behaviorQuery.refetch()}
       onSave={async (livePreviewUrls) => {
         try {

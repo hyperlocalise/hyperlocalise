@@ -12,13 +12,11 @@
  */
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { TextSettingField } from "@/components/settings/text-setting";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -27,7 +25,6 @@ import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
-import { useAction } from "@/hooks/use-action";
 
 import { projectLivePreviewSettingsMessages as messages } from "./live-preview-settings.messages";
 import { MAX_LIVE_PREVIEW_SITES, readLivePreviewSites } from "./live-preview-sites";
@@ -44,6 +41,7 @@ export function LivePreviewSettings({
   canManage,
   onRetry,
   onSave,
+  onDirtyChange,
 }: {
   /** Undefined until loaded. */
   sites: readonly string[] | undefined;
@@ -51,28 +49,27 @@ export function LivePreviewSettings({
   canManage: boolean;
   onRetry: () => void;
   onSave: (sites: string[]) => Promise<unknown>;
+  /** Whether there is text to lose, so the page can ask before people leave. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
   const fieldId = useId();
-  const failure = useFailureNotice();
-  const done = useDoneMark();
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const savedText = saved?.join("\n") ?? "";
-  const text = draft ?? savedText;
-  const { sites, invalidLines, tooMany } = useMemo(() => readLivePreviewSites(text), [text]);
-  const invalid = invalidLines.length > 0 || tooMany;
-  const dirty = sites.join("\n") !== savedText;
-
-  const save = useAction({
-    onStart: failure.clear,
-    run: onSave,
-    onDone: () => {
-      setDraft(null);
-      done.show(intl.formatMessage(doneMarkMessages.saved));
+  const setting = useTextSetting({
+    saved: saved?.join("\n") ?? "",
+    clean: (text) => readLivePreviewSites(text).sites.join("\n"),
+    // The list under the field says what is wrong in each line.
+    check: (text) => {
+      const { invalidLines, tooMany } = readLivePreviewSites(text);
+      return invalidLines.length > 0 || tooMany ? "invalid" : null;
     },
-    onFail: (_sites, error) => failure.show(intl.formatMessage(messages.saveFailed), error),
+    onSave: (text) => onSave(readLivePreviewSites(text).sites),
+    failed: intl.formatMessage(messages.saveFailed),
   });
+  const { invalidLines, tooMany } = readLivePreviewSites(setting.value);
+  const { isDirty } = setting;
+  const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
+  useEffect(() => reportDirty(isDirty), [isDirty]);
+  useEffect(() => () => reportDirty(false), []);
 
   return (
     <Section
@@ -100,67 +97,57 @@ export function LivePreviewSettings({
       ) : saved === undefined ? (
         <Spinner />
       ) : (
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canManage && dirty && !invalid) save.start(sites);
-          }}
-        >
-          <Rows spacing="1u">
+        <Rows spacing="1u">
+          <Box display="flex" alignY="center" spacing="1u">
             <Label htmlFor={fieldId}>
               <FormattedMessage {...messages.label} />
             </Label>
+            {setting.done}
+          </Box>
+          {canManage ? (
+            <TextSettingField
+              id={fieldId}
+              label={intl.formatMessage(messages.label)}
+              setting={setting}
+              multiline
+              font="mono"
+              textKind="code"
+              describedBy={`${fieldId}-hint`}
+              errorId={`${fieldId}-error`}
+            />
+          ) : (
             <Textarea
               id={fieldId}
-              value={text}
-              onChange={(event) => setDraft(event.target.value)}
-              readOnly={!canManage}
-              disabled={save.isPending}
-              aria-invalid={invalid || undefined}
+              value={setting.value}
+              readOnly
               aria-describedby={`${fieldId}-hint`}
               font="mono"
               maxHeight="medium"
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
               rows={3}
             />
-            <Text id={`${fieldId}-hint`} size="small" tone="subtle">
-              <FormattedMessage {...messages.hint} values={{ max: MAX_LIVE_PREVIEW_SITES }} />
-            </Text>
-            {invalid && canManage ? (
-              <Box role="alert">
-                {invalidLines.map((line) => (
-                  <Text key={line} size="small" tone="critical">
-                    <FormattedMessage {...messages.invalidLine} values={{ line }} />
-                  </Text>
-                ))}
-                {tooMany ? (
-                  <Text size="small" tone="critical">
-                    <FormattedMessage
-                      {...messages.tooMany}
-                      values={{ max: MAX_LIVE_PREVIEW_SITES }}
-                    />
-                  </Text>
-                ) : null}
-              </Box>
-            ) : null}
-          </Rows>
-          {canManage ? (
-            <Box display="flex" alignX="end" border="top" paddingTop="2u">
-              <Button
-                type="submit"
-                pending={save.isPending}
-                done={done.labelAt()}
-                disabled={!dirty || invalid}
-              >
-                <FormattedMessage {...messages.save} />
-              </Button>
+          )}
+          <Text id={`${fieldId}-hint`} size="small" tone="subtle">
+            <FormattedMessage {...messages.hint} values={{ max: MAX_LIVE_PREVIEW_SITES }} />
+          </Text>
+          {setting.error ? (
+            <Box id={`${fieldId}-error`} role="alert">
+              {invalidLines.map((line) => (
+                <Text key={line} size="small" tone="critical">
+                  <FormattedMessage {...messages.invalidLine} values={{ line }} />
+                </Text>
+              ))}
+              {tooMany ? (
+                <Text size="small" tone="critical">
+                  <FormattedMessage
+                    {...messages.tooMany}
+                    values={{ max: MAX_LIVE_PREVIEW_SITES }}
+                  />
+                </Text>
+              ) : null}
             </Box>
           ) : null}
-          {failure.notice}
-        </form>
+          {setting.failure}
+        </Rows>
       )}
     </Section>
   );

@@ -14,6 +14,8 @@
  */
 import { useMemo } from "react";
 
+import { useSearchMatcher } from "@/components/ui/search-match";
+import { clipRanges, type SearchRange } from "@/components/ui/search-match-ranges";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -72,13 +74,19 @@ function renderHighlightedPlainText(
   keyPrefix: string,
   wholeTerm: boolean,
   locale: string | undefined,
+  matches: readonly SearchRange[] = [],
 ) {
   const ranges = highlightRangesForTokens(text, tokens, wholeTerm);
   if (ranges.length === 0) {
-    return <HiddenCharacterMarks text={text} locale={locale} />;
+    return <HiddenCharacterMarks text={text} locale={locale} matches={matches} />;
   }
 
-  const parts: Array<{ key: string; text: string; highlighted: boolean }> = [];
+  const parts: Array<{
+    key: string;
+    text: string;
+    highlighted: boolean;
+    matches: SearchRange[];
+  }> = [];
   let cursor = 0;
   ranges.forEach((range, index) => {
     if (range.start < cursor) {
@@ -89,12 +97,14 @@ function renderHighlightedPlainText(
         key: `${keyPrefix}-text-${cursor}`,
         text: text.slice(cursor, range.start),
         highlighted: false,
+        matches: clipRanges(matches, cursor, range.start),
       });
     }
     parts.push({
       key: `${keyPrefix}-mark-${index}`,
       text: text.slice(range.start, range.end),
       highlighted: true,
+      matches: clipRanges(matches, range.start, range.end),
     });
     cursor = range.end;
   });
@@ -103,6 +113,7 @@ function renderHighlightedPlainText(
       key: `${keyPrefix}-text-${cursor}`,
       text: text.slice(cursor),
       highlighted: false,
+      matches: clipRanges(matches, cursor, text.length),
     });
   }
 
@@ -114,16 +125,16 @@ function renderHighlightedPlainText(
           data-glossary-term="true"
           className="box-decoration-clone rounded-sm bg-info-muted text-inherit"
         >
-          <HiddenCharacterMarks text={part.text} locale={locale} />
+          <HiddenCharacterMarks text={part.text} locale={locale} matches={part.matches} />
         </mark>
       ) : (
         <mark key={part.key} data-qa-highlight="true" className={qaHighlightClassName(status)}>
-          <HiddenCharacterMarks text={part.text} locale={locale} />
+          <HiddenCharacterMarks text={part.text} locale={locale} matches={part.matches} />
         </mark>
       )
     ) : (
       <Text tagName="span" size="inherit" key={part.key}>
-        <HiddenCharacterMarks text={part.text} locale={locale} />
+        <HiddenCharacterMarks text={part.text} locale={locale} matches={part.matches} />
       </Text>
     ),
   );
@@ -166,7 +177,7 @@ function ContentEditorMessageFormatParts({
           ? "hidden"
           : undefined
       }
-      renderText={(text, key) => (
+      renderText={(text, key, matches) => (
         <Text tagName="span" size="inherit">
           {renderHighlightedPlainText(
             text,
@@ -175,6 +186,7 @@ function ContentEditorMessageFormatParts({
             key,
             highlightWholeTerm,
             locale,
+            matches,
           )}
         </Text>
       )}
@@ -214,6 +226,7 @@ export function ContentEditorMessagePreview({
     [companionMessage, message],
   );
 
+  const searchMatcher = useSearchMatcher();
   const officeLines = useMemo(() => officeRunDisplayLines(message), [message]);
 
   if (officeLines) {
@@ -228,6 +241,7 @@ export function ContentEditorMessagePreview({
               `office-run-${index}`,
               highlightWholeTerm,
               locale,
+              searchMatcher?.(line),
             )}
           </Text>
         ))}

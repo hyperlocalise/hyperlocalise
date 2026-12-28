@@ -194,7 +194,8 @@ function contentEditorSegmentCommentsQueryOptions(
   },
 ) {
   const externalStringId = input.externalStringId ?? "";
-  const isLive = () => input.live?.isLive(input.sourcePath, input.targetLocale) ?? false;
+  const isLive = () =>
+    input.live?.isLive(input.sourcePath, input.targetLocale, externalStringId) ?? false;
 
   return {
     queryKey: projectFileCatSegmentCommentsQueryKey({

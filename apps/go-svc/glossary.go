@@ -133,6 +133,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+g+"/{glossaryId}/import-reports/{reportId}/download", owned((*glossaryAPI).getGlossaryInterchangeDownloadHandler))
 	route("GET "+g+"/{glossaryId}/concepts", ownedOrLive((*glossaryAPI).listConceptsHandler, (*glossaryAPI).listLiveConceptsHandler))
 	route("POST "+g+"/{glossaryId}/concepts", owned((*glossaryAPI).createConceptHandler))
+	route("POST "+g+"/{glossaryId}/pictures", owned((*glossaryAPI).uploadGlossaryPicture))
 	route("GET "+g+"/{glossaryId}/concepts/page", owned((*glossaryAPI).pageGlossaryConceptsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/authors", owned((*glossaryAPI).listGlossaryConceptAuthorsHandler))
 	route("GET "+g+"/{glossaryId}/concepts/history", bindActor(api, (*glossaryAPI).pageGlossaryHistoryRoute))

@@ -14,6 +14,7 @@
 import { type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -113,58 +114,60 @@ export function ProblemPage({
   return (
     <Box maxWidth="report" width="full" centered>
       <Rows spacing="3u">
-        <PageHeader
-          titleVisibility="visible"
-          title={finding.title}
-          back={{
-            label: <FormattedMessage {...messages.tabProblems} />,
-            link: <button type="button" onClick={onBack} />,
-          }}
-          meta={
-            <Row spacing="1u" alignY="center">
-              <PriorityIcon priority={priority} />
-              <Text size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.problemSummary}
-                  values={{
-                    priority: <PriorityName priority={priority} />,
-                    market: market.name,
-                    page: <FormattedMessage {...PAGE_NAMES[finding.page]} />,
-                  }}
-                />
-              </Text>
-            </Row>
-          }
-          actions={
-            <>
-              {onDismiss ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={act.isPending}
-                  onClick={() => act.start("dismiss")}
-                >
-                  <FormattedMessage {...messages.dismiss} />
-                </Button>
-              ) : null}
-              {onCheckAgain ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={act.isPending}
-                  onClick={() => act.start("checkAgain")}
-                >
-                  <FormattedMessage {...messages.checkAgain} />
-                </Button>
-              ) : null}
-              {onCreateIssue ? (
-                <Button size="sm" onClick={() => onCreateIssue(finding.id)}>
-                  <FormattedMessage {...messages.createIssue} />
-                </Button>
-              ) : null}
-            </>
-          }
-        />
+        <Rows spacing="1.5u">
+          <Button variant="ghost" size="sm" width="content" flushStart onClick={onBack}>
+            <BackIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.tabProblems} />
+          </Button>
+          <PageHeader
+            titleVisibility="visible"
+            title={finding.title}
+            meta={
+              <Row spacing="1u" alignY="center">
+                <PriorityIcon priority={priority} />
+                <Text size="small" tone="subtle">
+                  <FormattedMessage
+                    {...messages.problemSummary}
+                    values={{
+                      priority: <PriorityName priority={priority} />,
+                      market: market.name,
+                      page: <FormattedMessage {...PAGE_NAMES[finding.page]} />,
+                    }}
+                  />
+                </Text>
+              </Row>
+            }
+            actions={
+              <>
+                {onDismiss ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={act.isPending}
+                    onClick={() => act.start("dismiss")}
+                  >
+                    <FormattedMessage {...messages.dismiss} />
+                  </Button>
+                ) : null}
+                {onCheckAgain ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={act.isPending}
+                    onClick={() => act.start("checkAgain")}
+                  >
+                    <FormattedMessage {...messages.checkAgain} />
+                  </Button>
+                ) : null}
+                {onCreateIssue ? (
+                  <Button size="sm" onClick={() => onCreateIssue(finding.id)}>
+                    <FormattedMessage {...messages.createIssue} />
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
+        </Rows>
         {failure.notice}
 
         <Grid

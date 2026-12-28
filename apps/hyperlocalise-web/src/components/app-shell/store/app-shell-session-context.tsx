@@ -35,6 +35,8 @@ export type AppShellSession = {
    * whose editor is not theirs to open.
    */
   vendorUserId?: string;
+  /** The workspace as its people call it. */
+  workspaceName?: string;
 };
 
 const AppShellSessionContext = createContext<AppShellSession | null>(null);
@@ -49,6 +51,7 @@ export function AppShellSessionProvider({
   currentUser,
   isVendor = false,
   vendorUserId,
+  workspaceName,
 }: AppShellSession & { children: ReactNode }) {
   // Present only for a vendor, so the session is unchanged for everyone else.
   const session = useMemo(
@@ -61,6 +64,7 @@ export function AppShellSessionProvider({
       ...(canWriteProjects ? { canWriteProjects } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
+      ...(workspaceName ? { workspaceName } : {}),
     }),
     [
       canAskAgentInQueries,
@@ -71,6 +75,7 @@ export function AppShellSessionProvider({
       currentUser,
       isVendor,
       vendorUserId,
+      workspaceName,
     ],
   );
 

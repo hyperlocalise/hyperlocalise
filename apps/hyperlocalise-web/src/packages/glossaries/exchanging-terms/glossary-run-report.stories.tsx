@@ -37,7 +37,6 @@ const meta = {
       { id: "entry-2", severity: "error", code: "row_has_no_terms", message: "Row 9 is empty." },
     ],
     glossaryName: "Product terminology",
-    backLink: <a href="/org/acme/glossaries/glossary-1/imports" />,
     onDownload: fn(async () => {}),
   },
 } satisfies Meta<typeof GlossaryRunReport>;

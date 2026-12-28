@@ -93,6 +93,16 @@ describe("glossaryFieldValue", () => {
     expect(glossaryFieldValue("note", "", intl)).not.toBe("");
   });
 
+  it("tells uploaded pictures apart without their ids", () => {
+    expect(glossaryFieldValue("figure", "file_1a2b3c4d-1111-4222-8333-444455556666", intl)).toBe(
+      "Uploaded picture (1a2b3c)",
+    );
+    expect(glossaryFieldValue("figure", "https://example.com/bezel.png", intl)).toBe(
+      "https://example.com/bezel.png",
+    );
+    expect(glossaryFieldValue("figure", null, intl)).toBe("Empty");
+  });
+
   it("names a glossary's icon and its color", () => {
     const value = (icon: unknown) => glossaryFieldValue("icon", icon, intl);
     expect(value({ type: "icon", name: "book-open", color: "sky" })).toBe("book open (Sky)");

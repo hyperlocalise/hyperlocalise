@@ -37,6 +37,12 @@ const server = setupServer(
       projectRepositories: { source: "workspace", editable: true, repositories: [] },
     }),
   ),
+  http.put("*/api/orgs/:organizationSlug/projects/:projectId/repositories", async ({ request }) => {
+    const { repositories } = (await request.json()) as { repositories: unknown[] };
+    return HttpResponse.json({
+      projectRepositories: { source: "project", editable: true, repositories },
+    });
+  }),
   http.all("*", () => HttpResponse.json({ error: "unavailable" }, { status: 503 })),
 );
 

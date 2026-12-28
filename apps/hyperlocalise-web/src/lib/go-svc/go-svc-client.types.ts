@@ -104,6 +104,8 @@ export type GlossaryImportPreviewRow = {
 export type GlossaryImportPreview = {
   rows: GlossaryImportPreviewRow[];
   skipped: Array<{ sourceRow: number | null; term: string; code: string; message: string }>;
+  /** Pictures the import leaves out. Their concepts are imported without them. */
+  pictures?: Array<{ sourceRow: number | null; term: string; code: string; message: string }>;
   /** The import has more changes or skipped rows than are listed. */
   truncated: boolean;
   /** Replace all refuses this file because some of its rows have errors. */

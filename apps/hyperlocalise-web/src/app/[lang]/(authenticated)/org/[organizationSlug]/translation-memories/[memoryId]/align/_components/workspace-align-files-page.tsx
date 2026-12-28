@@ -15,7 +15,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -78,7 +77,6 @@ export function WorkspaceAlignFilesPage({
       loadError={memoryQuery.error?.message}
       isRetrying={memoryQuery.isFetching}
       onRetry={() => void memoryQuery.refetch()}
-      memoryLink={<OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}`} />}
       onAlign={align}
       onImport={startImport}
     />

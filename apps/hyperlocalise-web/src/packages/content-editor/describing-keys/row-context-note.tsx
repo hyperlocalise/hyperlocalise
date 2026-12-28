@@ -18,6 +18,8 @@ import { FormattedMessage } from "react-intl";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SearchMatch, useSearchMatches } from "@/components/ui/search-match";
+import { searchExcerpt } from "@/components/ui/search-match-ranges";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cutsText } from "@/lib/primitives/cuts-text";
@@ -26,10 +28,11 @@ import { rowContextNoteMessages as messages } from "./row-context-note.messages"
 
 /**
  * A string's context note, under its source text in the grid. A long note is cut, and resting on it
- * shows the whole one. The Key details panel has it too, for touch screens and the keyboard.
+ * shows the whole one. While a search finds words in it, the row shows it from there on. The Key details panel has it too, for touch screens and the keyboard.
  */
 export function RowContextNote({ note, lineClamp }: { note: string; lineClamp: number }) {
   const [peeking, setPeeking] = useState(false);
+  const matches = useSearchMatches(note);
   return (
     <HoverCard
       openDelay={400}
@@ -54,13 +57,13 @@ export function RowContextNote({ note, lineClamp }: { note: string; lineClamp: n
         <VisuallyHidden>
           <FormattedMessage {...messages.label} />{" "}
         </VisuallyHidden>
-        {note}
+        <SearchMatch text={matches.length > 0 ? searchExcerpt(note, matches) : note} />
       </HoverCardTrigger>
       <HoverCardContent width="lg" padding="0" align="start">
         <ScrollArea maxHeight="medium">
           <Box padding="2u">
             <Text size="small" dir="auto" lang="" breakBehavior="anywhere" preserveWhitespace>
-              {note}
+              <SearchMatch text={note} ranges={matches} />
             </Text>
           </Box>
         </ScrollArea>

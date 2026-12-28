@@ -104,7 +104,7 @@ export async function connectSlackDirectMessages(
     slackUserId: slackUserId.value,
     updates: [
       {
-        text: intl.formatMessage({
+        title: intl.formatMessage({
           defaultMessage:
             "Your Hyperlocalise notifications now come here too. You choose which ones in your account settings.",
           id: "SO38dRbGP9",

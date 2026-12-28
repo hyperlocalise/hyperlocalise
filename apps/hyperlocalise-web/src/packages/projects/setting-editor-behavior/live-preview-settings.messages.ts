@@ -67,9 +67,4 @@ export const projectLivePreviewSettingsMessages = defineMessages({
     id: "hXnVE3+DF0",
     description: "Error shown when the project's staging websites fail to save",
   },
-  save: {
-    defaultMessage: "Save websites",
-    id: "NvpnOCOyHi",
-    description: "Button that saves the project's staging websites for live previews",
-  },
 });

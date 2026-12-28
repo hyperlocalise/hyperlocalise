@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
-import { useRef, type ReactElement } from "react";
+import { useRef } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -70,7 +70,6 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
   onReloadAssignments,
   renderAssignmentDialog,
   renderIssueLink,
-  listLink,
   renderExperimentLink,
 }: {
   /** The unsaved description and value. */
@@ -90,8 +89,6 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
   renderAssignmentDialog: RenderAssignmentDialog;
   /** Links to an experiment in a sentence about a problem. */
   renderIssueLink: RenderExperimentLink;
-  /** A link without content, back to the list. */
-  listLink: ReactElement;
   renderExperimentLink: RenderUsageLink;
 }) {
   const intl = useIntl();
@@ -129,8 +126,8 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
   return (
     <HyperlabPageShell
       testId="page-hyperlab-flag-detail"
+      isDetail
       title={flag?.key ?? intl.formatMessage(messages.flagsTitle)}
-      backLink={listLink}
       controls={
         <Badge variant="outline">
           <FormattedMessage {...messages.workspaceBadge} />

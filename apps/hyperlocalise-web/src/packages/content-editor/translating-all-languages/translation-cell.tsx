@@ -286,7 +286,9 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
               text={text}
               source={segment.sourceText}
               placeholderPatterns={segment.placeholderPatterns}
-              renderText={(piece) => <HiddenCharacterMarks text={piece} locale={locale} />}
+              renderText={(piece, _key, matches) => (
+                <HiddenCharacterMarks text={piece} locale={locale} matches={matches} />
+              )}
             />
           </TooltipTrigger>
           <TooltipContent>{text}</TooltipContent>

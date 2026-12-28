@@ -83,7 +83,6 @@ export function MemoryHeader({
   can: { edit: boolean; replace: boolean; delete: boolean };
   /** Empty links, because the app knows its addresses. */
   links: {
-    list: ReactElement;
     align: ReactElement;
     analysis: ReactElement;
     settings: ReactElement;
@@ -98,10 +97,6 @@ export function MemoryHeader({
   return (
     <PageHeader
       titleVisibility="visible"
-      back={{
-        label: <FormattedMessage {...messages.backToList} />,
-        link: links.list,
-      }}
       title={memory.name}
       badge={
         <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
@@ -272,12 +267,8 @@ export function MemoryHeader({
 }
 
 /** In place of the header while a memory of a TMS could not be read, so its name is not known. */
-export function UnreadMemoryHeader({ listLink }: { listLink: ReactElement }) {
+export function UnreadMemoryHeader() {
   return (
-    <PageHeader
-      titleVisibility="visible"
-      back={{ label: <FormattedMessage {...messages.backToList} />, link: listLink }}
-      title={<FormattedMessage {...messages.unreadTitle} />}
-    />
+    <PageHeader titleVisibility="visible" title={<FormattedMessage {...messages.unreadTitle} />} />
   );
 }

@@ -210,7 +210,6 @@ describe("working without a connection", () => {
         await shows(tess, PAY, "Régler");
         await openRow(editorRow(tess, TITLE));
         const thread = commentThread(tess, "Is this the page title?");
-        // It folds when it was resolved before she opened the string.
         await openResolvedThread(thread);
         await visible(thread.getByText("Yes, on every page"));
         await visible(button(thread, threadMessages.reopen));

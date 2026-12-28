@@ -43,7 +43,19 @@ export type HarmoniaScopeInput = {
   branch: string;
   fileId: string;
   locale: string;
+  /**
+   * A part of the file, for one too large to follow whole: its activity, or up to
+   * {@link MAX_SCOPE_STRINGS} of its strings. Edits and the focus go with the activity.
+   */
+  part?: "activity" | { keyIds: readonly string[] };
 };
+
+function partFields(part: HarmoniaScopeInput["part"]) {
+  if (part === undefined) return {};
+  if (part === "activity") return { kind: ScopeKind.FILE_ACTIVITY };
+  // Everyone who follows the same strings has to name them in the same order.
+  return { kind: ScopeKind.FILE_STRINGS, keyIds: [...new Set(part.keyIds)].sort() };
+}
 
 export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
 
@@ -68,7 +80,7 @@ export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
   userName: string;
-  /** Follows one file in one locale. The connection opens with the first thing that is followed. */
+  /** Follows one file in one locale, or a part of it. The connection opens with the first thing that is followed. */
   subscribe: (
     scope: HarmoniaScopeInput,
     listener: (view: ScopeView) => void,
@@ -205,8 +217,8 @@ function HarmoniaConnection({
       else void client.start().catch(() => {});
       return client;
     };
-    const toScope = (scope: HarmoniaScopeInput) =>
-      create(ScopeSchema, { organizationId, ...scope });
+    const toScope = ({ part, ...scope }: HarmoniaScopeInput) =>
+      create(ScopeSchema, { organizationId, ...scope, ...partFields(part) });
     const projectScope = (projectId: string, kind: ScopeKind) =>
       create(ScopeSchema, { organizationId, projectId, kind });
     const queriesScope = (projectId: string) =>

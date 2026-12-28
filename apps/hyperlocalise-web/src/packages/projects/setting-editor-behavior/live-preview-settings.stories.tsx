@@ -47,13 +47,17 @@ export const Saved: Story = {
   },
 };
 
+/** Nothing is red while people type. Save says what is wrong in each line. */
 export const InvalidAddress: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Staging websites" }),
       "\nstaging.example.com",
     );
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
     await expect(canvas.getByRole("alert")).toHaveTextContent("Line 3");
+    await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
 

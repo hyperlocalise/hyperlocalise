@@ -52,6 +52,16 @@ vi.mock("@/lib/agents/github/upsert-workspace-automation-pull-request-comment", 
     mocks.upsertWorkspaceAutomationPullRequestComment(...args),
 }));
 
+vi.mock("../run-message-context", () => ({
+  loadRunMessageContext: async () => ({
+    workspaceName: "Acme",
+    automationUrl: "https://app.example.com/org/acme/automations/automation-1",
+    projectName: null,
+    sourceFilename: null,
+  }),
+  publicAppOrigin: () => "https://app.example.com",
+}));
+
 vi.mock("../summary-message", () => ({
   buildOrchestratorRunSummaryMessage: (...args: unknown[]) =>
     mocks.buildOrchestratorRunSummaryMessage(...args),

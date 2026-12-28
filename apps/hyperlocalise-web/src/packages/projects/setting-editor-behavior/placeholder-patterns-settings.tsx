@@ -12,18 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Section } from "@/components/ui/section";
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
+import { TextSettingField } from "@/components/settings/text-setting";
+import { useTextSetting } from "@/components/settings/use-text-setting";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
-import { useAction } from "@/hooks/use-action";
 import { MAX_PLACEHOLDER_PATTERNS } from "@/lib/i18n/placeholder-patterns";
 import {
   PlaceholderPatternsField,
@@ -42,6 +39,7 @@ export function PlaceholderPatternsSettings({
   canManage,
   onRetry,
   onSave,
+  onDirtyChange,
 }: {
   /** Undefined until loaded. */
   patterns: readonly string[] | undefined;
@@ -49,26 +47,22 @@ export function PlaceholderPatternsSettings({
   canManage: boolean;
   onRetry: () => void;
   onSave: (patterns: string[]) => Promise<unknown>;
+  /** Whether there is text to lose, so the page can ask before people leave. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
-  const failure = useFailureNotice();
-  const done = useDoneMark();
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const savedText = saved?.join("\n") ?? "";
-  const text = draft ?? savedText;
-  const patterns = useMemo(() => readPlaceholderPatternsText(text), [text]);
-  const dirty = draft !== null && patterns.patterns.join("\n") !== savedText;
-
-  const save = useAction({
-    onStart: failure.clear,
-    run: onSave,
-    onDone: () => {
-      setDraft(null);
-      done.show(intl.formatMessage(doneMarkMessages.saved));
-    },
-    onFail: (_patterns, error) => failure.show(intl.formatMessage(messages.saveFailed), error),
+  const setting = useTextSetting({
+    saved: saved?.join("\n") ?? "",
+    clean: (text) => readPlaceholderPatternsText(text).patterns.join("\n"),
+    // The field says what is wrong in each line.
+    check: (text) => (readPlaceholderPatternsText(text).invalid ? "invalid" : null),
+    onSave: (text) => onSave(readPlaceholderPatternsText(text).patterns),
+    failed: intl.formatMessage(messages.saveFailed),
   });
+  const { isDirty } = setting;
+  const reportDirty = useEffectEvent((dirty: boolean) => onDirtyChange?.(dirty));
+  useEffect(() => reportDirty(isDirty), [isDirty]);
+  useEffect(() => () => reportDirty(false), []);
 
   return (
     <Section
@@ -80,39 +74,33 @@ export function PlaceholderPatternsSettings({
       ) : saved === undefined ? (
         <Spinner />
       ) : (
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canManage && dirty && !patterns.invalid) {
-              save.start(patterns.patterns);
-            }
-          }}
-        >
+        <Rows spacing="2u">
           <PlaceholderPatternsField
             label={<FormattedMessage {...messages.label} />}
+            done={setting.done}
             hint={
               <FormattedMessage {...messages.hint} values={{ max: MAX_PLACEHOLDER_PATTERNS }} />
             }
-            text={text}
-            onTextChange={setDraft}
+            text={setting.value}
             readOnly={!canManage}
-            disabled={save.isPending}
+            showErrors={setting.error !== null}
+            control={
+              canManage
+                ? (field) => (
+                    <TextSettingField
+                      {...field}
+                      label={intl.formatMessage(messages.label)}
+                      setting={setting}
+                      multiline
+                      font="mono"
+                      textKind="code"
+                    />
+                  )
+                : undefined
+            }
           />
-          {canManage ? (
-            <Box display="flex" alignX="end" border="top" paddingTop="2u">
-              <Button
-                type="submit"
-                pending={save.isPending}
-                done={done.labelAt()}
-                disabled={!dirty || patterns.invalid}
-              >
-                <FormattedMessage {...messages.save} />
-              </Button>
-            </Box>
-          ) : null}
-          {failure.notice}
-        </form>
+          {setting.failure}
+        </Rows>
       )}
     </Section>
   );

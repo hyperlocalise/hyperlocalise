@@ -66,19 +66,28 @@ export function readPlaceholderPatternsText(text: string): PlaceholderPatternsDr
  */
 export function PlaceholderPatternsField({
   label,
+  done,
   hint,
   text,
   onTextChange,
   readOnly = false,
   disabled = false,
+  showErrors = !readOnly,
+  control,
   className,
 }: {
   label: ReactNode;
+  /** "Saved" beside the label, for a field that saves by itself. */
+  done?: ReactNode;
   hint: ReactNode;
   text: string;
   onTextChange?: (text: string) => void;
   readOnly?: boolean;
   disabled?: boolean;
+  /** Off while people still type in a field that says what is wrong only once they leave it. */
+  showErrors?: boolean;
+  /** Takes the place of the textarea, such as a field that saves by itself. */
+  control?: (props: { id: string; describedBy: string; placeholder: string }) => ReactNode;
   className?: string;
 }) {
   const intl = useIntl();
@@ -94,27 +103,38 @@ export function PlaceholderPatternsField({
 
   return (
     <div className={className ?? "flex flex-col gap-2"}>
-      <Label htmlFor={fieldId}>{label}</Label>
-      <Textarea
-        id={fieldId}
-        value={text}
-        onChange={(event) => onTextChange?.(event.target.value)}
-        readOnly={readOnly}
-        disabled={disabled}
-        placeholder={readOnly ? undefined : intl.formatMessage(messages.patternsPlaceholder)}
-        aria-invalid={draft.invalid || undefined}
-        aria-describedby={`${fieldId}-hint`}
-        font="mono"
-        maxHeight="medium"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        rows={3}
-      />
+      <Box display="flex" alignY="center" spacing="1u">
+        <Label htmlFor={fieldId}>{label}</Label>
+        {done}
+      </Box>
+      {control ? (
+        control({
+          id: fieldId,
+          describedBy: `${fieldId}-hint`,
+          placeholder: intl.formatMessage(messages.patternsPlaceholder),
+        })
+      ) : (
+        <Textarea
+          id={fieldId}
+          value={text}
+          onChange={(event) => onTextChange?.(event.target.value)}
+          readOnly={readOnly}
+          disabled={disabled}
+          placeholder={readOnly ? undefined : intl.formatMessage(messages.patternsPlaceholder)}
+          aria-invalid={draft.invalid || undefined}
+          aria-describedby={`${fieldId}-hint`}
+          font="mono"
+          maxHeight="medium"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          rows={3}
+        />
+      )}
       <Text id={`${fieldId}-hint`} size="small" tone="subtle">
         {hint}
       </Text>
-      {draft.invalid && !readOnly ? (
+      {draft.invalid && showErrors ? (
         <Box role="alert">
           <ul className="flex flex-col gap-1 text-sm text-destructive">
             {draft.tooMany ? (

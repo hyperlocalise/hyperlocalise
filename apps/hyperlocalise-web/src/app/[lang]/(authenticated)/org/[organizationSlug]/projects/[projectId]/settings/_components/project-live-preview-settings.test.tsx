@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -29,7 +29,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { project }, loading: false }),
 }));
 
-function renderSettings(canManage = true) {
+function renderSettings(canManage = true, onDirtyChange = vi.fn()) {
   project.contentEditorBehavior.mockResolvedValue({
     contentEditorBehavior: { livePreviewUrls: ["https://staging.example.com"] },
   });
@@ -47,6 +47,7 @@ function renderSettings(canManage = true) {
           organizationSlug="acme"
           projectId="project_1"
           canManage={canManage}
+          onDirtyChange={onDirtyChange}
         />
       </IntlProvider>
     </QueryClientProvider>,
@@ -62,15 +63,14 @@ describe("ProjectLivePreviewSettings", () => {
     renderSettings();
     const field = await screen.findByLabelText("Staging websites");
     expect(field).toHaveValue("https://staging.example.com");
-    const save = screen.getByRole("button", { name: "Save websites" });
-    expect(save).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save/ })).not.toBeInTheDocument();
 
     await userEvent.type(field, "\nhttp://localhost:3000/{{locale}");
-    await userEvent.click(save);
+    await userEvent.click(screen.getByRole("button", { name: /^Save/ }));
     expect(project.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
       livePreviewUrls: ["https://staging.example.com", "http://localhost:3000/{locale}"],
     });
-    await waitFor(() => expect(save).toHaveTextContent("Saved"));
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
   });
 
   it("points at an address that can't be used", async () => {
@@ -78,13 +78,25 @@ describe("ProjectLivePreviewSettings", () => {
     const field = await screen.findByLabelText("Staging websites");
     await userEvent.type(field, "\nhttp://staging.example.com");
 
+    await userEvent.click(screen.getByRole("button", { name: /^Save/ }));
+
     expect(screen.getByRole("alert")).toHaveTextContent("Line 2 isn't an https address");
-    expect(screen.getByRole("button", { name: "Save websites" })).toBeDisabled();
+    expect(project.updateContentEditorBehavior).not.toHaveBeenCalled();
+  });
+
+  it("tells the page about text that isn't saved", async () => {
+    const onDirtyChange = vi.fn();
+    renderSettings(true, onDirtyChange);
+    await userEvent.type(await screen.findByLabelText("Staging websites"), "/shop");
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Cancel/ }));
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
   it("only shows the list to people who can't manage it", async () => {
     renderSettings(false);
     expect(await screen.findByLabelText("Staging websites")).toHaveAttribute("readonly");
-    expect(screen.queryByRole("button", { name: "Save websites" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Save/ })).not.toBeInTheDocument();
   });
 });

@@ -250,6 +250,11 @@ export class ContentEditorLiveTranslations {
       new Set([segmentId]),
     )) {
       if (query.state.data === undefined) continue;
+      if (file.view?.partial && !file.view.keys.has(segmentId)) {
+        // The replica does not hold the string, which says nothing about its translation.
+        void this.queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+        continue;
+      }
       this.queryClient.setQueryData<Target | null>(
         query.queryKey,
         record ? targetFromRecord(record) : null,

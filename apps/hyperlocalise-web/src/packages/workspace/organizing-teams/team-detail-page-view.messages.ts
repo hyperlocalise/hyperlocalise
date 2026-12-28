@@ -65,11 +65,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "8Wsdxcak0K",
     description: "Confirm button to update a team member’s role",
   },
-  backToTeams: {
-    defaultMessage: "Back to teams",
-    id: "wtUAi5KCmb",
-    description: "Link back to the workspace teams list",
-  },
   pageTitleFallback: {
     defaultMessage: "Team",
     id: "gI8N/Ms4so",

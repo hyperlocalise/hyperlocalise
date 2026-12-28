@@ -37,11 +37,6 @@ export const workspaceSettingsFormMessages = defineMessages({
     id: "RB2NYrfq9z",
     description: "Error when the new workspace slug has a wrong format or is not allowed",
   },
-  updatedToast: {
-    defaultMessage: "Workspace updated",
-    id: "Jtv0kZNXI2",
-    description: "Success toast after workspace settings are saved",
-  },
   organizationNameLabel: {
     defaultMessage: "Workspace name",
     id: "IYi13Bdgav",
@@ -52,15 +47,26 @@ export const workspaceSettingsFormMessages = defineMessages({
     id: "78OEnC/JOf",
     description: "Label for the workspace slug field on account settings",
   },
-  editField: {
-    defaultMessage: "Edit {label}",
-    id: "vgeW4uf/pR",
-    description: "Edit workspace setting",
+  nameHelp: {
+    defaultMessage: "The name shown across your workspace.",
+    id: "cgb3kq7rpd",
+    description: "Workspace name setting description",
   },
-  save: {
-    defaultMessage: "Save",
-    id: "AyLloycARU",
-    description: "Submit button to save workspace settings",
+  nameEmpty: {
+    defaultMessage: "Enter a workspace name.",
+    id: "V/Km82WsYB",
+    description: "Shown under the workspace name setting when it is saved empty",
+  },
+  slugEmpty: {
+    defaultMessage: "Enter a workspace slug.",
+    id: "hCQpZ2umI/",
+    description: "Shown under the workspace slug setting when it is saved empty",
+  },
+  saveNameFirst: {
+    defaultMessage: "Save or cancel the workspace name first.",
+    id: "3gY2Sd0Zhs",
+    description:
+      "Why the workspace slug wasn't saved: the page opens again at its new address, which would lose the name that is still being typed",
   },
   slugHelp: {
     defaultMessage: "Used in workspace URLs and invite links.",

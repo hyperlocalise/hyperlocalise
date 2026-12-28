@@ -14,34 +14,40 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 
 import { GeneralSettingsView } from "./general-settings-view";
 import { SampleWorkspaceRow } from "./sample-workspace-row";
-import { WorkspaceSettingsFormView, type WorkspaceField } from "./workspace-settings-form-view";
+import { WorkspaceSettingsFormView } from "./workspace-settings-form-view";
 
 type PreviewProps = {
   canUpdateWorkspace: boolean;
-  initialEditing: WorkspaceField | null;
-  pending: boolean;
   initialSampleLoaded: boolean;
+  onSave: (value: string) => Promise<unknown>;
+  savedName?: string;
+  savedSlug?: string;
 };
 
 function GeneralSettingsPreview({
   canUpdateWorkspace,
-  initialEditing,
-  pending,
   initialSampleLoaded,
+  onSave,
+  savedName = "Hyperlocalise",
+  savedSlug = "hyperlocalise",
 }: PreviewProps) {
-  const [savedName, setSavedName] = useState("Hyperlocalise");
-  const [savedSlug, setSavedSlug] = useState("hyperlocalise");
-  const [name, setName] = useState(savedName);
-  const [slug, setSlug] = useState(savedSlug);
-  const [editing, setEditing] = useState(initialEditing);
+  const failed = "Couldn't update the workspace";
+  const name = useTextSetting({
+    saved: savedName,
+    check: (value) => (value ? null : "Enter a workspace name."),
+    onSave,
+    failed,
+  });
+  const slug = useTextSetting({ saved: savedSlug, onSave, failed });
   const [sampleLoaded, setSampleLoaded] = useState(initialSampleLoaded);
   const [aiDisabled, setAiDisabled] = useState(false);
   return (
@@ -52,24 +58,6 @@ function GeneralSettingsPreview({
             canUpdateWorkspace={canUpdateWorkspace}
             name={name}
             slug={slug}
-            editing={editing}
-            isPending={pending}
-            hasChanges={name.trim() !== savedName || slug.trim().toLowerCase() !== savedSlug}
-            onEdit={setEditing}
-            onNameChange={setName}
-            onSlugChange={setSlug}
-            onCancel={() => {
-              setName(savedName);
-              setSlug(savedSlug);
-              setEditing(null);
-            }}
-            onSave={() => {
-              setSavedName(name.trim());
-              setSavedSlug(slug.trim().toLowerCase());
-              setName(name.trim());
-              setSlug(slug.trim().toLowerCase());
-              setEditing(null);
-            }}
           />
         }
         ai={
@@ -110,9 +98,8 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: {
     canUpdateWorkspace: true,
-    initialEditing: null,
-    pending: false,
     initialSampleLoaded: false,
+    onSave: fn(async () => undefined),
   },
 } satisfies Meta<typeof GeneralSettingsPreview>;
 
@@ -127,18 +114,6 @@ export const Default: Story = {
   },
 };
 
-export const EditingName: Story = {
-  args: { initialEditing: "name" },
-};
-
-export const EditingSlug: Story = {
-  args: { initialEditing: "slug" },
-};
-
-export const Saving: Story = {
-  args: { initialEditing: "name", pending: true },
-};
-
 export const ReadOnly: Story = {
   args: { canUpdateWorkspace: false },
 };
@@ -148,12 +123,40 @@ export const SampleDataLoaded: Story = {
 };
 
 export const EditAndSave: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Edit Workspace name" }));
+  play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox", { name: "Workspace name" });
     await userEvent.clear(input);
     await userEvent.type(input, "Acme");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(canvas.getByText("Acme")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Save Workspace name" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await expect(args.onSave).toHaveBeenCalledWith("Acme");
+    await expect(input).toHaveValue("Acme");
   },
 };
+
+const LONGEST = {
+  // The server takes names of 120 characters and slugs of 80.
+  savedName:
+    "Northwind Industries Holdings (EMEA) Benachrichtigungseinstellungen, Übersetzungsmanagement und Lokalisierung v12 – 2026",
+  savedSlug: "northwind-industries-holdings-emea-uebersetzungsmanagement-und-lokalisierung-v12",
+};
+
+export const WorstCase: Story = {
+  args: {
+    ...LONGEST,
+    onSave: fn(() =>
+      Promise.reject(
+        new Error(
+          "Use 2 to 80 lowercase letters and numbers, with single hyphens between words, and no reserved words, such as “test” or “demo”.",
+        ),
+      ),
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Workspace name" }), "{Backspace}");
+    await userEvent.type(canvas.getByRole("textbox", { name: "Workspace slug" }), "3{Enter}");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Use 2 to 80");
+  },
+};
+
+export const WorstCaseReadOnly: Story = { args: { ...LONGEST, canUpdateWorkspace: false } };

@@ -16,7 +16,7 @@ import type { ServerMessage } from "./gen/harmonia/v1/envelope_pb";
 import { ErrorCode, type Error as ProtocolError } from "./gen/harmonia/v1/error_pb";
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Peer } from "./gen/harmonia/v1/presence_pb";
-import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
+import { type Scope, ScopeKind } from "./gen/harmonia/v1/subscribe_pb";
 import {
   CACHE_KINDS,
   applyDelta,
@@ -24,8 +24,10 @@ import {
   confirmedVersion,
   deletesAddedRow,
   deletesOfOldQueries,
+  editsKey,
   bringsTermsBack,
   emptyCache,
+  holdsEdit,
   isStored,
   needsWebSocket,
   overlay,
@@ -111,7 +113,7 @@ type Options = SessionOptions & {
 
 const MAX_BACKOFF = 30000;
 const savedKey = (scope: Scope, keyId: string, version: bigint) =>
-  JSON.stringify([scopeKey(scope), keyId, String(version)]);
+  JSON.stringify([editsKey(scope), keyId, String(version)]);
 const HTTP_AFTER_FAILURES = 2;
 const OFFLINE_AFTER_FAILURES = 2;
 /** How long a connection has to last before the next failure starts from the shortest wait again. */
@@ -129,6 +131,9 @@ const WEBSOCKET_RETRY = 5 * 60 * 1000;
 function jitter(ms: number) {
   return ms / 2 + (Math.random() * ms) / 2;
 }
+
+const hasString = ({ kind, keyIds }: Scope, keyId: string) =>
+  kind !== ScopeKind.FILE_STRINGS || keyIds.includes(keyId);
 
 const isSamePending = (left: readonly Pending[], right: readonly Pending[]) =>
   left.length === right.length &&
@@ -387,8 +392,30 @@ export class HarmoniaClient {
     return this.failures > HTTP_AFTER_FAILURES ? "unavailable" : "connecting";
   }
 
+  /** The unsent edits to a scope's rows. The activity of a file has those of the whole file. */
   private pending(sub: Subscription) {
-    return this.queue?.edits.filter((edit) => scopeKey(edit.scope) === scopeKey(sub.scope)) ?? [];
+    const { scope, cache } = sub;
+    const key = editsKey(scope);
+    const edits = this.queue?.edits.filter((edit) => editsKey(edit.scope) === key) ?? [];
+    if (scope.kind === ScopeKind.FILE_ACTIVITY) return edits;
+    // A comment can be resolved before the server has it.
+    const added = new Map(
+      edits.flatMap(({ mutation: { intent } }) =>
+        intent.case === "addComment" ? [[intent.value.commentId, intent.value] as const] : [],
+      ),
+    );
+    const comments = { get: (id: string) => cache.comments.get(id) ?? added.get(id) };
+    return edits.filter((edit) => holdsEdit(scope, { comments }, edit));
+  }
+
+  /**
+   * Shows a change to the unsent edits: in the scope an edit was made in, and in every other whose
+   * edits changed. Those come first, since the activity of a file has edits without their rows.
+   */
+  private publishEdited(edited: Subscription) {
+    for (const sub of this.subscriptions.values())
+      if (sub !== edited && !isSamePending(sub.published, this.pending(sub))) this.publish(sub);
+    this.publish(edited);
   }
 
   private publish(sub: Subscription) {
@@ -398,7 +425,8 @@ export class HarmoniaClient {
     const { cursor: _cursor, ...rows } = emptyCache();
     for (const kind of CACHE_KINDS)
       for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
-    for (const edit of pending) overlay(rows, edit, this.options.owner);
+    for (const edit of pending)
+      if (holdsEdit(sub.scope, rows, edit)) overlay(rows, edit, this.options.owner);
     const view: ScopeView = {
       status: this.status(sub),
       ...rows,
@@ -463,8 +491,11 @@ export class HarmoniaClient {
   }
 
   private prune() {
+    // An edit is sent through the scope it was made in, so that one stays. Other parts of its file
+    // can go.
+    const unsent = new Set(this.queue?.edits.map((edit) => scopeKey(edit.scope)));
     for (const [key, sub] of this.subscriptions) {
-      if (sub.listeners.size || this.pending(sub).length) continue;
+      if (sub.listeners.size || unsent.has(key)) continue;
       clearTimeout(sub.retry);
       if (this.connection?.ready)
         this.connection.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
@@ -520,7 +551,7 @@ export class HarmoniaClient {
       this.queue = await this.options.replica.enqueue(this.options.owner, edit);
       const head = this.queue.edits[0];
       if (head && !this.subscriptions.has(scopeKey(head.scope))) await this.ensure(head.scope);
-      this.publish(sub);
+      this.publishEdited(sub);
       this.publishEdits();
       this.flush();
       return edit.mutation.mutationId;
@@ -557,14 +588,19 @@ export class HarmoniaClient {
     if (!sub) return;
     const { owner } = this.options;
     const isDeleted = this.deleted.delete(id);
-    if (sub.refused !== "denied") {
+    const key = editsKey(edit.scope);
+    for (const holder of this.subscriptions.values()) {
+      if (holder.refused === "denied" || editsKey(holder.scope) !== key) continue;
+      if (!holdsEdit(holder.scope, holder.cache, edit)) continue;
       if ("version" in outcome) {
-        if (!isDeleted) overlay(sub.cache, edit, owner, outcome.version);
+        if (!isDeleted) overlay(holder.cache, edit, owner, outcome.version);
       } else {
         const current = outcome.rejection.current?.entity;
-        if (current?.case === "translation") upsert(sub.cache.rows, current.value);
+        // A save to several identical strings can be refused for one that this scope leaves out.
+        if (current?.case === "translation" && hasString(holder.scope, current.value.keyId))
+          upsert(holder.cache.rows, current.value);
       }
-      await this.saveRows(sub);
+      await this.saveRows(holder);
     }
     this.queue = await this.dequeue(id, outcome);
     this.sending = undefined;
@@ -579,10 +615,7 @@ export class HarmoniaClient {
     }
     await this.syncHead();
     // The answer changes this scope. The queue is shared, so another tab can have changed others.
-    this.publish(sub);
-    for (const other of this.subscriptions.values())
-      if (other !== sub && !isSamePending(other.published, this.pending(other)))
-        this.publish(other);
+    this.publishEdited(sub);
     this.publishEdits();
     this.flush();
   }
@@ -730,7 +763,7 @@ export class HarmoniaClient {
       for (const edit of this.pending(sub))
         if (deletesAddedRow(body.value, edit)) this.deleted.add(edit.mutation.mutationId);
       const head = this.queue?.edits[0];
-      if (head && scopeKey(head.scope) === scopeKey(sub.scope)) {
+      if (head && editsKey(head.scope) === editsKey(sub.scope)) {
         const version = confirmedVersion(body.value, head.mutation);
         if (version !== undefined) return this.settle(head.mutation.mutationId, { version });
       }

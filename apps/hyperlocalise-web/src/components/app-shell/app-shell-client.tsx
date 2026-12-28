@@ -158,6 +158,7 @@ export function AppShellClient({
 
   return (
     <AppShellSessionProvider
+      workspaceName={activeOrganization.name}
       canAskAgentInQueries={canAskAgentInQueries}
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}

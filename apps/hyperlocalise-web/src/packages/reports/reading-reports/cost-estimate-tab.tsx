@@ -20,7 +20,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { rateText } from "@/packages/reports/pricing-work/rate-text";
-import type { QuoteDetails } from "@/packages/reports/pricing-work/quote-document";
+import type { QuoteDetails, QuoteSender } from "@/packages/reports/pricing-work/quote-document";
 import { REPORT_STEPS, type RateBasis } from "@/packages/reports/measuring-work/report-units";
 import { MATCH_BUCKETS, type MatchBucket } from "@/packages/reports/measuring-work/match-bands";
 import { List, ListItem } from "@/components/ui/list";
@@ -103,12 +103,14 @@ function sharedPercentages(rows: CostEstimateRow[]) {
 
 /** The Cost estimate report: what chosen tasks, or a whole project, would cost, and a quote of it. */
 export function CostEstimateTab({
+  quoteSender,
   view,
   estimate,
   onDownload,
   onDownloadQuote,
   onChange,
 }: {
+  quoteSender: QuoteSender;
   view: ReportView;
   estimate: TrackedReportRead<CostEstimateReport>;
   /** Fetches the table as CSV, with the filters on screen. */
@@ -156,6 +158,7 @@ export function CostEstimateTab({
       </Row>
       {quoting && !refused ? (
         <QuoteDialog
+          sender={quoteSender}
           estimate={quotable}
           today={view.today}
           onDownload={onDownloadQuote}

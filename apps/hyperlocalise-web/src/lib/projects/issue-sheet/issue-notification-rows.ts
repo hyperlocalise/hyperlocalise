@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { IntlShape } from "@formatjs/intl";
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { vendorHomePath } from "@/api/auth/vendor-access";
@@ -68,6 +68,8 @@ export type NotificationRow = {
   approvalRequestId: string | null;
   issueId: string | null;
   jobId: string | null;
+  /** The languages of the job, when it is about one. */
+  jobLocales: string[] | null;
   translationCommentId: string | null;
   type: IssueNotificationType;
   payload: {
@@ -80,6 +82,7 @@ export type NotificationRow = {
     queryId?: string;
     translationKeyId?: string;
     targetLocale?: string | null;
+    targetLocales?: string[];
     errorsChange?: number;
     stringCount?: number;
     proposalCount?: number;
@@ -246,6 +249,12 @@ function subjectGroupKey(row: NotificationRow, kind: EmailNotificationSubjectKin
   }
 }
 
+/** The language of the string it is about, else those of the job. */
+function languagesOf({ payload, jobLocales }: NotificationRow): string[] {
+  if (payload.targetLocale) return [payload.targetLocale];
+  return payload.targetLocales ?? jobLocales ?? [];
+}
+
 export function toEmailItem(
   row: NotificationRow,
   organizationSlug: string,
@@ -268,6 +277,8 @@ export function toEmailItem(
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
     actionHref: actionUrl(row, organizationSlug),
+    projectName: row.projectName,
+    targetLocales: languagesOf(row),
     excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
     stringCount: row.payload.stringCount ?? null,
@@ -301,6 +312,9 @@ export async function loadNotificationRows(
       approvalRequestId: schema.issueNotifications.approvalRequestId,
       issueId: schema.issueNotifications.issueId,
       jobId: schema.issueNotifications.jobId,
+      jobLocales: sql<
+        string[] | null
+      >`case when jsonb_typeof(${schema.jobs.inputPayload} -> 'targetLocales') = 'array' then ${schema.jobs.inputPayload} -> 'targetLocales' end`,
       translationCommentId: schema.issueNotifications.translationCommentId,
       type: schema.issueNotifications.type,
       payload: schema.issueNotifications.payload,
@@ -333,6 +347,7 @@ export async function loadNotificationRows(
       eq(schema.userPreferences.userId, schema.issueNotifications.recipientUserId),
     )
     .leftJoin(schema.projects, eq(schema.projects.id, schema.issueNotifications.projectId))
+    .leftJoin(schema.jobs, eq(schema.jobs.id, schema.issueNotifications.jobId))
     .leftJoin(actorUsers, eq(schema.issueNotifications.actorUserId, actorUsers.id))
     .where(inArray(schema.issueNotifications.id, notificationIds));
 

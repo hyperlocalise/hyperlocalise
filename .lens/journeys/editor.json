@@ -363,6 +363,11 @@
                   "who": "Translator"
                 },
                 {
+                  "id": "editor.suggest.term.picture",
+                  "title": "See the picture of a term beside the string",
+                  "who": "Translator"
+                },
+                {
                   "id": "editor.suggest.term.color",
                   "title": "Tell glossaries apart by their icon and color",
                   "who": "Translator"
@@ -639,6 +644,11 @@
             {
               "id": "editor.live.new",
               "title": "New strings arrive while the file is open",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.live.large",
+              "title": "In a file with more than 50,000 strings",
               "who": "Translator"
             },
             {

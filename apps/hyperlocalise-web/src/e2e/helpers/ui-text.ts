@@ -16,7 +16,7 @@ import { getAppMessages } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-type MessageValues = Record<string, string | number>;
+type MessageValues = Record<string, string | number | ((chunks: string[]) => string)>;
 
 const WILDCARD = "\u0000";
 

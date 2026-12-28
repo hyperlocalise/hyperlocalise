@@ -14,6 +14,8 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { MessageText, type MessageTextProps } from "./message-text";
@@ -56,5 +58,15 @@ describe("MessageText", () => {
     const parent = container.querySelector("[data-testid=parent]");
     expect(parent?.childNodes).toHaveLength(1);
     expect(parent).toHaveTextContent("Hi {name}, open <b>it</b>");
+  });
+
+  it("marks what a search found, also where it goes over a placeholder", () => {
+    const { container } = renderWithIntl(
+      <SearchMatchProvider matcher={phraseMatcher("hi {name}, open")}>
+        <MessageText text="Hi {name}, open <b>it</b>" />
+      </SearchMatchProvider>,
+    );
+    const marks = container.querySelectorAll("mark, [data-search-match]");
+    expect(Array.from(marks, (mark) => mark.textContent)).toEqual(["Hi ", "{name}", ", open"]);
   });
 });
