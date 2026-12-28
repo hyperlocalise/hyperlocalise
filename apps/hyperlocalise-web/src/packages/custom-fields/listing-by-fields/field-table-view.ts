@@ -70,10 +70,14 @@ const FIELD_ID = /^[0-9a-f-]{36}$/i;
 export const writeFieldSort = ({ fieldId, descending }: FieldSort) =>
   `${descending ? "-" : ""}${fieldId}`;
 
-export function readFieldSort(text: string | null | undefined): FieldSort | null {
+/** Reads a sort by a field, or by a column that the list itself has. */
+export function readFieldSort(
+  text: string | null | undefined,
+  isColumn: (id: string) => boolean = () => false,
+): FieldSort | null {
   const descending = text?.startsWith("-") ?? false;
   const fieldId = text?.slice(descending ? 1 : 0) ?? "";
-  return FIELD_ID.test(fieldId) ? { fieldId, descending } : null;
+  return FIELD_ID.test(fieldId) || isColumn(fieldId) ? { fieldId, descending } : null;
 }
 
 export const isFieldId = (text: string | null | undefined): text is string =>

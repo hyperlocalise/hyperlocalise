@@ -42,6 +42,7 @@ import {
   TABLE_COLUMN_REM,
   tableColumnWidths,
   LANGUAGES_COLUMN_SIZE,
+  type TableSort,
 } from "@/components/ui/table-column-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
@@ -54,6 +55,7 @@ import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
+import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -78,7 +80,8 @@ function useListTime(now?: number) {
   return now ?? clock;
 }
 
-function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
+/** Jobs that are in the order of the day they last changed, a group for each. */
+function groupJobsByDate(jobs: readonly TrackedJob[], now: number, timeZone?: string) {
   const calendar = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -94,13 +97,8 @@ function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
   }
   const today = dayNumber(now);
   const groups = new Map<DateGroup, TrackedJob[]>();
-  const sorted = jobs
-    .map((job) => {
-      const time = Date.parse(job.updatedAt);
-      return { job, time: Number.isFinite(time) ? time : -Infinity };
-    })
-    .sort((a, b) => b.time - a.time);
-  for (const { job, time } of sorted) {
+  for (const job of jobs) {
+    const time = Date.parse(job.updatedAt);
     const age = Number.isFinite(time) ? today - dayNumber(time) : Infinity;
     const key = age <= 0 ? "today" : age === 1 ? "yesterday" : age <= 7 ? "previousWeek" : "older";
     const group = groups.get(key);
@@ -133,6 +131,7 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
     { id: "name", label: intl.formatMessage(jobTableMessages.job), primary: true, width: "fill" },
     {
       id: "status",
+      kind: "status",
       label: intl.formatMessage(jobTableMessages.status),
       width: "medium",
       minRem: 9.5,
@@ -149,8 +148,18 @@ export function useJobListColumns({ showProject }: { showProject: boolean }): Jo
       label: intl.formatMessage(jobTableMessages.languages),
       ...LANGUAGES_COLUMN_SIZE,
     },
-    { id: "due", label: intl.formatMessage(jobTableMessages.due), width: "compact" },
-    { id: "updated", label: intl.formatMessage(jobTableMessages.updated), width: "narrow" },
+    {
+      id: "due",
+      kind: "date",
+      label: intl.formatMessage(jobTableMessages.due),
+      width: "compact",
+    },
+    {
+      id: "updated",
+      kind: "date",
+      label: intl.formatMessage(jobTableMessages.updated),
+      width: "narrow",
+    },
     {
       id: "actions",
       label: intl.formatMessage(jobTableMessages.actions),
@@ -330,7 +339,10 @@ function JobListRow({
   );
 }
 
-/** The jobs by the day they last changed. People can resize, move and hide the columns. */
+/**
+ * The jobs by the day they last changed, or one list in the order of another column. People can
+ * sort by the headings, and resize, move and hide the columns.
+ */
 export function JobList({
   emptyLabel,
   isLoading,
@@ -340,6 +352,8 @@ export function JobList({
   renderJobLink,
   selection,
   showProject,
+  sort = null,
+  onSortChange,
 }: {
   emptyLabel: string;
   isLoading: boolean;
@@ -351,17 +365,27 @@ export function JobList({
   selection?: JobListSelection;
   /** Say which project each job is in, for a list of several projects. */
   showProject: boolean;
+  /** Null for the list's own order, newest first by day. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Partial<Record<DateGroup, boolean>>>({});
   const clock = useListTime(now);
+  const shownSort = sort ?? NEWEST_JOBS_FIRST;
+  const isByDay = shownSort.columnId === NEWEST_JOBS_FIRST.columnId;
+  const sorted = useMemo(() => sortJobs(jobs, sort, intl.locale), [jobs, sort, intl.locale]);
   const groups = useMemo(
-    () => groupJobsByDate(jobs, clock, intl.timeZone),
-    [jobs, clock, intl.timeZone],
+    () =>
+      isByDay ? groupJobsByDate(sorted, clock, intl.timeZone) : [{ date: null, jobs: sorted }],
+    [sorted, isByDay, clock, intl.timeZone],
   );
   const select = useRangeSelection({
     // Jobs in a closed group are out of sight, so a range skips them.
-    ids: groups.flatMap((group) => (collapsed[group.date] ? [] : group.jobs.map((job) => job.id))),
+    ids: groups.flatMap((group) =>
+      group.date && collapsed[group.date] ? [] : group.jobs.map((job) => job.id),
+    ),
     selectedCount: selection?.count ?? 0,
     onSelect: (jobIds, selected) => selection?.onSetMany(jobIds, selected),
   });
@@ -370,9 +394,13 @@ export function JobList({
     columns: useJobListColumns({ showProject }),
     layout: table.layout,
     onLayoutChange: table.onLayoutChange,
-    // The jobs of each day are newest first.
-    sort: null,
-    onSortChange: () => {},
+    sort: shownSort,
+    onSortChange: (next) => {
+      const isUsual =
+        next?.columnId === NEWEST_JOBS_FIRST.columnId &&
+        next.descending === NEWEST_JOBS_FIRST.descending;
+      onSortChange?.(isUsual ? null : next);
+    },
   });
   const { shown } = controls;
   const widths = tableColumnWidths(shown, table.layout.widths, {
@@ -429,7 +457,7 @@ export function JobList({
                     key={column.id}
                     column={column}
                     controls={controls}
-                    sortable={false}
+                    sortable={onSortChange !== undefined && isJobSortColumn(column.id)}
                   />
                 ),
               )}
@@ -441,20 +469,36 @@ export function JobList({
             </TableBody>
           ) : (
             groups.map((group) => {
-              const isCollapsed = collapsed[group.date] ?? false;
-              const label = intl.formatMessage(messages[group.date]);
+              const { date } = group;
+              const rows = group.jobs.map((job) => (
+                <JobListRow
+                  key={job.id}
+                  columns={shown}
+                  isNew={newJobIds?.has(job.id) ?? false}
+                  job={job}
+                  now={clock}
+                  renderJobLink={renderJobLink}
+                  selection={selection}
+                  onSelect={select}
+                  showProject={showProject}
+                  showTime={date === "today" || date === "yesterday"}
+                />
+              ));
+              if (date === null) return <TableBody key="sorted">{rows}</TableBody>;
+              const isCollapsed = collapsed[date] ?? false;
+              const label = intl.formatMessage(messages[date]);
               const selectedCount = group.jobs.filter((job) =>
                 selection?.isSelected(job.id),
               ).length;
               const isAllSelected = selectedCount === group.jobs.length;
               return (
-                <TableBody key={group.date}>
+                <TableBody key={date}>
                   <TableGroupRow
                     colSpan={span}
                     count={intl.formatNumber(group.jobs.length)}
                     collapsed={isCollapsed}
                     onToggle={() =>
-                      setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
+                      setCollapsed((current) => ({ ...current, [date]: !isCollapsed }))
                     }
                     leading={
                       selection ? (
@@ -476,22 +520,7 @@ export function JobList({
                   >
                     {label}
                   </TableGroupRow>
-                  {isCollapsed
-                    ? null
-                    : group.jobs.map((job) => (
-                        <JobListRow
-                          key={job.id}
-                          columns={shown}
-                          isNew={newJobIds?.has(job.id) ?? false}
-                          job={job}
-                          now={clock}
-                          renderJobLink={renderJobLink}
-                          selection={selection}
-                          onSelect={select}
-                          showProject={showProject}
-                          showTime={group.date === "today" || group.date === "yesterday"}
-                        />
-                      ))}
+                  {isCollapsed ? null : rows}
                 </TableBody>
               );
             })
