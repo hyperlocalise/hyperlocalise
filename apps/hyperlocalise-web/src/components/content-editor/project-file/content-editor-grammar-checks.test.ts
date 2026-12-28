@@ -58,7 +58,7 @@ const wrongParticle: GrammarMistake = {
 const policy: QaCheckPolicy = {
   ...DEFAULT_QA_POLICY,
   grammar: { enabled: true, severity: "warning" },
-  spelling: { enabled: true, severity: "error" },
+  spelling: { enabled: true, severity: "error", ai: true },
 };
 
 const input = () => ({
@@ -105,9 +105,17 @@ describe("grammarFormatChecks", () => {
     ]);
   });
 
-  it("leaves out spelling that is off or that a dictionary accepts", () => {
-    const spelling = { enabled: false, severity: "warning" as const };
-    expect(rows({ policy: { ...policy, spelling } })).toHaveLength(1);
+  it("leaves out grammar when only AI spelling is on", () => {
+    const grammar = { enabled: false, severity: "warning" as const };
+    expect(rows({ policy: { ...policy, grammar } }).map((row) => row.label)).toEqual(["Spelling"]);
+  });
+
+  it("leaves out spelling that is off, not read by AI, or that a dictionary accepts", () => {
+    const { spelling } = policy;
+    expect(rows({ policy: { ...policy, spelling: { ...spelling, enabled: false } } })).toHaveLength(
+      1,
+    );
+    expect(rows({ policy: { ...policy, spelling: { ...spelling, ai: false } } })).toHaveLength(1);
     expect(rows({ acceptsWord: (word) => word === "以見" })).toHaveLength(1);
   });
 });

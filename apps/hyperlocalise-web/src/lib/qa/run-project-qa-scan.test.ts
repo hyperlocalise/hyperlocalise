@@ -3199,7 +3199,7 @@ describe("quality estimation", () => {
     };
 
     /** Reports `mistake` in every string that has its words. */
-    function grammarModel(mistake = wrongArticle) {
+    function grammarModel(...mistakes: (typeof wrongArticle)[]) {
       return vi.fn<GrammarGenerate>(async ({ prompt }) => {
         const groups = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2)) as Array<{
           strings: Array<{ id: number; translation: string }>;
@@ -3207,8 +3207,11 @@ describe("quality estimation", () => {
         return {
           mistakes: groups
             .flatMap(({ strings }) => strings)
-            .filter(({ translation }) => translation.includes(mistake.text))
-            .map(({ id }) => ({ id, ...mistake })),
+            .flatMap(({ id, translation }) =>
+              (mistakes.length > 0 ? mistakes : [wrongArticle])
+                .filter((mistake) => translation.includes(mistake.text))
+                .map((mistake) => ({ id, ...mistake })),
+            ),
         };
       });
     }
@@ -3358,7 +3361,10 @@ describe("quality estimation", () => {
       };
 
       async function setUpJapanese(policy: Partial<QaCheckPolicy> = {}) {
-        const setUp = await setUpGrammar(policy);
+        const setUp = await setUpGrammar({
+          spelling: { enabled: true, severity: "warning", ai: true },
+          ...policy,
+        });
         await db
           .update(schema.projects)
           .set({ targetLocales: ["ja-JP"] })
@@ -3381,7 +3387,7 @@ describe("quality estimation", () => {
 
       it("reports a wrong character as spelling, and no longer says it was skipped", async () => {
         const { page, runId } = await setUpJapanese({
-          spelling: { enabled: true, severity: "error" },
+          spelling: { enabled: true, severity: "error", ai: true },
         });
         await estimateTranslationQaQualityPage({
           ...page,
@@ -3432,15 +3438,45 @@ describe("quality estimation", () => {
         });
       });
 
-      it("reports nothing when the spelling check is off", async () => {
+      it("does not need the grammar check, and then reports no grammar", async () => {
         const { page, runId } = await setUpJapanese({
-          spelling: { enabled: false, severity: "warning" },
+          grammar: { enabled: false, severity: "warning" },
         });
+        await estimateTranslationQaQualityPage({
+          ...page,
+          generateGrammar: grammarModel(wrongKanji, {
+            ...wrongKanji,
+            kind: "grammar",
+            text: "入力し",
+            suggestion: "ご入力",
+          }),
+        });
+        expect((await findingsOf(runId)).map((finding) => finding.checkType)).toEqual(["spelling"]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({});
+      });
+
+      it.each([
+        ["AI may not read it", { enabled: true, severity: "warning", ai: false }],
+        ["the project never chose AI", { enabled: true, severity: "warning" }],
+        ["the spelling check is off", { enabled: false, severity: "warning", ai: true }],
+      ] as const)("reports no spelling when %s", async (_name, spelling) => {
+        const { page, runId } = await setUpJapanese({ spelling });
         await estimateTranslationQaQualityPage({
           ...page,
           generateGrammar: grammarModel(wrongKanji),
         });
         expect(await findingsOf(runId)).toEqual([]);
+        expect((await summaryOf(runId)).skippedChecksByLocale).toEqual({ "ja-JP": ["spelling"] });
+      });
+
+      it("asks nothing when neither is on", async () => {
+        const { page } = await setUpJapanese({
+          grammar: { enabled: false, severity: "warning" },
+          spelling: { enabled: true, severity: "warning", ai: false },
+        });
+        const generateGrammar = grammarModel(wrongKanji);
+        await estimateTranslationQaQualityPage({ ...page, generateGrammar });
+        expect(generateGrammar).not.toHaveBeenCalled();
       });
 
       it("accepts a word of the project's dictionary that the characters are part of", async () => {

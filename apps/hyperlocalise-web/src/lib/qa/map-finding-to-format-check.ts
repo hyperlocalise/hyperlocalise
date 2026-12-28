@@ -19,8 +19,10 @@ import {
   AI_SPELLING_FORMAT_CHECK_PREFIX,
   GRAMMAR_FORMAT_CHECK_PREFIX,
 } from "@/packages/content-editor/showing-checks/grammar-check-rules";
-import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
-import { aiChecksSpelling } from "./grammar-mistake";
+import {
+  aiChecksSpelling,
+  QA_CUSTOM_CHECK_ID_PREFIX,
+} from "@/packages/qa/setting-checks/qa-policy";
 import type {
   TranslationQaCheckType,
   TranslationQaSeverity,

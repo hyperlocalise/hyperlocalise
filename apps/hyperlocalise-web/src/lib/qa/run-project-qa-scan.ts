@@ -51,9 +51,12 @@ import {
 } from "@/lib/spellcheck-dictionary/accepted-words";
 import { loadAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/project-accepted-words";
 import {
+  aiProofreadingFor,
+  runsAiProofreading,
   applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
+  mayRunAiProofreading,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
@@ -67,7 +70,6 @@ import { qaSeverityForMqm } from "@/packages/qa/setting-checks/mqm";
 import { countSourceWords } from "@/packages/qa/setting-checks/qa-scoring";
 import { effectiveEstimationThreshold } from "@/packages/qa/setting-checks/quality-domains";
 import { repeatsGrammar, type GrammarGenerate } from "./grammar-check";
-import { aiChecksSpelling } from "./grammar-mistake";
 import { checkGrammarPage } from "./grammar-page";
 import type { QeDecide, QeVisualContext } from "./quality-decision";
 import {
@@ -1108,13 +1110,14 @@ export async function estimateTranslationQaQualityPage(input: {
   }
   const projectPolicy = resolveQaPolicy(run.checkPolicy ?? DEFAULT_QA_POLICY);
   const enabledAnywhere = qaPolicyForAnyLocale(projectPolicy);
-  if (!enabledAnywhere.quality_estimate.enabled && !enabledAnywhere.grammar.enabled) {
+  const proofreadsAnywhere = mayRunAiProofreading(enabledAnywhere);
+  if (!enabledAnywhere.quality_estimate.enabled && !proofreadsAnywhere) {
     return commitEstimatePage(input, { done: true });
   }
   // These checks need a model, the rest of the scan does not: without AI it finishes without them.
   if (await readAiDisabledBy(input)) {
     return commitEstimatePage(input, { done: true }, async (_tx, summary) =>
-      enabledAnywhere.grammar.enabled ? { ...summary, grammarIncomplete: true } : undefined,
+      proofreadsAnywhere ? { ...summary, grammarIncomplete: true } : undefined,
     );
   }
 
@@ -1131,18 +1134,16 @@ export async function estimateTranslationQaQualityPage(input: {
   const threshold = effectiveEstimationThreshold(scoringPolicy);
   const domain = scoringPolicy.domain;
   const scope = run.summary.scope;
-  const runsFor = (check: "quality_estimate" | "grammar", locale: string) =>
-    qaCheckLevelForLocale(projectPolicy[check], locale).enabled;
+  const isEstimated = (locale: string) =>
+    qaCheckLevelForLocale(projectPolicy.quality_estimate, locale).enabled;
+  const proofreads = (locale: string) => runsAiProofreading(projectPolicy, locale);
   const locales = scopedLocales(project.targetLocales, scope).filter(
-    (locale) => runsFor("quality_estimate", locale) || runsFor("grammar", locale),
+    (locale) => isEstimated(locale) || proofreads(locale),
   );
   if (locales.length === 0) return commitEstimatePage(input, { done: true });
-  // The spellchecker skipped these, and the grammar check reads their spelling instead.
+  // The spellchecker skipped these, and AI reads their spelling instead.
   const aiSpellingLocales = locales.filter(
-    (locale) =>
-      aiChecksSpelling(locale) &&
-      runsFor("grammar", locale) &&
-      qaCheckLevelForLocale(projectPolicy.spelling, locale).enabled,
+    (locale) => aiProofreadingFor(projectPolicy, locale).spelling,
   );
 
   const pageRows = await db
@@ -1194,11 +1195,11 @@ export async function estimateTranslationQaQualityPage(input: {
     projectId: input.projectId,
     sourceLocale: project.sourceLocale,
     policy: projectPolicy,
-    rows: pageRows.filter((row) => runsFor("grammar", row.targetLocale)),
+    rows: pageRows.filter((row) => proofreads(row.targetLocale)),
     generate: input.generateGrammar,
   });
 
-  const rows = pageRows.filter((row) => runsFor("quality_estimate", row.targetLocale));
+  const rows = pageRows.filter((row) => isEstimated(row.targetLocale));
   const stored = await db
     .select({
       translationId: schema.translationQualityEstimates.translationId,

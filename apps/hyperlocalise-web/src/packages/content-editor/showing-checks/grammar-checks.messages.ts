@@ -16,8 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorGrammarCheckMessages = defineMessages({
   limitReached: {
-    defaultMessage: "AI credit has run out. The grammar of this translation was not checked.",
-    id: "lErlCKCucA",
-    description: "Editor QA warning when the AI grammar check has no AI credit left",
+    defaultMessage: "AI credit has run out. AI did not check this translation.",
+    id: "OxmmVOwfZO",
+    description:
+      "Editor QA warning when the AI check of grammar and spelling has no AI credit left",
   },
 });

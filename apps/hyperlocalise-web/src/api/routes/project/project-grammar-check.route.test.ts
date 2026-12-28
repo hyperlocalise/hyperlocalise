@@ -57,17 +57,20 @@ const MISTAKE: GrammarMistake = {
 };
 const TOKENS = { inputTokens: 40, outputTokens: 12, totalTokens: 52 };
 
-async function setUp(options: { grammar?: boolean; answered?: boolean } = {}) {
+async function setUp(
+  options: { grammar?: boolean; answered?: boolean; aiSpelling?: boolean } = {},
+) {
   const { identity, organization, project } = await fixture.createStoredProjectFixture();
   const scope = { organizationId: organization.id, projectId: project.id };
   await db
     .update(schema.projects)
     .set({
       sourceLocale: "en-US",
-      targetLocales: ["de-DE"],
+      targetLocales: ["de-DE", "ja-JP"],
       qaCheckPolicy: {
         ...DEFAULT_QA_POLICY,
         grammar: { enabled: options.grammar ?? true, severity: "warning" },
+        spelling: { enabled: true, severity: "warning", ai: options.aiSpelling ?? false },
       },
     })
     .where(eq(schema.projects.id, project.id));
@@ -156,6 +159,12 @@ describe("grammar check of an open text", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: "grammar_check_off" });
     expect(grammarCheck.findGrammarMistakes).not.toHaveBeenCalled();
+  });
+
+  it("checks Japanese with the grammar check off once AI may read its spelling", async () => {
+    const { check } = await setUp({ grammar: false, aiSpelling: true });
+    expect((await check({ targetLocale: "ja-JP" })).status).toBe(200);
+    expect((await check()).status).toBe(400);
   });
 
   it("does not ask without AI credit", async () => {

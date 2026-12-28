@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { aiChecksSpelling } from "@/packages/qa/setting-checks/qa-policy";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
@@ -24,7 +25,7 @@ import { hyperlocaliseProofreadingModelId } from "@/lib/providers/managed-model-
 import type { QeAnnotatedError } from "@/packages/qa/setting-checks/mqm";
 
 import { countRunes } from "./count-runes";
-import { aiChecksSpelling, type GrammarMistake } from "./grammar-mistake";
+import { type GrammarMistake } from "./grammar-mistake";
 
 /**
  * The model half of the `grammar` check: a small language model reads translations and names only
