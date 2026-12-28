@@ -113,6 +113,15 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       showSelection={queue.selectionMode}
       textSize={store.ui.textSize}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
+      onOpenInLanguage={
+        multilingual.onOpenTranslation
+          ? (segment, locale) => {
+              // This table shows every language, so the string opens beside its source instead.
+              store.layout.openView("grid");
+              multilingual.onOpenTranslation?.(segment, locale);
+            }
+          : undefined
+      }
       onAddToIssueSheet={
         inputs.dependencies.review.onAddToIssueSheet
           ? (segmentId) => void inputs.dependencies.review.onAddToIssueSheet?.(segmentId)

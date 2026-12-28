@@ -255,6 +255,7 @@ const withRowMenu: Decorator = (Story) => (
 export const RightClick: Story = {
   args: {
     onAddToIssueSheet: fn(),
+    onOpenInLanguage: fn(),
     segments: [
       {
         id: "key-0",
@@ -287,7 +288,7 @@ export const RightClick: Story = {
     await expect(within(german).queryByRole("menuitem", { name: /^Approve/ })).toBeNull();
     await expect(within(german).queryByRole("menuitem", { name: "Lock string" })).toBeNull();
     await userEvent.click(within(german).getByRole("menuitem", { name: "Open in German" }));
-    await expect(args.onOpenTranslation).toHaveBeenCalledWith(
+    await expect(args.onOpenInLanguage).toHaveBeenCalledWith(
       expect.objectContaining({ id: "key-0" }),
       "de",
     );

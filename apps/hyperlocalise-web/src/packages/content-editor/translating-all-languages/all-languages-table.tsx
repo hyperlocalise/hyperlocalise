@@ -162,6 +162,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   onToggleSegmentChecked,
   onSelectCell,
   onAddToIssueSheet,
+  onOpenInLanguage,
   notice,
   renderCell,
   renderPluralCell,
@@ -189,6 +190,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   ) => void;
   /** Asks about a string, from the menu of its row. */
   onAddToIssueSheet?: (segmentId: string) => void;
+  /** Leaves this table for the string in one language, from the menu of its row. */
+  onOpenInLanguage?: (segment: ContentEditorSegment, locale: string) => void;
   /** Shown above the table, such as that new strings came in. */
   notice?: ReactNode;
   /** One string in one language, which the app loads. See `ContentEditorMultilingualCell`. */
@@ -704,7 +707,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               addToIssueSheet: onAddToIssueSheet,
               cell: {
                 locale: menuLocale,
-                openIn: config.onOpenTranslation ?? onOpenTranslation,
+                openIn: onOpenInLanguage,
               },
             }}
           />
