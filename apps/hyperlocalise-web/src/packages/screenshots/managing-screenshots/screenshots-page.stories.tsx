@@ -173,7 +173,7 @@ export const NoResults: Story = {
     query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, filter: "unbound" },
   },
   play: async ({ canvas, args }) => {
-    await expect(canvas.getByText("No screenshots match")).toBeInTheDocument();
+    await expect(canvas.getByText("No screenshots match your filters")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Strings.*No strings/ })).toBeInTheDocument();
     // The empty list's own, below the one in the row of active filters.
     await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
