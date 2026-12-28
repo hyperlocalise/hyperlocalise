@@ -21,6 +21,17 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     description:
       "Accessible name of the menu that opens when you right-click a string row in the content editor; count is how many strings it acts on",
   },
+  open: {
+    defaultMessage: "Open string",
+    id: "sHYpkOnV7h",
+    description: "Right-click menu item that opens the string to translate it",
+  },
+  selectedStrings: {
+    defaultMessage: "{count, plural, one {# selected string} other {# selected strings}}",
+    id: "VTWafSFVf/",
+    description:
+      "First line in the right-click menu while several strings are selected: how many strings it changes",
+  },
   approve: {
     defaultMessage: "{count, plural, one {Approve} other {Approve # strings}}",
     id: "7mFpnsZL7D",
