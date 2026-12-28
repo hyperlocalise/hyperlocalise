@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { createElement, type ReactElement, type ReactNode } from "react";
 import { type MessageDescriptor, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChangedText } from "@/components/ui/changed-text";
@@ -182,7 +182,7 @@ export function JobUpdatePanel({
       {link ? (
         <Button render={link} size="sm" variant="outline" width="content">
           {intl.formatMessage(jobPrimaryActionMessage(notification.type))}
-          <ArrowRightIcon className="size-3.5" />
+          <ForwardIcon className="size-3.5" />
         </Button>
       ) : null}
 

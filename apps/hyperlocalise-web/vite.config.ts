@@ -229,6 +229,7 @@ export default defineConfig({
       "hyperlocalise/no-hand-made-side-panel": "error",
       "hyperlocalise/no-hover-only": "error",
       "hyperlocalise/no-wide-fixed-width": "error",
+      "hyperlocalise/start-end-classes": "error",
       "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
@@ -258,6 +259,10 @@ export default defineConfig({
           "src/e2e/**",
         ],
         rules: { "hyperlocalise/one-date-look": "off" },
+      },
+      {
+        files: ["**/*.test.{ts,tsx}"],
+        rules: { "hyperlocalise/start-end-classes": "off" },
       },
       {
         // Sample uploads, and the drawings laid side by side.

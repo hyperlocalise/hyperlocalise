@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Language } from "@/components/ui/language";
@@ -519,7 +520,7 @@ function CurrentString({
           </Button>
           {canGoBack ? (
             <Button size="lg" variant="quiet" onClick={onBack}>
-              <ArrowLeftIcon data-icon="inline-start" />
+              <BackIcon data-icon="inline-start" />
               <FormattedMessage {...messages.back} />
               <Shortcut keys="b" />
             </Button>

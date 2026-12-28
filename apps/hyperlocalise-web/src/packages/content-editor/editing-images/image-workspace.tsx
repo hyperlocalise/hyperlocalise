@@ -60,7 +60,7 @@ import {
   imageTextFieldId,
   type ImageTextListProps,
 } from "./image-text-list";
-import { imageTextState } from "./image-text-state";
+import { imageTextState, longerThanOriginal } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
 import { HOLD_TO_COMPARE_KEY, useHoldToCompare } from "./use-hold-to-compare";
 import { generateImageMessages } from "@/packages/content-editor/generating-files/file-generate-dialog.messages";
@@ -434,6 +434,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     zoom,
     reveal,
     showRegions,
+    mayNotFit: ({ text, translations }: ImageTextRegion) =>
+      longerThanOriginal(text, translations[props.targetLocale]?.text ?? "") !== null,
     instant: byKeyboard,
     onRevealChange: setReveal,
   };

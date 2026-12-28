@@ -12,20 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowRightIcon,
-  ArrowsClockwiseIcon,
-  CaretRightIcon,
-  type IconProps,
-} from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, type IconProps } from "@phosphor-icons/react";
 import {
   ActivityIcon,
   CancelledIcon,
   DoneIcon,
   FailedIcon,
+  ForwardIcon,
   GuidelineIcon,
   InProgressIcon,
   NeedsReviewIcon,
+  NextIcon,
   QueuedIcon,
 } from "@/components/ui/app-icons";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
@@ -297,7 +294,7 @@ function ActivityList({
         className="inline-flex w-fit items-center gap-1 text-sm font-medium text-primary hover:underline"
       >
         <FormattedMessage {...messages.viewAllJobs} />
-        <ArrowRightIcon className="size-3.5" />
+        <ForwardIcon className="size-3.5" />
       </Link>
     </Rows>
   );
@@ -366,7 +363,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
             )}
           </Text>
         </Box>
-        <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <NextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
         <SheetContent scroll="content">

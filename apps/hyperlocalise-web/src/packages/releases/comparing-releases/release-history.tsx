@@ -12,9 +12,9 @@
  */
 "use client";
 
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { CellText } from "@/components/ui/cell-text";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
@@ -196,7 +196,7 @@ function useReleaseColumns(
           }}
         >
           <FormattedMessage {...messages.viewChanges} />
-          <CaretRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+          <NextIcon data-icon="inline-end" />
         </Button>
       ),
     },

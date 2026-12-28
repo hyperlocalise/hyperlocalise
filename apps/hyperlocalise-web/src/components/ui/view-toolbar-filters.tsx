@@ -13,9 +13,7 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowLeftIcon,
   CaretDownIcon,
-  CaretRightIcon,
   CheckIcon,
   FunnelSimpleIcon,
   MagnifyingGlassIcon,
@@ -37,6 +35,7 @@ import {
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon, NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -342,10 +341,7 @@ function CategoryRow<TField extends string>({
       >
         {summary}
       </span>
-      <CaretRightIcon
-        className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
-        aria-hidden
-      />
+      <NextIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden />
     </button>
   );
 }
@@ -493,7 +489,7 @@ const FilterMenuPanel = observer(function FilterMenuPanel<TField extends string>
           onClick={leaveCategory}
           aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
         >
-          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" aria-hidden />
+          <BackIcon data-icon="inline-start" aria-hidden />
           {active.label}
         </Button>
         {values(active)}

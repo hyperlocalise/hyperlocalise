@@ -49,7 +49,7 @@ export const imageButtonStyles =
 
 export const markdownPlaceholderStyles = cn(
   "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
-  "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
+  "[&_.tiptap_p.is-editor-empty:first-child::before]:float-start",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground",
   "[&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",

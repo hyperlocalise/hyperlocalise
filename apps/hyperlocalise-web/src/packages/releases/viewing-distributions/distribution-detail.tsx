@@ -12,10 +12,11 @@
  */
 "use client";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { LanguageList } from "@/components/ui/language";
 import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
+import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -113,7 +114,7 @@ export function DistributionDetail({
       >
         <Rows spacing="1u" alignX="start" minWidth="0">
           <Button type="button" size="sm" variant="ghost" onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+            <BackIcon data-icon="inline-start" />
             <FormattedMessage {...messages.back} />
           </Button>
           <Row

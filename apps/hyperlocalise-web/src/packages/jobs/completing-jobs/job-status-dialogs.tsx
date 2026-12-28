@@ -11,15 +11,10 @@
  * Version 2.0 or later.
  */
 import { useId, useState, type ReactNode } from "react";
-import {
-  ArrowCounterClockwiseIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  StopCircleIcon,
-} from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, CheckIcon, StopCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { CancelledIcon } from "@/components/ui/app-icons";
+import { CancelledIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
@@ -55,7 +50,7 @@ export function JobStatusChange({
       </Text>
       <Row spacing="1u" alignY="center" wrap="wrap" width="auto">
         <StatusBadge status={JOB_STATUS_KINDS[from.status]}>{from.label}</StatusBadge>
-        <ArrowRightIcon aria-hidden className="size-3.5 shrink-0 rtl:rotate-180" />
+        <ForwardIcon aria-hidden className="size-3.5 shrink-0" />
         <VisuallyHidden>
           <FormattedMessage {...messages.becomes} />
         </VisuallyHidden>

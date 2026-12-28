@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   ListTable,
@@ -24,7 +25,7 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { useMemo, useState, type ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon, FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
@@ -325,7 +326,7 @@ function useLanguageColumns({
         return (
           <Button type="button" variant="ghost" size="xs" onClick={() => onAction(action)}>
             {actionLabel(action, mode, intl)}
-            <CaretRightIcon data-icon="inline-end" className="rtl:rotate-180" />
+            <NextIcon data-icon="inline-end" />
           </Button>
         );
       },
@@ -409,7 +410,7 @@ function MobileLanguageRow({
       className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-accent-muted"
     >
       {body}
-      <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
+      <NextIcon className="size-4 shrink-0 text-muted-foreground" />
     </button>
   );
 }
@@ -834,7 +835,7 @@ export function ProjectOverviewLanguages({
                     size="sm"
                     onClick={() => setPage(paged.page - 1)}
                   >
-                    <CaretLeftIcon data-icon="inline-start" />
+                    <PreviousIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.previousPage} />
                   </Button>
                 ) : null}
@@ -845,7 +846,7 @@ export function ProjectOverviewLanguages({
                     size="sm"
                     onClick={() => setPage(paged.page + 1)}
                   >
-                    <CaretRightIcon data-icon="inline-start" />
+                    <NextIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.nextPage} />
                   </Button>
                 ) : null}

@@ -14,9 +14,10 @@
 
 import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRightIcon, ArrowSquareOutIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { IconTile } from "@/components/ui/icon-tile";
 import {
@@ -285,7 +286,7 @@ export function IntegrationRow({
         ) : action === "open" && openLink ? (
           <Button variant="outline" size="sm" render={openLink}>
             <FormattedMessage {...integrationRowMessages.open} />
-            <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
+            <ForwardIcon className="size-3.5" />
           </Button>
         ) : action === "view-only" && state && !isBroken ? (
           <LockedLabel kind="viewOnly">
