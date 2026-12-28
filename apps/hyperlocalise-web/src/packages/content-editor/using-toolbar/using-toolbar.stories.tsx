@@ -30,6 +30,7 @@ type Args = {
   oneTask: boolean;
   isSearching: boolean;
   isImporting: boolean;
+  copyTranslationProgress?: { completed: number; total?: number };
   onFindReplace: () => void;
 };
 
@@ -72,6 +73,8 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
         <ContentEditorMoreMenu
           onFindReplace={onFindReplace}
           onExport={fn()}
+          onCopyTranslation={fn()}
+          isCopyingTranslation={Boolean(toolbar.copyTranslationProgress)}
           onImport={fn()}
           isImporting={isImporting}
           onShowActivity={fn()}
@@ -142,3 +145,8 @@ export const NewTask: Story = { args: { selecting: true } };
 export const StringsSelected: Story = { args: { selecting: true, selectedCount: 3 } };
 
 export const Importing: Story = { args: { isImporting: true, isSearching: true } };
+
+/** Reading a long file takes a moment, so the toolbar says how far it is. */
+export const CopyingTranslation: Story = {
+  args: { copyTranslationProgress: { completed: 300, total: 1240 } },
+};

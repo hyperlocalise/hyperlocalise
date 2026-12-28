@@ -60,6 +60,12 @@ export const fileProgressMessages = defineMessages({
     id: "kKOHr3KJ8a",
     description: "Label in the string list toolbar while the filtered view is being exported",
   },
+  copying: {
+    defaultMessage: "Copying the translation",
+    id: "8BhacDITbp",
+    description:
+      "Label in the string list toolbar while every translation of the file is being read to copy them",
+  },
   importing: {
     defaultMessage: "Importing the bilingual file",
     id: "89PTSDHC9i",
