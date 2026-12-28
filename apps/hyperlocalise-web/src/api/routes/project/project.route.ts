@@ -42,6 +42,7 @@ import {
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
+import { createProjectGrammarCheckRoutes } from "./project-grammar-check.route";
 import { createProjectLiveGuidelineRoutes } from "@/api/routes/project/project-live-guidelines.route";
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import {
@@ -1339,6 +1340,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     )
     .route("/:projectId/ota-distributions", createOtaDistributionRoutes())
     .route("/:projectId/files/detail/cat/guidance/documents", createProjectLiveGuidelineRoutes())
+    .route(
+      "/:projectId/files/detail/cat/grammar",
+      createProjectGrammarCheckRoutes({ deferAfterResponse: options.deferAfterResponse }),
+    )
     .get(
       "/:projectId/files/detail/cat/queue",
       validateProjectParams,

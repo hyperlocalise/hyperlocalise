@@ -17,6 +17,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorAddToDictionary } from "./add-to-dictionary";
@@ -169,6 +170,60 @@ export const OpenRow: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Fix" }));
     await expect(canvas.queryByRole("button", { name: "Fix" })).not.toBeInTheDocument();
   },
+};
+
+function AiExample({
+  text: initial,
+  checks,
+}: {
+  text: string;
+  checks: ContentEditorFormatCheck[];
+}) {
+  const [text, setText] = useState(initial);
+  return (
+    <Rows spacing="1u">
+      <Text>{text}</Text>
+      <ContentEditorSideBySideInlineQa
+        formatChecks={checks.filter((check) => text.includes(check.relatedTokens![0]!))}
+        targetText={text}
+        onFix={setText}
+      />
+    </Rows>
+  );
+}
+
+/** What AI finds while someone types: a wrong German case and a wrong Japanese kanji. */
+export const GrammarWhileTyping: Story = {
+  render: () => (
+    <Rows spacing="3u">
+      <AiExample
+        text="Speichern Sie der Datei, bevor Sie fortfahren."
+        checks={[
+          {
+            id: "qa-grammar:case",
+            label: "Grammar",
+            status: "warn",
+            category: "qa",
+            message: "“speichern” takes the accusative case. Suggestion: die Datei",
+            relatedTokens: ["der Datei", "die Datei"],
+          },
+        ]}
+      />
+      <AiExample
+        text="お客様の以見をお聞かせください。"
+        checks={[
+          {
+            id: "spelling-ai:kanji",
+            label: "Spelling",
+            status: "warn",
+            category: "spelling",
+            message: "Wrong kanji for “opinion”. Suggestion: 意見",
+            relatedTokens: ["以見", "意見"],
+          },
+        ]}
+      />
+    </Rows>
+  ),
 };
 
 export const OtherRows: Story = {
