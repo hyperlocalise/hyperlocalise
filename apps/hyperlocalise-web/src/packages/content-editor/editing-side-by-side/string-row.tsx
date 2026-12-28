@@ -1388,7 +1388,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 // In place of the path, because the line can't make a compact row taller.
                 detail={
                   matchPlace ? (
-                    <Box minWidth="0" flexSize="grow" paddingStart="1u">
+                    <Box minWidth="0" paddingStart="1u">
                       <MatchPlace {...matchPlace} />
                     </Box>
                   ) : undefined
