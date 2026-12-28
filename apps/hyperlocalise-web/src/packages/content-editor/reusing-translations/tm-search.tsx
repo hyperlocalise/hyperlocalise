@@ -17,7 +17,7 @@ import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/p
 import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -35,6 +35,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -77,31 +79,6 @@ type SearchState =
     }
   | { status: "error"; query: string };
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Marks every case-insensitive occurrence of `phrase` in `text`. */
-export function highlightPhrase(text: string, phrase: string): ReactNode {
-  const needle = phrase.trim();
-  if (!needle) {
-    return text;
-  }
-  const parts = text.split(new RegExp(`(${escapeRegExp(needle)})`, "giu"));
-  if (parts.length === 1) {
-    return text;
-  }
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <mark key={index} className="rounded-sm bg-warning-muted px-0.5 text-foreground">
-        {part}
-      </mark>
-    ) : (
-      part
-    ),
-  );
-}
-
 function SearchResultRow({
   target,
   source,
@@ -128,7 +105,7 @@ function SearchResultRow({
 }) {
   const hasTarget = target.trim() !== "";
 
-  const highlight = (text: string) => highlightPhrase(text, query);
+  const matcher = useMemo(() => phraseMatcher(query), [query]);
 
   return (
     <Box
@@ -150,7 +127,9 @@ function SearchResultRow({
             dir="auto"
             lang={contentLang(targetLocale)}
           >
-            <MessageText text={target} renderText={scope === "source" ? undefined : highlight} />
+            <SearchMatchProvider matcher={scope === "source" ? null : matcher}>
+              <MessageText text={target} />
+            </SearchMatchProvider>
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
         ) : (
@@ -166,7 +145,9 @@ function SearchResultRow({
           dir="auto"
           lang={contentLang(sourceLocale)}
         >
-          <MessageText text={source} renderText={scope === "target" ? undefined : highlight} />
+          <SearchMatchProvider matcher={scope === "target" ? null : matcher}>
+            <MessageText text={source} />
+          </SearchMatchProvider>
         </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">

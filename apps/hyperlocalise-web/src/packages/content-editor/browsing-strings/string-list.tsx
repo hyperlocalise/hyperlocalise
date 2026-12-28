@@ -49,6 +49,7 @@ import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
+import { StringMatchPlace } from "@/packages/strings/describing-strings/match-place";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { stringListMessages } from "./string-list.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -262,6 +263,10 @@ export const ContentEditorQueueVirtualList = observer(function ContentEditorQueu
                         </Box>
                       ) : null
                     }
+                  />
+                  <StringMatchPlace
+                    shown={[segment.sourceText, segment.key]}
+                    hidden={{ translation: segment.targetText, context: segment.contextLabel }}
                   />
                 </Box>
                 <Box

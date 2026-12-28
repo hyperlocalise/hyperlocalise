@@ -248,6 +248,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`message-chip.stories.tsx`](apps/hyperlocalise-web/src/components/ui/message-chip.stories.tsx).
   <!-- 2026-12-24: "work on all 5", then "approve the look" about the mock-up of the chips and the scores -->
 
+- **The words that a search found have a strong yellow marker: [`SearchMatch`](apps/hyperlocalise-web/src/components/ui/search-match.tsx), with a `SearchMatchProvider` around the list. When the words are in a text that the row doesn't show, the row says where: "In context", and the text around them.**
+  Strings and translation memory match the words as they were typed (`phraseMatcher`). Names, such as projects and jobs, match every word in any order (`wordsMatcher`). Mark the same words that the search looked for. In a compact row the line about a hidden match takes the place of the file path, so the row keeps its height.
+  Why: a result without a mark makes people read the whole row to see why it is there, and one with no visible match looks like a mistake.
+  Not for: glossary terms, which are blue, or pale amber, which marks how a TM match differs. The marker wins where two of them meet.
+  Lint: `hyperlocalise/one-search-mark`.
+  Example: [`search-match.stories.tsx`](apps/hyperlocalise-web/src/components/ui/search-match.stories.tsx), and Search Matches in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx).
+  <!-- 2026-12-28: chose "A. Marker" from three mock-ups (HL-2642) -->
+
 - **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
   Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
   Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).

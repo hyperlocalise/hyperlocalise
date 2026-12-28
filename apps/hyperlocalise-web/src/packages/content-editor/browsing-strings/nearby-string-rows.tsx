@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
+import { SearchMatchProvider } from "@/components/ui/search-match";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { contentLang } from "@/lib/i18n/content-language";
@@ -189,7 +190,10 @@ function NearbyText({
       lang={contentLang(locale)}
       dir="auto"
     >
-      <MessageText text={text} placeholderPatterns={placeholderPatterns} />
+      {/* Only the results of the search are marked, not the strings around them. */}
+      <SearchMatchProvider matcher={null}>
+        <MessageText text={text} placeholderPatterns={placeholderPatterns} />
+      </SearchMatchProvider>
     </Text>
   );
 }
