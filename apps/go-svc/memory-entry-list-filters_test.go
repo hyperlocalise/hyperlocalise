@@ -56,7 +56,7 @@ func TestParseMemoryEntryListFilters(t *testing.T) {
 		"same as source":    {"sameAsSource": {"false"}},
 		"created by":        {"createdByUserId": {"user_1"}},
 		"import batch":      {"importBatchId": {"batch"}},
-		"sort":              {"sort": {"source_text"}},
+		"sort":              {"sort": {"metadata"}},
 		"sort dir":          {"sortDir": {"up"}},
 		"modified from":     {"modifiedFrom": {"2026-01-01"}},
 		"modified to":       {"modifiedTo": {"yesterday"}},
@@ -190,10 +190,17 @@ func FuzzBuildMemoryEntryTsQuery(f *testing.F) {
 	})
 }
 
-func TestMemoryEntryListSortColumn(t *testing.T) {
-	require.Equal(t, "e.updated_at", memoryEntryListSortColumn("updated_at"))
-	require.Equal(t, "e.created_at", memoryEntryListSortColumn("created_at"))
-	require.Equal(t, "e.created_at", memoryEntryListSortColumn(""))
+func TestValidMemoryEntrySortValue(t *testing.T) {
+	for _, ok := range [][2]string{
+		{"created_at", "2026-01-02T03:04:05.000000Z"}, {"source_text", ""}, {"target_text", "Élan"}, {"review_status", "2"}, {"suggested_count", "12"},
+	} {
+		require.True(t, validMemoryEntrySortValue(ok[0], ok[1]), ok)
+	}
+	for _, bad := range [][2]string{
+		{"created_at", ""}, {"updated_at", "x"}, {"source_text", "a\x00"}, {"target_text", "\xff"}, {"review_status", "3"}, {"suggested_count", "1.5"},
+	} {
+		require.False(t, validMemoryEntrySortValue(bad[0], bad[1]), bad)
+	}
 }
 
 func TestHashMemoryEntryListFilters(t *testing.T) {

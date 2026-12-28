@@ -5,6 +5,7 @@ package memoryentries
 import (
 	"errors"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,9 @@ type Filters struct {
 	Sort           string
 	SortDir        string
 }
+
+// sorts are the values of an entry that a list can be ordered by.
+var sorts = []string{"created_at", "updated_at", "source_text", "target_text", "review_status", "suggested_count"}
 
 // ParseFilters reads and checks the filters. A value it does not accept is ErrInvalidFilter.
 func ParseFilters(query url.Values) (Filters, error) {
@@ -75,7 +79,7 @@ func ParseFilters(query url.Values) (Filters, error) {
 	if filters.Sort == "" {
 		filters.Sort = "created_at"
 	}
-	if filters.Sort != "created_at" && filters.Sort != "updated_at" {
+	if !slices.Contains(sorts, filters.Sort) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SortDir == "" {

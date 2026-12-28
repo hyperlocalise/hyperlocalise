@@ -629,6 +629,24 @@ describe("WorkspaceMemoryEntries", () => {
     );
   });
 
+  it("sorts by a heading from the first page", async () => {
+    navigation.search = "cursor=page-2";
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+    const user = userEvent.setup();
+    renderExplorer();
+
+    await screen.findByRole("button", { name: "Checkout" });
+    const heading = screen.getByRole("columnheader", { name: /^Translation/ });
+    await user.click(within(heading).getAllByRole("button")[0]!);
+
+    await waitFor(() => {
+      const url = String(navigation.replace.mock.calls.at(-1)?.[0]);
+      expect(url).toContain("sort=target_text");
+      expect(url).toContain("sortDir=asc");
+      expect(url).not.toContain("cursor");
+    });
+  });
+
   it("names the shared locale pair in the column headers", async () => {
     apiMocks.listEntries.mockResolvedValue(
       jsonResponse(
