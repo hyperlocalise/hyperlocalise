@@ -41,6 +41,7 @@ import type {
   ActivityLogActor,
   ActivityLogItem,
 } from "@/packages/workspace/following-activity/activity-log-list";
+import { activityLogTimelineActor } from "@/packages/workspace/following-activity/activity-log-actor";
 
 import {
   SEGMENT_ACTIVITY_FILTERS,
@@ -64,16 +65,7 @@ export function historyActor(
   provenance?: SavedVersion["provenance"],
 ): TimelineActor {
   if (provenance === "translation_job" || provenance === "agent") return { kind: "agent" };
-  switch (actor.kind) {
-    case "user":
-      return { kind: "user", name: actor.displayName, userId: actor.userId };
-    case "agent":
-      return { kind: "agent" };
-    case "api_key":
-      return { kind: "api_key", name: actor.displayName };
-    default:
-      return { kind: "system", name: actor.displayName };
-  }
+  return activityLogTimelineActor(actor);
 }
 
 const KIND_ACTIONS: Record<SegmentActivityKind, TimelineAction> = {

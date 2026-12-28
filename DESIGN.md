@@ -534,6 +534,19 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: when toasts are rare, the one that appears gets read.
   <!-- 2026-12-24: "Use toast sparely" -->
 
+- **Every history is the same timeline: who did what, what changed, and the way back, newest first and in days. Use [`Timeline`](apps/hyperlocalise-web/src/components/ui/timeline.tsx) with a `TimelineEntry` for each row.** Strings, jobs, files, glossary terms, translation memory entries, releases, dictionaries, experiments and the workspace log all have it.
+  - **Who:** the picture and name of the person, the agent, the API key or the service, with a small colored mark for what they did. The sentence starts with the name: "Linh Tran changed the due date".
+  - **What changed:** the old and the new value, always in full, with `ChangedText`. Never behind "Show details". Only a new or deleted record with more than five fields folds the rest. Ids and other raw data for an audit can be.
+  - **The way back:** "Restore this version" on an earlier version, which puts back exactly the text or value in that row. "Undo" on the newest change, or on an action that changed many things. Both are always visible, and where someone may not use them they are left out.
+  - **After an undo of many things,** say how many went back, which ones stayed as they are and why.
+  - The times are in the person's own time zone, and the full date shows on hover.
+
+  Why: each history had its own look, some hid what changed, and "Restore" put back the version before the row in one place and the row's own version in another.
+  Lint: `hyperlocalise/no-hand-made-history`.
+  Not for: the updates in someone's Inbox, or the steps of one run.
+  Example: [`timeline.stories.tsx`](apps/hyperlocalise-web/src/components/ui/timeline.stories.tsx) and [`viewing-activity.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/viewing-activity/viewing-activity.stories.tsx).
+  <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One timeline, everywhere" (HL-2624) -->
+
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
   Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).

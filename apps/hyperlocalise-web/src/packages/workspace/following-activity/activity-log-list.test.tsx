@@ -158,7 +158,7 @@ describe("ActivityLogList", () => {
       </IntlProvider>,
     );
 
-    await userEvent.hover(screen.getByText("hace 1 hora"));
+    await userEvent.hover(screen.getByText("22:00"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent("3 sept 2026, 22:00");
   });
 
