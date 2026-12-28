@@ -78,6 +78,17 @@ describe("ActivityLogList", () => {
     expect(screen.getByText(/made a change/)).toBeTruthy();
   });
 
+  it("shows that someone undid the translations of a job", () => {
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[{ ...apiKeyActivity(), eventType: "translations_reverted" }]}
+        links={links}
+      />,
+    );
+
+    expect(screen.getByText(/undid the translations of a job/)).toBeInTheDocument();
+  });
+
   it("shows the user, API key, and expandable audit details", async () => {
     const onActorFilter = vi.fn();
     const user = userEvent.setup();

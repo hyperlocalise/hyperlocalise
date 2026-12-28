@@ -242,6 +242,7 @@ const ACTIONS: readonly [RegExp, TimelineAction][] = [
   [/_(review_requested|reopened)$/, "send_back"],
   [/_(imported|uploaded|synced)$/, "import"],
   [/_exported$/, "export"],
+  [/_reverted$/, "restore"],
   [/_(cancelled|disabled)$/, "cancel"],
   [/_(completed|enabled|merged)$/, "done"],
   [/_(retried|resent)$/, "retry"],
@@ -277,7 +278,7 @@ function targetIcon(eventType: string): Icon {
     return IntegrationsIcon;
   }
   if (eventType === "translations_reverted") {
-    return SENT_BACK;
+    return JobsIcon;
   }
   if (eventType.startsWith("project_")) {
     return ProjectsIcon;
