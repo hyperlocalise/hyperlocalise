@@ -25,6 +25,7 @@ import {
   queueFilterMatch,
   selectedQueueFilterValues,
   setCommentTextFilter,
+  setMemoryMatchFilter,
   setQueueFilterMatch,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
@@ -297,6 +298,23 @@ describe("queue filter fields", () => {
     expect(on(toggleQueueFilterValue(filters, "repetitions", "repeated"))).toEqual({
       numbers: ["not_only"],
     });
+  });
+
+  it("filters by the score of a memory match, as one field", () => {
+    const band = choose(["memory_match", "85-94"]);
+    expect(band.advanced).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(on(band)).toEqual({ memory_match: ["85-94"] });
+    expect(countQueueFilterFields(band)).toBe(1);
+    expect(toggleQueueFilterValue(band, "memory_match", "100").advanced).toEqual({
+      memoryMatchFrom: 100,
+      memoryMatchTo: 100,
+    });
+    expect(clearQueueFilterField(band, "memory_match").advanced).toBeUndefined();
+
+    const typed = setMemoryMatchFilter(band, { from: 80 });
+    expect(typed.advanced).toEqual({ memoryMatchFrom: 80 });
+    expect(on(typed)).toEqual({ memory_match: ["custom"] });
+    expect(on(setMemoryMatchFilter(typed, {}))).toEqual({});
   });
 
   it("keeps the strings of a task when filters are cleared", () => {

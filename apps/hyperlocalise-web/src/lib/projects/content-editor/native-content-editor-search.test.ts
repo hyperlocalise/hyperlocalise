@@ -271,6 +271,83 @@ describe("native CAT queue search", () => {
     );
   });
 
+  it("finds strings by the score of the memory match a job filled them with", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const jobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: jobId,
+      organizationId: organization.id,
+      projectId: project.id,
+      kind: "translation",
+      inputPayload: {},
+    });
+    const keys = await db
+      .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    const fill = async (name: string, score: number, laterOrigin?: "human" | "machine") => {
+      const key = keys.find((it) => it.key === name)!;
+      const row = {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: key.id,
+        targetLocale: "vi-VN",
+        text: "Bản dịch",
+      };
+      const values = { ...row, origin: laterOrigin ?? "memory", sourceJobId: jobId } as const;
+      const [translation] = await db
+        .insert(schema.projectTranslations)
+        .values(values)
+        .onConflictDoUpdate({
+          target: [
+            schema.projectTranslations.translationKeyId,
+            schema.projectTranslations.targetLocale,
+          ],
+          set: values,
+        })
+        .returning({ id: schema.projectTranslations.id });
+      const revision = {
+        ...row,
+        translationId: translation!.id,
+        status: "needs_review",
+        provenance: "agent",
+        actorKind: "job",
+        sourceJobId: jobId,
+      } as const;
+      const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 0, minute));
+      await db
+        .insert(schema.projectTranslationRevisions)
+        .values([
+          { ...revision, origin: "memory", createdAt: at(0) },
+          ...(laterOrigin ? [{ ...revision, origin: laterOrigin, createdAt: at(1) }] : []),
+        ]);
+      await db.insert(schema.translationJobKeyInputs).values({
+        jobId,
+        translationKeyId: key.id,
+        targetLocale: "vi-VN",
+        input: { memoryMatchScore: score },
+      });
+    };
+    await fill("cta.start", 100);
+    await fill("hero.title", 88, "human");
+    await fill("nav.last", 90, "machine");
+    const find = async (advancedFilter: ContentEditorAdvancedQueueFilter) => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: "",
+        advancedFilter,
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+
+    // A score stays when somebody edits the match, and goes when AI replaces it.
+    expect(await find({ memoryMatchFrom: 85, memoryMatchTo: 94 })).toEqual(["hero.title"]);
+    expect(await find({ memoryMatchFrom: 88 })).toEqual(["cta.start", "hero.title"]);
+    expect(await find({ memoryMatchTo: 87 })).toEqual([]);
+  });
+
   it("matches any of the filters, within the search", async () => {
     const { organization, project, sourcePath } = await seedProjectWithSegments();
     const find = async (text: string, advancedFilter: ContentEditorAdvancedQueueFilter) => {

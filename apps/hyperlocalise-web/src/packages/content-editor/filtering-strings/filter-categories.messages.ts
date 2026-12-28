@@ -119,6 +119,91 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     description:
       "Content editor filter menu, under Numbers: every string that is not just a number, such as 10 kg or Page 2",
   },
+  memoryMatch: {
+    defaultMessage: "Memory match",
+    id: "U4mXajLzWp",
+    description:
+      "Content editor filter menu: field for how close the translation memory match was that a job filled a string with",
+  },
+  contextMatch: {
+    defaultMessage: "Context match · 101%",
+    id: "EFlUCzqN/7",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with an exact match translated under the same key and context, which scores 101%",
+  },
+  exactMatch: {
+    defaultMessage: "Exact · 100%",
+    id: "qouLoEurGg",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with a match of exactly the same source text",
+  },
+  fuzzyMatch95: {
+    defaultMessage: "Fuzzy · 95–99%",
+    id: "+syNIqEjVo",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with a match that is almost the same",
+  },
+  fuzzyMatch85: {
+    defaultMessage: "Fuzzy · 85–94%",
+    id: "QXu91k/hUL",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with a close match",
+  },
+  fuzzyMatch75: {
+    defaultMessage: "Fuzzy · 75–84%",
+    id: "kbmr9QlDWh",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with a similar match",
+  },
+  lowMatch: {
+    defaultMessage: "Low · 50–74%",
+    id: "ROA4RRTSXy",
+    description:
+      "Content editor filter menu, under Memory match: strings filled with a match that is not very similar",
+  },
+  matchBetween: {
+    defaultMessage: "{from}–{to}%",
+    id: "pMBBmTFB91",
+    description:
+      "Content editor filter menu, under Memory match: scores someone typed. {from} and {to} are whole numbers, as in 80–90%",
+  },
+  matchOf: {
+    defaultMessage: "{score}%",
+    id: "CdLRgkrap5",
+    description:
+      "Content editor filter menu, under Memory match: the one score someone typed, a whole number",
+  },
+  matchFrom: {
+    defaultMessage: "{score}% or more",
+    id: "UmfYZqgDKQ",
+    description:
+      "Content editor filter menu, under Memory match: the lowest score someone typed, a whole number",
+  },
+  matchUpTo: {
+    defaultMessage: "Up to {score}%",
+    id: "yGjopSDf15",
+    description:
+      "Content editor filter menu, under Memory match: the highest score someone typed, a whole number",
+  },
+  matchFromLabel: {
+    defaultMessage: "From",
+    id: "1YCjCcoP8q",
+    description:
+      "Content editor filter menu, under Memory match: label of the field for the lowest score",
+  },
+  matchToLabel: {
+    defaultMessage: "To",
+    id: "Wt3a07XRrD",
+    description:
+      "Content editor filter menu, under Memory match: label of the field for the highest score",
+  },
+  memoryMatchHint: {
+    defaultMessage:
+      "{lowest} to {highest}. Finds strings a job filled from memory, also if someone edited them since.",
+    id: "I9BsZOXffl",
+    description:
+      "Content editor filter menu, under Memory match: hint below the fields for the lowest and highest score. {lowest} is 50 and {highest} is 101, both percentages",
+  },
   anyOf: {
     defaultMessage: "any of",
     id: "wrXralj8wQ",
