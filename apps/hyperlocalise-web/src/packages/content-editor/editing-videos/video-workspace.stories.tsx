@@ -73,6 +73,14 @@ const meta = {
   title: "Packages/Content editor/Editing videos/Video Workspace",
   component: ContentEditorVideoWorkspace,
   parameters: { layout: "fullscreen" },
+  // As high as the window, like in the app.
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     refinementRequestsFor: {
       control: { type: "inline-radio" },
@@ -139,9 +147,10 @@ export const SaveAndGenerate: Story = {
     await userEvent.click(save);
     await waitFor(() => expect(save).toBeDisabled());
     await expect(canvas.getByText(/^Saved, but not in the video yet/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Generate new version" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Update video" }));
     await waitFor(() => expect(canvas.queryByText(/need update/)).toBeNull());
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
+    // Nothing is waiting any more, so making it again is not the next step.
+    await expect(canvas.getByRole("button", { name: "Regenerate video" })).toBeVisible();
   },
 };
 
@@ -181,7 +190,7 @@ export const SwitchLanguage: Story = {
     await fireEvent.change(playhead, { target: { value: "6" } });
     await userEvent.click(canvas.getByRole("radio", { name: "English" }));
     await expect(canvas.getByRole("region", { name: "Original" })).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Translated" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Localised" })).toBeNull();
     await expect(playhead).toHaveValue("6");
   },
 };
@@ -210,7 +219,6 @@ export const FindsText: Story = {
     await userEvent.click(find);
     const slow = { timeout: 5000 };
     await expect(await canvas.findByDisplayValue("NORTHWIND", {}, slow)).toBeVisible();
-    await expect(canvas.getByText("Ready to review")).toBeVisible();
     await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
     await waitFor(() => expect(find).toBeEnabled(), slow);
     await userEvent.click(find);

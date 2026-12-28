@@ -150,8 +150,10 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       role="group"
       aria-label={intl.formatMessage(messages.actions, { language })}
       className={cn(
-        "gap-0.5 rounded-xl border border-border-faint p-1",
-        layout === "grid" ? "grid grid-cols-2" : "flex flex-wrap items-center",
+        "gap-0.5",
+        layout === "grid"
+          ? "grid grid-cols-2 rounded-xl border border-border-faint p-1"
+          : "flex flex-wrap items-center",
       )}
     >
       {onGenerate ? (
@@ -252,8 +254,10 @@ const DrawingBar = observer(function DrawingBar({
   return (
     <div
       className={cn(
-        "flex gap-2 rounded-xl border border-primary/60 p-2",
-        layout === "grid" ? "flex-col" : "flex-wrap items-center",
+        "flex gap-2",
+        layout === "grid"
+          ? "flex-col rounded-xl border border-primary/60 p-2"
+          : "min-w-0 flex-1 flex-wrap items-center",
       )}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !isComposing(event)) store.cancel();

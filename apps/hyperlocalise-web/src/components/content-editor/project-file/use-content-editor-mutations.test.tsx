@@ -2263,6 +2263,34 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       ]);
     });
 
+    it("changes and deletes a comment in the file and language it is in", async () => {
+      const { sourcePath } = contentEditorApiTestContext;
+      const place = { sourcePath, targetLocale: "de-DE" };
+      const target = {
+        externalStringId: "segment-1",
+        externalCommentId: "thread-1",
+        targetLocale: "de-DE",
+      };
+      const editComment = vi.fn().mockResolvedValue({ externalCommentId: "thread-1", text: "New" });
+      const deleteComment = vi.fn().mockResolvedValue(undefined);
+      Object.assign(rest, { editComment, deleteComment });
+      const { result } = renderLive("live");
+      await result.current.editComment({ ...target, text: "New", mentionedUserIds: ["user-1"] });
+      expect(editComment.mock.lastCall!.slice(2, 5)).toEqual([
+        "thread-1",
+        { text: "New", mentionedUserIds: ["user-1"] },
+        place,
+      ]);
+
+      const onDeleted = vi.fn();
+      deleteComment.mockRejectedValueOnce(new Error("forbidden"));
+      await expect(result.current.deleteComment({ ...target, onDeleted })).rejects.toThrow();
+      expect(onDeleted).not.toHaveBeenCalled();
+      await result.current.deleteComment({ ...target, onDeleted });
+      expect(deleteComment.mock.lastCall!.slice(2, 4)).toEqual(["thread-1", place]);
+      expect(onDeleted).toHaveBeenCalledOnce();
+    });
+
     it("refuses a document's paragraph that the server refused or did not answer", async () => {
       const { result } = renderLive("live");
       const saveParagraph = () =>

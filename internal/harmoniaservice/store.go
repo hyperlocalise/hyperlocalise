@@ -33,7 +33,7 @@ const (
     coalesce(c.author_user_id::text, ''), coalesce(c.parent_id::text, ''), c.mentioned_user_ids,
     coalesce(c.issue_type, ''), c.resolved_at, coalesce(c.resolved_by_user_id::text, ''), c.version,
     c.created_at, c.updated_at, coalesce(c.status, ''), au.first_name, au.last_name, ru.first_name, ru.last_name,
-    exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)`
+    exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id), c.edited_at`
 	lockColumns = `l.id::text, k.id::text, l.target_locale, coalesce(l.locked_by_user_id::text, ''),
     l.version, l.created_at`
 )
@@ -283,13 +283,13 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var comment harmoniav1.Comment
 		var commentType string
 		var mentioned []byte
-		var resolvedAt *time.Time
+		var resolvedAt, editedAt *time.Time
 		var createdAt, updatedAt time.Time
 		var authorFirst, authorLast, resolverFirst, resolverLast *string
 		if err := rows.Scan(&comment.Id, &comment.KeyId, &comment.Locale, &commentType, &comment.Text,
 			&comment.AuthorUserId, &comment.ParentId, &mentioned, &comment.IssueType, &resolvedAt,
 			&comment.ResolvedByUserId, &comment.Version, &createdAt, &updatedAt, &comment.Status, &authorFirst,
-			&authorLast, &resolverFirst, &resolverLast, &comment.LinkedToQuery); err != nil {
+			&authorLast, &resolverFirst, &resolverLast, &comment.LinkedToQuery, &editedAt); err != nil {
 			return nil, 0, err
 		}
 		if len(mentioned) > 0 {
@@ -297,6 +297,7 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 			_ = json.Unmarshal(mentioned, &comment.MentionedUserIds)
 		}
 		comment.Type = commentTypeOf(commentType)
+		comment.EditedAt = optionalTimestamp(editedAt)
 		comment.AuthorName = personName(authorFirst, authorLast)
 		comment.ResolvedByName = personName(resolverFirst, resolverLast)
 		comment.ResolvedAt = optionalTimestamp(resolvedAt)

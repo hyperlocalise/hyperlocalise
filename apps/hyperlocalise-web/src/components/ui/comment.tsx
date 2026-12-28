@@ -367,7 +367,7 @@ export function CommentBox({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="@container/comment-box flex min-w-0 flex-col gap-1.5">
       <div
         data-slot="comment-box"
         className="group/comment-box rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20"
@@ -380,10 +380,13 @@ export function CommentBox({
   );
 }
 
-/** The keys that send what is in a `CommentBox`, shown while someone writes there. */
+/**
+ * The keys that send what is in a `CommentBox`, shown while someone writes there. In a narrow
+ * panel the buttons need the room.
+ */
 export function CommentBoxKeys() {
   return (
-    <span className="hidden group-focus-within/comment-box:inline-flex pointer-coarse:hidden!">
+    <span className="hidden group-focus-within/comment-box:inline-flex @max-xs/comment-box:hidden! pointer-coarse:hidden!">
       <Shortcut keys="mod+enter" />
     </span>
   );

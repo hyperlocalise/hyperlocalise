@@ -13,10 +13,16 @@
  * Version 2.0 or later.
  */
 import type { AiCost } from "@/components/ui/ai-cost";
-import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import {
+  NextStep,
+  PictureStudio,
+  StageZoom,
+} from "@/packages/content-editor/arranging-pictures/picture-studio";
 import { ImageCanvas } from "./image-canvas";
 import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
@@ -49,7 +55,6 @@ import { ContentEditorImageEditStore } from "./image-edit-store";
 import { imageEditMessages } from "./image-edit.messages";
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 import { type ImageTextLayers, type ImageTextRegion } from "@/lib/projects/files/image-text-layers";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { ImageTextConflictError, type ImageTextRequests } from "./image-text-requests";
@@ -99,6 +104,9 @@ type ImageWorkspaceProps = {
 
 /** How the image is shown: one of them, both next to each other, or one over the other. */
 type ImageViewMode = "target" | "source" | "sideBySide" | "overlay";
+
+/** One image on the stage. */
+const PANE_CLASS_NAME = "flex min-h-0 min-w-0 flex-col bg-muted-opaque";
 
 /** The edit target in the shared edit store: this workspace shows one image. */
 const EDIT_SEGMENT = "file";
@@ -439,340 +447,249 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     instant: byKeyboard,
     onRevealChange: setReveal,
   };
+  const isComparing = viewMode === "sideBySide";
+  // Also what was saved and is not in the image yet.
+  const needsUpdate =
+    dirty || previewOutdated || Boolean(layers?.regions.some((r) => stateOf(r) === "outdated"));
+  const nextStep = !props.targetSrc
+    ? generateImageMessages.localise
+    : needsUpdate
+      ? generateImageMessages.update
+      : generateImageMessages.regenerate;
+  const generationProblem =
+    failedInstructions !== null
+      ? (generationRefusal ?? intl.formatMessage(generateImageMessages.generationError))
+      : editFailed
+        ? (editFailed.refusal ??
+          intl.formatMessage(
+            editFailed.imageChanged
+              ? contentEditorStaleFileNoticeMessages.imageEditRefused
+              : imageEditMessages.editError,
+          ))
+        : null;
   return (
-    <Box
-      minHeight="0"
-      flexSize="grow"
-      overflow="scrollY"
-      scrollbarGutter="both"
-      background="faint"
-      padding={{ base: "1.5u", small: "3u" }}
-    >
-      <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
-        <Row
-          spacing="1.5u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-        >
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <SegmentedControl
-              aria-label={intl.formatMessage(messages.viewMode)}
-              size="compact"
-              value={viewMode}
-              onValueChange={changeView}
-              onKeyDownCapture={() => setByKeyboard(true)}
-              onPointerDownCapture={() => setByKeyboard(false)}
-            >
-              {viewModes.map(({ mode, label, disabled }) => (
-                <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
-                  {label}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-pressed={showRegions}
-              onClick={(event) => {
-                setByKeyboard(isKeyboardPress(event.nativeEvent));
-                setShowRegions(!showRegions);
-              }}
-            >
-              {intl.formatMessage(showRegions ? messages.hideLayers : messages.showLayers)}
-            </Button>
-            {canCompare ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={compare.held}
-                {...compare.buttonProps}
-              >
-                {intl.formatMessage(messages.holdToCompare)}
-                <Shortcut keys={HOLD_TO_COMPARE_KEY} />
-              </Button>
-            ) : null}
-          </Row>
-          <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              {intl.formatMessage(messages.zoom)}
-              <input
-                aria-label={intl.formatMessage(messages.zoom)}
-                type="range"
-                min={50}
-                max={200}
-                step={10}
-                value={zoom}
-                onChange={(event) => setZoom(Number(event.target.value))}
-                className="w-24 accent-primary"
-              />
-              <Column tagName="span" width="2.25rem" alignY="center" textNumeric="tabular">
-                {zoom}%
-              </Column>
-            </label>
-            <Button size="xs" variant="ghost" onClick={() => setZoom(100)}>
-              {intl.formatMessage(messages.fit)}
-            </Button>
-          </Row>
-        </Row>
-        <div
-          className={cn(
-            "grid items-start gap-4",
-            // Two images need the room that one leaves for the list.
-            viewMode === "sideBySide"
-              ? "@6xl:grid-cols-[minmax(0,1fr)_22rem]"
-              : "@3xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_25rem]",
-          )}
-        >
-          <div
-            className={cn(
-              "relative grid min-w-0 items-start gap-4",
-              // Share the header track, including wrapped actions, only when comparing two images.
-              viewMode === "sideBySide" &&
-                "@3xl:grid-cols-2 @3xl:items-stretch @3xl:gap-y-0 @3xl:[&>section]:row-span-2 @3xl:[&>section]:grid @3xl:[&>section]:grid-rows-subgrid",
-            )}
-          >
-            <AnimatePresence initial={false} mode="popLayout">
-              {props.sourcePaneVisible && !wipe && props.sourceSrc ? (
-                <motion.section
-                  key="source"
-                  layout={slides ? "position" : false}
-                  initial={{ opacity: byKeyboard ? 1 : 0, x: slides ? -24 : 0 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: slides ? -24 : 0, transition: exitTransition }}
-                  transition={{ ...enterTransition, layout: moveTransition }}
-                  className="min-w-0 border border-border-faint bg-card shadow-resting"
-                  aria-label={intl.formatMessage(messages.sourceAlt)}
-                >
-                  <Box border="bottom" paddingX="2u" paddingY="1.5u">
-                    <Title tagName="h2" typographyRole="group-title">
-                      {originalLabel}
-                    </Title>
-                  </Box>
-                  <ImageCanvas
-                    key={props.sourceSrc}
-                    {...canvasProps}
-                    src={props.sourceSrc}
-                    label={intl.formatMessage(messages.sourceAlt)}
-                  />
-                </motion.section>
-              ) : null}
-              <motion.section
-                key="target"
-                layout={slides ? "position" : false}
-                transition={moveTransition}
-                className="min-w-0 border border-border-faint bg-card shadow-resting"
-                aria-label={intl.formatMessage(
-                  displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
-                )}
-              >
-                <Box>
-                  <Box
-                    display="flex"
-                    flexWrap="wrap"
-                    alignY="center"
-                    alignX="spaceBetween"
-                    spacing="1.5u"
-                    border="bottom"
-                    paddingX="2u"
-                    paddingY="1.5u"
-                  >
-                    <Title tagName="h2" typographyRole="group-title">
-                      {showGenerationCard ? (
-                        translatedLabel
-                      ) : wipe ? (
-                        <>
-                          {originalLabel} / {translatedLabel}
-                        </>
-                      ) : displaySource ? (
-                        originalLabel
-                      ) : (
-                        translatedLabel
-                      )}
-                    </Title>
-                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                      {props.actions}
-                      {props.onRegenerate && props.canEdit ? (
-                        <Button
-                          size="xs"
-                          variant={
-                            props.targetSrc && !dirty && !previewOutdated ? "outline" : "default"
-                          }
-                          pending={generating || props.isBusy}
-                          pendingLabel={intl.formatMessage(generateImageMessages.localising)}
-                          disabled={!props.sourceSrc || busy || conflict}
-                          onClick={() => setGenerateOpen(true)}
-                        >
-                          {intl.formatMessage(
-                            dirty
-                              ? props.targetSrc
-                                ? generateImageMessages.saveRegenerate
-                                : generateImageMessages.saveLocalise
-                              : props.targetSrc
-                                ? generateImageMessages.regenerate
-                                : generateImageMessages.localise,
-                          )}
-                        </Button>
-                      ) : null}
-                    </Row>
-                  </Box>
-                  {canEditImage && !showGenerationCard ? (
-                    <Box border="bottom" paddingX="2u" paddingY="1u">
-                      <ContentEditorImageEditActions
-                        layout="toolbar"
-                        store={editStore}
-                        segmentId={EDIT_SEGMENT}
-                        locale={props.targetLocale}
-                        language={language}
-                        hasImage
-                        busy={busy || conflict}
-                        canEdit
-                        onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
-                        onApply={() => {
-                          const taken = editStore.takeDrawing();
-                          if (taken) requestEdit(taken.drawing);
-                        }}
-                      />
-                    </Box>
-                  ) : null}
-                </Box>
-                <Box>
+    <>
+      <PictureStudio
+        panelLabel={intl.formatMessage(messages.layers)}
+        isComparing={isComparing}
+        bar={
+          <>
+            <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {isComparing ? null : (
+                <Title tagName="h2" typographyRole="group-title">
                   {showGenerationCard ? (
-                    <Box background="faint" padding={{ base: "2u", small: "3u" }}>
-                      <ImageGenerationLoadingCard
-                        width={sourceSize?.width}
-                        height={sourceSize?.height}
-                        maxHeight="70vh"
-                        revealSrc={generationReveal.revealSrc}
-                        revealAlt={intl.formatMessage(messages.targetAlt)}
-                        onRevealComplete={generationReveal.onRevealComplete}
-                      />
-                    </Box>
-                  ) : props.isLoading ? (
-                    <Box display="flex" minHeight="frame" alignX="center" alignY="center">
-                      <Spinner />
-                    </Box>
-                  ) : mainSrc ? (
-                    <ImageCanvas
-                      key={`${mainSrc}:${wipe}`}
-                      {...canvasProps}
-                      src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
-                      compareSrc={wipe ? props.targetSrc : null}
-                      regions={displaySource || wipe ? canvasProps.regions : targetRegions}
-                      showRegions={showRegions && !drawingTool}
-                      stateOf={showsTarget ? stateOf : undefined}
-                      frameIds={listId}
-                      peekSrc={canCompare ? props.sourceSrc : null}
-                      peeking={compare.held}
-                      label={intl.formatMessage(
-                        displaySource ? messages.sourceAlt : messages.targetAlt,
-                      )}
-                      overlay={
-                        drawingTool && canEditImage ? (
-                          <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
-                        ) : null
-                      }
-                    />
+                    translatedLabel
+                  ) : wipe ? (
+                    <>
+                      {originalLabel} / {translatedLabel}
+                    </>
+                  ) : displaySource ? (
+                    originalLabel
                   ) : (
-                    <Box tagName="p" padding="3u" textSize="small" textTone="subtle">
-                      {intl.formatMessage(messages.emptyTarget)}
-                    </Box>
+                    translatedLabel
                   )}
-                  {wipe && !showGenerationCard ? (
-                    <Box
-                      tagName="p"
-                      border="top"
-                      paddingX="2u"
-                      paddingY="1u"
-                      textSize="xsmall"
-                      textTone="subtle"
-                    >
-                      {intl.formatMessage(messages.dividerHint)}
-                    </Box>
-                  ) : null}
-                  {failedInstructions !== null && !showGenerationCard ? (
-                    <Box
-                      display="flex"
-                      flexWrap="wrap"
-                      alignY="center"
-                      alignX="spaceBetween"
-                      spacing="1.5u"
-                      border="top"
-                      padding="2u"
-                    >
-                      <Text role="alert" size="small" tone="critical">
-                        {generationRefusal ??
-                          intl.formatMessage(generateImageMessages.generationError)}
-                      </Text>
-                      {generationRefusal || !props.canEdit ? null : (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={busy || conflict}
-                          onClick={() => void generate(failedInstructions).catch(() => undefined)}
-                        >
-                          {intl.formatMessage(messages.retry)}
-                        </Button>
-                      )}
-                    </Box>
-                  ) : null}
-                  {editFailed && !showGenerationCard ? (
-                    <Box
-                      tagName="p"
-                      role="alert"
-                      border="top"
-                      padding="2u"
-                      textSize="small"
-                      textTone="critical"
-                    >
-                      {editFailed.refusal ??
-                        intl.formatMessage(
-                          editFailed.imageChanged
-                            ? contentEditorStaleFileNoticeMessages.imageEditRefused
-                            : imageEditMessages.editError,
-                        )}
-                    </Box>
-                  ) : null}
-                  {previewOutdated ? (
-                    <Box
-                      tagName="p"
-                      role="status"
-                      border="top"
-                      padding="2u"
-                      textSize="small"
-                      textTone="subtle"
-                    >
-                      {intl.formatMessage(messages.previewOutdated)}
-                    </Box>
-                  ) : null}
-                  {!props.targetSrc && !showGenerationCard ? (
-                    <Box tagName="p" border="top" padding="2u" textSize="small" textTone="subtle">
-                      {intl.formatMessage(messages.noTarget)}
-                    </Box>
-                  ) : null}
+                </Title>
+              )}
+              <SegmentedControl
+                aria-label={intl.formatMessage(messages.viewMode)}
+                size="compact"
+                value={viewMode}
+                onValueChange={changeView}
+                onKeyDownCapture={() => setByKeyboard(true)}
+                onPointerDownCapture={() => setByKeyboard(false)}
+              >
+                {viewModes.map(({ mode, label, disabled }) => (
+                  <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
+                    {label}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </Row>
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {props.actions}
+            </Row>
+          </>
+        }
+        stage={
+          <AnimatePresence initial={false} mode="popLayout">
+            {props.sourcePaneVisible && !wipe && props.sourceSrc ? (
+              <motion.section
+                key="source"
+                layout={slides ? "position" : false}
+                initial={{ opacity: byKeyboard ? 1 : 0, x: slides ? -24 : 0 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: slides ? -24 : 0, transition: exitTransition }}
+                transition={{ ...enterTransition, layout: moveTransition }}
+                className={PANE_CLASS_NAME}
+                aria-label={intl.formatMessage(messages.sourceAlt)}
+              >
+                <Box
+                  border="bottom"
+                  borderTone="faint"
+                  background="surface"
+                  paddingX="2u"
+                  paddingY="1u"
+                >
+                  <Title tagName="h2" typographyRole="group-title">
+                    {originalLabel}
+                  </Title>
                 </Box>
+                <ImageCanvas
+                  key={props.sourceSrc}
+                  {...canvasProps}
+                  src={props.sourceSrc}
+                  label={intl.formatMessage(messages.sourceAlt)}
+                />
               </motion.section>
-            </AnimatePresence>
-          </div>
-          <aside
-            aria-label={intl.formatMessage(messages.layers)}
-            className={cn(
-              "flex min-w-0 flex-col border border-border-faint bg-card shadow-resting",
-              // Beside the image, the list scrolls by itself and the image stays in view.
-              viewMode === "sideBySide"
-                ? "@6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-9rem)]"
-                : "@3xl:sticky @3xl:top-0 @3xl:max-h-[calc(100dvh-9rem)]",
+            ) : null}
+            <motion.section
+              key="target"
+              layout={slides ? "position" : false}
+              transition={moveTransition}
+              className={PANE_CLASS_NAME}
+              aria-label={intl.formatMessage(
+                displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
+              )}
+            >
+              {isComparing ? (
+                <Box
+                  border="bottom"
+                  borderTone="faint"
+                  background="surface"
+                  paddingX="2u"
+                  paddingY="1u"
+                >
+                  <Title tagName="h2" typographyRole="group-title">
+                    {translatedLabel}
+                  </Title>
+                </Box>
+              ) : null}
+              {showGenerationCard ? (
+                <Box display="flex" flexSize="fill" overflow="scrollY" padding="3u">
+                  <ImageGenerationLoadingCard
+                    width={sourceSize?.width}
+                    height={sourceSize?.height}
+                    maxHeight="55vh"
+                    revealSrc={generationReveal.revealSrc}
+                    revealAlt={intl.formatMessage(messages.targetAlt)}
+                    onRevealComplete={generationReveal.onRevealComplete}
+                  />
+                </Box>
+              ) : props.isLoading ? (
+                <Box
+                  display="flex"
+                  flexSize="grow"
+                  minHeight="frame"
+                  alignX="center"
+                  alignY="center"
+                >
+                  <Spinner />
+                </Box>
+              ) : mainSrc ? (
+                <ImageCanvas
+                  key={`${mainSrc}:${wipe}`}
+                  {...canvasProps}
+                  src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
+                  compareSrc={wipe ? props.targetSrc : null}
+                  regions={displaySource || wipe ? canvasProps.regions : targetRegions}
+                  showRegions={showRegions && !drawingTool}
+                  stateOf={showsTarget ? stateOf : undefined}
+                  frameIds={listId}
+                  peekSrc={canCompare ? props.sourceSrc : null}
+                  peeking={compare.held}
+                  label={intl.formatMessage(
+                    displaySource ? messages.sourceAlt : messages.targetAlt,
+                  )}
+                  overlay={
+                    drawingTool && canEditImage ? (
+                      <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
+                    ) : null
+                  }
+                />
+              ) : (
+                <Box tagName="p" padding="3u" textSize="small" textTone="subtle">
+                  {intl.formatMessage(messages.emptyTarget)}
+                </Box>
+              )}
+              {wipe && !showGenerationCard ? (
+                <Box
+                  tagName="p"
+                  border="top"
+                  paddingX="2u"
+                  paddingY="1u"
+                  textSize="xsmall"
+                  textTone="subtle"
+                >
+                  {intl.formatMessage(messages.dividerHint)}
+                </Box>
+              ) : null}
+            </motion.section>
+          </AnimatePresence>
+        }
+        tools={
+          <>
+            {drawingTool && canEditImage ? null : (
+              <>
+                {layers?.regions.length ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-pressed={showRegions}
+                    onClick={(event) => {
+                      setByKeyboard(isKeyboardPress(event.nativeEvent));
+                      setShowRegions(!showRegions);
+                    }}
+                  >
+                    {intl.formatMessage(showRegions ? messages.hideLayers : messages.showLayers)}
+                  </Button>
+                ) : null}
+                {canCompare ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    aria-pressed={compare.held}
+                    {...compare.buttonProps}
+                  >
+                    {intl.formatMessage(messages.holdToCompare)}
+                    <Shortcut keys={HOLD_TO_COMPARE_KEY} />
+                  </Button>
+                ) : null}
+              </>
             )}
-          >
+            {canEditImage && !showGenerationCard ? (
+              <ContentEditorImageEditActions
+                layout="toolbar"
+                store={editStore}
+                segmentId={EDIT_SEGMENT}
+                locale={props.targetLocale}
+                language={language}
+                hasImage
+                busy={busy || conflict}
+                canEdit
+                onRemoveBackground={() => requestEdit({ kind: "removeBackground" })}
+                onApply={() => {
+                  const taken = editStore.takeDrawing();
+                  if (taken) requestEdit(taken.drawing);
+                }}
+              />
+            ) : null}
+            <Box pushToEnd>
+              <StageZoom zoom={zoom} onZoomChange={setZoom} />
+            </Box>
+          </>
+        }
+        panel={
+          <>
             <Box
               display="flex"
               flexWrap="wrap"
               alignY="center"
               spacing="1u"
               border="bottom"
+              borderTone="faint"
+              minHeight="header"
               paddingX="2u"
-              paddingY="1.5u"
+              paddingY="1u"
             >
               <Title tagName="h2" typographyRole="group-title">
                 {intl.formatMessage(messages.layers)}
@@ -855,52 +772,91 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     else document.getElementById(imageTextFieldId(listId, id))?.blur();
                   }}
                 />
+                {props.canEdit ? (
+                  <Box paddingX="2u" paddingY="1.5u">
+                    <ImageTextKeys />
+                  </Box>
+                ) : null}
               </Box>
             )}
-            {layers?.regions.length || error || dirty || saved ? (
-              <Box border="top" paddingX="2u" paddingY="1.5u">
+            {error ? (
+              <Box border="top" borderTone="faint" padding="2u">
                 <Rows spacing="1u">
-                  {error ? (
-                    <Rows spacing="0.5u">
-                      <Text role="alert" size="small" tone="critical">
-                        {error}
-                      </Text>
-                      {errorRefused || (!props.canEdit && !conflict) ? null : (
-                        <Row spacing="0" width="auto" constrainChildren={false}>
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => {
-                              if (conflict) setReload((value) => value + 1);
-                              else if (!layers) void persist("extract");
-                              else void persist("save");
-                            }}
-                          >
-                            {intl.formatMessage(conflict ? messages.reload : messages.retry)}
-                          </Button>
-                        </Row>
-                      )}
-                    </Rows>
-                  ) : null}
-                  {dirty ? (
-                    <Text role="status" size="small">
-                      {intl.formatMessage(messages.unsaved)}
-                    </Text>
-                  ) : saved ? (
-                    <Text role="status" size="small">
-                      {intl.formatMessage(messages.saved)}
-                    </Text>
-                  ) : layers?.regions.length ? (
-                    <Text size="small">{intl.formatMessage(messages.inferred)}</Text>
-                  ) : null}
-                  {layers?.regions.length && props.canEdit ? <ImageTextKeys /> : null}
+                  <Text role="alert" size="small" tone="critical">
+                    {error}
+                  </Text>
+                  {errorRefused || (!props.canEdit && !conflict) ? null : (
+                    <Row spacing="0" width="auto" constrainChildren={false}>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          if (conflict) setReload((value) => value + 1);
+                          else if (!layers) void persist("extract");
+                          else void persist("save");
+                        }}
+                      >
+                        {intl.formatMessage(conflict ? messages.reload : messages.retry)}
+                      </Button>
+                    </Row>
+                  )}
                 </Rows>
               </Box>
             ) : null}
-          </aside>
-        </div>
-      </div>
+            {props.canEdit ? (
+              <NextStep
+                hint={
+                  <span role="status">
+                    {intl.formatMessage(
+                      dirty
+                        ? messages.unsaved
+                        : !props.targetSrc
+                          ? messages.noTarget
+                          : needsUpdate
+                            ? messages.previewOutdated
+                            : saved
+                              ? messages.saved
+                              : messages.inferred,
+                    )}
+                  </span>
+                }
+              >
+                {generationProblem && !showGenerationCard ? (
+                  <Alert variant="destructive">
+                    <AlertDescription layout="row">
+                      {generationProblem}
+                      {failedInstructions === null || generationRefusal ? null : (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={busy || conflict}
+                          onClick={() => void generate(failedInstructions).catch(() => undefined)}
+                        >
+                          {intl.formatMessage(messages.retry)}
+                        </Button>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                {props.onRegenerate ? (
+                  <Button
+                    variant={props.targetSrc && !needsUpdate ? "outline" : "default"}
+                    pending={generating || props.isBusy}
+                    pendingLabel={intl.formatMessage(generateImageMessages.localising)}
+                    disabled={!props.sourceSrc || busy || conflict}
+                    onClick={() => setGenerateOpen(true)}
+                  >
+                    {}
+                    <UnicornIcon data-icon="inline-start" aria-hidden />
+                    {intl.formatMessage(nextStep)}
+                  </Button>
+                ) : null}
+              </NextStep>
+            ) : null}
+          </>
+        }
+      />
       {props.onRegenerate ? (
         <ContentEditorFileGenerateDialog
           open={generateOpen}
@@ -914,7 +870,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           imageContext={{
             targetLocale: props.targetLocale,
             layerCount: layers?.regions.length ?? 0,
-            hasUnsavedLayers: dirty,
+            hasChanges: needsUpdate,
           }}
         />
       ) : null}
@@ -934,6 +890,6 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           if (drawing) void runEdit(drawing, true);
         }}
       />
-    </Box>
+    </>
   );
 });

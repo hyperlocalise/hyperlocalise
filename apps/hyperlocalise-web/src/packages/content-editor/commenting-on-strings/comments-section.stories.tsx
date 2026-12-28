@@ -415,6 +415,71 @@ export const Threads: Story = {
   },
 };
 
+const changing = {
+  edit: fn(async () => {}),
+  delete: fn(async (_segmentId: string, _commentId: string, onDeleted: () => void) => onDeleted()),
+};
+
+/** People change and delete what they wrote. A manager can delete anyone's comment. */
+export const Changing: Story = {
+  args: {
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone",
+          author: "Mina Translator",
+          authorUserId: MINA,
+          canEdit: true,
+          canDelete: true,
+        },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone-reply",
+          parentId: "tone",
+          text: "The landing page says “Follow us”.",
+          editedAt: "2026-06-10T09:40:00.000Z",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{
+          writer: { userId: MINA, name: "Mina Translator" },
+          mentions,
+          changing,
+          onReopenComment: reopenComment,
+          canResolve: () => true,
+        }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const body = within(document.body);
+    const choose = async (name: string) => {
+      // Only the person's own comment has a menu.
+      await userEvent.click(await canvas.findByRole("button", { name: "More actions" }));
+      await userEvent.click(await body.findByRole("menuitem", { name }));
+      await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
+    };
+    await expect(canvas.getByText(/edited/)).toBeVisible();
+    await choose("Edit");
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await expect(changing.edit).toHaveBeenCalledOnce();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await choose("Delete");
+    await expect(await body.findByText(/Its reply is deleted too/)).toBeVisible();
+    await userEvent.click(body.getByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(canvas.getByText("Comment deleted")).toBeVisible());
+    await expect(canvas.queryByText("The landing page says “Follow us”.")).not.toBeInTheDocument();
+  },
+};
+
 /** Someone who can only read the comments follows a thread, to hear how it goes on. */
 export const Following: Story = {
   args: {

@@ -590,6 +590,11 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
+- **Images and videos are edited on the same screen, [`PictureStudio`](apps/hyperlocalise-web/src/packages/content-editor/arranging-pictures/picture-studio.tsx): the picture fits the middle on a neutral stage, its tools and its time are below it, and its words are beside it and scroll by themselves. One button at the end of the words is the next step, with the same words for both: Localise, Update when changes wait, Regenerate when none do. What went wrong is said above that button.**
+  Why: people move between images and videos of one campaign, and shouldn't look for the same step in two places.
+  Example: [`image-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-workspace.tsx) and [`video-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-workspace.tsx).
+  <!-- 2026-12-28: "I like studio with the flexibility option for wider focus on the assets", then "Build it, Iris first" (HL-2630) -->
+
 - **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
   Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
   - A video on its own is a [`VideoPlayer`](apps/hyperlocalise-web/src/components/ui/video-player.tsx), never the browser's own controls. Other players call `claimPlayback` first.
