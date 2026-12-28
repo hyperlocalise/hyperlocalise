@@ -327,6 +327,8 @@ GET /v1/orgs/{}/pipes/{}/authorize-url
 GET /v1/orgs/{}/pipes/{}/availability
 GET /v1/orgs/{}/pipes/{}/settings
 PUT /v1/orgs/{}/pipes/{}/settings
+GET /v1/orgs/{}/plan-limits
+POST /v1/orgs/{}/plan-limits/requests
 GET /v1/orgs/{}/project-templates
 POST /v1/orgs/{}/project-templates
 DELETE /v1/orgs/{}/project-templates/{}
