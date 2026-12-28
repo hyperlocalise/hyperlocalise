@@ -52,6 +52,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),

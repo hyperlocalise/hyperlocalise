@@ -298,7 +298,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **Every settings page looks the same, for a workspace and for a project. A menu with an icon for each page, the page's title, then sections of rows: the setting's name and one line about it at the start, its control at the end, and a line between rows. The parts are [`SettingsMenu`](apps/hyperlocalise-web/src/components/settings/settings-menu.tsx), [`SettingsSection`](apps/hyperlocalise-web/src/components/settings/settings-section.tsx) and [`SettingsItem`](apps/hyperlocalise-web/src/components/settings/settings-item.tsx).**
   The line under a name is one short sentence, and it is left out when the name says enough. Why a control can't be used is said only while it can't.
-  No grey cards around sections, and no colored icon beside a section's title. A long text gets its own line under the name (`control="below"`). Settings that are saved together have one Save button under the last row.
+  No grey cards around sections, and no colored icon beside a section's title. A long text gets its own line under the name (`control="below"`). Each setting is saved by itself, as the rule about saving in Interaction says.
   Why: people go from one settings page to the other, and a second look makes them search for the same kind of control again.
   Example: the General story in [`project-settings-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.stories.tsx).
   <!-- 2026-12-25: "The settings page is great but it doesn't have the same design language, project settings is different" -->
@@ -530,6 +530,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
   <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
 
+- **Everything we send outside the app shares one look, the facts card: what happened with its icon and color, the name of the thing, each fact on its own line, and one button that names what it opens. Build emails from [`email-parts.tsx`](apps/hyperlocalise-web/src/emails/parts/email-parts.tsx).**
+  An email with several updates puts "Needs you" first and "Other" after it, by the Inbox's own rule. The last line says why the person gets the email, only when we know, and links to where they can change or stop it.
+  Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.
+  Why: a translator reads these on a phone between other work, and in the old emails late work looked like everything else.
+  Example: [`issue-inbox-notifications-email.stories.tsx`](apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.stories.tsx).
+  Slack messages start with a colored circle ([`slack-look.ts`](apps/hyperlocalise-web/src/lib/agents/slack/slack-look.ts)): red is late or failed, yellow waits for someone, blue is new, green is done. The facts are on the next line, and the button is last. Words that a person or the agent wrote go out as written.
+  What goes to a client, such as a quote, carries the workspace's name and not ours. An Excel file has real numbers and dates, the result first, and status words in color ([`xlsx-workbook.ts`](apps/hyperlocalise-web/src/lib/spreadsheet/xlsx-workbook.ts)). A CSV file keeps its columns, because other tools read them. A message never shows an id or an error code.
+  <!-- 2026-12-28: chose "A. Facts card" from three mock-ups (HL-2641) -->
+
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**
@@ -539,6 +548,17 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   Check: `vp run test:stories` ([`page-layout.ts`](apps/hyperlocalise-web/.storybook/page-layout.ts)), which also fails on text that is cut off above or below.
   <!-- 2026-12-24: same request as the type pairs -->
+
+- **On a settings page each setting is saved by itself. A switch, a choice or a list is saved at once and says "Saved" beside its name. Text is an open field that gets ✕ and ✓ inside it once it changes, for Cancel and Save: Enter saves, Escape puts the saved text back.** A long form whose fields belong together, such as a sync, an automation, an experiment or a flag, is saved as a whole, and its on and off choices are checkboxes. A dialog keeps its one button at the bottom. A page saves in one of these ways, never two.
+  Use [`TextSetting`](apps/hyperlocalise-web/src/components/settings/text-setting.tsx) with `useTextSetting`. A list of several choices is saved when it closes, and when its save fails it shows what is saved again, with a Try again. A page with text that isn't saved asks before people leave it.
+  Why: a choice is easy to change back, but half a name is not a name, and people should not have to look for the button that belongs to what they changed.
+  Example: [`general-settings.tsx`](apps/hyperlocalise-web/src/packages/projects/editing-project-settings/general-settings.tsx) and the stories of [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  <!-- 2026-12-28: "do you mean option A for everything? C seems expected for some long form", then "ok" to this split (HL-2640) -->
+
+- **A field turns red only when people are done with it: a wrong text when they leave the field, an empty one when they press the button. The message goes as soon as the text is right.** It says what to enter ("Enter a project name."), not that something is required or invalid, and the help text stays. What people typed is never taken away, also when the server refuses it: its reason shows at that field.
+  Why: a warning while someone still types is noise, and putting the old value back beside an error hides what was wrong with the new one.
+  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.

@@ -37,11 +37,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
-import {
-  saveLocalesButton,
-  toggleTargetLocale,
-  waitForLocalesSaved,
-} from "../helpers/project-locales";
+import { toggleTargetLocale, waitForLocalesSaved } from "../helpers/project-locales";
 import {
   expectLanguageRow,
   expectNextStep,
@@ -211,7 +207,6 @@ describe("project overview", () => {
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
-      await saveLocalesButton(page).click();
       await waitForLocalesSaved(page);
       await openOverview(page, project);
       await expectLanguageRow(page, JAPANESE, {

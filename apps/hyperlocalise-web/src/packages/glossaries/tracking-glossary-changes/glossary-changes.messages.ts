@@ -217,8 +217,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Name of a glossary field in a list of changes",
   },
   fieldFigure: {
-    defaultMessage: "figure",
-    id: "EQj/TZqI7K",
+    defaultMessage: "picture",
+    id: "eMzbW/fOZn",
     description: "Name of a glossary field in a list of changes",
   },
   fieldLocale: {
@@ -330,6 +330,12 @@ export const glossaryActivityMessages = defineMessages({
     defaultMessage: "Off",
     id: "TpWXG87Vlf",
     description: "A yes/no glossary field that is off",
+  },
+  valuePicture: {
+    defaultMessage: "Uploaded picture ({code})",
+    id: "VWb5dYAKif",
+    description:
+      "A picture people added to a glossary concept, in a list of changes. The code is a few letters that tell two pictures apart",
   },
   valueEmpty: {
     defaultMessage: "Empty",

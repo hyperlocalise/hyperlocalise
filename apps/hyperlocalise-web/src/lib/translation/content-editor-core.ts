@@ -44,6 +44,10 @@ import {
   loadForbiddenGlossaryTargetTerms,
   type GlossaryForbiddenTargetTerm,
 } from "@/lib/glossary/glossary-concordance";
+import {
+  glossaryPictureUrl,
+  storedGlossaryPictureId,
+} from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
@@ -293,6 +297,7 @@ function toCatGlossaryConcept(
   const navigationUrls = resolveCatGlossaryNavigationUrls(match, organizationSlug);
   const concept = match.concept;
   if (concept) {
+    const pictureId = match.providerKind === null ? storedGlossaryPictureId(concept.figure) : null;
     return {
       id: `${match.glossaryId}:${concept.id}`,
       glossaryId: match.glossaryId,
@@ -305,6 +310,9 @@ function toCatGlossaryConcept(
       subject: concept.subject,
       definition: concept.definition ?? match.description,
       note: concept.note,
+      ...(pictureId && organizationSlug
+        ? { pictureUrl: glossaryPictureUrl(organizationSlug, pictureId) }
+        : {}),
       translatable: concept.translatable ?? true,
       sourceTerms: concept.sourceTerms.map(toCatGlossaryConceptTerm),
       targetTerms: concept.targetTerms.map(toCatGlossaryConceptTerm),

@@ -46,6 +46,8 @@ export type EditedConcept = {
   translatable: boolean;
   note: string;
   url: string | null;
+  /** A stored picture (`file_…`), or an address on another site from an import. */
+  figure?: string | null;
   terms?: EditedTerm[];
 };
 
@@ -74,6 +76,8 @@ export type NewConcept = {
   translatable: boolean;
   note: string;
   url?: string;
+  /** Null takes the picture away. */
+  figure: string | null;
   terms: ConceptTermChanges[];
 };
 

@@ -276,7 +276,8 @@ func overlayGlossaryValues(record any, values map[string]any) error {
 	if err != nil {
 		return err
 	}
-	// JSON null leaves a plain string or bool as it is, so clear those first.
+	// JSON null leaves a plain string or bool as it is, so clear those first. A pointer that is set
+	// is written through, which would change the record this one was copied from too.
 	switch target := record.(type) {
 	case *glossaryConceptRecord:
 		for field, clear := range map[string]*string{"subject": &target.Subject, "definition": &target.Definition, "note": &target.Note} {
@@ -284,14 +285,26 @@ func overlayGlossaryValues(record any, values map[string]any) error {
 				*clear = ""
 			}
 		}
+		detachGlossaryValues(values, map[string]**string{"url": &target.URL, "figure": &target.Figure})
 	case *glossaryConceptTermRecord:
 		for field, clear := range map[string]*string{"description": &target.Description, "note": &target.Note, "partOfSpeech": &target.PartOfSpeech} {
 			if value, ok := values[field]; ok && value == nil {
 				*clear = ""
 			}
 		}
+		detachGlossaryValues(values, map[string]**string{
+			"gender": &target.Gender, "termType": &target.TermType, "url": &target.URL, "lemma": &target.Lemma, "pronunciation": &target.Pronunciation,
+		})
 	}
 	return json.Unmarshal(raw, record)
+}
+
+func detachGlossaryValues(values map[string]any, fields map[string]**string) {
+	for field, value := range fields {
+		if _, ok := values[field]; ok {
+			*value = nil
+		}
+	}
 }
 
 type glossarySnapshotEvent struct {

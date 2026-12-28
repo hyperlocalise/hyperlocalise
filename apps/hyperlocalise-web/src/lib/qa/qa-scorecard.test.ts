@@ -210,17 +210,26 @@ describe("buildQaScorecardRows", () => {
     expect(parsed.some((row) => row[0] === "Note")).toBe(true);
   });
 
-  it("serializes to an XLSX workbook with Summary and Findings sheets", async () => {
+  it("writes an Excel file with the result first, real numbers and dates, and colors", async () => {
     const bytes = await buildQaScorecardXlsx({
       projectName: "Shop",
       report,
       findings,
       truncated: false,
     });
-    const workbook = XLSX.read(bytes, { type: "array" });
-    expect(workbook.SheetNames).toEqual(["Summary", "Findings"]);
-    const summaryRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Summary!, { header: 1 });
-    expect(summaryRows[0]).toEqual(["Project", "Shop"]);
+    const workbook = XLSX.read(bytes, { type: "array", bookFiles: true, cellNF: true });
+    expect(workbook.SheetNames).toEqual(["Summary", "Findings", "How it is scored"]);
+    const summary = workbook.Sheets.Summary!;
+    const summaryRows = XLSX.utils.sheet_to_json<string[]>(summary, { header: 1 });
+    expect(summaryRows[0]).toEqual(["Shop", 98.8, "Passed"]);
+    expect(summary.B2).toMatchObject({ t: "n", w: "Dec 1, 2026" });
+    expect(summaryRows).toContainEqual(
+      expect.arrayContaining(["German (Germany)", "de-DE", "Passed", 98.8, 0, 6]),
+    );
+    const { files } = workbook as unknown as { files: Record<string, { content: Uint8Array }> };
+    const xml = (path: string) => new TextDecoder().decode(new Uint8Array(files[path]!.content));
+    expect(xml("xl/styles.xml")).toContain('<b/><sz val="12"/><color rgb="FF0F7A33"/>');
+    expect(xml("xl/worksheets/sheet2.xml")).toContain('state="frozen"');
     const findingRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Findings!, {
       header: 1,
     });

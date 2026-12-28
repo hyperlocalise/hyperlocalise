@@ -182,6 +182,7 @@ function buildNormalizedConcept(input: {
     subject: input.concept.subject,
     definition: input.concept.definition,
     note: input.concept.note,
+    figure: input.concept.figure,
     glossaryUrl: input.glossaryUrl ?? null,
     translatable: input.concept.translatable ?? true,
     sourceTerms: conceptTerms.filter((term) => term.locale === input.sourceLocale),

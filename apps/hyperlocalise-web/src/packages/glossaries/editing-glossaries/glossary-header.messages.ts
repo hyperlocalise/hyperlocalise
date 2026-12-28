@@ -112,11 +112,6 @@ export const glossaryHeaderMessages = defineMessages({
     id: "xhz41Pr74m",
     description: "Button to import a glossary file",
   },
-  backToList: {
-    defaultMessage: "Glossaries",
-    id: "a4IAS0WZRR",
-    description: "Back link from glossary detail to the list page",
-  },
   findTab: {
     defaultMessage: "Find terms",
     id: "dVDZK9oXTp",

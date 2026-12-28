@@ -13,6 +13,8 @@
 import { csvText, serializeCsvRows } from "@/lib/csv/serialize-csv-rows";
 import { DAY_MS, zoneOffsetMs } from "@/lib/time-zone/calendar-day";
 
+import { numberCell, textCell, XLSX_CONTENT_TYPE, xlsxBytes, type XlsxCell } from "./xlsx-workbook";
+
 /** A cell of a table to download. Null is an empty cell. */
 export type SpreadsheetCell =
   | string
@@ -38,12 +40,10 @@ export type Spreadsheet = {
 const DAY_FORMAT = "yyyy-mm-dd";
 const TIME_FORMAT = "yyyy-mm-dd hh:mm";
 /** Days from the first day of a spreadsheet, December 30, 1899, to January 1, 1970. */
-const SPREADSHEET_EPOCH_DAYS = 25_569;
+export const SPREADSHEET_EPOCH_DAYS = 25_569;
 const MINUTE_MS = 60_000;
 /** In characters. */
 const COLUMN_WIDTH = { min: 10, max: 60 };
-/** What Excel allows in one cell. */
-const MAX_CELL_LENGTH = 32_767;
 
 /** The day and time that a clock in the zone shows, as if it were UTC. Null when it is no time. */
 function clockTime({ value, timeZone }: { value: string; timeZone: string }) {
@@ -76,11 +76,10 @@ function csvBlob({ headings, rows }: Spreadsheet) {
   return new Blob([`\uFEFF${text}\n`], { type: "text/csv;charset=utf-8" });
 }
 
-/** The cell as SheetJS takes it. Text is never read as a formula. */
-function xlsxCell(cell: SpreadsheetCell) {
+function xlsxCell(cell: SpreadsheetCell): XlsxCell {
   if (cell === null) return null;
-  if (typeof cell === "string") return { t: "s", v: cell.slice(0, MAX_CELL_LENGTH) };
-  if (typeof cell === "number") return { t: "n", v: cell };
+  if (typeof cell === "string") return textCell(cell);
+  if (typeof cell === "number") return numberCell(cell);
   switch (cell.type) {
     case "percent":
       return { t: "n", v: cell.value, z: "0%" };
@@ -100,27 +99,25 @@ function xlsxCell(cell: SpreadsheetCell) {
 }
 
 async function xlsxBlob({ name, headings, rows }: Spreadsheet) {
-  const XLSX = await import("xlsx");
-  const sheet = XLSX.utils.aoa_to_sheet([
-    headings.map((heading) => ({ t: "s", v: heading })),
-    ...rows.map((row) => row.map(xlsxCell)),
-  ]);
-  sheet["!cols"] = headings.map((heading, column) => {
+  const widths = headings.map((heading, column) => {
     const longest = rows.reduce(
       (length, row) => Math.max(length, csvCell(row[column] ?? null).length),
       heading.length,
     );
-    return { wch: Math.min(Math.max(longest + 1, COLUMN_WIDTH.min), COLUMN_WIDTH.max) };
+    return Math.min(Math.max(longest + 1, COLUMN_WIDTH.min), COLUMN_WIDTH.max);
   });
-  if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
-  const workbook = XLSX.utils.book_new();
-  // Excel refuses these signs in the name of a sheet, and more than 31 characters.
-  const sheetName = name.replace(/[\\/?*[\]:]/g, " ").slice(0, 31);
-  XLSX.utils.book_append_sheet(workbook, sheet, sheetName);
-  const bytes = XLSX.write(workbook, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
-  return new Blob([bytes], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
+  const bytes = await xlsxBytes([
+    {
+      name,
+      rows: [
+        headings.map((heading) => textCell(heading, "heading")),
+        ...rows.map((row) => row.map(xlsxCell)),
+      ],
+      widths,
+      isTable: true,
+    },
+  ]);
+  return new Blob([bytes], { type: XLSX_CONTENT_TYPE });
 }
 
 /** A table as a file for a spreadsheet: dates and numbers in Excel stay dates and numbers. */

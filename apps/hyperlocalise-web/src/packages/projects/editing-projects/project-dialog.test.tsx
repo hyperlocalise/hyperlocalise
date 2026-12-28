@@ -176,8 +176,8 @@ describe("ProjectDialog", () => {
     const onSubmit = vi.fn();
     renderDialog({ values: { ...initialValues, targetLocales: [] }, onSubmit });
     await user.click(await screen.findByRole("button", { name: "Create project" }));
-    expect(screen.getByText("Project name is required.")).toBeInTheDocument();
-    expect(screen.getByText("Select at least one valid target language.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a project name.")).toBeInTheDocument();
+    expect(screen.getByText("Choose at least one target language.")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

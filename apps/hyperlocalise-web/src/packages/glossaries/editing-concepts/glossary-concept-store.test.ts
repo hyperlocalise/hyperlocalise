@@ -116,6 +116,7 @@ describe("GlossaryConceptStore", () => {
     });
 
     expect(store.buildCreateBody()).toEqual({
+      figure: null,
       primaryTerm: "checkout",
       subject: "Payments",
       definition: "Pay flow",
@@ -256,6 +257,7 @@ describe("GlossaryConceptStore", () => {
     store.updateNewTermDraft({ term: "Kasse", status: "preferred" });
 
     expect(store.buildUpdateBody()).toEqual({
+      figure: null,
       primaryTerm: "Checkout",
       subject: "",
       definition: "",
@@ -325,5 +327,32 @@ describe("GlossaryConceptStore", () => {
     store.updateNewTermDraft({ term: "Kasse", caseSensitive: true });
     expect(store.newTermDraft.caseSensitive).toBe(true);
     expect(store.newTermDraft.includeWordForms).toBeNull();
+  });
+
+  it("saves a new picture, keeps one that is there and takes one away", () => {
+    const store = createSavedStore();
+    store.setSourceLocale("en-US");
+    store.hydrateFromServer(createConcept({ figure: "file_old" }));
+    expect(store.isDirty).toBe(false);
+    expect(store.buildUpdateBody().figure).toBe("file_old");
+
+    store.updateConceptDraft({ figure: "file_new" });
+    expect(store.canSave).toBe(true);
+    expect(store.buildUpdateBody().figure).toBe("file_new");
+
+    store.updateConceptDraft({ figure: "" });
+    expect(store.canSave).toBe(true);
+    expect(store.buildUpdateBody().figure).toBeNull();
+  });
+
+  it("waits for a picture that is still uploading", () => {
+    const store = createSavedStore();
+    store.setSourceLocale("en-US");
+    store.hydrateFromServer(createConcept());
+    store.updateConceptDraft({ subject: "Payments" });
+    store.setUploadingPicture(true);
+    expect(store.canSave).toBe(false);
+    store.setUploadingPicture(false);
+    expect(store.canSave).toBe(true);
   });
 });

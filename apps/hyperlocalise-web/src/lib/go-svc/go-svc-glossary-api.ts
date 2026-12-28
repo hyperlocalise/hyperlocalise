@@ -62,6 +62,25 @@ export class GoSvcGlossaryApi {
     this.termCandidates = new GoSvcGlossaryTermCandidatesApi(request);
   }
 
+  /**
+   * Stores a picture for a concept. The concept takes it when it is saved with the picture's id as
+   * its `figure`.
+   */
+  async uploadPicture(
+    organizationSlug: string,
+    glossaryId: string,
+    picture: File,
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("file", picture, picture.name || "picture.png");
+    const { file } = await this.request.json<{ file: { id: string; url: string } }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "pictures"),
+      { method: "POST", body: form, ...options },
+    );
+    return file;
+  }
+
   list(
     organizationSlug: string,
     query: GoSvcPageQuery & {

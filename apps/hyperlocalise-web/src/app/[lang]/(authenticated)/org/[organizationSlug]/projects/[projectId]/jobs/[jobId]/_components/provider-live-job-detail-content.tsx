@@ -112,6 +112,7 @@ export function ProviderLiveJobDetailContent({
   useAppShellBreadcrumbAppend({
     id: "job-detail",
     label: jobQuery.data?.externalTitle,
+    isLoading: jobQuery.isLoading,
   });
 
   return (

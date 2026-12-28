@@ -104,7 +104,6 @@ export function teamMemberPlace(workosUserId: string, part: "name" | "role" = "n
 
 export function TeamDetailPageView({
   navigation,
-  teamsLink,
   renderMembersLink,
   renderProjectLink,
   team,
@@ -145,7 +144,6 @@ export function TeamDetailPageView({
 }: {
   /** The switch between Teams and Members. */
   navigation?: ReactNode;
-  teamsLink: ReactElement;
   /** Opens the people of the workspace. */
   renderMembersLink: (props: ComponentProps<"a">) => ReactElement;
   renderProjectLink: (projectId: string, props: ComponentProps<"a">) => ReactElement;
@@ -277,10 +275,6 @@ export function TeamDetailPageView({
 
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />,
-          link: teamsLink,
-        }}
         title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
         badge={done?.markAt("team")}
         actions={

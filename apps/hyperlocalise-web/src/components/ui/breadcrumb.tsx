@@ -16,7 +16,7 @@ import * as React from "react";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ForwardIcon } from "@/components/ui/app-icons";
+import { NextIcon } from "@/components/ui/app-icons";
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { DotsThreeCircleIcon } from "@phosphor-icons/react";
@@ -31,7 +31,7 @@ function Breadcrumb(props: WithoutStyling<React.ComponentProps<"nav">>) {
       aria-label={intl.formatMessage(breadcrumbMessages.navLabel)}
       {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb"
-      className="min-w-0"
+      className="flex min-w-0 items-center"
     />
   );
 }
@@ -40,7 +40,8 @@ function Breadcrumb(props: WithoutStyling<React.ComponentProps<"nav">>) {
  * A narrow screen has room for the page itself, then for the page above it. The items and the
  * separators are siblings, so from the end they are: page, separator, page above, separator.
  */
-const hiddenWhenNarrow = "max-md:nth-last-[n+4]:hidden max-sm:nth-last-[n+2]:hidden";
+const hiddenWhenNarrow =
+  "max-lg:nth-last-[n+6]:hidden max-md:nth-last-[n+4]:hidden max-sm:nth-last-[n+2]:hidden";
 
 /** Keeps the path on one line. On a narrow screen only its last steps show. */
 function BreadcrumbList(props: WithoutStyling<React.ComponentProps<"ol">>) {
@@ -53,18 +54,32 @@ function BreadcrumbList(props: WithoutStyling<React.ComponentProps<"ol">>) {
   );
 }
 
-/** One step of the path. A long name is cut off, and the last step gets the most room. */
-function BreadcrumbItem(props: WithoutStyling<React.ComponentProps<"li">>) {
+/**
+ * One step of the path, with the icon of its page or of the thing it names. A long name is cut off,
+ * and the last step gets the most room.
+ */
+function BreadcrumbItem({
+  icon,
+  children,
+  ...props
+}: WithoutStyling<React.ComponentProps<"li">> & {
+  /** Decorative, because the name beside it says the same. */
+  icon?: React.ReactNode;
+}) {
   return (
     <li
       {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-item"
       className={cn(
-        "inline-flex max-w-28 min-w-0 shrink-0 items-center gap-1.5 sm:max-w-36",
-        "last:max-w-[min(100%,14rem)] last:shrink sm:last:max-w-xs md:last:max-w-sm",
+        "inline-flex max-w-36 min-w-0 shrink items-center gap-1.5 md:max-w-44",
+        "last:max-w-[min(100%,14rem)] last:text-foreground sm:last:max-w-xs md:last:max-w-sm",
+        "[&>svg]:size-4 [&>svg]:shrink-0",
         hiddenWhenNarrow,
       )}
-    />
+    >
+      {icon}
+      {children}
+    </li>
   );
 }
 
@@ -111,9 +126,9 @@ function BreadcrumbSeparator({ children, ...props }: WithoutStyling<React.Compon
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("[&>svg]:size-4", hiddenWhenNarrow)}
+      className={cn("[&>svg]:size-3.5", hiddenWhenNarrow)}
     >
-      {children ?? <ForwardIcon />}
+      {children ?? <NextIcon />}
     </li>
   );
 }

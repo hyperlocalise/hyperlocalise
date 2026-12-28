@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryConceptHistoryMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to concept",
-    id: "jEOEOLKA4l",
-    description: "Link from a concept history page back to the concept",
-  },
   title: {
     defaultMessage: "History of “{term}”",
     id: "XR9iX8rWFp",

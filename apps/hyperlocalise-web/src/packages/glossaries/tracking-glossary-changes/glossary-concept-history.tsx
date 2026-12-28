@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -70,7 +70,6 @@ export function conceptHistoryCategories(kind: ConceptHistoryKind): string | und
 /** Every change to one concept and its terms, with the way back from each one. */
 export function GlossaryConceptHistory({
   conceptName,
-  backLink,
   languages,
   filters,
   onFiltersChange,
@@ -89,8 +88,6 @@ export function GlossaryConceptHistory({
 }: {
   /** Null until it is known. */
   conceptName: string | null;
-  /** An empty link to the concept, which the page fills. */
-  backLink: ReactElement;
   /** The languages of the glossary, to filter by. */
   languages: readonly string[];
   filters: ConceptHistoryFilters;
@@ -148,10 +145,6 @@ export function GlossaryConceptHistory({
       <Rows tagName="section" spacing="1.5u">
         <PageHeader
           titleVisibility="visible"
-          back={{
-            label: <FormattedMessage {...messages.back} />,
-            link: backLink,
-          }}
           title={
             conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />

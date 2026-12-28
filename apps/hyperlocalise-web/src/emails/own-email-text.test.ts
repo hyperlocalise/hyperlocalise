@@ -43,10 +43,11 @@ function emailOf(text: NotificationEmailText | null, count: 1 | 2) {
     subject: copy.subject(notifications),
     props: {
       notifications,
+      workspaceName: "Northwind",
       inboxUrl: "https://app.example/org/acme/inbox",
       inboxLabel: "Open your Inbox",
       unsubscribeUrl: "https://app.example/unsubscribe",
-      brandLogoUrl: "https://app.example/logo.png",
+      imagesUrl: "https://app.example/images/email",
     },
   };
 }

@@ -363,6 +363,11 @@
                   "who": "Translator"
                 },
                 {
+                  "id": "editor.suggest.term.picture",
+                  "title": "See the picture of a term beside the string",
+                  "who": "Translator"
+                },
+                {
                   "id": "editor.suggest.term.color",
                   "title": "Tell glossaries apart by their icon and color",
                   "who": "Translator"

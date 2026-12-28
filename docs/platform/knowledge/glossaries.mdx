@@ -10,7 +10,7 @@ A glossary lists your brand names, product terms, and industry words, and says h
 
 A glossary groups terms by meaning:
 
-- A **concept** is one idea, such as "the button that saves a document". It has an optional **Subject**, **Definition**, **Note**, and **URL**. Turn off **Translatable** for names that stay the same in every language.
+- A **concept** is one idea, such as "the button that saves a document". It has an optional **Subject**, **Definition**, **Picture**, **Note**, and **URL**. Turn off **Translatable** for names that stay the same in every language.
 - Each concept holds **terms**: one or more words for that idea in each locale. The source term and its translations live in the same concept.
 
 Each term can carry:
@@ -27,7 +27,21 @@ Each term can carry:
 | **Pronunciation** | How voice-overs should say it, for example `hyper-LOW-ka-lize`. |
 | **Note** | How to use this one word, such as "lower case in the middle of a sentence". |
 
-Translators see the definition and the notes in the **Glossary** panel of the Content Editor, beside the string that uses the term. Vendors, who can't open the glossary, see the concept's definition and note but not the notes on single terms.
+Translators see the definition and the notes in the **Glossary** panel of the Content Editor, beside the string that uses the term. Vendors, who can't open the glossary, see the concept's definition, picture and note but not the notes on single terms.
+
+## Add a picture to a concept
+
+A picture can say what a word can't, such as which part of a machine or a watch you mean.
+
+1. Open the glossary, then the concept.
+2. Under **Picture**, drop a PNG, JPEG or WebP file of up to 5 MB, or select **Choose file**.
+3. Select **Save changes**.
+
+The picture belongs to the concept, so it shows for every language. Translators see it in the **Glossary** panel of the Content Editor, beside the string, and select it to see it at full size. To change it, open the concept and select **Replace** or **Remove**. **History** can bring an earlier picture back.
+
+The picture is stored in Hyperlocalise. Only people who can open the glossary see it, and people with an open task in a project that uses the glossary, vendors included. When an imported concept names a picture on another website, the concept's page shows the address as text. Hyperlocalise never loads it, so that website doesn't learn who works on the term.
+
+Pictures travel with the glossary in TBX files. See [Glossary import and export](/platform/glossary-import-export#pictures).
 
 ## Change a term while you translate
 

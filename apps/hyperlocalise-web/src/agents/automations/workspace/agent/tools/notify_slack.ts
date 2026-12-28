@@ -16,6 +16,7 @@ import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import { runWorkspaceAutomationSlackNotificationTool } from "@/lib/agents/workspace-automation/notification-tools";
 
 import type { WorkspaceOrchestratorSession } from "../context";
+import { loadRunMessageContext } from "../run-message-context";
 import { buildOrchestratorRunSummaryMessage } from "../summary-message";
 
 export function createNotifySlackTool(session: WorkspaceOrchestratorSession) {
@@ -38,11 +39,16 @@ export function createNotifySlackTool(session: WorkspaceOrchestratorSession) {
         throw new Error("slack_not_configured");
       }
 
-      const text = message?.trim() || buildOrchestratorRunSummaryMessage(session);
+      const ownWords = message?.trim() || null;
+      const context = ownWords ? null : await loadRunMessageContext(session);
+      const text = ownWords ?? buildOrchestratorRunSummaryMessage(session, context);
       const result = await runWorkspaceAutomationSlackNotificationTool({
         organizationId: session.organizationId,
         channelId: slack.channelId,
         message: text,
+        ...(context?.automationUrl
+          ? { button: { text: "Open the automation", url: context.automationUrl } }
+          : {}),
       });
 
       const payload = result.ok

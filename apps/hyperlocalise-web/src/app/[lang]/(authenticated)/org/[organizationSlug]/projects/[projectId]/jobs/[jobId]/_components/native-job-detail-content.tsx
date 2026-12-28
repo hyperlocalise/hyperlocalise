@@ -870,6 +870,7 @@ export function NativeJobDetailContent({
   useAppShellBreadcrumbAppend({
     id: "job-detail",
     label: layout ? shortJobTitle(layout.title) : undefined,
+    isLoading: jobQuery.isLoading,
   });
 
   const isFailed = job?.status === "failed";

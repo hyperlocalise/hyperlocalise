@@ -35,6 +35,7 @@ export function LocalesMenu({
   sourceLocale,
   locales,
   onValueChange,
+  onOpenChange,
   emptyMessage,
   action,
   showCaret,
@@ -50,6 +51,8 @@ export function LocalesMenu({
   /** The only ones to choose from. Any locale, also a typed code, when left out. */
   locales?: readonly string[];
   onValueChange: (locales: string[]) => void;
+  /** For a setting that saves by itself, once people are done choosing. */
+  onOpenChange?: (open: boolean) => void;
   /** Says why there is no locale to choose. */
   emptyMessage?: string;
   /** Stands in place of the chosen locales where they are listed beside it, such as "Change". */
@@ -121,6 +124,7 @@ export function LocalesMenu({
         )
       }
       disabled={disabled}
+      onOpenChange={onOpenChange}
       searchPlaceholder={intl.formatMessage(locales ? messages.search : messages.searchOrCode)}
       optionFromSearch={locales ? undefined : otherLocale}
       onSelectAll={locales && !allChosen ? () => onValueChange(codes) : undefined}

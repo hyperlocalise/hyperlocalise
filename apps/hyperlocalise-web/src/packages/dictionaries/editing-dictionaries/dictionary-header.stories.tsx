@@ -26,7 +26,6 @@ const meta = {
     },
     isLoading: false,
     loadError: null,
-    backLink: <a href="/org/acme/dictionaries" />,
     status: "active",
     localeCounts: [
       { locale: "en-US", count: 640 },

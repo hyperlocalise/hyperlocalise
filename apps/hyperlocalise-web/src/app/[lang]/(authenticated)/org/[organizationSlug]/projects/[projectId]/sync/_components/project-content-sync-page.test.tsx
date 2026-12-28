@@ -54,6 +54,9 @@ const goSvc = vi.hoisted(() => ({
 
 const leaveTo = vi.hoisted(() => vi.fn());
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock(
   "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard",
   () => ({ useUnsavedChangesLeaveGuard: () => ({ leaveGuardDialog: null, leaveTo }) }),

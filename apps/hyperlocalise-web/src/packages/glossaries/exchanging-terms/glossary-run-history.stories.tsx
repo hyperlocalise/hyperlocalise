@@ -38,7 +38,6 @@ const meta = {
     status: "ready",
     onRetry: fn(),
     glossaryName: "Product terminology",
-    backLink: <a href="/org/acme/glossaries/glossary-1" />,
     reportLink: (runId) => <a href={`/org/acme/glossaries/glossary-1/imports/${runId}`} />,
     hasMore: true,
     loadingMore: false,

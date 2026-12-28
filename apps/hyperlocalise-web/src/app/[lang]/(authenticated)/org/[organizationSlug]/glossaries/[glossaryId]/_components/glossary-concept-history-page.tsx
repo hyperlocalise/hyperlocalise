@@ -21,7 +21,6 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import type { GlossaryHistoryPageResponse } from "@/lib/glossary/glossary-api.schema";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -62,7 +61,6 @@ export function GlossaryConceptHistoryPage({
   const { kind, locale } = filters;
   const [compared, setCompared] = useState<ComparedVersions | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
-  const conceptHref = `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`;
   const category = conceptHistoryCategories(kind);
 
   const conceptQuery = useQuery({
@@ -116,6 +114,7 @@ export function GlossaryConceptHistoryPage({
   useAppShellBreadcrumbAppend({
     id: "glossary-concept-history",
     label: conceptName ?? intl.formatMessage(messages.titleFallback),
+    href: `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`,
     isLoading: conceptQuery.isLoading,
   });
 
@@ -155,7 +154,6 @@ export function GlossaryConceptHistoryPage({
     <>
       <GlossaryConceptHistory
         conceptName={conceptName}
-        backLink={<OrgNavLink href={conceptHref} />}
         languages={glossary?.languages.map((language) => language.locale) ?? []}
         filters={filters}
         onFiltersChange={setFilters}

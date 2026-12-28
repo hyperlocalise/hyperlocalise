@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactElement, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ArchiveIcon,
   ArrowCounterClockwiseIcon,
@@ -55,7 +55,6 @@ export function DictionaryHeader({
   dictionary,
   isLoading,
   loadError,
-  backLink,
   status,
   localeCounts,
   locale,
@@ -78,8 +77,6 @@ export function DictionaryHeader({
   isLoading: boolean;
   /** Why it couldn't be loaded. */
   loadError: string | null;
-  /** An empty link to the list of dictionaries, which the header fills. */
-  backLink: ReactElement;
   status: DictionaryStatus;
   /** Most words first. */
   localeCounts: readonly DictionaryLocaleCount[];
@@ -111,10 +108,6 @@ export function DictionaryHeader({
     <Rows tagName="section" spacing="1.5u">
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToDictionaries} />,
-          link: backLink,
-        }}
         title={
           dictionary?.name ??
           (isLoading ? (

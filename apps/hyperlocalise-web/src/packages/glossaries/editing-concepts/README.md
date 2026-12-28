@@ -6,6 +6,8 @@ The page of one glossary concept: what it means, and its terms in every language
 - `glossary-concept-store.ts`: `GlossaryConceptStore`, what people typed and what to save. The app creates one per
   concept
 - `glossary-concept-skeleton.tsx`: `GlossaryConceptSkeleton`, the page while it loads
+- `describing-concepts/concept-picture-field.tsx`: the concept's picture. It uploads at once with `onUploadPicture`, and the
+  concept takes it on Save
 - `edited-concept.ts`: `EditedConcept`, `EditedTerm`, and what the store gives to save
 - `available-term-locales.ts`: `availableTermLocales`, the languages to offer for a new term
 

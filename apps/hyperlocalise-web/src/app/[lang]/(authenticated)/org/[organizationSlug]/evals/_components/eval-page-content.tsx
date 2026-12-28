@@ -23,6 +23,7 @@ import { EvalReport } from "@/packages/ai/comparing-versions/eval-report";
 import { EvalStrings } from "@/packages/ai/comparing-versions/eval-strings";
 
 import { evalQueryKeys, useEvalRunQuery, useEvalStringsQuery } from "./eval-queries";
+import { useEvalBreadcrumb } from "./use-eval-breadcrumb";
 
 /** One eval with its result and its strings. */
 export function EvalPageContent({
@@ -36,6 +37,7 @@ export function EvalPageContent({
   const { client } = useGoSvcClient();
   const [filter, setFilter] = useState<EvalStringFilter>("all");
   const runQuery = useEvalRunQuery(organizationSlug, runId);
+  useEvalBreadcrumb(runQuery);
   const run = runQuery.data?.run;
   // A cancelled or failed eval still has the strings it got to.
   const hasStrings = Boolean(run && !isEvalWorking(run) && run.chunksSettled > 0);
@@ -52,7 +54,6 @@ export function EvalPageContent({
         await queryClient.invalidateQueries({ queryKey: evalQueryKeys.all(organizationSlug) });
       }}
       formatModel={formatModelName}
-      backLink={<Link href={evalsPath} />}
       reviewLink={<Link href={`${evalsPath}/${runId}/review`} />}
     >
       {hasStrings && runQuery.data ? (

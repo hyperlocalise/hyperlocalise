@@ -21,6 +21,7 @@ import { projectSettingsPageContentMessages } from "@/packages/projects/editing-
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
 
 type ProjectPage = {
@@ -82,12 +83,23 @@ describe("project sub-pages", () => {
     const description = `E2E description ${Date.now()}`;
 
     await openPage(page, settingsPath, "page-project-settings");
-    const saveButton = page.getByRole("button", {
-      name: uiText(projectSettingsPageContentMessages.saveGeneralSettings),
-    });
-    await saveButton.waitFor({ state: "visible", timeout: 30_000 });
-    await descriptionInput.fill(description);
-    await expect.poll(() => saveButton.isEnabled(), { timeout: 10_000 }).toBe(true);
+    const saveButton = textSettingButton(
+      page,
+      "save",
+      uiText(projectSettingsPageContentMessages.descriptionLabel),
+    );
+    await descriptionInput.waitFor({ state: "visible", timeout: 30_000 });
+    // What is typed before the page hydrates is lost.
+    await expect
+      .poll(
+        async () => {
+          await descriptionInput.fill("");
+          await descriptionInput.fill(description);
+          return saveButton.isVisible();
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     const saveResponsePromise = page.waitForResponse(
       (response) =>
@@ -97,7 +109,7 @@ describe("project sub-pages", () => {
     await saveButton.click();
     expect((await saveResponsePromise).ok()).toBe(true);
     // The leave guard blocks reload until the saved values become the new baseline.
-    await expect.poll(() => saveButton.isEnabled(), { timeout: 30_000 }).toBe(false);
+    await saveButton.waitFor({ state: "hidden", timeout: 30_000 });
 
     await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 });
     await page.getByTestId("page-project-settings").waitFor({ state: "visible", timeout: 30_000 });
