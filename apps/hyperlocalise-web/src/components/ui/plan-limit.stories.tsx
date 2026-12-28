@@ -15,13 +15,6 @@ import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { expect, fn } from "storybook/test";
 
-import {
-  AutomationsIcon,
-  GuidelineIcon,
-  IntegrationsIcon,
-  MembersIcon,
-  ProjectsIcon,
-} from "./app-icons";
 import { Button } from "./button";
 import { Rows } from "./layout/rows";
 import {
@@ -214,7 +207,7 @@ export const MissingFeature: Story = {
   render: () => (
     <PlanFeatureNotice
       feature="queries-board"
-      icon={<ProjectsIcon />}
+      id="projects"
       plan="Free"
       neededPlan="Starter"
       wayOut={changePlanFixture}
@@ -237,30 +230,12 @@ export const ButtonAlone: Story = {
 export const Meters: Story = {
   render: () => (
     <Rows spacing="1.5u">
-      <PlanLimitMeter icon={<MembersIcon />} label="Seats" used={4} limit={5} plan="Starter" />
+      <PlanLimitMeter id="seats" label="Seats" used={4} limit={5} plan="Starter" />
+      <PlanLimitMeter id="projects" label="Projects" used={12} limit={null} plan="Starter" />
+      <PlanLimitMeter id="integrations" label="Integrations" used={2} limit={2} plan="Starter" />
+      <PlanLimitMeter id="automations" label="Automations" used={0} limit={0} plan="Starter" />
       <PlanLimitMeter
-        icon={<ProjectsIcon />}
-        label="Projects"
-        used={12}
-        limit={null}
-        plan="Starter"
-      />
-      <PlanLimitMeter
-        icon={<IntegrationsIcon />}
-        label="Integrations"
-        used={2}
-        limit={2}
-        plan="Starter"
-      />
-      <PlanLimitMeter
-        icon={<AutomationsIcon />}
-        label="Automations"
-        used={0}
-        limit={0}
-        plan="Starter"
-      />
-      <PlanLimitMeter
-        icon={<GuidelineIcon />}
+        id="guideline_checks"
         label="Guideline checks"
         used={7}
         limit={20}

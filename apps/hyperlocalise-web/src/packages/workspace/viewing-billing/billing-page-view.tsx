@@ -252,6 +252,7 @@ export function BillingPageView({
               ) : (
                 <Box key={row.id} border="top" paddingY="1u">
                   <PlanLimitMeter
+                    id={row.id}
                     label={row.label}
                     used={row.usage}
                     limit={row.unlimited ? null : row.granted}

@@ -484,11 +484,12 @@ export function PlanLimitedAction({
 
 /** One limit in a list of all of them: its name, what is left, and a bar. */
 export function PlanLimitMeter({
-  icon,
+  id,
   label,
   ...limit
 }: {
-  icon?: ReactNode;
+  /** What the plan calls it, such as `seats`. It gives the icon. */
+  id?: string;
   /** What is counted, such as Seats. */
   label: string;
 } & Pick<PlanLimit, "used" | "limit"> & { plan: string | null }) {
@@ -496,6 +497,7 @@ export function PlanLimitMeter({
   const level = levelOf(limit);
   const { used, plan } = limit;
   const max = limit.limit ?? 0;
+  const Icon = Object.entries(KIND_ICONS).find(([kind]) => kind === id)?.[1];
   const words =
     level === "unlimited"
       ? intl.formatMessage(messages.unlimited)
@@ -511,11 +513,7 @@ export function PlanLimitMeter({
   return (
     <span data-slot="plan-limit-meter" className="flex min-w-0 flex-col gap-1.5 text-sm">
       <span className="flex min-w-0 items-center gap-1.5">
-        {icon ? (
-          <span aria-hidden className="flex shrink-0 [&_svg]:size-4">
-            {icon}
-          </span>
-        ) : null}
+        {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
         <span className="min-w-0 flex-1 truncate">{label}</span>
         <span className={cn("flex shrink-0 items-center gap-1.5 tabular-nums", LEVEL_TEXT[level])}>
           {level === "unlimited" ? (
