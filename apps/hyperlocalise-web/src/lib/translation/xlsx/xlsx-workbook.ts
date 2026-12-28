@@ -181,6 +181,8 @@ export type XlsxWorkbook = {
 export type XlsxImportOptions = {
   /** Also read the text printed at the top and bottom of each page. */
   headersFooters?: boolean;
+  /** Names of the sheets to leave out. */
+  skippedSheets?: readonly string[];
   firstLineContainsHeader?: boolean | null;
   columns?: {
     identifier?: number | null;
@@ -455,11 +457,24 @@ function parseMaxLength(raw: string): number {
 }
 
 /**
+ * The names of the sheets the options leave out. A list that names every sheet is ignored: the
+ * sheets it left may be gone from a new version of the workbook, which would lose all its strings.
+ */
+export function skippedXlsxSheets(
+  workbook: XlsxWorkbook,
+  options: XlsxImportOptions | undefined,
+): ReadonlySet<string> {
+  const named = new Set(options?.skippedSheets);
+  return workbook.sheets.every((sheet) => named.has(sheet.name)) ? new Set() : named;
+}
+
+/**
  * Lists `locale` entries in sheet, row, and column order, with layouts chosen by
  * `sourceLocale`. Multilingual sheets read the locale column with source-derived keys;
  * a sheet without that column contributes nothing. With `headersFooters`, each sheet's page
  * headers and footers follow its cells. They have no column per language, so they are read in
- * place for any locale, from a workbook loaded with them.
+ * place for any locale, from a workbook loaded with them. A skipped sheet has no entries, but its
+ * rows keep their keys, so that skipping it never changes the keys of another sheet.
  */
 export function readXlsxEntries(
   workbook: XlsxWorkbook,
@@ -469,8 +484,12 @@ export function readXlsxEntries(
 ): XlsxEntry[] {
   const source = sourceLocale?.trim() ? sourceLocale : locale;
   const seenKeys = new Set<string>();
+  const skipped = skippedXlsxSheets(workbook, options);
   return workbook.sheets.flatMap((sheet) => {
     const entries = sheetCellEntries(sheet, source, locale, options, seenKeys);
+    if (skipped.has(sheet.name)) {
+      return [];
+    }
     return options?.headersFooters
       ? [...entries, ...sheet.headersFooters.map((entry) => ({ ...entry, cell: "" }))]
       : entries;

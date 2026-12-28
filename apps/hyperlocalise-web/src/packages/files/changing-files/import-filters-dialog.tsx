@@ -49,6 +49,7 @@ import {
   type NameList,
 } from "./import-filters-draft";
 import { importFiltersDialogMessages as messages } from "./import-filters-dialog.messages";
+import { ImportFiltersSheetsRow, type ImportFiltersSheets } from "./import-filters-sheets";
 
 /** What each list is called, with an example in the field and a line below it. */
 const LISTS = {
@@ -99,10 +100,15 @@ export function ImportFiltersDialog({
   sourcePath,
   settings,
   loadFailure,
+  sheets,
   saving = false,
   failure,
   onSave,
-}: FileSettingsDialogProps<RepositorySourceFileImportSettings> & { sourcePath: string }) {
+}: FileSettingsDialogProps<RepositorySourceFileImportSettings> & {
+  sourcePath: string;
+  /** For an Excel file whose sheets people can choose from. */
+  sheets?: ImportFiltersSheets | null;
+}) {
   const intl = useIntl();
   const kind = sourcePathImportKind(sourcePath);
   /** Null until people change something. */
@@ -110,7 +116,11 @@ export function ImportFiltersDialog({
   const [triedToSave, setTriedToSave] = useState(false);
 
   const draft = edited ?? (settings ? importSettingsDraft(settings) : null);
-  const read = draft && kind ? readImportSettingsDraft(draft, kind) : null;
+  const sheetNames = sheets?.names ?? undefined;
+  // Waits for the sheets, so that their row does not push the others down.
+  const loadingSheets = Boolean(sheets && !sheets.names && !sheets.loadFailure);
+  const read =
+    draft && kind && !loadingSheets ? readImportSettingsDraft(draft, kind, sheetNames) : null;
   const problems = triedToSave && read ? read.problems : {};
   const disabled = saving;
   const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
@@ -131,10 +141,13 @@ export function ImportFiltersDialog({
         return intl.formatMessage(messages.columnMissing, {
           language: languageName(problem.locale),
         });
+      case "noSheet":
+        return intl.formatMessage(messages.noSheet);
     }
   }
 
   const wrongFields = [
+    ...(problems.sheets ? [messages.excelSheetsLabel] : []),
     ...[...HTML_LISTS, ...JSON_LISTS]
       .filter((field) => problems[field])
       .map((field) => LISTS[field].label),
@@ -206,6 +219,15 @@ export function ImportFiltersDialog({
     const chosen = current.targets.map(({ locale }) => locale);
     return (
       <>
+        {sheets ? (
+          <ImportFiltersSheetsRow
+            sheets={sheets}
+            draft={current}
+            error={problemText(problems.sheets)}
+            disabled={disabled}
+            onDraftChange={setEdited}
+          />
+        ) : null}
         <OptionRow label={<FormattedMessage {...messages.excelHeaderLabel} />}>
           <OptionCheckbox
             checked={hasHeader}
@@ -353,7 +375,7 @@ export function ImportFiltersDialog({
           onRetry={loadFailure.onRetry}
           retrying={loadFailure.retrying}
         />
-      ) : !draft ? (
+      ) : !draft || loadingSheets ? (
         <Skeleton height={16} width="full" />
       ) : (
         <Box>

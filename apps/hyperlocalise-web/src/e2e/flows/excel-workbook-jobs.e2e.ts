@@ -49,6 +49,7 @@ import {
   readFileStrings,
   readVisibleSourceTexts,
   saveFileSetting,
+  saveSettingButton,
 } from "../helpers/file-settings";
 import {
   provisionNativeProjectFixture,
@@ -502,6 +503,69 @@ describe("jobs on a multilingual workbook", () => {
         expect(readWorkbook(download.content).rows, `${locale} download`).toEqual(translatedRows);
         expect(await readHeaderFooter(download.content)).toEqual(translatedHeaderFooter);
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.format.excel.sheets
+  it(
+    "translates only the sheets that are ticked, and leaves the others as they are",
+    async () => {
+      const { page, secret, project } = await signInWithProject("Workbook sheets E2E");
+      const { projectId } = project;
+      const path = "catalogue.xlsx";
+      const texts = { Products: "Garden bench", "Internal notes": "Ask the supplier first" };
+      const build = (sheets: Record<string, string>) => {
+        const book = XLSX.utils.book_new();
+        for (const [name, text] of Object.entries(sheets)) {
+          XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([[text]]), name);
+        }
+        return XLSX.write(book, { type: "buffer", bookType: "xlsx" }) as Buffer;
+      };
+      const readSheets = (content: Buffer) => {
+        const book = XLSX.read(content, { type: "buffer" });
+        return Object.fromEntries(book.SheetNames.map((name) => [name, book.Sheets[name]!.A1?.v]));
+      };
+      await uploadWorkbook(page, project, path, build(texts));
+      await waitForSourceTexts(projectId, path, Object.values(texts));
+
+      let dialog = await openFileSetting(page, project, path, "importFilters");
+      const sheet = (name: string) => dialog.getByRole("checkbox", { name, exact: true });
+      const allSheets = sheet(uiText(importMessages.excelSheetsAll));
+      expect(await allSheets.isChecked()).toBe(true);
+      // A file always keeps a sheet to translate.
+      await allSheets.click();
+      await saveSettingButton(dialog, "importFilters").click();
+      await dialog
+        .getByText(uiText(importMessages.noSheet))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await sheet("Products").check();
+      await saveFileSetting(dialog, "importFilters");
+      const { importSettings } = await readFileSettings(projectId, path);
+      expect(importSettings.excel).toMatchObject({ skippedSheets: ["Internal notes"] });
+      await waitForSourceTexts(projectId, path, [texts.Products]);
+
+      const outcome = await translateWorkbook(page, project, path);
+      for (const locale of LOCALES) {
+        const translated = { ...texts, Products: mockTranslation(locale, texts.Products) };
+        const output = await downloadOutput(secret, outcome, locale);
+        expect(readSheets(output), `${locale} job output`).toEqual(translated);
+
+        await openContentEditor(page, project, path, undefined, locale);
+        await editorRow(page, texts.Products).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await approveAll(page, projectId, path, locale);
+        await openFilesPage(page, project, path);
+        const download = await downloadApprovedTranslations(page, path, locale);
+        expect(readSheets(download.content), `${locale} download`).toEqual(translated);
+      }
+
+      // A sheet that is added later is translated, and the choice stays.
+      const added = { ...texts, Deliveries: "Free delivery in May" };
+      await uploadWorkbook(page, project, path, build(added));
+      await waitForSourceTexts(projectId, path, [added.Products, added.Deliveries]);
+      dialog = await openFileSetting(page, project, path, "importFilters");
+      expect(await sheet("Deliveries").isChecked()).toBe(true);
+      expect(await sheet("Internal notes").isChecked()).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );

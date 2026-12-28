@@ -123,6 +123,35 @@ export const Excel: Story = {
   },
 };
 
+export const ExcelSheets: Story = {
+  args: {
+    sourcePath: "strings/app.xlsx",
+    settings: saved({ excel: { columns: {}, skippedSheets: ["Release notes"] } }),
+    sheets: { names: ["App", "Emails", "Release notes"] },
+  },
+  play: async ({ args }) => {
+    const dialog = within(await screen.findByRole("dialog"));
+    const all = await dialog.findByRole("checkbox", { name: "All sheets" });
+    await expect(all).toBePartiallyChecked();
+    await expect(dialog.getByRole("checkbox", { name: "Release notes" })).not.toBeChecked();
+    await userEvent.click(all);
+    await expect(all).toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: "Release notes" })).toBeChecked();
+    await userEvent.click(all);
+    await save();
+    await expect(await dialog.findByText("Choose at least one sheet.")).toBeInTheDocument();
+    await expect(args.onSave).not.toHaveBeenCalled();
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Emails" }));
+    await expect(all).toBePartiallyChecked();
+    await save();
+    await expect(args.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        excel: expect.objectContaining({ skippedSheets: ["App", "Release notes"] }),
+      }),
+    );
+  },
+};
+
 export const PowerPoint: Story = {
   args: { sourcePath: "decks/launch.pptx", settings: saved({}) },
   play: async ({ args }) => {
@@ -138,9 +167,40 @@ export const PowerPoint: Story = {
   },
 };
 
+export const ExcelSheetsNotLoaded: Story = {
+  args: {
+    sourcePath: "strings/app.xlsx",
+    settings: saved({ excel: { columns: {}, skippedSheets: ["Release notes"] } }),
+    sheets: {
+      names: null,
+      loadFailure: { reason: "The file could not be read.", retrying: false, onRetry: fn() },
+    },
+  },
+  play: async ({ args }) => {
+    await expect(await screen.findByText("Couldn't load the sheets")).toBeInTheDocument();
+    // The sheets that were saved stay as they were.
+    await save();
+    await expect(args.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        excel: expect.objectContaining({ skippedSheets: ["Release notes"] }),
+      }),
+    );
+  },
+};
+
+export const ExcelSheetsLoading: Story = {
+  args: { sourcePath: "strings/app.xlsx", sheets: { names: null } },
+};
+
 export const LongTexts: Story = {
   args: {
     sourcePath: "strings/app.xlsx",
+    sheets: {
+      names: [
+        "Applications.customer-portal.regulatory.medical-devices.instructions-for-use",
+        ...Array.from({ length: 24 }, (_, index) => `Bildschirmbezeichnungen ${index + 1}`),
+      ],
+    },
     settings: saved({
       excel: {
         firstLineContainsHeader: false,

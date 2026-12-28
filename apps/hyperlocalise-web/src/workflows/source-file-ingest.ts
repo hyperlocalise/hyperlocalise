@@ -29,7 +29,7 @@ import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
 import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
 import {
-  readsExcelHeadersFooters,
+  readsWorkbookThroughGoSvc,
   readsOfficeAltText,
 } from "@/lib/projects/files/source-file-import-settings-schema";
 import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
@@ -45,7 +45,7 @@ import {
   extractBilingualDocumentEntriesStep,
   extractSourceIngestEntriesStep,
   extractOfficeWithAltTextStep,
-  extractWorkbookWithHeadersFootersStep,
+  extractWorkbookStringsStep,
   extractOfficeSourceEntriesStep,
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
@@ -278,9 +278,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       });
     } else if (
       officeImportSettings &&
-      readsExcelHeadersFooters(event.sourcePath, officeImportSettings)
+      readsWorkbookThroughGoSvc(event.sourcePath, officeImportSettings)
     ) {
-      extractedEntries = await extractWorkbookWithHeadersFootersStep({
+      extractedEntries = await extractWorkbookStringsStep({
         organizationId: event.organizationId,
         projectId: event.projectId,
         storedFileId: event.storedFileId,

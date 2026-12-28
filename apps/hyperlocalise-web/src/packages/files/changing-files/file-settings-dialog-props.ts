@@ -12,6 +12,9 @@
  */
 import type { ReactNode } from "react";
 
+/** Why something couldn't be loaded, with a way to try again. */
+export type LoadFailure = { reason: string; retrying: boolean; onRetry: () => void };
+
 /** What a dialog with the settings of a file gets from the app, which loads and saves them. */
 export type FileSettingsDialogProps<Settings, Saved = Settings> = {
   open: boolean;
@@ -19,7 +22,7 @@ export type FileSettingsDialogProps<Settings, Saved = Settings> = {
   /** Null until they are loaded. */
   settings: Settings | null;
   /** Why they couldn't be loaded. */
-  loadFailure?: { reason: string; retrying: boolean; onRetry: () => void } | null;
+  loadFailure?: LoadFailure | null;
   saving?: boolean;
   /** Why they couldn't be saved, as the `notice` of `useFailureNotice`. */
   failure?: ReactNode;
