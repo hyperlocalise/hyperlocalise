@@ -13,22 +13,15 @@
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Fragment, type MouseEvent, type ReactNode } from "react";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import {
   glossaryTermUsageStatus,
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -48,6 +41,7 @@ import {
 } from "@/components/ui/table-column-head";
 import { tableColumnWidths, type TableSort } from "@/components/ui/table-column-layout";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { RowName } from "@/components/ui/row-name";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Text } from "@/components/ui/typography";
@@ -346,103 +340,97 @@ export function GlossaryConceptTable({
                 (term) => term.locale === sourceLanguage.locale,
               );
               return (
-                <TableRow key={concept.id} selected={selected} onClick={() => onOpen(concept.id)}>
-                  {selectable ? (
-                    <TableCell stackAtStart onClick={stop}>
-                      <Checkbox
-                        aria-label={intl.formatMessage(messages.selectConcept, {
-                          term: concept.primaryTerm,
-                        })}
-                        checked={selected}
-                        disabled={selectionLocked}
-                        onCheckedChange={(checked, { shiftKey }) =>
-                          select(concept.id, checked === true, shiftKey)
-                        }
-                      />
-                    </TableCell>
-                  ) : null}
-                  {controls.shown.map((column) =>
-                    column.primary ? (
-                      <TableRowHeader key={column.id} weight="regular">
-                        <Box data-column-content={column.id} minWidth="0">
-                          <RowName
-                            name={
-                              sourceTerms.length > 0 ? (
-                                <TermList terms={sourceTerms} />
-                              ) : (
-                                concept.primaryTerm
-                              )
-                            }
-                            fullName={
-                              sourceTerms.length > 0 ? inWords(sourceTerms) : concept.primaryTerm
-                            }
-                            detail={
-                              concept.definition ? (
-                                <Tooltip whenTruncated>
-                                  <TooltipTrigger
-                                    render={
-                                      <Text
-                                        tagName="span"
-                                        size="inherit"
-                                        display="block"
-                                        lineClamp={1}
-                                      />
-                                    }
-                                  >
-                                    {concept.definition}
-                                  </TooltipTrigger>
-                                  <TooltipContent>{concept.definition}</TooltipContent>
-                                </Tooltip>
-                              ) : null
-                            }
-                          />
-                        </Box>
-                      </TableRowHeader>
-                    ) : column.actions ? (
-                      <TableCell key={column.id} align="end" onClick={stop}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="quiet"
-                                size="icon-xs"
-                                aria-label={intl.formatMessage(messages.rowActions, {
-                                  term: concept.primaryTerm,
-                                })}
-                              />
-                            }
+                <RowMenu
+                  key={concept.id}
+                  label={intl.formatMessage(messages.rowActions, { term: concept.primaryTerm })}
+                  items={
+                    <>
+                      <DropdownMenuItem onClick={() => onOpen(concept.id)}>
+                        <FolderOpenIcon />
+                        <FormattedMessage {...messages.openConcept} />
+                      </DropdownMenuItem>
+                      {canDelete ? (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={selectionLocked}
+                            onClick={() => onDelete(concept)}
                           >
-                            <DotsThreeIcon weight="bold" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => onOpen(concept.id)}>
-                              <FormattedMessage {...messages.openConcept} />
-                            </DropdownMenuItem>
-                            {canDelete ? (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  disabled={selectionLocked}
-                                  onClick={() => onDelete(concept)}
-                                >
-                                  <FormattedMessage {...messages.deleteConcept} />
-                                </DropdownMenuItem>
-                              </>
-                            ) : null}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                            <TrashIcon />
+                            <FormattedMessage {...messages.deleteConcept} />
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
+                    </>
+                  }
+                >
+                  <TableRow selected={selected} onClick={() => onOpen(concept.id)}>
+                    {selectable ? (
+                      <TableCell stackAtStart onClick={stop}>
+                        <Checkbox
+                          aria-label={intl.formatMessage(messages.selectConcept, {
+                            term: concept.primaryTerm,
+                          })}
+                          checked={selected}
+                          disabled={selectionLocked}
+                          onCheckedChange={(checked, { shiftKey }) =>
+                            select(concept.id, checked === true, shiftKey)
+                          }
+                        />
                       </TableCell>
-                    ) : (
-                      <TableCell key={column.id} label={column.label}>
-                        <Box data-column-content={column.id} minWidth="0">
-                          {cellOf(concept, column.id)}
-                        </Box>
-                      </TableCell>
-                    ),
-                  )}
-                </TableRow>
+                    ) : null}
+                    {controls.shown.map((column) =>
+                      column.primary ? (
+                        <TableRowHeader key={column.id} weight="regular">
+                          <Box data-column-content={column.id} minWidth="0">
+                            <RowName
+                              name={
+                                sourceTerms.length > 0 ? (
+                                  <TermList terms={sourceTerms} />
+                                ) : (
+                                  concept.primaryTerm
+                                )
+                              }
+                              fullName={
+                                sourceTerms.length > 0 ? inWords(sourceTerms) : concept.primaryTerm
+                              }
+                              detail={
+                                concept.definition ? (
+                                  <Tooltip whenTruncated>
+                                    <TooltipTrigger
+                                      render={
+                                        <Text
+                                          tagName="span"
+                                          size="inherit"
+                                          display="block"
+                                          lineClamp={1}
+                                        />
+                                      }
+                                    >
+                                      {concept.definition}
+                                    </TooltipTrigger>
+                                    <TooltipContent>{concept.definition}</TooltipContent>
+                                  </Tooltip>
+                                ) : null
+                              }
+                            />
+                          </Box>
+                        </TableRowHeader>
+                      ) : column.actions ? (
+                        <TableCell key={column.id} align="end" onClick={stop}>
+                          <RowMenuButton />
+                        </TableCell>
+                      ) : (
+                        <TableCell key={column.id} label={column.label}>
+                          <Box data-column-content={column.id} minWidth="0">
+                            {cellOf(concept, column.id)}
+                          </Box>
+                        </TableCell>
+                      ),
+                    )}
+                  </TableRow>
+                </RowMenu>
               );
             })}
           </TableBody>

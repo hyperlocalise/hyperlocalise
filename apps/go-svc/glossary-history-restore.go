@@ -12,8 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Restoring applies one history event's values from before the change as a new version. It never
-// removes history, and it leaves review decisions and provenance alone.
+// Restoring applies one history event's values as a new version: those from before the change
+// (`restore`), or those the change itself made (`restore-version`). It never removes history, and it
+// leaves review decisions and provenance alone.
 
 var glossaryRestoreIgnoredFields = []string{"provenance", "reviewStatus"}
 
@@ -43,6 +44,39 @@ func glossaryEventRestorable(event glossaryHistoryEventRow, termExists bool) boo
 	}
 }
 
+// glossaryEventVersionRestorable reports whether the values an event made can be put back: its
+// concept or term still exists, and has other values now. values are the current ones.
+func glossaryEventVersionRestorable(event glossaryHistoryEventRow, values map[string]any) bool {
+	if values == nil || !slices.Contains([]string{"created", "proposed", "updated"}, event.EventType) {
+		return false
+	}
+	var changes []glossaryHistoryChange
+	_ = json.Unmarshal(event.Changes, &changes)
+	return slices.ContainsFunc(changes, func(change glossaryHistoryChange) bool {
+		return !slices.Contains(glossaryRestoreIgnoredFields, change.Field) &&
+			glossaryHistoryValueText(change.After) != glossaryHistoryValueText(values[change.Field])
+	})
+}
+
+// markRestorableGlossaryVersions sets VersionRestorable on the events of one concept.
+func (api *glossaryAPI) markRestorableGlossaryVersions(ctx context.Context, g glossaryRecord, conceptID string, events []glossaryHistoryEventRow) error {
+	concept, terms, err := currentGlossaryConceptValues(ctx, api.pool, g, conceptID)
+	if err != nil {
+		return err
+	}
+	for i, event := range events {
+		if !event.ConceptExists {
+			continue
+		}
+		values := concept
+		if event.TermID != nil {
+			values = terms[*event.TermID]
+		}
+		events[i].VersionRestorable = glossaryEventVersionRestorable(event, values)
+	}
+	return nil
+}
+
 func (api *glossaryAPI) conceptHistoryEvent(r *http.Request, g glossaryRecord) (glossaryHistoryEventRow, []glossaryHistoryChange, error) {
 	conceptID, eventID := r.PathValue("conceptId"), r.PathValue("eventId")
 	if !validGlossaryID(conceptID) || !validGlossaryID(eventID) {
@@ -66,7 +100,17 @@ func (api *glossaryAPI) conceptHistoryEvent(r *http.Request, g glossaryRecord) (
 	return events[0], changes, nil
 }
 
+// restoreGlossaryHistoryHandler takes one change back.
 func (api *glossaryAPI) restoreGlossaryHistoryHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
+	return api.restoreGlossaryHistory(r, actor, g, false)
+}
+
+// restoreGlossaryVersionHandler puts back what a concept or term had right after one change.
+func (api *glossaryAPI) restoreGlossaryVersionHandler(r *http.Request, actor glossaryActor, g glossaryRecord) (any, int, error) {
+	return api.restoreGlossaryHistory(r, actor, g, true)
+}
+
+func (api *glossaryAPI) restoreGlossaryHistory(r *http.Request, actor glossaryActor, g glossaryRecord, ownVersion bool) (any, int, error) {
 	ctx := r.Context()
 	if err := api.requireConceptWrite(ctx, actor, g); err != nil {
 		return nil, 0, err
@@ -75,13 +119,21 @@ func (api *glossaryAPI) restoreGlossaryHistoryHandler(r *http.Request, actor glo
 	if err != nil {
 		return nil, 0, err
 	}
-	if !event.Restorable {
+	if ownVersion {
+		if !slices.Contains([]string{"created", "proposed", "updated"}, event.EventType) {
+			return nil, 0, glossaryHistoryNotRestorable()
+		}
+	} else if !event.Restorable {
 		return nil, 0, glossaryHistoryNotRestorable()
 	}
-	before := map[string]any{}
+	values := map[string]any{}
 	for _, change := range changes {
-		if !slices.Contains(glossaryRestoreIgnoredFields, change.Field) {
-			before[change.Field] = change.Before
+		if slices.Contains(glossaryRestoreIgnoredFields, change.Field) {
+			continue
+		}
+		values[change.Field] = change.Before
+		if ownVersion {
+			values[change.Field] = change.After
 		}
 	}
 	tx, err := api.pool.Begin(ctx)
@@ -94,11 +146,11 @@ func (api *glossaryAPI) restoreGlossaryHistoryHandler(r *http.Request, actor glo
 	}
 	switch {
 	case event.TermID == nil:
-		err = restoreGlossaryConcept(ctx, tx, actor, g, event, before)
+		err = restoreGlossaryConcept(ctx, tx, actor, g, event, values)
 	case event.EventType == "deleted":
-		err = restoreDeletedGlossaryTerm(ctx, tx, actor, g, event, before)
+		err = restoreDeletedGlossaryTerm(ctx, tx, actor, g, event, values)
 	default:
-		err = restoreGlossaryTerm(ctx, tx, actor, g, event, before)
+		err = restoreGlossaryTerm(ctx, tx, actor, g, event, values)
 	}
 	if isUniqueViolation(err) {
 		return nil, 0, glossaryFailure(409, "duplicate_glossary_concept_term", "A term with the same locale and text already exists in this glossary")
@@ -117,7 +169,7 @@ func restoredFrom(event glossaryHistoryEventRow) map[string]any {
 	return map[string]any{"restoredFromEventId": event.ID}
 }
 
-func restoreGlossaryConcept(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, event glossaryHistoryEventRow, before map[string]any) error {
+func restoreGlossaryConcept(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, event glossaryHistoryEventRow, values map[string]any) error {
 	current, err := scanGlossaryConcept(db.QueryRow(ctx, `select `+glossaryConceptColumns+` from glossary_concepts c where c.id=$1 and c.glossary_id=$2 and c.archived_at is null`, *event.ConceptID, g.ID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return glossaryHistoryNotRestorable()
@@ -126,7 +178,7 @@ func restoreGlossaryConcept(ctx context.Context, db dictionaryDB, actor glossary
 		return err
 	}
 	next := current
-	if err := overlayGlossaryValues(&next, before); err != nil {
+	if err := overlayGlossaryValues(&next, values); err != nil {
 		return err
 	}
 	changes := diffGlossaryHistoryFields(glossaryConceptHistorySnapshot(current), glossaryConceptHistorySnapshot(next), glossaryConceptHistoryFields)
@@ -144,7 +196,7 @@ func restoreGlossaryConcept(ctx context.Context, db dictionaryDB, actor glossary
 	})
 }
 
-func restoreGlossaryTerm(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, event glossaryHistoryEventRow, before map[string]any) error {
+func restoreGlossaryTerm(ctx context.Context, db dictionaryDB, actor glossaryActor, g glossaryRecord, event glossaryHistoryEventRow, values map[string]any) error {
 	current, err := scanGlossaryTerm(db.QueryRow(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.id=$1 and t.glossary_id=$2 and t.archived_at is null`, *event.TermID, g.ID), g.SourceLocale)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return glossaryHistoryNotRestorable()
@@ -153,7 +205,7 @@ func restoreGlossaryTerm(ctx context.Context, db dictionaryDB, actor glossaryAct
 		return err
 	}
 	next := current
-	if err := overlayGlossaryValues(&next, before); err != nil {
+	if err := overlayGlossaryValues(&next, values); err != nil {
 		return err
 	}
 	changes := diffGlossaryHistoryFields(glossaryTermHistorySnapshot(current), glossaryTermHistorySnapshot(next), glossaryTermHistoryFields)

@@ -35,6 +35,11 @@ export const listingByFieldsMessages = defineMessages({
     id: "/UzbpX/kCf",
     description: "Placeholder of the search in the menu to group a list",
   },
+  rowActions: {
+    defaultMessage: "Actions",
+    id: "ueQDG3nYsm",
+    description: "Heading, for screen readers, of the column with a menu for each job or project",
+  },
   addField: {
     defaultMessage: "Add field",
     id: "yH43i0gKBb",

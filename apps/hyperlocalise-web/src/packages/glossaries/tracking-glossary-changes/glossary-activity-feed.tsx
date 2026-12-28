@@ -10,21 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { PersonAvatar } from "@/components/ui/person-avatar";
 import { SearchField } from "@/components/ui/search-field";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text, Title } from "@/components/ui/typography";
+import { Timeline, TimelineEntry, TimelineSkeleton } from "@/components/ui/timeline";
+import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -33,7 +29,6 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import {
   GlossaryCategoryBadge,
@@ -42,9 +37,9 @@ import {
 import { glossaryActivityFeedMessages as feedMessages } from "./glossary-activity-feed.messages";
 import {
   describeGlossaryEvent,
-  glossaryDayLabel,
+  glossaryEventAction,
+  glossaryEventActor,
   glossaryImportRunId,
-  groupGlossaryEventsByDay,
   type GlossaryHistoryEvent,
 } from "./glossary-changes";
 import { glossaryActivityMessages as messages } from "./glossary-changes.messages";
@@ -91,6 +86,7 @@ export function GlossaryActivityFeed({
   exportFailure,
   onExport,
   links,
+  now,
 }: {
   /** From `useGlossaryActivityFilters`. */
   filters: GlossaryActivityFilters;
@@ -111,10 +107,10 @@ export function GlossaryActivityFeed({
   exportFailure?: ReactNode;
   onExport: () => void;
   links: GlossaryActivityLinks;
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
   const intl = useIntl();
-  const timeZone = displayTimeZone(intl);
-  const days = useMemo(() => groupGlossaryEventsByDay(events, timeZone), [events, timeZone]);
   const unavailable = status === "unavailable";
 
   const categories: ViewToolbarFilterCategory<ActivityFilterField>[] = [
@@ -185,7 +181,7 @@ export function GlossaryActivityFeed({
               type="button"
               variant="outline"
               size="sm"
-              disabled={exporting || days.length === 0}
+              disabled={exporting || events.length === 0}
               onClick={onExport}
             >
               <DownloadSimpleIcon data-icon="inline-start" />
@@ -202,12 +198,8 @@ export function GlossaryActivityFeed({
         {exportFailure ? <Box paddingTop="1.5u">{exportFailure}</Box> : null}
       </Box>
 
-      {status === "loading" && days.length === 0 ? (
-        <Box display="grid" spacing="1.5u" aria-busy="true">
-          {Array.from({ length: 5 }, (_, index) => (
-            <Skeleton key={index} height={10} width="full" />
-          ))}
-        </Box>
+      {status === "loading" && events.length === 0 ? (
+        <TimelineSkeleton rows={5} />
       ) : status === "failed" || status === "unavailable" ? (
         <LoadError
           title={
@@ -224,7 +216,7 @@ export function GlossaryActivityFeed({
           }
           onRetry={unavailable ? undefined : onRetry}
         />
-      ) : days.length === 0 ? (
+      ) : events.length === 0 ? (
         <Empty size="compact" frame="dashed">
           <EmptyHeader>
             <EmptyTitle>
@@ -246,18 +238,14 @@ export function GlossaryActivityFeed({
               <FormattedMessage {...feedMessages.invalidCursor} />
             </Text>
           ) : null}
-          {days.map((day) => (
-            <Box tagName="section" key={day.key} display="grid" spacing="0.5u">
-              <Title tagName="h2" typographyRole="group-title" tone="content">
-                {glossaryDayLabel(day.occurredAt, intl)}
-              </Title>
-              <Rows spacing="0" dividers>
-                {day.events.map((event) => (
-                  <ActivityRow key={event.id} event={event} links={links} />
-                ))}
-              </Rows>
-            </Box>
-          ))}
+          <Timeline
+            items={events}
+            keyOf={(event) => event.id}
+            timeOf={(event) => event.occurredAt}
+            now={now}
+          >
+            {(event) => <ActivityRow event={event} links={links} />}
+          </Timeline>
           {hasMore ? (
             <Button
               type="button"
@@ -283,9 +271,7 @@ function ActivityRow({
   links: GlossaryActivityLinks;
 }) {
   const intl = useIntl();
-  const [open, setOpen] = useState(false);
   const runId = glossaryImportRunId(event);
-  const summary = describeGlossaryEvent(event, intl);
   const link = runId
     ? { element: links.importReport(runId), message: messages.report }
     : event.conceptId && event.conceptExists
@@ -293,66 +279,32 @@ function ActivityRow({
       : null;
 
   return (
-    <Box tagName="article" display="grid" spacing="1u" paddingY="1u" textSize="small">
-      <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <time
-                dateTime={event.occurredAt}
-                className="w-16 shrink-0 text-xs text-muted-foreground tabular-nums"
-              />
-            }
-          >
-            {intl.formatTime(event.occurredAt)}
-          </TooltipTrigger>
-          <TooltipContent>
-            {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
-          </TooltipContent>
-        </Tooltip>
-        <PersonAvatar
-          name={event.actorDisplayName}
-          userId={event.actorUserId}
-          avatarUrl={event.actorAvatarUrl}
-        />
-        <p className="min-w-0 flex-1 basis-64 text-pretty wrap-anywhere">
-          <Text tagName="span" weight="medium" size="inherit">
-            {event.actorDisplayName}
-          </Text>{" "}
-          <Text tagName="span" tone="subtle" size="inherit">
-            {summary}
-          </Text>
-        </p>
-        <GlossaryCategoryBadge category={event.category} />
-        <div className="flex shrink-0 items-center justify-end gap-1 sm:min-w-32">
-          {event.changes.length > 0 ? (
-            <Button
-              type="button"
-              variant="quiet"
-              size="xs"
-              aria-expanded={open}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <FormattedMessage {...(open ? messages.hideDetails : messages.showDetails)} />
-            </Button>
+    <TimelineEntry
+      actor={glossaryEventActor(event)}
+      action={glossaryEventAction(event)}
+      at={event.occurredAt}
+      title={(name) => (
+        <>
+          {name} {describeGlossaryEvent(event, intl)}
+        </>
+      )}
+      details={
+        <>
+          <GlossaryCategoryBadge category={event.category} />
+          {event.reason ? (
+            <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />
           ) : null}
-          {link ? (
-            <Button render={link.element} variant="quiet" size="xs">
-              <FormattedMessage {...link.message} />
-            </Button>
-          ) : null}
-        </div>
-      </Row>
-      {event.reason ? (
-        <p className="text-sm text-muted-foreground sm:ps-28">
-          <FormattedMessage {...messages.reason} values={{ reason: event.reason }} />
-        </p>
-      ) : null}
-      {open ? (
-        <div className="sm:ps-28">
-          <GlossaryChangeList changes={event.changes} />
-        </div>
-      ) : null}
-    </Box>
+        </>
+      }
+      actions={
+        link ? (
+          <Button render={link.element} variant="outline" size="xs">
+            <FormattedMessage {...link.message} />
+          </Button>
+        ) : null
+      }
+    >
+      <GlossaryChangeList changes={event.changes} />
+    </TimelineEntry>
   );
 }

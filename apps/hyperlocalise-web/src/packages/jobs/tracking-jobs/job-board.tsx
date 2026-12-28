@@ -23,6 +23,12 @@ import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import {
+  ROW_MENU_OPEN_CLASS_NAME,
+  RowMenu,
+  RowMenuButton,
+  type RowMenuContent,
+} from "@/components/ui/row-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
@@ -33,6 +39,7 @@ import { jobActionsMessages } from "./describing-jobs/job-actions.messages";
 import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
 import { jobBoardMessages as messages } from "./job-board.messages";
+import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
 import { sortBoardJobs } from "./job-order";
 import {
   isClosedJobStatus,
@@ -73,6 +80,8 @@ type CardSharedProps = {
   newJobIds?: ReadonlySet<string>;
   now?: number;
   renderJobLink: JobLinkRenderer;
+  /** The menu of a job. */
+  menuOf: (job: TrackedJob) => RowMenuContent;
   showProject: boolean;
 };
 
@@ -81,6 +90,7 @@ function JobBoardCard({
   newJobIds,
   now,
   renderJobLink,
+  menuOf,
   showProject,
 }: CardSharedProps & { job: TrackedJob }) {
   const intl = useIntl();
@@ -93,106 +103,117 @@ function JobBoardCard({
   const hasMeta = locales.length > 0 || Boolean(job.dueDate) || hasAssignees || showProject;
 
   return (
-    <article
-      className={cn(
-        "group relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
-        job.status === "failed"
-          ? "border-destructive-border hover:border-destructive-border"
-          : "border-border hover:border-foreground/25",
-        newJobIds?.has(job.id) && "animate-suggestion-flash motion-reduce:animate-none",
-      )}
-    >
-      {detailHref
-        ? renderJobLink({
-            href: detailHref,
-            kind: "card",
-            ariaLabel: intl.formatMessage(messages.openJob, { name }),
-            className:
-              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            children: null,
-          })
-        : null}
-
-      <Row spacing="1u" alignY="center" width="auto">
-        <Tooltip>
-          <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
-            {job.source.mark}
-          </TooltipTrigger>
-          <TooltipContent>{job.source.name}</TooltipContent>
-        </Tooltip>
-        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
-          <FormattedMessage
-            {...messages.kindWithTaskId}
-            values={{
-              kind: job.kind,
-              taskId: job.taskId,
-            }}
-          />
-        </Text>
-        <JobUrgentBadge job={job} />
-        {editorHref
+    <RowMenu {...menuOf(job)}>
+      <article
+        className={cn(
+          ROW_MENU_OPEN_CLASS_NAME,
+          "group relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
+          job.status === "failed"
+            ? "border-destructive-border hover:border-destructive-border"
+            : "border-border hover:border-foreground/25",
+          newJobIds?.has(job.id) && "animate-suggestion-flash motion-reduce:animate-none",
+        )}
+      >
+        {detailHref
           ? renderJobLink({
-              href: editorHref,
-              kind: "card-content-editor",
-              ariaLabel: openEditorLabel,
-              children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
+              href: detailHref,
+              kind: "card",
+              ariaLabel: intl.formatMessage(messages.openJob, { name }),
+              className:
+                "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+              children: null,
             })
           : null}
-      </Row>
 
-      <Tooltip whenTruncated>
-        <TooltipTrigger
-          render={
-            <p className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground" />
-          }
-        >
-          {name}
-        </TooltipTrigger>
-        <TooltipContent>{name}</TooltipContent>
-      </Tooltip>
+        <Row spacing="1u" alignY="center" width="auto">
+          <Tooltip>
+            <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
+              {job.source.mark}
+            </TooltipTrigger>
+            <TooltipContent>{job.source.name}</TooltipContent>
+          </Tooltip>
+          <Text
+            tagName="span"
+            minWidth="0"
+            flexSize="grow"
+            lineClamp={1}
+            size="xsmall"
+            tone="subtle"
+          >
+            <FormattedMessage
+              {...messages.kindWithTaskId}
+              values={{
+                kind: job.kind,
+                taskId: job.taskId,
+              }}
+            />
+          </Text>
+          <JobUrgentBadge job={job} />
+          {editorHref
+            ? renderJobLink({
+                href: editorHref,
+                kind: "card-content-editor",
+                ariaLabel: openEditorLabel,
+                children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
+              })
+            : null}
+          <RowMenuButton />
+        </Row>
 
-      {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
             render={
-              <Box
-                tagName="p"
-                display="flex"
-                alignY="start"
-                spacing="0.5u"
-                textSize="xsmall"
-                textTone="critical"
-                paddingTop="0.5u"
-              />
+              <p className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground" />
             }
           >
-            <ProblemIcon className="mt-px size-3.5 shrink-0" weight="fill" />
-            <Text tagName="span" lineClamp={2} size="inherit">
-              {failureSummary}
-            </Text>
+            {name}
           </TooltipTrigger>
-          <TooltipContent>{failureSummary}</TooltipContent>
+          <TooltipContent>{name}</TooltipContent>
         </Tooltip>
-      ) : null}
 
-      {hasMeta ? (
-        <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
-          {locales.length > 0 ? (
-            <Text tagName="span" minWidth="0" size="xsmall" tone="subtle">
-              <LanguageList locales={locales} show="code" limit={MAX_VISIBLE_LOCALES} />
-            </Text>
-          ) : null}
-          {showProject ? (
-            <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
-              {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
-            </Text>
-          ) : null}
-          <Box tagName="span" flexSize="grow" />
-          {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
-          <JobAssignees job={job} />
-        </Box>
-      ) : null}
-    </article>
+        {failureSummary ? (
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Box
+                  tagName="p"
+                  display="flex"
+                  alignY="start"
+                  spacing="0.5u"
+                  textSize="xsmall"
+                  textTone="critical"
+                  paddingTop="0.5u"
+                />
+              }
+            >
+              <ProblemIcon className="mt-px size-3.5 shrink-0" weight="fill" />
+              <Text tagName="span" lineClamp={2} size="inherit">
+                {failureSummary}
+              </Text>
+            </TooltipTrigger>
+            <TooltipContent>{failureSummary}</TooltipContent>
+          </Tooltip>
+        ) : null}
+
+        {hasMeta ? (
+          <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
+            {locales.length > 0 ? (
+              <Text tagName="span" minWidth="0" size="xsmall" tone="subtle">
+                <LanguageList locales={locales} show="code" limit={MAX_VISIBLE_LOCALES} />
+              </Text>
+            ) : null}
+            {showProject ? (
+              <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
+                {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
+              </Text>
+            ) : null}
+            <Box tagName="span" flexSize="grow" />
+            {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
+            <JobAssignees job={job} />
+          </Box>
+        ) : null}
+      </article>
+    </RowMenu>
   );
 }
 
@@ -468,6 +489,7 @@ export function JobBoard({
   newJobIds,
   now,
   renderJobLink,
+  editing,
   showProject,
 }: {
   emptyLabel: string;
@@ -477,10 +499,13 @@ export function JobBoard({
   newJobIds?: ReadonlySet<string>;
   now?: number;
   renderJobLink: JobLinkRenderer;
+  /** What the menu of a job can change. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   /** Say which project each job is in, for a board of several projects. */
   showProject: boolean;
 }) {
   const intl = useIntl();
+  const menuOf = useJobRowMenu({ renderJobLink, editing });
   const [collapsedColumns, setCollapsedColumns] = useState<ReadonlySet<JobStatusKey>>(
     () => new Set(DEFAULT_COLLAPSED_COLUMNS),
   );
@@ -547,6 +572,7 @@ export function JobBoard({
               newJobIds={newJobIds}
               now={now}
               renderJobLink={renderJobLink}
+              menuOf={menuOf}
               showProject={showProject}
             />
           );

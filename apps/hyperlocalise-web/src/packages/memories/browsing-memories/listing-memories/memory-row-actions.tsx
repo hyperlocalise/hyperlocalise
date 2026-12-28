@@ -15,22 +15,15 @@
 import {
   ArrowSquareOutIcon,
   ClockIcon,
-  DotsThreeIcon,
   DownloadSimpleIcon,
   FolderOpenIcon,
   PencilSimpleIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { RowMenuLinkItems } from "@/components/ui/row-menu";
 
 import { providerLabel, type MemoryListLinks, type MemoryListRow } from "../memory-list";
 import { memoryRowActionsMessages as messages } from "./memory-row-actions.messages";
@@ -40,76 +33,62 @@ export type MemoryRowActionHandlers = {
   onDelete: (memory: MemoryListRow) => void;
 };
 
-/** What a person can do with a memory in the library. Go-svc decides through its capabilities. */
-export function MemoryRowActions({
+/**
+ * What a person can do with a memory in the library, for its `RowMenu`. Go-svc decides through its
+ * capabilities.
+ */
+export function MemoryRowMenuItems({
   links,
   memory,
   onRename,
   onDelete,
 }: { links: MemoryListLinks; memory: MemoryListRow } & MemoryRowActionHandlers) {
-  const intl = useIntl();
   const { isLive } = memory;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="quiet"
-            aria-label={intl.formatMessage(messages.trigger, { memoryName: memory.name })}
+    <>
+      <RowMenuLinkItems link={links.memory({ memoryId: memory.id })} icon={<FolderOpenIcon />}>
+        <FormattedMessage {...messages.open} />
+      </RowMenuLinkItems>
+      {memory.externalUrl ? (
+        <DropdownMenuItem render={<a href={memory.externalUrl} target="_blank" rel="noreferrer" />}>
+          <ArrowSquareOutIcon />
+          <FormattedMessage
+            {...messages.openInTms}
+            values={{ provider: providerLabel(memory.externalProviderKind ?? "") }}
           />
-        }
-      >
-        <DotsThreeIcon weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem render={links.memory({ memoryId: memory.id })}>
-          <FolderOpenIcon />
-          <FormattedMessage {...messages.open} />
         </DropdownMenuItem>
-        {memory.externalUrl ? (
-          <DropdownMenuItem
-            render={<a href={memory.externalUrl} target="_blank" rel="noreferrer" />}
-          >
-            <ArrowSquareOutIcon />
-            <FormattedMessage
-              {...messages.openInTms}
-              values={{ provider: providerLabel(memory.externalProviderKind ?? "") }}
-            />
-          </DropdownMenuItem>
-        ) : null}
-        {isLive ? null : (
-          <>
-            {memory.capabilities?.edit.allowed ? (
-              <DropdownMenuItem onClick={() => onRename(memory)}>
-                <PencilSimpleIcon />
-                <FormattedMessage {...messages.rename} />
-              </DropdownMenuItem>
-            ) : null}
-            {memory.capabilities?.export.allowed ? (
-              <DropdownMenuItem render={links.exportMemory(memory.id)}>
-                <DownloadSimpleIcon />
-                <FormattedMessage {...messages.export} />
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem render={links.importHistory(memory.id)}>
-              <ClockIcon />
-              <FormattedMessage {...messages.importHistory} />
+      ) : null}
+      {isLive ? null : (
+        <>
+          <DropdownMenuSeparator />
+          {memory.capabilities?.edit.allowed ? (
+            <DropdownMenuItem onClick={() => onRename(memory)}>
+              <PencilSimpleIcon />
+              <FormattedMessage {...messages.rename} />
             </DropdownMenuItem>
-            {memory.capabilities?.delete.allowed ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={() => onDelete(memory)}>
-                  <TrashIcon />
-                  <FormattedMessage {...messages.delete} />
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          ) : null}
+          {memory.capabilities?.export.allowed ? (
+            <DropdownMenuItem render={links.exportMemory(memory.id)}>
+              <DownloadSimpleIcon />
+              <FormattedMessage {...messages.export} />
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuItem render={links.importHistory(memory.id)}>
+            <ClockIcon />
+            <FormattedMessage {...messages.importHistory} />
+          </DropdownMenuItem>
+          {memory.capabilities?.delete.allowed ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => onDelete(memory)}>
+                <TrashIcon />
+                <FormattedMessage {...messages.delete} />
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </>
+      )}
+    </>
   );
 }

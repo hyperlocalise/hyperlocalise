@@ -13,23 +13,17 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
+import { IdentificationBadgeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { aiSwitchMessages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -95,66 +89,37 @@ function MembersTableHeader({ showActions }: { showActions: boolean }) {
   );
 }
 
-function MemberRowActions({
+/** What people can do with a member of the team, or null when there is nothing. */
+function teamMemberMenuItems({
   member,
   canUpdateRole,
   canRemove,
-  isBusy,
   onChangeRole,
   onRemoveMember,
 }: {
   member: TeamMemberRow;
   canUpdateRole: boolean;
   canRemove: boolean;
-  isBusy: boolean;
   onChangeRole: (member: TeamMemberRow) => void;
   onRemoveMember: (member: TeamMemberRow) => void;
 }) {
-  const intl = useIntl();
-
-  if (!canUpdateRole && !canRemove) {
-    return null;
-  }
-
+  if (!canUpdateRole && !canRemove) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
-              email: member.email,
-            })}
-            disabled={isBusy}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" weight="bold" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {canUpdateRole ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>
-              <FormattedMessage {...teamDetailPageViewMessages.changeRole} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-        {canUpdateRole && canRemove ? <DropdownMenuSeparator /> : null}
-        {canRemove ? (
-          <DropdownMenuGroup>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onRemoveMember(member)}
-              disabled={isBusy}
-            >
-              <FormattedMessage {...teamDetailPageViewMessages.removeFromTeam} />
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      {canUpdateRole ? (
+        <DropdownMenuItem onClick={() => onChangeRole(member)}>
+          <IdentificationBadgeIcon />
+          <FormattedMessage {...teamDetailPageViewMessages.changeRole} />
+        </DropdownMenuItem>
+      ) : null}
+      {canUpdateRole && canRemove ? <DropdownMenuSeparator /> : null}
+      {canRemove ? (
+        <DropdownMenuItem variant="destructive" onClick={() => onRemoveMember(member)}>
+          <UserMinusIcon />
+          <FormattedMessage {...teamDetailPageViewMessages.removeFromTeam} />
+        </DropdownMenuItem>
+      ) : null}
+    </>
   );
 }
 
@@ -386,17 +351,63 @@ export function TeamDetailPageView({
                 });
 
                 return (
-                  <TableRow
+                  <RowMenu
                     key={member.workosUserId}
-                    flash={Boolean(done?.markAt(teamMemberPlace(member.workosUserId)))}
+                    label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
+                      email: member.email,
+                    })}
+                    disabled={isRemovingMember || isUpdatingMemberRole}
+                    items={
+                      pageState.canManageMembers && !removedMark
+                        ? teamMemberMenuItems({
+                            member,
+                            canUpdateRole,
+                            canRemove,
+                            onChangeRole: onEditingMemberChange,
+                            onRemoveMember: onRemovingMemberChange,
+                          })
+                        : null
+                    }
                   >
-                    <TableRowHeader>
-                      <Row spacing="1.5u" alignY="center">
-                        <PersonAvatar
-                          userId={member.workosUserId}
-                          name={member.email}
-                          size="default"
-                        />
+                    <TableRow flash={Boolean(done?.markAt(teamMemberPlace(member.workosUserId)))}>
+                      <TableRowHeader>
+                        <Row spacing="1.5u" alignY="center">
+                          <PersonAvatar
+                            userId={member.workosUserId}
+                            name={member.email}
+                            size="default"
+                          />
+                          <Row
+                            spacing="1u"
+                            spacingY="0.5u"
+                            alignY="center"
+                            wrap="wrap"
+                            constrainChildren={false}
+                          >
+                            <Text
+                              tagName="p"
+                              size="small"
+                              minWidth="0"
+                              lineClamp={1}
+                              weight="medium"
+                              tone="content"
+                            >
+                              {member.email}
+                              {isCurrentUser ? (
+                                <>
+                                  {" · "}
+                                  <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
+                                </>
+                              ) : null}
+                            </Text>
+                            {removedMark ?? done?.markAt(teamMemberPlace(member.workosUserId))}
+                          </Row>
+                        </Row>
+                      </TableRowHeader>
+
+                      <TableCell
+                        label={<FormattedMessage {...teamDetailPageViewMessages.columnRole} />}
+                      >
                         <Row
                           spacing="1u"
                           spacingY="0.5u"
@@ -404,72 +415,35 @@ export function TeamDetailPageView({
                           wrap="wrap"
                           constrainChildren={false}
                         >
-                          <Text
-                            tagName="p"
-                            size="small"
-                            minWidth="0"
-                            lineClamp={1}
-                            weight="medium"
-                            tone="content"
-                          >
-                            {member.email}
-                            {isCurrentUser ? (
-                              <>
-                                {" · "}
-                                <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                              </>
-                            ) : null}
-                          </Text>
-                          {removedMark ?? done?.markAt(teamMemberPlace(member.workosUserId))}
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Text
+                                  tagName="span"
+                                  display="block"
+                                  lineClamp={1}
+                                  size="small"
+                                  tone="content"
+                                >
+                                  {getTeamRoleLabel(member.role, intl)}
+                                </Text>
+                              }
+                            />
+                            <TooltipContent side="bottom" align="start">
+                              {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
+                            </TooltipContent>
+                          </Tooltip>
+                          {done?.markAt(teamMemberPlace(member.workosUserId, "role"))}
                         </Row>
-                      </Row>
-                    </TableRowHeader>
-
-                    <TableCell
-                      label={<FormattedMessage {...teamDetailPageViewMessages.columnRole} />}
-                    >
-                      <Row
-                        spacing="1u"
-                        spacingY="0.5u"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                      >
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <Text
-                                tagName="span"
-                                display="block"
-                                lineClamp={1}
-                                size="small"
-                                tone="content"
-                              >
-                                {getTeamRoleLabel(member.role, intl)}
-                              </Text>
-                            }
-                          />
-                          <TooltipContent side="bottom" align="start">
-                            {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
-                          </TooltipContent>
-                        </Tooltip>
-                        {done?.markAt(teamMemberPlace(member.workosUserId, "role"))}
-                      </Row>
-                    </TableCell>
-
-                    {pageState.canManageMembers ? (
-                      <TableCell align="end">
-                        <MemberRowActions
-                          member={member}
-                          canUpdateRole={canUpdateRole && !removedMark}
-                          canRemove={canRemove && !removedMark}
-                          isBusy={isRemovingMember || isUpdatingMemberRole}
-                          onChangeRole={onEditingMemberChange}
-                          onRemoveMember={onRemovingMemberChange}
-                        />
                       </TableCell>
-                    ) : null}
-                  </TableRow>
+
+                      {pageState.canManageMembers ? (
+                        <TableCell align="end">
+                          <RowMenuButton />
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  </RowMenu>
                 );
               })}
             </TableBody>

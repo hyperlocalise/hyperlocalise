@@ -190,6 +190,16 @@ export const FailedHalfWay: Story = {
   },
 };
 
+/** A right-click on a row opens the same menu as the button at its end. */
+export const RightClickOnEntry: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getAllByRole("button", { name: /Actions for/ })[1]!;
+    await userEvent.pointer({ keys: "[MouseRight]", target: button.closest("tr")! });
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Edit/ }));
+    await expect(args.onOpenEntry).toHaveBeenCalledWith(memoryEntriesFixture[1], { edit: true });
+  },
+};
+
 /** The deleted row says so for a moment before the list closes the gap. */
 export const DeleteEntry: Story = {
   play: async ({ args, canvas, userEvent }) => {

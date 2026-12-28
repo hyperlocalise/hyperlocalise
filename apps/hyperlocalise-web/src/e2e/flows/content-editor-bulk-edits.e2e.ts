@@ -22,7 +22,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { selectionResult, waitForDone } from "../helpers/done-mark";
+import { waitForDone } from "../helpers/done-mark";
 import { undoChangeEverywhere } from "../helpers/editor-actions";
 import {
   chooseStringAction,
@@ -37,6 +37,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { uiText } from "../helpers/ui-text";
+import { undoResultNoticeMessages } from "../../packages/strings/undoing-changes/undo-result-notice.messages";
 
 /** Time for a save to reach the database after the click. */
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -111,9 +112,9 @@ describe("editor changes that reach many strings", () => {
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
       await undoChangeEverywhere(page);
-      await selectionResult(page, uiText(stringHistoryMessages.undoDone, { count: 1 })).waitFor({
-        state: "visible",
-      });
+      await page
+        .getByText(uiText(undoResultNoticeMessages.restored, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible" });
 
       expect(await readTranslations(project.projectId)).toEqual({
         "header.save": { text: "Sauver", status: "needs_review" },

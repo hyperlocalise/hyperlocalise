@@ -22,9 +22,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { RowMenuButton } from "@/components/ui/row-menu";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListLinks, type MemoryListRow } from "../memory-list";
-import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
 function MemoryNameCell({
@@ -104,11 +104,9 @@ function MemoryProjectsCell({
 export function useTranslationMemoriesTableColumns(
   links: MemoryListLinks,
   {
-    onRename,
-    onDelete,
     markAt,
     isDeleted,
-  }: MemoryRowActionHandlers & {
+  }: {
     markAt?: (memoryId: string) => ReactNode;
     isDeleted?: (memoryId: string) => boolean;
   },
@@ -187,10 +185,7 @@ export function useTranslationMemoriesTableColumns(
       align: "end",
       // Truncating would cut off the button's focus ring.
       overflow: "wrap",
-      cell: (memory) =>
-        isDeleted?.(memory.id) ? null : (
-          <MemoryRowActions links={links} memory={memory} onRename={onRename} onDelete={onDelete} />
-        ),
+      cell: () => <RowMenuButton />,
     },
   ];
 }

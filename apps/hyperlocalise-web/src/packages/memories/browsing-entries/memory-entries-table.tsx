@@ -13,21 +13,17 @@
  * Version 2.0 or later.
  */
 import type { ReactNode, RefObject } from "react";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import {
   Table,
   TableBody,
@@ -334,100 +330,96 @@ export function MemoryEntriesTable({
                 updated: <RelativeTime value={entry.updatedAt} />,
               };
               return (
-                // A bigger target for the pointer. The keyboard opens the entry with its source text.
-                <TableRow
+                <RowMenu
                   key={entry.id}
-                  selected={isOpen || isChecked}
-                  onClick={isDeleted ? undefined : () => onOpenEntry(entry)}
+                  label={intl.formatMessage(messages.entryActionsAria, {
+                    sourceText: entry.sourceText,
+                  })}
+                  items={
+                    canEdit && !isDeleted ? (
+                      <>
+                        <DropdownMenuItem onClick={() => onOpenEntry(entry, { edit: true })}>
+                          <PencilSimpleIcon />
+                          <FormattedMessage {...messages.editEntry} />
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => onDeleteEntry(entry)}
+                        >
+                          <TrashIcon />
+                          <FormattedMessage {...messages.deleteEntry} />
+                        </DropdownMenuItem>
+                      </>
+                    ) : null
+                  }
                 >
-                  {selection ? (
-                    <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
-                      <Checkbox
-                        checked={isChecked}
-                        disabled={selection.disabled || isDeleted}
-                        onCheckedChange={(checked, { shiftKey }) =>
-                          selection.onSelect(entry.id, checked === true, shiftKey)
-                        }
-                        aria-label={intl.formatMessage(messages.selectEntryAria, {
-                          sourceText: entry.sourceText,
-                        })}
-                      />
-                    </TableCell>
-                  ) : null}
-                  {shown.map((column) =>
-                    column.id === "source" ? (
-                      <TableRowHeader key={column.id}>
-                        <Box data-column-content={column.id} minWidth="0">
-                          <EntryWithLanguage locale={localePair ? null : entry.sourceLocale}>
-                            <Button
-                              type="button"
-                              variant="link"
-                              align="start"
-                              width="shrink"
-                              height="content"
-                              tone="content"
-                              data-entry-id={entry.id}
-                              disabled={isDeleted}
-                              aria-current={isOpen ? "true" : undefined}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onOpenEntry(entry);
-                              }}
-                            >
-                              <EntryText text={entry.sourceText} locale={entry.sourceLocale} />
-                            </Button>
-                          </EntryWithLanguage>
-                        </Box>
-                      </TableRowHeader>
-                    ) : column.id === "actions" ? (
-                      <TableCell
-                        key={column.id}
-                        align="end"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        {canEdit && !isDeleted ? (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger
-                              render={
-                                <Button
-                                  type="button"
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  aria-label={intl.formatMessage(messages.entryActionsAria, {
-                                    sourceText: entry.sourceText,
-                                  })}
-                                />
-                              }
-                            >
-                              <DotsThreeIcon />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" minWidth="3xs">
-                              <DropdownMenuItem onClick={() => onOpenEntry(entry, { edit: true })}>
-                                <FormattedMessage {...messages.editEntry} />
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() => onDeleteEntry(entry)}
+                  {/* A bigger target for the pointer. The keyboard opens the entry with its source text. */}
+                  <TableRow
+                    selected={isOpen || isChecked}
+                    onClick={isDeleted ? undefined : () => onOpenEntry(entry)}
+                  >
+                    {selection ? (
+                      <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={selection.disabled || isDeleted}
+                          onCheckedChange={(checked, { shiftKey }) =>
+                            selection.onSelect(entry.id, checked === true, shiftKey)
+                          }
+                          aria-label={intl.formatMessage(messages.selectEntryAria, {
+                            sourceText: entry.sourceText,
+                          })}
+                        />
+                      </TableCell>
+                    ) : null}
+                    {shown.map((column) =>
+                      column.id === "source" ? (
+                        <TableRowHeader key={column.id}>
+                          <Box data-column-content={column.id} minWidth="0">
+                            <EntryWithLanguage locale={localePair ? null : entry.sourceLocale}>
+                              <Button
+                                type="button"
+                                variant="link"
+                                align="start"
+                                width="shrink"
+                                height="content"
+                                tone="content"
+                                data-entry-id={entry.id}
+                                disabled={isDeleted}
+                                aria-current={isOpen ? "true" : undefined}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  onOpenEntry(entry);
+                                }}
                               >
-                                <FormattedMessage {...messages.deleteEntry} />
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        ) : null}
-                      </TableCell>
-                    ) : (
-                      <TableCell
-                        key={column.id}
-                        numeric={column.numeric}
-                        label={column.id === "target" ? undefined : column.label}
-                      >
-                        <Box data-column-content={column.id} minWidth="0">
-                          {cells[column.id]}
-                        </Box>
-                      </TableCell>
-                    ),
-                  )}
-                </TableRow>
+                                <EntryText text={entry.sourceText} locale={entry.sourceLocale} />
+                              </Button>
+                            </EntryWithLanguage>
+                          </Box>
+                        </TableRowHeader>
+                      ) : column.id === "actions" ? (
+                        <TableCell
+                          key={column.id}
+                          align="end"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <RowMenuButton />
+                        </TableCell>
+                      ) : (
+                        <TableCell
+                          key={column.id}
+                          numeric={column.numeric}
+                          label={column.id === "target" ? undefined : column.label}
+                        >
+                          <Box data-column-content={column.id} minWidth="0">
+                            {cells[column.id]}
+                          </Box>
+                        </TableCell>
+                      ),
+                    )}
+                  </TableRow>
+                </RowMenu>
               );
             })}
           </TableBody>

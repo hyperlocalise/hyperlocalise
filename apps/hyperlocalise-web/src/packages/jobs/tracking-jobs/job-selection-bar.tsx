@@ -12,9 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Calendar } from "@/components/ui/calendar";
-import { PassedDueDayAlert } from "@/components/ui/due-date";
-import { DateInput } from "@/components/ui/date-input";
 import { useState, type ReactNode } from "react";
 import {
   BellSlashIcon,
@@ -27,7 +24,6 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { JobsIcon, UrgentIcon } from "@/components/ui/app-icons";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -50,18 +46,17 @@ import {
 import { LanguageList } from "@/components/ui/language";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
 import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
+import { JobDueDateForm } from "./job-due-date-form";
 import { jobSelectionBarMessages as messages } from "./job-selection-bar.messages";
 
 /** What the bar asks the app to do to the selected jobs. */
@@ -109,6 +104,7 @@ export function JobSelectionBar({
   people,
   confirm,
   onConfirmChange,
+  question,
   run,
   failure,
   result,
@@ -133,6 +129,8 @@ export function JobSelectionBar({
   /** The question that is open. It stays open until the app closes it, so people can try again. */
   confirm: JobSelectionConfirm | null;
   onConfirmChange: (confirm: JobSelectionConfirm | null) => void;
+  /** The jobs the question is about, when they are not the selected ones: a row's menu asked. */
+  question?: { count: number; jobs: readonly SelectedJob[] };
   /** The action that is going. Jobs can be deselected meanwhile, so it has its own count. */
   run: {
     count: number;
@@ -152,15 +150,15 @@ export function JobSelectionBar({
   onClear: () => void;
 }) {
   const intl = useIntl();
+  // What the questions are about: the selected jobs, or the one whose menu asked.
+  const asked = question ?? { count, jobs };
   const [assignOpen, setAssignOpen] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
-  const [dueDraft, setDueDraft] = useState("");
-  const [dueMissing, setDueMissing] = useState(false);
   // Cancel also cancels every unfinished task that comes after each selected job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
-  const going = jobs.filter((job) => job.deletable);
+  const going = asked.jobs.filter((job) => job.deletable);
   const dismissable = jobs.filter((job) => job.dismissable).map((job) => job.id);
-  const staying = jobs.length - going.length;
+  const staying = asked.jobs.length - going.length;
   const isPending = run !== null;
   const pendingCount = run?.count ?? count;
 
@@ -176,8 +174,6 @@ export function JobSelectionBar({
 
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
-    setDueDraft("");
-    setDueMissing(false);
     onAction({ action: "update", changes: { dueAt } });
   };
 
@@ -282,31 +278,7 @@ export function JobSelectionBar({
             <FormattedMessage {...messages.dueDate} />
           </PopoverTrigger>
           <PopoverContent align="end" width="auto" padding="1.5u" spacing="1.5u" sideOffset={4}>
-            <DateInput
-              calendar={false}
-              aria-label={intl.formatMessage(messages.dueDateInputAria)}
-              aria-invalid={(dueMissing && !dueDraft) || undefined}
-              value={dueDraft}
-              onValueChange={setDueDraft}
-            />
-            <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
-            <PassedDueDayAlert day={dueDraft} />
-            <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
-                <FormattedMessage {...messages.clearDueDate} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                // Never disabled: a typed date only counts once this press leaves its field.
-                onClick={() => {
-                  if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
-                  else setDueMissing(true);
-                }}
-              >
-                <FormattedMessage {...messages.applyDueDate} />
-              </Button>
-            </Row>
+            <JobDueDateForm onSubmit={setDueAt} />
           </PopoverContent>
         </Popover>
 
@@ -357,11 +329,17 @@ export function JobSelectionBar({
         open={confirm === "delete"}
         onOpenChange={() => onConfirmChange(null)}
         title={
-          <FormattedMessage {...messages.deleteTitle} values={{ count: going.length || count }} />
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ count: going.length || asked.count }}
+          />
         }
         description={<FormattedMessage {...messages.deleteDescription} />}
         confirmLabel={
-          <FormattedMessage {...messages.confirmDelete} values={{ count: going.length || count }} />
+          <FormattedMessage
+            {...messages.confirmDelete}
+            values={{ count: going.length || asked.count }}
+          />
         }
         pending={isPending}
         failure={failure}
@@ -384,10 +362,12 @@ export function JobSelectionBar({
       <ConfirmDialog
         open={confirm === "cancel"}
         onOpenChange={() => onConfirmChange(null)}
-        title={<FormattedMessage {...messages.cancelTitle} values={{ count }} />}
+        title={<FormattedMessage {...messages.cancelTitle} values={{ count: asked.count }} />}
         description={<FormattedMessage {...messages.cancelDescription} />}
         cancelLabel={<FormattedMessage {...messages.keepJobs} />}
-        confirmLabel={<FormattedMessage {...messages.confirmCancel} values={{ count }} />}
+        confirmLabel={
+          <FormattedMessage {...messages.confirmCancel} values={{ count: asked.count }} />
+        }
         icon={ProhibitIcon}
         destructive
         pending={isPending}

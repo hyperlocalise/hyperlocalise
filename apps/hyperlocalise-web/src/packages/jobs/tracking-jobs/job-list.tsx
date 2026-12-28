@@ -20,6 +20,7 @@ import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { NoValue } from "@/components/ui/no-value";
+import { RowMenu, RowMenuButton, type RowMenuContent } from "@/components/ui/row-menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   Table,
@@ -55,6 +56,7 @@ import { JobAssignees } from "./describing-jobs/job-assignees";
 import { JobDueDate } from "./describing-jobs/job-due-date";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
+import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
 import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages } from "./job-table.messages";
@@ -246,6 +248,7 @@ function JobListRow({
   isNew,
   job,
   now,
+  menu,
   renderJobLink,
   selection,
   onSelect,
@@ -257,6 +260,7 @@ function JobListRow({
   isNew: boolean;
   job: TrackedJob;
   now: number;
+  menu: RowMenuContent;
   renderJobLink: JobLinkRenderer;
   selection?: JobListSelection;
   /** With `shiftKey`, every job from the last one ticked takes the same state. */
@@ -294,48 +298,53 @@ function JobListRow({
   };
 
   return (
-    <TableRow selected={isSelected} flash={isNew}>
-      {selection ? (
-        <TableCell stackAtStart>
-          <Checkbox
-            checked={isSelected}
-            disabled={selection.disabled}
-            aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
-            onCheckedChange={(checked, { shiftKey }) =>
-              onSelect(job.id, checked === true, shiftKey)
-            }
-          />
-        </TableCell>
-      ) : null}
-      {columns.map((column) =>
-        column.id === "name" ? (
-          <TableRowHeader key={column.id}>
-            <Box data-column-content={column.id} minWidth="0">
-              <JobRowName job={job} renderJobLink={renderJobLink} />
-              <Box hideAbove="small" paddingTop="0.5u">
-                <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+    <RowMenu {...menu}>
+      <TableRow selected={isSelected} flash={isNew}>
+        {selection ? (
+          <TableCell stackAtStart>
+            <Checkbox
+              checked={isSelected}
+              disabled={selection.disabled}
+              aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
+              onCheckedChange={(checked, { shiftKey }) =>
+                onSelect(job.id, checked === true, shiftKey)
+              }
+            />
+          </TableCell>
+        ) : null}
+        {columns.map((column) =>
+          column.id === "name" ? (
+            <TableRowHeader key={column.id}>
+              <Box data-column-content={column.id} minWidth="0">
+                <JobRowName job={job} renderJobLink={renderJobLink} />
+                <Box hideAbove="small" paddingTop="0.5u">
+                  <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+                </Box>
               </Box>
-            </Box>
-          </TableRowHeader>
-        ) : column.id === "actions" ? (
-          <TableCell key={column.id} align="end">
-            {job.editorHref
-              ? renderJobLink({
-                  href: job.editorHref,
-                  kind: "row-content-editor",
-                  children: intl.formatMessage(jobActionsMessages.openEditor),
-                })
-              : null}
-          </TableCell>
-        ) : (
-          <TableCell key={column.id} hideBelow="small">
-            <Box data-column-content={column.id} minWidth="0">
-              {cells[column.id]}
-            </Box>
-          </TableCell>
-        ),
-      )}
-    </TableRow>
+            </TableRowHeader>
+          ) : column.id === "actions" ? (
+            <TableCell key={column.id} align="end">
+              <Row spacing="0.5u" alignX="end" alignY="center" constrainChildren={false}>
+                {job.editorHref
+                  ? renderJobLink({
+                      href: job.editorHref,
+                      kind: "row-content-editor",
+                      children: intl.formatMessage(jobActionsMessages.openEditor),
+                    })
+                  : null}
+                <RowMenuButton />
+              </Row>
+            </TableCell>
+          ) : (
+            <TableCell key={column.id} hideBelow="small">
+              <Box data-column-content={column.id} minWidth="0">
+                {cells[column.id]}
+              </Box>
+            </TableCell>
+          ),
+        )}
+      </TableRow>
+    </RowMenu>
   );
 }
 
@@ -350,6 +359,7 @@ export function JobList({
   newJobIds,
   now,
   renderJobLink,
+  editing,
   selection,
   showProject,
   sort = null,
@@ -362,6 +372,8 @@ export function JobList({
   newJobIds?: ReadonlySet<string>;
   now?: number;
   renderJobLink: JobLinkRenderer;
+  /** What the menu of a job can change. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   selection?: JobListSelection;
   /** Say which project each job is in, for a list of several projects. */
   showProject: boolean;
@@ -389,6 +401,7 @@ export function JobList({
     selectedCount: selection?.count ?? 0,
     onSelect: (jobIds, selected) => selection?.onSetMany(jobIds, selected),
   });
+  const menuOf = useJobRowMenu({ renderJobLink, editing });
   const table = useJobListLayout();
   const controls = useTableColumnControls({
     columns: useJobListColumns({ showProject }),
@@ -477,6 +490,7 @@ export function JobList({
                   isNew={newJobIds?.has(job.id) ?? false}
                   job={job}
                   now={clock}
+                  menu={menuOf(job)}
                   renderJobLink={renderJobLink}
                   selection={selection}
                   onSelect={select}
