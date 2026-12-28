@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { sharedMaxLength } from "@/packages/strings/describing-strings/shared-max-length";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
@@ -44,6 +45,7 @@ import {
 } from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
+import { ContentEditorKeyLimitDialog } from "./content-editor-key-limit-dialog";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
 import {
   ContentEditorKeyDetailsEditingContext,
@@ -957,6 +959,7 @@ export function ProjectFileContentEditorWorkspace({
     undoSourceApproval,
     isSavingSourceReview,
     setMaxLength,
+    setMaxLengths,
     isSavingMaxLength,
     setSourceText,
     isSavingSourceText,
@@ -1193,6 +1196,38 @@ export function ProjectFileContentEditorWorkspace({
       setKeyTags({ stringIds, onSaved });
     },
     [failures, intl, keyStringIds],
+  );
+  const [keyLimits, setKeyLimits] = useState<{
+    stringIds: string[];
+    sharedLimit: number | null;
+    canRemove: boolean;
+    onSaved: () => void;
+  } | null>(null);
+  const openKeyLimitDialog = useCallback(
+    (segmentIds: string[], onSaved: () => void) => {
+      const stringIds = keyStringIds(segmentIds);
+      if (stringIds.length === 0) {
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noLimitStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noLimitStrings),
+        });
+        return;
+      }
+      const ticked = new Set(stringIds);
+      const strings = (contentEditorFile?.segments ?? []).filter((segment) =>
+        ticked.has(segment.externalStringId),
+      );
+      setKeyLimits({
+        stringIds,
+        sharedLimit: strings.length === ticked.size ? sharedMaxLength(strings) : null,
+        // A ticked string that is not loaded may have a limit.
+        canRemove:
+          strings.length < ticked.size ||
+          strings.some((segment) => segment.maxLength || segment.otherCopiesMaxLength),
+        onSaved,
+      });
+    },
+    [contentEditorFile, failures, intl, keyStringIds],
   );
   const glossaryTermsForQaGate = useCallback(
     async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
@@ -2130,6 +2165,10 @@ export function ProjectFileContentEditorWorkspace({
 
   // A merged row stands for several strings, and an edit would change only one of them.
   const canEditKeyDetails = Boolean(editorBehavior?.canEditKeyDetails && isNativeProject);
+  // A limit holds in every language, so it is for people who manage the strings.
+  const canSetKeyLimits = Boolean(
+    contentEditorFile && isNativeProject && canManageStrings && !taskScoped && catGoSvcClient,
+  );
   // The filter menu sets the qualifier and the other fields after this.
   const showQuickFilter = useCallback(
     (filter: ContentEditorQueueFilter) => {
@@ -3391,6 +3430,9 @@ export function ProjectFileContentEditorWorkspace({
                                               ...(canEditKeyDetails
                                                 ? { onEditKeyTags: openKeyTagsDialog }
                                                 : {}),
+                                              ...(canSetKeyLimits
+                                                ? { onEditKeyLimits: openKeyLimitDialog }
+                                                : {}),
                                             }}
                                             initialSegmentKeyOrId={
                                               openedSegmentKey ?? initialSegmentKey
@@ -3484,6 +3526,42 @@ export function ProjectFileContentEditorWorkspace({
                       projectId={projectId}
                       segment={linkedIssuesSegment}
                     />
+                    {canSetKeyLimits ? (
+                      <ContentEditorKeyLimitDialog
+                        open={keyLimits != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setKeyLimits(null);
+                          }
+                        }}
+                        stringCount={keyLimits?.stringIds.length ?? 0}
+                        sharedLimit={keyLimits?.sharedLimit ?? null}
+                        canRemove={keyLimits?.canRemove ?? false}
+                        onSave={async (maxLength, onProgress) => {
+                          if (!keyLimits) {
+                            return;
+                          }
+                          const { stringIds, onSaved } = keyLimits;
+                          await setMaxLengths({
+                            externalStringIds: stringIds,
+                            maxLength,
+                            onProgress,
+                          });
+                          onSaved();
+                          failures.results.showOnStrings(stringIds, {
+                            title:
+                              maxLength === null
+                                ? intl.formatMessage(projectFileCatWorkspaceMessages.limitRemoved, {
+                                    count: stringIds.length,
+                                  })
+                                : intl.formatMessage(projectFileCatWorkspaceMessages.limitSaved, {
+                                    count: stringIds.length,
+                                    limit: maxLength,
+                                  }),
+                          });
+                        }}
+                      />
+                    ) : null}
                     {canEditKeyDetails ? (
                       <ContentEditorKeyTagsDialog
                         open={keyTags != null}
