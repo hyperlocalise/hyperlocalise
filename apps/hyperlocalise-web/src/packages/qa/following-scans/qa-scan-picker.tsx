@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { ProjectQaReport } from "./qa-report";
 
 /** The one place to switch between scans. The latest scan is listed first. */
@@ -38,7 +39,7 @@ export function QaScanPicker({
   const intl = useIntl();
   const selected = reports.find((row) => row.id === selectedId);
   const formatDate = (row: ProjectQaReport) =>
-    intl.formatDate(row.completedAt ?? row.createdAt, { dateStyle: "medium", timeStyle: "short" });
+    formatTimestamp(row.completedAt ?? row.createdAt, intl);
   const summary = (row: ProjectQaReport) => {
     if (row.status === "failed") return intl.formatMessage(qaScanMessages.scanOptionFailed);
     if (row.status !== "succeeded") return intl.formatMessage(qaScanMessages.scanOptionRunning);

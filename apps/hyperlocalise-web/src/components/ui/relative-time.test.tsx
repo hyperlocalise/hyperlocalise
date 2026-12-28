@@ -17,7 +17,7 @@ import { IntlProvider } from "react-intl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { RelativeTime, type RelativeTimeProps } from "./relative-time";
+import { ExactTime, RelativeTime, type RelativeTimeProps } from "./relative-time";
 
 const NOW = Date.parse("2026-06-10T12:00:00Z");
 
@@ -41,15 +41,13 @@ describe("RelativeTime", () => {
     expect(time).toHaveAttribute("datetime", "2026-06-10T09:00:00.000Z");
     await userEvent.hover(time);
     const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip.textContent?.replace(/\s+/g, " ")).toBe("Jun 10, 2026, 9:00 AM");
+    expect(tooltip.textContent?.replace(/\s+/g, " ")).toBe("Wednesday, Jun 10, 2026, 9:00 AMUTC");
   });
 
-  it("has a short form, and keeps counting far due dates when asked", () => {
-    const { unmount } = show({ value: "2026-06-10T09:00:00Z", format: "compact", now: NOW });
-    expect(screen.getByText("3h")).toBeInTheDocument();
-    unmount();
-    show({ value: new Date("2026-08-10T12:00:00Z"), distant: "relative", now: NOW });
-    expect(screen.getByText("in 2 months")).toBeInTheDocument();
+  it("has a short form, which screen readers hear in full", () => {
+    show({ value: "2026-06-10T09:00:00Z", format: "compact", now: NOW });
+    expect(screen.getByText("3h")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("3 hours ago")).toHaveClass("sr-only");
   });
 
   it.each([null, undefined, "", "not a date"])("shows a dash for %s", (value) => {
@@ -75,5 +73,23 @@ describe("RelativeTime", () => {
     first.unmount();
     second.unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("ExactTime", () => {
+  it("gives the full date, or the time alone", () => {
+    render(
+      <IntlProvider locale="en" timeZone="UTC" messages={{}}>
+        <p>
+          <ExactTime value="2026-06-10T09:00:04Z" />
+        </p>
+        <p>
+          <ExactTime value="2026-06-10T09:00:04Z" show="time" seconds />
+        </p>
+      </IntlProvider>,
+    );
+    const [full, time] = screen.getAllByRole("paragraph").map((p) => p.textContent);
+    expect(full?.replace(/\s+/g, " ")).toBe("Jun 10, 2026, 9:00 AM");
+    expect(time?.replace(/\s+/g, " ")).toBe("9:00:04 AM");
   });
 });

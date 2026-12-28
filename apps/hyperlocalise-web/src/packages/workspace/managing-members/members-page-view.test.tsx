@@ -248,12 +248,12 @@ describe("MembersPageView", () => {
       ],
       lastActive: {
         status: "loaded",
-        byWorkosUserId: { user_001: "2026-11-30T10:00:00.000Z" },
+        byWorkosUserId: { user_001: "2025-11-30T10:00:00.000Z" },
         onShow: vi.fn(),
       },
     });
 
-    expect(screen.getByText("Nov 30, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nov 30, 2025")).toBeInTheDocument();
     expect(screen.getByText("No recent activity")).toBeInTheDocument();
   });
 

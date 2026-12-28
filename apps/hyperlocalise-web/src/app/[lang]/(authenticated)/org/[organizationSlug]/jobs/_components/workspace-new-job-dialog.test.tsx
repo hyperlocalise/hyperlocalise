@@ -1195,7 +1195,9 @@ describe("WorkspaceNewJobDialog", () => {
   it("starts with the project's due date only while that is ahead", async () => {
     const year = new Date().getFullYear() + 1;
     const { unmount } = renderDialog({ projectDueAt: `${year}-03-15T12:00:00.000Z` });
-    expect(await screen.findByRole("button", { name: "Due date Due Mar 15" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: `Due date Due Mar 15, ${year}` }),
+    ).toBeInTheDocument();
     unmount();
 
     renderDialog({ projectDueAt: "2020-03-15T12:00:00.000Z" });

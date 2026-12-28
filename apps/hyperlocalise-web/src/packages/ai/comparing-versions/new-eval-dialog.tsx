@@ -28,6 +28,7 @@ import {
   type ProjectIcon,
 } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import type { EvalTestSet, EvalVersion, NewEval } from "./eval";
 import { newEvalDialogMessages as messages } from "./new-eval-dialog.messages";
@@ -138,7 +139,7 @@ function NewEvalForm({
       testSet: intl.formatMessage(messages.testSetName, {
         project: project?.name ?? "",
         language: languageName(draft.targetLocale ?? "en"),
-        date: intl.formatDate(new Date(), { dateStyle: "medium" }),
+        date: formatFullDay(new Date(), intl),
       }),
       version: versionName,
       second: (name) => intl.formatMessage(messages.nameSecond, { name }),

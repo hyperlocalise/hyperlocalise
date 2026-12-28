@@ -37,7 +37,7 @@ const match: ContentEditorTranslationMemoryMatch = {
   provenance: {
     approvedBy: "Ada Lovelace",
     projectName: "Mobile app",
-    lastChangedAt: "2026-12-03T12:00:00.000Z",
+    lastChangedAt: "2025-12-03T12:00:00.000Z",
   },
 };
 
@@ -49,7 +49,7 @@ const DETAIL_TEXTS = {
   adapted: "Numbers and tags updated",
   person: "Approved by Ada Lovelace",
   project: "Project: Mobile app",
-  changed: "Changed Dec 3, 2026",
+  changed: "Dec 3, 2025",
 };
 
 describe("ContentEditorTmMatchList details", () => {

@@ -49,6 +49,7 @@ import {
   resolveRunReport,
   runHasDetails,
 } from "./run-summary";
+import { ExactTime } from "@/components/ui/relative-time";
 
 // Agent reports use ## and ### headings; at their editor size they overpower a table row.
 const RUN_REPORT_CONTENT_CLASS = cn(
@@ -90,7 +91,7 @@ function RunSummaryScalar({ value }: { value: unknown }) {
     return <>{intl.formatNumber(value)}</>;
   }
   if (typeof value === "string" && isIsoDateTime(value)) {
-    return <>{intl.formatDate(value, { dateStyle: "medium", timeStyle: "short" })}</>;
+    return <ExactTime value={value} />;
   }
   return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
@@ -367,8 +368,7 @@ export function RunHistoryTable({
       kind: "date",
       width: "medium",
       sortValue: ({ completedAt }) => completedAt && Date.parse(completedAt),
-      cell: ({ completedAt }) =>
-        completedAt && intl.formatDate(completedAt, { dateStyle: "medium", timeStyle: "short" }),
+      cell: ({ completedAt }) => completedAt && <ExactTime value={completedAt} />,
     },
   ];
 

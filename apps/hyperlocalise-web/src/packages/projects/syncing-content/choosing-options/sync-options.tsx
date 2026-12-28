@@ -42,6 +42,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { serviceName } from "@/packages/projects/tracking-syncs/content-source";
 import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   SYNC_MESSAGE_VALUES,
@@ -560,10 +561,7 @@ export function SyncOptions({
               <FormattedMessage
                 {...messages.nextRun}
                 values={{
-                  time: intl.formatDate(saved.nextRunAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }),
+                  time: formatTimestamp(saved.nextRunAt, intl),
                 }}
               />
             ) : null

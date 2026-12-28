@@ -49,6 +49,7 @@ import {
   type FieldDraft,
 } from "@/packages/custom-fields/filling-in-fields/field-draft";
 import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { projectDialogMessages as messages } from "./project-dialog.messages";
 import {
@@ -256,7 +257,7 @@ export function ProjectDialog({
           trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDay} />}
         >
           {values.dueAt
-            ? intl.formatDate(values.dueAt, { dateStyle: "medium" })
+            ? formatFullDay(values.dueAt, intl)
             : intl.formatMessage(messages.dueDateLabel)}
         </DatePickerButton>
       ) : null}

@@ -42,6 +42,7 @@ import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
 import { DomainStat } from "@/packages/domains/researching-domains/domain-stat";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { searchConsoleMessages as messages } from "./search-console.messages";
 import {
@@ -406,10 +407,7 @@ function InspectionResult({ inspection }: { inspection: PageInspection }) {
     status?.lastCrawlTime
       ? {
           label: intl.formatMessage(messages.inspectCrawl),
-          value: intl.formatDate(new Date(status.lastCrawlTime), {
-            dateStyle: "medium",
-            timeStyle: "short",
-          }),
+          value: formatTimestamp(status.lastCrawlTime, intl),
         }
       : null,
     status?.googleCanonical

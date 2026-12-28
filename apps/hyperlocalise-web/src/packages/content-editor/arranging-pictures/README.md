@@ -9,6 +9,9 @@ stage, its tools and its time below it, and its words with the next step beside 
   - `StageZoom`: the zoom buttons
   - `NextStep`: the end of the words, with what went wrong and the one button for the next step
 
+- `picture-languages.tsx`: every language with a small picture and where it stands, for `languages` of
+  `PictureStudio`. The app loads each one: `content-editor-picture-languages.tsx`
+
 ```tsx
 <PictureStudio
   bar={title}

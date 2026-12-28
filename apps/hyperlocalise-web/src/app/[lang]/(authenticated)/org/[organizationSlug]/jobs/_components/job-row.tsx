@@ -19,7 +19,6 @@ import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { getCrowdinTargetLocales } from "./provider-crowdin-job-display";
@@ -102,11 +101,6 @@ const jobStatusLabels = {
 
 export function formatJobStatusLabel(status: ApiJob["status"]) {
   return jobStatusLabels[status];
-}
-
-/** Far due dates read better as "in 2 months" than as a date. */
-export function formatJobTime(value: string, intl: TimestampIntl, now = Date.now()) {
-  return formatRelativeTimestamp(value, intl, now, { distant: "relative" });
 }
 
 export function sourceLabel(job: ApiJob) {

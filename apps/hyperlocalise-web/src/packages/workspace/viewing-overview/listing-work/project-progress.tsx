@@ -79,7 +79,7 @@ export function OverviewProjectProgress({
     } else if (progress?.isComplete && progress.lastActivityAt) {
       next.push(
         intl.formatMessage(messages.updatedAgo, {
-          time: formatRelativeTimestamp(progress.lastActivityAt, intl, now),
+          time: formatRelativeTimestamp(progress.lastActivityAt, intl, now, { inSentence: true }),
         }),
       );
     }

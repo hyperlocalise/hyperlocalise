@@ -104,6 +104,7 @@ import { qaDisplayText, qaExcerpt } from "./showing-findings/qa-display-text";
 import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { QaText, type FindingTone } from "./showing-findings/qa-text";
 import { qaGuidelineMessages } from "./qa-guideline.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
   projectName?: string;
@@ -1084,7 +1085,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           ) : null}
           {completedAt ? (
             <DescriptionItem label={intl.formatMessage(originalMessages.checked)}>
-              {intl.formatDate(completedAt, { dateStyle: "medium", timeStyle: "short" })}
+              <ExactTime value={completedAt} />
             </DescriptionItem>
           ) : null}
           {mqm ? (

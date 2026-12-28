@@ -94,6 +94,37 @@ describe("image workspace", () => {
       expect.objectContaining({ method: "POST" }),
     );
   });
+  it.each([
+    ["opens another language once the words are saved", 200, true],
+    ["keeps the words on the screen when they couldn't be saved", 500, false],
+  ])("%s", async (_name, status, isSaved) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, options) =>
+        options?.method && options.method !== "GET"
+          ? Response.json({ textLayers: initialLayers }, { status })
+          : Response.json({ textLayers: initialLayers }),
+      ),
+    );
+    const onLeave = vi.fn();
+    const user = userEvent.setup();
+    show({
+      languages: ({ saveFirst }: { saveFirst: () => Promise<boolean> }) => (
+        <button type="button" onClick={() => void saveFirst().then(onLeave)}>
+          French
+        </button>
+      ),
+    });
+
+    await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus proche");
+    await user.click(screen.getByRole("button", { name: "French" }));
+
+    await waitFor(() => expect(onLeave).toHaveBeenCalledWith(isSaved));
+    if (!isSaved) {
+      expect(screen.getByLabelText(/^Exact replacement/)).toHaveValue("Plus proche");
+      expect(screen.getByRole("alert")).toBeVisible();
+    }
+  });
   it("retries failed extraction directly", async () => {
     let extractionAttempts = 0;
     const fetchMock = vi.fn(async (_url, options) => {

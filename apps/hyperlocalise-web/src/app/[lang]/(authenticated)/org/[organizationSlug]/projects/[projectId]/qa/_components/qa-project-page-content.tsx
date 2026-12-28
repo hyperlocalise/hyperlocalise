@@ -91,6 +91,7 @@ import {
 } from "@/packages/qa/following-scans/qa-project-overview";
 import { QaSettingsDialog } from "@/packages/qa/setting-checks/qa-settings-dialog";
 import { QaScanPicker } from "@/packages/qa/following-scans/qa-scan-picker";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 const PAGE_SIZE = 100;
 /** How often a running scan is read without live sync. */
@@ -432,10 +433,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           <AlertDescription layout="row">
             <Text tagName="span" size="inherit">
               {intl.formatMessage(messages.olderScanBanner, {
-                date: intl.formatDate(report.completedAt ?? report.createdAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
+                date: formatTimestamp(report.completedAt ?? report.createdAt, intl),
               })}
             </Text>
             <Button variant="outline" size="sm" onClick={() => pageStore.selectLatestRun()}>

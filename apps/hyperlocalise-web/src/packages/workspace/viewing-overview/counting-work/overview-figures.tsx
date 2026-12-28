@@ -30,6 +30,8 @@ import { countDueAssignments } from "../overview-format";
 import type { OverviewAdaptiveState, OverviewMode } from "../overview-mode";
 import { overviewPageMessages as messages } from "../overview-page.messages";
 import { overviewStateMessages as stateMessages } from "../overview-state.messages";
+import { calendarDay } from "@/lib/time-zone/calendar-day";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 type OverviewMetric = {
   key: string;
@@ -42,7 +44,7 @@ type OverviewMetric = {
 function DailySparkline({ label, series }: { label: string; series: readonly number[] }) {
   const intl = useIntl();
   const days = dailySeriesDays(undefined, series.length).map((day) =>
-    intl.formatDate(day, { day: "numeric", month: "short", timeZone: "UTC" }),
+    formatDay(calendarDay(day, "UTC"), intl),
   );
   return (
     <Sparkline
