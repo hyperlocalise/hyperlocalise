@@ -19,6 +19,7 @@ import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { tagSyncChanges, type SyncChangeActor } from "@/lib/sync/sync-changes";
 
+import { changedSinceJobStarted } from "./project-translation-job-guard";
 import type { TranslationOrigin } from "./translation-origin-rule";
 
 const logger = createLogger("project-translation-revisions");
@@ -210,6 +211,61 @@ export async function loadJobStartedAt(
     sourceReadAt > createdAt
     ? sourceReadAt
     : createdAt;
+}
+
+/**
+ * The translations of `before` for {@link changedSinceJobStarted}. One that holds what an undo of
+ * this job put back counts from when that version was made, or from the start of time when there
+ * was none before the job. So a retry of the job can translate the string again, but a person's
+ * edit from between two runs of the job stays (undoneTranslations in internal/filetranslation).
+ */
+export async function dateUndoneTranslations(
+  tx: DatabaseTransaction,
+  input: { jobId: string; startedAt: Date | null; before: ProjectTranslationSnapshots },
+): Promise<ProjectTranslationSnapshots> {
+  const { jobId, startedAt, before } = input;
+  const ids = [...before]
+    .filter(([, row]) => changedSinceJobStarted(row, { jobId, startedAt }))
+    .map(([id]) => id);
+  if (ids.length === 0) return before;
+  const revisions = schema.projectTranslationRevisions;
+  const jobOperationId = `job:${jobId}`;
+  const history = tx
+    .select({
+      translationId: revisions.translationId,
+      createdAt: revisions.createdAt,
+      byJob: sql<boolean>`${revisions.operationId} is not distinct from ${jobOperationId}`.as(
+        "by_job",
+      ),
+      undoesJob:
+        sql<boolean>`coalesce(${revisions.operationId} like 'undo:%' and lag(${revisions.operationId}) over (partition by ${revisions.translationId} order by ${revisions.createdAt}, ${revisions.id}) = ${jobOperationId}, false)`.as(
+          "undoes_job",
+        ),
+      latest:
+        sql<boolean>`row_number() over (partition by ${revisions.translationId} order by ${revisions.createdAt} desc, ${revisions.id} desc) = 1`.as(
+          "latest",
+        ),
+    })
+    .from(revisions)
+    .where(inArray(revisions.translationId, ids))
+    .as("history");
+  const undone = await tx
+    .select({
+      translationId: history.translationId,
+      madeAt:
+        sql`max(${history.createdAt}) filter (where not ${history.byJob} and not ${history.undoesJob})`
+          .mapWith(revisions.createdAt)
+          .as("made_at"),
+    })
+    .from(history)
+    .groupBy(history.translationId)
+    .having(sql`bool_or(${history.latest} and ${history.undoesJob})`);
+  const dated: ProjectTranslationSnapshots = new Map(before);
+  for (const { translationId, madeAt } of undone) {
+    const row = before.get(translationId);
+    if (row) dated.set(translationId, { ...row, updatedAt: madeAt ?? new Date(0) });
+  }
+  return dated;
 }
 
 export async function writeProjectTranslations<T>(

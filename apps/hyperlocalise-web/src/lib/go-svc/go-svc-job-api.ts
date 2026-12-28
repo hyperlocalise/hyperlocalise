@@ -25,7 +25,20 @@ import type { SampleChoice } from "@/packages/qa/checking-samples/start-sample-d
 
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
+import { runOperation, type RunOperationOptions } from "./go-svc-operation";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** What an undo of a job's translations did, in translations. */
+export type GoSvcUndoneTranslations = {
+  operationId: string;
+  restoredCount: number;
+  /** Changed after the job saved them. */
+  skippedChangedCount: number;
+  /** Locked by a person. */
+  skippedLockedCount: number;
+  /** The source text waits for review. */
+  skippedSourceReviewCount: number;
+};
 
 export type GoSvcJobListQuery = {
   /** Every word must be in the job's name, file or id. Jobs that live in a TMS ignore it. */
@@ -284,6 +297,26 @@ export class GoSvcJobApi {
       },
       ...options,
     });
+  }
+
+  /**
+   * Puts back the translations that a finished native job saved, in all its languages or in one, and
+   * waits until it is done. Refused with `job_active` while the job runs, and with `nothing_to_undo`
+   * when it saved none. One that failed part way may have put some back, and can be run again.
+   */
+  undoTranslationsAndWait(
+    organizationSlug: string,
+    jobId: string,
+    body: { targetLocale?: string } = {},
+    options: RunOperationOptions = {},
+  ) {
+    return runOperation<GoSvcUndoneTranslations>(
+      this.request,
+      organizationSlug,
+      orgPath(organizationSlug, "jobs", jobId, "undo-translations"),
+      body,
+      options,
+    );
   }
 
   /**

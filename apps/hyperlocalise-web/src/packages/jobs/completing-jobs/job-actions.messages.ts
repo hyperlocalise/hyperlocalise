@@ -38,6 +38,12 @@ export const jobActionsMessages = defineMessages({
     id: "dveuxEzy1E",
     description: "Button label to open the mark-as-failed confirmation dialog",
   },
+  undoTranslations: {
+    defaultMessage: "Undo translations…",
+    id: "LPHd3h2snv",
+    description:
+      "Menu item on a finished job that opens a dialog to undo the translations it saved",
+  },
   openEditor: {
     defaultMessage: "Open editor",
     id: "JF7tNHJmug",

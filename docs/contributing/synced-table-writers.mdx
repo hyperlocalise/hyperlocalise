@@ -156,6 +156,14 @@ go-svc and the public API both call these.
 | `SyncBranch` | keys, translations | system | A locked segment on the branch keeps its translation | Applied. Locked translations stay approved, as on import |
 | `DeleteBranch` | all, by cascade | user | n/a | n/a |
 
+### Undo of an operation (`internal/translationundo`)
+
+It runs in `apps/operations-lambda`, or in go-svc when there is no queue.
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| `undoPage` | translations, and the segment locks that the undone job set itself | user | Checked in each part's transaction. A lock that a person set keeps its translation | An approval of an older source text comes back as needs review |
+
 ### Public API (`apps/public-api`)
 
 Every write runs in `withNativeProject`, which tags the API key's user.
@@ -192,7 +200,7 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | `backfillTranslationOrigins` | translations (`origin`) | system | n/a | n/a. Writes no revision |
 | `seed-local-db.ts`, `sync-log-drizzle-writer.ts` (dev and tests only) | keys, translations | system | n/a | n/a |
 
-The Lambdas do not write synced tables.
+No other Lambda writes synced tables.
 
 ### Database triggers
 

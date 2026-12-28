@@ -588,6 +588,7 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
 | POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
+| POST | `/jobs/{jobId}/undo-translations` | Put back the translations that a finished native job saved, in all its languages or in `targetLocale`. Always answers 202 with an operation (`internal/translationundo`), with or without `Prefer`. For those who manage the project. Refused with `job_active`, `nothing_to_undo` or `protected_branch` |
 | POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |
 | POST | `/jobs/{jobId}/mark-done` | Finish an open task. Stops on must-fix QA findings, and on open queries unless `acknowledgeOpenQueries=true`. Vendors may finish a task they own |
 

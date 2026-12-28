@@ -1825,6 +1825,16 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "MedaYcnkyH",
     description: "Activity log action for project branch synced",
   },
+  translationsRevertedEventType: {
+    defaultMessage: "Translations Undone",
+    id: "M8HmUMEBR8",
+    description: "Activity log event type label for undoing the translations that a job saved",
+  },
+  translationsRevertedAction: {
+    defaultMessage: "undid the translations of a job",
+    id: "RnZG04AYSO",
+    description: "Activity log action for undoing the translations that a job saved",
+  },
   projectTemplateCreatedEventType: {
     defaultMessage: "Project Template Created",
     id: "/h/BcgXFlz",

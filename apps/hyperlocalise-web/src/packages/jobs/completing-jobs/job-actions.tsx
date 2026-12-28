@@ -139,7 +139,7 @@ export function RetryJobButton({
 
 /**
  * The buttons at the top of a job's page. Each one shows when it is given something to do.
- * Cancelling and marking as failed are rare, so they sit in the menu at the end.
+ * Cancelling, undoing and marking as failed are rare, so they sit in the menu at the end.
  */
 export function JobActions({
   external,
@@ -154,6 +154,7 @@ export function JobActions({
   onMarkDone,
   onReopen,
   onCancel,
+  onUndoTranslations,
   onMarkFailed,
 }: Omit<JobStatusChanges, "onRetry"> & {
   /** The job in the TMS that it came from. */
@@ -172,6 +173,8 @@ export function JobActions({
   onAct?: () => void;
   onClaim?: () => void;
   onRelease?: () => void;
+  /** Asks before the translations that the job saved are undone. */
+  onUndoTranslations?: () => void;
 }) {
   const intl = useIntl();
   const isPhone = useIsPhone();
@@ -195,7 +198,7 @@ export function JobActions({
     </Button>
   ) : null;
   const menu =
-    onCancel || onMarkFailed ? (
+    onCancel || onUndoTranslations || onMarkFailed ? (
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -215,6 +218,12 @@ export function JobActions({
             <DropdownMenuItem onClick={onCancel}>
               <CancelledIcon />
               <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
+            </DropdownMenuItem>
+          ) : null}
+          {onUndoTranslations ? (
+            <DropdownMenuItem onClick={onUndoTranslations}>
+              <ArrowUUpLeftIcon />
+              <FormattedMessage {...messages.undoTranslations} />
             </DropdownMenuItem>
           ) : null}
           {onMarkFailed ? (

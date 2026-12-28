@@ -221,6 +221,7 @@ const eventActions = {
   project_branch_deleted: messages.projectBranchDeletedAction,
   project_branch_merged: messages.projectBranchMergedAction,
   project_branch_synced: messages.projectBranchSyncedAction,
+  translations_reverted: messages.translationsRevertedAction,
   project_template_created: messages.projectTemplateCreatedAction,
   project_template_updated: messages.projectTemplateUpdatedAction,
   project_template_deleted: messages.projectTemplateDeletedAction,
@@ -274,6 +275,9 @@ function targetIcon(eventType: string): Icon {
   }
   if (eventType.startsWith("integration_")) {
     return IntegrationsIcon;
+  }
+  if (eventType === "translations_reverted") {
+    return SENT_BACK;
   }
   if (eventType.startsWith("project_")) {
     return ProjectsIcon;

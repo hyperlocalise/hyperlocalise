@@ -114,6 +114,14 @@ Which terms and guideline passages applied to each string is a later addition.
 
 ### 3. Undo from the log
 
+> **Update, 2026-12-27.** The first part is built, for a job's translations: [`internal/translationundo`](../../internal/translationundo), started by `POST /v1/orgs/{slug}/jobs/{jobId}/undo-translations` and a menu item on the job's page. It differs from the plan below:
+>
+> - Every undo runs as an operation ([operations design](2026-12-27-operations-design.md)), whatever its size. There is no 5,000-string threshold.
+> - Each page of 500 is saved in its own transaction, so an undo that stops can be half done. Its operation ID comes from the operation, so another try goes on where the last one stopped.
+> - It also removes the locks that the job set itself and the job's pending memory drafts.
+> - The editor's route keeps its limit of 1,000 strings and its answer, because installed Iris apps call it.
+> - Undo from the log, and redo, are not built.
+
 - Move the endpoint to `POST /v1/orgs/{slug}/projects/{projectId}/operations/{operationId}/undo`, with an optional `targetLocale` body field. Keep the old route as an alias until the content editor moves.
 - Add `targetLocale` to the member query, so undoing one locale leaves the other locales of the same job alone.
 - Remove the 1,000-string limit. The handler locks keys and restores in pages of 500 inside one transaction per page, and returns a `jobId` when the operation exceeds 5,000 strings so the work continues in the background and reports progress.
