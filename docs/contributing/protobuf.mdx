@@ -105,7 +105,12 @@ When a change cannot be made with new fields, bump `ProtocolVersion` in `connect
 
 The client sends its `ProtocolVersion` and app version in `Hello`. The server checks them against a `VersionPolicy` (`internal/harmonia/version.go`). Below the minimum, it answers `ERROR_CODE_UPDATE_REQUIRED` with the versions it needs. The client keeps its queued edits and replays them after it updates.
 
-Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do. Set it with `HARMONIA_MIN_IRIS_VERSION` or `HARMONIA_MIN_WEB_VERSION` on the service. Neither is set by default, so every version may connect.
+Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do. Set it in `minimumClientVersions` in `internal/harmonia/version.go`, and deploy Harmonia. The list is empty, so every version may connect.
+
+Two things to know before you raise one:
+
+- A prerelease counts as older than its release: a minimum of `1.0.0` refuses `1.0.0-rc.2`.
+- The web app always sends the same version (`WEB_CLIENT_VERSION` in `harmonia-provider.tsx`). Raise that first, or a web minimum refuses everyone.
 
 ### How long a version is supported
 

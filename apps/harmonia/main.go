@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
+	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice"
@@ -114,7 +115,7 @@ func run(ctx context.Context) error {
 		Epoch:                           settings.epoch,
 		ServerVersion:                   settings.version,
 		AllowJSON:                       settings.allowJSON,
-		VersionPolicy:                   settings.versionPolicy,
+		VersionPolicy:                   harmonia.CurrentVersionPolicy(),
 		MaxSnapshots:                    max(1, settings.maxDBConns/2),
 		MaxConnections:                  settings.maxConnections,
 		MaxSubscriptionsPerOrganization: settings.maxSubscriptionsPerOrganization,
