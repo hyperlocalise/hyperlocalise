@@ -17,8 +17,8 @@ import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import { CaretRightIcon, CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
-import { GuidelineIcon, JobsIcon } from "@/components/ui/app-icons";
+import { CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { GuidelineIcon, JobsIcon, NextIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ function NextStepLink({
             {description}
           </Text>
         </Box>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <NextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </Box>
   );

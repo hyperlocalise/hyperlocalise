@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import {
   Item,
   ItemActions,
@@ -92,7 +92,7 @@ export function OverviewListRow({
       </Rows>
       {href ? (
         <ItemActions>
-          <CaretRightIcon className="size-4 text-subtle-foreground rtl:rotate-180" aria-hidden />
+          <NextIcon className="size-4 text-subtle-foreground" aria-hidden />
         </ItemActions>
       ) : null}
     </Item>

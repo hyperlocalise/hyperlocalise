@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
-import { ArrowRightIcon, ClockIcon } from "@phosphor-icons/react";
+import { ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -148,7 +149,7 @@ export function ProjectOverviewWordProgress({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-3.5" />
           </Link>
         ) : null}
       </Row>
@@ -215,7 +216,7 @@ export function ProjectOverviewWordProgressBar({
             className="inline-flex items-center gap-1 text-sm font-medium text-primary"
           >
             <FormattedMessage {...messages.viewReport} />
-            <ArrowRightIcon className="size-3.5" />
+            <ForwardIcon className="size-3.5" />
           </Link>
         ) : null}
       </Row>

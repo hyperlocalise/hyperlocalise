@@ -15,14 +15,13 @@
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
-  CaretRightIcon,
   ClockCounterClockwiseIcon,
   HandGrabbingIcon,
   type IconProps,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
+import { DoneIcon, InProgressIcon, NextIcon, ProblemIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DueDate } from "@/components/ui/due-date";
@@ -333,7 +332,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
         >
-          {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
+          {createElement(expanded ? CaretDownIcon : NextIcon, {
             className: "size-3.5 shrink-0 text-muted-foreground",
           })}
           <Box tagName="span" minWidth="0">
@@ -439,7 +438,7 @@ function MyJobsSectionCard({
         aria-expanded={!collapsed}
         onClick={() => setCollapsed((current) => !current)}
       >
-        {createElement(collapsed ? CaretRightIcon : CaretDownIcon, {
+        {createElement(collapsed ? NextIcon : CaretDownIcon, {
           className: "size-3.5 shrink-0 text-muted-foreground",
         })}
         {createElement(style.icon, {

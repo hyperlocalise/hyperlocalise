@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The marks sit at places on the picture. */
 import { useIntl } from "react-intl";
 import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { cn } from "@/lib/primitives/cn";

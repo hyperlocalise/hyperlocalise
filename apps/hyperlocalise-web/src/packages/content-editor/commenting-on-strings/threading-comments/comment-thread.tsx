@@ -279,7 +279,7 @@ export function ContentEditorCommentThreadItem({
           ) : null}
           {!isResolved && canAddComment && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
-              <ArrowBendUpLeftIcon className="size-4" />
+              <ArrowBendUpLeftIcon className="size-4 rtl:-scale-x-100" />
               <FormattedMessage {...threadMessages.reply} />
             </Button>
           ) : null}

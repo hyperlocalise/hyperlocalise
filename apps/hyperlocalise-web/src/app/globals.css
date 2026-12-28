@@ -290,6 +290,13 @@ html {
   --font-heading: var(--font-sans);
 }
 
+/* Code reads left to right in every language, unless the element says otherwise. */
+pre:not([dir]),
+code:not([dir]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* Arabic letters join, and any letter spacing pulls them apart. */
 :dir(rtl) {
   letter-spacing: normal !important;

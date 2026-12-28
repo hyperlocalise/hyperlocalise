@@ -15,12 +15,17 @@
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { FailedIcon, NeedsReviewIcon, QaIcon, QueuedIcon } from "@/components/ui/app-icons";
+import {
+  FailedIcon,
+  ForwardIcon,
+  NeedsReviewIcon,
+  QaIcon,
+  QueuedIcon,
+} from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   CheckCircleIcon,
   DownloadSimpleIcon,
@@ -169,7 +174,7 @@ function TextLink({
       {external ? (
         <ArrowSquareOutIcon className="size-3.5" />
       ) : (
-        <ArrowRightIcon className="size-3.5" />
+        <ForwardIcon className="size-3.5" />
       )}
     </Link>
   );
@@ -377,7 +382,7 @@ export function AttentionList({
                     {copy.subtitle} · {copy.action}
                   </Text>
                 </Box>
-                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                <ForwardIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </Box>
           );

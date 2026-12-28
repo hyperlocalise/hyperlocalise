@@ -52,7 +52,7 @@ export function MarketingMockShell({
       className={cn(
         "relative min-h-[20rem] overflow-hidden",
         isSplit ? "border-b border-border md:min-h-[24rem] md:border-b-0" : "min-h-[22rem]",
-        meshOnRight && isSplit && "md:border-l md:border-border",
+        meshOnRight && isSplit && "md:border-s md:border-border",
       )}
     >
       {showMesh ? (
@@ -72,8 +72,8 @@ export function MarketingMockShell({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-0 bg-gradient-to-r from-transparent to-background",
-            meshOnRight ? "left-0 w-16 md:w-24" : "right-0 w-16 md:w-24",
+            "pointer-events-none absolute inset-y-0 bg-gradient-to-r from-transparent to-background rtl:bg-gradient-to-l",
+            meshOnRight ? "start-0 w-16 md:w-24" : "end-0 w-16 md:w-24",
           )}
         />
       ) : null}

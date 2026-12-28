@@ -211,20 +211,21 @@ Read this before you build or change UI. Find what you need to do, and use the c
 
 These support other components or one screen. Don't import them into new feature code.
 
-| File                                                                                              | What it is for                                                          |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`status-icons`](src/components/ui/status-icons.tsx)                                              | The circles of a status. Import them from `app-icons`.                  |
-| [`DirectionProvider`](src/components/ui/direction.tsx)                                            | The app shell sets the reading direction once.                          |
-| [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                                  | Makes layers open in the right window when the editor is popped out.    |
-| [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx)        | Part of `ImageLightbox`, for editing markers.                           |
-| [`ChartPlot`](src/components/ui/chart-plot.tsx)                                                   | Part of `BarChart`, `LineChart` and `SplitBar`.                         |
-| [`Globe`](src/components/ui/globe.tsx)                                                            | Artwork for the marketing site.                                         |
-| [`ShortcutHost`](src/components/ui/shortcuts/shortcut-host.tsx)                                   | The app shells mount it once, to run and list shortcuts.                |
-| [`ShortcutsDialog`](src/components/ui/shortcuts/shortcuts-dialog.tsx)                             | Part of `ShortcutHost`. Open it with `shortcutStore.setHelpOpen(true)`. |
-| [`ViewToolbarFilterMenu`, `ViewToolbarActiveFilters`](src/components/ui/view-toolbar-filters.tsx) | Parts of `ViewToolbar`. Import them from `view-toolbar.tsx`.            |
-| [`ViewToolbarTooltipBody`](src/components/ui/view-toolbar-trigger.tsx)                            | Part of `ViewToolbar`, shared by its buttons.                           |
-| [`TableColumnHead`](src/components/ui/table-column-head.tsx)                                      | Part of `GroupedTable`: a heading that sorts, resizes and moves.        |
-| [`ChartPlot`](src/components/ui/chart-plot.tsx)                                                   | Part of `BarChart` and `LineChart`.                                     |
+| File                                                                                              | What it is for                                                             |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`direction-icons`](src/components/ui/direction-icons.tsx)                                        | Arrows that turn in right-to-left languages. Import them from `app-icons`. |
+| [`status-icons`](src/components/ui/status-icons.tsx)                                              | The circles of a status. Import them from `app-icons`.                     |
+| [`DirectionProvider`](src/components/ui/direction.tsx)                                            | The app shell sets the reading direction once.                             |
+| [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                                  | Makes layers open in the right window when the editor is popped out.       |
+| [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx)        | Part of `ImageLightbox`, for editing markers.                              |
+| [`ChartPlot`](src/components/ui/chart-plot.tsx)                                                   | Part of `BarChart`, `LineChart` and `SplitBar`.                            |
+| [`Globe`](src/components/ui/globe.tsx)                                                            | Artwork for the marketing site.                                            |
+| [`ShortcutHost`](src/components/ui/shortcuts/shortcut-host.tsx)                                   | The app shells mount it once, to run and list shortcuts.                   |
+| [`ShortcutsDialog`](src/components/ui/shortcuts/shortcuts-dialog.tsx)                             | Part of `ShortcutHost`. Open it with `shortcutStore.setHelpOpen(true)`.    |
+| [`ViewToolbarFilterMenu`, `ViewToolbarActiveFilters`](src/components/ui/view-toolbar-filters.tsx) | Parts of `ViewToolbar`. Import them from `view-toolbar.tsx`.               |
+| [`ViewToolbarTooltipBody`](src/components/ui/view-toolbar-trigger.tsx)                            | Part of `ViewToolbar`, shared by its buttons.                              |
+| [`TableColumnHead`](src/components/ui/table-column-head.tsx)                                      | Part of `GroupedTable`: a heading that sorts, resizes and moves.           |
+| [`ChartPlot`](src/components/ui/chart-plot.tsx)                                                   | Part of `BarChart` and `LineChart`.                                        |
 
 ## Raw HTML
 

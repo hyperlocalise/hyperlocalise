@@ -12,16 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import {
-  CaretRightIcon,
-  FolderIcon,
-  FolderOpenIcon,
-  MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
+import { FolderIcon, FolderOpenIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -158,12 +154,7 @@ function FileTreeFolder({
             <Text tagName="span" minWidth="0" size="inherit" tone="content" weight="medium">
               <MiddleCutText>{folder.name}</MiddleCutText>
             </Text>
-            <CaretRightIcon
-              className={cn(
-                "size-3.5 shrink-0 text-muted-foreground transition-transform rtl:rotate-180",
-                open && "rotate-90 rtl:rotate-90",
-              )}
-            />
+            <DisclosureIcon open={open} className="size-3.5 shrink-0 text-muted-foreground" />
           </Row>
         </CollapsibleTrigger>
       </div>
