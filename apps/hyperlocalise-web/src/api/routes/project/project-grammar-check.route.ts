@@ -26,7 +26,7 @@ import {
   taskRouteAccessIsTaskScoped,
 } from "@/lib/projects/jobs/task-access";
 import { checkLiveGrammar } from "@/lib/qa/live-grammar-check";
-import { qaCheckLevelForLocale, resolveQaPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import { runsAiProofreading, resolveQaPolicy } from "@/packages/qa/setting-checks/qa-policy";
 
 import { projectGrammarCheckBodySchema } from "./project-grammar-check.schema";
 import { projectIdParamsSchema } from "./project.schema";
@@ -88,12 +88,11 @@ export function createProjectGrammarCheckRoutes(
         return projectNotFoundResponse(c);
       }
       // It spends the workspace's AI credit, so the project's setting decides, not the browser.
-      const { grammar } = resolveQaPolicy(project.qaCheckPolicy);
-      if (!qaCheckLevelForLocale(grammar, body.targetLocale).enabled) {
+      if (!runsAiProofreading(resolveQaPolicy(project.qaCheckPolicy), body.targetLocale)) {
         return badRequestResponse(
           c,
           "grammar_check_off",
-          "The grammar check is off for this language.",
+          "The AI check of grammar and spelling is off for this language.",
         );
       }
 

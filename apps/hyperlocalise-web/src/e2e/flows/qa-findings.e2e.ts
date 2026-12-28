@@ -823,7 +823,7 @@ describe("QA scan findings", () => {
         [{ key: "japanese.opinion", sourceText: OPINION }],
         {},
         {
-          checks: { grammar: { enabled: true, severity: "warning" } },
+          checks: { spelling: { enabled: true, severity: "warning", ai: true } },
           targetLocales: ["ja-JP"],
         },
       );

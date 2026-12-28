@@ -19,7 +19,11 @@ import {
 } from "@/lib/qa/map-finding-to-format-check";
 import { withoutAcceptedSpelling } from "@/lib/qa/merge-format-checks";
 import { GRAMMAR_LIMIT_CHECK_ID } from "@/packages/content-editor/showing-checks/grammar-check-rules";
-import { qaCheckLevelForLocale, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import {
+  aiProofreadingFor,
+  qaCheckLevelForLocale,
+  type QaCheckPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
@@ -41,8 +45,8 @@ export function grammarFormatChecks(input: {
   const { segment, value } = input;
   const checks = input.mistakes.flatMap((mistake) => {
     const checkType = mistake.kind ?? "grammar";
+    if (!aiProofreadingFor(input.policy, segment.targetLocale)[checkType]) return [];
     const level = qaCheckLevelForLocale(input.policy[checkType], segment.targetLocale);
-    if (!level.enabled) return [];
     const check = mapQaFindingToFormatCheck({
       checkType,
       severity: level.severity,
@@ -93,7 +97,9 @@ export async function fetchEditorGrammarChecks(input: {
       return [
         {
           id: GRAMMAR_LIMIT_CHECK_ID,
-          label: translationQaCheckLabel("grammar"),
+          label: translationQaCheckLabel(
+            aiProofreadingFor(input.policy, segment.targetLocale).grammar ? "grammar" : "spelling",
+          ),
           status: "warn",
           category: "qa",
           message: input.limitMessage,

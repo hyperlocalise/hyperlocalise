@@ -27,16 +27,6 @@ export type GrammarMistake = {
   explanation: string;
 };
 
-/**
- * The languages whose spelling the grammar check reads, in the same call. Hunspell has no dictionary
- * for them, because they have no spaces to find the words by.
- */
-const AI_SPELLING_LANGUAGES = new Set(["zh", "yue", "ja"]);
-
-export function aiChecksSpelling(locale: string) {
-  return AI_SPELLING_LANGUAGES.has(locale.toLowerCase().split(/[-_]/u)[0]!);
-}
-
 /** What the finding says. The editor and the QA page read the fix from the end. */
 export function grammarMistakeMessage(mistake: GrammarMistake) {
   return `${mistake.explanation} Suggestion: ${mistake.suggestion}`;

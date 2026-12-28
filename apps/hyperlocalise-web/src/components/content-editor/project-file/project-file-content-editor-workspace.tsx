@@ -122,13 +122,14 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
 import {
+  aiChecksSpelling,
+  runsAiProofreading,
   DEFAULT_QA_POLICY,
   qaCheckLevelForLocale,
   qaPolicyForLocale,
   type QaCheckPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
 import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
-import { aiChecksSpelling } from "@/lib/qa/grammar-mistake";
 import { fetchEditorGrammarChecks, type GrammarAnswerCache } from "./content-editor-grammar-checks";
 import {
   mergeLiveAndScanFormatChecks,
@@ -3362,10 +3363,7 @@ export function ProjectFileContentEditorWorkspace({
                                               runGrammarCheck:
                                                 isNativeProject &&
                                                 aiFeaturesAllowed &&
-                                                qaCheckLevelForLocale(
-                                                  qaPolicy.grammar,
-                                                  targetLocale,
-                                                ).enabled
+                                                runsAiProofreading(qaPolicy, targetLocale)
                                                   ? runGrammarCheck
                                                   : undefined,
                                               lookupSegmentConcordance,

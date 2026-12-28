@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { aiChecksSpelling } from "@/packages/qa/setting-checks/qa-policy";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QeAnnotatedError } from "@/packages/qa/setting-checks/mqm";
@@ -25,7 +26,7 @@ import {
   repeatsSpelling,
   type GrammarGenerate,
 } from "./grammar-check";
-import { aiChecksSpelling, type GrammarMistake } from "./grammar-mistake";
+import { type GrammarMistake } from "./grammar-mistake";
 
 const segment = (id: string, targetText: string, targetLocale = "de-DE") => ({
   id,

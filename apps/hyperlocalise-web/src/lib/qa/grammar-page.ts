@@ -22,7 +22,11 @@ import {
   normalizeSpellcheckLocale,
 } from "@/lib/spellcheck-dictionary/accepted-words";
 import { loadAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/project-accepted-words";
-import { qaCheckLevelForLocale, type QaCheckPolicy } from "@/packages/qa/setting-checks/qa-policy";
+import {
+  aiProofreadingFor,
+  qaCheckLevelForLocale,
+  type QaCheckPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
 
 import {
   findGrammarMistakes,
@@ -61,9 +65,10 @@ type GrammarPageResult = {
 };
 
 /**
- * Runs the `grammar` check on one page of translations. In Chinese and Japanese it also reports
- * `spelling`, which the spellchecker skips there, when that check is on. It runs on our own small model whatever
- * model the workspace chose, and asks only about strings that changed since the last answer.
+ * Runs the `grammar` check on one page of translations, and `spelling` in Chinese and Japanese,
+ * which the spellchecker skips. One call finds both and the project's settings decide what is
+ * reported (`aiProofreadingFor`), so changing them asks about nothing again. It runs on our own small
+ * model whatever model the workspace chose, and asks only about strings that changed.
  */
 export async function checkGrammarPage(input: {
   runId: string;
@@ -147,7 +152,6 @@ export async function checkGrammarPage(input: {
     }
   }
 
-  const spellingLevel = (locale: string) => qaCheckLevelForLocale(input.policy.spelling, locale);
   const hasSpelling = [...answered.values()].flat().some((mistake) => mistake.kind === "spelling");
   const acceptedWords = hasSpelling
     ? await loadAcceptedSpellcheckWords(
@@ -169,7 +173,7 @@ export async function checkGrammarPage(input: {
     const mistakes = (answered.get(row.translationId) ?? []).filter(
       (mistake) =>
         !repeatsSpelling(mistake, misspelled) &&
-        (mistake.kind !== "spelling" || spellingLevel(row.targetLocale).enabled),
+        aiProofreadingFor(input.policy, row.targetLocale)[mistake.kind ?? "grammar"],
     );
     const isAcceptedWord = matchers.get(normalizeSpellcheckLocale(row.targetLocale));
     reported.set(row.translationId, mistakes);

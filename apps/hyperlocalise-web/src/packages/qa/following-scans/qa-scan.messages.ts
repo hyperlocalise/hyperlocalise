@@ -226,10 +226,10 @@ export const qaScanMessages = defineMessages({
   },
   grammarIncomplete: {
     defaultMessage:
-      "The grammar check did not reach every string. Older grammar findings stay open.",
+      "The AI check of grammar and spelling did not reach every string. Its older findings stay open.",
     description:
       "QA run notice when the AI grammar check did not finish, such as when AI credit ran out",
-    id: "x0+Y3aTCc2",
+    id: "f6wiOh5o+D",
   },
   guidelineCheckHalted: {
     defaultMessage:

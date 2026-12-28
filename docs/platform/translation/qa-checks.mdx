@@ -34,7 +34,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
 | **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, changed escapes such as `\n`, or invalid markup for the file format. |
 | **Leading & trailing spaces** | `whitespace_mismatch` | Warning | Spaces at the start or end of the translation differ from the source, or the translation drops a non-breaking space the source has. |
-| **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary or in the source text. Add product names to a [dictionary](/platform/knowledge/dictionaries). In Chinese and Japanese, AI finds wrong characters instead, when **Grammar** is on too. |
+| **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary or in the source text. Add product names to a [dictionary](/platform/knowledge/dictionaries). Chinese and Japanese are checked only when you turn on [Chinese and Japanese spelling](#checks-that-use-ai). |
 | **Numbers** | `numbers_mismatch` | Off | Digits in the translation differ from the source. |
 | **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK, Arabic and Hindi end marks such as `。`, `：`, `؟` and `।` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
@@ -86,7 +86,7 @@ Write your own checks for what is special to your content: a competitor's name, 
 
 The check runs in project QA scans, and in the Content Editor while you type: a moment after you stop, AI reads the open string and shows what it found under it. It never stops you from saving. It runs on a small, fast AI model whose hosts keep none of your text.
 
-In Chinese and Japanese, which the spellchecker has no dictionary for, the same check also finds wrong characters: a character that sounds or looks like the right one, a wrong kanji conversion, or a simplified character in a traditional text. They appear as **Spelling** findings, at the level you set for **Spelling**. For this, both **Spelling** and **Grammar** must be on for the language. A word in your [dictionary](/platform/knowledge/dictionaries) is never reported. Korean has a dictionary, so it needs no AI.
+**Chinese and Japanese spelling** is a setting of its own under **Spelling**, off by default, because the spellchecker has no dictionary for these languages. Select **Check with AI**, and AI finds wrong characters in scans and while you type: a character that sounds or looks like the right one, a wrong kanji conversion, or a simplified character in a traditional text. They appear as **Spelling** findings, at the level you set for **Spelling**. It works with **Grammar** on or off, and one request to AI covers both. A word in your [dictionary](/platform/knowledge/dictionaries) is never reported. Korean has a dictionary, so it needs no AI.
 
 - A scan asks AI only about strings whose source text or translation changed since the last answer, so a daily scan stays cheap. The Content Editor and scans share the answer for a saved translation.
 - Single words, untranslated strings and very long strings are not checked.
