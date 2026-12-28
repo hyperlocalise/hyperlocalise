@@ -25,6 +25,7 @@ import { automationDetailPageContentMessages as detailMessages } from "@/app/[la
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { db, schema } from "@/lib/database/client";
 import { automationListMessages } from "@/packages/automations/tracking-automations/automation-list.messages";
 import { runHistoryMessages } from "@/packages/automations/following-runs/run-history.messages";
@@ -336,7 +337,7 @@ describe("automations", () => {
       expect(theirs.status).toBe(200);
 
       // The owner's save is refused, and the form takes up the teammate's version.
-      const save = formButton(page, uiText(detailMessages.saveChanges));
+      const save = formButton(page, uiText(saveFormMessages.saveChanges));
       await save.click();
       const notice = page
         .locator('[data-slot="failure-notice"]')

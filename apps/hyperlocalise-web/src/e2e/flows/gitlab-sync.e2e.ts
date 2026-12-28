@@ -19,6 +19,7 @@ import { desc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -492,7 +493,9 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     const { page, gitlab, project } = await provisionGitLabSync(getE2ePage(), FILES);
     await openSyncSettings(page, project);
     await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
-    await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
+    await page
+      .getByRole("button", { name: uiText(saveFormMessages.saveChanges), exact: true })
+      .click();
     await page
       .getByText(uiText(syncMessages.errorGitLabWebhookRefused))
       .first()

@@ -15,14 +15,17 @@
 import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 
 /** A part of the automation, under its title. */
 export function EditorSection({
   title,
   titleAside,
   titleEnd,
+  unsaved = false,
   children,
 }: {
   title: string;
@@ -30,16 +33,21 @@ export function EditorSection({
   titleAside?: ReactNode;
   /** Kept at the right end of the title's own line, whatever wraps beside it. */
   titleEnd?: ReactNode;
+  /** Says "Not saved" after the title, once something in the section was changed. */
+  unsaved?: boolean;
   children: ReactNode;
 }) {
   return (
     <Rows tagName="section" spacing="1u">
       {titleAside === undefined && titleEnd === undefined ? (
-        <Box paddingX="1u">
-          <Title tagName="h2" typographyRole="label-title" tone="subtle">
-            {title}
-          </Title>
-        </Box>
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          <Box paddingX="1u">
+            <Title tagName="h2" typographyRole="label-title" tone="subtle">
+              {title}
+            </Title>
+          </Box>
+          {unsaved ? <UnsavedMark /> : null}
+        </Row>
       ) : (
         <Box display="flex" alignY="start" spacing="1.5u" paddingX="1u">
           {/* As tall as a suggestion chip, so the content below stays put when one appears. */}
@@ -55,6 +63,7 @@ export function EditorSection({
             <Title tagName="h2" typographyRole="label-title" tone="subtle">
               {title}
             </Title>
+            {unsaved ? <UnsavedMark /> : null}
             {titleAside}
           </Box>
           {titleEnd ? (

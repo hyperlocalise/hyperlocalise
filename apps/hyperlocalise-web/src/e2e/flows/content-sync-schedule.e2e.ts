@@ -25,6 +25,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { connectionStateMessages } from "@/packages/integrations/browsing-integrations/connection-state.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { db, schema } from "@/lib/database/client";
@@ -430,7 +431,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     // The settings show as plain text, with nothing to change them with.
     await page.getByText(uiText(syncMessages.scheduleDaily), { exact: true }).waitFor();
     expect(await scheduleField(page).count()).toBe(0);
-    for (const label of [syncMessages.syncNow, syncMessages.save, syncMessages.remove]) {
+    for (const label of [syncMessages.syncNow, saveFormMessages.saveChanges, syncMessages.remove]) {
       expect(await page.getByRole("button", { name: uiText(label), exact: true }).count()).toBe(0);
     }
     const refused = await Promise.all([

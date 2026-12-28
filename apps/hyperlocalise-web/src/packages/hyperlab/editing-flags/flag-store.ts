@@ -34,8 +34,13 @@ export class HyperlabFlagStore {
     return this.configText !== this.savedConfigText;
   }
 
+  /** How many fields differ from what is saved. */
+  get changeCount() {
+    return Number(this.descriptionDirty) + Number(this.configDirty);
+  }
+
   get isDirty() {
-    return this.descriptionDirty || this.configDirty;
+    return this.changeCount > 0;
   }
 
   get config() {

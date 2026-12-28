@@ -91,6 +91,27 @@ export const AlwaysOnValue: Story = {
   },
 };
 
+/** Nothing is saved until people press Save changes. */
+export const NotSaved: Story = {
+  args: { detail: loaded(theme) },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Description" }), " in two colors");
+    await expect(canvas.getByText("Not saved")).toBeInTheDocument();
+    await expect(args.onSaveDescription).not.toHaveBeenCalled();
+  },
+};
+
+/** A value that isn't JSON stays as it was typed, and is not sent. */
+export const WrongValue: Story = {
+  args: { detail: loaded(theme) },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "JSON value" }), ",");
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(await canvas.findByText("1 field to fix")).toBeInTheDocument();
+    await expect(args.onSaveConfig).not.toHaveBeenCalled();
+  },
+};
+
 export const ReadOnly: Story = {
   args: { canWrite: false },
 };

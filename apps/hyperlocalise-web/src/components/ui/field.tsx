@@ -28,6 +28,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { FormMistakesContext } from "@/components/ui/use-form-mistakes";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { cn } from "@/lib/primitives/cn";
 import { Separator } from "@/components/ui/separator";
 
@@ -185,6 +186,7 @@ function FieldLabel({
   tone = "default",
   breakBehavior = "normal",
   visuallyHidden = false,
+  unsaved = false,
   ...props
 }: PartProps<typeof SDK.FieldLabel> & {
   size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
@@ -193,11 +195,13 @@ function FieldLabel({
   breakBehavior?: "normal" | "anywhere";
   /** Only screen readers get the label. For a field whose placeholder or column already names it. */
   visuallyHidden?: boolean;
+  /** Says "Not saved" beside it, for a field that was changed in a `SaveForm`. */
+  unsaved?: boolean;
 }) {
   if (visuallyHidden) {
     return <SDK.FieldLabel {...withoutLayoutOverrides(props)} className="sr-only" />;
   }
-  return (
+  const label = (
     <SDK.FieldLabel
       {...withoutLayoutOverrides(props)}
       className={cn(
@@ -208,6 +212,15 @@ function FieldLabel({
         breakBehavior === "anywhere" && "wrap-anywhere",
       )}
     />
+  );
+  return unsaved ? (
+    // Beside the label, so that it doesn't become part of the field's name.
+    <div className="flex flex-wrap items-center gap-x-2">
+      {label}
+      <UnsavedMark />
+    </div>
+  ) : (
+    label
   );
 }
 

@@ -18,6 +18,7 @@ import { automationDetailPageContentMessages as detailMessages } from "@/app/[la
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -178,14 +179,15 @@ export function formButton(page: Page, name: string): Locator {
   return page.getByRole("button", { name, exact: true });
 }
 
-/** Clicks the automation's switch on its page, which must be open, and Save. */
+/** Ticks or clears the automation's Active checkbox on its page, which must be open, and saves. */
 export async function switchAndSaveAutomation(page: Page, active: boolean) {
-  const before = active ? formMessages.statusPaused : formMessages.statusActive;
-  await page.getByRole("switch", { name: uiText(before), exact: true }).click();
-  await formButton(page, uiText(detailMessages.saveChanges)).click();
+  await page
+    .getByRole("checkbox", { name: uiText(formMessages.statusActive), exact: true })
+    .setChecked(active);
+  await formButton(page, uiText(saveFormMessages.saveChanges)).click();
 }
 
-/** Turns an automation on or off with its switch, saves, and waits until that is stored. */
+/** Turns an automation on or off, saves, and waits until that is stored. */
 export async function setAutomationActive(
   page: Page,
   organizationSlug: string,

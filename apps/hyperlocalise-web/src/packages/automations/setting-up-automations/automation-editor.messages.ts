@@ -759,11 +759,6 @@ export const automationEditorMessages = defineMessages({
     id: "ibTu9Z1u2B",
     description: "Status toggle label when the automation is active",
   },
-  statusPaused: {
-    defaultMessage: "Paused",
-    id: "Zm6E60imOZ",
-    description: "Status toggle label when the automation is paused",
-  },
   toolCount: {
     defaultMessage: "{count, plural, one {# tool} other {# tools}}",
     id: "6z9r7qs8fj",

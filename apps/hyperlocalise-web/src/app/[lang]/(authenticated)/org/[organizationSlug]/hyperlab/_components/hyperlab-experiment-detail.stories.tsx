@@ -129,11 +129,14 @@ function savingHandlers() {
   ];
 }
 
-/** The row of the flag says that its switch was saved. */
+/** Save changes says that the flag was saved. */
 export const FlagChangeSaved: Story = {
   parameters: { ...AbTest.parameters, msw: { handlers: savingHandlers() } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click((await canvas.findAllByRole("switch"))[0]!);
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: /on for this version$/ }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     const saved = await canvas.findByText("Saved");
     await waitFor(() => expect(saved).toBeVisible());
   },
@@ -157,11 +160,13 @@ export const FlagBroughtBack: Story = {
     await FlagRemoved.play?.(context);
     await context.userEvent.click(context.canvas.getByRole("button", { name: "Undo" }));
     await expect(await context.canvas.findByText("Restored")).toBeInTheDocument();
-    await expect((await context.canvas.findAllByRole("switch"))[0]).toBeChecked();
+    await expect(
+      (await context.canvas.findAllByRole("checkbox", { name: /on for this version$/ }))[0],
+    ).toBeChecked();
   },
 };
 
-/** Each flag says under its own row that its change was not saved. */
+/** The bar says why, and the change stays on the page as not saved. */
 export const FlagChangeNotSaved: Story = {
   parameters: {
     ...AbTest.parameters,
@@ -175,8 +180,12 @@ export const FlagChangeNotSaved: Story = {
     },
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click((await canvas.findAllByRole("switch"))[0]!);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the change");
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: /on for this version$/ }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save your changes");
+    await expect(canvas.getByText("Not saved")).toBeInTheDocument();
   },
 };
 

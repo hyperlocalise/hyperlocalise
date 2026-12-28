@@ -22,7 +22,7 @@ import {
   useState,
 } from "react";
 
-/** What the fields of a form tell it, and learn from it. Null outside a form such as `FormDialog`. */
+/** What the fields of a form tell it, and learn from it. Null outside a `FormDialog` and a `SaveForm`. */
 export const FormMistakesContext = createContext<{
   /** Says that an error is showing, until the function it gives is called. */
   countError: () => () => void;
@@ -45,6 +45,14 @@ export function useRequired(value: string, message: string | undefined) {
 }
 
 /**
+ * Whether people pressed the button of the form, so that a choice that isn't made is a mistake.
+ * False outside of a form.
+ */
+export function useHasTried() {
+  return useContext(FormMistakesContext)?.hasTried ?? false;
+}
+
+/**
  * For a field that shows what is wrong in its own way, not with a `FieldError`: the form counts it
  * and isn't sent until it is right.
  */
@@ -61,7 +69,7 @@ export function useMistake(isWrong: boolean) {
  * button it also moves people to the first one, once, also when the server found it.
  */
 export function useFormMistakes(
-  formRef: RefObject<HTMLFormElement | null>,
+  formRef: RefObject<HTMLElement | null>,
   { others, isOver }: { /** Shown outside of a `Field`. */ others: number; isOver: boolean },
 ) {
   const [inFields, setInFields] = useState(0);
@@ -120,7 +128,7 @@ export function useFormMistakes(
   };
 }
 
-function findFirstMistake(form: HTMLFormElement | null) {
+function findFirstMistake(form: HTMLElement | null) {
   const controls = form?.querySelectorAll<HTMLElement>("[aria-invalid=true]") ?? [];
   return [...controls].find(
     (control) => control.tabIndex >= 0 && !control.matches(":disabled, [aria-hidden=true]"),
