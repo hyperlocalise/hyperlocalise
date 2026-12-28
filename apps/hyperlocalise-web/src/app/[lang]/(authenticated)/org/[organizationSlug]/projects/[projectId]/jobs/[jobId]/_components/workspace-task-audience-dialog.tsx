@@ -36,6 +36,7 @@ export function WorkspaceTaskAudienceDialog({
   onOpenChange,
   organizationSlug,
   jobId,
+  locales,
   initial,
   queryKey,
   onSaved,
@@ -44,6 +45,8 @@ export function WorkspaceTaskAudienceDialog({
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   jobId: string;
+  /** The languages of the job. */
+  locales?: readonly string[];
   initial: ComponentProps<typeof TaskAudienceDialog>["initial"];
   queryKey: readonly unknown[];
   /** Runs once the page has the new audience. */
@@ -65,15 +68,23 @@ export function WorkspaceTaskAudienceDialog({
       return {
         people: members.members
           .filter((member) => member.status === "active")
-          .map(({ userId, displayName, email, avatarUrl, availability }) => ({
-            id: userId,
-            name: displayName || email,
-            email: displayName ? email : undefined,
-            userId,
-            avatarUrl,
-            availability,
+          .map((member) => ({
+            id: member.userId,
+            name: member.displayName || member.email,
+            email: member.email,
+            userId: member.userId,
+            avatarUrl: member.avatarUrl,
+            isCurrentUser: member.isCurrentUser,
+            languages: member.languages,
+            workload: member.workload,
+            availability: member.availability,
           })),
-        teams: teams.teams.map(({ id, name }) => ({ id, name })),
+        teams: teams.teams.map(({ id, name, memberCount, languages }) => ({
+          id,
+          name,
+          memberCount,
+          languages,
+        })),
       };
     },
   });
@@ -107,6 +118,7 @@ export function WorkspaceTaskAudienceDialog({
       onOpenChange={onOpenChange}
       initial={initial}
       choices={choicesQuery.data}
+      locales={locales}
       choicesLoading={choicesQuery.isPending}
       choicesFailed={choicesQuery.isError}
       roleIcons={WORKSPACE_ROLE_ICONS}

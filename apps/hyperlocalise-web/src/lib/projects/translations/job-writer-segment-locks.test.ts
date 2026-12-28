@@ -320,6 +320,51 @@ describe("job writers and segment locks", () => {
     expect((await persist({ open: "machine" }))?.unsavedKeys).toEqual(["open"]);
   });
 
+  it("leaves a translation alone when a later file job brings the same text", async () => {
+    const seeded = await seedLockedFile();
+    const laterJobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: laterJobId,
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      kind: "translation",
+      status: "running",
+      inputPayload: {},
+    });
+    const save = async (jobId: string, text: string) => {
+      const result = await persistFileJobTranslations({
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        jobId,
+        sourcePath: "locales/en.json",
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceEntries: { open: "open source" },
+        targetEntries: { open: text },
+      });
+      // Reports count the string for each job, whether or not it was written.
+      expect(result).toEqual({ matchedKeyCount: 1, unsavedKeys: [] });
+      const [row] = await db
+        .select()
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, seeded.openKeyId));
+      return row!;
+    };
+
+    const first = await save(seeded.jobId, "machine");
+    // The later job must start after the first one saved.
+    await db
+      .update(schema.jobs)
+      .set({ createdAt: new Date(Date.now() + 60_000) })
+      .where(eq(schema.jobs.id, laterJobId));
+    expect(await save(laterJobId, "machine")).toEqual(first);
+    expect(await save(laterJobId, "machine 2")).toMatchObject({
+      text: "machine 2",
+      sourceJobId: laterJobId,
+      version: first.version + 1,
+    });
+  });
+
   it("leaves a locked segment out of a review job", async () => {
     const seeded = await seedLockedFile();
 

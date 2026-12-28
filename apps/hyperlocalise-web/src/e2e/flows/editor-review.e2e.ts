@@ -25,7 +25,6 @@ import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-edi
 import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
-import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
@@ -278,9 +277,8 @@ describe("reviewer in the editor", () => {
       const note = "Use « Votre panier », as in the style guide.";
       await composer.click();
       await page.keyboard.type(note);
-      // The approve shortcut does nothing while typing a comment.
+      // The approve shortcut sends the comment while someone writes one.
       await page.keyboard.press("ControlOrMeta+Enter");
-      await button(page, uiText(commentsMessages.addComment)).click();
       const comments = schema.projectTranslationComments;
       await vi.waitFor(async () => {
         const saved = await db

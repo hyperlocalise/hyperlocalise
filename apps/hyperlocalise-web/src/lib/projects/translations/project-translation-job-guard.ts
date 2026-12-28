@@ -47,6 +47,33 @@ export function holdsJobText(
   );
 }
 
+/**
+ * Whether a translation reads as the job would save it, so that writing it would only change its
+ * job and date. It keeps those of the job that last changed it. One whose job was deleted is
+ * written, to name a job again. alreadySaved in internal/filetranslation/projecttm (Go) follows the
+ * same rule.
+ */
+export function alreadySaved(
+  existing:
+    | {
+        text: string;
+        status: string;
+        origin: string;
+        provenance: string;
+        sourceJobId: string | null;
+      }
+    | undefined,
+  write: { text: string; status: string; origin: string },
+) {
+  return (
+    existing?.provenance === "translation_job" &&
+    existing.sourceJobId !== null &&
+    existing.text === write.text &&
+    existing.status === write.status &&
+    existing.origin === write.origin
+  );
+}
+
 /** The snapshot of a key's translation in a locale, if it has one. */
 export function findTranslationSnapshot<
   T extends { translationKeyId: string; targetLocale: string },

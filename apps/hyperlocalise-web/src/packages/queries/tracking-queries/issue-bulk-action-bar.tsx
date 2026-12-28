@@ -35,7 +35,8 @@ import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar"
 import type { SelectionResultState } from "@/components/ui/selection-result";
 
 import { IssuePriorityIcon } from "./issue-priority-icon";
-import { IssueAssigneePicker, type AssignableIssueMember } from "./issue-assignee-picker";
+import type { AssignableIssueMember } from "./issue-assignee-options";
+import { IssueAssigneePicker } from "./issue-assignee-picker";
 import {
   issuePriorityLabel,
   issuePriorityValues,
@@ -56,6 +57,7 @@ export function IssueBulkActionBar({
   hasMore = false,
   canAssign,
   members,
+  locales,
   isLoadingMembers,
   selectionLimitReached,
   isPending,
@@ -79,7 +81,9 @@ export function IssueBulkActionBar({
   hasMore?: boolean;
   /** Only queries of one project can go to the same person, because each project has its own people. */
   canAssign: boolean;
-  members: AssignableIssueMember[];
+  members: readonly AssignableIssueMember[];
+  /** The languages of the selected queries. */
+  locales?: readonly string[];
   isLoadingMembers: boolean;
   selectionLimitReached: boolean;
   isPending: boolean;
@@ -134,6 +138,7 @@ export function IssueBulkActionBar({
         <IssueAssigneePicker
           value={null}
           members={members}
+          locales={locales}
           isLoading={isLoadingMembers}
           align="end"
           trigger={

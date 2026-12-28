@@ -158,6 +158,7 @@ export function WorkspaceJobTemplateSteps({
           })}
           value={drafts[step.id] ?? emptyAssignmentDraft("unassigned")}
           options={assigneeOptions}
+          locales={targetLocales}
           modes={APPLY_ASSIGNMENT_MODES}
           disabled={disabled}
           error={draftErrors[step.id]}

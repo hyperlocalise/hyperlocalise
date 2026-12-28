@@ -478,6 +478,7 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 	}
 	defer rows.Close()
 	members := []map[string]any{}
+	userIDs := []string{}
 	for rows.Next() {
 		var userID, workosUserID, email string
 		var firstName, lastName, avatarURL *string
@@ -488,6 +489,7 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 		if display == "" {
 			display = email
 		}
+		userIDs = append(userIDs, userID)
 		members = append(members, map[string]any{
 			"userId":        userID,
 			"workosUserId":  workosUserID,
@@ -500,6 +502,10 @@ func (api *issueSheetAPI) listAssignableMembers(ctx context.Context, actor issue
 		})
 	}
 	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	rows.Close()
+	if err := addPeopleDetails(ctx, api.pool, actor.organizationID, actor.role, userIDs, members); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, 200, nil

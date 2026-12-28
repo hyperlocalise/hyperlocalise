@@ -35,7 +35,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 
 vi.mock("@workos-inc/authkit-nextjs/components", () => ({
-  useAuth: () => ({ user: null, loading: false }),
+  useAuth: () => ({ user: { id: "user_1", email: "mina@example.com" }, loading: false }),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -211,14 +211,15 @@ describe("what people do to a comment", () => {
     );
     renderThread();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
     await userEvent.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^Delete/ }),
     );
 
     const mark = await screen.findByText("Comment deleted", { selector: "[data-slot=done-mark]" });
-    expect(mark.closest("[data-testid=issue-comment]")).toHaveTextContent("Body of reply");
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    expect(mark.closest("[data-slot=comment]")).toHaveTextContent("Body of reply");
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Body of reply")).not.toBeInTheDocument(), {
       timeout: 3000,
     });
@@ -234,10 +235,33 @@ describe("what people do to a comment", () => {
     );
     renderThread();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit" }));
     await userEvent.click(await screen.findByRole("button", { name: "Save" }));
 
     const mark = await screen.findByText("Saved", { selector: "[data-slot=done-mark]" });
-    expect(mark.closest("[data-testid=issue-comment]")).toHaveTextContent("Body of root");
+    expect(mark.closest("[data-slot=comment]")).toHaveTextContent("Body of root");
+  });
+
+  it("opens the reply that someone left, and keeps it when it can't be posted", async () => {
+    sessionStorage.setItem("hyperlocalise.issue-comment-draft:user_1:issue_1:root", "Half a reply");
+    serveFeed([comment("root")]);
+    const sent = vi.fn();
+    server.use(
+      http.post(`${issuePath}/comments`, async ({ request }) => {
+        sent(await request.json());
+        return HttpResponse.json({ error: "forbidden", message: "No access" }, { status: 403 });
+      }),
+    );
+    renderThread();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reply" }));
+
+    expect(await screen.findByText("Couldn't post the comment")).toBeInTheDocument();
+    expect(sent).toHaveBeenCalledWith(
+      expect.objectContaining({ body: "Half a reply", parentId: "root" }),
+    );
+    expect(screen.getByText("Half a reply")).toBeInTheDocument();
+    sessionStorage.clear();
   });
 });

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useIntl } from "react-intl";
 
@@ -22,7 +22,9 @@ import { cn } from "@/lib/primitives/cn";
 import { addingImagesMessages } from "./adding-images/adding-images.messages";
 import { markdownEditorMessages } from "./markdown-editor.messages";
 import type { ParsedMarkdownMention } from "./mention-links";
+import { useMentionReader } from "./mention-reader";
 import { isMentionClick, useMentionClicks } from "./mentioning/open-mention";
+import { createReaderMentionsExtension } from "./mentioning/reader-mentions";
 import {
   useImageButtonExtensions,
   useImageButtons,
@@ -76,7 +78,12 @@ export function MarkdownContent({
         : intlRef.current.formatMessage(addingImagesMessages.openImage),
     [],
   );
-  const extensions = useImageButtonExtensions(openImages, getImageLabel);
+  const readerId = useMentionReader();
+  const baseExtensions = useImageButtonExtensions(openImages, getImageLabel);
+  const extensions = useMemo(
+    () => [...baseExtensions, createReaderMentionsExtension(readerId)],
+    [baseExtensions, readerId],
+  );
 
   const editor = useEditor({
     extensions,

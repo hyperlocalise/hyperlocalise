@@ -28,8 +28,8 @@ import {
 const reviewers = [
   { id: "mina", name: "Mina Chen", description: "mina@example.com" },
   { id: "otto", name: "Otto Berg", description: "otto@example.com" },
-  { id: "team:nordic", name: "Nordic team", description: "The first to claim it", isTeam: true },
 ];
+const teams = [{ id: "team:nordic", name: "Nordic team", description: "The first to claim it" }];
 
 /** The properties under a new job's text, each keeping its own choice. */
 function JobProperties({ disabled = false }: { disabled?: boolean }) {
@@ -48,6 +48,7 @@ function JobProperties({ disabled = false }: { disabled?: boolean }) {
       <ReviewerProperty
         {...review}
         reviewers={reviewers}
+        teams={teams}
         onChange={setReview}
         error={null}
         loading={false}

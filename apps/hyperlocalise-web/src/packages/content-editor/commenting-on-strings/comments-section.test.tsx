@@ -182,7 +182,7 @@ describe("ContentEditorEditorCommentsSection", () => {
     renderCommentsSection({ onAddComment });
 
     await user.type(screen.getByPlaceholderText("Add a comment..."), "Needs another review pass.");
-    await user.click(screen.getByRole("button", { name: "Add comment" }));
+    await user.click(screen.getByRole("button", { name: "Comment" }));
 
     expect(onAddComment).toHaveBeenCalledWith({
       text: "Needs another review pass.",
@@ -257,6 +257,14 @@ describe("comment threads", () => {
     );
   }
 
+  const openMenu = async () =>
+    userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+  const chooseInMenu = async (name: string) => {
+    await openMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name }));
+  };
+  const openResolved = () => userEvent.click(screen.getByRole("button", { name: /Resolved/ }));
+
   it("offers Resolve on a thread the person may resolve", () => {
     renderThread({});
     expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
@@ -264,23 +272,25 @@ describe("comment threads", () => {
 
   it("offers Reply but not Resolve on someone else's thread", () => {
     renderThread({ canResolve: false });
-    expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reply…" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Resolve" })).not.toBeInTheDocument();
   });
 
-  it("does not offer Reopen on someone else's resolved thread", () => {
+  it("does not offer Reopen on someone else's resolved thread", async () => {
     renderThread({ canResolve: false, resolvedAt: "2026-01-01T00:00:00.000Z" });
+    await openResolved();
     expect(screen.queryByRole("button", { name: "Reopen" })).not.toBeInTheDocument();
   });
 
   it("offers Resolve but not Reply when only the thread's language is theirs to edit", () => {
     renderThread({}, false);
     expect(screen.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reply" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reply…" })).not.toBeInTheDocument();
   });
 
   it("reopens a thread in its own language", async () => {
     renderThread({ resolvedAt: "2026-01-01T00:00:00.000Z" });
+    await openResolved();
     await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
     expect(onReopenComment).toHaveBeenCalledWith(expect.any(String), "thread_1", {
       targetLocale: "fr",
@@ -289,37 +299,39 @@ describe("comment threads", () => {
 
   it("lets someone who can only read follow a thread and leave it again", async () => {
     renderThread({ canResolve: false }, false, "de");
-    await userEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    await chooseInMenu("Follow");
     expect(following.list).toHaveBeenLastCalledWith(expect.any(String), { targetLocale: "de" });
     expect(following.set).toHaveBeenLastCalledWith(expect.any(String), "thread_1", true, {
       targetLocale: "de",
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Unfollow" }));
+    await chooseInMenu("Unfollow");
     expect(following.set).toHaveBeenLastCalledWith(expect.any(String), "thread_1", false, {
       targetLocale: "de",
     });
-    expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Follow" })).toBeInTheDocument();
   });
 
   it("takes the change back and says so when it can't be saved", async () => {
     following.list.mockResolvedValueOnce(["thread_1"]);
     following.set.mockRejectedValueOnce(new Error("offline"));
     renderThread({});
-    await userEvent.click(await screen.findByRole("button", { name: "Unfollow" }));
+    await chooseInMenu("Unfollow");
     expect(await screen.findByText("Couldn't unfollow the thread. Try again.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Unfollow" })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Unfollow" })).toBeInTheDocument();
   });
 
   it("offers no Follow on a resolved thread, or when it is not known who follows", async () => {
     renderThread({ resolvedAt: "2026-01-01T00:00:00.000Z" });
     await act(async () => {});
-    expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
     cleanup();
     following.list.mockRejectedValueOnce(new Error("not found"));
     renderThread({});
     await act(async () => {});
-    expect(screen.queryByRole("button", { name: "Follow" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reply" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reply…" })).toBeInTheDocument();
   });
 
   it("asks again when a comment arrives, as writing in a thread follows it", async () => {
@@ -333,7 +345,9 @@ describe("comment threads", () => {
       get: () => store.comments,
     });
     renderThread({}, true, undefined, segment);
-    expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Follow" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     following.list.mockResolvedValueOnce(["thread_1"]);
     act(() => {
       store.comments = [
@@ -341,14 +355,15 @@ describe("comment threads", () => {
         { ...root, id: "reply_1", parentId: "thread_1" } as unknown as ContentEditorSegmentComment,
       ];
     });
-    expect(await screen.findByRole("button", { name: "Unfollow" })).toBeInTheDocument();
+    await openMenu();
+    expect(await screen.findByRole("menuitem", { name: "Unfollow" })).toBeInTheDocument();
   });
 
   it("sends a comment that is only a picture, once it is uploaded", async () => {
     let finish: (image: { url: string }) => void = () => {};
     upload.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
     renderThread({}, true, "de");
-    const send = screen.getByRole("button", { name: "Add comment" });
+    const send = screen.getByRole("button", { name: "Comment" });
     await screen.findByRole("button", { name: "Add image" });
     await userEvent.upload(
       document.querySelector<HTMLInputElement>("[data-markdown-image-input]")!,
@@ -370,8 +385,8 @@ describe("comment threads", () => {
     upload.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
     renderThread({ text: "Here: ![cart](/api/orgs/acme/files/file_2)" });
     expect(await screen.findByRole("button", { name: "Open image: cart" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
-    const send = await screen.findByRole("button", { name: "Send reply" });
+    await userEvent.click(screen.getByRole("button", { name: "Reply…" }));
+    const send = await screen.findByRole("button", { name: "Reply" });
     await waitFor(() =>
       expect(document.querySelectorAll("li [data-markdown-image-input]")).toHaveLength(1),
     );
@@ -389,5 +404,56 @@ describe("comment threads", () => {
         parentCommentId: "thread_1",
       }),
     );
+  });
+
+  it("folds a thread that was resolved before, and keeps one open that is resolved here", async () => {
+    const root = { id: "thread_1", type: "comment", text: "Which **cart**?", canResolve: true };
+    const store = observable(
+      { comments: [root] as unknown as ContentEditorSegmentComment[] },
+      undefined,
+      { deep: false },
+    );
+    const segment = Object.defineProperty(createCatEditorCommentsSegment(), "comments", {
+      get: () => store.comments,
+    });
+    const resolve = () => {
+      store.comments = [
+        { ...root, resolvedAt: "2026-01-01T00:00:00.000Z", resolvedBy: "Tess" },
+      ] as unknown as ContentEditorSegmentComment[];
+    };
+    renderThread({}, true, undefined, segment);
+    act(resolve);
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+    cleanup();
+    renderThread({}, true, undefined, segment);
+    expect(screen.queryByRole("button", { name: "Reopen" })).not.toBeInTheDocument();
+    const folded = screen.getByRole("button", { name: /Which cart\? Resolved by Tess/ });
+    expect(folded).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("leaves out the middle of a long thread until someone asks for it", async () => {
+    const comments = Array.from({ length: 9 }, (_, index) => ({
+      id: `comment_${index}`,
+      type: "comment",
+      text: `Comment ${index}`,
+      ...(index ? { parentId: "comment_0" } : {}),
+    })) as unknown as ContentEditorSegmentComment[];
+    renderThread({}, true, undefined, createCatEditorCommentsSegment({ comments }));
+    expect(await screen.findByText("Comment 8")).toBeInTheDocument();
+    expect(screen.queryByText("Comment 4")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show 5 more replies" }));
+    expect(await screen.findByText("Comment 4")).toBeInTheDocument();
+  });
+
+  it("keeps a reply that could not be sent, and says so in its thread", async () => {
+    onAddComment.mockRejectedValueOnce(new Error("You are offline."));
+    renderThread({});
+    await userEvent.click(screen.getByRole("button", { name: "Reply…" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Write a reply…" }), "Header");
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+    expect(await screen.findByText("Couldn't send the reply")).toBeVisible();
+    expect(screen.getByText("You are offline.")).toBeVisible();
+    // The box is still open, and its text can be sent again.
+    expect(screen.getByRole("button", { name: "Reply" })).toBeEnabled();
   });
 });

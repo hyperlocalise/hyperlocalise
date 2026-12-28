@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -14,10 +12,10 @@
  */
 import { defineMessages } from "react-intl";
 
-export const peopleMenuMessages = defineMessages({
-  search: {
-    defaultMessage: "Search people",
-    id: "NQsV/zslub",
-    description: "Search field above a list of people to choose from, by name or email address",
+export const commentingMessages = defineMessages({
+  cancel: {
+    defaultMessage: "Cancel",
+    id: "VU5MMSmW57",
+    description: "Button that closes a box to write or change a comment, and drops the text",
   },
 });
