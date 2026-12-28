@@ -1,0 +1,2 @@
+ALTER TABLE "memories" ADD COLUMN "provenance_visibility" text DEFAULT 'workspace' NOT NULL;--> statement-breakpoint
+ALTER TABLE "memories" ADD CONSTRAINT "memories_provenance_visibility_check" CHECK ("memories"."provenance_visibility" in ('everyone', 'workspace', 'managers'));

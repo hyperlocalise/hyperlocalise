@@ -12,7 +12,11 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { MemoryLocaleFallback, MemorySettings } from "../memory-settings";
+import type {
+  MemoryLocaleFallback,
+  MemoryProvenanceVisibility,
+  MemorySettings,
+} from "../memory-settings";
 
 export const MIN_SUGGESTION_SCORE = 50;
 export const MAX_SUGGESTION_SCORE = 100;
@@ -40,6 +44,7 @@ export class MemorySettingsStore {
   minScoreText = "";
   draftPenaltyText = "";
   autoAddFromProjects = true;
+  provenanceVisibility: MemoryProvenanceVisibility = "workspace";
   rules: FallbackRule[] = [];
   /** Unfinished rules are only pointed out once the person tried to save. */
   triedToSave = false;
@@ -58,6 +63,7 @@ export class MemorySettingsStore {
     this.minScoreText = String(settings.suggestionMinScore);
     this.draftPenaltyText = String(settings.draftPenalty);
     this.autoAddFromProjects = settings.autoAddFromProjects;
+    this.provenanceVisibility = settings.provenanceVisibility;
     this.rules = settings.localeFallbacks.map((rule) => ({ ...rule, key: this.nextKey++ }));
     this.triedToSave = false;
   }
@@ -80,6 +86,10 @@ export class MemorySettingsStore {
 
   setAutoAddFromProjects(on: boolean) {
     this.autoAddFromProjects = on;
+  }
+
+  setProvenanceVisibility(visibility: MemoryProvenanceVisibility) {
+    this.provenanceVisibility = visibility;
   }
 
   addRule() {
@@ -131,6 +141,9 @@ export class MemorySettingsStore {
       ...(this.autoAddFromProjects === this.saved.autoAddFromProjects
         ? {}
         : { autoAddFromProjects: this.autoAddFromProjects }),
+      ...(this.provenanceVisibility === this.saved.provenanceVisibility
+        ? {}
+        : { provenanceVisibility: this.provenanceVisibility }),
       ...(sameRules(localeFallbacks, this.saved.localeFallbacks) ? {} : { localeFallbacks }),
     };
   }

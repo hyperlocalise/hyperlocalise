@@ -2,7 +2,8 @@
 
 How a translation memory makes suggestions in the editor, and what projects add to it.
 
-- `memory-settings-form.tsx`: `MemorySettingsForm`, fallback languages, the lowest match, the penalty for drafts
+- `memory-settings-form.tsx`: `MemorySettingsForm`, fallback languages, the lowest match, the penalty
+  for drafts, and who sees the people and projects behind matches
 - `memory-settings.ts`: `MemorySettings` and `MemoryLocaleFallback`
 
 ```tsx

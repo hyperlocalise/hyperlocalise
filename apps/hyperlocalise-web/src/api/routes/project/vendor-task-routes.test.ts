@@ -581,6 +581,50 @@ describe("memory and glossary lookup", () => {
     expect(asAdmin[0]?.segmentRef).toBeDefined();
   });
 
+  it("names the people and project behind a match to a vendor only when the memory allows it", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    await db
+      .update(schema.users)
+      .set({ firstName: "Ada", lastName: "Lovelace" })
+      .where(eq(schema.users.id, s.adminId));
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: s.organization.id, name: "Project memory" })
+      .returning({ id: schema.memories.id });
+    await db.insert(schema.projectMemories).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      memoryId: memory!.id,
+    });
+    await db.insert(schema.memoryEntries).values({
+      memoryId: memory!.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Hello",
+      normalizedSourceText: normalizeTranslationMemorySourceText("Hello"),
+      targetText: "Bonjour",
+      provenance: "approved_job",
+      reviewedByUserId: s.adminId,
+      metadata: { projectId: s.project.id },
+    });
+    const names = { approvedBy: "Ada Lovelace", projectName: s.project.name };
+    const lookUp = async () => {
+      const response = await s.lookUp("fr-FR");
+      const { concordance } = (await response.json()) as {
+        concordance: { translationMemoryMatches: Array<{ provenance?: object }> };
+      };
+      return concordance.translationMemoryMatches[0]?.provenance;
+    };
+
+    expect(await lookUp()).toEqual({ lastChangedAt: expect.any(String) });
+    await db
+      .update(schema.memories)
+      .set({ provenanceVisibility: "everyone" })
+      .where(eq(schema.memories.id, memory!.id));
+    expect(await lookUp()).toEqual({ ...names, lastChangedAt: expect.any(String) });
+  });
+
   it("stops when the task is finished or given to someone else", async () => {
     const s = await setUp("vendor");
     const task = await s.addTask();

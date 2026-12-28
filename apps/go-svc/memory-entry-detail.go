@@ -75,6 +75,9 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	if err != nil {
 		return nil, 0, err
 	}
+	if m.hideProvenance {
+		entry = entry.withoutProvenance()
+	}
 	names, err := memoryEntryActorNames(ctx, db, []string{
 		stringOrEmpty(entry.CreatedByUserID),
 		stringOrEmpty(entry.ModifiedByUserID),
@@ -94,6 +97,9 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	events, err = addMemoryEntryVersions(ctx, db, m, entry, events)
 	if err != nil {
 		return nil, 0, err
+	}
+	if m.hideProvenance {
+		events = withoutMemoryEventActors(events)
 	}
 	entries := []memoryEntryRecord{entry}
 	usage, err := loadMemoryEntryUsage(ctx, db, entries)

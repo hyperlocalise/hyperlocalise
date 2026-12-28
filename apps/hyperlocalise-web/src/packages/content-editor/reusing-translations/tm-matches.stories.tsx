@@ -99,6 +99,32 @@ export const Matches: Story = {};
 
 export const ReadOnly: Story = { args: { onUse: undefined, renderEditDialog: undefined } };
 
+/** A name that is not known, or that the memory hides from this person, is left out. */
+export const Provenance: Story = {
+  args: {
+    matches: [
+      {
+        ...matches[0]!,
+        provenance: {
+          approvedBy: "Ada Lovelace",
+          projectName: "Mobile app",
+          lastChangedAt: "2026-12-03T12:00:00.000Z",
+        },
+      },
+      {
+        ...matches[1]!,
+        provenance: { addedBy: "Grace Hopper", lastChangedAt: "2026-11-18T12:00:00.000Z" },
+      },
+      { ...matches[2]!, provenance: { lastChangedAt: "2025-06-02T12:00:00.000Z" } },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Approved by Ada Lovelace")).toBeVisible();
+    await expect(canvas.getByText("Project: Mobile app")).toBeVisible();
+    await expect(canvas.getByText("Added by Grace Hopper")).toBeVisible();
+  },
+};
+
 /** The translation says something else than the exact match: the badge says so, the words show how. */
 export const DiffersFromTranslation: Story = {
   args: {

@@ -88,6 +88,9 @@ func (api *memoryAPI) exportMemoryEntries(r *http.Request, m memoryRecord) (any,
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
+		if m.hideProvenance {
+			row.CreatedBy, row.ChangedBy, row.Project = "", "", ""
+		}
 		entries = append(entries, row)
 	}
 	if err := rows.Err(); err != nil {
@@ -407,7 +410,7 @@ func (api *memoryAPI) listMemoryImportAttempts(r *http.Request, actor memoryActo
 	defer rows.Close()
 	attempts := []map[string]any{}
 	for rows.Next() {
-		attempt, scanErr := scanMemoryImportAttempt(rows)
+		attempt, scanErr := scanMemoryImportAttempt(rows, m)
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
@@ -440,7 +443,7 @@ func (api *memoryAPI) listMemoryImportAttempts(r *http.Request, actor memoryActo
 	}, 200, nil
 }
 
-func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
+func scanMemoryImportAttempt(row pgx.Row, m memoryRecord) (map[string]any, error) {
 	var (
 		id, orgID, memoryID, operation, status, mode, format, diagnosticsAvailability                    string
 		createdBy, sourceFilename, headerSrclang, failureCode, failureMessage, resultFilename, actorName *string
@@ -457,6 +460,9 @@ func scanMemoryImportAttempt(row pgx.Row) (map[string]any, error) {
 	err := row.Scan(&id, &orgID, &memoryID, &createdBy, &operation, &status, &mode, &format, &options, &sourceFilename, &sourceByteSize, &sha, &counts, &headerSrclang, &diagnosticsTruncated, &diagnosticsAvailability, &diagnosticsExpiresAt, &failureCode, &failureMessage, &processingStartedAt, &resultFilename, &resultObjectKey, &createdAt, &completedAt, &actorName)
 	if err != nil {
 		return nil, err
+	}
+	if m.hideProvenance {
+		createdBy, actorName = nil, nil
 	}
 	countsValue := any(nil)
 	if len(counts) > 0 {
@@ -515,7 +521,7 @@ func (api *memoryAPI) getMemoryImportAttemptReport(ctx context.Context, actor me
 
 func (api *memoryAPI) loadMemoryImportAttempt(ctx context.Context, actor memoryActor, m memoryRecord, attemptID string) (map[string]any, []map[string]any, error) {
 	row := api.pool.QueryRow(ctx, `select a.id, a.organization_id, a.memory_id, a.created_by_user_id, a.operation, a.status, a.mode, a.format, a.options, a.source_filename, a.source_byte_size, a.source_sha256, a.counts, a.header_srclang, a.diagnostics_truncated, a.diagnostics_availability, a.diagnostics_expires_at, a.failure_code, a.failure_message, a.processing_started_at, a.result_filename, a.result_object_key, a.created_at, a.completed_at, coalesce(nullif(trim(concat(coalesce(u.first_name,''),' ',coalesce(u.last_name,''))),''), u.email) from memory_import_attempts a left join users u on u.id=a.created_by_user_id where a.id=$1 and a.memory_id=$2 and a.organization_id=$3`, attemptID, m.ID, actor.organizationID)
-	attempt, err := scanMemoryImportAttempt(row)
+	attempt, err := scanMemoryImportAttempt(row, m)
 	if isNoRows(err) {
 		return nil, nil, missingMemory()
 	}

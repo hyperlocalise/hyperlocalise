@@ -99,6 +99,9 @@ func (api *memoryAPI) listMemoryEntries(r *http.Request, m memoryRecord) (any, i
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
+		if m.hideProvenance {
+			entry = entry.withoutProvenance()
+		}
 		entries = append(entries, entry)
 		sortValues = append(sortValues, sortValue)
 	}
@@ -149,6 +152,9 @@ func parseMemoryEntryListFilters(query url.Values) (memoryEntryListFilters, erro
 }
 
 func memoryEntryListWhere(m memoryRecord, filters memoryEntryListFilters) (string, []any, error) {
+	if err := refuseHiddenCreatorFilter(m, filters); err != nil {
+		return "", nil, err
+	}
 	where, args := memoryentries.Where(m.ID, m.readLocales, filters)
 	return where, args, nil
 }
