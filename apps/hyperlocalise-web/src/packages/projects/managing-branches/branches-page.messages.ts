@@ -356,65 +356,10 @@ export const branchesPageMessages = defineMessages({
     id: "xoZFQAtMuQ",
     description: "Choice that shows only merged version branches",
   },
-  statusOpen: {
-    defaultMessage: "Open",
-    id: "rVNcCH+TSQ",
-    description: "Status of a version branch that is not merged",
-  },
-  columnName: {
-    defaultMessage: "Branch",
-    id: "ZRvIUMNlwj",
-    description: "Heading of the column with the names of version branches",
-  },
-  columnStatus: {
-    defaultMessage: "Status",
-    id: "CdV/Oh7mLW",
-    description: "Heading of the column that says if a version branch is open or merged",
-  },
-  columnFrom: {
-    defaultMessage: "Copied from",
-    id: "4Sho4ll5cj",
-    description: "Heading of the column that names the branch a version branch was made from",
-  },
-  columnMadeBy: {
-    defaultMessage: "Made by",
-    id: "3N/HCqMyzH",
-    description: "Heading of the column with the person who made a version branch",
-  },
-  columnFiles: {
-    defaultMessage: "Files",
-    id: "QXOfScVjEA",
-    description: "Heading of the column with the number of files on a version branch",
-  },
-  columnStrings: {
-    defaultMessage: "Strings",
-    id: "Iu16NawFA3",
-    description: "Heading of the column with the number of strings on a version branch",
-  },
-  columnSynced: {
-    defaultMessage: "Last synced",
-    id: "pKtf2MZlQE",
-    description: "Heading of the column with the time a version branch last took in its parent",
-  },
-  columnActions: {
-    defaultMessage: "Actions",
-    id: "cstF/dOpd/",
-    description: "Heading of the column with the buttons of a version branch, for screen readers",
-  },
   neverSynced: {
     defaultMessage: "Not synced yet",
     id: "1/P6VuDId4",
     description: "In the Last synced column of a version branch that never took in its parent",
-  },
-  notCopied: {
-    defaultMessage: "Not copied from a branch",
-    id: "PA12V+qja8",
-    description: "For screen readers, in the Copied from column of the default branch",
-  },
-  makerUnknown: {
-    defaultMessage: "Nobody named",
-    id: "uZ51w8I00W",
-    description: "For screen readers, in the Made by column when the person is not known",
   },
   openChildren: {
     defaultMessage: "Merge or delete {names} first",
@@ -555,5 +500,26 @@ export const branchesPageMessages = defineMessages({
     defaultMessage: "Nobody can upload or edit here until someone stops protecting it.",
     id: "KijQqhXtwn",
     description: "Shown when people point at the Protected badge of a version branch",
+  },
+  openBranches: {
+    defaultMessage: "{count, plural, one {# open branch} other {# open branches}}",
+    id: "MpPsc55tlJ",
+    description: "Under the name of a version branch: how many open branches were made from it",
+  },
+  syncedAt: {
+    defaultMessage: "Synced {time}",
+    id: "BlEwQ8xrYs",
+    description:
+      "Under the name of a version branch: when its parent's changes last came in, such as Synced yesterday",
+  },
+  mergedInto: {
+    defaultMessage: "Merged into {name}",
+    id: "It/9vGEtmJ",
+    description: "Under the name of a version branch that is merged, when nobody knows the date",
+  },
+  mergedIntoAt: {
+    defaultMessage: "Merged into {name} {time}",
+    id: "R7sl6rKCl5",
+    description: "Under the name of a version branch: where and when it was merged",
   },
 });

@@ -28,6 +28,7 @@ export type ProjectBranch = {
   fileCount: number;
   keyCount: number;
   lastSyncedAt: string | null;
+  mergedAt: string | null;
   /** Null when nobody made it, or when that person has left. */
   createdBy: BranchPerson | null;
 };
@@ -92,17 +93,45 @@ export function openChildBranches(branch: ProjectBranch, branches: readonly Proj
   );
 }
 
-/** The branches that a view and a search leave, with the merged ones last. */
-export function filterBranches(branches: readonly ProjectBranch[], filters: BranchFilters) {
+/** A branch with the ones made from it. */
+export type BranchNode = {
+  branch: ProjectBranch;
+  /** False for one that is only there to show where the ones under it came from. */
+  isMatch: boolean;
+  children: BranchNode[];
+};
+
+/**
+ * The branches that a view and a search leave, each under the one it merges into, with the merged
+ * ones last. The branches above a match stay, so that its place can be seen.
+ */
+export function branchTree(
+  branches: readonly ProjectBranch[],
+  filters: BranchFilters,
+): BranchNode[] {
   const words = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = branches.filter((branch) => {
+  const matches = (branch: ProjectBranch) => {
     if (filters.view !== "all" && branch.status !== filters.view) return false;
     const text = [branch.title, branch.name, branch.createdBy?.name].join(" ").toLowerCase();
     return words.every((word) => text.includes(word));
-  });
+  };
+  const placed = new Set<string>();
+  const toNodes = (group: readonly ProjectBranch[]): BranchNode[] =>
+    group
+      .toSorted((a, b) => Number(a.status === "merged") - Number(b.status === "merged"))
+      .flatMap((branch) => {
+        if (placed.has(branch.id)) return [];
+        placed.add(branch.id);
+        const children = toNodes(
+          branches.filter((other) => parentBranch(other, branches)?.id === branch.id),
+        );
+        const isMatch = matches(branch);
+        return isMatch || children.length > 0 ? [{ branch, isMatch, children }] : [];
+      });
   return [
-    ...found.filter(({ status }) => status === "active"),
-    ...found.filter(({ status }) => status === "merged"),
+    ...toNodes(branches.filter((branch) => !parentBranch(branch, branches))),
+    // Two branches that name each other as their parent have no way up. They still show.
+    ...branches.flatMap((branch) => toNodes([branch])),
   ];
 }
 

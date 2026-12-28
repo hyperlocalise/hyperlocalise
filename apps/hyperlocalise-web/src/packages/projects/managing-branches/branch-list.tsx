@@ -14,50 +14,44 @@
  */
 import type { ReactElement, ReactNode } from "react";
 import { cloneElement } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { CheckIcon, GitMergeIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { BranchesIcon, PadlockIcon } from "@/components/ui/app-icons";
+import { BranchesIcon, PadlockIcon, SyncIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CellText } from "@/components/ui/cell-text";
-import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { NoValue } from "@/components/ui/no-value";
 import { NothingFound } from "@/components/ui/nothing-found";
 import { PageActions } from "@/components/ui/page-actions";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { RowMenuButton } from "@/components/ui/row-menu";
-import { RowName } from "@/components/ui/row-name";
 import { SearchField } from "@/components/ui/search-field";
 import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
 import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
-import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { useTableLayout } from "@/components/ui/use-table-layout";
+import { TreeList, TreeListItem, TreeListSkeleton } from "@/components/ui/tree-list";
+import { Text } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarControls } from "@/components/ui/view-toolbar";
 
 import { BranchMenuItems, type BranchActions } from "./branch-menu-items";
 import { branchesPageMessages as messages } from "./branches-page.messages";
 import {
   branchLabel,
-  filterBranches,
+  branchTree,
   openChildBranches,
   parentBranch,
   shortBranchLabel,
   type BranchFilters,
+  type BranchNode,
   type ProjectBranch,
 } from "./project-branch";
 
 const MAX_NAMED_CHILDREN = 3;
 
-/** The branches of a project, with their search and views. */
+/** The branches of a project, each under the one it came from, with their search and views. */
 export function BranchList({
   branches,
   isLoading,
@@ -90,175 +84,79 @@ export function BranchList({
   rowFailure?: (branch: ProjectBranch) => ReactNode;
 }) {
   const intl = useIntl();
-  const table = useTableLayout("branches");
-  const shown = filterBranches(branches, filters);
-  const copiedFrom = (branch: ProjectBranch) =>
-    branches.find(({ id }) => id === branch.baseBranchId);
+  const tree = branchTree(branches, filters);
 
-  const columns: GroupedTableColumn<ProjectBranch>[] = [
-    {
-      id: "name",
-      label: intl.formatMessage(messages.columnName),
-      primary: true,
-      sortValue: branchLabel,
-      cell: (branch) => (
-        <RowName
-          leading={<BranchesIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
-          name={
-            <BranchName branch={branch} link={isRemoved?.(branch.id) ? null : filesLink(branch)} />
-          }
-          fullName={branchLabel(branch)}
-          mark={<BranchMarks branch={branch} done={markAt?.(branch.id)} />}
-          detail={branch.title?.trim() ? <SearchMatch text={branch.name} /> : null}
-        />
-      ),
-    },
-    {
-      id: "status",
-      label: intl.formatMessage(messages.columnStatus),
-      kind: "status",
-      width: "narrow",
-      minRem: 6,
-      sortValue: ({ status }) => (status === "active" ? 0 : 1),
-      cell: ({ status }) =>
-        status === "active" ? (
-          <StatusBadge status="running">
-            <FormattedMessage {...messages.statusOpen} />
-          </StatusBadge>
-        ) : (
-          <StatusBadge status="done">
-            <FormattedMessage {...messages.mergedBadge} />
-          </StatusBadge>
-        ),
-    },
-    {
-      id: "from",
-      label: intl.formatMessage(messages.columnFrom),
-      width: "compact",
-      minRem: 7,
-      sortValue: (branch) => {
-        const parent = copiedFrom(branch);
-        return parent ? branchLabel(parent) : null;
-      },
-      cell: (branch) => {
-        const parent = copiedFrom(branch);
-        return parent ? (
-          <CellText tone="subtle" lang="">
-            {shortBranchLabel(parent)}
-          </CellText>
-        ) : (
-          <NoValue label={intl.formatMessage(messages.notCopied)} />
-        );
-      },
-    },
-    {
-      id: "made-by",
-      label: intl.formatMessage(messages.columnMadeBy),
-      width: "compact",
-      minRem: 8,
-      sortValue: ({ createdBy }) => createdBy?.name ?? null,
-      cell: ({ createdBy }) =>
-        createdBy ? (
-          <Row spacing="0.5u" alignY="center" width="auto">
-            <PersonAvatar
-              size="xs"
-              userId={createdBy.id}
-              name={createdBy.name}
-              avatarUrl={createdBy.avatarUrl}
-            />
-            <CellText tone="subtle" lang="">
-              <SearchMatch text={createdBy.name} />
-            </CellText>
-          </Row>
-        ) : (
-          <NoValue label={intl.formatMessage(messages.makerUnknown)} />
-        ),
-    },
-    {
-      id: "files",
-      label: intl.formatMessage(messages.columnFiles),
-      numeric: true,
-      width: "narrow",
-      minRem: 5,
-      sortValue: ({ fileCount }) => fileCount,
-      cell: (branch) => <BranchCount branch={branch} count={branch.fileCount} />,
-    },
-    {
-      id: "strings",
-      label: intl.formatMessage(messages.columnStrings),
-      numeric: true,
-      width: "narrow",
-      minRem: 7,
-      sortValue: ({ keyCount }) => keyCount,
-      cell: (branch) => <BranchCount branch={branch} count={branch.keyCount} />,
-    },
-    {
-      id: "last-synced",
-      label: intl.formatMessage(messages.columnSynced),
-      kind: "date",
-      ...TIME_COLUMN_SIZE,
-      sortValue: ({ lastSyncedAt }) => (lastSyncedAt ? Date.parse(lastSyncedAt) : null),
-      cell: ({ lastSyncedAt, baseBranchId, status }) =>
-        lastSyncedAt ? (
-          <RelativeTime value={lastSyncedAt} />
-        ) : baseBranchId && status === "active" ? (
-          <FormattedMessage {...messages.neverSynced} />
-        ) : null,
-    },
-    {
-      id: "actions",
-      label: intl.formatMessage(messages.columnActions),
-      hideLabel: true,
-      actions: true,
-      width: actions ? "medium" : "icon",
-      minRem: actions ? 10.5 : undefined,
-      align: "end",
-      cell: (branch) => {
-        if (isRemoved?.(branch.id)) return <></>;
-        const children = openChildBranches(branch, branches);
-        return (
-          <Row spacing="0.5u" alignX="end" alignY="center" constrainChildren={false}>
-            {actions && branch.status === "active" && !branch.isDefault ? (
-              <>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => actions.onSync(branch)}
-                >
-                  <FormattedMessage {...messages.syncAction} />
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  disabledReason={
-                    children.length > 0 ? (
-                      children.length > MAX_NAMED_CHILDREN ? (
-                        <FormattedMessage
-                          {...messages.openChildrenMany}
-                          values={{ count: children.length }}
-                        />
-                      ) : (
-                        <FormattedMessage
-                          {...messages.openChildren}
-                          values={{ names: intl.formatList(children.map(shortBranchLabel)) }}
-                        />
-                      )
-                    ) : undefined
-                  }
-                  onClick={() => actions.onMerge(branch)}
-                >
-                  <FormattedMessage {...messages.mergeAction} />
-                </Button>
-              </>
-            ) : null}
-            <RowMenuButton />
-          </Row>
-        );
-      },
-    },
-  ];
+  const renderNode = ({ branch, isMatch, children }: BranchNode): ReactElement => {
+    const isGone = isRemoved?.(branch.id) ?? false;
+    const isOpen = branch.status === "active";
+    const parent = parentBranch(branch, branches);
+    const openChildren = openChildBranches(branch, branches);
+    return (
+      <TreeListItem
+        key={branch.id}
+        id={branch.id}
+        icon={isOpen ? <BranchesIcon /> : <CheckIcon weight="bold" />}
+        tone={branch.isDefault ? "main" : isOpen ? "open" : "done"}
+        faint={!isMatch}
+        name={<BranchName branch={branch} link={isGone ? null : filesLink(branch)} />}
+        fullName={branchLabel(branch)}
+        secondName={branch.title?.trim() ? <SearchMatch text={branch.name} /> : null}
+        mark={<BranchMarks branch={branch} done={markAt?.(branch.id)} />}
+        facts={branchFacts(branch, parent, openChildren.length)}
+        flash={isNew?.(branch.id)}
+        failure={rowFailure?.(branch)}
+        actions={
+          actions && isOpen && parent && !isGone ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => actions.onSync(branch)}
+              >
+                <SyncIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.syncAction} />
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabledReason={
+                  openChildren.length > 0 ? (
+                    <OpenChildrenReason branches={openChildren} />
+                  ) : undefined
+                }
+                onClick={() => actions.onMerge(branch)}
+              >
+                <GitMergeIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.mergeAction} />
+              </Button>
+            </>
+          ) : null
+        }
+        menuButton={<RowMenuButton />}
+        rowMenu={
+          isGone
+            ? null
+            : {
+                label: intl.formatMessage(messages.rowMenu, { name: branchLabel(branch) }),
+                items: (
+                  <BranchMenuItems
+                    branch={branch}
+                    parent={parent}
+                    hasOpenChildren={openChildren.length > 0}
+                    filesLink={filesLink(branch)}
+                    actions={actions}
+                    onCopyName={() => onCopyName(branch)}
+                  />
+                ),
+              }
+        }
+      >
+        {children.map(renderNode)}
+      </TreeListItem>
+    );
+  };
 
   return (
     <Rows spacing="1.5u">
@@ -292,7 +190,6 @@ export function BranchList({
           />
         </Row>
         <ViewToolbarControls>
-          <TableColumnsMenu columns={columns} table={table} />
           {actions ? (
             <PageActions>
               <Button type="button" size="sm" disabled={isLoading} onClick={() => actions.onNew()}>
@@ -305,35 +202,12 @@ export function BranchList({
       </ViewToolbar>
 
       <SearchMatchProvider matcher={wordsMatcher(filters.query)}>
-        {isLoading || shown.length > 0 ? (
-          <ListTable
-            ariaLabel={intl.formatMessage(messages.tableLabel)}
-            columns={columns}
-            table={table}
-            rows={shown}
-            isLoading={isLoading}
-            loadingRows={loadingRows}
-            getRowId={({ id }) => id}
-            isNewRow={({ id }) => isNew?.(id) ?? false}
-            rowFailure={rowFailure}
-            rowMenu={(branch) =>
-              isRemoved?.(branch.id)
-                ? null
-                : {
-                    label: intl.formatMessage(messages.rowMenu, { name: branchLabel(branch) }),
-                    items: (
-                      <BranchMenuItems
-                        branch={branch}
-                        parent={parentBranch(branch, branches)}
-                        hasOpenChildren={openChildBranches(branch, branches).length > 0}
-                        filesLink={filesLink(branch)}
-                        actions={actions}
-                        onCopyName={() => onCopyName(branch)}
-                      />
-                    ),
-                  }
-            }
-          />
+        {isLoading ? (
+          <TreeListSkeleton rows={loadingRows} />
+        ) : tree.length > 0 ? (
+          <TreeList label={intl.formatMessage(messages.tableLabel)}>
+            {tree.map(renderNode)}
+          </TreeList>
         ) : (
           <NothingFound
             things="branches"
@@ -370,10 +244,7 @@ function BranchMarks({ branch, done }: { branch: ProjectBranch; done: ReactNode 
         <Tooltip>
           <TooltipTrigger render={<Badge variant="outline" />}>
             <PadlockIcon aria-hidden weight="fill" />
-            {/* In a narrow list the name needs the room, and the padlock says it. */}
-            <VisuallyHidden inNarrowTable>
-              <FormattedMessage {...messages.protectedBadge} />
-            </VisuallyHidden>
+            <FormattedMessage {...messages.protectedBadge} />
           </TooltipTrigger>
           <TooltipContent>
             <FormattedMessage {...messages.protectedHint} />
@@ -385,8 +256,72 @@ function BranchMarks({ branch, done }: { branch: ProjectBranch; done: ReactNode 
   );
 }
 
-/** A merged branch usually gave its files and strings to its parent. */
-function BranchCount({ branch, count }: { branch: ProjectBranch; count: number }) {
+/** What is on a branch, where it stands and who made it. */
+function branchFacts(
+  branch: ProjectBranch,
+  parent: ProjectBranch | undefined,
+  openChildren: number,
+): ReactNode[] {
+  const { status, fileCount, keyCount, createdBy, lastSyncedAt, mergedAt } = branch;
+  const isMerged = status === "merged";
+  const parentName = parent ? shortBranchLabel(parent) : "";
+  return [
+    // A merged branch usually gave its files and strings to its parent.
+    isMerged && fileCount === 0 ? null : (
+      <FormattedMessage key="files" {...messages.fileCount} values={{ count: fileCount }} />
+    ),
+    isMerged && keyCount === 0 ? null : (
+      <FormattedMessage key="strings" {...messages.stringCount} values={{ count: keyCount }} />
+    ),
+    isMerged ? (
+      <FormattedMessage
+        key="state"
+        {...(mergedAt ? messages.mergedIntoAt : messages.mergedInto)}
+        values={{
+          name: parentName,
+          time: mergedAt ? <RelativeTime inSentence value={mergedAt} /> : null,
+        }}
+      />
+    ) : lastSyncedAt ? (
+      <FormattedMessage
+        key="state"
+        {...messages.syncedAt}
+        values={{ time: <RelativeTime inSentence value={lastSyncedAt} /> }}
+      />
+    ) : parent ? (
+      <FormattedMessage key="state" {...messages.neverSynced} />
+    ) : null,
+    openChildren > 0 ? (
+      <FormattedMessage
+        key="children"
+        {...messages.openBranches}
+        values={{ count: openChildren }}
+      />
+    ) : null,
+    createdBy ? (
+      <Row key="person" spacing="0.5u" alignY="center" width="auto">
+        <PersonAvatar
+          size="xs"
+          userId={createdBy.id}
+          name={createdBy.name}
+          avatarUrl={createdBy.avatarUrl}
+        />
+        <Text tagName="span" size="inherit" lineClamp={1}>
+          <SearchMatch text={createdBy.name} />
+        </Text>
+      </Row>
+    ) : null,
+  ].filter((fact) => fact !== null);
+}
+
+function OpenChildrenReason({ branches }: { branches: readonly ProjectBranch[] }) {
   const intl = useIntl();
-  return branch.status === "merged" && count === 0 ? <NoValue /> : intl.formatNumber(count);
+  return branches.length > MAX_NAMED_CHILDREN ? (
+    <FormattedMessage {...messages.openChildrenMany} values={{ count: branches.length }} />
+  ) : (
+    <FormattedMessage
+      {...messages.openChildren}
+      values={{ names: intl.formatList(branches.map(shortBranchLabel)) }}
+    />
+  );
 }

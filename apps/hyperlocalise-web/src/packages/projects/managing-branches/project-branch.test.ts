@@ -13,11 +13,18 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  projectBranchesFixture,
+  projectBranchesFeatureFixture,
   projectBranchesMergedFixture,
+  projectBranchesTreeFixture,
   projectBranchesWithHistoryFixture,
 } from "./branches.fixture";
-import { branchNameProblem, filterBranches, typedBranchName } from "./project-branch";
+import {
+  branchNameProblem,
+  branchTree,
+  typedBranchName,
+  type BranchFilters,
+  type BranchNode,
+} from "./project-branch";
 
 describe("branchNameProblem", () => {
   it.each([
@@ -41,12 +48,47 @@ it("turns spaces into dashes", () => {
   expect(typedBranchName("  winter  sale ")).toBe("winter-sale-");
 });
 
-it("finds branches by title, name and maker, and puts merged ones last", () => {
-  const found = (query: string) =>
-    filterBranches([projectBranchesMergedFixture, ...projectBranchesFixture], {
-      view: "all",
-      query,
-    }).map(({ name }) => name);
-  expect(found("")).toEqual(["main", "feature-checkout", "release-ios"]);
-  expect(found("LENA ios")).toEqual(["release-ios"]);
+describe("branchTree", () => {
+  /** One line for each branch, with a step for each level and brackets when it doesn't match. */
+  const draw = (nodes: BranchNode[], step = ""): string[] =>
+    nodes.flatMap(({ branch: { name }, isMatch, children }) => [
+      step + (isMatch ? name : `(${name})`),
+      ...draw(children, `${step}- `),
+    ]);
+  const find = (filters: Partial<BranchFilters>, branches = projectBranchesTreeFixture) =>
+    draw(branchTree(branches, { view: "all", query: "", ...filters }));
+
+  it("puts each branch under the one it came from, and merged ones last", () => {
+    expect(find({})).toEqual([
+      "main",
+      "- feature-checkout",
+      "- - feature-apple-pay",
+      "- campaign/winter-sale-2027",
+      "- release-ios",
+    ]);
+  });
+
+  it("finds branches by title, name and maker, and keeps the ones above them", () => {
+    expect(find({ query: "HANA apple" })).toEqual([
+      "(main)",
+      "- (feature-checkout)",
+      "- - feature-apple-pay",
+    ]);
+    expect(find({ view: "merged" })).toEqual(["(main)", "- release-ios"]);
+    expect(find({ query: "nothing" })).toEqual([]);
+  });
+
+  it("still shows branches whose parent is gone or goes in a circle", () => {
+    const branch = (id: string, baseBranchId: string) => ({
+      ...projectBranchesFeatureFixture,
+      id,
+      name: id,
+      baseBranchId,
+    });
+    expect(find({}, [branch("lost", "gone"), branch("a", "b"), branch("b", "a")])).toEqual([
+      "lost",
+      "a",
+      "- b",
+    ]);
+  });
 });

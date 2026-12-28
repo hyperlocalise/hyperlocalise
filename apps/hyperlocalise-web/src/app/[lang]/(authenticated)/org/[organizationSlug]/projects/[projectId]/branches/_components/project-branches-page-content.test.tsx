@@ -170,7 +170,7 @@ it("names who made a branch, and links to its files", async () => {
     canManage: true,
   });
   renderPage();
-  const row = (await screen.findByText("Checkout")).closest("tr")!;
+  const row = (await screen.findByText("Checkout")).closest<HTMLElement>("[data-list-row]")!;
   await within(row).findByText("Lena Fischer");
   expect(screen.getByRole("link", { name: "Checkout" }).getAttribute("href")).toContain(
     "/org/acme/projects/project-1/files?branch=feature-checkout",

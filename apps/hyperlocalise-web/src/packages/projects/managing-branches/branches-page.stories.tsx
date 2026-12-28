@@ -24,6 +24,7 @@ import {
   projectBranchesFixture,
   projectBranchesMainFixture,
   projectBranchesProtectedFixture,
+  projectBranchesTreeFixture,
   projectBranchesWithHistoryFixture,
   projectBranchesWorstCaseFixture,
 } from "./branches.fixture";
@@ -70,7 +71,7 @@ function WithFilters(props: ComponentProps<typeof BranchesPage>) {
 
 /** The row of a branch, which its name starts. */
 function rowOf(canvas: ReturnType<typeof within>, name: string) {
-  return within(canvas.getByText(name).closest("tr")!);
+  return within(canvas.getByText(name).closest("[data-list-row]")!);
 }
 
 async function openMenu(canvas: ReturnType<typeof within>, name: string) {
@@ -79,7 +80,7 @@ async function openMenu(canvas: ReturnType<typeof within>, name: string) {
 }
 
 export const Default: Story = {
-  parameters: { phone: { firstRow: "tbody tr" } },
+  parameters: { phone: { firstRow: "[data-list-row]" } },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("heading", { name: "Branches" })).toBeInTheDocument();
     await expect(canvas.getByText("Default")).toBeInTheDocument();
@@ -89,7 +90,6 @@ export const Default: Story = {
     );
     const row = rowOf(canvas, "Checkout");
     await expect(row.getByText("feature-checkout")).toBeInTheDocument();
-    await expect(row.getByText("main")).toBeInTheDocument();
     await expect(row.getByText("Lena Fischer")).toBeInTheDocument();
     await expect(row.getByText("Not synced yet")).toBeInTheDocument();
     await userEvent.click(row.getByRole("button", { name: "Merge" }));
@@ -99,9 +99,23 @@ export const Default: Story = {
   },
 };
 
+/** Each branch sits under the one it was copied from, and merges back into it. */
+export const Tree: Story = {
+  parameters: { phone: { firstRow: "[data-list-row]" } },
+  args: { branches: projectBranchesTreeFixture },
+  play: async ({ canvas }) => {
+    const under = (name: string) =>
+      within(canvas.getByText(name).closest("li")!.querySelector("ul")!);
+    await expect(under("main").getAllByRole("listitem")).toHaveLength(4);
+    await expect(under("Checkout").getAllByRole("listitem")).toHaveLength(1);
+    await expect(under("Checkout").getByText("Apple Pay")).toBeInTheDocument();
+    await expect(rowOf(canvas, "iOS release").getByText(/Merged into main/)).toBeInTheDocument();
+  },
+};
+
 /** `main` can't be synced, merged or deleted, and a merged branch only has its name left. */
 export const MergedHistory: Story = {
-  parameters: { phone: { firstRow: "tbody tr" } },
+  parameters: { phone: { firstRow: "[data-list-row]" } },
   args: { branches: projectBranchesWithHistoryFixture },
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("button", { name: "Sync" })).toHaveLength(1);
@@ -160,7 +174,10 @@ export const SearchAndViews: Story = {
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search branches" }), "lena check");
     await expect(await canvas.findByText("No branches match “lena check”")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("radio", { name: "All" }));
-    await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(2));
+    await waitFor(() => expect(canvas.queryByText("iOS release")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("link", { name: "Checkout" })).toBeInTheDocument();
+    // The branch it came from stays, so that its place can be seen.
+    await expect(canvas.getByText("main")).toBeInTheDocument();
   },
 };
 
@@ -196,7 +213,7 @@ export const LoadsWithoutJumps: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "input[type=search]", "thead", "tbody tr:nth-child(2)"],
+      selectors: ["h1", "input[type=search]", "main ul > li ul > li"],
       loadedText: "Checkout",
     });
   },
@@ -261,7 +278,7 @@ export const JustChanged: Story = {
 
 /** The longest and oddest values that the server takes. */
 export const WorstCase: Story = {
-  parameters: { phone: { firstRow: "tbody tr" } },
+  parameters: { phone: { firstRow: "[data-list-row]" } },
   args: {
     branches: projectBranchesWorstCaseFixture,
     markAt: (id) => (id === "worst_long" ? <DoneMark>Synced</DoneMark> : null),

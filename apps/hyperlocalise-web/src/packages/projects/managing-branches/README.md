@@ -3,7 +3,7 @@
 A project's Branches page: making, protecting, updating, merging and deleting version branches.
 
 - `branches-page.tsx`: `BranchesPage`, the whole page. Its dialogs go inside it
-- `branch-list.tsx`: `BranchList`, the table with its search and views
+- `branch-list.tsx`: `BranchList`, the tree of branches with its search and views
 - `branch-menu-items.tsx`: `BranchMenuItems` for a row's menu, and `BranchActions`
 - `new-branch-dialog.tsx`: `NewBranchDialog`
 - `branch-title-dialog.tsx`: `BranchTitleDialog`
@@ -11,7 +11,7 @@ A project's Branches page: making, protecting, updating, merging and deleting ve
 - `branch-questions.tsx`: `SyncBranchDialog` and `DeleteBranchDialog`
 - `branch-filter.tsx`: `BranchFilter`, which branch another page shows, such as Files
 - `branch-not-found.tsx`: `BranchNotFound`, for a link to a branch that is gone
-- `project-branch.ts`: `ProjectBranch`, how it is named, found and checked
+- `project-branch.ts`: `ProjectBranch`, `branchTree`, and how a branch is named and checked
 
 ```tsx
 <BranchesPage

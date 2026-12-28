@@ -248,8 +248,10 @@ export async function openBranchesPage(page: Page, project: NativeProjectFixture
 /** The row of a branch on the Branches page. */
 export function branchRow(branchesPage: Locator, branchName: string) {
   return branchesPage
-    .getByRole("row")
-    .filter({ has: branchesPage.getByRole("rowheader").filter({ hasText: branchName }) });
+    .locator("[data-list-row]")
+    .filter({
+      has: branchesPage.locator("[data-slot=tree-list-name]").filter({ hasText: branchName }),
+    });
 }
 
 /** Waits for a message in the corner of the page. */

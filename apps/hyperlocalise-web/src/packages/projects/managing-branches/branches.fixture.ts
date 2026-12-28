@@ -31,6 +31,7 @@ function createProjectBranch(overrides: Partial<ProjectBranch>): ProjectBranch {
     keyCount: 86,
     baseBranchId: null,
     lastSyncedAt: null,
+    mergedAt: null,
     createdBy: hana,
     ...overrides,
   };
@@ -82,6 +83,7 @@ export const projectBranchesMergedFixture = createProjectBranch({
   createdBy: lena,
   isDefault: false,
   status: "merged",
+  mergedAt: "2026-12-16T09:30:00.000Z",
   fileCount: 0,
   keyCount: 0,
 });
@@ -100,6 +102,25 @@ export const projectBranchesWithHistoryFixture: ProjectBranch[] = [
 export const nativeProjectBranchOptionsFixture = [
   { name: "main", title: null as string | null },
   { name: "feature-checkout", title: "Feature checkout" },
+];
+
+/** Branches made from a branch, and merged ones. */
+export const projectBranchesTreeFixture: ProjectBranch[] = [
+  createProjectBranch({ isProtected: true, fileCount: 48, keyCount: 2_316 }),
+  projectBranchesMergedFixture,
+  projectBranchesFeatureFixture,
+  projectBranchesChildFixture,
+  createProjectBranch({
+    id: "55555555-5555-4555-8555-555555555555",
+    name: "campaign/winter-sale-2027",
+    title: "Winter sale",
+    baseBranchId: mainBranchId,
+    createdBy: { id: "user_otto", name: "Otto Klein" },
+    isDefault: false,
+    fileCount: 50,
+    keyCount: 2_329,
+    lastSyncedAt: "2026-12-19T09:30:00.000Z",
+  }),
 ];
 
 /**
@@ -160,6 +181,15 @@ export const projectBranchesWorstCaseFixture: ProjectBranch[] = [
       id: `worst_child_${index}`,
       name: `hotfix/checkout-${index + 1}`,
       baseBranchId: "worst_long",
+      isDefault: false,
+      createdBy: hana,
+    }),
+  ),
+  ...Array.from({ length: 6 }, (_, index) =>
+    createProjectBranch({
+      id: `worst_deep_${index}`,
+      name: `level-${index + 3}/pricing-page-experiment`,
+      baseBranchId: index === 0 ? "worst_short" : `worst_deep_${index - 1}`,
       isDefault: false,
       createdBy: hana,
     }),

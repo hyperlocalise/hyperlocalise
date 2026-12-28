@@ -200,13 +200,12 @@ describe("creating version branches", () => {
       const branchName = "feature/checkout";
       const branchesPage = await createBranch(page, project, branchName);
       const row = branchRow(branchesPage, branchName);
-      for (const [column, count] of [
-        ["files", "1"],
-        ["strings", "3"],
+      for (const fact of [
+        uiText(messages.fileCount, { count: 1 }),
+        uiText(messages.stringCount, { count: 3 }),
       ]) {
         await row
-          .locator(`[data-column-content="${column}"]`)
-          .getByText(count!, { exact: true })
+          .getByText(fact, { exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
       expect((await readBranches(projectId))[branchName]).toEqual({
