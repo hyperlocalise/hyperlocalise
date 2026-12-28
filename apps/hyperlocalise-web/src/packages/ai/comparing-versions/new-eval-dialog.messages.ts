@@ -223,8 +223,8 @@ export const newEvalDialogMessages = defineMessages({
     description: "Field: what a version is told in addition to its prompt",
   },
   instructionsPlaceholder: {
-    defaultMessage: "Optional, such as “Address the reader informally”",
-    id: "GksQsGP8jA",
+    defaultMessage: "Such as “Address the reader informally”",
+    id: "qahNL7GYVI",
     description: "Placeholder of the instructions field, with an example",
   },
   prompt: {

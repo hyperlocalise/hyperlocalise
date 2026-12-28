@@ -45,8 +45,8 @@ export const testVisitorDialogMessages = defineMessages({
     description: "Field label",
   },
   visitorLocaleHint: {
-    defaultMessage: "Optional, for example fr-FR.",
-    id: "H3WoITk7B7",
+    defaultMessage: "For example fr-FR.",
+    id: "IBIYQREVg5",
     description: "Field hint",
   },
   visitorDetailsLabel: {

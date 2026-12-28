@@ -381,7 +381,7 @@ export function GitLabServerConnectionPanel({
             }}
           >
             <Field>
-              <FieldLabel htmlFor={nameFieldId}>
+              <FieldLabel htmlFor={nameFieldId} optional>
                 <FormattedMessage {...messages.nameLabel} />
               </FieldLabel>
               <Input

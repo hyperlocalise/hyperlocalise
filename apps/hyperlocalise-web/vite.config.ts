@@ -239,6 +239,7 @@ export default defineConfig({
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/one-date-look": "error",
       "hyperlocalise/one-nothing-found": "error",
+      "hyperlocalise/one-optional-mark": "error",
       "hyperlocalise/one-search-mark": "error",
       "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
@@ -269,6 +270,11 @@ export default defineConfig({
         // The shared sentences.
         files: ["src/components/ui/nothing-found.messages.ts"],
         rules: { "hyperlocalise/one-nothing-found": "off" },
+      },
+      {
+        // The shared word.
+        files: ["src/components/ui/optional-mark.messages.ts"],
+        rules: { "hyperlocalise/one-optional-mark": "off" },
       },
       {
         // The shared functions, and pages, emails and checks that write dates their own way.

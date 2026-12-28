@@ -26,6 +26,7 @@ import { WorkflowBoundField, type BoundPort } from "./bound-field";
 export function WorkflowMessageField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   invalid = false,
@@ -34,6 +35,8 @@ export function WorkflowMessageField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
@@ -49,6 +52,7 @@ export function WorkflowMessageField({
     <WorkflowBoundField
       id={id}
       label={label}
+      optional={optional}
       value={value}
       onChange={onChange}
       invalid={invalid}

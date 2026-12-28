@@ -14,6 +14,7 @@
  */
 import * as React from "react";
 
+import { OptionalMark } from "@/components/ui/optional-mark";
 import { cn } from "@/lib/primitives/cn";
 
 import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
@@ -28,6 +29,8 @@ function Label({
   font = "sans",
   lineClamp,
   visuallyHidden = false,
+  optional = false,
+  children,
   ...props
 }: WithoutStyling<React.ComponentProps<"label">> & {
   size?: keyof typeof SIZE_CLASS_NAMES;
@@ -40,6 +43,8 @@ function Label({
   lineClamp?: 1;
   /** Only screen readers get the label. For a control whose placeholder already names it. */
   visuallyHidden?: boolean;
+  /** Says "Optional" after it, for a control that people can leave empty. */
+  optional?: boolean;
 }) {
   // A label above its control is one short line. The others can wrap, so they need line height.
   const tightLine = size === "small" && weight === "medium" && !lineClamp;
@@ -61,7 +66,15 @@ function Label({
               lineClamp ? "block min-w-0 truncate" : "flex items-center gap-2",
             )
       }
-    />
+    >
+      {children}
+      {optional ? (
+        <>
+          {" "}
+          <OptionalMark />
+        </>
+      ) : null}
+    </label>
   );
 }
 

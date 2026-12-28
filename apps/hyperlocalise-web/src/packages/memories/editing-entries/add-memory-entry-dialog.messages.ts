@@ -73,9 +73,8 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Label of the optional string key field of a new translation memory entry",
   },
   keyHint: {
-    defaultMessage:
-      "Optional. A string with the same source text and key gets this entry as its best match.",
-    id: "Z+/iFLgg9o",
+    defaultMessage: "A string with the same source text and key gets this entry as its best match.",
+    id: "DFhAywE/fu",
     description: "Explains what the optional key of a new translation memory entry does",
   },
   sourceLocalePlaceholder: {

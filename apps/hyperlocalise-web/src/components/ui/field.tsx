@@ -28,6 +28,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { FormMistakesContext } from "@/components/ui/use-form-mistakes";
+import { OptionalMark } from "@/components/ui/optional-mark";
 import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { cn } from "@/lib/primitives/cn";
 import { Separator } from "@/components/ui/separator";
@@ -186,20 +187,29 @@ function FieldLabel({
   tone = "default",
   breakBehavior = "normal",
   visuallyHidden = false,
+  optional = false,
   unsaved = false,
+  children,
   ...props
-}: PartProps<typeof SDK.FieldLabel> & {
+}: Omit<PartProps<typeof SDK.FieldLabel>, "children"> & {
+  children?: ReactNode;
   size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
   tone?: "default" | "subtle";
   /** `anywhere` breaks a long key or identifier, so it stays inside a narrow field. */
   breakBehavior?: "normal" | "anywhere";
   /** Only screen readers get the label. For a field whose placeholder or column already names it. */
   visuallyHidden?: boolean;
+  /** Says "Optional" after it, for a field that people can leave empty. */
+  optional?: boolean;
   /** Says "Not saved" beside it, for a field that was changed in a `SaveForm`. */
   unsaved?: boolean;
 }) {
   if (visuallyHidden) {
-    return <SDK.FieldLabel {...withoutLayoutOverrides(props)} className="sr-only" />;
+    return (
+      <SDK.FieldLabel {...withoutLayoutOverrides(props)} className="sr-only">
+        {children}
+      </SDK.FieldLabel>
+    );
   }
   const label = (
     <SDK.FieldLabel
@@ -211,7 +221,15 @@ function FieldLabel({
         tone === "subtle" && "text-muted-foreground",
         breakBehavior === "anywhere" && "wrap-anywhere",
       )}
-    />
+    >
+      {children}
+      {optional ? (
+        <>
+          {" "}
+          <OptionalMark />
+        </>
+      ) : null}
+    </SDK.FieldLabel>
   );
   return unsaved ? (
     // Beside the label, so that it doesn't become part of the field's name.

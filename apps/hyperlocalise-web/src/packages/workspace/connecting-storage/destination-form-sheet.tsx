@@ -160,7 +160,8 @@ export function DestinationFormSheet(props: FormProps) {
   const endpointFields = (
     <>
       <DestinationTextField
-        label={isCompatible ? messages.endpointLabel : messages.endpointOptionalLabel}
+        label={messages.endpointLabel}
+        optional={!isCompatible}
         value={draft.endpoint}
         error={errors.endpoint}
         disabled={isSubmitting}

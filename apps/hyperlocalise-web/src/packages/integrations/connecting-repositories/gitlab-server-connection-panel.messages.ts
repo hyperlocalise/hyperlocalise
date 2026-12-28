@@ -73,8 +73,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   },
   nameHint: {
     defaultMessage:
-      "Optional. Shown where a project's Sync settings pick a connection; left empty, the server's address is shown.",
-    id: "nrjgwEgszO",
+      "Shown where a project's Sync settings pick a connection. When it's empty, the server's address is shown.",
+    id: "x/Xmtet+UY",
     description: "Hint under a GitLab connection's name field",
   },
   addConnection: {
