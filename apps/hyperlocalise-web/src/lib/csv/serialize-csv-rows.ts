@@ -10,6 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+const FORMULA_START = /^\s*[=+\-@]|^[\t\r\n]/;
+
+/** Keeps a spreadsheet from running a text, such as a name, as a formula. */
+export const csvText = (value: string) => (FORMULA_START.test(value) ? `'${value}` : value);
+
 function serializeCsvCell(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }

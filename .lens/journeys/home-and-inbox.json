@@ -96,6 +96,11 @@
               "who": "Manager"
             },
             {
+              "id": "home.jobs.download",
+              "title": "Download the list as CSV or Excel, with its filters and columns",
+              "who": "Anyone"
+            },
+            {
               "id": "home.jobs.progress",
               "title": "Filter jobs by how far they are",
               "who": "Manager"

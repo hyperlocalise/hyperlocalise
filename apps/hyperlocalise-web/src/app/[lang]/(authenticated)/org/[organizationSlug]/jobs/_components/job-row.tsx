@@ -30,6 +30,8 @@ export type ApiJob = {
   projectId: string | null;
   createdByUserId: string | null;
   ownerUserId?: string | null;
+  /** Who has a native job, for someone who reaches it through its project. */
+  ownerName?: string | null;
   assigneeType?: "user" | "agent" | null;
   /** When the owner accepted the task; null while they have not answered. */
   ownerAcceptedAt?: string | null;
@@ -128,6 +130,7 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
 
 function assignees(job: ApiJob) {
   if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
+  if (job.ownerName) return job.ownerName;
   if (job.assigneeType === "agent") return "Agent";
   return "";
 }
