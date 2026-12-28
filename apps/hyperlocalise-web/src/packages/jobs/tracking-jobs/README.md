@@ -7,6 +7,7 @@ and urgency look.
 - `jobs-view-switch.tsx`: `JobsViewSwitch`, the switch between the list and the board
 - `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`, and headings that sort when it is given `onSortChange`
 - `job-sort.ts`: `sortJobs`, the order by a column. go-svc's `project-job-sort.go` has the same columns and picks which jobs come first when there are more than a list holds
+- `job-number-columns.ts`: the columns Words, Progress and Open comments, which are off until somebody turns them on. The numbers are read only then
 - `job-table.tsx`: `JobTable`, the jobs with a column for each of the workspace's own fields
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`

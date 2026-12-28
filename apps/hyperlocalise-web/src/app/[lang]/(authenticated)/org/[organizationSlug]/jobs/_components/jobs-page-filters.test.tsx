@@ -17,6 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { applyTableSettings } from "@/components/ui/use-table-layout";
+
 import { JobsPageContent } from "./jobs-page-content";
 
 const mocks = vi.hoisted(() => ({
@@ -73,6 +75,10 @@ function openJobs(search = "", scope: "all" | "personal" = "all") {
   return userEvent.setup();
 }
 
+/** As the person left the columns that are off at first. */
+const turnOnNumbers = (shown = ["words", "progress", "comments"]) =>
+  applyTableSettings({ layouts: { jobs: { shown } } });
+
 const lastQuery = () => mocks.jobs.mock.lastCall?.[1];
 
 describe("the filters above the jobs list", () => {
@@ -94,6 +100,7 @@ describe("the filters above the jobs list", () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    turnOnNumbers([]);
     window.history.replaceState(null, "", "/");
   });
 
@@ -169,7 +176,24 @@ describe("the filters above the jobs list", () => {
     expect(screen.queryByText("Crowdin task")).toBeNull();
   });
 
+  it("reads the numbers of the jobs once somebody turns on a column for them", async () => {
+    mocks.jobs.mockResolvedValue({ jobs: [nativeJob("2", "Pricing")] });
+    const user = openJobs();
+    await screen.findByRole("link", { name: "Pricing" });
+    expect(screen.queryByRole("columnheader", { name: "Words" })).toBeNull();
+    expect(mocks.numbers).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    const words = await screen.findByRole("menuitemcheckbox", { name: "Words" });
+    expect(words).not.toBeChecked();
+    await user.click(words);
+    await waitFor(() => expect(mocks.numbers).toHaveBeenCalledWith("acme", ["2"]));
+    expect(screen.getByRole("columnheader", { name: "Words", hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Open comments", hidden: true })).toBeNull();
+  });
+
   it("shows the words, progress and open comments after the jobs", async () => {
+    turnOnNumbers();
     mocks.jobs.mockResolvedValue({ jobs: [nativeJob("2", "Pricing"), nativeJob("1", "Banner")] });
     let answer: (page: { numbers: unknown[] }) => void = () => {};
     mocks.numbers.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
@@ -201,6 +225,7 @@ describe("the filters above the jobs list", () => {
   });
 
   it("says when the numbers did not load, and still lists the jobs", async () => {
+    turnOnNumbers();
     mocks.jobs.mockResolvedValue({ jobs: [nativeJob("2", "Pricing")] });
     mocks.numbers.mockRejectedValue(new Error("down"));
     openJobs();

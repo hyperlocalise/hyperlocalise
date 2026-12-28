@@ -24,6 +24,8 @@ export type TableColumnLayout = {
   /** In pixels. A column that is missing here has its usual width. */
   widths: Readonly<Record<string, number>>;
   hidden: readonly string[];
+  /** The `optional` columns that they turned on. Left out while there are none. */
+  shown?: readonly string[];
 };
 
 export const DEFAULT_TABLE_COLUMN_LAYOUT: TableColumnLayout = { order: [], widths: {}, hidden: [] };
@@ -35,6 +37,8 @@ export type ArrangedColumn = {
   primary?: boolean;
   /** Has buttons rather than a value. It comes last and can't be moved, hidden or resized. */
   actions?: boolean;
+  /** Off until somebody turns it on in the menu above the list. */
+  optional?: boolean;
   /**
    * How narrow the column gets when the list has less room, in rem. Only for what still reads well
    * then, such as languages in a `ChipStack` or a name. Without it, the column keeps its width.
@@ -71,13 +75,33 @@ export function orderColumns<C extends ArrangedColumn>(
   ];
 }
 
+/** Whether the person has this column on. */
+export function isColumnShown(
+  { id, primary, actions, optional }: ArrangedColumn,
+  { hidden, shown }: TableColumnLayout,
+) {
+  if (primary || actions) return true;
+  return optional ? (shown?.includes(id) ?? false) : !hidden.includes(id);
+}
+
+/** The change to a layout that turns a column on or off. */
+export function showColumn(
+  { id, optional }: ArrangedColumn,
+  { hidden, shown = [] }: TableColumnLayout,
+  isShown: boolean,
+): Partial<TableColumnLayout> {
+  const changed = optional ? shown : hidden;
+  const rest = changed.filter((other) => other !== id);
+  // An optional column is listed while it is on, and any other while it is off.
+  const next = isShown === (optional ?? false) ? [...rest, id] : rest;
+  return optional ? { shown: next } : { hidden: next };
+}
+
 export function visibleColumns<C extends ArrangedColumn>(
   columns: readonly C[],
   layout: TableColumnLayout,
 ): C[] {
-  return orderColumns(columns, layout.order).filter(
-    (column) => column.primary || column.actions || !layout.hidden.includes(column.id),
-  );
+  return orderColumns(columns, layout.order).filter((column) => isColumnShown(column, layout));
 }
 
 /** The order after moving one column next to another. */
@@ -141,11 +165,12 @@ export function sortRowsBy<T>(
 /** A layout as it was saved, without anything that isn't one. */
 export function parseTableColumnLayout(value: unknown): TableColumnLayout {
   if (!value || typeof value !== "object") return DEFAULT_TABLE_COLUMN_LAYOUT;
-  const { order, widths, hidden } = value as Record<string, unknown>;
+  const { order, widths, hidden, shown } = value as Record<string, unknown>;
   const ids = (list: unknown) =>
     Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
   const isWidth = (entry: [string, unknown]): entry is [string, number] =>
     typeof entry[1] === "number" && Number.isFinite(entry[1]) && entry[1] >= TABLE_COLUMN_MIN_WIDTH;
+  const shownIds = ids(shown);
   return {
     order: ids(order),
     widths:
@@ -153,11 +178,22 @@ export function parseTableColumnLayout(value: unknown): TableColumnLayout {
         ? Object.fromEntries(Object.entries(widths).filter(isWidth))
         : {},
     hidden: ids(hidden),
+    ...(shownIds.length > 0 ? { shown: shownIds } : null),
   };
 }
 
-export function isDefaultTableColumnLayout({ order, widths, hidden }: TableColumnLayout) {
-  return order.length === 0 && hidden.length === 0 && Object.keys(widths).length === 0;
+export function isDefaultTableColumnLayout({
+  order,
+  widths,
+  hidden,
+  shown = [],
+}: TableColumnLayout) {
+  return (
+    order.length === 0 &&
+    hidden.length === 0 &&
+    shown.length === 0 &&
+    Object.keys(widths).length === 0
+  );
 }
 
 /** The widths of `Table`'s columns, in rem. A `fill` column has at least this much. */

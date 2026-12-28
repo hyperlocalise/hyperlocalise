@@ -88,6 +88,7 @@ export function useJobTableColumns({
     {
       id: "words",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(messages.words),
       width: "narrow",
       render: ({ job }) => <JobWords job={job} />,
@@ -95,6 +96,7 @@ export function useJobTableColumns({
     {
       id: "progress",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(messages.progress),
       width: "narrow",
       render: ({ job }) => <JobProgress job={job} />,
@@ -102,6 +104,7 @@ export function useJobTableColumns({
     {
       id: "comments",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(messages.openComments),
       width: "compact",
       minRem: 7.75,

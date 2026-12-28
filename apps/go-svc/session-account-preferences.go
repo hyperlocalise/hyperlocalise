@@ -58,6 +58,8 @@ type userTableLayout struct {
 	// Widths are in pixels, by column id.
 	Widths map[string]float64 `json:"widths"`
 	Hidden []string           `json:"hidden"`
+	// Shown has the columns that are off until a person turns them on.
+	Shown []string `json:"shown,omitempty"`
 }
 
 // The web app's SUPPORTED_APP_LOCALES; a web unit test compares the two lists.
@@ -284,7 +286,7 @@ func validateUserTableLayouts(layouts map[string]userTableLayout) error {
 		if !isID(list) {
 			return errors.New("invalid table id")
 		}
-		if max(len(layout.Order), len(layout.Hidden), len(layout.Widths)) > userTableLayoutColumnsMax {
+		if max(len(layout.Order), len(layout.Hidden), len(layout.Shown), len(layout.Widths)) > userTableLayoutColumnsMax {
 			return errors.New("too many table columns")
 		}
 		for column, width := range layout.Widths {
@@ -292,7 +294,7 @@ func validateUserTableLayouts(layouts map[string]userTableLayout) error {
 				return errors.New("invalid table column width")
 			}
 		}
-		for _, column := range slices.Concat(layout.Order, layout.Hidden) {
+		for _, column := range slices.Concat(layout.Order, layout.Hidden, layout.Shown) {
 			if !isID(column) {
 				return errors.New("invalid table column id")
 			}

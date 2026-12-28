@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { formatPercentDone, percentDone, percentOf } from "@/lib/primitives/percent-done";
 
+import type { JobNumberColumn } from "../job-number-columns";
 import type { JobNumbers, TrackedJob } from "../tracked-job";
 import { jobNumbersMessages as messages } from "./job-numbers.messages";
 
@@ -90,12 +91,19 @@ export function JobProgress({ job }: { job: TrackedJob }) {
 }
 
 /** The numbers as words under a job's name on a phone, which has no room for columns. */
-export function JobNumberFacts({ job }: { job: TrackedJob }) {
+export function JobNumberFacts({
+  job,
+  columns,
+}: {
+  job: TrackedJob;
+  /** The ones that are turned on. */
+  columns: readonly JobNumberColumn[];
+}) {
   const { numbers } = job;
   if (!numbers || typeof numbers === "string") return null;
   return (
     <>
-      {numbers.strings > 0 ? (
+      {columns.includes("progress") && numbers.strings > 0 ? (
         <Text tagName="span" size="inherit">
           <FormattedMessage
             {...messages.translated}
@@ -105,10 +113,12 @@ export function JobNumberFacts({ job }: { job: TrackedJob }) {
           />
         </Text>
       ) : null}
-      <Text tagName="span" size="inherit">
-        <FormattedMessage {...messages.words} values={{ count: numbers.words }} />
-      </Text>
-      {numbers.openComments > 0 ? (
+      {columns.includes("words") ? (
+        <Text tagName="span" size="inherit">
+          <FormattedMessage {...messages.words} values={{ count: numbers.words }} />
+        </Text>
+      ) : null}
+      {columns.includes("comments") && numbers.openComments > 0 ? (
         <Text tagName="span" size="inherit">
           <FormattedMessage {...messages.openComments} values={{ count: numbers.openComments }} />
         </Text>

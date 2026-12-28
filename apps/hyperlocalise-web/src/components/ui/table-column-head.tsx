@@ -44,6 +44,7 @@ import {
   TABLE_COLUMN_MAX_FIT,
   TABLE_COLUMN_MIN_WIDTH,
   TABLE_COLUMN_REM,
+  showColumn,
   visibleColumns,
   type tableColumnWidths,
   type ArrangedColumn,
@@ -177,7 +178,7 @@ export function useTableColumnControls<C extends TableControlledColumn>({
 
   const hide = (column: TableControlledColumn) => {
     if (column.onHide) column.onHide();
-    else onLayoutChange({ hidden: [...layout.hidden, column.id] });
+    else onLayoutChange(showColumn(column, layout, false));
     setAnnouncement(intl.formatMessage(messages.hiddenColumn, { name: tableColumnName(column) }));
   };
 

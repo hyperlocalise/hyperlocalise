@@ -13,9 +13,11 @@
 import { randomUUID } from "node:crypto";
 
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
+import { tableColumnsMessages } from "@/components/ui/table-columns.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { jobNumbersMessages } from "@/packages/jobs/tracking-jobs/describing-jobs/job-numbers.messages";
 import { jobPlanFilterMessages } from "@/packages/jobs/tracking-jobs/job-plan-filter.messages";
@@ -306,9 +308,25 @@ describe("finding jobs on the jobs list", () => {
   }, 120_000);
 
   // @journey home.jobs.numbers
-  it("shows the words, progress and open comments of each job", async () => {
+  it("shows the words, progress and open comments of each job once their columns are on", async () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
+    const heading = (label: MessageDescriptor) =>
+      page.getByRole("columnheader", { name: uiText(label) });
+    await heading(jobTableMessages.due).waitFor();
+    await expect(heading(jobTableMessages.words).count()).resolves.toBe(0);
+
+    await page.getByRole("button", { name: uiText(tableColumnsMessages.columns) }).click();
+    const columns = [
+      jobTableMessages.words,
+      jobTableMessages.progress,
+      jobTableMessages.openComments,
+    ];
+    for (const column of columns) {
+      await page.getByRole("menuitemcheckbox", { name: uiText(column), exact: true }).click();
+    }
+    await page.keyboard.press("Escape");
+    await heading(jobTableMessages.words).waitFor();
 
     const words = await jobCell(page, world.startedJob, uiText(jobTableMessages.words));
     await words.getByText("8", { exact: true }).waitFor();

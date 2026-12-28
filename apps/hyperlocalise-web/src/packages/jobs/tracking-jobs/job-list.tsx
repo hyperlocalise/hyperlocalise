@@ -62,6 +62,7 @@ import {
 } from "./describing-jobs/job-numbers";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import { jobListMessages as messages } from "./job-list.messages";
+import { isJobNumberColumn } from "./job-number-columns";
 import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
 import { isJobSortColumn, NEWEST_JOBS_FIRST, sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
@@ -135,8 +136,6 @@ type JobColumn = TableControlledColumn & {
   width: keyof typeof TABLE_COLUMN_REM;
 };
 
-const NUMBER_COLUMNS: readonly JobColumnId[] = ["words", "progress", "comments"];
-
 /** The columns of the list, for the list and for the menu above it. */
 export function useJobListColumns({
   showProject,
@@ -171,18 +170,21 @@ export function useJobListColumns({
     {
       id: "words",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(jobTableMessages.words),
       width: "narrow",
     },
     {
       id: "progress",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(jobTableMessages.progress),
       width: "narrow",
     },
     {
       id: "comments",
       kind: "number",
+      optional: true,
       label: intl.formatMessage(jobTableMessages.openComments),
       width: "compact",
       minRem: 7.75,
@@ -207,7 +209,7 @@ export function useJobListColumns({
     },
   ];
   return columns.filter(({ id }) =>
-    id === "project" ? showProject : showNumbers || !NUMBER_COLUMNS.includes(id),
+    id === "project" ? showProject : showNumbers || !isJobNumberColumn(id),
   );
 }
 
@@ -254,11 +256,13 @@ function JobUpdated({ job, now, showTime }: { job: TrackedJob; now: number; show
 
 /** On a phone the facts are under the name, because the columns have no room. */
 function JobFacts({
+  columns,
   job,
   now,
   showProject,
   showTime,
 }: {
+  columns: readonly JobColumn[];
   job: TrackedJob;
   now: number;
   showProject: boolean;
@@ -270,7 +274,7 @@ function JobFacts({
         <JobStatusBadge job={job} />
         {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
         <LanguageList locales={job.locales} show="code" limit={3} />
-        <JobNumberFacts job={job} />
+        <JobNumberFacts job={job} columns={columns.map(({ id }) => id).filter(isJobNumberColumn)} />
         {showProject && job.projectName ? (
           <Text tagName="span" size="inherit" dir="auto" lang="">
             {job.projectName}
@@ -361,7 +365,13 @@ function JobListRow({
               <Box data-column-content={column.id} minWidth="0">
                 <JobRowName job={job} renderJobLink={renderJobLink} />
                 <Box hideAbove="small" paddingTop="0.5u">
-                  <JobFacts job={job} now={now} showProject={showProject} showTime={showTime} />
+                  <JobFacts
+                    columns={columns}
+                    job={job}
+                    now={now}
+                    showProject={showProject}
+                    showTime={showTime}
+                  />
                 </Box>
               </Box>
             </TableRowHeader>
