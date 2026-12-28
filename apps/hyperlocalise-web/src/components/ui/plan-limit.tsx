@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { ChatCircleDotsIcon, CheckIcon, InfinityIcon, WarningIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
   AutomationsIcon,
+  JobsIcon,
   GuidelineIcon,
   IntegrationsIcon,
   MembersIcon,
@@ -28,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Meter, type MeterTone } from "@/components/ui/meter";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { useNow } from "@/hooks/use-now";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { cn } from "@/lib/primitives/cn";
 import { formatDay } from "@/lib/time-zone/format-timestamp";
 
@@ -52,6 +54,16 @@ const KIND_ICONS = {
   integrations: IntegrationsIcon,
   guideline_checks: GuidelineIcon,
 } as const;
+
+/** Billing also lists what isn't used from a button of its own. */
+const METER_ICONS: Record<
+  string,
+  ComponentType<{ className?: string; "aria-hidden"?: boolean }>
+> = {
+  ...KIND_ICONS,
+  translation_jobs: JobsIcon,
+  agent_runs: UnicornIcon,
+};
 
 /** What a plan counts. */
 export type PlanLimitKind = keyof typeof KIND_ICONS;
@@ -497,7 +509,7 @@ export function PlanLimitMeter({
   const level = levelOf(limit);
   const { used, plan } = limit;
   const max = limit.limit ?? 0;
-  const Icon = Object.entries(KIND_ICONS).find(([kind]) => kind === id)?.[1];
+  const Icon = id ? METER_ICONS[id] : undefined;
   const words =
     level === "unlimited"
       ? intl.formatMessage(messages.unlimited)

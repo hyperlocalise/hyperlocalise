@@ -15,6 +15,7 @@ import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { expect, fn } from "storybook/test";
 
+import { ProjectsIcon } from "./app-icons";
 import { Button } from "./button";
 import { Rows } from "./layout/rows";
 import {
@@ -207,7 +208,7 @@ export const MissingFeature: Story = {
   render: () => (
     <PlanFeatureNotice
       feature="queries-board"
-      id="projects"
+      icon={<ProjectsIcon />}
       plan="Free"
       neededPlan="Starter"
       wayOut={changePlanFixture}
