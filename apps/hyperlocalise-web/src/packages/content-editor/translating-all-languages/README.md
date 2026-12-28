@@ -10,3 +10,7 @@ A table with every string and its translation in each target language, edited in
 
 The app loads the saved translation of each cell, and passes the cells in with `renderCell` and
 `renderPluralCell`. Unsaved text is in `keeping-drafts`.
+
+A right-click on a row opens the same menu as in the other views (`editing-side-by-side/row-context-menu.tsx`).
+Approve, Send back, Lock and queries belong to the language the page is on, so the menu leaves them out
+on a translation in another language.

@@ -102,20 +102,20 @@ export function useIssueListSelection(issues: IssueGroupedListItem[]) {
 
   const someSelected = selectedKeys.size > 0;
 
+  /**
+   * Deselects the queries that changed. One that couldn't change stays selected, and so does every
+   * selected query that the action was not about: a row's menu changes a query without selecting it.
+   */
   const applyBulkResult = useCallback(
-    (failedIssueIds: string[]) => {
-      if (failedIssueIds.length === 0) {
-        clearSelection();
-        return;
-      }
-      const failedKeys = new Set(
-        selectedTargets
-          .filter((target) => failedIssueIds.includes(target.issueId))
+    (remainingIssueIds: readonly string[], actedOn: readonly IssueListSelectionTarget[]) => {
+      const changedKeys = new Set(
+        actedOn
+          .filter((target) => !remainingIssueIds.includes(target.issueId))
           .map((target) => selectionKey(target)),
       );
-      setSelectedKeys(failedKeys);
+      setSelectedKeys((current) => new Set([...current].filter((key) => !changedKeys.has(key))));
     },
-    [clearSelection, selectedTargets],
+    [],
   );
 
   return {

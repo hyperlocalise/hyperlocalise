@@ -26,6 +26,12 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     id: "sHYpkOnV7h",
     description: "Right-click menu item that opens the string to translate it",
   },
+  openInLanguage: {
+    defaultMessage: "Open in {language}",
+    id: "Yk6spFizzx",
+    description:
+      "Right-click menu item on a translation in the table of all languages: opens the string in that language, such as French",
+  },
   selectedStrings: {
     defaultMessage: "{count, plural, one {# selected string} other {# selected strings}}",
     id: "VTWafSFVf/",
