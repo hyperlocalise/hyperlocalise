@@ -70,6 +70,7 @@ export function ContentEditorStringsToolbar({
   isQueueLoading = false,
   isDownloadingFilteredView = false,
   isImportingBilingualFile = false,
+  copyTranslationProgress,
 }: {
   /** The person's saved views, before the search. */
   savedViews?: ReactNode;
@@ -129,6 +130,8 @@ export function ContentEditorStringsToolbar({
   isQueueLoading?: boolean;
   isDownloadingFilteredView?: boolean;
   isImportingBilingualFile?: boolean;
+  /** The strings read so far while the whole translation is being copied. */
+  copyTranslationProgress?: { completed: number; total?: number } | null;
 }) {
   const intl = useIntl();
   const canEnterSelectionMode = Boolean(onSelectionModeChange);
@@ -245,6 +248,13 @@ export function ContentEditorStringsToolbar({
                 : fileProgressMessages.preparingDownload)}
             />
           }
+        />
+      ) : null}
+      {copyTranslationProgress ? (
+        <OperationProgress
+          layout="inline"
+          label={<FormattedMessage {...fileProgressMessages.copying} />}
+          {...copyTranslationProgress}
         />
       ) : null}
       <ViewToolbarControls>

@@ -566,6 +566,23 @@
           "id": "editor.menu",
           "title": "Right-click one or several strings to change them",
           "who": "Translator"
+        },
+        {
+          "id": "editor.copy-all",
+          "title": "Copy the whole translation of a file at once",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "editor.copy-all.document",
+              "title": "With the links and code of a document",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.copy-all.branch",
+              "title": "On a branch, only its strings",
+              "who": "Translator"
+            }
+          ]
         }
       ]
     },

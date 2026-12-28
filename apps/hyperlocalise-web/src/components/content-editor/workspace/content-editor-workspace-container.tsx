@@ -144,6 +144,8 @@ export interface ContentEditorWorkspaceContainerProps {
   referenceFileCount?: number;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
+  onCopyTranslation?: (unsavedCount: number) => void;
+  copyTranslationProgress?: { completed: number; total?: number } | null;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
   findReplace?: ContentEditorFindReplaceHandlers;
@@ -201,6 +203,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     referenceFileCount,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
+    onCopyTranslation,
+    copyTranslationProgress,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
@@ -444,6 +448,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
             {...bulkActions}
             onDownloadFilteredView={onDownloadFilteredView}
             isDownloadingFilteredView={isDownloadingFilteredView}
+            onCopyTranslation={onCopyTranslation}
+            copyTranslationProgress={copyTranslationProgress}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={isImportingBilingualFile}
             findReplace={findReplace}
