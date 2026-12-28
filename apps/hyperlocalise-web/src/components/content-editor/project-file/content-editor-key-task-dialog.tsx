@@ -163,13 +163,6 @@ export function ContentEditorKeyTaskDialog({
   });
   const openJobs = openJobsQuery.data ?? [];
 
-  const canSubmit =
-    !pending &&
-    stringIds.length > 0 &&
-    (mode === "existing"
-      ? jobId.length > 0
-      : (isAi || title.trim().length > 0) && locales.length > 0);
-
   async function submit() {
     failure.clear();
     setPending(true);
@@ -303,19 +296,6 @@ export function ContentEditorKeyTaskDialog({
     />
   );
 
-  /** What is still missing, or how much the task holds. */
-  function footerNote() {
-    if (mode === "new" && !title.trim()) return <FormattedMessage {...messages.needTitle} />;
-    if (mode !== "existing" && locales.length === 0)
-      return <FormattedMessage {...messages.needLanguage} />;
-    return (
-      <FormattedMessage
-        {...(isAi ? messages.stringCount : messages.stringCountHidden)}
-        values={{ count: stringIds.length }}
-      />
-    );
-  }
-
   const chosenJob = openJobs.find((job) => job.id === jobId);
 
   return (
@@ -376,7 +356,12 @@ export function ContentEditorKeyTaskDialog({
           </>
         ) : null
       }
-      note={footerNote()}
+      note={
+        <FormattedMessage
+          {...(isAi ? messages.stringCount : messages.stringCountHidden)}
+          values={{ count: stringIds.length }}
+        />
+      }
       aiCost={jobModel.cost}
       submitLabel={
         <FormattedMessage
@@ -392,7 +377,13 @@ export function ContentEditorKeyTaskDialog({
           <ListPlusIcon data-icon="inline-start" />
         )
       }
-      submitDisabled={!canSubmit && !pending}
+      submitDisabled={stringIds.length === 0}
+      missing={[
+        mode !== "existing" &&
+          locales.length === 0 &&
+          intl.formatMessage(messages.languageRequired),
+        mode === "existing" && !jobId && intl.formatMessage(messages.taskRequired),
+      ]}
       pending={pending}
       onSubmit={() => void submit()}
     >
@@ -402,6 +393,7 @@ export function ContentEditorKeyTaskDialog({
             label={intl.formatMessage(messages.taskTitle)}
             placeholder={intl.formatMessage(messages.titlePlaceholder)}
             value={title}
+            required={intl.formatMessage(messages.titleRequired)}
             maxLength={256}
             disabled={pending}
             onValueChange={setTitle}

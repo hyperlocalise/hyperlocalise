@@ -83,7 +83,8 @@ describe("ContentEditorEditGlossaryTermDialog", () => {
 
     const term = dialog.getByRole("textbox", { name: "Term" });
     await user.clear(term);
-    expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+    expect(requests.save).not.toHaveBeenCalled();
     expect(dialog.getByText("Enter the term, or delete it")).toBeInTheDocument();
     await user.type(term, "Nhà phân phối");
     await user.click(dialog.getByRole("button", { name: "Save" }));

@@ -27,6 +27,7 @@ const meta = {
     label: "Keywords",
     placeholder: "One on each line",
     submitLabel: "Add keywords",
+    required: "Enter at least one keyword.",
     countLabel: (count) => `${count} keywords`,
     onOpenChange: fn(),
     onSubmit: fn(),

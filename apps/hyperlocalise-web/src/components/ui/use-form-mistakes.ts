@@ -45,6 +45,18 @@ export function useRequired(value: string, message: string | undefined) {
 }
 
 /**
+ * For a field that shows what is wrong in its own way, not with a `FieldError`: the form counts it
+ * and isn't sent until it is right.
+ */
+export function useMistake(isWrong: boolean) {
+  const form = useContext(FormMistakesContext);
+  const holdBack = form?.holdBack;
+  const countError = form?.countError;
+  useLayoutEffect(() => (isWrong ? holdBack?.() : undefined), [holdBack, isWrong]);
+  useLayoutEffect(() => (isWrong ? countError?.() : undefined), [countError, isWrong]);
+}
+
+/**
  * How many mistakes a form shows, for "2 fields to fix" beside its button. After a press on the
  * button it also moves people to the first one, once, also when the server found it.
  */

@@ -36,9 +36,9 @@ export const taskAudienceDialogMessages = defineMessages({
     description: "Explains the One person option for who does a job",
   },
   nobodyChosen: {
-    defaultMessage: "Add a person or team first.",
-    id: "zwEl/N9fGL",
-    description: "In the footer of the job audience dialog, while nobody is chosen",
+    defaultMessage: "Add at least one person or team.",
+    id: "JFg+zvlaXa",
+    description: "Error when the job audience dialog is saved while nobody is chosen",
   },
   claimWithinWrong: {
     defaultMessage: "Enter a whole number from 1 to {max}",

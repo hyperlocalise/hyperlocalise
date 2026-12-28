@@ -42,7 +42,8 @@ export const Default: Story = {
   play: async ({ args }) => {
     const dialog = await findDialog();
     const save = dialog.getByRole("button", { name: "Set limit" });
-    await expect(save).toBeDisabled();
+    await userEvent.click(save);
+    await expect(args.onSave).not.toHaveBeenCalled();
     await userEvent.type(dialog.getByRole("textbox", { name: "Most characters" }), "24");
     await userEvent.click(save);
     await waitFor(() => expect(args.onSave).toHaveBeenCalledWith(24, expect.any(Function)));

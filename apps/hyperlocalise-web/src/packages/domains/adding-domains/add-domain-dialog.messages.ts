@@ -315,4 +315,9 @@ export const addDomainDialogMessages = defineMessages({
     id: "V8Iy2Bz+2h",
     description: "In the project menu of Add a domain, over the choices that don't need a project",
   },
+  domainRequired: {
+    defaultMessage: "Enter a domain, such as example.com.",
+    id: "iBpDXE36q9",
+    description: "Error when people continue without a domain",
+  },
 });

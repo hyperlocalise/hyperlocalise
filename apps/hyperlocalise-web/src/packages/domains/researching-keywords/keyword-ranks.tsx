@@ -262,6 +262,7 @@ export function KeywordRanks({
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
+        required={intl.formatMessage(messages.addRequired)}
         countLabel={(count) => intl.formatMessage(messages.addCount, { count })}
         pending={isAdding}
         failure={addFailure.notice}

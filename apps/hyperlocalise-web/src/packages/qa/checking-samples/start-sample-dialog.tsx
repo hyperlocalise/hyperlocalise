@@ -103,7 +103,8 @@ export function StartSampleDialog({
       description={<FormattedMessage {...messages.description} />}
       failure={failure.notice}
       submitLabel={<FormattedMessage {...messages.submit} />}
-      submitDisabled={!reviewer || !size || size.strings === 0}
+      submitDisabled={reviewers.length === 0 || !size || size.strings === 0}
+      missing={[!reviewer && intl.formatMessage(messages.reviewerRequired)]}
       pending={pending}
       note={
         size ? (
