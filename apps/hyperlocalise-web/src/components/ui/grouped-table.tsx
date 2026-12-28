@@ -12,7 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, Fragment, useMemo, useState, type ReactNode } from "react";
+import {
+  createElement,
+  Fragment,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -31,6 +38,7 @@ import {
   TableHeader,
   TableLoadingRows,
   TableRow,
+  TableRowHeader,
   TableStateRow,
   type TableAlign,
   type TableColumnWidth,
@@ -69,7 +77,7 @@ export type GroupedTableAlign = TableAlign;
  */
 export type GroupedTableWidth = Extract<
   TableColumnWidth,
-  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide"
+  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide" | "text"
 >;
 
 /** How a cell handles content wider than its column. */
@@ -441,6 +449,37 @@ export function GroupedTable<T>({
   );
 }
 
+/**
+ * One list in a `GroupedTable`, without a heading over it. The page says what to show instead when
+ * there are no rows or they didn't load.
+ */
+export function ListTable<T>({
+  rows,
+  isLoading = false,
+  ...props
+}: Omit<ComponentProps<typeof GroupedTable<T>>, "groups" | "showGroupHeaders" | "table"> & {
+  rows: readonly T[];
+  isLoading?: boolean;
+  table: TableLayoutState;
+}) {
+  return (
+    <GroupedTable
+      {...props}
+      showGroupHeaders={false}
+      groups={[
+        {
+          id: "rows",
+          title: props.ariaLabel,
+          count: rows.length,
+          items: [...rows],
+          query: { isLoading, isError: false, isSuccess: !isLoading, error: null },
+          emptyTitle: "",
+        },
+      ]}
+    />
+  );
+}
+
 function defaultKind<T>({ numeric }: GroupedTableColumn<T>): TableColumnKind {
   return numeric ? "number" : "text";
 }
@@ -457,22 +496,37 @@ function GroupedTableCell<T>({
 }) {
   const truncate = (column.overflow ?? "truncate") === "truncate";
 
-  return (
-    <TableCell
-      align={column.align}
-      numeric={column.numeric}
-      width={controlled ? undefined : column.width}
-      tone={column.primary ? "content" : "subtle"}
-      weight={column.primary ? "medium" : undefined}
-      // Shown beside the value on phones. A name or a menu needs none.
-      label={column.primary || column.hideLabel ? undefined : column.label}
+  const style = {
+    align: column.align,
+    numeric: column.numeric,
+    width: controlled ? undefined : column.width,
+  };
+  const content = (
+    <div
+      data-column-content={controlled ? column.id : undefined}
+      className={cn("min-w-0", truncate ? "truncate" : "break-words")}
     >
-      <div
-        data-column-content={controlled ? column.id : undefined}
-        className={cn("min-w-0", truncate ? "truncate" : "break-words")}
-      >
-        {isMissingCellValue(value) ? <NoValue /> : value}
-      </div>
+      {isMissingCellValue(value) ? <NoValue /> : value}
+    </div>
+  );
+
+  if (column.primary) {
+    return (
+      <TableRowHeader {...style} tone="content">
+        {content}
+      </TableRowHeader>
+    );
+  }
+  return (
+    // The label is beside the value on phones. A menu needs none.
+    <TableCell
+      {...style}
+      tone="subtle"
+      label={column.hideLabel ? undefined : column.label}
+      // A menu stays beside the name there. Wider buttons get a line of their own.
+      stackAtEnd={column.actions && column.width === "icon"}
+    >
+      {content}
     </TableCell>
   );
 }

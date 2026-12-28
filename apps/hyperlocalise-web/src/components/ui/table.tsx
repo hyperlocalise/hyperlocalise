@@ -84,6 +84,7 @@ const COLUMN_WIDTH_CLASS_NAMES = {
   compact: "w-36",
   medium: "w-48",
   wide: "w-56",
+  text: "w-80",
   quarter: "w-1/4",
   third: "w-1/3",
   half: "w-1/2",
