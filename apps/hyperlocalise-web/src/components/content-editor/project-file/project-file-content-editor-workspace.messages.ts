@@ -51,6 +51,12 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Above the string list, when none of the ticked rows can have tags. The reason follows",
   },
+  noLimitStringsTitle: {
+    defaultMessage: "Couldn't set a character limit",
+    id: 'lEJPeeyo52',
+    description:
+      "Above the string list, when none of the ticked rows can have a character limit. The reason follows",
+  },
   noTaskStringsTitle: {
     defaultMessage: "Couldn't create the job",
     id: "rA6971DynL",
@@ -119,6 +125,23 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     defaultMessage: "Tags changed on {count, plural, one {# string} other {# strings}}.",
     id: "onLHhVdx2Q",
     description: "Confirmation after adding or removing tags on the ticked strings",
+  },
+  noLimitStrings: {
+    defaultMessage: "None of the selected rows is a string that can have a character limit.",
+    id: 'JB9QPaiQ04',
+    description: "Error when the ticked rows are files or images, which have no character limit",
+  },
+  limitSaved: {
+    defaultMessage:
+      "Character limit set to {limit, number} on {count, plural, one {# string} other {# strings}}.",
+    id: 'U4mmJapjrW',
+    description: "Confirmation after setting one character limit on the ticked strings",
+  },
+  limitRemoved: {
+    defaultMessage:
+      "Character limit removed from {count, plural, one {# string} other {# strings}}.",
+    id: '2gD9C+m1rj',
+    description: "Confirmation after removing the character limit from the ticked strings",
   },
   noTaskStrings: {
     defaultMessage: "None of the selected rows is a string that can join a job.",

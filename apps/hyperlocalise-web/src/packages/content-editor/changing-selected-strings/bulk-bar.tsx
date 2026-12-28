@@ -67,6 +67,7 @@ export function ContentEditorBulkBar({
   actionLocale,
   onBulkCreateTask,
   onBulkEditTags,
+  onBulkEditLimits,
   onDone,
 }: {
   selectedCount: number;
@@ -91,6 +92,7 @@ export function ContentEditorBulkBar({
   actionLocale?: string;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
+  onBulkEditLimits?: () => void;
   onDone: () => void;
 }) {
   const intl = useIntl();
@@ -123,6 +125,11 @@ export function ContentEditorBulkBar({
       key: "tags",
       handler: onBulkEditTags,
       message: bulkActionMessages.bulkEditTags,
+    },
+    {
+      key: "limits",
+      handler: onBulkEditLimits,
+      message: bulkActionMessages.bulkEditLimits,
     },
   ].filter((action) => Boolean(action.handler));
 

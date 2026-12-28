@@ -23,6 +23,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   LinkIcon,
+  RulerIcon,
   ScissorsIcon,
   TagIcon,
   XIcon,
@@ -30,6 +31,7 @@ import {
 import { JobsIcon, PadlockIcon, QueriesIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
+import { sharedMaxLength } from "@/packages/strings/describing-strings/shared-max-length";
 import { observer } from "mobx-react-lite";
 import { createContext, useContext, type MouseEvent, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -77,6 +79,7 @@ export type ContentEditorRowMenuSelectionActions = {
   unlock?: () => void;
   approveSource?: () => void;
   editLabels?: () => void;
+  editLimit?: () => void;
   createTask?: () => void;
   /** The link to a string, or null when it has none. */
   shareUrlOf?: (segment: ContentEditorSegment) => string | null;
@@ -267,6 +270,7 @@ const RowMenuItems = observer(function RowMenuItems({
 
   const status = sharedStatus(approvable.length > 0 ? approvable : selected);
   const statusValue = status ? <SegmentStatusBadge status={status} /> : undefined;
+  const limit = sharedMaxLength(selected);
   const canSplit = Boolean(single && segment && segmentEditing?.canEdit(segment));
   const canSendBack = Boolean(single && segment && sendBack?.canSendBack(segment));
 
@@ -389,6 +393,15 @@ const RowMenuItems = observer(function RowMenuItems({
         icon={<TagIcon aria-hidden />}
         label={intl.formatMessage(messages.labels)}
         onSelect={selection.editLabels}
+      />
+    ) : null,
+    selection.editLimit ? (
+      <RowMenuItem
+        key="limit"
+        icon={<RulerIcon aria-hidden />}
+        label={intl.formatMessage(messages.characterLimit)}
+        current={limit ? intl.formatNumber(limit) : undefined}
+        onSelect={selection.editLimit}
       />
     ) : null,
     selection.createTask ? (

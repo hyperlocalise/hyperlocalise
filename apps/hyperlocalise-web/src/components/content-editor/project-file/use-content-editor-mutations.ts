@@ -2061,6 +2061,77 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // One limit on several strings goes to go-svc. A merged row stands for several strings, so it is
+  // sent on its own and covers all of its copies.
+  const maxLengthsMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      maxLength: number | null;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(
+        useContentEditorMutationsMessages.failedToUpdateMaxLength,
+      );
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const rows = new Map(
+        input.contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
+      );
+      const strings = [...new Set(mutationInput.externalStringIds)].map((id) => ({
+        id,
+        group: resolveGroupSave(input.groupScope, rows.get(id), undefined),
+      }));
+      const chunks = [
+        ...chunkItems(
+          strings.filter((string) => !string.group),
+          maxNativeContentEditorHiddenStringBatch,
+        ),
+        ...strings.filter((string) => string.group).map((string) => [string]),
+      ];
+      const recordBatch = batchProgress(
+        chunks.map((chunk) => chunk.map((string) => string.id)),
+        mutationInput.onProgress,
+      );
+      for (const chunk of chunks) {
+        const externalStringIds = chunk.map((string) => string.id);
+        const group = chunk[0]!.group;
+        try {
+          await cat.setMaxLengths(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              externalStringIds,
+              maxLength: mutationInput.maxLength,
+              ...(group ? { group } : {}),
+            },
+            catOptions,
+          );
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { mergedIds: strings.flatMap((string) => (string.group ? [string.id] : [])) };
+    },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_max_length",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        maxLength: variables.maxLength,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: ({ mergedIds }, _variables, context) => {
+      context?.handle.confirm();
+      // A merged row also holds the limit of its other copies, which only the server knows.
+      if (mergedIds.length > 0) void queueSync.refreshRows(mergedIds).catch(() => undefined);
+    },
+  });
+
   // Tags and design links exist only on native strings, which go-svc serves.
   const tagsMutation = useMutation({
     mutationFn: async (mutationInput: {
@@ -2424,6 +2495,7 @@ export function useContentEditorMutations(input: {
     setMaxLength: maxLengthMutation.mutateAsync,
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,
+    setMaxLengths: maxLengthsMutation.mutateAsync,
     setTags: tagsMutation.mutateAsync,
     setDesignUrl: designUrlMutation.mutateAsync,
     setKeyContext: contextMutation.mutateAsync,

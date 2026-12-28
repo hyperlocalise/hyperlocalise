@@ -50,6 +50,8 @@ A translation with no text is reported once: as **Missing translation** when it 
 
 **Character limit exceeded** is Must fix by default: the Content Editor and find and replace refuse a translation over the string's limit until it is shortened. To let translators save past it, select **Translators can dismiss** for the check, or set it to **Warning**. This applies to existing projects too, unless an admin already chose **Translators can dismiss** for it.
 
+To set the limit of a string in a native project, open it in the Content Editor and edit **Character limit**. To set one limit on several strings, use **Select** to choose them, right-click one and choose **Character limit…**. Each string gets that limit, in every language. An empty field removes the limit. Only people who manage strings can do this.
+
 **Leading & trailing spaces** and **Ending punctuation** are warnings by default, so a translator can save past them without a dialog. Set either to **Blocking** or Must fix when your files depend on exact spacing or punctuation. Lowering **Leading & trailing spaces** does not lower **Format, tags & ICU**: broken ICU and tags stay blocking.
 
 A project that saved its checks before **Leading & trailing spaces** existed reads it from its **Format, tags & ICU** setting: on or off as format was, per language too, but as a warning.
