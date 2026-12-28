@@ -20,11 +20,6 @@ export const projectFileTreeContextMenuMessages = defineMessages({
     id: "H39qrqejUz",
     description: "Accessible name of the actions menu for a project file",
   },
-  openEditorHint: {
-    defaultMessage: "Double-click",
-    id: "6XuX7ytGWW",
-    description: "Hint next to Open editor saying double-clicking a file does the same",
-  },
   fileSettings: {
     defaultMessage: "File settings",
     id: "ntcexjWV8U",

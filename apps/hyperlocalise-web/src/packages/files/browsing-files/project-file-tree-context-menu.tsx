@@ -166,7 +166,6 @@ export function ProjectFileTreeContextMenu<File extends BrowsedFile>({
         {showOpenEditor ? (
           <FileMenuItem
             icon={<ListBulletsIcon />}
-            hint={<FormattedMessage {...messages.openEditorHint} />}
             disabled={!capabilities.canOpenEditor}
             onSelect={() => fileActions.onViewStrings?.(file)}
           >

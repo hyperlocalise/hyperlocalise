@@ -41,6 +41,13 @@ vi.mock("../glossaries/_components/glossaries-page-content", () => ({
   GlossariesPageContent: (props: object) => <p>glossaries {JSON.stringify(props)}</p>,
 }));
 
+vi.mock("../projects/[projectId]/files/_components/project-files-page-content", () => ({
+  ProjectFilesPageContent: () => <p>files</p>,
+}));
+vi.mock("../projects/[projectId]/files/_components/project-file-content-editor-loading", () => ({
+  ProjectFileContentEditorEarly: () => <p>editor</p>,
+}));
+
 import { loadPageCode } from "@/lib/navigation/page-code";
 
 import { EarlyPage, earlyPageOf } from "./early-page";
@@ -59,6 +66,7 @@ describe("earlyPageOf", () => {
     "/org/acme/projects",
     "/en/org/acme/projects/p1",
     "/en/org/acme/projects/p1/files",
+    "/en/org/acme/projects/p1/files/content-editor",
   ])("has the page of %s", (pathname) => {
     expect(earlyPageOf(pathname, workspace)).toBeTruthy();
   });
@@ -81,7 +89,11 @@ describe("earlyPageOf", () => {
 describe("EarlyPage", () => {
   afterEach(() => {
     cleanup();
-    Object.assign(shell, { search: "", role: "admin" });
+    Object.assign(shell, {
+      pathname: "/en/org/acme/glossaries",
+      search: "",
+      role: "admin",
+    });
   });
 
   it("shows the page out of reach, with what the role may do", async () => {
@@ -93,6 +105,15 @@ describe("EarlyPage", () => {
     );
   });
 
+  it.each([
+    ["the file that was open", "files", "sourcePath=a.json&locale=de-DE&branch=main", "files"],
+    ["any place in the editor", "files/content-editor", "sourcePath=a.json&segment=1", "editor"],
+  ])("shows the page when the address says %s", async (_, page, search, text) => {
+    Object.assign(shell, { pathname: `/en/org/acme/projects/p1/${page}`, search });
+    await act(async () => render(<EarlyPage fallback="skeleton" />));
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
   it("leaves the page out of the HTML, where the page itself follows", () => {
     expect(renderToString(<EarlyPage fallback="skeleton" />)).toBe("skeleton");
   });
@@ -100,6 +121,10 @@ describe("EarlyPage", () => {
   it.each([
     ["for someone without a role, such as a vendor", { role: null }],
     ["when the address has parameters, which can open a dialog", { search: "create=1" }],
+    [
+      "when the address of the files opens a dialog",
+      { pathname: "/en/org/acme/projects/p1/files", search: "sourcePath=a.json&upload=1" },
+    ],
   ])("shows the general skeleton %s", (_, change) => {
     Object.assign(shell, change);
     expect(render(<EarlyPage fallback="skeleton" />).container.textContent).toBe("skeleton");

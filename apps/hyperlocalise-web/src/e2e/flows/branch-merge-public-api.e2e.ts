@@ -377,8 +377,8 @@ describe("merging a version branch through the public API", () => {
       // HL-1913: a new branch of that name would take over what the merged one kept.
       const branches = await readBranches(projectId);
       const branchesPage = await openBranchesPage(page, project);
-      await fillBranchForm(page, branchesPage, { name: BRANCH });
-      await createBranchButton(branchesPage).click();
+      const dialog = await fillBranchForm(page, branchesPage, { name: BRANCH });
+      await createBranchButton(dialog).click();
       // go-svc's own words, which the page shows as they come.
       await expectFailure(page, "A branch with this name already exists.");
       expect(await readBranches(projectId)).toEqual(branches);

@@ -747,8 +747,18 @@ export const ContentEditorWorkspaceHost = observer(function ContentEditorWorkspa
   );
 });
 
+/** The files are often known before the strings are, and then they show at once. */
+const LoadingFilesPanel = observer(function LoadingFilesPanel() {
+  const { page } = useContentEditorWorkspace();
+  if (!page.showFileSidebar || page.files.length === 0) {
+    return <ContentEditorIntelligencePanelSkeleton />;
+  }
+  return <ContentEditorViewOutlet id="files" />;
+});
+
 function renderLoadingPanel(tab: ContentEditorLayoutTab) {
   const view = getContentEditorView(tab.data.view);
+  if (view.id === "files") return <LoadingFilesPanel />;
   if (view.id === "grid") return <ContentEditorSideBySidePanelSkeleton />;
   return view.kind === "surface" ? (
     <ContentEditorEditorPanelSkeleton />

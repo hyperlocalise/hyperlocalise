@@ -45,7 +45,7 @@ export function WorkspacePageLoading() {
   const pathname = usePathname();
 
   if (parseContentEditorRoute(pathname)) {
-    return <ContentEditorPageLoading />;
+    return <EarlyPage fallback={<ContentEditorPageLoading />} />;
   }
 
   return (

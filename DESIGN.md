@@ -328,13 +328,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`job-readers-label.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-readers-label.tsx), beside a job's description and its note for managers ([`job-manager-note.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-manager-note.tsx)).
   <!-- 2026-12-26: "approve Paired", over a tab of dated notes and a line under the title; the reason and the reach were proposed, then approved with "Write all" -->
 
-- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
+- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/packages/files/browsing-files/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/packages/files/browsing-files/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
   The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
+  In the table, each file and folder also has a bar: approved, then to review, then left, with the count beside it. Above the table, one large bar adds up all files. One click opens a file, and Cmd, Ctrl or the middle button opens it in a new tab.
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
   Not for: the file's format when it matters by itself, such as in download options. Write its name there.
   Lint: `hyperlocalise/file-kind-icon`, which stops a plain file icon beside a file's name.
   Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/opening-files/files-sidebar.stories.tsx).
-  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
+  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430); 2026-12-28: "better nicer UI with better color", for the bars and the click -->
 
 - **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
 
@@ -397,7 +398,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   - **What is wrong with a row** is its second line, with `RowProblem`. It takes the place of the usual second line.
 
   Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
-  Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Not for: things made from one another, which are a tree (below), or a small table in a dialog or on a settings page. A small table has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
   Lint: `hyperlocalise/no-hand-made-list-table`. The small tables it leaves alone are listed in `vite.config.ts`.
   Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
   <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
@@ -405,6 +406,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: translators see every column at a glance, whatever is open beside the list.
   Example: the Worst Case story in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "learn from Linear with its animation to collapse and show more info in a responsive way", then "write all" -->
+- **Things made from one another, such as branches, show as a tree, each under the one it came from. Use [`TreeList`](apps/hyperlocalise-web/src/components/ui/tree-list.tsx).** A search keeps the ones above a match in grey (`faint`), so people see where it belongs. Finished ones come last.
+  Why: the lines show at once what merges into what. In a table, a "Copied from" column has to be read row by row.
+  Not for: folders that open and close, which are a file tree.
+  Example: the Tree story in [`branches-page.stories.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branches-page.stories.tsx).
+  <!-- 2026-12-28: "table looks hard to see than tree" about the Branches page, then "write all" -->
+- **A page that manages any other kind of thing uses the shared table above. On both, the page's one main button opens a `FormDialog` to make a new one. Never a form that is always open, and never a card for each item.**
+  Why: people already know how the other lists work.
+  Example: [`branch-list.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branch-list.tsx) and [`new-branch-dialog.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/new-branch-dialog.tsx).
+  <!-- 2026-12-28: "branch page is very out of place compared to other screens", then "write all" -->
 
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 
@@ -945,6 +955,10 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
 - **Moving to another page fades the page area once, and a loading skeleton fades out over the page that replaces it. The header, rail and footer stay still, and pages never slide.** Filters, query-string tabs, refreshed data and the content editor change at once. `AppShellClient` and `loading.tsx` do this already, so a page adds nothing.
   Why: people switch pages all day. A short fade softens the jump, and a slide would make each switch feel slower.
   Example: [`page-transition.tsx`](apps/hyperlocalise-web/src/components/app-shell/page-transition.tsx). What floats over pages, such as the chat dock, needs the `above-view-transitions` class.
+- **Between a project's Files page and the content editor, the list of files travels to its place on the other page, while the rest fades in. Use [`moveWithFilesList`](apps/hyperlocalise-web/src/components/app-shell/files-and-editor-transition.tsx), or `FilesPageLink` for a link.** This is the one move between pages where something travels. From the keyboard, and with the browser's Back button, the page changes at once.
+  Why: the files panel is the list people just clicked in. Seeing it move there says where they are and how to get back.
+  Example: the Opens In The Editor story in [`project-files-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.stories.tsx).
+  <!-- 2026-12-28: "better color and transition when open from file -> content editor" -->
 - **Parts that collapse follow the width itself, frame by frame, with no timed animation of their own. A chip that comes back may fade in, but never on page load.** Use container queries and `cqi` widths, not measuring in JavaScript. `Table` sets `data-reflowing` while its width moves, so a fade starts with `in-data-reflowing:starting:opacity-0`.
   Why: the list moves as one piece with the menu and never lags behind it.
   Example: [`chip-stack.tsx`](apps/hyperlocalise-web/src/components/ui/chip-stack.tsx).
