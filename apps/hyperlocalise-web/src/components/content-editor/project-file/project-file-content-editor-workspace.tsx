@@ -1662,7 +1662,13 @@ export function ProjectFileContentEditorWorkspace({
       const saved = await uploadImage({
         externalStringId: segmentId,
         file,
-        baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+        baseFileId:
+          storedFileIdFromAssetSrc(options.shownSrc) ??
+          // A document with no saved copy is shown as written from its strings.
+          (isCatDocumentFileViewSegmentId(segmentId, contentEditorFile?.documentView) &&
+          options.shownSrc === contentEditorFile?.documentView?.targetAssetUrl
+            ? ""
+            : undefined),
         onSent: options.onSent,
       });
       return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };

@@ -789,6 +789,63 @@ func TestEditorCatQueueMarkdownKeysAndDocumentView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 }
 
+func TestEditorCatQueueDocumentsShowTheirStrings(t *testing.T) {
+	for _, sourcePath := range []string{"docs/a.markdown", "docs/notes.txt", "docs/guide.adoc"} {
+		t.Run(sourcePath, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, "translator")
+			fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, []byte("Hello"), "text/plain")
+			mustEditorCatKey(t, scope, fileID, "p", "Hello")
+			view := func() *editorCatDocumentView {
+				rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath="+sourcePath+"&targetLocale=fr"), "")
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				var body struct {
+					ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+				}
+				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+				require.Nil(t, body.ContentEditorQueue.FilePreview)
+				require.NotNil(t, body.ContentEditorQueue.DocumentView)
+				require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
+				return body.ContentEditorQueue.DocumentView
+			}
+			require.Contains(t, *view().TargetAssetURL, "/files/translations/download?")
+
+			mustEditorCatSavedTarget(t, api, scope, fileID, sourcePath, "fr", []byte("Bonjour"), time.Now())
+			// An AsciiDoc file is saved whole, so the editor needs the copy it replaces.
+			if isEditorCatAsciiDoc(sourcePath) {
+				require.Contains(t, *view().TargetAssetURL, "/assets/")
+			} else {
+				require.Contains(t, *view().TargetAssetURL, "/files/translations/download?")
+			}
+		})
+	}
+}
+
+func TestEditorCatQueueStringFilePreview(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	queue := func(sourcePath string) editorCatQueueFile {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath="+sourcePath+"&targetLocale=fr"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.ContentEditorQueue
+	}
+	for _, sourcePath := range []string{"copy/strings.csv", "video/captions.srt", "locales/en.json"} {
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, []byte("a,b"), "text/plain")
+		mustEditorCatKey(t, scope, fileID, "a", "Hello")
+		got := queue(sourcePath)
+		require.Nil(t, got.DocumentView, sourcePath)
+		require.NotNil(t, got.FilePreview, sourcePath)
+		require.Contains(t, got.FilePreview.SourceAssetURL, "/assets/")
+		require.Contains(t, got.FilePreview.TargetAssetURL, "sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true")
+	}
+
+	fileID := mustEditorCatSourceFile(t, scope, "locales/no-upload.json")
+	mustEditorCatKey(t, scope, fileID, "a", "Hello")
+	require.Nil(t, queue("locales/no-upload.json").FilePreview, "the upload was not kept")
+}
+
 func TestEditorCatQueueOfficeKeysAndGeneratedFileView(t *testing.T) {
 	for _, sourcePath := range []string{"docs/brief.docx", "decks/launch.pptx", "copy/strings.xlsx", "copy/legacy.xls"} {
 		t.Run(sourcePath, func(t *testing.T) {

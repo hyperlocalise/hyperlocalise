@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/workos/workos-go/v11"
@@ -521,9 +522,12 @@ func editorCatSourceKind(sourcePath string) editorCatFileKind {
 		return editorCatKindVideo
 	case ".docx", ".xlsx", ".xls", ".pptx":
 		return editorCatKindOffice
-	case ".html", ".htm", ".md", ".mdx", ".adoc", ".asciidoc", ".asc", ".txt":
+	case ".html", ".htm", ".adoc", ".asciidoc", ".asc", ".txt":
 		return editorCatKindDocument
 	default:
+		if isEditorCatMarkdown(sourcePath) {
+			return editorCatKindDocument
+		}
 		return editorCatKindText
 	}
 }
@@ -561,8 +565,16 @@ func isEditorCatHtml(sourcePath string) bool {
 }
 
 func isEditorCatMarkdown(sourcePath string) bool {
-	lower := strings.ToLower(sourcePath)
-	return strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".mdx")
+	return translationfileparser.IsMarkdownDocumentExtension(sourcePath)
+}
+
+func isEditorCatAsciiDoc(sourcePath string) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".adoc", ".asciidoc", ".asc":
+		return true
+	default:
+		return false
+	}
 }
 
 func isEditorCatWholeFile(sourcePath string) bool {

@@ -1412,6 +1412,8 @@ export const projectFileCatResponseSchema = z.object({
         imageVariantId: z.string().nullable().optional(),
       })
       .optional(),
+    /** A string file and its translated copy, to look at. A file with a documentView has them there. */
+    filePreview: z.object({ sourceAssetUrl: z.string(), targetAssetUrl: z.string() }).optional(),
     ingestState: sourceFileIngestStateSchema.optional(),
     ingestError: z.string().nullable().optional(),
     /** Placeholder syntax for single-file queues. All Files queues set it per segment. */

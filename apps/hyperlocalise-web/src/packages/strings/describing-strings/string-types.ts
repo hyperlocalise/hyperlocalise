@@ -196,6 +196,8 @@ export interface ContentEditorFileContext {
     targetAssetUrl?: string | null;
     imageVariantId?: string | null;
   };
+  /** A string file and its translated copy, to look at while its strings are translated. */
+  filePreview?: { sourceAssetUrl: string; targetAssetUrl: string };
   ingestState?: SourceFileIngestState;
   ingestError?: string | null;
   messageFormat?: MessageFormat;
