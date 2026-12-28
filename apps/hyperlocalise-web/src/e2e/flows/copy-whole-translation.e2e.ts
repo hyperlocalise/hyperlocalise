@@ -165,7 +165,7 @@ describe("copy the whole translation", () => {
           );
         },
       });
-      await showView(page, "strings");
+      await showView(page, "grid");
 
       expect(await copyWholeTranslation(page)).toBe(
         "Installer\nVoir le [guide](https://example.com/en) et lancer `npm install` d'abord.",

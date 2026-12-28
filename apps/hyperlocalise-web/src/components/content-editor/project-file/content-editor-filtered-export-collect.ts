@@ -242,6 +242,7 @@ export async function collectCatFilteredExportRows(
   { kind: "ok"; rows: ContentEditorFilteredExportRow[]; truncated: boolean } | { kind: "empty" }
 > {
   const rows: ContentEditorFilteredExportRow[] = [];
+  let total: number | undefined;
   let offset = 0;
   let afterId: string | undefined;
   let phraseScanPage: number | undefined;
@@ -343,7 +344,9 @@ export async function collectCatFilteredExportRows(
 
     const pagination = contentEditorQueue.pagination;
     if (pagination) {
-      input.onProgress?.(pagination.offset + pagination.returnedCount, pagination.totalCount);
+      // Only the first page counts the whole list. The later ones count up to their own end.
+      total ??= Math.min(pagination.totalCount, maxCatFilteredExportSegments);
+      input.onProgress?.(pagination.offset + pagination.returnedCount, total);
     }
     if (!pagination?.hasMore) {
       break;
