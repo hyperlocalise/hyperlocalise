@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactElement } from "react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -33,13 +33,11 @@ export function GlossaryRunReport({
   run,
   entries,
   glossaryName,
-  backLink,
   onDownload,
 }: {
   run: GlossaryRun;
   entries: readonly GlossaryRunEntry[];
   glossaryName?: string;
-  backLink: ReactElement;
   /** Saves the exported file, or the glossary as it was before an import. Rejects if it can't. */
   onDownload: (file: "result" | "backup") => Promise<void>;
 }) {
@@ -74,10 +72,6 @@ export function GlossaryRunReport({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToHistory} />,
-          link: backLink,
-        }}
         title={formatGlossaryRunName(run, intl)}
         description={
           <>

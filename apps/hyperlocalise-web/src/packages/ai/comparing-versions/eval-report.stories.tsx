@@ -39,7 +39,6 @@ const meta = {
     onRetry: fn(),
     onCancel: fn(async () => {}),
     formatModel: (model) => model,
-    backLink: <a href="#evals" />,
     reviewLink: <a href="#review" />,
     children: (
       <EvalStrings

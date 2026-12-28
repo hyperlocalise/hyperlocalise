@@ -237,6 +237,7 @@ export default defineConfig({
       "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/one-date-look": "error",
+      "hyperlocalise/one-search-mark": "error",
       "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",
@@ -249,6 +250,19 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        // Marks with a meaning of their own: a glossary term, a word that a check names, and how a
+        // TM match differs.
+        files: [
+          "src/components/ui/search-match.tsx",
+          "src/packages/content-editor/explaining-translations/how-translated.tsx",
+          "src/packages/content-editor/reusing-translations/tm-differences.tsx",
+          "src/packages/qa/**",
+          "src/packages/strings/showing-messages/message-preview.tsx",
+          "**/*.{stories,test,browser}.{ts,tsx}",
+        ],
+        rules: { "hyperlocalise/one-search-mark": "off" },
+      },
       {
         // The shared functions, and pages, emails and checks that write dates their own way.
         files: [

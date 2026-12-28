@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const memoryHeaderMessages = defineMessages({
-  backToList: {
-    defaultMessage: "Translation memories",
-    id: "p/sianUEpZ",
-    description: "Back link from translation memory detail to the list page",
-  },
   moreActions: {
     defaultMessage: "More translation memory actions",
     id: "f/Vobm5joW",

@@ -36,7 +36,6 @@ const meta = {
     content: { items: [], isLoading: false, isError: false },
     draft: null,
     canManage: true,
-    backLink: <a href="#sync" />,
     renderIntegrationsLink: (props) => <a href="#integrations" {...props} />,
     onDraftChange: fn(),
     onRetry: fn(),

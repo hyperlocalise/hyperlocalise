@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { useUnsavedChangesLeaveGuard } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
@@ -104,6 +105,11 @@ export const HyperlabExperimentDetail = observer(function HyperlabExperimentDeta
   const audiences = useHyperlabAudiencesQuery(organizationSlug).data ?? EMPTY_AUDIENCES;
 
   const detail = detailQuery.data;
+  useAppShellBreadcrumbAppend({
+    id: "hyperlab-experiment",
+    label: detail?.experiment.name,
+    isLoading: detailQuery.isLoading,
+  });
   useLayoutEffect(() => {
     if (detail) {
       store.applyServer(detail.experiment, detail.variants);
@@ -187,7 +193,6 @@ export const HyperlabExperimentDetail = observer(function HyperlabExperimentDeta
             experimentId={experimentId}
           />
         }
-        listLink={<Link href={listPath} />}
         renderIssueLink={links.renderIssueLink}
         renderAudienceLink={links.renderAudienceLink}
         renderPackLink={(pack, label) => (

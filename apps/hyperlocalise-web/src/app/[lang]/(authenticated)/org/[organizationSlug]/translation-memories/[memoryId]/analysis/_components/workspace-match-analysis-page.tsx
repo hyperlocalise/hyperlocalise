@@ -16,7 +16,6 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
@@ -249,10 +248,6 @@ export function WorkspaceMatchAnalysisPage({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}`} />,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={memoryQuery.data?.name}
       />

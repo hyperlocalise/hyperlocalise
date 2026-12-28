@@ -616,8 +616,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           <MessageText
                             text={segment.sourceText}
                             placeholderPatterns={segment.placeholderPatterns}
-                            renderText={(text) => (
-                              <HiddenCharacterMarks text={text} locale={segment.sourceLocale} />
+                            renderText={(text, _key, matches) => (
+                              <HiddenCharacterMarks
+                                text={text}
+                                locale={segment.sourceLocale}
+                                matches={matches}
+                              />
                             )}
                           />
                         </TooltipTrigger>

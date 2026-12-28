@@ -14,11 +14,6 @@
 import { defineMessages } from "react-intl";
 
 export const evalReportMessages = defineMessages({
-  back: {
-    defaultMessage: "Evals",
-    id: "Pg+sdG7Myh",
-    description: "Link from an eval back to the list of evals",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this eval",
     id: "om6lLg4niT",

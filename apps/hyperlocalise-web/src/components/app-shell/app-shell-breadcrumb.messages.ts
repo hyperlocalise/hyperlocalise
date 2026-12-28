@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,10 +14,15 @@
  */
 import { defineMessages } from "react-intl";
 
-export const pageShellMessages = defineMessages({
-  backToList: {
+export const appShellBreadcrumbMessages = defineMessages({
+  back: {
     defaultMessage: "Back",
-    id: "VO5BaUGRxq",
-    description: "Back link from a Hyperlab detail page",
+    id: "UPh8IU4vYz",
+    description: "Label of the arrow to the page above, on a phone, while its name loads",
+  },
+  backTo: {
+    defaultMessage: "Back to {name}",
+    id: "kAwRk4m93G",
+    description: "Label of the arrow to the page above on a phone. {name} is that page",
   },
 });

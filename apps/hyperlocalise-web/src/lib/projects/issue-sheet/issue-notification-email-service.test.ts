@@ -180,7 +180,8 @@ describe("IssueNotificationEmailService", () => {
       notificationIds: [notification!.id],
     });
     expect(event!.subject).toMatch(/ assigned Email me to you$/);
-    expect(event!.html).toContain("Open your Inbox");
+    expect(event!.html).toContain("Open the query");
+    expect(event!.html).toContain(`/inbox/notifications/${notification!.id}"`);
     expect(event!.text).toContain("Open your Inbox");
 
     // emailed_at is marked by the workflow consumer, not the producer.
@@ -327,7 +328,7 @@ describe("IssueNotificationEmailService", () => {
         status: "queued",
         assigneeType: "user",
         ownerUserId: assigneeUserId,
-        inputPayload: {},
+        inputPayload: { targetLocales: ["fr-FR", "ar"] },
       },
     });
     await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
@@ -353,8 +354,12 @@ describe("IssueNotificationEmailService", () => {
     const workspaceUrl = `https://app.example.com/org/${organization.slug}`;
     expect(html).toContain(`${workspaceUrl}/projects/${project!.id}/jobs/${jobId}"`);
     expect(text).toContain(`Open My jobs: ${workspaceUrl}/my-jobs`);
-    expect(text).toContain(`Unsubscribe: ${workspaceUrl}/my-jobs#task-updates`);
+    expect(text).toContain(`or unsubscribe: ${workspaceUrl}/my-jobs#task-updates`);
     expect(html).not.toContain("/inbox");
+    // The languages come from the job, and the project from the notification.
+    expect(html).toContain("French (France)");
+    expect(html).toContain("Arabic");
+    expect(text).toContain(project!.name);
   });
 
   it("skips enqueue when the inbox item is already read", async () => {

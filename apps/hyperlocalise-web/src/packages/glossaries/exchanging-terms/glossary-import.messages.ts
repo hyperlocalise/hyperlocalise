@@ -20,11 +20,6 @@ export const glossaryImportMessages = defineMessages({
     id: "xVjOssa8BJ",
     description: "Heading of the page that imports terms into a glossary",
   },
-  backToGlossary: {
-    defaultMessage: "Back to glossary",
-    id: "GSXQDlRl0/",
-    description: "Link from the glossary import page back to the glossary",
-  },
   noAccess: {
     defaultMessage: "You can't import into this glossary.",
     id: "+jLjwpZ3yo",

@@ -15,7 +15,6 @@ import { expect } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import { TypographyP } from "@/components/ui/typography";
-import { sampleLink } from "./loaded.fixture";
 
 import { HyperlabPageShell } from "./page-shell";
 
@@ -41,10 +40,10 @@ export const Default: Story = {
   },
 };
 
-/** A page that belongs to a list links back to it. */
+/** The page of one thing shows its name. */
 export const DetailPage: Story = {
-  args: { title: "Japan checkout headline", backLink: sampleLink },
+  args: { title: "Japan checkout headline", isDetail: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link")).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Japan checkout headline" })).toBeVisible();
   },
 };

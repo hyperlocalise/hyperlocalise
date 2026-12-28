@@ -21,6 +21,7 @@ import { BlindReview } from "@/packages/ai/comparing-versions/blind-review";
 import type { BlindChoice, BlindPair } from "@/packages/ai/comparing-versions/eval";
 
 import { evalQueryKeys, useEvalRunQuery } from "./eval-queries";
+import { useEvalBreadcrumb } from "./use-eval-breadcrumb";
 
 /** Load the next ones while there are still this many to compare. */
 const PAIRS_LEFT = 5;
@@ -37,6 +38,8 @@ export function BlindReviewPageContent({
   const { client, loading } = useGoSvcClient();
   const runKey = evalQueryKeys.run(organizationSlug, runId);
   const runQuery = useEvalRunQuery(organizationSlug, runId);
+  const evalHref = `/org/${organizationSlug}/evals/${runId}`;
+  useEvalBreadcrumb(runQuery, evalHref);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   // Choices on their way, with the look for more pairs after them.
   const [saving, setSaving] = useState(0);
@@ -80,7 +83,7 @@ export function BlindReviewPageContent({
       onRetry={() => void pairsQuery.refetch()}
       comparedCount={chosen.size}
       onChoose={choose}
-      evalLink={<Link href={`/org/${organizationSlug}/evals/${runId}`} />}
+      evalLink={<Link href={evalHref} />}
     />
   );
 }

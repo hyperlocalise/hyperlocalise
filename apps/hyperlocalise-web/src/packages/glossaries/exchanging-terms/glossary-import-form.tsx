@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -73,7 +73,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store,
   glossaryName,
   conceptCount,
-  backLink,
   canManage,
   offersTms = true,
   tmsGlossaries,
@@ -87,7 +86,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
   store: GlossaryImportStore;
   glossaryName: string;
   conceptCount: number;
-  backLink: ReactElement;
   canManage: boolean;
   /** False when no TMS is connected: then a file is the only source, and there is nothing to choose. */
   offersTms?: boolean;
@@ -160,10 +158,6 @@ export const GlossaryImportForm = observer(function GlossaryImportForm({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGlossary} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={glossaryName}
       />

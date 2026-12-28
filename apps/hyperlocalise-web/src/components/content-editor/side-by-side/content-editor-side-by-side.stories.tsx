@@ -530,6 +530,54 @@ export const CompactKeepsRowHeight: Story = {
   },
 };
 
+/** The strings that "review" finds, among them one that has it only in its context note. */
+function createSearchState() {
+  const base = createSideBySideState();
+  const segments = base.segments
+    .map((segment) =>
+      segment.key === "job.status.waitingForTm"
+        ? {
+            ...segment,
+            contextLabel:
+              "A short note under the progress bar. It is shown to the reviewer while matches load.",
+          }
+        : segment,
+    )
+    .filter((segment) =>
+      /review/i.test([segment.key, segment.sourceText, segment.contextLabel].join(" ")),
+    )
+    .map((segment, index) => ({ ...segment, index: index + 1 }));
+  return { ...base, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/** What a search found is marked in every row, also in the open one, and no row grows for it. */
+export const SearchMatches: Story = {
+  args: { ...sideBySideArgs, initialState: createSearchState(), queueSearch: "review" },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(3));
+    const rows = () => sideBySideRows(canvasElement);
+    const marks = (row: HTMLElement) =>
+      Array.from(row.querySelectorAll("mark[data-slot=search-match]"), (mark) => mark.textContent);
+    await expect(marks(rows()[0])).toEqual(["Review", "review"]);
+    const byContext = rows().find((row) => row.querySelector("[data-slot=match-place]"))!;
+    await expect(byContext).toHaveTextContent("In context …shown to the reviewer while");
+    await expect(marks(byContext)).toEqual(["review"]);
+    await expect(byContext.getBoundingClientRect().height).toBeLessThanOrEqual(52);
+  },
+};
+
+/** Comfortable rows have the room to say it on a line of its own. */
+export const SearchMatchesComfortable: Story = {
+  args: SearchMatches.args,
+  decorators: ComfortableDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector("[data-slot=match-place] mark")).toBeInTheDocument(),
+    );
+  },
+};
+
 /** The screenshot column, turned on under View options. Its pictures move nothing when they arrive. */
 export const CompactScreenshotColumn: Story = {
   args: {

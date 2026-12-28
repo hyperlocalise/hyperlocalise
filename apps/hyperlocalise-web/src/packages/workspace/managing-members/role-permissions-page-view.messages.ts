@@ -20,11 +20,6 @@ export const rolePermissionsPageViewMessages = defineMessages({
     id: "0pg6zXLFtI",
     description: "Role permissions page heading",
   },
-  backToMembers: {
-    defaultMessage: "Members",
-    id: "gMK6GFoBBA",
-    description: "Back link from role permissions to the members list",
-  },
   matrixAriaLabel: {
     defaultMessage: "Role permission matrix",
     id: "Fe6NxNaeWi",

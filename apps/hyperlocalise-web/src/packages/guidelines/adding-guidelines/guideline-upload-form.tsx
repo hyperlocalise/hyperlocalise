@@ -80,10 +80,6 @@ export const GuidelineUploadForm = observer(function GuidelineUploadForm({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGuideline} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />

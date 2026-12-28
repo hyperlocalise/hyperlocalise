@@ -73,6 +73,8 @@ import {
   hiddenCharacterRanges,
   type HiddenCharacterKind,
 } from "@/packages/strings/showing-messages/hidden-characters";
+import { searchMatchClassName, useSearchMatcher } from "@/components/ui/search-match";
+import type { SearchMatcher } from "@/components/ui/search-match-ranges";
 import { useShowSpaces } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 import {
@@ -416,6 +418,48 @@ function createHiddenCharactersExtension(
   });
 }
 
+/** Marks what the search found, as it is marked in the rows that are not open. */
+function createSearchMatchExtension(getMatcher: () => SearchMatcher | null) {
+  return Extension.create({
+    name: "contentEditorSearchMatches",
+    addProseMirrorPlugins() {
+      let previousDocument: ProseMirrorNode | undefined;
+      let previousMatcher: SearchMatcher | null = null;
+      let previousDecorations = DecorationSet.empty;
+      return [
+        new Plugin({
+          key: new PluginKey("contentEditorSearchMatches"),
+          props: {
+            decorations({ doc }) {
+              const matcher = getMatcher();
+              if (doc === previousDocument && matcher === previousMatcher) {
+                return previousDecorations;
+              }
+              const decorations: Decoration[] = [];
+              if (matcher) {
+                doc.descendants((node, pos) => {
+                  for (const { start, end } of matcher(node.text ?? "")) {
+                    decorations.push(
+                      Decoration.inline(pos + start, pos + end, {
+                        "data-slot": "search-match",
+                        class: searchMatchClassName,
+                      }),
+                    );
+                  }
+                });
+              }
+              previousDocument = doc;
+              previousMatcher = matcher;
+              previousDecorations = DecorationSet.create(doc, decorations);
+              return previousDecorations;
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
+
 /**
  * ⌘/Ctrl+Enter is the approve shortcut. StarterKit's hard break also binds it,
  * so without this the editor adds a line break before approve reads the text.
@@ -559,6 +603,9 @@ export function ContentEditorTargetEditor({
   const placeholderPatternsRef = useRef(placeholderPatterns);
   placeholderPatternsRef.current = placeholderPatterns;
   const showSpaces = useShowSpaces();
+  const searchMatcher = useSearchMatcher();
+  const searchMatcherRef = useRef(searchMatcher);
+  searchMatcherRef.current = searchMatcher;
   const hiddenCharactersRef = useRef({ showSpaces, locale });
   hiddenCharactersRef.current = { showSpaces, locale };
   const sourceAnalysis = useMemo(
@@ -692,6 +739,7 @@ export function ContentEditorTargetEditor({
         ...hiddenCharactersRef.current,
         nameOf: (kind) => intl.formatMessage(hiddenCharacterMessages[kind]),
       })),
+      createSearchMatchExtension(() => searchMatcherRef.current),
     ],
     content: editorContentFromValue(),
     editable: !disabled,
@@ -758,11 +806,11 @@ export function ContentEditorTargetEditor({
 
   useEffect(() => {
     // Redraw the chips when the source changes, or the file's patterns load or change, and the
-    // hidden characters when people show or hide their spaces.
+    // hidden characters when people show or hide their spaces, and what a new search found.
     if (editor && !editor.isDestroyed) {
       editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
     }
-  }, [editor, placeholderPatterns, showSpaces, sourceText]);
+  }, [editor, placeholderPatterns, searchMatcher, showSpaces, sourceText]);
 
   useEffect(() => {
     if (!editor || disabled) {

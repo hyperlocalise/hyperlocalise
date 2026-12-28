@@ -248,6 +248,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`message-chip.stories.tsx`](apps/hyperlocalise-web/src/components/ui/message-chip.stories.tsx).
   <!-- 2026-12-24: "work on all 5", then "approve the look" about the mock-up of the chips and the scores -->
 
+- **The words that a search found have a strong yellow marker: [`SearchMatch`](apps/hyperlocalise-web/src/components/ui/search-match.tsx), with a `SearchMatchProvider` around the list. When the words are in a text that the row doesn't show, the row says where: "In context", and the text around them.**
+  Strings and translation memory match the words as they were typed (`phraseMatcher`). Names, such as projects and jobs, match every word in any order (`wordsMatcher`). Mark the same words that the search looked for. In a compact row the line about a hidden match takes the place of the file path, so the row keeps its height.
+  Why: a result without a mark makes people read the whole row to see why it is there, and one with no visible match looks like a mistake.
+  Not for: glossary terms, which are blue, or pale amber, which marks how a TM match differs. The marker wins where two of them meet.
+  Lint: `hyperlocalise/one-search-mark`.
+  Example: [`search-match.stories.tsx`](apps/hyperlocalise-web/src/components/ui/search-match.stories.tsx), and Search Matches in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx).
+  <!-- 2026-12-28: chose "A. Marker" from three mock-ups (HL-2642) -->
+
 - **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
   Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
   Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).
@@ -527,6 +535,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: something that a person's role or plan doesn't allow, which is shown as locked with a reason.
   Example: the Tms Off stories in [`integrations-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.stories.tsx).
   <!-- 2026-12-27: "I want to gate tms connection so we can enable for each client on demand", then "It's not the focus/main selling point so be subtle". 2026-12-28: "still should show in the integrations, but Ask Us instead of Connect", "still show for workflow steps, just a note", and "we should not need to group in glossaries etc UI anymore if tms isn't the main experience" -->
+
+- **Everything we send outside the app shares one look, the facts card: what happened with its icon and color, the name of the thing, each fact on its own line, and one button that names what it opens. Build emails from [`email-parts.tsx`](apps/hyperlocalise-web/src/emails/parts/email-parts.tsx).**
+  An email with several updates puts "Needs you" first and "Other" after it, by the Inbox's own rule. The last line says why the person gets the email, only when we know, and links to where they can change or stop it.
+  Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.
+  Why: a translator reads these on a phone between other work, and in the old emails late work looked like everything else.
+  Example: [`issue-inbox-notifications-email.stories.tsx`](apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.stories.tsx).
+  <!-- 2026-12-28: chose "A. Facts card" from three mock-ups (HL-2641) -->
 
 ## Interaction
 

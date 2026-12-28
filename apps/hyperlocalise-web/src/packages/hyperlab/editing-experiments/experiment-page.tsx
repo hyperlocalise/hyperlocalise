@@ -82,7 +82,6 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
   visitorTest,
   packComparison,
   activity,
-  listLink,
   renderIssueLink,
   renderPackLink,
   renderAudienceLink,
@@ -108,8 +107,6 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
   packComparison: ReactNode;
   /** Only shown, and so only loaded, on its own tab. */
   activity: ReactNode;
-  /** A link without content, back to the list. */
-  listLink: ReactElement;
   renderIssueLink: RenderExperimentLink;
   renderPackLink: RenderPackLink;
   renderAudienceLink: (audienceId: string) => ReactElement;
@@ -140,8 +137,8 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
   return (
     <HyperlabPageShell
       testId="page-hyperlab-experiment-detail"
+      isDetail
       title={experiment?.name ?? intl.formatMessage(messages.experimentsTitle)}
-      backLink={listLink}
       controls={
         experiment ? (
           <>
