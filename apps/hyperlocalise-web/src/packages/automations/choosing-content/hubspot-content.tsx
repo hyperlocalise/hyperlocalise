@@ -82,7 +82,7 @@ function HubspotContentGroup({
             name: intl.formatMessage(group.label),
           })}
         >
-          <DisclosureIcon open={expanded} className="size-4" />
+          <DisclosureIcon open={expanded} />
         </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">

@@ -117,7 +117,7 @@ function ComboboxInput({
               aria-label={triggerLabel ?? props["aria-label"]}
               render={<Button type="button" size="icon-xs" variant="ghost" disabled={disabled} />}
             >
-              <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />
+              <CaretDownIcon className="pointer-events-none text-muted-foreground" />
             </SDK.ComboboxTrigger>
           </span>
         ) : null}

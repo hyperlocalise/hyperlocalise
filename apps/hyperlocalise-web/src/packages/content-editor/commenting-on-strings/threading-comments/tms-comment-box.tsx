@@ -114,7 +114,7 @@ export function TmsCommentBox({
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         {onOpenIssueSheet ? (
           <Button variant="outline" size="sm" onClick={onOpenIssueSheet} disabled={isLocked}>
-            <ChatTextIcon className="size-4" />
+            <ChatTextIcon />
             <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
           </Button>
         ) : (

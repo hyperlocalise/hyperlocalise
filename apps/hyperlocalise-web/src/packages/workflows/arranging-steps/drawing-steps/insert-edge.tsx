@@ -85,7 +85,7 @@ export function WorkflowInsertEdge({
                 });
               }}
             >
-              <PlusIcon className="size-3" />
+              <PlusIcon />
             </Button>
           </div>
         </EdgeLabelRenderer>

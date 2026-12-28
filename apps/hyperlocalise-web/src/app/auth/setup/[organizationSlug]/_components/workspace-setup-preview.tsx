@@ -276,6 +276,7 @@ export function WorkspaceSetupPreview({
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>
+          {/* oxlint-disable-next-line hyperlocalise/icon-size -- a small drawing of the app */}
           <NextIcon aria-hidden className="size-2.5 shrink-0 text-subtle-foreground" />
           <Text tagName="span" size="small" weight="medium" lineClamp={1}>
             {section}

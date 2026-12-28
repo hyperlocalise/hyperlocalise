@@ -482,7 +482,7 @@ export function TmsProviderCredentialPanel({
                   {intl.formatMessage(tmsProviderCredentialPanelMessages.reconnectOAuthApp)}
                   <CaretDownIcon
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform",
+                      "shrink-0 transition-transform",
                       oauthReconnectOpen && "rotate-180",
                     )}
                   />
@@ -553,7 +553,7 @@ export function TmsProviderCredentialPanel({
                   {intl.formatMessage(tmsProviderCredentialPanelMessages.advancedSettings)}
                   <CaretDownIcon
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform",
+                      "shrink-0 transition-transform",
                       advancedSettingsOpen && "rotate-180",
                     )}
                   />

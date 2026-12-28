@@ -854,6 +854,12 @@ code:not([dir]) {
 }
 
 @layer base {
+  /* A Phosphor icon that has no size: the same as `size-icon`, and as large as the text from 16px. */
+  svg[width="1em"][height="1em"] {
+    width: max(1em, min(round(1.17em, 0.125rem), 1rem));
+    height: max(1em, min(round(1.17em, 0.125rem), 1rem));
+  }
+
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
@@ -913,6 +919,12 @@ code:not([dir]) {
 /* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
    leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
    The control needs a position of its own, such as `relative`. */
+/* An icon that goes beside text of any size: 14px beside 12px text, and 16px beside larger text. */
+@utility size-icon {
+  width: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+  height: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+}
+
 @utility touch-area {
   @media (pointer: coarse) {
     &::before {

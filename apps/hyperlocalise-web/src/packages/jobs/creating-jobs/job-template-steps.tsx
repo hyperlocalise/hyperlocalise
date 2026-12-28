@@ -130,7 +130,7 @@ export function JobTemplateSteps({
           </Text>
         ) : preview.state === "loading" ? (
           <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
-            <Spinner size="xs" />
+            <Spinner size="sm" />
             <FormattedMessage {...messages.previewLoading} />
           </Row>
         ) : preview.state === "failed" ? (

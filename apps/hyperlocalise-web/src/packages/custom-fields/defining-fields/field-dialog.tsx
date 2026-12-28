@@ -203,7 +203,7 @@ export function FieldDialog({
       >
         {field ? (
           <Box display="flex" alignY="center" spacing="1u" minHeight="control" paddingStart="1u">
-            <TypeIcon aria-hidden className="size-3.5" />
+            <TypeIcon aria-hidden className="size-4" />
             <FormattedMessage {...type.label} />
           </Box>
         ) : (
@@ -217,7 +217,7 @@ export function FieldDialog({
               return {
                 value,
                 label: intl.formatMessage(label),
-                icon: <OptionIcon className="size-3.5" />,
+                icon: <OptionIcon className="size-4" />,
               };
             })}
           />

@@ -584,7 +584,7 @@ function CaptureFailureNotice({
       textTone="critical"
     >
       <Row tagName="p" spacing="1u" alignY="center" textWeight="medium">
-        <WarningCircleIcon className="size-4 shrink-0" />
+        <WarningCircleIcon className="size-3.5 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
       </Row>
       {capture.latest ? (

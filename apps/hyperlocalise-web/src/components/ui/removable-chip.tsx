@@ -95,7 +95,7 @@ export function RemovableChip({
               sizeClassNames[size].remove,
             )}
           >
-            <XIcon className="size-3" aria-hidden />
+            <XIcon className="size-3.5" aria-hidden />
           </button>
         ) : null}
       </TooltipTrigger>

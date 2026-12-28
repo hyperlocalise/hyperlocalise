@@ -318,7 +318,7 @@ export function LanguageRoute({
     >
       {source ? <Language locale={source} show={show} /> : null}
       {source && targets.length > 0 ? (
-        <ForwardIcon aria-hidden className="size-3 shrink-0 opacity-70" />
+        <ForwardIcon aria-hidden className="size-icon shrink-0 opacity-70" />
       ) : null}
       <LanguageList locales={targets} show={show} limit={limit} />
     </span>

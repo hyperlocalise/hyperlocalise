@@ -64,7 +64,7 @@ export function GenerateAiSuggestionButton({
             />
           }
         >
-          {isLoading ? <Spinner /> : <UnicornIcon className="size-4" aria-hidden />}
+          {isLoading ? <Spinner /> : <UnicornIcon aria-hidden />}
         </TooltipTrigger>
         <TooltipContent>
           <Rows spacing="0.25u">
@@ -201,7 +201,7 @@ export function ContentEditorSideBySideAiSuggestion({
       null,
       <Box borderRadius="medium" background="faint" paddingX="1.5u" paddingY="1u">
         <Row spacing="0.5u" alignY="center" aria-busy>
-          <Spinner size="xs" />
+          <Spinner size="sm" />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...suggestionsMessages.generatingAiSuggestion} />
           </Text>
@@ -282,7 +282,7 @@ export function ContentEditorSideBySideAiSuggestion({
               onClick={onUseAiSuggestion}
               disabled={isLoading}
             >
-              <CheckIcon className="size-3" aria-hidden />
+              <CheckIcon aria-hidden />
               <FormattedMessage {...suggestionsMessages.use} />
             </Button>
             {onGenerateAiRecommendation ? (

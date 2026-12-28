@@ -139,11 +139,11 @@ function BranchSwitcher({
         render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
+        <GitBranchIcon data-icon="inline-start" />
         <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
           {currentBranch}
         </Text>
-        <CaretDownIcon className="size-3" />
+        <CaretDownIcon />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
         <Box paddingBottom="0.5u">
@@ -188,7 +188,7 @@ function BranchSwitcher({
                         <Text tagName="span" size="xsmall" weight="medium" tone="info">
                           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                             <FormattedMessage {...messages.switchBranch} />
-                            <ForwardIcon className="size-3" />
+                            <ForwardIcon className="size-3.5" />
                           </Row>
                         </Text>
                       </span>

@@ -1278,7 +1278,7 @@ function ScreenshotCard({
                   />
                 }
               >
-                <Spinner size="xs" />
+                <Spinner size="sm" />
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {matchStatusLabel}
                 </Text>

@@ -61,7 +61,7 @@ export function FeatureTeaserCtaPanel({
       <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
         <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <FormattedMessage {...featureTeaserMessages.requestDemo} />
-          <ForwardIcon data-icon="inline-end" className="size-4" />
+          <ForwardIcon data-icon="inline-end" />
         </Button>
         <Button variant="outline" render={<a href={mailtoHref} />}>
           <FormattedMessage {...featureTeaserMessages.contactSupport} />

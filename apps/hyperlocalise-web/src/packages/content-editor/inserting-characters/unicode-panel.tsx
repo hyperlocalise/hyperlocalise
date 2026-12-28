@@ -201,7 +201,7 @@ export function ContentEditorUnicodePanel({
         background="canvas"
       >
         <CollapsibleTrigger variant="panel">
-          <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <TextAaIcon className="size-4 shrink-0 text-muted-foreground" />
           <Title
             tagName="h3"
             typographyRole="group-title"
@@ -219,7 +219,7 @@ export function ContentEditorUnicodePanel({
           )}
           <CaretDownIcon
             className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform",
+              "size-4 shrink-0 text-muted-foreground transition-transform",
               open && "rotate-180",
             )}
           />

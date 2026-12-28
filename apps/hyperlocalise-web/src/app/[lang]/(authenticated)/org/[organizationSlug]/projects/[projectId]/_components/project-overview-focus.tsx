@@ -171,11 +171,7 @@ function TextLink({
       className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
     >
       {children}
-      {external ? (
-        <ArrowSquareOutIcon className="size-3.5" />
-      ) : (
-        <ForwardIcon className="size-3.5" />
-      )}
+      {external ? <ArrowSquareOutIcon className="size-3.5" /> : <ForwardIcon className="size-4" />}
     </Link>
   );
 }

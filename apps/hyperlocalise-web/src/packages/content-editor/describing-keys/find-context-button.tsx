@@ -93,7 +93,7 @@ export function ContentEditorFindContextButton({
       >
         {isRetry || isRefreshMode ? (
           <>
-            <ArrowClockwiseIcon className="size-3.5" />
+            <ArrowClockwiseIcon />
             <FormattedMessage
               {...(isRetry
                 ? contentEditorFindContextMessages.retryContext
@@ -102,7 +102,7 @@ export function ContentEditorFindContextButton({
           </>
         ) : (
           <>
-            <UnicornIcon className="size-3.5" />
+            <UnicornIcon />
             <FormattedMessage {...findContextButtonMessages.findContext} />
             {showShortcut ? (
               <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />

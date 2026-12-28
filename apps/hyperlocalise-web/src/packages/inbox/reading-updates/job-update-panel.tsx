@@ -182,7 +182,7 @@ export function JobUpdatePanel({
       {link ? (
         <Button render={link} size="sm" variant="outline" width="content">
           {intl.formatMessage(jobPrimaryActionMessage(notification.type))}
-          <ForwardIcon className="size-3.5" />
+          <ForwardIcon />
         </Button>
       ) : null}
 

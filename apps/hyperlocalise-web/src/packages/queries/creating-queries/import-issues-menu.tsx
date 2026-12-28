@@ -49,7 +49,7 @@ export function ImportIssuesMenu({
         render={<Button type="button" variant={variant} size={size} disabled={disabled} />}
       >
         <FormattedMessage {...messages.import} />
-        <CaretDownIcon className="size-3.5" />
+        <CaretDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" minWidth="3xs">
         {importFormats.map((item) => (

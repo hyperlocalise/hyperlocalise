@@ -72,7 +72,7 @@ export function TextNumber({
       )}
     >
       {children}
-      {Icon ? <Icon aria-hidden className="size-3" /> : null}
+      {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
       {mayNotFit && !onPicture ? (
         <VisuallyHidden>
           <FormattedMessage {...imageTextListMessages.mayNotFit} />

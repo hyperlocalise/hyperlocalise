@@ -35,7 +35,7 @@ function ShowMoreButton({ label, onClick }: { label: ReactNode; onClick: () => v
           onClick={onClick}
         >
           {label}
-          <CaretDownIcon className="size-3.5" />
+          <CaretDownIcon />
         </Button>
       </div>
     </div>
@@ -62,7 +62,7 @@ export function ShowLessButton({
         onClick={onClick}
       >
         {label}
-        <CaretDownIcon className="size-3.5 rotate-180" />
+        <CaretDownIcon className="rotate-180" />
       </Button>
     </div>
   );

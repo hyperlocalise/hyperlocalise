@@ -114,7 +114,7 @@ export function ContentEditorEditTmSegmentButton({
         aria-label={intl.formatMessage(editTmSegmentMessages.editTmSegment)}
         onClick={() => setOpen(true)}
       >
-        <PencilSimpleIcon className="size-4" />
+        <PencilSimpleIcon />
       </Button>
       {open
         ? renderDialog({ match, segmentRef: match.segmentRef, onOpenChange: setOpen, onMutated })

@@ -83,7 +83,7 @@ export function UndoResultNotice({
                     {...messages.more}
                     values={{ count: skippedCount - shown.length }}
                   />
-                  <CaretDownIcon aria-hidden className="size-3 group-aria-expanded:rotate-180" />
+                  <CaretDownIcon aria-hidden className="size-3.5 group-aria-expanded:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent paddingTop="1u">
                   <Rows spacing="1u">

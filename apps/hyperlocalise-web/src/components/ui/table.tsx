@@ -754,7 +754,7 @@ function TableSortButton({
       <Icon
         aria-hidden
         className={cn(
-          "size-3 shrink-0",
+          "size-3.5 shrink-0",
           sort === "none" &&
             "opacity-0 group-hover/sort:opacity-50 group-focus-visible/sort:opacity-50",
         )}
@@ -977,7 +977,7 @@ function TableGroupRow({
               data-slot="table-group-label"
               className="touch-area relative flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Caret aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+              <Caret aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
               {label}
             </button>
           ) : (

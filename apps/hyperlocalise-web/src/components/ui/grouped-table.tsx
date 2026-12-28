@@ -592,7 +592,7 @@ export function RowDetailsButton({
         onToggle();
       }}
     >
-      <DisclosureIcon open={open} className="size-3.5" />
+      <DisclosureIcon open={open} />
     </Button>
   );
 }

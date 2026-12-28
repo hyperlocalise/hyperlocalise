@@ -154,7 +154,7 @@ function FileTreeFolder({
             <Text tagName="span" minWidth="0" size="inherit" tone="content" weight="medium">
               <MiddleCutText>{folder.name}</MiddleCutText>
             </Text>
-            <DisclosureIcon open={open} className="size-3.5 shrink-0 text-muted-foreground" />
+            <DisclosureIcon open={open} className="size-4 shrink-0 text-muted-foreground" />
           </Row>
         </CollapsibleTrigger>
       </div>

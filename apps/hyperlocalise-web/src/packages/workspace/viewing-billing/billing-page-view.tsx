@@ -278,7 +278,7 @@ export function BillingPageView({
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...messages.viewAllInvoices} />
-                <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+                <ArrowSquareOutIcon aria-hidden className="size-4" />
               </button>
             ) : null
           }

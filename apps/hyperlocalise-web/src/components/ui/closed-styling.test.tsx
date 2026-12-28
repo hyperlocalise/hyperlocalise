@@ -1381,13 +1381,13 @@ describe("components without className", () => {
         <Spinner data-testid="class" className="size-9" />
         {/* @ts-expect-error style is not a prop */}
         <Spinner data-testid="style" style={{ color: "red" }} />
-        <Spinner data-testid="small" size="xs" tone="subtle" />
+        <Spinner data-testid="small" size="sm" tone="subtle" />
       </IntlProvider>,
     );
     expect(screen.getByTestId("class")).toHaveClass("size-4");
     expect(screen.getByTestId("class")).not.toHaveClass("size-9");
     expect(screen.getByTestId("style").style.color).toBe("");
-    expect(screen.getByTestId("small")).toHaveClass("size-3", "text-muted-foreground");
+    expect(screen.getByTestId("small")).toHaveClass("size-3.5", "text-muted-foreground");
   });
 
   it("ignores styling passed to the dialog parts", () => {

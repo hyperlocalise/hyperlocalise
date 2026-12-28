@@ -189,7 +189,7 @@ export function ContentEditorSegmentSendBackDialog({
         heading={
           <Box paddingX="1u">
             <Row spacing="1u" alignY="center" width="auto">
-              <CommentIcon aria-hidden className="size-3.5 text-muted-foreground" />
+              <CommentIcon aria-hidden className="size-4 text-muted-foreground" />
               <Text tagName="span" size="small" weight="medium">
                 <FormattedMessage {...messages.reasonLabel} />
               </Text>

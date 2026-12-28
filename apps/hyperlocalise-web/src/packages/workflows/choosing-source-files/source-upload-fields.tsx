@@ -428,7 +428,7 @@ function ProjectMatchSummary({
         textTone="subtle"
         width="auto"
       >
-        <Spinner size="xs" />
+        <Spinner size="sm" />
         <FormattedMessage {...messages.matchLoading} />
       </Row>
     );

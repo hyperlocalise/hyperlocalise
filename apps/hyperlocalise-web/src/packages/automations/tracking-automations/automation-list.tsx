@@ -104,7 +104,7 @@ function AutomationTypeLabel({ type }: { type: AutomationType }) {
       textSize="small"
       textTone="subtle"
     >
-      <TypeIcon className="size-3.5 shrink-0" />
+      <TypeIcon className="size-4 shrink-0" />
       <FormattedMessage {...(type === "agent" ? messages.typeAgent : messages.typeWorkflow)} />
     </Box>
   );

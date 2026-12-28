@@ -216,6 +216,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Features and Statuses stories in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-24: "some icons shouldn't be confusing like question mark for queries, usually it meant for help", then chose "One icon per meaning, everywhere" -->
 
+- **An icon's size follows the text beside it. There are four sizes.**
+
+  | Size | Class      | Where                                                                                  |
+  | ---- | ---------- | -------------------------------------------------------------------------------------- |
+  | 14px | `size-3.5` | Beside 12px text, and in buttons up to 24px high                                       |
+  | 16px | `size-4`   | Beside 14px and 16px text, and in higher buttons, also when the button has only an icon |
+  | 20px | `size-5`   | In the side rails, and beside a page title                                             |
+  | 24px | `size-6`   | The picture on an empty screen or a large tile                                         |
+
+  Buttons, menus, tabs, badges and fields size the icons in them, so an icon there has no size of its own. In a component that goes beside text of any size, `size-icon` picks 14px or 16px from the font size.
+  Why: with sizes two pixels apart and no rule, neighbours never matched, and the smallest icons, such as QA problems, were the hardest to see.
+  Not for: marks inside a circle, a checkbox or an avatar, brand logos and [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx).
+  Lint: `hyperlocalise/icon-size`.
+  Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
+  <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.

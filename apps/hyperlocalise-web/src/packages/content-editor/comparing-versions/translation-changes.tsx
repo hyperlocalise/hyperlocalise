@@ -123,7 +123,7 @@ export function TranslationChanges({
                 />
               }
             >
-              <XIcon className="size-3" aria-hidden />
+              <XIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{closeLabel}</TooltipContent>
           </Tooltip>

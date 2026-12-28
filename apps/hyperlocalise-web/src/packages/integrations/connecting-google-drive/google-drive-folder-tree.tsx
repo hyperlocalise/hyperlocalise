@@ -319,7 +319,7 @@ function DriveFolderTreeRow({
           aria-busy={isExpanding}
           aria-label={expandLabel}
         >
-          <DisclosureIcon open={node.expanded} className="size-4" />
+          <DisclosureIcon open={node.expanded} />
         </Button>
       ) : (
         <span className="inline-flex size-6 shrink-0" aria-hidden />

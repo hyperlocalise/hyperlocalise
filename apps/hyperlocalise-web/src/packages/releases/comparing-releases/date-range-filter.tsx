@@ -51,7 +51,7 @@ export function DateRangeFilter({
   return (
     <Popover presentation="auto">
       <PopoverTrigger render={<Button type="button" variant="pill" size="sm" />}>
-        <CalendarBlankIcon aria-hidden className="size-3.5" />
+        <CalendarBlankIcon aria-hidden />
         {label ?? <FormattedMessage {...messages.dateRange} />}
       </PopoverTrigger>
       <PopoverContent

@@ -161,7 +161,7 @@ export function ToolRow({
                   tone="critical-on-hover"
                   onClick={onRemove}
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               ) : null}
             </Box>

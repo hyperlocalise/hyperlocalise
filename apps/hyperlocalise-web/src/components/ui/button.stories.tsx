@@ -84,7 +84,6 @@ const meta = {
     revealOnHover: { control: "boolean" },
     surface: { control: "inline-radio", options: ["dark", "neutral"] },
     disabledLook: { control: "inline-radio", options: ["dimmed", "plain", "hidden"] },
-    iconSize: { control: "inline-radio", options: ["medium", "large"] },
     children: { control: "text" },
     pendingLabel: { control: "text" },
     disabledReason: { control: "text" },

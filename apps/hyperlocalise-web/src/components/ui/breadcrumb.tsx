@@ -111,7 +111,7 @@ function BreadcrumbSeparator({ children, ...props }: WithoutStyling<React.Compon
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("[&>svg]:size-3.5", hiddenWhenNarrow)}
+      className={cn("[&>svg]:size-4", hiddenWhenNarrow)}
     >
       {children ?? <ForwardIcon />}
     </li>

@@ -198,7 +198,7 @@ export function IssueListToolbar({
     {
       id: "status",
       label: intl.formatMessage(messages.statusLabel),
-      icon: <CircleDashedIcon className="size-3.5" aria-hidden />,
+      icon: <CircleDashedIcon className="size-4" aria-hidden />,
       options: ISSUE_STATUS_FILTERS.map((value) => ({
         value,
         label: intl.formatMessage(getIssueStatusFilterMessage(value)),
@@ -208,7 +208,7 @@ export function IssueListToolbar({
     {
       id: "issueType",
       label: intl.formatMessage(messages.typeLabel),
-      icon: <TagIcon className="size-3.5" aria-hidden />,
+      icon: <TagIcon className="size-4" aria-hidden />,
       options: ISSUE_TYPE_FILTERS.map((value) => ({
         value,
         label: intl.formatMessage(getIssueTypeFilterMessage(value)),
@@ -217,7 +217,7 @@ export function IssueListToolbar({
     {
       id: "priority",
       label: intl.formatMessage(messages.priorityLabel),
-      icon: <FlagIcon className="size-3.5" aria-hidden />,
+      icon: <FlagIcon className="size-4" aria-hidden />,
       options: ISSUE_PRIORITIES.map((value) => ({
         value,
         label: value,
@@ -229,7 +229,7 @@ export function IssueListToolbar({
           {
             id: "locale" as const,
             label: intl.formatMessage(messages.localeLabel),
-            icon: <GlobeIcon className="size-3.5" aria-hidden />,
+            icon: <GlobeIcon className="size-4" aria-hidden />,
             options: localeOptions.map((value) => languageFilterOption(intl, value)),
           },
         ]
@@ -237,7 +237,7 @@ export function IssueListToolbar({
     {
       id: "assignee",
       label: intl.formatMessage(messages.assigneeLabel),
-      icon: <UserIcon className="size-3.5" aria-hidden />,
+      icon: <UserIcon className="size-4" aria-hidden />,
       options: ISSUE_ASSIGNEE_FILTERS.map((value) => ({
         value,
         label: intl.formatMessage(getIssueAssigneeFilterMessage(value)),
@@ -248,7 +248,7 @@ export function IssueListToolbar({
           {
             id: "projectId" as const,
             label: intl.formatMessage(messages.projectLabel),
-            icon: <FolderSimpleIcon className="size-3.5" aria-hidden />,
+            icon: <FolderSimpleIcon className="size-4" aria-hidden />,
             options: projects.map((project) => ({ value: project.id, label: project.name })),
           },
         ]
@@ -325,7 +325,7 @@ export function IssueListToolbar({
       label: intl.formatMessage(messages.typeQaFailure),
       active: state.issueType === "qa_failure",
       tone: "warning",
-      icon: <WarningCircleIcon className="size-3" weight="duotone" aria-hidden />,
+      icon: <WarningCircleIcon className="size-3.5" weight="duotone" aria-hidden />,
       onToggle: () => handleToggleFilter("issueType", "qa_failure"),
     },
   ];

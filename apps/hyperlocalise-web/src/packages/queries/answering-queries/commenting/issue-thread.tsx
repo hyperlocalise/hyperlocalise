@@ -116,7 +116,7 @@ function IssueThreadComment({
                 />
               }
             >
-              <DotsThreeIcon weight="bold" className="size-4" />
+              <DotsThreeIcon weight="bold" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {comment.canEdit ? (

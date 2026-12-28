@@ -51,7 +51,7 @@ export function WorkflowEditorPanel({
       ) : (
         <ShortcutHintAnchor shortcut="addNode" className="absolute end-3 bottom-16 z-10 md:hidden">
           <Button type="button" variant="outline" size="sm" onClick={onOpenPicker}>
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <FormattedMessage {...messages.addNode} />
           </Button>
         </ShortcutHintAnchor>
@@ -82,7 +82,7 @@ export function WorkflowEditorPanel({
             aria-label={closeLabel}
             onClick={onClose}
           >
-            <XIcon className="size-4" />
+            <XIcon />
           </Button>
         </Box>
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">

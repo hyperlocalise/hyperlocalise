@@ -76,7 +76,7 @@ export function OriginIcon({
   /** `small` is for a value in an `OptionRow`, as large as its other icons. */
   size?: "small" | "medium";
 }) {
-  const className = size === "small" ? "size-3.5 shrink-0" : "shrink-0";
+  const className = size === "small" ? "size-4 shrink-0" : "shrink-0";
   const brand = BRAND_ICONS[origin];
   if (brand) {
     return <SimpleBrandIcon icon={brand} colored className={className} />;
@@ -89,7 +89,7 @@ export function OriginIcon({
     TOOL_ICONS[origin as keyof typeof TOOL_ICONS] ?? TOOL_ICONS.other;
   return (
     <Text tagName="span" tone={tone} aria-hidden flexSize="fixed">
-      <ToolIcon size={size === "small" ? 14 : 20} />
+      <ToolIcon size={size === "small" ? 16 : 20} />
     </Text>
   );
 }

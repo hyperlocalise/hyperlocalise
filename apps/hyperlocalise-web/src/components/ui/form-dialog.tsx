@@ -347,7 +347,7 @@ export function FormDialogSteps({
           )}
         >
           {index < currentIndex ? (
-            <CheckCircleIcon aria-hidden weight="fill" className="size-4 text-success" />
+            <CheckCircleIcon aria-hidden weight="fill" className="size-3.5 text-success" />
           ) : (
             <span
               aria-hidden

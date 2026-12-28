@@ -74,7 +74,7 @@ export function ContentEditorEditorFormatChecksSection({
           <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage {...formatChecksSectionMessages.formatQaChecks} />
           </Title>
-          {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
+          {showLoadingSpinner ? <Spinner size="sm" tone="subtle" /> : null}
         </Row>
       ) : null}
       <ContentEditorFormatChecks

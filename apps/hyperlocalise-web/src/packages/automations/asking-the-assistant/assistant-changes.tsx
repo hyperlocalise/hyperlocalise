@@ -55,7 +55,7 @@ export function OwnEdits({
                 values={{ count: edits.length }}
               />
             </Text>
-            <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
+            <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
           </CollapsibleTrigger>
         </Box>
         <CollapsibleContent>
@@ -137,7 +137,7 @@ export function AssistantCallLine({ call, mode }: { call: AssistantCall; mode: A
         <Text tagName="span" size="inherit">
           {title}
         </Text>
-        <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
+        <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="mt-1.5 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs leading-5 text-muted-foreground">

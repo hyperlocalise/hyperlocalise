@@ -47,7 +47,7 @@ export function TmsProviderBrandMark({
           className={compact ? "size-4" : "size-5"}
         />
       ) : (
-        <IntegrationLogo src={branding.logo} className={compact ? "size-4.5" : "size-5"} />
+        <IntegrationLogo src={branding.logo} className={compact ? "size-4" : "size-5"} />
       )}
     </span>
   );

@@ -54,7 +54,7 @@ export function StringArrows({
             />
           }
         >
-          <BackIcon className="size-4" />
+          <BackIcon />
           <ContentEditorShortcutHint shortcut="previous" placement="below" />
         </TooltipTrigger>
         <TooltipContent>
@@ -76,7 +76,7 @@ export function StringArrows({
             />
           }
         >
-          <ForwardIcon className="size-4" />
+          <ForwardIcon />
           <ContentEditorShortcutHint shortcut="next" placement="below" />
         </TooltipTrigger>
         <TooltipContent>
