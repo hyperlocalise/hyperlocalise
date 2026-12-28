@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, isNotNull, notInArray, sql } from "drizzle-orm"
 
 import { schema, type DatabaseTransaction } from "@/lib/database/client";
 import type { JobEventPayloads } from "@/lib/job-events/job-events-contract";
+import type { IncompleteJobFile } from "@/lib/projects/jobs/job-failure-details";
 
 /**
  * The files earlier runs of a file job made for languages the finishing run did not cover, so
@@ -52,8 +53,56 @@ export async function loadEarlierOutputFiles(
   return rows;
 }
 
+/**
+ * The latest incomplete file any run of the job made for each of `locales`, so a retry that fails or
+ * does worse does not take it away. Matches `earlierIncompleteFiles` in
+ * internal/filetranslation/joblifecycle/incomplete.go.
+ */
+export async function loadEarlierIncompleteFiles(
+  tx: DatabaseTransaction,
+  input: { jobId: string; locales: string[] },
+): Promise<IncompleteJobFile[]> {
+  if (input.locales.length === 0) return [];
+  const { jobEvents, storedFiles } = schema;
+  return tx
+    .selectDistinctOn([jobEvents.locale], {
+      fileId: storedFiles.id,
+      locale: sql<string>`${jobEvents.locale}`,
+      filename: storedFiles.filename,
+      failedCount: sql<number>`coalesce((${jobEvents.payload}->>'failedCount')::int, 0)`,
+      totalCount: sql<number>`coalesce((${jobEvents.payload}->>'totalCount')::int, 0)`,
+    })
+    .from(jobEvents)
+    .innerJoin(
+      storedFiles,
+      and(
+        sql`${storedFiles.id} = ${jobEvents.payload}->>'fileId'`,
+        eq(storedFiles.organizationId, jobEvents.organizationId),
+      ),
+    )
+    .where(
+      and(
+        eq(jobEvents.jobId, input.jobId),
+        eq(jobEvents.type, "locale_failed"),
+        inArray(jobEvents.locale, input.locales),
+      ),
+    )
+    .orderBy(jobEvents.locale, desc(jobEvents.createdAt), desc(jobEvents.id));
+}
+
+/** The files of a partial result as a job's outcome holds them. */
+export function partialResultFiles(
+  result: Pick<PartialJobResult, "outputFiles" | "incompleteFiles">,
+) {
+  return {
+    outputFiles: result.outputFiles,
+    ...(result.incompleteFiles.length > 0 ? { incompleteFiles: result.incompleteFiles } : {}),
+  };
+}
+
 /** What a file job has when only some of its languages are translated. */
 export type PartialJobResult = {
+  incompleteFiles: IncompleteJobFile[];
   outputFiles: Array<{ fileId: string; locale: string; filename: string }>;
   unfinishedLocales: string[];
 };
@@ -118,9 +167,11 @@ export async function loadResultBeforeRetry(
       ? [{ fileId: file.fileId, locale, filename: file.filename }]
       : [];
   });
-  if (outputFiles.length === 0) return null;
-  return {
-    outputFiles,
-    unfinishedLocales: targetLocales.filter((locale) => !finished.has(locale)),
-  };
+  const unfinishedLocales = targetLocales.filter((locale) => !finished.has(locale));
+  const incompleteFiles = await loadEarlierIncompleteFiles(tx, {
+    jobId,
+    locales: unfinishedLocales,
+  });
+  if (outputFiles.length === 0 && incompleteFiles.length === 0) return null;
+  return { outputFiles, incompleteFiles, unfinishedLocales };
 }

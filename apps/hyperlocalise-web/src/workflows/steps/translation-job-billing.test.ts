@@ -573,24 +573,34 @@ describe("translation job workflow billing", () => {
       .set({ inputPayload: { targetLocales: ["fr-FR", "de-DE"] } })
       .where(eq(schema.jobs.id, job.id));
     const fileId = `file_${randomUUID()}`;
-    await db.insert(schema.storedFiles).values({
-      id: fileId,
-      organizationId: project.organizationId,
-      projectId: project.id,
-      role: "output",
-      sourceKind: "job_output",
-      storageProvider: "vercel_blob",
-      storageKey: fileId,
-      storageUrl: fileId,
-      filename: "messages.fr-FR.json",
-      contentType: "application/json",
-      byteSize: 2,
-      sha256: "x",
-    });
+    const incompleteFileId = `file_${randomUUID()}`;
+    await db.insert(schema.storedFiles).values(
+      [
+        { id: fileId, filename: "messages.fr-FR.json" },
+        { id: incompleteFileId, filename: "messages.de-DE.json" },
+      ].map((file) => ({
+        ...file,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        role: "output" as const,
+        sourceKind: "job_output" as const,
+        storageProvider: "vercel_blob" as const,
+        storageKey: file.id,
+        storageUrl: file.id,
+        contentType: "application/json",
+        byteSize: 2,
+        sha256: "x",
+      })),
+    );
     const event = { jobId: job.id, organizationId: project.organizationId };
     await db.insert(schema.jobEvents).values([
       { ...event, type: "locale_completed", locale: "fr-FR", payload: { fileId } },
-      { ...event, type: "locale_failed", locale: "de-DE", payload: {} },
+      {
+        ...event,
+        type: "locale_failed",
+        locale: "de-DE",
+        payload: { fileId: incompleteFileId, failedCount: 1, totalCount: 20 },
+      },
       {
         ...event,
         type: "job_retried",
@@ -612,6 +622,15 @@ describe("translation job workflow billing", () => {
       lastError: null,
       outcomePayload: {
         outputFiles: [{ fileId, locale: "fr-FR", filename: "messages.fr-FR.json" }],
+        incompleteFiles: [
+          {
+            fileId: incompleteFileId,
+            locale: "de-DE",
+            filename: "messages.de-DE.json",
+            failedCount: 1,
+            totalCount: 20,
+          },
+        ],
         failedLocales: ["de-DE"],
         code: "file_translation_failed",
         message: "it failed",

@@ -3,6 +3,7 @@ package joblifecycle
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/jobwrite"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
@@ -16,12 +17,14 @@ type OutputFile struct {
 	Filename string `json:"filename"`
 }
 
-// CompleteInput is a run finishing its job with at least one output file.
+// CompleteInput is a run finishing its job with at least one file, complete or not.
 type CompleteInput struct {
 	JobID         string
 	ProjectID     string
 	WorkflowRunID string
 	OutputFiles   []OutputFile
+	// IncompleteFiles are the files of failed locales where only a few strings failed.
+	IncompleteFiles []IncompleteFile
 	// TokenUsage is the tokens the run used. Its credential source is set from BYOK, and its model
 	// too unless it names one.
 	TokenUsage *TokenUsage
@@ -61,7 +64,14 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 		if err != nil {
 			return err
 		}
-		outcome, err := encodeJSON(completedOutcome(append(earlier, outputFiles...), input))
+		withoutFile := slices.DeleteFunc(slices.Clone(input.FailedLocales), func(locale string) bool {
+			return slices.ContainsFunc(input.IncompleteFiles, func(file IncompleteFile) bool { return file.Locale == locale })
+		})
+		incomplete, err := earlierIncompleteFiles(ctx, tx, input.JobID, withoutFile)
+		if err != nil {
+			return err
+		}
+		outcome, err := encodeJSON(completedOutcome(append(earlier, outputFiles...), append(incomplete, input.IncompleteFiles...), input))
 		if err != nil {
 			return err
 		}
@@ -154,9 +164,10 @@ func earlierOutputFiles(ctx context.Context, tx pgx.Tx, input CompleteInput) ([]
 }
 
 // completedOutcome is the succeeded job's outcome_payload: its output files (always written),
-// and the failed locales, message and code when there are any.
-func completedOutcome(outputFiles []OutputFile, input CompleteInput) map[string]any {
+// and the incomplete files, failed locales, message and code when there are any.
+func completedOutcome(outputFiles []OutputFile, incompleteFiles []IncompleteFile, input CompleteInput) map[string]any {
 	outcome := map[string]any{"outputFiles": outputFiles}
+	addIncompleteFiles(outcome, incompleteFiles)
 	addOutcomeDetails(outcome, input.FailedLocales)
 	if input.Message != "" {
 		outcome["message"] = input.Message
@@ -174,6 +185,12 @@ func addCause(values map[string]any, cause string, counts FailureCounts) {
 	}
 	if len(counts) > 0 {
 		values["failureCounts"] = counts
+	}
+}
+
+func addIncompleteFiles(outcome map[string]any, files []IncompleteFile) {
+	if len(files) > 0 {
+		outcome["incompleteFiles"] = files
 	}
 }
 

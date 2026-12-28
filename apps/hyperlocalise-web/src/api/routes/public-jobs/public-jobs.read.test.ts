@@ -120,6 +120,36 @@ describe("toPublicJobEnvelope", () => {
       }).outputFiles,
     ).toBeNull();
   });
+
+  it("lists an incomplete file apart from the output files", () => {
+    const createdAt = new Date("2026-01-02T03:04:05.678Z");
+    const file = {
+      fileId: "file_de",
+      locale: "de-DE",
+      filename: "a-de-DE.json",
+      failedCount: 1,
+      totalCount: 20,
+    };
+    expect(
+      toPublicJobEnvelope({
+        id: "job_1",
+        projectId: "project_1",
+        kind: "translation",
+        type: "file",
+        status: "succeeded",
+        outcomeKind: "file_result",
+        outcomePayload: {
+          outputFiles: [],
+          failedLocales: ["de-DE"],
+          incompleteFiles: [file, { ...file, fileId: "" }, null],
+        },
+        lastError: null,
+        createdAt,
+        updatedAt: createdAt,
+        completedAt: createdAt,
+      }),
+    ).toMatchObject({ outputFiles: [], failedLocales: ["de-DE"], incompleteFiles: [file] });
+  });
 });
 
 describe("publicJobUnfinishedLocales", () => {

@@ -39,6 +39,7 @@ describe("readJobFailureDetails", () => {
       followUpJobId: "job_followup",
       code: "file_translation_failed",
       cause: null,
+      incompleteFiles: [],
     });
   });
 
@@ -66,6 +67,7 @@ describe("readJobFailureDetails", () => {
       followUpJobId: "job_retry",
       code: null,
       cause: null,
+      incompleteFiles: [],
     });
   });
 
@@ -81,6 +83,7 @@ describe("readJobFailureDetails", () => {
       followUpJobId: null,
       code: null,
       cause: null,
+      incompleteFiles: [],
     });
     expect(
       readJobFailureDetails({
@@ -98,6 +101,7 @@ describe("readJobFailureDetails", () => {
       followUpJobId: null,
       code: "leftover_locales",
       cause: null,
+      incompleteFiles: [],
     });
   });
 
@@ -121,6 +125,7 @@ describe("readJobFailureDetails", () => {
       followUpJobId: "job_retry",
       code: "sandbox_timeout",
       cause: null,
+      incompleteFiles: [],
     });
   });
 });
@@ -148,6 +153,7 @@ describe("job failure display helpers", () => {
         followUpJobId: "job_retry",
         code: null,
         cause: null,
+        incompleteFiles: [],
       }),
     ).toBe(true);
     expect(
@@ -159,6 +165,7 @@ describe("job failure display helpers", () => {
           followUpJobId: "job_retry",
           code: null,
           cause: null,
+          incompleteFiles: [],
         },
       ),
     ).toBe(true);
@@ -172,6 +179,7 @@ describe("job failure display helpers", () => {
         followUpJobId: null,
         code: null,
         cause: null,
+        incompleteFiles: [],
       }),
     ).toBe(true);
   });
@@ -183,6 +191,7 @@ describe("job failure display helpers", () => {
       followUpJobId: null,
       code: "file_translation_failed",
       cause: null,
+      incompleteFiles: [],
     };
 
     expect(isAgentAssignedJob({ assigneeType: "agent" })).toBe(true);

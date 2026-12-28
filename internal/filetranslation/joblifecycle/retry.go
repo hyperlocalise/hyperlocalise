@@ -15,6 +15,7 @@ const PreviousStatusKey = "previousStatus"
 // PartialResult is what a job has when only some of its languages are translated.
 type PartialResult struct {
 	OutputFiles       []OutputFile
+	IncompleteFiles   []IncompleteFile
 	UnfinishedLocales []string
 }
 
@@ -22,6 +23,7 @@ type PartialResult struct {
 // code and message.
 func (r PartialResult) Outcome(code, message string) map[string]any {
 	outcome := map[string]any{"outputFiles": r.OutputFiles}
+	addIncompleteFiles(outcome, r.IncompleteFiles)
 	if len(r.UnfinishedLocales) > 0 {
 		outcome["failedLocales"] = r.UnfinishedLocales
 		outcome["code"] = code
@@ -40,6 +42,7 @@ func KeepFilesOnCancel(ctx context.Context, tx pgx.Tx, jobID string, outcome map
 		return err
 	}
 	outcome["outputFiles"] = before.OutputFiles
+	addIncompleteFiles(outcome, before.IncompleteFiles)
 	if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = 'file_result' where job_id = $1`, jobID); err != nil {
 		return fmt.Errorf("keep job files: %w", err)
 	}
@@ -92,7 +95,10 @@ func ResultBeforeRetry(ctx context.Context, db DB, jobID string) (*PartialResult
 	}); err != nil {
 		return nil, fmt.Errorf("read languages before retry: %w", err)
 	}
-	if len(result.OutputFiles) == 0 {
+	if result.IncompleteFiles, err = earlierIncompleteFiles(ctx, db, jobID, result.UnfinishedLocales); err != nil {
+		return nil, err
+	}
+	if len(result.OutputFiles) == 0 && len(result.IncompleteFiles) == 0 {
 		return nil, nil
 	}
 	return &result, nil

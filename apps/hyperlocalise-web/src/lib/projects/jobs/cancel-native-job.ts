@@ -18,7 +18,7 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { recordJobEvents } from "@/lib/job-events/job-events-writer";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { captureJobStatus } from "@/lib/reporting/capture";
-import { loadResultBeforeRetry } from "@/lib/translation/earlier-output-files";
+import { loadResultBeforeRetry, partialResultFiles } from "@/lib/translation/earlier-output-files";
 
 import { taskStepOfJob } from "./person-task";
 
@@ -69,7 +69,7 @@ export async function cancelNativeJob(input: {
       set: before
         ? {
             ...cancelled,
-            outcomePayload: { ...cancelled.outcomePayload, outputFiles: before.outputFiles },
+            outcomePayload: { ...cancelled.outcomePayload, ...partialResultFiles(before) },
           }
         : cancelled,
       where: and(eq(schema.jobs.id, input.jobId), input.accessWhere, openNativeJobWhere(tx)),
