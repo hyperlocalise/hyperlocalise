@@ -103,6 +103,14 @@ export type SubtitleLine = { start: string; end: string; text: string };
 const TIME = String.raw`(?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3}`;
 const TIMING = new RegExp(String.raw`^\s*(${TIME})\s*(?:-->|,)\s*(${TIME})(?:\s|$)`);
 
+/**
+ * Leaves out tags such as `<i>` and `<v Name>`, for reading only. What is left can still hold a `<`
+ * that people typed, so show it as text, never as HTML.
+ */
+function withoutTags(text: string) {
+  return text.split(/<[^<>]*>/).join("");
+}
+
 /** The subtitles of an SRT, WebVTT or SBV file. Notes, styles and the header are left out. */
 export function subtitleLines(text: string): Shown<SubtitleLine> {
   const lines: SubtitleLine[] = [];
@@ -116,10 +124,7 @@ export function subtitleLines(text: string): Shown<SubtitleLine> {
     lines.push({
       start: timing[1]!.replace(",", "."),
       end: timing[2]!.replace(",", "."),
-      text: rows
-        .slice(timingRow + 1)
-        .join("\n")
-        .replace(/<[^<>]*>/g, ""),
+      text: withoutTags(rows.slice(timingRow + 1).join("\n")),
     });
   }
   return firstRows(lines, text.length > SHOWN_CHARACTERS_LIMIT);
