@@ -14,22 +14,16 @@ import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Language } from "@/components/ui/language";
 import { Badge } from "@/components/ui/badge";
 import type { MouseEvent, ReactNode } from "react";
-import { DotsThreeIcon } from "@phosphor-icons/react";
+import { FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import {
   glossaryTermUsageStatus,
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -245,92 +239,80 @@ export function GlossaryConceptTable({
               concept.terms.filter((term) => term.locale === locale);
             const sourceTerms = termsFor(sourceLanguage.locale);
             return (
-              <TableRow
+              <RowMenu
                 key={concept.id}
-                selected={selected}
-                alignY="top"
-                onClick={() => onOpen(concept.id)}
+                label={intl.formatMessage(messages.rowActions, { term: concept.primaryTerm })}
+                items={
+                  <>
+                    <DropdownMenuItem onClick={() => onOpen(concept.id)}>
+                      <FolderOpenIcon />
+                      <FormattedMessage {...messages.openConcept} />
+                    </DropdownMenuItem>
+                    {canDelete ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={selectionLocked}
+                          onClick={() => onDelete(concept)}
+                        >
+                          <TrashIcon />
+                          <FormattedMessage {...messages.deleteConcept} />
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </>
+                }
               >
-                {selectable ? (
-                  <TableCell stackAtStart onClick={stop}>
-                    <Checkbox
-                      aria-label={intl.formatMessage(messages.selectConcept, {
-                        term: concept.primaryTerm,
-                      })}
-                      checked={selected}
-                      disabled={selectionLocked}
-                      onCheckedChange={(checked, { shiftKey }) =>
-                        select(concept.id, checked === true, shiftKey)
-                      }
-                    />
-                  </TableCell>
-                ) : null}
-                <TableRowHeader weight="regular">
-                  {sourceTerms.length > 0 ? (
-                    <TermCell terms={sourceTerms} emphasize />
-                  ) : (
-                    <Text tagName="span" size="small" weight="semibold" tone="content">
-                      {concept.primaryTerm}
-                    </Text>
-                  )}
-                  {concept.definition ? (
-                    <Tooltip whenTruncated>
-                      <TooltipTrigger
-                        render={
-                          <p className="mt-0.5 truncate ps-3 text-xs text-muted-foreground" />
+                <TableRow selected={selected} alignY="top" onClick={() => onOpen(concept.id)}>
+                  {selectable ? (
+                    <TableCell stackAtStart onClick={stop}>
+                      <Checkbox
+                        aria-label={intl.formatMessage(messages.selectConcept, {
+                          term: concept.primaryTerm,
+                        })}
+                        checked={selected}
+                        disabled={selectionLocked}
+                        onCheckedChange={(checked, { shiftKey }) =>
+                          select(concept.id, checked === true, shiftKey)
                         }
-                      >
-                        {concept.definition}
-                      </TooltipTrigger>
-                      <TooltipContent>{concept.definition}</TooltipContent>
-                    </Tooltip>
+                      />
+                    </TableCell>
                   ) : null}
-                </TableRowHeader>
-                {targetLanguages.map((language) => (
-                  <TableCell key={language.locale} label={language.name}>
-                    <TermCell terms={termsFor(language.locale)} />
+                  <TableRowHeader weight="regular">
+                    {sourceTerms.length > 0 ? (
+                      <TermCell terms={sourceTerms} emphasize />
+                    ) : (
+                      <Text tagName="span" size="small" weight="semibold" tone="content">
+                        {concept.primaryTerm}
+                      </Text>
+                    )}
+                    {concept.definition ? (
+                      <Tooltip whenTruncated>
+                        <TooltipTrigger
+                          render={
+                            <p className="mt-0.5 truncate ps-3 text-xs text-muted-foreground" />
+                          }
+                        >
+                          {concept.definition}
+                        </TooltipTrigger>
+                        <TooltipContent>{concept.definition}</TooltipContent>
+                      </Tooltip>
+                    ) : null}
+                  </TableRowHeader>
+                  {targetLanguages.map((language) => (
+                    <TableCell key={language.locale} label={language.name}>
+                      <TermCell terms={termsFor(language.locale)} />
+                    </TableCell>
+                  ))}
+                  <TableCell label={intl.formatMessage(messages.reviewColumn)}>
+                    <ReviewBadge status={concept.reviewStatus} />
                   </TableCell>
-                ))}
-                <TableCell label={intl.formatMessage(messages.reviewColumn)}>
-                  <ReviewBadge status={concept.reviewStatus} />
-                </TableCell>
-                <TableCell align="end" onClick={stop}>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="icon-xs"
-
-                          aria-label={intl.formatMessage(messages.rowActions, {
-                            term: concept.primaryTerm,
-                          })}
-                        />
-                      }
-                    >
-                      <DotsThreeIcon weight="bold" className="size-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onOpen(concept.id)}>
-                        <FormattedMessage {...messages.openConcept} />
-                      </DropdownMenuItem>
-                      {canDelete ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            disabled={selectionLocked}
-                            onClick={() => onDelete(concept)}
-                          >
-                            <FormattedMessage {...messages.deleteConcept} />
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
+                  <TableCell align="end" onClick={stop}>
+                    <RowMenuButton />
+                  </TableCell>
+                </TableRow>
+              </RowMenu>
             );
           })}
         </TableBody>

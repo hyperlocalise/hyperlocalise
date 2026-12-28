@@ -30,4 +30,4 @@ and urgency look.
 
 The package doesn't load jobs or know the app's addresses. The app turns its own jobs into
 `TrackedJob`s with `useTrackedJobs`, which works out the names, labels and links. `WorkspaceMyJobs` does
-the same for `MyJobs`, and `WorkspaceJobSelectionBar` makes the changes `JobSelectionBar` asks for.
+the same for `MyJobs`, and `WorkspaceJobActions` makes the changes `JobSelectionBar` asks for.

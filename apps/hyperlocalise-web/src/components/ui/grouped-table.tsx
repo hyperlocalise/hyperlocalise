@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { RowMenu, type RowMenuContent } from "@/components/ui/row-menu";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
@@ -151,6 +152,9 @@ export type GroupedTableGroup<T> = {
   onLoadMore?: () => void;
 };
 
+/** For a row without a menu in a list where others have one. */
+const NO_ROW_MENU: RowMenuContent = { label: "", items: null };
+
 /** The room for a name, in rem. */
 const NAME_REM = 12;
 
@@ -184,6 +188,7 @@ export function GroupedTable<T>({
   getRowId,
   rowFailure,
   isNewRow,
+  rowMenu,
   showGroupHeaders = true,
   table,
   serverSort,
@@ -197,6 +202,11 @@ export function GroupedTable<T>({
   rowFailure?: (item: T) => ReactNode;
   /** Tints a row that people just added, while its name says "Added". */
   isNewRow?: (item: T) => boolean;
+  /**
+   * The menu of a row, for a right-click. Null for a row without one. Put a `RowMenuButton` in the
+   * last column, which opens the same menu.
+   */
+  rowMenu?: (item: T) => RowMenuContent | null;
   showGroupHeaders?: boolean;
   /** From `useTableLayout`, for a list on a page. Leave it out for a small table in a dialog. */
   table?: TableLayoutState;
@@ -361,18 +371,22 @@ export function GroupedTable<T>({
                   {showRows
                     ? items.map((item) => {
                         const failure = rowFailure?.(item);
+                        const menu = rowMenu?.(item);
+                        const row = (
+                          <TableRow flash={isNewRow?.(item)}>
+                            {shown.map((column) => (
+                              <GroupedTableCell
+                                key={column.id}
+                                column={column}
+                                value={column.cell(item)}
+                                controlled={table !== undefined}
+                              />
+                            ))}
+                          </TableRow>
+                        );
                         return (
                           <Fragment key={getRowId(item)}>
-                            <TableRow flash={isNewRow?.(item)}>
-                              {shown.map((column) => (
-                                <GroupedTableCell
-                                  key={column.id}
-                                  column={column}
-                                  value={column.cell(item)}
-                                  controlled={table !== undefined}
-                                />
-                              ))}
-                            </TableRow>
+                            {rowMenu ? <RowMenu {...(menu ?? NO_ROW_MENU)}>{row}</RowMenu> : row}
                             {failure ? (
                               <TableRow>
                                 <TableCell colSpan={columnCount}>{failure}</TableCell>

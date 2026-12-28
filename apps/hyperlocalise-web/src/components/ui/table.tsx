@@ -139,7 +139,7 @@ const HIDE_BELOW_CLASS_NAMES = {
  */
 const STACK_BELOW_CLASS_NAMES = {
   small: cn(
-    "max-sm:block max-sm:min-w-0",
+    "max-sm:block max-sm:min-w-0 max-sm:[--table-menu-cell-line:0px] max-sm:[--table-menu-row-line:2px]",
     "max-sm:[&>thead]:hidden",
     "max-sm:[&>tbody]:block",
     "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
@@ -153,7 +153,7 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
   ),
   medium: cn(
-    "max-md:block max-md:min-w-0",
+    "max-md:block max-md:min-w-0 max-md:[--table-menu-cell-line:0px] max-md:[--table-menu-row-line:2px]",
     "max-md:[&>thead]:hidden",
     "max-md:[&>tbody]:block",
     "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
@@ -598,6 +598,20 @@ export type TableRowProps = TableElementProps<"tr"> & {
   flash?: boolean;
 };
 
+/**
+ * While its `RowMenu` is open, the row that the menu acts on stands out: the color of a selected row,
+ * stronger, and a line at its start. The pointer has often left the row by then. A row that stacks
+ * its cells has the line itself, not its first cell.
+ */
+const MENU_OPEN_ROW_CLASS_NAME = cn(
+  "data-open:bg-(--table-row-tint) data-open:[--table-row-hover:var(--table-row-tint)] data-open:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "has-[[data-row-menu-button][data-open]]:bg-(--table-row-tint) has-[[data-row-menu-button][data-open]]:[--table-row-hover:var(--table-row-tint)] has-[[data-row-menu-button][data-open]]:[--table-row-tint:color-mix(in_oklab,var(--primary-muted)_75%,transparent)]",
+  "data-open:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] data-open:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "data-open:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] data-open:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:[&>:first-child]:shadow-[inset_var(--table-menu-cell-line,2px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:[&>:first-child]:shadow-[inset_calc(-1*var(--table-menu-cell-line,2px))_0_var(--primary)]",
+  "has-[[data-row-menu-button][data-open]]:shadow-[inset_var(--table-menu-row-line,0px)_0_var(--primary)] has-[[data-row-menu-button][data-open]]:rtl:shadow-[inset_calc(-1*var(--table-menu-row-line,0px))_0_var(--primary)]",
+);
+
 function TableRow({
   selected = false,
   background = "none",
@@ -622,6 +636,7 @@ function TableRow({
           : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
+        MENU_OPEN_ROW_CLASS_NAME,
         weight && WEIGHT_CLASS_NAMES[weight],
         VERTICAL_ALIGN_CLASS_NAMES[alignY],
       )}

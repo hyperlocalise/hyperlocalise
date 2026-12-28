@@ -31,6 +31,7 @@ import { JobDueDate } from "./describing-jobs/job-due-date";
 import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
+import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
 import { sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages as messages } from "./job-table.messages";
@@ -107,6 +108,7 @@ export function JobTable({
   emptyLabel,
   showProject,
   selection,
+  editing,
   renderJobLink,
 }: {
   jobs: readonly TrackedJob[];
@@ -120,10 +122,13 @@ export function JobTable({
   emptyLabel: string;
   showProject: boolean;
   selection?: JobListSelection;
+  /** What the menu of a job can change. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
   const columns = useJobTableColumns({ showProject, now });
+  const menuOf = useJobRowMenu({ renderJobLink, editing });
   const { sort } = fields.view;
   const sorted = sort
     ? sortJobs(jobs, { columnId: sort.fieldId, descending: sort.descending }, intl.locale)
@@ -143,6 +148,7 @@ export function JobTable({
       columns={columns}
       data={fields}
       renderName={({ job }) => <JobRowName job={job} renderJobLink={renderJobLink} />}
+      rowMenu={({ job }) => menuOf(job)}
       selection={selection}
       highlightedIds={newJobIds}
       isLoading={isLoading}
