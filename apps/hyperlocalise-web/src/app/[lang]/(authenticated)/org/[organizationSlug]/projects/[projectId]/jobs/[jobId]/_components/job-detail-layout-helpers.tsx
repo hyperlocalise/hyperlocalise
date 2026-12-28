@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { NoValue } from "@/components/ui/no-value";
 import { DueDate } from "@/components/ui/due-date";
@@ -196,7 +197,11 @@ export function jobDetailTaskMetrics(
       id: "files",
       icon: FileIcon,
       label:
-        (input.localeReadinessLoading ? intl.formatMessage(messages.loadingProgress) : wordsToDo) ??
+        (input.localeReadinessLoading ? (
+          <LoadingValue label={intl.formatMessage(messages.loadingProgress)} />
+        ) : (
+          wordsToDo
+        )) ??
         input.sourceFilesMetric ??
         intl.formatMessage(messages.sourceFilesLinked),
     },
@@ -222,11 +227,11 @@ export function jobDetailTaskProperties(
 } {
   const payload = input.externalProviderPayload;
   const readiness = resolveTaskLocaleReadiness(input);
-  const progressLabel = input.localeReadinessLoading
-    ? intl.formatMessage(messages.loadingProgress)
-    : readiness
-      ? formatReadinessProgress(readiness, intl)
-      : null;
+  const progressLabel = input.localeReadinessLoading ? (
+    <LoadingValue label={intl.formatMessage(messages.loadingProgress)} />
+  ) : readiness ? (
+    formatReadinessProgress(readiness, intl)
+  ) : null;
   const providerName = formatProviderKind(input.externalProviderKind);
   const targetLocales = resolveProviderTargetLocales(
     input.externalProviderKind,

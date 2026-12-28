@@ -24,12 +24,12 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
@@ -113,24 +113,9 @@ export function TaskJobContentEditor({
 
   if (jobQuery.isLoading) {
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+      />
     );
   }
 

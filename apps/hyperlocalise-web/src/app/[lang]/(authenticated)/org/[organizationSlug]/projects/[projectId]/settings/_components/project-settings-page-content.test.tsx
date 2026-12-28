@@ -564,7 +564,7 @@ describe("ProjectSettingsPageContent", () => {
     );
 
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.getByText("Loading project settings...")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("aria-busy", "true");
   });
 
   it("saves markdown style guide content as translation context", async () => {

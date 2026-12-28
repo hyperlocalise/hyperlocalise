@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useMemo, useState } from "react";
@@ -24,7 +25,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { EmptyDescription } from "@/components/ui/empty";
 import { NothingFound } from "@/components/ui/nothing-found";
@@ -381,12 +381,7 @@ export function CheckHistory({
   let body: React.ReactNode;
   if (history.isPending) {
     body = (
-      <Box display="flex" alignY="center" spacing="1u" paddingY="1u" role="status">
-        <Spinner />
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </Text>
-      </Box>
+      <LoadingRows label={<FormattedMessage {...messages.loading} />} density="two-lines" flush />
     );
   } else if (history.isError) {
     body = (

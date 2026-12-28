@@ -21,7 +21,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { GSC_PIPES_SLUG } from "@/lib/gsc/constants";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
@@ -97,7 +97,7 @@ export function DomainSearchConsoleConnect({
     >
       {canManageConnection ? (
         statusQuery.isLoading || accessTokenLoading ? (
-          <Spinner />
+          <Skeleton shape="control" height={9} width={48} />
         ) : (
           <Box display="grid" width="full" spacing="1.5u">
             {statusQuery.data?.needsReauthorization ? (

@@ -34,8 +34,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -221,9 +221,7 @@ export function JobTemplatesPageView({
       />
 
       {isPending ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows density="two-lines" icon value frame="outline" />
       ) : loadError !== null ? (
         <LoadError title={loadError} onRetry={onRetry} />
       ) : templates.length === 0 ? (

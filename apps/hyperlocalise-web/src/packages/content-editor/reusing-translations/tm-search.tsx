@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { contentLang } from "@/lib/i18n/content-language";
@@ -33,7 +34,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { SearchMatchProvider } from "@/components/ui/search-match";
 import { phraseMatcher } from "@/components/ui/search-match-ranges";
@@ -548,17 +548,11 @@ function ContentEditorTmSearchForm({
       </form>
 
       {state.status === "loading" ? (
-        <Row
-          tagName="p"
-          spacing="1u"
-          alignY="center"
-          textSize="xsmall"
-          textTone="subtlest"
-          role="status"
-        >
-          <Spinner size="sm" />
-          <FormattedMessage {...messages.searching} />
-        </Row>
+        <LoadingRows
+          label={<FormattedMessage {...messages.searching} />}
+          density="two-lines"
+          flush
+        />
       ) : null}
       {state.status === "error" ? (
         <Text size="xsmall" tone="critical" role="alert">

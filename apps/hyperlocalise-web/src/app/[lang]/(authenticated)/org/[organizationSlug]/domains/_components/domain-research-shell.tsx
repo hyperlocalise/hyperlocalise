@@ -28,6 +28,7 @@ import { DomainResearchEmpty } from "@/packages/domains/researching-domains/doma
 import { ResearchLocalePicker } from "@/packages/domains/researching-domains/research-locale-picker";
 import { DomainPageHeader } from "@/packages/domains/tracking-domains/domain-page-header";
 import { DomainStatusBadge } from "@/packages/domains/tracking-domains/domain-status-badge";
+import { ListPageSkeleton } from "@/packages/workspace/loading-pages/page-skeleton";
 
 import { DomainResearchContext } from "./domain-research-context";
 import { DomainResearchMissingDomain } from "./domain-research-missing-domain";
@@ -89,13 +90,7 @@ export function DomainResearchShell({
   }, [canonicalHref, router]);
 
   if (research.isPending) {
-    return (
-      <PageShell>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
-      </PageShell>
-    );
+    return <ListPageSkeleton />;
   }
 
   // A failed refresh keeps the loaded research on screen; only a failed first load has none.

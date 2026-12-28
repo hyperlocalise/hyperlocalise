@@ -22,7 +22,6 @@ import { BackIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
@@ -84,6 +83,7 @@ import {
   buildCatNavigationSearchParams,
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
@@ -552,26 +552,7 @@ function ProjectFileContentEditorPageContentInner({
   }
 
   if (!sourceLocale) {
-    return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.loadingFile} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
-    );
+    return <ContentEditorPageLoading label={<FormattedMessage {...messages.loadingFile} />} />;
   }
 
   const handleFileChange = (nextSourcePath: string | null) => {

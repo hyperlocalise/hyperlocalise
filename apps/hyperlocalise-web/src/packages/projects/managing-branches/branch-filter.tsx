@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 
 import { branchFilterMessages as messages } from "./branch-filter.messages";
@@ -51,9 +52,13 @@ export function BranchFilter({
 
   if (isLoading) {
     return (
-      <TypographyP size="xsmall" tone="subtle">
-        <FormattedMessage {...messages.loadingBranches} />
-      </TypographyP>
+      <Skeleton
+        role="status"
+        aria-label={intl.formatMessage(messages.loadingBranches)}
+        shape="control"
+        height={7}
+        width={40}
+      />
     );
   }
 

@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Title, TypographyP } from "@/components/ui/typography";
 
 import { projectFilesHeaderMessages as messages } from "./project-files-header.messages";
@@ -58,7 +59,7 @@ export function ProjectFilesHeader({
         </Row>
         <TypographyP size="small" tone="subtle">
           {status === "loading" ? (
-            <FormattedMessage {...messages.loading} />
+            <LoadingValue label={<FormattedMessage {...messages.loading} />} width="sm" />
           ) : status === "failed" ? (
             <FormattedMessage {...messages.couldNotLoad} />
           ) : (

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { LanguageRoute } from "@/components/ui/language";
@@ -32,7 +33,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -191,9 +191,7 @@ export function ProjectTemplatesPageView({
       ) : null}
 
       {isPending ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows density="two-lines" icon value frame="outline" />
       ) : loadError !== null ? (
         <LoadError title={loadError} onRetry={onRetry} />
       ) : templates.length === 0 ? (

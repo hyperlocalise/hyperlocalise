@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { Text, TypographyMuted } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
@@ -131,7 +131,7 @@ export function AssistantPanel({
       >
         <Rows ref={contentRef} spacing="3u">
           {/* A saved conversation is not known to be empty until it has loaded. */}
-          {conversation.length === 0 && loading ? <Spinner tone="subtle" /> : null}
+          {conversation.length === 0 && loading ? <LoadingText lines={4} /> : null}
           {conversation.length === 0 && !loading && !working ? (
             <TypographyMuted size="small">
               <FormattedMessage

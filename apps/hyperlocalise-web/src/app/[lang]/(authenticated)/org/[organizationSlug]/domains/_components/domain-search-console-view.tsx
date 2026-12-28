@@ -16,6 +16,9 @@ import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -53,10 +56,23 @@ export function DomainSearchConsoleView({
   }
 
   const performance = searchConsole.data;
-  if (searchConsole.isPending || searchConsole.isError || !performance) {
+  if (searchConsole.isPending) {
+    return (
+      <Rows spacing="3u">
+        <Skeleton shape="control" height={9} width={72} maxWidth="full" />
+        <LoadingRows
+          label={<FormattedMessage {...messages.loading} />}
+          rows={8}
+          value
+          frame="outline"
+        />
+      </Rows>
+    );
+  }
+  if (searchConsole.isError || !performance) {
     return (
       <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...(searchConsole.isPending ? messages.loading : messages.loadError)} />
+        <FormattedMessage {...messages.loadError} />
       </TypographyP>
     );
   }

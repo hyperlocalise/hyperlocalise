@@ -19,6 +19,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -60,8 +61,8 @@ export function ApprovalRequest({
 
   if (isLoading) {
     return (
-      <Box padding="3u" textSize="small" textTone="subtle">
-        <FormattedMessage {...messages.loading} />
+      <Box padding="3u">
+        <LoadingText label={<FormattedMessage {...messages.loading} />} lines={4} />
       </Box>
     );
   }

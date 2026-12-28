@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { NoValue } from "@/components/ui/no-value";
 import { Language } from "@/components/ui/language";
@@ -507,9 +508,7 @@ export function ProjectOverviewHeader({
             {title}
           </Title>
           {isLoading ? (
-            <Text tagName="span" size="small" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingProject} />
-            </Text>
+            <LoadingValue label={<FormattedMessage {...messages.loadingProject} />} width="lg" />
           ) : null}
           {meta}
           {dueDateFailure}

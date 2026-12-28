@@ -16,6 +16,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadingRows } from "@/components/ui/loading-shapes";
+import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 
 import type { BrowsedFile } from "./browsed-file";
@@ -27,9 +30,16 @@ import { ProjectFilesTable } from "./project-files-table";
 export function ProjectFilesLoading() {
   return (
     <Box padding="2u">
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.loadingFiles} />
-      </TypographyP>
+      <Rows spacing="1u">
+        <Skeleton shape="control" height={8} width="full" />
+        <LoadingRows
+          label={<FormattedMessage {...messages.loadingFiles} />}
+          rows={8}
+          density="compact"
+          icon
+          value
+        />
+      </Rows>
     </Box>
   );
 }

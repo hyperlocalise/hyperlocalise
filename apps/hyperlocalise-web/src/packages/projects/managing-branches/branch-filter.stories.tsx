@@ -70,7 +70,7 @@ export const Loading: Story = {
     isLoading: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Loading branches…")).toBeInTheDocument();
+    await expect(canvas.getByRole("status", { name: "Loading branches…" })).toBeInTheDocument();
   },
 };
 

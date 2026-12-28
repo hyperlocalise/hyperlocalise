@@ -337,13 +337,7 @@ export function TeamDetailPageView({
           ) : null}
         </Box>
 
-        {isLoading ? (
-          <Box paddingY="4u">
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...teamDetailPageViewMessages.loading} />
-            </Text>
-          </Box>
-        ) : error ? (
+        {error ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
@@ -354,7 +348,7 @@ export function TeamDetailPageView({
                 : intl.formatMessage(teamDetailPageViewMessages.loadFailedFallback)}
             </Text>
           </Box>
-        ) : pageState.members.length === 0 ? (
+        ) : !isLoading && pageState.members.length === 0 ? (
           <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
@@ -369,6 +363,7 @@ export function TeamDetailPageView({
             columns={memberColumns}
             table={table}
             rows={pageState.members}
+            isLoading={isLoading}
             getRowId={({ workosUserId }) => workosUserId}
             isNewRow={({ workosUserId }) => Boolean(done?.markAt(teamMemberPlace(workosUserId)))}
             rowMenu={(member) => {

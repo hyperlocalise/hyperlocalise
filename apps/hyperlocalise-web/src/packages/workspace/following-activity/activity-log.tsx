@@ -21,6 +21,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text, Title } from "@/components/ui/typography";
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 
@@ -276,9 +277,14 @@ export function ActivityLog({
           ) : null}
         </Box>
         {isLoading ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </Text>
+          <LoadingRows
+            label={<FormattedMessage {...messages.loading} />}
+            rows={8}
+            density="two-lines"
+            icon
+            value
+            flush
+          />
         ) : loadFailed ? (
           <LoadError title={<FormattedMessage {...messages.loadErrorTitle} />} onRetry={onRetry} />
         ) : activityLogs.length === 0 ? (

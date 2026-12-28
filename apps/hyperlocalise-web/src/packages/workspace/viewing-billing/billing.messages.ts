@@ -158,11 +158,6 @@ export const billingSettingsContentMessages = defineMessages({
     id: "1+xLWJmFpS",
     description: "Title while billing data is loading",
   },
-  loadingDescription: {
-    defaultMessage: "Fetching plan and usage details for this workspace.",
-    id: "Wqln3Fs89r",
-    description: "Description while billing data is loading",
-  },
   loadErrorTitle: {
     defaultMessage: "Couldn't load billing",
     id: "/K2ejMXay2",

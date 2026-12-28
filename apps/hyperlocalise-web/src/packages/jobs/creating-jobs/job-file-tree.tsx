@@ -19,6 +19,7 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { FolderIcon, FolderOpenIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,6 @@ import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -402,10 +402,12 @@ export function JobFileTree({
       ) : null}
 
       {isLoading ? (
-        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-          <Spinner />
-          <FormattedMessage {...jobFileTreeMessages.loading} />
-        </Row>
+        <LoadingRows
+          label={<FormattedMessage {...jobFileTreeMessages.loading} />}
+          rows={5}
+          density="compact"
+          icon
+        />
       ) : loadError ? (
         <FailureNotice
           title={intl.formatMessage(jobFileTreeMessages.loadFilesFailed)}

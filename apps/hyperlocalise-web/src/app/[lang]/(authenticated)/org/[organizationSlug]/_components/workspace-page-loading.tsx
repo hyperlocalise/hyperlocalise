@@ -20,8 +20,10 @@ import {
   parseProjectRoute,
 } from "@/components/app-shell/navigation-config";
 import { SkeletonTransition } from "@/components/app-shell/page-transition";
-import { PageShell } from "@/components/ui/page-shell";
-import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
+import { AutomationPageSkeleton } from "@/packages/automations/setting-up-automations/automation-page-skeleton";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
+import { GlossaryPageSkeleton } from "@/packages/glossaries/editing-glossaries/glossary-page-skeleton";
+import { MemoryPageSkeleton } from "@/packages/memories/viewing-memories/memory-page-skeleton";
 import { SettingsLayoutFrame } from "@/packages/workspace/browsing-settings/settings-layout";
 import {
   ListPageSkeleton,
@@ -30,6 +32,7 @@ import {
 } from "@/packages/workspace/loading-pages/page-skeleton";
 
 import { EarlyPage } from "./early-page";
+import { readOrgPagePath } from "./page-code";
 
 /**
  * What every `loading.tsx` under the workspace shows as soon as a link is clicked.
@@ -42,11 +45,7 @@ export function WorkspacePageLoading() {
   const pathname = usePathname();
 
   if (parseContentEditorRoute(pathname)) {
-    return (
-      <PageShell layout="panes" aria-busy="true">
-        <ContentEditorCompactWorkspaceSkeleton />
-      </PageShell>
-    );
+    return <ContentEditorPageLoading />;
   }
 
   return (
@@ -74,14 +73,23 @@ function PageSkeleton({ pathname }: { pathname: string }) {
       </SettingsLayoutFrame>
     );
   }
-  // Project settings show no menu until the project has loaded.
   if (parseProjectRoute(pathname)?.section === "settings") {
     return (
-      <SettingsLayoutFrame nav={null}>
+      <SettingsLayoutFrame nav={<SettingsMenuSkeleton />}>
         <SettingsPageSkeleton />
       </SettingsLayoutFrame>
     );
   }
 
-  return <EarlyPage fallback={<ListPageSkeleton />} />;
+  return <EarlyPage fallback={detailPageSkeleton(pathname) ?? <ListPageSkeleton />} />;
+}
+
+/** The page of one thing shows the same shape while the server answers and while its data loads. */
+function detailPageSkeleton(pathname: string) {
+  const { section, projectId: id, projectSection, isDeeper } = readOrgPagePath(pathname);
+  if (id === undefined || projectSection || isDeeper) return null;
+  if (section === "translation-memories") return <MemoryPageSkeleton />;
+  if (section === "glossaries") return <GlossaryPageSkeleton />;
+  if (section === "automations" && id !== "new") return <AutomationPageSkeleton />;
+  return null;
 }

@@ -23,10 +23,10 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { PageHeader } from "@/components/ui/page-header";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
@@ -456,20 +456,7 @@ const TmsStep = observer(function TmsStep({
     return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (!data) {
-    return (
-      <Row
-        tagName="p"
-        spacing="1u"
-        alignY="center"
-        textSize="small"
-        textTone="subtle"
-        width="auto"
-        aria-live="polite"
-      >
-        <Spinner />
-        <FormattedMessage {...messages.tmsLoading} />
-      </Row>
-    );
+    return <LoadingFields label={<FormattedMessage {...messages.tmsLoading} />} fields={1} />;
   }
   if (!data.provider || data.glossaries.length === 0) {
     return (

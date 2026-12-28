@@ -45,7 +45,6 @@ import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
@@ -100,6 +99,7 @@ import {
 } from "@/packages/automations/editing-automations/automation-undo-controls";
 import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
+import { AutomationPageSkeleton } from "@/packages/automations/setting-up-automations/automation-page-skeleton";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
@@ -588,13 +588,7 @@ export function AutomationDetailPageContent({
   }
 
   if (automationQuery.isLoading || !form || !automation) {
-    return (
-      <PageShell>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...automationDetailPageContentMessages.loading} />
-        </Text>
-      </PageShell>
-    );
+    return <AutomationPageSkeleton />;
   }
 
   const savedForm = createWorkspaceAutomationFormStateFromRecord(automation);

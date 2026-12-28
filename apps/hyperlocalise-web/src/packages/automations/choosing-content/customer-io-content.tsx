@@ -26,12 +26,12 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { DisclosureIcon } from "@/components/ui/app-icons";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
@@ -116,17 +116,13 @@ export function CustomerIoActions({
 
   if (loaded.status === "loading") {
     return (
-      <Box
-        display="flex"
-        alignY="center"
-        spacing="1u"
-        paddingY="0.5u"
-        paddingStart="6u"
-        textSize="small"
-        textTone="subtle"
-      >
-        <Spinner />
-        <FormattedMessage {...messages.loadingActions} />
+      <Box paddingStart="6u">
+        <LoadingRows
+          label={<FormattedMessage {...messages.loadingActions} />}
+          rows={2}
+          density="compact"
+          icon
+        />
       </Box>
     );
   }

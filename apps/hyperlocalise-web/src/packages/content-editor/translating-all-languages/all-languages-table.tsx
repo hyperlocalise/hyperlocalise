@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -720,9 +721,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           />
         ) : null}
         {items.length > 0 ? null : isLoading ? (
-          <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
-            {intl.formatMessage(messages.loading)}
-          </Box>
+          <LoadingRows label={intl.formatMessage(messages.loading)} rows={6} density="two-lines" />
         ) : (
           empty
         )}

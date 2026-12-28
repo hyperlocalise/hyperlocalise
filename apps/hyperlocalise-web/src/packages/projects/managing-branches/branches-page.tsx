@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Input } from "@/components/ui/input";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -38,7 +39,6 @@ import {
 } from "@/components/ui/select";
 import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
@@ -177,9 +177,7 @@ export function BranchesPage({
           <FormattedMessage {...messages.providerUnavailable} />
         </TypographyP>
       ) : isLoading ? (
-        <Row spacing="1u" alignY="center" width="auto">
-          <Spinner />
-        </Row>
+        <LoadingRows rows={3} icon value frame="outline" />
       ) : isError ? (
         <TypographyP size="small" tone="subtle">
           {errorMessage ?? intl.formatMessage(messages.loadFailed)}
