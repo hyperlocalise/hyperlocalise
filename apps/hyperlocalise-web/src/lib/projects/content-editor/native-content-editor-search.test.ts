@@ -285,6 +285,7 @@ describe("native CAT queue search", () => {
       entries: [
         { key: "tag.link", text: '<a href="/a">the <i>guide</i></a>', context: null },
         { key: "tag.break", text: "One<br/>two", context: null },
+        { key: "tag.quoted", text: `<img alt="1 < 2"/>`, context: null },
         {
           key: "tag.formatting",
           text: "\u001eHLHTPH_AB12_0\u001fSave\u001eHLHTPH_AB12_1\u001f",
@@ -304,7 +305,7 @@ describe("native CAT queue search", () => {
       });
       return result?.segments.map((segment) => segment.key).sort();
     };
-    expect(await find("with")).toEqual(["tag.break", "tag.formatting", "tag.link"]);
+    expect(await find("with")).toEqual(["tag.break", "tag.formatting", "tag.link", "tag.quoted"]);
     expect(await find("without")).toEqual(expect.arrayContaining(["plain.joined", "plain.other"]));
 
     const counts = await db
@@ -314,6 +315,7 @@ describe("native CAT queue search", () => {
     expect(Object.fromEntries(counts.map(({ key, tags }) => [key, tags]))).toMatchObject({
       "tag.link": 4,
       "tag.break": 1,
+      "tag.quoted": 1,
       "tag.formatting": 2,
       "plain.joined": 0,
       "plain.other": 0,

@@ -664,10 +664,12 @@ func editorCatNumbersSQL(numbers string) string {
 // editorCatInlineTagPattern matches one tag in a text: hidden formatting that the editor shows as a
 // tag, or a tag that is written out, such as <b>, </b>, <br/>, <color=#f00> or the <0> of a React
 // app. An opening tag and its closing tag are two. The mark between joined paragraphs (HLJNPH) is no
-// tag, and neither is <me@example.com> or a placeholder. The native TypeScript filter
+// tag, and neither is <me@example.com> or a placeholder. A quoted value can have < and > in it. Each
+// character can be read in one way only, so that a long text stays fast. A single quote is written
+// twice, because the pattern stands in an SQL string. The native TypeScript filter
 // (native-content-editor-queue-filter.ts) and Iris have the same pattern.
 const editorCatInlineTagPattern = `\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f` +
-	`|</?[A-Za-z][A-Za-z0-9:._-]*(?:[\s=][^<>]*)?/?>|</?[0-9]+/?>`
+	`|</?[A-Za-z][A-Za-z0-9:._-]*(?:(?=[\s=])(?:[^<>=]|=(?!\s*["''])|=\s*"[^"]*"|=\s*''[^'']*'')*)?/?>|</?[0-9]+/?>`
 
 func editorCatInlineTagsSQL(inlineTags string) string {
 	switch inlineTags {

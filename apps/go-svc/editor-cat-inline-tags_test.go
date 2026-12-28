@@ -17,6 +17,7 @@ var editorCatInlineTagTexts = []struct {
 	{"link", `Read <a href="https://example.com/a?b=1" title='x'>the <i>guide</i></a>`, 4},
 	{"numbered", "Read <0>the guide</0><1/>", 3},
 	{"game", "<color=#f00>Stop</color> <x-tag:y.z\nid=1 />", 3},
+	{"quoted", `<img alt="1 < 2"/> <b title='a > b' it's>now</b> <a b="c>`, 3},
 	{"formatting", "\x1eHLHTPH_AB12_0\x1fSave\x1eHLHTPH_AB12_1\x1f", 2},
 	{"office", "\x1eHLOXPH_6F30_0\x1fSave <b>now</b>\x1eHLOXPH_6330_1\x1f", 4},
 	{"markdown", "\x1eHLMDPH_12AB34CD56EF_0\x1f\x1eHLLQPH_12AB_1\x1f\x1eHLUEPH_12_2\x1f\x1eHLADPH_12_3\x1f", 4},

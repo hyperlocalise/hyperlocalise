@@ -497,7 +497,7 @@ function nativeNumbersSql(numbers: ContentEditorAdvancedQueueFilter["numbers"]) 
  * One tag in a text, such as `<b>`, `</b>` or hidden formatting. go-svc's `editorCatInlineTagPattern`
  * is the same pattern and says what it holds.
  */
-const INLINE_TAG_PATTERN = String.raw`\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f|</?[A-Za-z][A-Za-z0-9:._-]*(?:[\s=][^<>]*)?/?>|</?[0-9]+/?>`;
+const INLINE_TAG_PATTERN = String.raw`\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f|</?[A-Za-z][A-Za-z0-9:._-]*(?:(?=[\s=])(?:[^<>=]|=(?!\s*["'])|=\s*"[^"]*"|=\s*'[^']*')*)?/?>|</?[0-9]+/?>`;
 
 function nativeInlineTagsSql(inlineTags: ContentEditorAdvancedQueueFilter["inlineTags"]) {
   if (!inlineTags) return undefined;
