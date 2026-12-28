@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -25,6 +26,8 @@ import {
 } from "./edit-tm-segment";
 import { ContentEditorPluralSuggestionCoverage } from "./plural-suggestion-coverage";
 import { ContentEditorTmFragmentList } from "./tm-fragment-list";
+import type { ContentEditorTmMatchDetail } from "./tm-match-details";
+import { ContentEditorTmMatchDetailsMenu } from "./tm-match-details-menu";
 import { ContentEditorTmMatchList } from "./tm-match-list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import type { ContentEditorTmSegmentRequests } from "./tm-segment";
@@ -224,6 +227,38 @@ export const EditEntryNotLoaded: Story = {
     await expect(
       await within(dialog).findByDisplayValue(matches[0]!.targetText),
     ).toBeInTheDocument();
+  },
+};
+
+function MatchesWithDetailsMenu() {
+  const [hidden, setHidden] = useState<ContentEditorTmMatchDetail[]>(["memory"]);
+  return (
+    <Rows spacing="1u" align="stretch">
+      <Rows spacing="0" align="end">
+        <ContentEditorTmMatchDetailsMenu
+          hidden={hidden}
+          onShownChange={(detail, shown) =>
+            setHidden(shown ? hidden.filter((other) => other !== detail) : [...hidden, detail])
+          }
+        />
+      </Rows>
+      <ContentEditorTmMatchList matches={matches} hiddenDetails={hidden} onUse={fn()} />
+    </Rows>
+  );
+}
+
+/** People choose what each match shows. The score and the warnings always do. */
+export const ChooseDetails: Story = {
+  render: () => <MatchesWithDetailsMenu />,
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Dashboard card")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Match details" }));
+    const source = await screen.findByRole("menuitemcheckbox", { name: "Source text" });
+    await waitFor(() => expect(source).toBeVisible());
+    await userEvent.click(source);
+    await expect(canvas.queryByText(matches[0]!.sourceText)).not.toBeInTheDocument();
+    await expect(canvas.getByText(matches[0]!.targetText)).toBeInTheDocument();
+    await expect(source).toBeVisible();
   },
 };
 
