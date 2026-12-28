@@ -200,7 +200,16 @@ export function IssuesPageContent({
           isFetchingMore={issuesQuery.isFetchingNextPage}
           hasMore={hasMore}
           activeStatus={state.status}
-          isFiltered={isIssueListFiltered(state)}
+          nothingFound={
+            isIssueListFiltered(state)
+              ? {
+                  query: state.search,
+                  isFiltered: isIssueListFiltered({ ...state, search: "" }),
+                  onClearSearch: () => setSearchDraft(""),
+                  onClearFilters: () => clearFilters({ keepSearch: true }),
+                }
+              : null
+          }
           locales={localeOptions}
           canEditIssues={canEditIssues}
           selectionEnabled={canEditIssues}
@@ -218,7 +227,7 @@ export function IssuesPageContent({
               searchDraft={searchDraft}
               onSearchDraftChange={setSearchDraft}
               onStateChange={updateState}
-              onClearFilters={clearFilters}
+              onClearFilters={() => clearFilters()}
               savedViews={savedViews}
               projects={projectsQuery.data ?? []}
               locales={localeOptions}

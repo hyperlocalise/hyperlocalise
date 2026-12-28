@@ -529,7 +529,8 @@ function MyJobsNotice({ children }: { children: ReactNode }) {
 type TabPanelProps = {
   error?: unknown;
   extraError?: unknown;
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isExtraLoading?: boolean;
   isLoading: boolean;
   jobs: MyJob[];
@@ -543,7 +544,7 @@ type TabPanelProps = {
 function MyJobsTabPanel({
   error,
   extraError,
-  hasFilters,
+  nothingFound,
   isExtraLoading = false,
   isLoading,
   jobs,
@@ -596,10 +597,10 @@ function MyJobsTabPanel({
         </MyJobsNotice>
       ) : null}
       {jobs.length === 0 ? (
-        hasFilters ? (
-          <MyJobsNotice>
-            <FormattedMessage {...messages.emptyFiltered} />
-          </MyJobsNotice>
+        nothingFound ? (
+          <Box borderRadius="panel" border="standard" background="surface">
+            {nothingFound}
+          </Box>
         ) : (
           <Empty frame="dashed">
             <EmptyHeader>
@@ -763,7 +764,7 @@ export function MyJobs({
   assignedJobs,
   availableJobs = [],
   createdJobs,
-  hasFilters,
+  nothingFound,
   isAssignedLoading,
   isCreatedLoading,
   isTmsLoading = false,
@@ -781,7 +782,8 @@ export function MyJobs({
   /** Unclaimed tasks you may claim. */
   availableJobs?: MyJob[];
   createdJobs: MyJob[];
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isAssignedLoading: boolean;
   isCreatedLoading: boolean;
   isTmsLoading?: boolean;
@@ -813,7 +815,7 @@ export function MyJobs({
     ? (tab ?? localTab ?? defaultTab ?? "assigned")
     : "assigned";
   const menuOf = useJobRowMenu({ renderJobLink });
-  const shared = { hasFilters, now, renderError, renderJobLink, menuOf };
+  const shared = { nothingFound, now, renderError, renderJobLink, menuOf };
   const assignedPanel = (
     <MyJobsTabPanel
       {...shared}

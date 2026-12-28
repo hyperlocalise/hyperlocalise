@@ -28,6 +28,7 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 import { ViewToolbarDisplayMenu } from "@/components/ui/view-toolbar";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { NothingFound } from "@/components/ui/nothing-found";
 import type { GlossaryTermUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import { cn } from "@/lib/primitives/cn";
 
@@ -236,7 +237,18 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
               store.setDeleteDialogOpen(true);
             }}
             footer={
-              loaded && concepts.length === 0 ? (
+              loaded && concepts.length === 0 && store.activeFilterCount > 0 ? (
+                <Box border="top">
+                  <NothingFound
+                    things="concepts"
+                    size="compact"
+                    query={store.search}
+                    isFiltered={store.usageStatus !== "" || store.activeMenuFilterCount > 0}
+                    onClearSearch={() => store.setSearch("")}
+                    onClearFilters={() => store.clearAllFilters({ keepSearch: true })}
+                  />
+                </Box>
+              ) : loaded && concepts.length === 0 ? (
                 <Box
                   display="flex"
                   flexDirection="column"

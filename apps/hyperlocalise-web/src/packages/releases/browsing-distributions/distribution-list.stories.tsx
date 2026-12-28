@@ -71,7 +71,10 @@ export const Default: Story = {
 export const NoMatches: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("searchbox"), "nothing has this name");
-    await userEvent.click(await canvas.findByRole("button", { name: "Clear filters" }));
+    await expect(
+      await canvas.findByText("No distributions match “nothing has this name”"),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await expect(canvas.getByRole("button", { name: "Website production" })).toBeInTheDocument();
   },
 };

@@ -32,6 +32,7 @@ import {
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import {
@@ -221,13 +222,23 @@ export function GlossaryConceptHistory({
           retrying={retrying}
         />
       ) : events.length === 0 ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyHeader>
-            <EmptyDescription>
-              <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        hasFilters ? (
+          <NothingFound
+            things="changes"
+            size="compact"
+            frame="dashed"
+            isFiltered
+            onClearFilters={() => onFiltersChange({ ...filters, kind: "all", locale: null })}
+          />
+        ) : (
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...messages.empty} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
       ) : (
         <Box display="grid" spacing="3u">
           <Timeline

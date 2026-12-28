@@ -445,8 +445,8 @@ describe("ReleaseDistributionsTab", () => {
       await screen.findByRole("searchbox", { name: "Search distributions" }),
       "nothing here",
     );
-    expect(screen.getByText("No matches")).toBeTruthy();
-    await user.click(screen.getAllByRole("button", { name: "Clear filters" })[0]!);
+    expect(screen.getByText("No distributions match “nothing here”")).toBeTruthy();
+    await user.click(screen.getByText("Clear search"));
     expect(screen.getByText("Mobile JSON")).toBeTruthy();
   });
 

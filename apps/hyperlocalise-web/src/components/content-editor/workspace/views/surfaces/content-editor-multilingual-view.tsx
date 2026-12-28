@@ -17,6 +17,9 @@ import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect } from "react";
 
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
+import { resolveContentEditorQueueEmptyCopy } from "@/packages/content-editor/browsing-strings/no-strings-reason";
+import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorWorkspaceImageGallery } from "@/components/content-editor/multilingual/content-editor-workspace-image-gallery";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import { ContentEditorWorkspaceMultilingualTable } from "@/components/content-editor/multilingual/content-editor-workspace-multilingual-table";
@@ -107,6 +110,27 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
         segments={queueSegments}
         selectedSegmentId={shell.selectedSegmentId}
         isLoading={isLoading}
+        empty={
+          <ContentEditorWorkspaceQueueEmptyState
+            className="py-8"
+            copy={resolveContentEditorQueueEmptyCopy({
+              ingestState: shell.fileContext.ingestState,
+              ingestError: shell.fileContext.ingestError,
+            })}
+            filters={{
+              queueFilter: inputs.queueFilter ?? "all",
+              queueFilterQualifier: inputs.queueFilterQualifier,
+              queueAdvanced: inputs.queueAdvanced,
+              search: inputs.queueSearch ?? "",
+              tagsShown: isQueueTagSearchEnabled(shell.fileContext.providerKind),
+            }}
+            onClearSearch={inputs.onClearQueueSearch}
+            onClearFilters={inputs.onClearQueueFilters}
+            onSearchComments={inputs.onSearchQueueComments}
+            organizationSlug={inputs.organizationSlug}
+            projectId={inputs.projectId}
+          />
+        }
         hasMore={inputs.hasMoreQueue ?? false}
         isLoadingMore={inputs.isQueueFetchingPage ?? false}
         onLoadMore={inputs.onLoadMoreQueue}

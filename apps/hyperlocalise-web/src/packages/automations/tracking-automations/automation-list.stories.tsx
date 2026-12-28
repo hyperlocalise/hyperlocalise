@@ -61,4 +61,6 @@ export const LoadError: Story = {
 };
 
 /** Nothing matches the filters. */
-export const NoMatches: Story = { args: { automations: [], onClearFilters: () => {} } };
+export const NoMatches: Story = {
+  args: { automations: [], nothingFound: { query: "weekly", onClearSearch: () => {} } },
+};

@@ -21,6 +21,7 @@ import type { IssueMenuEditing } from "@/packages/queries/tracking-queries/issue
 import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-grouped-list";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import type { NothingFoundSearch } from "@/components/ui/nothing-found";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -62,7 +63,7 @@ export function IssuesPageView({
   bulkActionBar,
   editing,
   activeStatus,
-  isFiltered = false,
+  nothingFound,
   locales,
   canEditIssues = false,
   selectionEnabled = false,
@@ -93,7 +94,7 @@ export function IssuesPageView({
   editing?: (issue: IssueGroupedListItem) => IssueMenuEditing;
   activeStatus?: string;
   /** A view, search or filter narrows the list. */
-  isFiltered?: boolean;
+  nothingFound?: NothingFoundSearch | null;
   /** The languages of the workspace, for the picture when there are no queries. */
   locales?: readonly string[];
   canEditIssues?: boolean;
@@ -139,7 +140,7 @@ export function IssuesPageView({
         onIssueActivate={onIssueRowClick}
         loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
         loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
-        empty={<IssueListEmpty isFiltered={isFiltered} locales={locales} />}
+        empty={<IssueListEmpty nothingFound={nothingFound} locales={locales} />}
         error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
       />
 

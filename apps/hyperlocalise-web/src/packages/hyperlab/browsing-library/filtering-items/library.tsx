@@ -13,9 +13,8 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -38,7 +37,6 @@ import {
   experimentState,
 } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { EXPERIMENT_STATE_MESSAGES } from "@/packages/hyperlab/running-experiments/status-badge";
-import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-state";
 import {
   usageOf,
   usedInProject,
@@ -51,6 +49,7 @@ import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/crea
 import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
 
@@ -63,6 +62,7 @@ const NO_FILTERS: Filters = { query: "", state: null, kind: null };
 /** The views, filters and pages of one shared library. The latest change is first. */
 export function HyperlabLibrary<T extends LibraryItem>({
   listId,
+  things,
   ariaLabel,
   items,
   projectId,
@@ -75,6 +75,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
 }: {
   /** For `useTableLayout`. */
   listId: string;
+  things: "flags" | "audiences";
   ariaLabel: string;
   items: readonly T[];
   projectId?: string;
@@ -94,10 +95,6 @@ export function HyperlabLibrary<T extends LibraryItem>({
   const updateFilters = (next: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...next }));
     setPage(1);
-  };
-  const reset = () => {
-    setView("workspace");
-    updateFilters(NO_FILTERS);
   };
 
   const query = filters.query.trim().toLocaleLowerCase();
@@ -230,14 +227,15 @@ export function HyperlabLibrary<T extends LibraryItem>({
         />
       </Rows>
       {visible.length === 0 ? (
-        <HyperlabEmptyState
-          title={<FormattedMessage {...messages.noMatches} />}
-          description={<FormattedMessage {...messages.noMatchesHint} />}
-          action={
-            <Button type="button" size="sm" variant="outline" onClick={reset}>
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
-          }
+        <NothingFound
+          things={things}
+          query={filters.query}
+          isFiltered={view !== "workspace" || filters.state !== null || filters.kind !== null}
+          onClearSearch={() => updateFilters({ query: "" })}
+          onClearFilters={() => {
+            setView("workspace");
+            updateFilters({ ...NO_FILTERS, query: filters.query });
+          }}
         />
       ) : (
         <>

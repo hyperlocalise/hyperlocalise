@@ -115,21 +115,11 @@ export const inboxListMessages = defineMessages({
     id: "t+6ODQRvmG",
     description: "Inbox filter field: notifications, by what they are about",
   },
-  filterEmpty: {
-    defaultMessage: "No inbox items match these filters.",
-    id: "7+t227O8ET",
-    description: "Empty state when inbox filters hide every loaded item",
-  },
   filterEmptyHasMore: {
     defaultMessage: "No matching inbox items on this page.",
     id: "xuDh1i0+CJ",
     description:
       "Empty state when inbox filters hide the loaded page but older notifications can still be loaded",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "s5bizftpco",
-    description: "Button that resets inbox read and type filters",
   },
   sectionToday: {
     defaultMessage: "Today",

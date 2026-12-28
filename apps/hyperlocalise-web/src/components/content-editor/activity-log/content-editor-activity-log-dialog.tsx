@@ -28,6 +28,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { TimelineSkeleton } from "@/components/ui/timeline";
 import { TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { fetchStoredFile } from "@/lib/go-svc/stored-file-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -199,14 +200,12 @@ export function ContentEditorActivityLogDialog({
           onRetry={() => void activityQuery.refetch()}
         />
       ) : entries.length === 0 && hasActivityFilters(filters) ? (
-        <Box display="flex" flexDirection="column" alignY="start" spacing="1u" paddingY="2u">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.emptyFiltered} />
-          </TypographyP>
-          <Button variant="outline" size="sm" onClick={() => setFilters({})}>
-            <FormattedMessage {...messages.clearFilters} />
-          </Button>
-        </Box>
+        <NothingFound
+          things="activity"
+          size="compact"
+          isFiltered
+          onClearFilters={() => setFilters({})}
+        />
       ) : entries.length === 0 ? (
         <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
           <TypographyP size="small" weight="medium" tone="content">

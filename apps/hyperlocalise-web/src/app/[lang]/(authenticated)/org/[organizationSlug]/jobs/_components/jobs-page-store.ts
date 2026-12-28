@@ -177,9 +177,10 @@ export class JobsPageStore {
     }
   }
 
-  clearFilters() {
-    this.state = clearJobsListFilters(this.state);
-    this.searchDraft = "";
+  clearFilters({ keepSearch = false } = {}) {
+    const { search } = this.state;
+    this.state = { ...clearJobsListFilters(this.state), search: keepSearch ? search : "" };
+    if (!keepSearch) this.searchDraft = "";
   }
 
   /** What the list shows, with a search that is still being typed. */

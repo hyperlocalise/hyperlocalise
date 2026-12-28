@@ -30,7 +30,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { FileLabel } from "@/components/ui/file-label";
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
@@ -39,6 +39,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   EMPTY_REVIEW_FILTERS,
@@ -120,6 +121,9 @@ export function ReviewBody({
   onAcknowledgedChange: (checked: boolean) => void;
   onFiltersChange: (filters: ReviewFilters) => void;
 }) {
+  const hasOtherFilters =
+    filters.locale !== EMPTY_REVIEW_FILTERS.locale ||
+    filters.change !== EMPTY_REVIEW_FILTERS.change;
   const intl = useIntl();
   const emptied = emptiedLocales(review);
   const lostLocales = review.locales
@@ -228,25 +232,27 @@ export function ReviewBody({
       ) : null}
 
       {groups.length === 0 ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyHeader>
-            <EmptyDescription>
-              <FormattedMessage {...releaseReviewDialogMessages.noMatches} />
-            </EmptyDescription>
-          </EmptyHeader>
-          {filters !== EMPTY_REVIEW_FILTERS ? (
-            <EmptyContent>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
-              >
-                <FormattedMessage {...releaseReviewDialogMessages.clearFilters} />
-              </Button>
-            </EmptyContent>
-          ) : null}
-        </Empty>
+        filters.query.trim() || hasOtherFilters ? (
+          <NothingFound
+            things="changes"
+            size="compact"
+            frame="dashed"
+            query={filters.query}
+            isFiltered={hasOtherFilters}
+            onClearSearch={() => onFiltersChange({ ...filters, query: "" })}
+            onClearFilters={() =>
+              onFiltersChange({ ...EMPTY_REVIEW_FILTERS, query: filters.query })
+            }
+          />
+        ) : (
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...releaseReviewDialogMessages.noChanges} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
       ) : (
         groups.map((group) => (
           <Rows

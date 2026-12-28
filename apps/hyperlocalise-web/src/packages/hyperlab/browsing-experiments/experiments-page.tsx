@@ -33,6 +33,7 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { ViewToolbar, ViewToolbarControls, ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { NothingFound } from "@/components/ui/nothing-found";
 import type {
   HyperlabExperimentListItem,
   HyperlabOtaDistribution,
@@ -146,18 +147,10 @@ export function HyperlabExperimentsPage({
             </ViewToolbarControls>
           </ViewToolbar>
           {visible.length === 0 ? (
-            <HyperlabEmptyState
-              title={<FormattedMessage {...messages.noMatchesTitle} />}
-              description={<FormattedMessage {...messages.noMatchesBody} />}
-              action={
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => updateFilters({ state: "all", projectId: null })}
-                >
-                  <FormattedMessage {...messages.showAll} />
-                </Button>
-              }
+            <NothingFound
+              things="experiments"
+              isFiltered
+              onClearFilters={() => updateFilters({ state: "all", projectId: null })}
             />
           ) : (
             <ListTable

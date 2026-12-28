@@ -15,36 +15,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { resolveContentEditorQueueEmptyCopy } from "./no-strings-reason";
 
 describe("resolveContentEditorQueueEmptyCopy", () => {
-  it("keeps search and filter copy ahead of ingest state", () => {
-    expect(
-      resolveContentEditorQueueEmptyCopy({
-        hasSearch: true,
-        hasActiveFilter: false,
-        ingestState: "pending",
-      }).message.defaultMessage,
-    ).toMatch(/search/i);
-    expect(
-      resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: true,
-        ingestState: "failed",
-        ingestError: "boom",
-      }).message.defaultMessage,
-    ).toMatch(/filter/i);
-  });
-
   it("shows extracting copy while ingest is pending or running", () => {
     expect(
       resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: false,
         ingestState: "pending",
       }).message.defaultMessage,
     ).toBe("Extracting strings…");
     expect(
       resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: false,
         ingestState: "ingesting",
       }).message.defaultMessage,
     ).toBe("Extracting strings…");
@@ -53,8 +31,6 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
   it("surfaces ingest errors instead of an empty queue", () => {
     expect(
       resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: false,
         ingestState: "failed",
         ingestError: "sandbox install failed",
       }),
@@ -64,8 +40,6 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
     });
     expect(
       resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: false,
         ingestState: "failed",
       }).message.defaultMessage,
     ).toBe("String extraction failed.");
@@ -74,8 +48,6 @@ describe("resolveContentEditorQueueEmptyCopy", () => {
   it("keeps the empty-queue line after a successful ingest with no keys", () => {
     expect(
       resolveContentEditorQueueEmptyCopy({
-        hasSearch: false,
-        hasActiveFilter: false,
         ingestState: "ingested",
       }).message.defaultMessage,
     ).toBe("No strings in queue.");

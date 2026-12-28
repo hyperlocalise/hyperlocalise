@@ -296,11 +296,6 @@ export const domainAuditMessages = defineMessages({
     id: "OtMLs9Sjwt",
     description: "Deep audit finding severity: informational",
   },
-  noFindings: {
-    defaultMessage: "No findings match these filters.",
-    id: "oRqlb6y7hR",
-    description: "Empty state for the deep audit findings list",
-  },
   adviceLabel: {
     defaultMessage: "How to fix",
     id: "q4syzSM3a9",

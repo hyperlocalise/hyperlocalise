@@ -38,6 +38,7 @@ import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { languageNameText, uiPrefix, uiText } from "../helpers/ui-text";
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** The table's page size. */
@@ -363,7 +364,7 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "deprecated");
       await expectConceptRows(page, PRIMARY_TERMS, []);
       await page
-        .getByText(uiText(tableMessages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundTitles.concepts, { query: "sign" }), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 
       await statusChips(page)

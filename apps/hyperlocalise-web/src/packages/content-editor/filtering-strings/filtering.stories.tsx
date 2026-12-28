@@ -21,10 +21,9 @@ import { Row } from "@/components/ui/layout/row";
 import { ViewToolbarExtensionActiveFilters } from "@/components/ui/view-toolbar-connected";
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
 
-import { noMatchingStringsMessages } from "@/packages/content-editor/browsing-strings/no-strings-reason.messages";
+import { noStringsReasonMessages } from "@/packages/content-editor/browsing-strings/no-strings-reason.messages";
 
 import type { ContentEditorQueueFilters } from "./filter-fields";
-import { filterNameMessages } from "./filter-names.messages";
 import { ContentEditorQueueFilterMenu, ContentEditorQueueFilterRegistration } from "./filter-menu";
 import { ContentEditorQueueEmptyState } from "./no-strings";
 import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
@@ -220,10 +219,11 @@ export const NothingFoundInText: Story = {
   render: () => (
     <Box padding="3u">
       <ContentEditorQueueEmptyState
-        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        copy={{ message: noStringsReasonMessages.emptyQueue }}
         filters={{ queueFilter: "all", search: "wrong price", tagsShown: true }}
         onSearchComments={fn()}
-        onReset={fn()}
+        onClearSearch={fn()}
+        onClearFilters={fn()}
       />
     </Box>
   ),
@@ -233,21 +233,22 @@ export const NoWholeWordOfAnyStatus: Story = {
   render: () => (
     <Box padding="3u">
       <ContentEditorQueueEmptyState
-        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        copy={{ message: noStringsReasonMessages.emptyQueue }}
         filters={{
           queueFilter: "all",
           search: "cat",
           queueAdvanced: { statuses: ["untranslated", "needs_review"], wholeWord: true },
           tagsShown: true,
         }}
-        onReset={fn()}
+        onClearSearch={fn()}
+        onClearFilters={fn()}
       />
     </Box>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Status: Untranslated or Not approved")).toBeVisible();
-    await expect(canvas.getByText("Whole word: “cat”")).toBeVisible();
+    await expect(canvas.getByText("Whole words only")).toBeVisible();
   },
 };
 
@@ -255,19 +256,20 @@ export const NoMatchOfARegularExpression: Story = {
   render: () => (
     <Box padding="3u">
       <ContentEditorQueueEmptyState
-        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        copy={{ message: noStringsReasonMessages.emptyQueue }}
         filters={{
           queueFilter: "all",
           search: "colou?r",
           queueAdvanced: { regex: true },
           tagsShown: true,
         }}
-        onReset={fn()}
+        onClearSearch={fn()}
+        onClearFilters={fn()}
       />
     </Box>
   ),
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Regular expression: “colou?r”")).toBeVisible();
+    await expect(within(canvasElement).getByText("Regular expression")).toBeVisible();
   },
 };
 
@@ -275,7 +277,7 @@ export const NoStringsWithFilters: Story = {
   render: () => (
     <Box padding="3u">
       <ContentEditorQueueEmptyState
-        copy={{ message: filterNameMessages.filterUntranslated }}
+        copy={{ message: noStringsReasonMessages.emptyQueue }}
         filters={{
           queueFilter: "translated_by",
           queueFilterQualifier: "job:job_spring",
@@ -284,7 +286,8 @@ export const NoStringsWithFilters: Story = {
           tagsShown: true,
         }}
         renderTranslatedByOptions={renderAuthors}
-        onReset={fn()}
+        onClearSearch={fn()}
+        onClearFilters={fn()}
       />
     </Box>
   ),

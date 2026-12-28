@@ -21,7 +21,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import type { FileProgress } from "@/components/ui/file-progress";
-import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 
@@ -34,6 +33,7 @@ import { GroupedTable } from "@/components/ui/grouped-table";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import {
   MemoryLibraryActiveFilters,
   MemoryLibraryFilterMenu,
@@ -78,7 +78,7 @@ export function TranslationMemoriesPageView({
   filters,
   onFiltersChange,
   onClearFilters,
-  hasActiveFilters,
+  hasOtherFilters,
   projects,
   tmsProjects,
   providerKinds,
@@ -116,8 +116,9 @@ export function TranslationMemoriesPageView({
   totals: MemoryLibraryTotalsState;
   filters: Filters;
   onFiltersChange: (changes: Partial<Filters>) => void;
-  onClearFilters: () => void;
-  hasActiveFilters: boolean;
+  onClearFilters: (options?: { keepSearch: boolean }) => void;
+  /** Whether anything other than the search narrows the list. */
+  hasOtherFilters: boolean;
   projects: MemoryLibraryFilterOptions["projects"];
   tmsProjects: MemoryLibraryFilterOptions["tmsProjects"];
   providerKinds: MemoryLibraryFilterOptions["providerKinds"];
@@ -147,6 +148,7 @@ export function TranslationMemoriesPageView({
   /** The row of a memory that was just deleted stays for a moment, without links or actions. */
   isDeleted?: (memoryId: string) => boolean;
 }) {
+  const hasActiveFilters = hasOtherFilters || filters.searchQuery.trim() !== "";
   const intl = useIntl();
   const loadingRows = useLoadingRows(
     "translation-memories",
@@ -275,16 +277,15 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       {showNoFilterMatches ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyDescription>
-            <FormattedMessage {...translationMemoriesPageViewMessages.noFilterMatches} />
-          </EmptyDescription>
-          <EmptyContent>
-            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
-              <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <NothingFound
+          things="memories"
+          size="compact"
+          frame="dashed"
+          query={filters.searchQuery}
+          isFiltered={hasOtherFilters}
+          onClearSearch={() => onFiltersChange({ searchQuery: "" })}
+          onClearFilters={() => onClearFilters({ keepSearch: true })}
+        />
       ) : null}
 
       {showFirstRunExplainer ? (

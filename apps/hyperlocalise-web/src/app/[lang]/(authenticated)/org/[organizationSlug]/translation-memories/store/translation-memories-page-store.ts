@@ -49,13 +49,12 @@ export class TranslationMemoriesPageStore {
   }
 
   /**
-   * Whether the search or a filter is on. Lists read live from a TMS have no sync state, so they
-   * ignore that filter.
+   * Whether anything other than the search narrows the list. Lists read live from a TMS have no
+   * sync state, so they ignore that filter.
    */
-  hasActiveFilters(ignoreSyncFilter: boolean) {
+  hasOtherFilters(ignoreSyncFilter: boolean) {
     const { filters } = this;
     return (
-      filters.searchQuery.trim() !== "" ||
       filters.sourceFilter !== "all" ||
       filters.providerFilter !== "all" ||
       (!ignoreSyncFilter && filters.syncFilter !== "all") ||
@@ -83,8 +82,10 @@ export class TranslationMemoriesPageStore {
     this.changeFilters({ projectFilter: "all", tmsProjectFilter: "" });
   }
 
-  clearFilters() {
-    this.filters = NO_MEMORY_FILTERS;
+  clearFilters({ keepSearch = false } = {}) {
+    this.filters = keepSearch
+      ? { ...NO_MEMORY_FILTERS, searchQuery: this.filters.searchQuery }
+      : NO_MEMORY_FILTERS;
   }
 
   /** The dialog that creates an empty memory. It keeps its own form. */

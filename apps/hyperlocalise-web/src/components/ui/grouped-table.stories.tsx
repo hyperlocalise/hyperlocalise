@@ -14,6 +14,7 @@ import { useState } from "react";
 import { PlugIcon } from "@phosphor-icons/react";
 import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { GlossariesIcon } from "@/components/ui/app-icons";
+import { NothingFound } from "./nothing-found";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -126,7 +127,7 @@ export const NothingToShow: Story = {
         count: 0,
         items: [],
         isFiltered: true,
-        noResults: { title: "No glossaries match", description: "Try another name." },
+        noResults: <NothingFound things="glossaries" query="Marketing" size="compact" />,
       },
     ],
   },

@@ -122,6 +122,7 @@ export function HyperlabFlagLibrary({
   return (
     <HyperlabLibrary
       listId="hyperlab-flags"
+      things="flags"
       ariaLabel={intl.formatMessage(messages.tableLabel)}
       items={flags.data}
       projectId={projectId}
