@@ -254,85 +254,85 @@ export function GlossariesPageView({
   };
   return (
     <SearchMatchProvider matcher={wordsMatcher(searchQuery)}>
-    <PageShell spacing="3u" data-testid="page-glossaries">
-      <WorkspaceListHeader
-        title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
-        actions={
-          allowCreateGlossaries && !showFirstRunExplainer ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onCreateDialogOpenChange(true)}
-              width="full-on-mobile"
-            >
-              <PlusIcon />
-              <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
-            </Button>
-          ) : null
-        }
-        search={{
-          value: searchQuery,
-          onChange: onSearchQueryChange,
-          placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
-        }}
-      />
-
-      {showFirstRunExplainer ? null : (
-        <GlossariesListFilters
-          filters={filters}
-          offersSource={showsTms}
-          projects={filterProjects}
-          sort={sort}
-          shownCount={unifiedGroup.count}
-          totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
-          onFilterChange={onFilterChange}
-          onClearAll={() => onClearFilters()}
-          onSortChange={onSortChange}
-          columnsMenu={showTable ? <TableColumnsMenu columns={columns} table={table} /> : null}
-        />
-      )}
-
-      {showNoFilterMatches ? <NothingFound {...nothingFound} frame="dashed" /> : null}
-
-      {showTable && liveProviderControls ? (
-        <Row spacing="0" alignX="end" width="auto">
-          {liveProviderControls}
-        </Row>
-      ) : null}
-
-      {showFirstRunExplainer ? (
-        <GlossariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
-      ) : null}
-
-      {showTable ? (
-        <GroupedTable
-          ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
-          columns={columns}
-          table={table}
-          serverSort={{
-            columnIds: ["name", "updated"],
-            sort: COLUMN_SORTS[sort] ?? null,
-            onSortChange: (next) => onSortChange(sortOfColumn(next)),
+      <PageShell spacing="3u" data-testid="page-glossaries">
+        <WorkspaceListHeader
+          title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
+          actions={
+            allowCreateGlossaries && !showFirstRunExplainer ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => onCreateDialogOpenChange(true)}
+                width="full-on-mobile"
+              >
+                <PlusIcon />
+                <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
+              </Button>
+            ) : null
+          }
+          search={{
+            value: searchQuery,
+            onChange: onSearchQueryChange,
+            placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
           }}
-          getRowId={(glossary) => glossary.id}
-          groups={[unifiedGroup]}
-          showGroupHeaders={false}
-          loadingRows={loadingRows}
         />
-      ) : null}
 
-      <CreateGlossaryDialog
-        open={createDialogOpen}
-        onOpenChange={onCreateDialogOpenChange}
-        form={createForm}
-        onFormChange={onCreateFormChange}
-        projects={projects}
-        errors={createErrors}
-        failure={createFailure}
-        isCreating={isCreating}
-        onSubmit={onSubmitCreateGlossary}
-      />
-    </PageShell>
+        {showFirstRunExplainer ? null : (
+          <GlossariesListFilters
+            filters={filters}
+            offersSource={showsTms}
+            projects={filterProjects}
+            sort={sort}
+            shownCount={unifiedGroup.count}
+            totalCount={nativeQuery.isSuccess && externalQuery.isSuccess ? unfilteredTotal : null}
+            onFilterChange={onFilterChange}
+            onClearAll={() => onClearFilters()}
+            onSortChange={onSortChange}
+            columnsMenu={showTable ? <TableColumnsMenu columns={columns} table={table} /> : null}
+          />
+        )}
+
+        {showNoFilterMatches ? <NothingFound {...nothingFound} frame="dashed" /> : null}
+
+        {showTable && liveProviderControls ? (
+          <Row spacing="0" alignX="end" width="auto">
+            {liveProviderControls}
+          </Row>
+        ) : null}
+
+        {showFirstRunExplainer ? (
+          <GlossariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
+        ) : null}
+
+        {showTable ? (
+          <GroupedTable
+            ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
+            columns={columns}
+            table={table}
+            serverSort={{
+              columnIds: ["name", "updated"],
+              sort: COLUMN_SORTS[sort] ?? null,
+              onSortChange: (next) => onSortChange(sortOfColumn(next)),
+            }}
+            getRowId={(glossary) => glossary.id}
+            groups={[unifiedGroup]}
+            showGroupHeaders={false}
+            loadingRows={loadingRows}
+          />
+        ) : null}
+
+        <CreateGlossaryDialog
+          open={createDialogOpen}
+          onOpenChange={onCreateDialogOpenChange}
+          form={createForm}
+          onFormChange={onCreateFormChange}
+          projects={projects}
+          errors={createErrors}
+          failure={createFailure}
+          isCreating={isCreating}
+          onSubmit={onSubmitCreateGlossary}
+        />
+      </PageShell>
     </SearchMatchProvider>
   );
 }

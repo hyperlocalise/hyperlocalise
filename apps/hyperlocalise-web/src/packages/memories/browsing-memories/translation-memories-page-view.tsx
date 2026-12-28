@@ -195,183 +195,183 @@ export function TranslationMemoriesPageView({
     : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyDescription);
   return (
     <SearchMatchProvider matcher={wordsMatcher(filters.searchQuery)}>
-    <PageShell spacing="3u" data-testid="page-translation-memories">
-      <WorkspaceListHeader
-        title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        searchAlwaysOpen
-        actions={
-          allowCreateMemories && !showFirstRunExplainer ? (
-            <>
-              <Button type="button" variant="outline" size="sm" onClick={onImportMemory}>
-                <UploadSimpleIcon />
-                <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-              </Button>
-              <Button type="button" size="sm" onClick={onCreateMemory}>
-                <PlusIcon />
-                <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-              </Button>
-            </>
-          ) : null
-        }
-        search={{
-          value: filters.searchQuery,
-          onChange: (searchQuery) => onFiltersChange({ searchQuery }),
-          placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
-        }}
-        statusLabel={
-          hasActiveFilters && query.isSuccess && matchCount !== undefined
-            ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
-            : undefined
-        }
-        filters={
-          <>
-            <MemoryLibraryFilterMenu {...filterOptions} />
-            {showNoFilterMatches || showFirstRunExplainer ? null : (
-              <TableColumnsMenu columns={columns} table={table} />
-            )}
-          </>
-        }
-      />
-      <MemoryLibraryActiveFilters {...filterOptions} />
-
-      {showFirstRunExplainer ? null : (
-        <MemoryLibraryTotals
-          totals={totals}
-          liveProviderName={liveProviderKind ? providerLabel(liveProviderKind) : null}
-        />
-      )}
-
-      {needsTmsProject && liveProviderKind ? (
-        <Alert intent="info" announce="static">
-          <AlertTitle>
-            <FormattedMessage {...translationMemoriesPageViewMessages.chooseTmsProjectTitle} />
-          </AlertTitle>
-          <AlertDescription>
-            <FormattedMessage
-              {...translationMemoriesPageViewMessages.chooseTmsProjectDescription}
-              values={{ provider: providerLabel(liveProviderKind) }}
-            />
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {showNoFilterMatches ? (
-        <NothingFound
-          things="memories"
-          size="compact"
-          frame="dashed"
-          query={filters.searchQuery}
-          isFiltered={hasOtherFilters}
-          onClearSearch={() => onFiltersChange({ searchQuery: "" })}
-          onClearFilters={() => onClearFilters({ keepSearch: true })}
-        />
-      ) : null}
-
-      {showFirstRunExplainer ? (
-        <TranslationMemoriesEmptyState onCreate={onCreateMemory} onImport={onImportMemory} />
-      ) : null}
-
-      {showNoFilterMatches || showFirstRunExplainer ? null : (
-        <GroupedTable
-          ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-          columns={columns}
-          table={table}
-          getRowId={(memory) => memory.id}
-          rowMenu={(memory) =>
-            isDeleted?.(memory.id)
-              ? null
-              : {
-                  label: intl.formatMessage(memoryRowActionsMessages.trigger, {
-                    memoryName: memory.name,
-                  }),
-                  items: (
-                    <MemoryRowMenuItems
-                      links={links}
-                      memory={memory}
-                      onRename={onRenameMemory}
-                      onDelete={onDeleteMemory}
-                    />
-                  ),
-                }
+      <PageShell spacing="3u" data-testid="page-translation-memories">
+        <WorkspaceListHeader
+          title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
+          searchAlwaysOpen
+          actions={
+            allowCreateMemories && !showFirstRunExplainer ? (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={onImportMemory}>
+                  <UploadSimpleIcon />
+                  <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
+                </Button>
+                <Button type="button" size="sm" onClick={onCreateMemory}>
+                  <PlusIcon />
+                  <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
+                </Button>
+              </>
+            ) : null
           }
-          showGroupHeaders={false}
-          loadingRows={loadingRows}
-          groups={[
-            {
-              id: "memories",
-              title: intl.formatMessage(translationMemoriesPageViewMessages.pageTitle),
-              count: matchCount ?? memories.length,
-              items: memories,
-              query,
-              emptyTitle: intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle),
-              emptyDescription,
-              hasMore,
-              isLoadingMore,
-              onLoadMore,
-            },
-          ]}
+          search={{
+            value: filters.searchQuery,
+            onChange: (searchQuery) => onFiltersChange({ searchQuery }),
+            placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
+          }}
+          statusLabel={
+            hasActiveFilters && query.isSuccess && matchCount !== undefined
+              ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
+              : undefined
+          }
+          filters={
+            <>
+              <MemoryLibraryFilterMenu {...filterOptions} />
+              {showNoFilterMatches || showFirstRunExplainer ? null : (
+                <TableColumnsMenu columns={columns} table={table} />
+              )}
+            </>
+          }
         />
-      )}
+        <MemoryLibraryActiveFilters {...filterOptions} />
 
-      <FormDialog
-        open={importDialogOpen}
-        onOpenChange={onImportDialogOpenChange}
-        title={<FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />}
-        description={
-          <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
-        }
-        failure={createFailure}
-        note={<FormattedMessage {...translationMemoriesPageViewMessages.importNote} />}
-        submitLabel={<FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />}
-        submitIcon={<PlusIcon data-icon="inline-start" />}
-        pending={isCreating}
-        onSubmit={onSubmitCreateMemory}
-      >
-        <FormDialogName
-          label={intl.formatMessage(translationMemoriesPageViewMessages.nameLabel)}
-          placeholder={intl.formatMessage(translationMemoriesPageViewMessages.namePlaceholder)}
-          value={createForm.name}
-          error={createErrors.name}
-          disabled={isCreating}
-          onValueChange={(name) => onCreateFormChange({ ...createForm, name })}
-        />
-        <FormDialogText
-          label={intl.formatMessage(translationMemoriesPageViewMessages.descriptionLabel)}
-          placeholder={intl.formatMessage(
-            translationMemoriesPageViewMessages.descriptionPlaceholder,
-          )}
-          value={createForm.description}
-          disabled={isCreating}
-          onValueChange={(description) => onCreateFormChange({ ...createForm, description })}
-        />
-        {createForm.importFile ? (
-          <FileRow
-            file={createForm.importFile}
-            progress={importProgress ?? { state: "picked" }}
-            problem={createErrors.importFile}
-            disabled={isCreating}
-            onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
+        {showFirstRunExplainer ? null : (
+          <MemoryLibraryTotals
+            totals={totals}
+            liveProviderName={liveProviderKind ? providerLabel(liveProviderKind) : null}
           />
-        ) : (
-          <FileDropArea
-            accept={MEMORY_IMPORT_ACCEPT}
-            // Otherwise Create would make an empty memory, without the file that was refused.
-            includeRefused
-            disabled={isCreating}
-            hint={
+        )}
+
+        {needsTmsProject && liveProviderKind ? (
+          <Alert intent="info" announce="static">
+            <AlertTitle>
+              <FormattedMessage {...translationMemoriesPageViewMessages.chooseTmsProjectTitle} />
+            </AlertTitle>
+            <AlertDescription>
               <FormattedMessage
-                {...translationMemoriesPageViewMessages.importFileHint}
-                values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
+                {...translationMemoriesPageViewMessages.chooseTmsProjectDescription}
+                values={{ provider: providerLabel(liveProviderKind) }}
               />
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {showNoFilterMatches ? (
+          <NothingFound
+            things="memories"
+            size="compact"
+            frame="dashed"
+            query={filters.searchQuery}
+            isFiltered={hasOtherFilters}
+            onClearSearch={() => onFiltersChange({ searchQuery: "" })}
+            onClearFilters={() => onClearFilters({ keepSearch: true })}
+          />
+        ) : null}
+
+        {showFirstRunExplainer ? (
+          <TranslationMemoriesEmptyState onCreate={onCreateMemory} onImport={onImportMemory} />
+        ) : null}
+
+        {showNoFilterMatches || showFirstRunExplainer ? null : (
+          <GroupedTable
+            ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
+            columns={columns}
+            table={table}
+            getRowId={(memory) => memory.id}
+            rowMenu={(memory) =>
+              isDeleted?.(memory.id)
+                ? null
+                : {
+                    label: intl.formatMessage(memoryRowActionsMessages.trigger, {
+                      memoryName: memory.name,
+                    }),
+                    items: (
+                      <MemoryRowMenuItems
+                        links={links}
+                        memory={memory}
+                        onRename={onRenameMemory}
+                        onDelete={onDeleteMemory}
+                      />
+                    ),
+                  }
             }
-            error={createErrors.importFile}
+            showGroupHeaders={false}
+            loadingRows={loadingRows}
+            groups={[
+              {
+                id: "memories",
+                title: intl.formatMessage(translationMemoriesPageViewMessages.pageTitle),
+                count: matchCount ?? memories.length,
+                items: memories,
+                query,
+                emptyTitle: intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle),
+                emptyDescription,
+                hasMore,
+                isLoadingMore,
+                onLoadMore,
+              },
+            ]}
+          />
+        )}
+
+        <FormDialog
+          open={importDialogOpen}
+          onOpenChange={onImportDialogOpenChange}
+          title={<FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />}
+          description={
+            <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
+          }
+          failure={createFailure}
+          note={<FormattedMessage {...translationMemoriesPageViewMessages.importNote} />}
+          submitLabel={<FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />}
+          submitIcon={<PlusIcon data-icon="inline-start" />}
+          pending={isCreating}
+          onSubmit={onSubmitCreateMemory}
+        >
+          <FormDialogName
+            label={intl.formatMessage(translationMemoriesPageViewMessages.nameLabel)}
+            placeholder={intl.formatMessage(translationMemoriesPageViewMessages.namePlaceholder)}
+            value={createForm.name}
+            error={createErrors.name}
+            disabled={isCreating}
+            onValueChange={(name) => onCreateFormChange({ ...createForm, name })}
+          />
+          <FormDialogText
+            label={intl.formatMessage(translationMemoriesPageViewMessages.descriptionLabel)}
+            placeholder={intl.formatMessage(
+              translationMemoriesPageViewMessages.descriptionPlaceholder,
+            )}
+            value={createForm.description}
+            disabled={isCreating}
+            onValueChange={(description) => onCreateFormChange({ ...createForm, description })}
+          />
+          {createForm.importFile ? (
+            <FileRow
+              file={createForm.importFile}
+              progress={importProgress ?? { state: "picked" }}
+              problem={createErrors.importFile}
+              disabled={isCreating}
+              onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
+            />
+          ) : (
+            <FileDropArea
+              accept={MEMORY_IMPORT_ACCEPT}
+              // Otherwise Create would make an empty memory, without the file that was refused.
+              includeRefused
+              disabled={isCreating}
+              hint={
+                <FormattedMessage
+                  {...translationMemoriesPageViewMessages.importFileHint}
+                  values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
+                />
+              }
+              error={createErrors.importFile}
               onFiles={([file]) =>
                 onCreateFormChange(withMemoryImportFile(createForm, file ?? null))
               }
-          />
-        )}
-      </FormDialog>
-    </PageShell>
+            />
+          )}
+        </FormDialog>
+      </PageShell>
     </SearchMatchProvider>
   );
 }
