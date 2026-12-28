@@ -38,6 +38,7 @@ import {
 } from "./arranging-rows/project-files-tree-decoration";
 import type { BrowsedFile, FileProgress } from "./browsed-file";
 import type { FileActions } from "./file-actions";
+import { useTreeSearchMarks } from "./arranging-rows/use-tree-search-marks";
 import { ProjectFileTreeContextMenu } from "./project-file-tree-context-menu";
 import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
@@ -491,6 +492,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
       }
     },
   });
+
+  useTreeSearchMarks(containerRef, query);
 
   const isSearchEmpty = query !== "" && rows.size === 0;
 

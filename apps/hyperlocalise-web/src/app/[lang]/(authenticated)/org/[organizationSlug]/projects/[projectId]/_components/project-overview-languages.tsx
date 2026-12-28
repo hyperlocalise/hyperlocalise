@@ -54,6 +54,8 @@ import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
 import { LanguageFlag } from "@/components/ui/language";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { percentDone } from "@/lib/primitives/percent-done";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
@@ -251,7 +253,7 @@ function useLanguageColumns({
               <LanguageFlag locale={row.locale} />
             </>
           }
-          name={label}
+          name={<SearchMatch text={label} />}
           fullName={label}
           detail={row.locale}
         />
@@ -568,260 +570,262 @@ export function ProjectOverviewLanguages({
   const resetPage = () => setPage(1);
 
   return (
-    <Rows spacing="1.5u" tagName="section" aria-labelledby="project-overview-languages">
-      <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Title tagName="h2" typographyRole="section-title" id="project-overview-languages">
-          <FormattedMessage {...messages.title} />
-        </Title>
-        {selection ? (
-          <Text
-            tagName="span"
-            size="small"
-            weight="medium"
-            tone="info"
-            numeric="tabular"
-            aria-live="polite"
-          >
-            <FormattedMessage
-              {...messages.selectedSummary}
-              values={{
-                count: selectedCount,
-                words: intl.formatMessage(messages.wordsCount, {
-                  count: selection.words,
-                }),
-              }}
-            />
-          </Text>
-        ) : showTools && rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD ? (
-          <Text tagName="span" size="small" tone="subtle" numeric="tabular">
-            {isFiltered ? (
-              <FormattedMessage
-                {...messages.filteredCount}
-                values={{ shown: visible.length, total: rows.length }}
-              />
-            ) : (
-              intl.formatNumber(rows.length)
-            )}
-          </Text>
-        ) : null}
-
-        <Row
-          spacing="1u"
-          pushToEnd
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
+    <SearchMatchProvider matcher={wordsMatcher(query)}>
+      <Rows spacing="1.5u" tagName="section" aria-labelledby="project-overview-languages">
+        <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Title tagName="h2" typographyRole="section-title" id="project-overview-languages">
+            <FormattedMessage {...messages.title} />
+          </Title>
           {selection ? (
-            <>
-              <Button type="button" variant="ghost" size="sm" onClick={selection.onCancel}>
-                <FormattedMessage {...messages.cancel} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={selectedCount === 0}
-                onClick={selection.onConfirm}
-              >
-                {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
-                <UnicornIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.translateSelected} />
-              </Button>
-            </>
-          ) : showTools ? (
-            <>
-              {showSearch ? (
-                <Box hideBelow="small">
-                  <SearchField
-                    size="sm"
-                    width="small"
-                    value={query}
-                    onValueChange={(value) => {
-                      setQuery(value);
-                      resetPage();
-                    }}
-                    placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                    label={intl.formatMessage(messages.searchPlaceholder)}
-                  />
-                </Box>
-              ) : null}
-              <Row spacing="0" alignY="center" width="auto">
-                <StatusFilterMenu
-                  filter={filter}
-                  counts={counts}
-                  onChange={(next) => {
-                    setFilter(next);
-                    resetPage();
-                  }}
-                />
-                {filter !== "all" ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => {
-                      setFilter("all");
-                      resetPage();
-                    }}
-                    aria-label={intl.formatMessage(messages.removeStatusFilter)}
-                  >
-                    <XIcon />
-                  </Button>
-                ) : null}
-              </Row>
-              <Box hideBelow="small">
-                <TableColumnsMenu columns={columns} table={table} />
-              </Box>
-            </>
-          ) : null}
-        </Row>
-      </Row>
-
-      {isError && !isRetrying ? (
-        <LoadError
-          title={<FormattedMessage {...messages.loadErrorTitle} />}
-          description={<FormattedMessage {...messages.loadErrorDescription} />}
-          onRetry={onRetry}
-        />
-      ) : !busy && rows.length === 0 ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.noLanguages} />
-        </Text>
-      ) : !busy && visible.length === 0 ? (
-        <NothingFound
-          things="languages"
-          size="compact"
-          frame="outline"
-          query={query}
-          isFiltered={filter !== "all"}
-          onClearSearch={() => setQuery("")}
-          onClearFilters={() => setFilter("all")}
-          details={
-            query.trim() && filter !== "all" && counts[filter] > 0 ? (
-              <EmptyDescription>
-                <FormattedMessage
-                  {...messages.noMatchesHint}
-                  values={{ count: counts[filter], filter: filterLabel(filter, intl) }}
-                />
-              </EmptyDescription>
-            ) : null
-          }
-        />
-      ) : (
-        <>
-          {/* Desktop table */}
-          <Box hideBelow="small">
-            <ListTable
-              ariaLabel={intl.formatMessage(messages.title)}
-              columns={columns}
-              table={table}
-              rows={paged.items}
-              isLoading={busy}
-              loadingRows={Math.min(
-                Math.max(expectedLocaleCount, 1),
-                PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-              )}
-              getRowId={({ row }) => row.locale}
-              isNewRow={({ row }) => isJustStarted?.(row.locale) ?? false}
-              selection={
-                selecting
-                  ? {
-                      selectedIds: selecting.selected,
-                      onSelect: selecting.onSelect,
-                      label: ({ label }) =>
-                        intl.formatMessage(messages.selectLanguage, { language: label }),
-                      allLabel: intl.formatMessage(messages.selectAll),
-                    }
-                  : undefined
-              }
-              details={
-                canExpand
-                  ? {
-                      isOpen: ({ row }) => row.locale === expandedLocale,
-                      render: (model) => renderDetails?.(model, () => setExpandedLocale(null)),
-                    }
-                  : undefined
-              }
-              onRowClick={canExpand ? ({ row }) => toggleOpen(row.locale) : undefined}
-            />
-          </Box>
-
-          {/* Mobile list */}
-          <Box hideAbove="small">
-            {busy ? (
-              <Rows spacing="1.5u">
-                {Array.from({ length: Math.min(Math.max(expectedLocaleCount, 1), 4) }, (_, i) => (
-                  <Skeleton key={i} height={10} width="full" />
-                ))}
-              </Rows>
-            ) : (
-              <Box>
-                {paged.items.map((model) => (
-                  <MobileLanguageRow
-                    key={model.row.locale}
-                    model={model}
-                    mode={mode}
-                    onOpen={onOpenLanguage}
-                    selecting={selecting}
-                  />
-                ))}
-              </Box>
-            )}
-          </Box>
-
-          {!busy && paged.pageCount > 1 ? (
-            <Box
-              tagName="nav"
-              display="flex"
-              flexWrap="wrap"
-              alignY="center"
-              alignX="spaceBetween"
-              spacing="1.5u"
-              paddingTop="0.5u"
-              textSize="small"
-              aria-label={intl.formatMessage(messages.pagination)}
+            <Text
+              tagName="span"
+              size="small"
+              weight="medium"
+              tone="info"
+              numeric="tabular"
+              aria-live="polite"
             >
-              <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+              <FormattedMessage
+                {...messages.selectedSummary}
+                values={{
+                  count: selectedCount,
+                  words: intl.formatMessage(messages.wordsCount, {
+                    count: selection.words,
+                  }),
+                }}
+              />
+            </Text>
+          ) : showTools && rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD ? (
+            <Text tagName="span" size="small" tone="subtle" numeric="tabular">
+              {isFiltered ? (
                 <FormattedMessage
-                  {...messages.showingRange}
-                  values={{ first: paged.first, last: paged.last, total: visible.length }}
+                  {...messages.filteredCount}
+                  values={{ shown: visible.length, total: rows.length }}
                 />
-              </Text>
-              <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
+              ) : (
+                intl.formatNumber(rows.length)
+              )}
+            </Text>
+          ) : null}
+
+          <Row
+            spacing="1u"
+            pushToEnd
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            {selection ? (
+              <>
+                <Button type="button" variant="ghost" size="sm" onClick={selection.onCancel}>
+                  <FormattedMessage {...messages.cancel} />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={selectedCount === 0}
+                  onClick={selection.onConfirm}
+                >
+                  {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
+                  <UnicornIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.translateSelected} />
+                </Button>
+              </>
+            ) : showTools ? (
+              <>
+                {showSearch ? (
+                  <Box hideBelow="small">
+                    <SearchField
+                      size="sm"
+                      width="small"
+                      value={query}
+                      onValueChange={(value) => {
+                        setQuery(value);
+                        resetPage();
+                      }}
+                      placeholder={intl.formatMessage(messages.searchPlaceholder)}
+                      label={intl.formatMessage(messages.searchPlaceholder)}
+                    />
+                  </Box>
+                ) : null}
+                <Row spacing="0" alignY="center" width="auto">
+                  <StatusFilterMenu
+                    filter={filter}
+                    counts={counts}
+                    onChange={(next) => {
+                      setFilter(next);
+                      resetPage();
+                    }}
+                  />
+                  {filter !== "all" ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => {
+                        setFilter("all");
+                        resetPage();
+                      }}
+                      aria-label={intl.formatMessage(messages.removeStatusFilter)}
+                    >
+                      <XIcon />
+                    </Button>
+                  ) : null}
+                </Row>
+                <Box hideBelow="small">
+                  <TableColumnsMenu columns={columns} table={table} />
+                </Box>
+              </>
+            ) : null}
+          </Row>
+        </Row>
+
+        {isError && !isRetrying ? (
+          <LoadError
+            title={<FormattedMessage {...messages.loadErrorTitle} />}
+            description={<FormattedMessage {...messages.loadErrorDescription} />}
+            onRetry={onRetry}
+          />
+        ) : !busy && rows.length === 0 ? (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.noLanguages} />
+          </Text>
+        ) : !busy && visible.length === 0 ? (
+          <NothingFound
+            things="languages"
+            size="compact"
+            frame="outline"
+            query={query}
+            isFiltered={filter !== "all"}
+            onClearSearch={() => setQuery("")}
+            onClearFilters={() => setFilter("all")}
+            details={
+              query.trim() && filter !== "all" && counts[filter] > 0 ? (
+                <EmptyDescription>
                   <FormattedMessage
-                    {...messages.pageOf}
-                    values={{ page: paged.page, count: paged.pageCount }}
+                    {...messages.noMatchesHint}
+                    values={{ count: counts[filter], filter: filterLabel(filter, intl) }}
+                  />
+                </EmptyDescription>
+              ) : null
+            }
+          />
+        ) : (
+          <>
+            {/* Desktop table */}
+            <Box hideBelow="small">
+              <ListTable
+                ariaLabel={intl.formatMessage(messages.title)}
+                columns={columns}
+                table={table}
+                rows={paged.items}
+                isLoading={busy}
+                loadingRows={Math.min(
+                  Math.max(expectedLocaleCount, 1),
+                  PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
+                )}
+                getRowId={({ row }) => row.locale}
+                isNewRow={({ row }) => isJustStarted?.(row.locale) ?? false}
+                selection={
+                  selecting
+                    ? {
+                        selectedIds: selecting.selected,
+                        onSelect: selecting.onSelect,
+                        label: ({ label }) =>
+                          intl.formatMessage(messages.selectLanguage, { language: label }),
+                        allLabel: intl.formatMessage(messages.selectAll),
+                      }
+                    : undefined
+                }
+                details={
+                  canExpand
+                    ? {
+                        isOpen: ({ row }) => row.locale === expandedLocale,
+                        render: (model) => renderDetails?.(model, () => setExpandedLocale(null)),
+                      }
+                    : undefined
+                }
+                onRowClick={canExpand ? ({ row }) => toggleOpen(row.locale) : undefined}
+              />
+            </Box>
+
+            {/* Mobile list */}
+            <Box hideAbove="small">
+              {busy ? (
+                <Rows spacing="1.5u">
+                  {Array.from({ length: Math.min(Math.max(expectedLocaleCount, 1), 4) }, (_, i) => (
+                    <Skeleton key={i} height={10} width="full" />
+                  ))}
+                </Rows>
+              ) : (
+                <Box>
+                  {paged.items.map((model) => (
+                    <MobileLanguageRow
+                      key={model.row.locale}
+                      model={model}
+                      mode={mode}
+                      onOpen={onOpenLanguage}
+                      selecting={selecting}
+                    />
+                  ))}
+                </Box>
+              )}
+            </Box>
+
+            {!busy && paged.pageCount > 1 ? (
+              <Box
+                tagName="nav"
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                paddingTop="0.5u"
+                textSize="small"
+                aria-label={intl.formatMessage(messages.pagination)}
+              >
+                <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
+                  <FormattedMessage
+                    {...messages.showingRange}
+                    values={{ first: paged.first, last: paged.last, total: visible.length }}
                   />
                 </Text>
-                {paged.page > 1 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(paged.page - 1)}
-                  >
-                    <PreviousIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.previousPage} />
-                  </Button>
-                ) : null}
-                {paged.page < paged.pageCount ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(paged.page + 1)}
-                  >
-                    <NextIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.nextPage} />
-                  </Button>
-                ) : null}
-              </Row>
-            </Box>
-          ) : null}
-        </>
-      )}
-    </Rows>
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                  <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
+                    <FormattedMessage
+                      {...messages.pageOf}
+                      values={{ page: paged.page, count: paged.pageCount }}
+                    />
+                  </Text>
+                  {paged.page > 1 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(paged.page - 1)}
+                    >
+                      <PreviousIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.previousPage} />
+                    </Button>
+                  ) : null}
+                  {paged.page < paged.pageCount ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(paged.page + 1)}
+                    >
+                      <NextIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.nextPage} />
+                    </Button>
+                  ) : null}
+                </Row>
+              </Box>
+            ) : null}
+          </>
+        )}
+      </Rows>
+    </SearchMatchProvider>
   );
 }

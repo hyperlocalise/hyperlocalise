@@ -39,6 +39,8 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 
 import {
   EMPTY_DISTRIBUTION_FILTERS,
@@ -183,7 +185,7 @@ export function DistributionList({
               onClick={() => onOpen(distribution)}
             >
               <Text tagName="span" size="inherit" lineClamp={1}>
-                {distribution.name}
+                <SearchMatch text={distribution.name} />
               </Text>
             </Button>
           }
@@ -338,40 +340,44 @@ export function DistributionList({
 
   return (
     <Rows spacing="1.5u">
-      <Rows spacing="0">
-        <ViewToolbar variant="page">
-          <SearchField
-            pageSearch
-            size="compact"
-            width="medium"
-            value={filters.query}
-            onValueChange={(query) => updateFilters({ query })}
-            label={intl.formatMessage(distributionsMessages.searchLabel)}
-            placeholder={intl.formatMessage(distributionsMessages.searchPlaceholder)}
-          />
-          <ViewToolbarControls>
-            <ViewToolbarFilterMenu
-              categories={filterCategories}
-              selectedValues={{
-                ...(filters.status !== "all" ? { status: [filters.status] } : {}),
-                ...(filters.format !== "all" ? { format: [filters.format] } : {}),
-              }}
-              onToggleValue={toggleFilter}
-              activeCount={(filters.status !== "all" ? 1 : 0) + (filters.format !== "all" ? 1 : 0)}
-              ariaLabel={intl.formatMessage(distributionsMessages.filterMenuLabel)}
+      <SearchMatchProvider matcher={wordsMatcher(filters.query)}>
+        <Rows spacing="0">
+          <ViewToolbar variant="page">
+            <SearchField
+              pageSearch
+              size="compact"
+              width="medium"
+              value={filters.query}
+              onValueChange={(query) => updateFilters({ query })}
+              label={intl.formatMessage(distributionsMessages.searchLabel)}
+              placeholder={intl.formatMessage(distributionsMessages.searchPlaceholder)}
             />
-            <TableColumnsMenu columns={columns} table={table} />
-          </ViewToolbarControls>
-        </ViewToolbar>
-        <ViewToolbarActiveFilters
-          variant="page"
-          filters={activeFilters}
-          onRemove={(field) =>
-            updateFilters(field === "query" ? { query: "" } : { [field]: "all" })
-          }
-          onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
-        />
-      </Rows>
+            <ViewToolbarControls>
+              <ViewToolbarFilterMenu
+                categories={filterCategories}
+                selectedValues={{
+                  ...(filters.status !== "all" ? { status: [filters.status] } : {}),
+                  ...(filters.format !== "all" ? { format: [filters.format] } : {}),
+                }}
+                onToggleValue={toggleFilter}
+                activeCount={
+                  (filters.status !== "all" ? 1 : 0) + (filters.format !== "all" ? 1 : 0)
+                }
+                ariaLabel={intl.formatMessage(distributionsMessages.filterMenuLabel)}
+              />
+              <TableColumnsMenu columns={columns} table={table} />
+            </ViewToolbarControls>
+          </ViewToolbar>
+          <ViewToolbarActiveFilters
+            variant="page"
+            filters={activeFilters}
+            onRemove={(field) =>
+              updateFilters(field === "query" ? { query: "" } : { [field]: "all" })
+            }
+            onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
+          />
+        </Rows>
+      </SearchMatchProvider>
 
       {filtered.length === 0 ? (
         <NothingFound

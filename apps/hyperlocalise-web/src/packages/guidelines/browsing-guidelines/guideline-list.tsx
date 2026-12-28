@@ -43,6 +43,8 @@ import { useAction } from "@/hooks/use-action";
 import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { GuidelineProject } from "@/packages/guidelines/assigning-guidelines/guideline-projects";
 import { GuidelineAlwaysApplySwitch } from "@/packages/guidelines/editing-guidelines/always-apply-switch";
@@ -382,9 +384,7 @@ export function GuidelineList({
   const items = guidelines.filter(
     (guideline) =>
       (listView === "all" || guideline.status === listView) &&
-      [guideline.title, guideline.source?.title ?? guideline.filename].some((value) =>
-        value.toLocaleLowerCase(intl.locale).includes(searchText),
-      ),
+      matchesWords(search, [guideline.title, guideline.source?.title ?? guideline.filename]),
   );
   const done = useDoneMark();
   /** The removed row that can come back, unlike a deleted one. */
@@ -440,7 +440,9 @@ export function GuidelineList({
           <ResourceIdentity
             id={guideline.id}
             kind="guideline"
-            name={removedMark ? guideline.title : renderGuidelineLink(guideline)}
+            name={
+              removedMark ? <SearchMatch text={guideline.title} /> : renderGuidelineLink(guideline)
+            }
             mark={removedMark ?? done.markAt(guideline.id)}
             description={<GuidelineDetail guideline={guideline} />}
           />
@@ -579,104 +581,106 @@ export function GuidelineList({
   }
 
   return (
-    <Rows tagName="section" spacing="3u">
-      <WorkspaceListHeader
-        title={title}
-        views={[
-          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-          { value: "ready", label: intl.formatMessage(messages.ready) },
-          { value: "processing", label: intl.formatMessage(messages.processing) },
-          { value: "failed", label: intl.formatMessage(messages.failed) },
-        ]}
-        selectedView={listView}
-        onViewChange={setListView}
-        search={
-          firstRunLink
-            ? undefined
-            : {
-                value: search,
-                onChange: setSearch,
-                placeholder: intl.formatMessage(messages.searchPlaceholder),
-              }
-        }
-        filters={firstRunLink ? null : <TableColumnsMenu columns={columns} table={table} />}
-        actions={
-          addLink && !firstRunLink ? (
-            <Button size="sm" render={addLink}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addSources} />
-            </Button>
-          ) : undefined
-        }
-      />
-      {firstRunLink ? (
-        <GuidelinesEmptyState addLink={firstRunLink} />
-      ) : (
-        <GroupedTable
-          ariaLabel={title}
-          columns={columns}
-          table={table}
-          getRowId={(guideline) => guideline.id}
-          isNewRow={(guideline) =>
-            done.labelAt(guideline.id) === intl.formatMessage(doneMarkMessages.added)
-          }
-          rowFailure={(guideline) => (guideline.id === failedId ? failure.notice : null)}
-          showGroupHeaders={false}
-          groups={[
-            {
-              id: "guidelines",
-              title,
-              count: guidelines.length,
-              items: isSuccess ? removed.rows : [],
-              query: {
-                isLoading: state.loading,
-                isError: state.error !== null,
-                isSuccess,
-                error: state.error,
-                refetch: state.onRetry,
-              },
-              emptyTitle: intl.formatMessage(
-                emptyReason === "assignable"
-                  ? messages.emptyProjectAssignableTitle
-                  : emptyReason === "not-for-project"
-                    ? messages.emptyProjectTitle
-                    : messages.emptyTitle,
-              ),
-              emptyDescription: intl.formatMessage(
-                emptyReason === "assignable"
-                  ? messages.emptyProjectAssignableDescription
-                  : emptyReason === "not-for-project"
-                    ? messages.emptyProjectDescription
-                    : messages.emptyDescription,
-              ),
-              isFiltered: Boolean(searchText),
-              noResults: (
-                <NothingFound
-                  things="guidelines"
-                  size="compact"
-                  query={search}
-                  onClearSearch={() => setSearch("")}
-                />
-              ),
-              emptyAction:
-                emptyReason === "assignable"
-                  ? renderPicker?.({ placement: "inline", onAssigned: showAssigned })
-                  : null,
-            },
+    <SearchMatchProvider matcher={wordsMatcher(search)}>
+      <Rows tagName="section" spacing="3u">
+        <WorkspaceListHeader
+          title={title}
+          views={[
+            { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
+            { value: "ready", label: intl.formatMessage(messages.ready) },
+            { value: "processing", label: intl.formatMessage(messages.processing) },
+            { value: "failed", label: intl.formatMessage(messages.failed) },
           ]}
+          selectedView={listView}
+          onViewChange={setListView}
+          search={
+            firstRunLink
+              ? undefined
+              : {
+                  value: search,
+                  onChange: setSearch,
+                  placeholder: intl.formatMessage(messages.searchPlaceholder),
+                }
+          }
+          filters={firstRunLink ? null : <TableColumnsMenu columns={columns} table={table} />}
+          actions={
+            addLink && !firstRunLink ? (
+              <Button size="sm" render={addLink}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addSources} />
+              </Button>
+            ) : undefined
+          }
         />
-      )}
-      {renderEditDialog?.({
-        guideline: editing,
-        onOpenChange: (open) => {
-          if (!open) setEditing(null);
-        },
-        onSaved: (guidelineId) =>
-          done.show(intl.formatMessage(doneMarkMessages.saved), guidelineId),
-      })}
-      {isSuccess && (guidelines.length > 0 || removed.hasRemoved)
-        ? renderPicker?.({ placement: "footer", onAssigned: showAssigned })
-        : null}
-    </Rows>
+        {firstRunLink ? (
+          <GuidelinesEmptyState addLink={firstRunLink} />
+        ) : (
+          <GroupedTable
+            ariaLabel={title}
+            columns={columns}
+            table={table}
+            getRowId={(guideline) => guideline.id}
+            isNewRow={(guideline) =>
+              done.labelAt(guideline.id) === intl.formatMessage(doneMarkMessages.added)
+            }
+            rowFailure={(guideline) => (guideline.id === failedId ? failure.notice : null)}
+            showGroupHeaders={false}
+            groups={[
+              {
+                id: "guidelines",
+                title,
+                count: guidelines.length,
+                items: isSuccess ? removed.rows : [],
+                query: {
+                  isLoading: state.loading,
+                  isError: state.error !== null,
+                  isSuccess,
+                  error: state.error,
+                  refetch: state.onRetry,
+                },
+                emptyTitle: intl.formatMessage(
+                  emptyReason === "assignable"
+                    ? messages.emptyProjectAssignableTitle
+                    : emptyReason === "not-for-project"
+                      ? messages.emptyProjectTitle
+                      : messages.emptyTitle,
+                ),
+                emptyDescription: intl.formatMessage(
+                  emptyReason === "assignable"
+                    ? messages.emptyProjectAssignableDescription
+                    : emptyReason === "not-for-project"
+                      ? messages.emptyProjectDescription
+                      : messages.emptyDescription,
+                ),
+                isFiltered: Boolean(searchText),
+                noResults: (
+                  <NothingFound
+                    things="guidelines"
+                    size="compact"
+                    query={search}
+                    onClearSearch={() => setSearch("")}
+                  />
+                ),
+                emptyAction:
+                  emptyReason === "assignable"
+                    ? renderPicker?.({ placement: "inline", onAssigned: showAssigned })
+                    : null,
+              },
+            ]}
+          />
+        )}
+        {renderEditDialog?.({
+          guideline: editing,
+          onOpenChange: (open) => {
+            if (!open) setEditing(null);
+          },
+          onSaved: (guidelineId) =>
+            done.show(intl.formatMessage(doneMarkMessages.saved), guidelineId),
+        })}
+        {isSuccess && (guidelines.length > 0 || removed.hasRemoved)
+          ? renderPicker?.({ placement: "footer", onAssigned: showAssigned })
+          : null}
+      </Rows>
+    </SearchMatchProvider>
   );
 }

@@ -35,6 +35,7 @@ import {
 import { filterProjectVisibleGuidelineDocuments } from "./guideline-project-visible-documents";
 import { WorkspaceGuidelinePicker } from "./workspace-guideline-picker";
 import { WorkspaceGuidelineTextDialog } from "./workspace-guideline-text-dialog";
+import { SearchMatch } from "@/components/ui/search-match";
 
 /** The guidelines of the workspace, or of one project. */
 export function GuidelineDocumentsSection({
@@ -172,7 +173,7 @@ export function GuidelineDocumentsSection({
                 : buildOrganizationPath(organizationSlug, path)
             }
           >
-            {title}
+            <SearchMatch text={title} />
           </Link>
         );
       }}

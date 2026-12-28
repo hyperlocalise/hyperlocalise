@@ -26,6 +26,7 @@ import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/crea
 import { hyperlabQueryKeys, readHyperlabJson, useHyperlabClient } from "./hyperlab-api";
 import { libraryPaths } from "./hyperlab-links";
 import { loadedFrom, useHyperlabAudiencesQuery, useHyperlabFlagsQuery } from "./hyperlab-queries";
+import { SearchMatch } from "@/components/ui/search-match";
 
 type LibraryProps = {
   organizationSlug: string;
@@ -46,7 +47,7 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
           href={paths.item(id)}
           className="font-medium break-words underline-offset-4 hover:underline"
         >
-          {name}
+          <SearchMatch text={name} />
         </Link>
       )}
     />
@@ -85,7 +86,7 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
           href={paths.item(id)}
           className="font-mono text-xs font-medium wrap-anywhere underline-offset-4 hover:underline"
         >
-          {key}
+          <SearchMatch text={key} />
         </Link>
       )}
     />

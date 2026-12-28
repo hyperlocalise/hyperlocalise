@@ -61,6 +61,7 @@ import { LanguageList, LanguageRoute } from "@/components/ui/language";
 
 import { ProjectAvatar } from "./project-avatar";
 import { DueDate } from "@/components/ui/due-date";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ProjectDueDate } from "./project-due-date";
 import { ProjectMenuItems } from "./project-menu-items";
 import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
@@ -292,14 +293,16 @@ function ProjectRow({
                     />
                   }
                   name={
-                    removed
-                      ? project.name
-                      : links.project({
-                          projectId: project.id,
-                          prefetch: true,
-                          onClick: () => onOpenProject?.(project.id),
-                          children: project.name,
-                        })
+                    removed ? (
+                      <SearchMatch text={project.name} />
+                    ) : (
+                      links.project({
+                        projectId: project.id,
+                        prefetch: true,
+                        onClick: () => onOpenProject?.(project.id),
+                        children: <SearchMatch text={project.name} />,
+                      })
+                    )
                   }
                   mark={
                     project.isActive ? null : (

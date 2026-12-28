@@ -37,6 +37,8 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { NothingFound, type NothingFoundSearch } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { DeleteMemoryEntryDialog } from "@/packages/memories/deleting-entries/delete-memory-entry-dialog";
@@ -335,23 +337,25 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
               </TypographyP>
             </Box>
           ) : null}
-          <MemoryEntriesTable
-            {...table}
-            entries={deletedRow.rows}
-            listRef={listRef}
-            selection={
-              canSelectEntries
-                ? {
-                    isSelected: (entryId) =>
-                      chosen.isEveryMatch || selection.selectedEntryIds.includes(entryId),
-                    all: allSelected,
-                    onSelectAll: selectVisible,
-                    onSelect: select,
-                    disabled: busy,
-                  }
-                : undefined
-            }
-          />
+          <SearchMatchProvider matcher={phraseMatcher(nothingFound?.query ?? "")}>
+            <MemoryEntriesTable
+              {...table}
+              entries={deletedRow.rows}
+              listRef={listRef}
+              selection={
+                canSelectEntries
+                  ? {
+                      isSelected: (entryId) =>
+                        chosen.isEveryMatch || selection.selectedEntryIds.includes(entryId),
+                      all: allSelected,
+                      onSelectAll: selectVisible,
+                      onSelect: select,
+                      disabled: busy,
+                    }
+                  : undefined
+              }
+            />
+          </SearchMatchProvider>
         </Rows>
       ) : null}
 

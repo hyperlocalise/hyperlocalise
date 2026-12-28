@@ -65,6 +65,8 @@ import { useTrackedJobs, useTrackJobs } from "./use-tracked-jobs";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -544,88 +546,94 @@ export const JobsPageView = observer(function JobsPageView({
     />
   );
   const jobsSection = (
-    <Rows tagName="section" spacing="4u">
-      <JobToolbar
-        searchDraft={search}
-        onSearchDraftChange={setSearch}
-        statusFilter={selectedStatusFilter}
-        onStatusFilterChange={handleStatusFilterChange}
-        onClearFilters={() => handleClearFilters()}
-        plan={shownPlan}
-        savedViews={savedViews}
-        showStatusFilter={
-          pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
-        }
-        {...(pageStore && !isPersonalWork && !viewingTms
-          ? {
-              availableOnly: pageStore.availableOnly,
-              onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
-            }
-          : {})}
-        {...(pageStore && shownFields
-          ? {
-              fields: shownFields.fields,
-              fieldFilters: pageStore.fieldFilters,
-              onToggleFieldFilter: (fieldId: string, value: string) =>
-                pageStore.toggleFieldFilter(fieldId, value),
-              onClearFieldFilter: (fieldId: string) => pageStore.clearFieldFilter(fieldId),
-            }
-          : {})}
-        trailing={
-          views.length > 1 ? (
-            <JobsViewSwitch view={listViewMode} views={views} onViewChange={handleViewModeChange} />
-          ) : null
-        }
-      />
-
-      {isPersonalWork ? (
-        <WorkspaceMyJobs
-          assignedJobs={
-            showTmsSection
-              ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
-              : visibleAssignedNativeJobs
+    <SearchMatchProvider matcher={wordsMatcher(search)}>
+      <Rows tagName="section" spacing="4u">
+        <JobToolbar
+          searchDraft={search}
+          onSearchDraftChange={setSearch}
+          statusFilter={selectedStatusFilter}
+          onStatusFilterChange={handleStatusFilterChange}
+          onClearFilters={() => handleClearFilters()}
+          plan={shownPlan}
+          savedViews={savedViews}
+          showStatusFilter={
+            pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
           }
-          availableJobs={availableNativeJobs}
-          buildJobDetailHref={buildDetailHref}
-          createdJobs={visibleCreatedNativeJobs}
-          nothingFound={nothingFound}
-          isAssignedLoading={isNativeLoading}
-          isCreatedLoading={isNativeLoading}
-          isTmsLoading={showTmsSection && isTmsLoading}
-          nativeError={nativeError}
-          now={now}
-          onTabChange={pageStore ? (nextTab) => pageStore.setMyJobsTab(nextTab) : undefined}
-          organizationSlug={organizationSlug}
-          renderError={renderError}
-          renderJobLink={renderJobLink}
-          showCreatedTab={showCreatedByMe}
-          tab={pageStore?.myJobsTab}
-          tmsError={showTmsSection ? tmsError : undefined}
+          {...(pageStore && !isPersonalWork && !viewingTms
+            ? {
+                availableOnly: pageStore.availableOnly,
+                onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
+              }
+            : {})}
+          {...(pageStore && shownFields
+            ? {
+                fields: shownFields.fields,
+                fieldFilters: pageStore.fieldFilters,
+                onToggleFieldFilter: (fieldId: string, value: string) =>
+                  pageStore.toggleFieldFilter(fieldId, value),
+                onClearFieldFilter: (fieldId: string) => pageStore.clearFieldFilter(fieldId),
+              }
+            : {})}
+          trailing={
+            views.length > 1 ? (
+              <JobsViewSwitch
+                view={listViewMode}
+                views={views}
+                onViewChange={handleViewModeChange}
+              />
+            ) : null
+          }
         />
-      ) : showSourceTabs ? (
-        <Tabs
-          value={source}
-          onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
-          spacing="2u"
-        >
-          <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
-            <TabsTrigger value="native">
-              <FormattedMessage {...jobsPageViewMessages.native} />
-            </TabsTrigger>
-            <TabsTrigger value="tms">
-              <FormattedMessage {...jobsPageViewMessages.tms} />
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="native">{nativeSection}</TabsContent>
-          <TabsContent value="tms">{tmsSection}</TabsContent>
-        </Tabs>
-      ) : showNativeSection ? (
-        nativeSection
-      ) : (
-        tmsSection
-      )}
-      {shownFields?.dialogs}
-    </Rows>
+
+        {isPersonalWork ? (
+          <WorkspaceMyJobs
+            assignedJobs={
+              showTmsSection
+                ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
+                : visibleAssignedNativeJobs
+            }
+            availableJobs={availableNativeJobs}
+            buildJobDetailHref={buildDetailHref}
+            createdJobs={visibleCreatedNativeJobs}
+            nothingFound={nothingFound}
+            isAssignedLoading={isNativeLoading}
+            isCreatedLoading={isNativeLoading}
+            isTmsLoading={showTmsSection && isTmsLoading}
+            nativeError={nativeError}
+            now={now}
+            onTabChange={pageStore ? (nextTab) => pageStore.setMyJobsTab(nextTab) : undefined}
+            organizationSlug={organizationSlug}
+            renderError={renderError}
+            renderJobLink={renderJobLink}
+            showCreatedTab={showCreatedByMe}
+            tab={pageStore?.myJobsTab}
+            tmsError={showTmsSection ? tmsError : undefined}
+          />
+        ) : showSourceTabs ? (
+          <Tabs
+            value={source}
+            onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
+            spacing="2u"
+          >
+            <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
+              <TabsTrigger value="native">
+                <FormattedMessage {...jobsPageViewMessages.native} />
+              </TabsTrigger>
+              <TabsTrigger value="tms">
+                <FormattedMessage {...jobsPageViewMessages.tms} />
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="native">{nativeSection}</TabsContent>
+            <TabsContent value="tms">{tmsSection}</TabsContent>
+          </Tabs>
+        ) : showNativeSection ? (
+          nativeSection
+        ) : (
+          tmsSection
+        )}
+        {shownFields?.dialogs}
+      </Rows>
+    </SearchMatchProvider>
   );
 
   if (projectId) {

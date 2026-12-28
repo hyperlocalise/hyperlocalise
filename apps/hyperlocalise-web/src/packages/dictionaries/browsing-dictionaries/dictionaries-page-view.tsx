@@ -22,6 +22,8 @@ import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import type {
   DictionaryCreateForm,
   DictionaryLinkRenderer,
@@ -88,81 +90,83 @@ export function DictionariesPageView({
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
   return (
-    <PageShell data-testid="page-dictionaries">
-      <WorkspaceListHeader
-        title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
-        statusLabel={
-          isError
-            ? undefined
-            : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
-                count: searchQuery.trim()
-                  ? dictionaries.length
-                  : (totalCount ?? dictionaries.length),
-              })
-        }
-        actions={
-          canWriteDictionaries && !showFirstRunExplainer ? (
-            <Button
-              type="button"
-              size="sm"
-              width="full-on-mobile"
-              onClick={() => onCreateDialogOpenChange(true)}
-            >
-              <PlusIcon />
-              <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
-            </Button>
-          ) : null
-        }
-        filters={
-          showFirstRunExplainer ? null : <TableColumnsMenu columns={columns} table={table} />
-        }
-        views={[
-          { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
-        ]}
-        selectedView="all"
-        search={{
-          value: searchQuery,
-          onChange: onSearchQueryChange,
-          placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
-        }}
-      />
-
-      {showFirstRunExplainer ? (
-        <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
-      ) : (
-        <DictionariesTable
-          columns={columns}
-          table={table}
-          dictionaries={dictionaries}
-          query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
-          emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
-          emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
-          noResults={
-            searchQuery.trim() ? (
-              <NothingFound
-                things="dictionaries"
-                size="compact"
-                query={searchQuery}
-                onClearSearch={() => onSearchQueryChange("")}
-              />
-            ) : undefined
+    <SearchMatchProvider matcher={wordsMatcher(searchQuery)}>
+      <PageShell data-testid="page-dictionaries">
+        <WorkspaceListHeader
+          title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
+          statusLabel={
+            isError
+              ? undefined
+              : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
+                  count: searchQuery.trim()
+                    ? dictionaries.length
+                    : (totalCount ?? dictionaries.length),
+                })
           }
-          count={totalCount ?? dictionaries.length}
-          hasMore={hasNextPage}
-          isLoadingMore={isFetchingNextPage}
-          onLoadMore={onLoadMore}
+          actions={
+            canWriteDictionaries && !showFirstRunExplainer ? (
+              <Button
+                type="button"
+                size="sm"
+                width="full-on-mobile"
+                onClick={() => onCreateDialogOpenChange(true)}
+              >
+                <PlusIcon />
+                <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
+              </Button>
+            ) : null
+          }
+          filters={
+            showFirstRunExplainer ? null : <TableColumnsMenu columns={columns} table={table} />
+          }
+          views={[
+            { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
+          ]}
+          selectedView="all"
+          search={{
+            value: searchQuery,
+            onChange: onSearchQueryChange,
+            placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
+          }}
         />
-      )}
 
-      <CreateDictionaryDialog
-        open={createDialogOpen}
-        onOpenChange={onCreateDialogOpenChange}
-        form={createForm}
-        onFormChange={onCreateFormChange}
-        errors={createErrors}
-        isCreating={isCreating}
-        onSubmit={onSubmitCreateDictionary}
-      />
-    </PageShell>
+        {showFirstRunExplainer ? (
+          <DictionariesEmptyState onCreate={() => onCreateDialogOpenChange(true)} />
+        ) : (
+          <DictionariesTable
+            columns={columns}
+            table={table}
+            dictionaries={dictionaries}
+            query={{ isLoading, isError, isSuccess, error, refetch: onRetry }}
+            emptyTitle={intl.formatMessage(dictionariesPageViewMessages.emptyTitle)}
+            emptyDescription={intl.formatMessage(dictionariesPageViewMessages.emptyDescription)}
+            noResults={
+              searchQuery.trim() ? (
+                <NothingFound
+                  things="dictionaries"
+                  size="compact"
+                  query={searchQuery}
+                  onClearSearch={() => onSearchQueryChange("")}
+                />
+              ) : undefined
+            }
+            count={totalCount ?? dictionaries.length}
+            hasMore={hasNextPage}
+            isLoadingMore={isFetchingNextPage}
+            onLoadMore={onLoadMore}
+          />
+        )}
+
+        <CreateDictionaryDialog
+          open={createDialogOpen}
+          onOpenChange={onCreateDialogOpenChange}
+          form={createForm}
+          onFormChange={onCreateFormChange}
+          errors={createErrors}
+          isCreating={isCreating}
+          onSubmit={onSubmitCreateDictionary}
+        />
+      </PageShell>
+    </SearchMatchProvider>
   );
 }
