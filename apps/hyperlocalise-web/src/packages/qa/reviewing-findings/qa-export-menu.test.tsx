@@ -26,15 +26,15 @@ describe("QaExportMenu", () => {
 
     render(
       <IntlProvider locale="en" messages={{}}>
-        <QaExportMenu label="Export findings" exportingLabel="Exporting…" onExport={onExport} />
+        <QaExportMenu label="Export QA issues" exportingLabel="Exporting…" onExport={onExport} />
       </IntlProvider>,
     );
 
-    await user.click(screen.getByRole("button", { name: "Export findings" }));
+    await user.click(screen.getByRole("button", { name: "Export QA issues" }));
     await user.click(await screen.findByRole("menuitem", { name: "CSV" }));
     expect(onExport).toHaveBeenCalledWith("csv");
 
-    await user.click(screen.getByRole("button", { name: "Export findings" }));
+    await user.click(screen.getByRole("button", { name: "Export QA issues" }));
     await user.click(await screen.findByRole("menuitem", { name: "XLSX" }));
     expect(onExport).toHaveBeenCalledWith("xlsx");
   });
@@ -44,7 +44,7 @@ describe("QaExportMenu", () => {
       <IntlProvider locale="en" messages={{}}>
         <QaExportMenu
           label="Export scorecard"
-          exportingLabel="Exporting findings"
+          exportingLabel="Exporting QA issues"
           isExporting
           progress={{ completed: 300, total: 1200 }}
           onExport={vi.fn()}
@@ -52,7 +52,7 @@ describe("QaExportMenu", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("Exporting findings")).toBeInTheDocument();
+    expect(screen.getByText("Exporting QA issues")).toBeInTheDocument();
     expect(await screen.findByText("300 of 1,200")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Export scorecard/ })).toHaveAttribute(
       "aria-busy",

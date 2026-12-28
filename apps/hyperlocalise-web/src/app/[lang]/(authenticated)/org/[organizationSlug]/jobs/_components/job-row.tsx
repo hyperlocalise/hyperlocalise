@@ -95,9 +95,9 @@ export type JobsErrorRenderer = (props: { error: unknown; organizationSlug: stri
 const jobStatusLabels = {
   queued: "Queued",
   running: "Running",
-  succeeded: "Succeeded",
+  succeeded: "Done",
   failed: "Failed",
-  waiting_for_review: "Waiting for review",
+  waiting_for_review: "Needs review",
   cancelled: "Cancelled",
 } as const satisfies Record<ApiJob["status"], string>;
 

@@ -32,10 +32,12 @@ function OneMessage({
   layout,
   locale,
   initial,
+  maxLength,
 }: {
   layout: "stacked" | "condensed";
   locale: string;
   initial: string;
+  maxLength?: number;
 }) {
   const [value, setValue] = useState(initial);
   return (
@@ -49,6 +51,7 @@ function OneMessage({
           sourceText={SOURCE}
           messageFormat="icu"
           value={value}
+          maxLength={maxLength}
           locale={locale}
           onChange={setValue}
           renderRaw={() => value}
@@ -124,6 +127,18 @@ export const Stacked: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText("3 of 4 forms")).toBeVisible();
   },
+};
+
+/** Each form counts by itself against the limit of the string. */
+export const CondensedWithLimit: Story = {
+  render: () => <OneMessage layout="condensed" locale="pl" initial={POLISH} maxLength={17} />,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("1 over")).toBeVisible();
+  },
+};
+
+export const StackedWithLimit: Story = {
+  render: () => <OneMessage layout="stacked" locale="pl" initial={POLISH} maxLength={17} />,
 };
 
 export const SixArabicForms: Story = {

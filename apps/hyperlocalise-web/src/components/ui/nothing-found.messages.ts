@@ -81,8 +81,8 @@ export const nothingFoundTitles = defineMessages({
       "Title in a list of files when a search found nothing. The query is what people typed",
   },
   findings: {
-    defaultMessage: "No findings match “{query}”",
-    id: "qGJi0zP4T4",
+    defaultMessage: "No QA issues match “{query}”",
+    id: "z6EWgQGVuH",
     description:
       "Title in a list of findings when a search found nothing. The query is what people typed",
   },
@@ -255,8 +255,8 @@ export const nothingFoundFilterTitles = defineMessages({
       "Title in a list of files when the filters that are on, such as a status, leave none",
   },
   findings: {
-    defaultMessage: "No findings match your filters",
-    id: "yPSRtADAud",
+    defaultMessage: "No QA issues match your filters",
+    id: "0KLSS25GrF",
     description:
       "Title in a list of findings when the filters that are on, such as a status, leave none",
   },

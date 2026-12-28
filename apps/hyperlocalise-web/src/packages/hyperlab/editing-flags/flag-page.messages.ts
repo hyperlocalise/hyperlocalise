@@ -48,11 +48,6 @@ export const flagPageMessages = defineMessages({
     id: "P5bHJqgbmj",
     description: "Heading and label of the always-on JSON editor",
   },
-  unsaved: {
-    defaultMessage: "Unsaved changes",
-    id: "kxvpcdem7k",
-    description: "Badge of an editor with changes",
-  },
   currentValue: {
     defaultMessage: "Current value: {value}",
     id: "g8bvX9b/IG",

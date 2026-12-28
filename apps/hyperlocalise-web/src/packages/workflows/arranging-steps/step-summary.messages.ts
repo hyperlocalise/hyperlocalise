@@ -234,8 +234,8 @@ export const stepSummaryMessages = defineMessages({
     description: "Card subtitle of a Crowdin progress step that checks tasks too",
   },
   noTms: {
-    defaultMessage: "No TMS picked",
-    id: "tcuFw4nOw8",
+    defaultMessage: "No TMS chosen",
+    id: "YdtViQcDco",
     description: "Card subtitle of a TMS step before a translation management system is picked",
   },
   tmsSmartling: {
@@ -254,8 +254,8 @@ export const stepSummaryMessages = defineMessages({
     description: "Card subtitle of a TMS step that works with Lokalise",
   },
   noTracker: {
-    defaultMessage: "No tracker picked",
-    id: "U/8DE1mFif",
+    defaultMessage: "No tracker chosen",
+    id: "shhKVil9lL",
     description: "Card subtitle of a step that creates an issue, before Linear or Jira is picked",
   },
   trackerLinear: {

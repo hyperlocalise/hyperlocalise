@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -28,7 +27,9 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedNote } from "@/components/ui/locked";
+import { SaveForm } from "@/components/ui/save-form";
 import { Title, TypographyP } from "@/components/ui/typography";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { SaveErrorAlert } from "@/packages/hyperlab/explaining-failures/save-error-alert";
@@ -133,38 +134,22 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
           <FormattedMessage {...messages.workspaceBadge} />
         </Badge>
       }
-      actions={
-        canWrite && flag ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!store.isDirty || saving.isPending}
-              onClick={() => {
-                store.discard();
-                saving.clearError();
-              }}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              pending={saving.isPending}
-              pendingLabel={<FormattedMessage {...messages.saving} />}
-              done={done.labelAt()}
-              disabled={!store.isDirty || isInvalid}
-              onClick={() => saving.start()}
-            >
-              <FormattedMessage {...messages.saveChanges} />
-            </Button>
-          </>
-        ) : null
-      }
     >
       {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
       {detail.isPending ? <HyperlabLoadingRows /> : null}
       {flag ? (
-        <Rows spacing="3u">
+        <SaveForm
+          changes={store.changeCount}
+          isWrong={isInvalid}
+          onSave={() => saving.start()}
+          onDiscard={() => {
+            store.discard();
+            saving.clearError();
+          }}
+          pending={saving.isPending}
+          done={done.labelAt()}
+          failure={saving.error ? <SaveErrorAlert error={saving.error} /> : null}
+        >
           {canWrite ? null : (
             <LockedNote kind="viewOnly">
               <FormattedMessage {...messages.viewOnly} />
@@ -174,17 +159,11 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
             <FlagKindBadge kind={flag.kind} />
             <code className="font-mono text-xs wrap-anywhere">{flag.key}</code>
             <CopyButton value={flag.key} label={intl.formatMessage(messages.copyKey)} />
-            {store.isDirty ? (
-              <Badge variant="secondary">
-                <FormattedMessage {...messages.unsaved} />
-              </Badge>
-            ) : null}
           </Row>
-          {saving.error ? <SaveErrorAlert error={saving.error} /> : null}
           <ViewOnlyFields when={!canWrite}>
             <Box maxWidth="form">
               <Field>
-                <FieldLabel htmlFor="hyperlab-flag-description">
+                <FieldLabel htmlFor="hyperlab-flag-description" unsaved={store.descriptionDirty}>
                   <FormattedMessage {...createFlagDialogMessages.description} />
                 </FieldLabel>
                 <Input
@@ -197,9 +176,12 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
           </ViewOnlyFields>
           {flag.kind === "config" ? (
             <Rows tagName="section" spacing="1.5u">
-              <Title tagName="h2" typographyRole="section-title" id="hyperlab-flag-config-label">
-                <FormattedMessage {...messages.jsonTitle} />
-              </Title>
+              <Row spacing="1u" alignY="center" constrainChildren={false}>
+                <Title tagName="h2" typographyRole="section-title" id="hyperlab-flag-config-label">
+                  <FormattedMessage {...messages.jsonTitle} />
+                </Title>
+                {store.configDirty ? <UnsavedMark /> : null}
+              </Row>
               <Alert intent="warning" announce="static">
                 <AlertDescription>
                   <FormattedMessage {...messages.configNotice} />
@@ -259,7 +241,7 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
               onDeleted={onDeleted}
             />
           ) : null}
-        </Rows>
+        </SaveForm>
       ) : null}
     </HyperlabPageShell>
   );

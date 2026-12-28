@@ -143,7 +143,9 @@ export function LocalisationAuditForm({
             className="overflow-hidden"
           >
             <Box paddingTop="2u" display="flex" flexDirection="column" spacing="1u">
-              <Label htmlFor={`${idPrefix}-focus`}>{copy.focusLabel}</Label>
+              <Label htmlFor={`${idPrefix}-focus`} optional>
+                {copy.focusLabel}
+              </Label>
               <Input
                 id={`${idPrefix}-focus`}
                 name="focusLocales"

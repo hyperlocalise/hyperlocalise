@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -58,7 +58,6 @@ export function CreateSyncDialog({
   onCreate: (draft: SyncDraft) => Promise<unknown>;
 }) {
   const intl = useIntl();
-  const [showMissing, setShowMissing] = useState(false);
   const failure = useFailureNotice();
   const create = useAction({
     onStart: failure.clear,
@@ -110,7 +109,6 @@ export function CreateSyncDialog({
         hasChanges={isDirty}
         pending={create.isPending}
         onSubmit={() => {
-          setShowMissing(true);
           if (form.isComplete) create.start(values);
         }}
       >
@@ -129,7 +127,6 @@ export function CreateSyncDialog({
           <SyncOptions
             form={form}
             disabled={create.isPending}
-            showMissing={showMissing}
             renderIntegrationsLink={renderIntegrationsLink}
           />
         )}

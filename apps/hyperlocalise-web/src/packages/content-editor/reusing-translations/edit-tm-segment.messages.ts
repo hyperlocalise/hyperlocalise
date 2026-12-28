@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const editTmSegmentMessages = defineMessages({
   editTmSegment: {
-    defaultMessage: "Edit TM segment",
-    id: "jEjjYeEzuW",
+    defaultMessage: "Edit TM entry",
+    id: "0NC6We/eKK",
     description: "Button and dialog title for editing a translation memory unit",
   },
   editTmSegmentSave: {
@@ -31,13 +31,13 @@ export const editTmSegmentMessages = defineMessages({
     description: "Line under the title of the dialog that edits a translation memory entry",
   },
   editTmSegmentSaveFailed: {
-    defaultMessage: "Couldn't save the TM segment",
-    id: "agYsALmWri",
+    defaultMessage: "Couldn't save the TM entry",
+    id: "WNuB00lHVC",
     description: "Fallback error when saving a TM segment from the content editor fails",
   },
   editTmSegmentLoadFailed: {
-    defaultMessage: "Couldn't load the TM segment",
-    id: "2IbtZFOGsC",
+    defaultMessage: "Couldn't load the TM entry",
+    id: "k7J1a710y7",
     description: "Error when the edit TM segment dialog cannot load locale variants",
   },
   editTmSegmentSourceRequired: {
@@ -61,8 +61,8 @@ export const editTmSegmentMessages = defineMessages({
     description: "Label for the language picker on the edit TM segment dialog",
   },
   deleteTmLocaleTitle: {
-    defaultMessage: "Delete the {locale} translation from the memory?",
-    id: "ca9QWNB7Bn",
+    defaultMessage: "Delete the {locale} translation from the TM?",
+    id: "AiXB/eezMF",
     description: "Confirmation title before deleting one locale from a TM segment",
   },
   deleteTmLocaleDescription: {

@@ -101,6 +101,11 @@ export type EditsState = {
   rejected: readonly RejectedEdit[];
   /** `offline` once the server could not be reached twice in a row. */
   connection: "connecting" | "online" | "offline";
+  /**
+   * The server no longer takes this version of the app. `connection` is `offline`, and edits wait in
+   * the browser until the app was updated.
+   */
+  isUpdateRequired?: boolean;
 };
 type Options = SessionOptions & {
   replica: Replica;
@@ -160,6 +165,8 @@ export class HarmoniaClient {
   /** Leaving HTTP for a WebSocket. A failure then does not mean that the server is gone. */
   private upgrading = false;
   private closed = false;
+  /** The server refused this version of the app. Only a new version can connect. */
+  private outdated = false;
   private focus?: ScopeFocus;
   private focusTimer?: ReturnType<typeof setInterval>;
   private tail = Promise.resolve();
@@ -181,7 +188,7 @@ export class HarmoniaClient {
 
   async start() {
     await this.serial(async () => {
-      if (this.closed || this.connection) return;
+      if (this.closed || this.outdated || this.connection) return;
       clearTimeout(this.retry);
       this.queue = await this.options.replica.queue(this.options.owner);
       await this.syncScopes();
@@ -247,9 +254,23 @@ export class HarmoniaClient {
     this.options.onError(error);
   }
 
+  /**
+   * Stops connecting, but stays open: what is written until the app is updated goes on the queue
+   * behind the edits that already wait.
+   */
+  private requireUpdate(connection: Connection, error: ProtocolError) {
+    this.outdated = true;
+    this.upgrading = false;
+    this.failures = HTTP_AFTER_FAILURES + 1;
+    this.drop(connection);
+    for (const sub of this.subscriptions.values()) this.publish(sub);
+    this.publishEdits();
+    this.options.onError(error);
+  }
+
   /** Tries again at once, as when the browser says that the network is back. */
   wake() {
-    if (this.closed || this.connection || !this.retry) return;
+    if (this.closed || this.outdated || this.connection || !this.retry) return;
     this.failures = 0;
     this.upgrading = false;
     void this.start().catch(this.options.onError);
@@ -275,6 +296,8 @@ export class HarmoniaClient {
       this.publish(sub);
     }
     this.closed = true;
+    for (const { scope } of this.subscriptions.values())
+      this.options.replica.release?.(this.options.owner, scope);
     this.subscriptions.clear();
     this.queue = undefined;
   }
@@ -286,9 +309,16 @@ export class HarmoniaClient {
     const current = this.subscriptions.get(key);
     if (current) return current;
     const cache = isStored(scope)
-      ? await this.options.replica.load(this.options.owner, scope)
+      ? await this.options.replica.load(this.options.owner, scope).catch((error) => {
+          // Rows that cannot be read are read from the server.
+          this.options.onError(error);
+          return emptyCache();
+        })
       : emptyCache();
-    if (this.closed) throw new Error("Harmonia closed");
+    if (this.closed) {
+      this.options.replica.release?.(this.options.owner, scope);
+      throw new Error("Harmonia closed");
+    }
     const sub: Subscription = {
       scope,
       cache,
@@ -453,6 +483,7 @@ export class HarmoniaClient {
         : this.failures >= OFFLINE_AFTER_FAILURES + (this.upgrading ? 1 : 0)
           ? "offline"
           : "connecting",
+      isUpdateRequired: this.outdated,
     });
   }
 
@@ -500,6 +531,7 @@ export class HarmoniaClient {
       if (this.connection?.ready)
         this.connection.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
       this.subscriptions.delete(key);
+      this.options.replica.release?.(this.options.owner, sub.scope);
     }
   }
 
@@ -701,6 +733,8 @@ export class HarmoniaClient {
         // The answer for a scope nothing reads any more.
         if (body.value.subscriptionId) return;
         if (body.value.retryable) throw body.value;
+        if (body.value.code === ErrorCode.UPDATE_REQUIRED)
+          return this.requireUpdate(connection, body.value);
         this.close();
         this.options.onError(body.value);
         return;

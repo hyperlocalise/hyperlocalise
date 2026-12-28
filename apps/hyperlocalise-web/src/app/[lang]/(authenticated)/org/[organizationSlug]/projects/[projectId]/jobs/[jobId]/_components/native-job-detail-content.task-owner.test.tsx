@@ -347,7 +347,7 @@ describe("the task page for someone here through a task they own", () => {
     mocks.markDone.mockRejectedValue(
       new GoSvcClientError({
         code: "untranslated_strings",
-        message: "2 strings of this job are not translated yet",
+        message: "2 strings of this job are untranslated",
         status: 409,
         details: { count: 2 },
       }),
@@ -357,10 +357,10 @@ describe("the task page for someone here through a task they own", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
     fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
 
-    await screen.findByText(/2 strings of this job are not translated yet/);
+    await screen.findByText(/2 strings of this job are untranslated/);
     const link = screen.getByRole("link", { name: "Show untranslated strings" });
     expect(link.getAttribute("href")).toContain("queueFilter=untranslated");
-    expect(screen.queryByRole("button", { name: "Complete anyway" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark done anyway" })).toBeNull();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -370,7 +370,7 @@ describe("the task page for someone here through a task they own", () => {
       .mockRejectedValueOnce(
         new GoSvcClientError({
           code: "untranslated_strings",
-          message: "2 strings of this job are not translated yet",
+          message: "2 strings of this job are untranslated",
           status: 409,
           details: { count: 2 },
         }),
@@ -380,7 +380,7 @@ describe("the task page for someone here through a task they own", () => {
     renderPage({ canEditJobFields: true, canMarkAnyTaskDone: true });
     fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
     fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
-    fireEvent.click(await screen.findByRole("button", { name: "Complete anyway" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mark done anyway" }));
 
     await waitFor(() =>
       expect(mocks.markDone).toHaveBeenLastCalledWith("acme", "job_1", {

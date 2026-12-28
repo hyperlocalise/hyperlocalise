@@ -16,7 +16,7 @@ import { expect, fn } from "storybook/test";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { QaCheckSettingCard } from "./qa-check-setting-card";
-import { qaMqmFindings, qaWorkspaceFindings } from "./qa-findings.fixture";
+import { qaLengthFinding, qaMqmFindings, qaWorkspaceFindings } from "./qa-findings.fixture";
 import { QaFindingsTable } from "./qa-findings-table";
 
 const done = () => Promise.resolve();
@@ -64,12 +64,32 @@ type Story = StoryObj<typeof meta>;
 /** Errors first, with a checkbox for each finding that is still open. */
 export const Default: Story = {};
 
+/** Says how much to cut and marks it, also in a long text, where the start is left out. */
+export const OverTheLimit: Story = {
+  args: {
+    findings: [
+      qaLengthFinding,
+      {
+        ...qaLengthFinding,
+        id: "finding_length_long",
+        key: "account.notifications.help",
+        message: "Translation exceeds 200 characters.",
+        targetText:
+          "Erhalte eine Nachricht, sobald eine Übersetzung geprüft, freigegeben oder zurückgeschickt wurde, und lege fest, ob sie per E-Mail oder in der App ankommt. Du kannst jede Nachricht einzeln abschalten oder für alle Projekte pausieren.",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("6 characters over the limit of 24.")).toBeVisible();
+  },
+};
+
 /** Press a finding, or J and K, to read it in full. */
 export const Details: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /dashboard\.reviews\.pending/ }));
     await expect(
-      await canvas.findByRole("complementary", { name: "Finding details" }),
+      await canvas.findByRole("complementary", { name: "QA issue details" }),
     ).toBeInTheDocument();
   },
 };
@@ -85,9 +105,7 @@ export const NotIgnored: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Ignore" }));
     const items = canvasElement.ownerDocument.body.querySelectorAll("[role=menuitem]");
     await userEvent.click(items[0]!);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Couldn't update this finding",
-    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't update this issue");
   },
 };
 

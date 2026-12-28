@@ -109,8 +109,8 @@ export const productUpdatesMessages = defineMessages({
   },
   managerNotesText: {
     defaultMessage:
-      "Write down the budget or the real deadline under a job's description. Translators, reviewers and vendors never see it.",
-    id: "3QuIQRXdqs",
+      "Write down the budget or the real due date under a job's description. Translators, reviewers and vendors never see it.",
+    id: "ZGhepJ//gQ",
     description: "Text of a product update about notes for managers on a job",
   },
   syncServicesTitle: {

@@ -39,7 +39,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK, Arabic and Hindi end marks such as `。`, `：`, `؟` and `।` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
-| **Unedited memory match** | Platform only | Off | The translation is still the one of a close [translation memory](/platform/knowledge/translation-memory) match, whose source text is different. See [Unedited memory matches](#unedited-memory-matches). |
+| **Unedited TM match** | Platform only | Off | The translation is still the one of a close [translation memory](/platform/knowledge/translation-memory) match, whose source text is different. See [Unedited memory matches](#unedited-memory-matches). |
 | **Custom checks** | Platform only | Warning | The translation breaks a rule you wrote yourself. See [Custom checks](#custom-checks). |
 | **Grammar** | Platform only | Off | AI finds words that break a grammar rule of the target language, such as a wrong article, case or verb form. Uses AI. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
@@ -48,6 +48,8 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 A translation with no text is reported once: as **Missing translation** when it is empty, or as **Only spaces** when it contains only spaces. No other check runs on it. If you turn **Only spaces** off, only spaces count as a **Missing translation**.
 
 **Numbers** and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words.
+
+A character limit counts every character as one, also an emoji or a Japanese character. In a plural or select, only the longest form counts, because people never see more than one. Placeholders count as they are written.
 
 **Character limit exceeded** is Must fix by default: the Content Editor and find and replace refuse a translation over the string's limit until it is shortened. To let translators save past it, select **Translators can dismiss** for the check, or set it to **Warning**. This applies to existing projects too, unless an admin already chose **Translators can dismiss** for it.
 
@@ -66,7 +68,7 @@ The QA view marks spacing problems so you can see them. Select **Show spaces** t
 
 ### Unedited memory matches
 
-A close match translates a similar text, not this one. **Unedited memory match** finds the translations that someone, or a job, took from such a match and left as they were. It also finds a translation that nobody changed after its source text did. The finding names the match's source text and its score, so you can see what differs.
+A close match translates a similar text, not this one. **Unedited TM match** finds the translations that someone, or a job, took from such a match and left as they were. It also finds a translation that nobody changed after its source text did. The finding names the match's source text and its score, so you can see what differs.
 
 It is off by default, because two similar texts can have the same translation. Turn it on in **QA** → **QA settings**, under **Language and terminology**. It is for native projects, and runs in project QA scans and in the Content Editor, once the matches of the open string have loaded.
 
@@ -113,7 +115,7 @@ AI can be wrong, above all in short strings without context. The check starts as
 
 ## Work with findings
 
-In **QA** → **Findings**, filter by project, language, check, severity, and review status.
+In **QA** → **Issues**, filter by project, language, check, severity, and review status.
 
 - **Fix in editor** opens the string in the Content Editor.
 - **Ignore** a finding that is not a real problem. Pick a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. An ignored finding applies only to that translation and check; it comes back if the text or check changes.

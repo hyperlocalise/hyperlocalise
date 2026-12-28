@@ -24,10 +24,8 @@ import { WorkspaceGoogleDriveFolderTree } from "./workspace-google-drive-folder-
 
 export function WorkspaceGoogleDriveFolderManagement({
   organizationSlug,
-  disabled = false,
 }: {
   organizationSlug: string;
-  disabled?: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -44,7 +42,6 @@ export function WorkspaceGoogleDriveFolderManagement({
       folders={foldersQuery.data ?? []}
       isLoading={foldersQuery.isPending}
       isError={foldersQuery.isError}
-      disabled={disabled}
       renderTree={(tree) => (
         <WorkspaceGoogleDriveFolderTree organizationSlug={organizationSlug} {...tree} />
       )}

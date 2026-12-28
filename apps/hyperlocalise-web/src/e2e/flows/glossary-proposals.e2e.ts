@@ -69,7 +69,7 @@ import {
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** For the test that also waits for two AI jobs. */
@@ -160,7 +160,7 @@ async function sendProposal(
     .fill(input.source);
   // The glossary's only target language, French, is picked already.
   await form.getByLabel(uiText(messages.translation), { exact: true }).fill(input.translation);
-  await form.getByLabel(uiText(messages.why), { exact: true }).fill(input.reason ?? "");
+  await form.getByLabel(optionalName(messages.why), { exact: true }).fill(input.reason ?? "");
   await form.getByRole("button", { name: uiText(messages.submit), exact: true }).click();
   return form;
 }
@@ -318,7 +318,7 @@ describe("glossary proposals", () => {
       await dialog
         .getByRole("button", { name: uiText(messages.reasonMeaning), exact: true })
         .click();
-      await dialog.getByLabel(uiText(messages.rejectNote), { exact: true }).fill(note);
+      await dialog.getByLabel(optionalName(messages.rejectNote), { exact: true }).fill(note);
       await dialog.getByRole("button", { name: uiText(messages.reject), exact: true }).click();
       await waitForDone(page, messages.rejectedMark);
 

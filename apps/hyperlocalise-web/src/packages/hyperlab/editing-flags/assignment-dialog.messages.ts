@@ -54,8 +54,8 @@ export const assignmentDialogMessages = defineMessages({
     description: "Label of the JSON field in the assignment dialog",
   },
   assignmentValueHint: {
-    defaultMessage: "Optional. Apps get it with the flag.",
-    id: "aWTc7VJymd",
+    defaultMessage: "Apps get it with the flag.",
+    id: "wsy/Z5+VmS",
     description: "Hint of the JSON field in the assignment dialog",
   },
   add: {

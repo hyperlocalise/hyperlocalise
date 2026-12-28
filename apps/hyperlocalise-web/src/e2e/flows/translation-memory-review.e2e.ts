@@ -97,7 +97,7 @@ import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/sa
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { chooseProperty } from "../helpers/property-menu";
 import { deleteDialog } from "../helpers/delete-dialog";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const pageMessages = {
@@ -326,7 +326,9 @@ describe("translation memory entries", () => {
       await dialog
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
-      await textField(dialog, uiText(addMemoryEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await textField(dialog, optionalName(addMemoryEntryDialogMessages.keyLabel)).fill(
+        "home.greeting",
+      );
       await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
       await page
         .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })
@@ -514,13 +516,13 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Sign out", targetText: "Se déconnecter" },
         { sourceText: "Log in", targetText: "Se connecter" },
         { sourceText: "Save changes", targetText: "Enregistrer" },
       ]);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Save changes"]);
+      await tickEntries(page, ["Sign out", "Save changes"]);
       // Someone else saves an entry after this page read it.
       await db
         .update(schema.memoryEntries)
@@ -536,7 +538,7 @@ describe("translation memory entries", () => {
       expect(await snapshotEntries(memory.id)).toEqual(edited);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Save changes"]);
+      await tickEntries(page, ["Sign out", "Save changes"]);
       await returnToDraft.click();
       await waitForResult(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
       const after = await snapshotEntries(memory.id);
@@ -627,7 +629,7 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Sortir", reviewStatus: "rejected" },
+        { sourceText: "Sign out", targetText: "Sortir", reviewStatus: "rejected" },
         { sourceText: "Log in", targetText: "Entrer", reviewStatus: "rejected" },
         // Rejected and a copy, so the first clean up takes it.
         { sourceText: "Reset", targetText: "Reset", reviewStatus: "rejected" },
@@ -661,14 +663,14 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Sign out", targetText: "Se déconnecter" },
         { sourceText: "Log in", targetText: "Se connecter" },
         { sourceText: "Save changes", targetText: "Enregistrer" },
       ]);
       const before = await snapshotEntries(memory.id);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Log in"]);
+      await tickEntries(page, ["Sign out", "Log in"]);
       const deleteSelected = selectionButton(page, uiText(listMessages.deleteSelected));
       await deleteSelected.click();
       const dialog = page.getByRole("alertdialog", {
@@ -1174,7 +1176,7 @@ describe("translation memory entries", () => {
       const page = getE2ePage();
       const { identity, slug, memory, entryIds } = await signInWithMemory(page, [
         { sourceText: "Save changes", targetText: "Enregistrer", reviewStatus: "pending" },
-        { sourceText: "Log out", targetText: "Sortir", reviewStatus: "pending" },
+        { sourceText: "Sign out", targetText: "Sortir", reviewStatus: "pending" },
       ]);
       const [saveId, logOutId] = entryIds;
       const signInAs = async (role: "translator" | "reviewer") => {
@@ -1230,7 +1232,7 @@ describe("translation memory entries", () => {
       expect((await reviewer.review(logOutId!, 1, "rejected")).status).toBe(200);
       // A reviewer can change an entry's state in its details, but not its text.
       await openMemoryPage(page, slug, memory.id);
-      const reviewDetails = await openEntryDetails(page, "Log out");
+      const reviewDetails = await openEntryDetails(page, "Sign out");
       await reviewDetails
         .getByRole("button", { name: uiText(detailMessages.changeReviewState), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
@@ -1294,7 +1296,7 @@ describe("translation memory entries", () => {
         await callGoSvc(auth, "POST", url("entries"), {
           sourceLocale: "en-US",
           targetLocale: "fr-FR",
-          sourceText: "Log out",
+          sourceText: "Sign out",
           targetText: "Quitter",
         }),
         await callGoSvc(auth, "PATCH", url("entries", entryId!), {

@@ -94,7 +94,7 @@ export const GuidelineHalted: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(
-        "Guideline checks stopped before every translation was reviewed. Findings from this scan are incomplete, and older guideline findings stay open.",
+        "Guideline checks stopped before every translation was reviewed. Issues from this scan are incomplete, and older guideline issues stay open.",
       ),
     ).toBeInTheDocument();
   },
@@ -111,7 +111,7 @@ export const GrammarIncomplete: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByText(
-        "The grammar check did not reach every string. Older grammar findings stay open.",
+        "The grammar check did not reach every string. Older grammar issues stay open.",
       ),
     ).toBeInTheDocument();
   },

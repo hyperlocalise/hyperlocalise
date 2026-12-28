@@ -232,6 +232,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
 
+- **A character limit says what is left: "8 left", amber near the limit, and red "2 over" once it is passed, with the count beside it. The letters after the limit are marked in the text. Use [`ContentEditorCharacterMeter`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.tsx), and `overLimit` on `MessageText`.**
+  Near is the last tenth of the limit, and at least the last two characters. Exactly at the limit still fits, so it is amber. Where there is no room, such as the end of a closed row, only "2 over" shows. Without a limit, only the count shows, in grey.
+  Count with `stringLength`, never `.length`: an emoji is one character, and only the longest form of a plural counts. QA counts the same way in Go.
+  Text in an image or a video has no limit that somebody set. It is amber, never red, and says "May not fit" when it is a guess and "Doesn't fit" when it is measured, with how much longer it is than the original.
+  Why: a translator wants to know how much to cut and where. With "22 / 20 characters" they have to work that out.
+  Not for: limits on what people type elsewhere, such as a project's name.
+  Example: [`character-meter.stories.tsx`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.stories.tsx).
+  <!-- 2026-12-28: chose "A. What is left" from three mock-ups (HL-2651) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.
@@ -279,7 +288,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | `waiting` | Amber, three quarters full | Waits for a person                     | Needs review, Not verified           |
   | `problem` | Amber, exclamation mark    | Went partly wrong                      | Partly imported, Out of date         |
   | `failed`  | Red, cross                 | Went wrong                             | Failed, Rejected                     |
-  | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
+  | `done`    | Green, check               | Went well, or is on                    | Done, Approved, Live, Connected      |
   | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
 
   Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
@@ -565,6 +574,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **On a settings page each setting is saved by itself. A switch, a choice or a list is saved at once and says "Saved" beside its name. Text is an open field that gets ✕ and ✓ inside it once it changes, for Cancel and Save: Enter saves, Escape puts the saved text back.** A long form whose fields belong together, such as a sync, an automation, an experiment or a flag, is saved as a whole, and its on and off choices are checkboxes. A dialog keeps its one button at the bottom. A page saves in one of these ways, never two.
+  The long form is a [`SaveForm`](apps/hyperlocalise-web/src/components/ui/save-form.tsx) around the whole page. One bar stays in view with the number of unsaved changes, Discard and Save changes, and each changed field says "Not saved" beside its name: one mark is one change. Nothing else on the page is a solid button while the bar is there. Adding or removing a whole thing, such as a version of an experiment, still happens at once, because it asks in its own dialog.
   Use [`TextSetting`](apps/hyperlocalise-web/src/components/settings/text-setting.tsx) with `useTextSetting`. A list of several choices is saved when it closes, and when its save fails it shows what is saved again, with a Try again. A list or group that is saved as a whole goes through [`useChangesInTurn`](apps/hyperlocalise-web/src/hooks/use-changes-in-turn.ts), so two quick changes don't undo each other. For a text in a row that has no label, use `TextSettingField`. A page with text that isn't saved asks before people leave it.
   Why: a choice is easy to change back, but half a name is not a name, and people should not have to look for the button that belongs to what they changed.
   Example: [`general-settings.tsx`](apps/hyperlocalise-web/src/packages/projects/editing-project-settings/general-settings.tsx) and the stories of [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
@@ -575,6 +585,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   In a dialog the button can always be pressed. It then shows every mistake at once, counts them beside itself ("2 fields to fix"), and moves the cursor to the first. It is off only while something loads, or when there is nothing to send. Give a field `required="Enter a name."`, and a [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx) `missing` for a choice that isn't made. The dialog does the rest.
   Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx), and Fields To Fix in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
   <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
+
+- **A field that can stay empty says "Optional" in grey after its name. Nothing marks the fields that are needed: no red star, no "(required)".** The word is not in the name, the help or the placeholder. Where every field can stay empty, none says so.
+  Use `optional` on [`FieldLabel`](apps/hyperlocalise-web/src/components/ui/field.tsx), [`Label`](apps/hyperlocalise-web/src/components/ui/label.tsx) or [`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx). It is part of the name, so screen readers say it too.
+  Why: most fields are needed, so a star on each says little, and red is for mistakes. A word in brackets had a different look in every form.
+  Lint: `hyperlocalise/one-optional-mark`.
+  Example: the Optional story in [`field.stories.tsx`](apps/hyperlocalise-web/src/components/ui/field.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" (HL-2640) -->
 
 - **A dialog asks before it closes when people typed something in it: "Discard your changes?", with Keep editing and Discard. A dialog with nothing new in it closes at once.** A search is not something to lose.
   `FormDialog` notices typed text by itself. Tell it with `hasChanges` when people choose more than they type, and give it `false` when closing loses nothing.
@@ -761,10 +778,29 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
-  What is translated into is a "language", never a "locale". A text to translate is a "string", never a "segment". "Segment" stays for translation memories and for the rules that split text, and "locale" for what another service or a file calls so.
+  The names for what has had two or more:
+
+  | Say                                                                              | Not                                                                              |
+  | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | String                                                                           | Segment, except in the rules that split text                                     |
+  | Language, also for images and videos                                             | Locale, except where another service or a file says so. Market, except in Domains |
+  | Translation memory, or TM where room is short. A row in it is an entry           | Memory, TM segment, translation unit                                                               |
+  | QA issue                                                                         | Finding                                                                          |
+  | Suggestion                                                                       | Recommendation, proposal                                                         |
+  | Query                                                                            | Question. Issue, except in Linear, Jira and Crowdin                              |
+  | Workspace, member, due date                                                      | Organization, teammate or user, deadline                                         |
+  | Untranslated, Needs review, Approved. "3 to review" with a number                | Not translated, in review, waiting for review, ready for review, unreviewed      |
+  | Done, Mark done                                                                  | Succeeded, Complete anyway                                                       |
+  | Approve a translation, a term or an entry. Accept a job, invitation or suggestion | Confirm                                                                          |
+  | Import what comes in, push what goes out                                         | Ingest, write-back. Pull, except in Git and on the command line                  |
+  | Choose from a list, select rows or objects                                       | Pick                                                                             |
+  | Turn on, turn off                                                                | Enable, disable, activate                                                        |
+  | Sign out                                                                         | Log out                                                                          |
+
+  These stay apart, because they mean two things: Delete is gone for good, and Remove takes something out of a place where it still exists. "New job" opens the dialog, and "Create job" is its last button. Add puts something into a list. Review is checking and approving, and Proofread is a kind of job. Source is the text to translate, and Original is the first version of an image, a video or its sound.
   Lint: `hyperlocalise/one-name`, which knows the words that were replaced.
   Why: two names look like two features.
-  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string" -->
+  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string"; 2026-12-28: chose "Approve the whole list" from the word list (HL-2652) -->
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 
@@ -806,7 +842,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: the same action then behaves the same everywhere, and a new tab has no way back.
   Lint: `hyperlocalise/own-pages-same-tab`.
   How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
-  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  Example: the issues in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
   <!-- 2026-12-28: same request as the path -->
 
 ## Progress and waiting

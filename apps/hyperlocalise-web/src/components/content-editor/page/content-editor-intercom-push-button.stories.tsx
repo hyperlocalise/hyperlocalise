@@ -127,7 +127,7 @@ export const DefaultsToOpenArticle: Story = {
       ).toBeVisible(),
     );
     await expect(dialog).toHaveTextContent(
-      "Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
+      "Keep Intercom drafts that people edited after the last push. Unchanged approved text is skipped.",
     );
     const openArticle = await dialogCanvas.findByRole("checkbox", {
       name: /reset-your-password/i,

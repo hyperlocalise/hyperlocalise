@@ -659,7 +659,7 @@ export const SavedViews: Story = {
                 id: "view-review",
                 list: "content-editor",
                 projectId: "project-1",
-                name: "Waiting for review",
+                name: "Needs review",
                 description: "What Linh checks every morning",
                 icon: { type: "icon", name: "eye", color: "peach" },
                 state: { filter: "needs_review" },
@@ -676,7 +676,7 @@ export const SavedViews: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await canvas.findByRole("button", { name: "Waiting for review" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Needs review" }));
     // Its filters replace the ones that were on.
     await expect(
       await canvas.findByRole("button", { name: "Status: Not approved. Change" }),

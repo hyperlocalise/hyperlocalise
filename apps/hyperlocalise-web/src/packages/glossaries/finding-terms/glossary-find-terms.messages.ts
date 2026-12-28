@@ -109,8 +109,8 @@ export const glossaryFindTermsMessages = defineMessages({
   },
   truncatedDescription: {
     defaultMessage:
-      "These projects hold more text than one search can read. Pick a project or a file to search the rest.",
-    id: "9o6ktaA6Z8",
+      "These projects hold more text than one search can read. Choose a project or a file to search the rest.",
+    id: "K229qVvbVZ",
     description: "Text of the notice shown when the projects hold too much text for one search",
   },
   columnTerm: {

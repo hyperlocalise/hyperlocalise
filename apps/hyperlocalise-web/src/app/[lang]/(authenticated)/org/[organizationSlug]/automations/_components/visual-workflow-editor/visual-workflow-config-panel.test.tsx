@@ -426,7 +426,7 @@ describe("VisualWorkflowConfigPanel", () => {
     expect(screen.getByRole("combobox", { name: "Resource" })).toBeInTheDocument();
     expect(screen.getByLabelText("Project folder")).toBeInTheDocument();
     expect(screen.queryByLabelText("GitHub repository ID")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Project ID (optional)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Project ID Optional")).not.toBeInTheDocument();
   });
 
   it("shows the GitLab branch and language file path fields", async () => {
@@ -875,7 +875,7 @@ describe("VisualWorkflowConfigPanel", () => {
       />,
     );
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Reason (optional)" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason Optional" }), {
       target: { value: "Done early" },
     });
     expect(onChangeConfig.mock.calls.at(-1)?.[0]).toEqual({
@@ -2398,7 +2398,7 @@ describe("Translation QA configuration", () => {
     );
     expect(screen.getByRole("checkbox", { name: "placeholder mismatch" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Project policies" })).toBeInTheDocument();
-    expect(screen.queryByRole("textbox", { name: "Job (optional)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Job Optional" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Target languages" })).not.toBeInTheDocument();
   });
 });
@@ -2541,7 +2541,7 @@ describe("Pick assignee routing list", () => {
   it("names the step it edits above the tabs", () => {
     renderStepPanel(pickAssignee([]));
 
-    expect(screen.getByRole("heading", { name: "Pick assignee" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose assignee" })).toBeInTheDocument();
   });
 
   it("reads each rule as a sentence and marks one that gives work to nobody", () => {

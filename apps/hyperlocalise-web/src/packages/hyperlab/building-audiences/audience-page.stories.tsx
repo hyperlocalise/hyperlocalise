@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import {
   hyperlabAudienceUsage,
@@ -71,6 +71,16 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByDisplayValue("Visitors in Japan")).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Japan checkout headline" })).toBeInTheDocument();
+  },
+};
+
+/** A running experiment uses it, so the button opens a review first. */
+export const NotSaved: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByDisplayValue("Visitors in Japan"), " and Korea");
+    const bar = within(canvas.getByRole("region", { name: "Unsaved changes" }));
+    await waitFor(() => expect(bar.getByText("1 unsaved change")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Review changes" })).toBeEnabled();
   },
 };
 

@@ -107,7 +107,7 @@ describe("ContentEditorTmMatchDetailsMenu", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Match details" }));
 
-    const memory = await screen.findByRole("menuitemcheckbox", { name: "Memory name" });
+    const memory = await screen.findByRole("menuitemcheckbox", { name: "Translation memory" });
     const source = screen.getByRole("menuitemcheckbox", { name: "Source text" });
     expect(memory).not.toBeChecked();
     expect(source).toBeChecked();

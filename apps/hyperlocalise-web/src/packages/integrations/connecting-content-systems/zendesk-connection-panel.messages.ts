@@ -105,8 +105,8 @@ export const zendeskConnectionPanelMessages = defineMessages({
     description: "Help text of the field for the subdomain of the Zendesk account",
   },
   brandLabel: {
-    defaultMessage: "Brand subdomain (optional)",
-    id: "emFllxGrkg",
+    defaultMessage: "Brand subdomain",
+    id: "V5wbIUrwJi",
     description: "Label of the field for the subdomain of a brand in Zendesk",
   },
   brandHelp: {

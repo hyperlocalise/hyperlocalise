@@ -31,6 +31,15 @@ export type Chunk = { kind: CacheKind; index: number; rows: Row[] };
 /** The rows of every chunk as last stored, by kind and index. */
 export type Chunks = Record<CacheKind, Row[][]>;
 
+/** About the space a value takes. Browsers store other scripts than Latin in two bytes a letter. */
+function sizeOf(value: unknown): number {
+  if (typeof value === "string") return value.length * (/[\u0100-\uffff]/.test(value) ? 2 : 1);
+  if (typeof value !== "object" || value === null) return 1;
+  return Object.values(value).reduce((sum: number, part) => sum + sizeOf(part), 0);
+}
+/** The size that a limit on the replica counts. */
+export const chunkBytes = ({ rows }: Chunk) => rows.reduce((sum, row) => sum + sizeOf(row), 0);
+
 /** The key a row has in its map of the cache. */
 const idOf = (kind: CacheKind, row: Row) => (ROW_ID[kind] as (row: Row) => string)(row);
 

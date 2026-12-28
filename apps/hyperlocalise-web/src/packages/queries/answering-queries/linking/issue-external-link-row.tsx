@@ -88,14 +88,13 @@ function LinkForm({
           ) : null}
         </Field>
         <Field>
-          <FieldLabel htmlFor={labelId}>
+          <FieldLabel htmlFor={labelId} optional>
             <FormattedMessage {...messages.label} />
           </FieldLabel>
           <Input
             id={labelId}
             size="sm"
             value={label}
-            placeholder={intl.formatMessage(messages.labelPlaceholder)}
             onChange={(event) => setLabel(event.target.value)}
           />
         </Field>

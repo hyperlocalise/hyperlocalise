@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -387,7 +388,8 @@ describe("custom placeholder patterns", () => {
         .getByRole("alert")
         .filter({ hasText: uiText(patternMessages.patternErrorInvalid, { line: 1 }) })
         .waitFor({ timeout: UI_TIMEOUT_MS });
-      expect(await saveSettingButton(dialog, "placeholderFormat").isDisabled()).toBe(true);
+      await saveSettingButton(dialog, "placeholderFormat").click();
+      await dialog.getByText(uiText(formDialogMessages.fieldsToFix, { count: 1 })).waitFor();
       expect((await readFileSettings(projectId, path)).placeholderPatterns).toBeNull();
     },
     TEST_TIMEOUT_MS,

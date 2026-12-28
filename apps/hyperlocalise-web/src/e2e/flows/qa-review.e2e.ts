@@ -107,7 +107,7 @@ async function exportFile(page: Page, menu: string, format: "exportCsv" | "expor
 
 function sheetRows(workbook: Buffer, sheet: string) {
   const book = XLSX.read(workbook, { type: "buffer" });
-  expect(book.SheetNames).toEqual(["Summary", "Findings"]);
+  expect(book.SheetNames).toEqual(["Summary", "Issues"]);
   return XLSX.utils.sheet_to_json<string[]>(book.Sheets[sheet]!, { header: 1, defval: "" });
 }
 
@@ -364,7 +364,7 @@ describe("QA review", () => {
       const scores = sheetRows(scorecard.content, "Summary").find(([first]) => first === "fr-FR");
       expect(scores?.slice(0, 6)).toEqual(["fr-FR", "53.33", "no", "7", "0", "15"]);
       const columns = ["Key", "Check", "Severity", "Points", "Translation"];
-      expect(findingColumns(sheetRows(scorecard.content, "Findings"), columns)).toEqual([
+      expect(findingColumns(sheetRows(scorecard.content, "Issues"), columns)).toEqual([
         [PROBLEM_KEYS.glossary, "glossary_violation", "minor", "1", "Ouvrez votre chariot"],
         [PROBLEM_KEYS.spelling, "spelling", "minor", "1", "Bienvenue dans votre espacce"],
         [PROBLEM_KEYS.numbers, "numbers_mismatch", "major", "5", "Votre essai dure 15 jours"],
@@ -380,7 +380,7 @@ describe("QA review", () => {
       for (const { summary, findings } of [
         {
           summary: sheetRows(workbook.content, "Summary"),
-          findings: sheetRows(workbook.content, "Findings"),
+          findings: sheetRows(workbook.content, "Issues"),
         },
         { summary: csvRows, findings: csvRows },
       ]) {

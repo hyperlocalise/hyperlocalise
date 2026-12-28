@@ -44,14 +44,14 @@ Select a row in **Queue** or click a string in the preview. The Content Editor l
 
 On a native project, **Approve** saves the current target text. On a TMS-backed project, **Save to provider** (or **Approve**) writes the target back to the provider.
 
-The editor header shows **Ingest** and **Push** only for the open file:
+The editor header shows **Import** and **Push** only for the open file:
 
-- [Google Drive](/integrations/google-drive) — **Ingest** and **Push to Google Drive**
-- [Intercom](/platform/connections/intercom) — **Ingest** and **Push to Intercom**
-- [Sanity](/platform/connections/sanity) — **Ingest** and **Push to Sanity**
-- [Braze](/platform/connections/braze) — **Ingest** and **Push to Braze**
+- [Google Drive](/integrations/google-drive) — **Import** and **Push to Google Drive**
+- [Intercom](/platform/connections/intercom) — **Import** and **Push to Intercom**
+- [Sanity](/platform/connections/sanity) — **Import** and **Push to Sanity**
+- [Braze](/platform/connections/braze) — **Import** and **Push to Braze**
 
-Those actions stay hidden on other files and on the all-files queue. **Ingest** queues the same import as Automations **Run now**. Push writes copies or drafts to the connected service. Those actions do not publish. **Push to Braze** writes locale-suffixed email-template copies or campaign/Canvas translation maps, depending on the open file.
+Those actions stay hidden on other files and on the all-files queue. **Import** queues the same import as Automations **Run now**. Push writes copies or drafts to the connected service. Those actions do not publish. **Push to Braze** writes locale-suffixed email-template copies or campaign/Canvas translation maps, depending on the open file.
 
 Translators can prepare drafts; approval requires a reviewer, localization manager, or administrator with project access. See [Roles and permissions](/platform/workspace/roles).
 
@@ -176,7 +176,7 @@ Use **Filter queue** and **Search key, source, or translation…** to narrow the
 
 On native projects, select **Whole words only** in the search box to leave out matches inside longer words, so that *cat* doesn't find *catalog*. The button appears once you type.
 
-Next to it, select **Regular expression** (`.*`) to search for a pattern, such as `colou?r` for *color* and *colour*, or `\d+ (days|weeks)`. The search looks at the key, the source, the translation and the context note one by one, so `^` and `$` are the start and the end of each. It ignores upper and lower case; start with `(?-i)` when case matters. An inline tag counts as one character that is no letter, digit or space. Spaces before and after the expression are ignored, so write `\s` for one. Lookahead, lookbehind and backreferences are not supported. While an expression is not valid, the search box says so and the list stays as it was.
+Next to it, select **Regular expression** (`.*`) to search for a pattern, such as `colou?r` for *color* and *colour*, or `\d+ (days|weeks)`. The search looks at the key, the source, the translation and the context note one by one, so `^` and `$` are the start and the end of each. It ignores upper and lower case; start with `(?-i)` when case matters. An inline tag counts as one character that is no letter, digit or space. Spaces before and after the expression are ignored, so write `\s` for one. Lookahead, lookbehind and backreferences are not supported. While an expression is not valid, or has too many large repeats, the search box says so and the list stays as it was. A search that takes longer than 5 seconds stops: make the expression simpler, or search in one file.
 
 Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further.
 
@@ -206,7 +206,7 @@ On native projects, **Numbers** finds strings that are nothing but numbers. **On
 
 On native projects, **Inline tags** finds strings by the tags inside their source text, such as bold, links or line breaks. **Has inline tags** lists the strings where tags need care, and **No inline tags** lists plain text. Tags that are written out, such as `<b>`, count, and so does the hidden formatting that the editor shows as a tag. Placeholders such as `{name}` don't. To start with the strings that have the most tags, [sort the list](#sort-the-list). The tags people give a string are under **Labels**.
 
-On native projects, **Memory match** finds the strings that a job filled from your translation memory, by how close the match was. Pick a range, such as **Fuzzy · 85–94%**, or type your own under **From** and **To**, from 50 to 101. An exact match that was translated under the same key and context scores 101%. A string stays in its range after somebody edits the translation. To see only the matches that nobody has edited, also choose **Translation memory** under **Text from**. A string leaves the range when a later job or import replaces the translation. The filter doesn't find matches that somebody inserted by hand, matches from a job that was deleted, or matches from jobs on chosen strings that ran before this filter was added.
+On native projects, **TM match** finds the strings that a job filled from your translation memory, by how close the match was. Pick a range, such as **Fuzzy · 85–94%**, or type your own under **From** and **To**, from 50 to 101. An exact match that was translated under the same key and context scores 101%. A string stays in its range after somebody edits the translation. To see only the matches that nobody has edited, also choose **Translation memory** under **Text from**. A string leaves the range when a later job or import replaces the translation. The filter doesn't find matches that somebody inserted by hand, matches from a job that was deleted, or matches from jobs on chosen strings that ran before this filter was added.
 
 On native projects, you can find strings by what people wrote about them: under **Comments**, type in **Words in comments**. It looks at comments and replies in the editor's language, open and resolved, and ignores upper and lower case. The search box above the list doesn't look at comments. When it finds nothing, select **Search in comments** to look for the same words there.
 

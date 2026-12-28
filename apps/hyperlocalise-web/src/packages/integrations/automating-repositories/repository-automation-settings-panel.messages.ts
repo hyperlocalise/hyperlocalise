@@ -56,8 +56,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Trigger mode option when automation runs on a schedule",
   },
   enableRepositoryHint: {
-    defaultMessage: "Enable this repository to configure translation automation.",
-    id: "JUWqOD5PWj",
+    defaultMessage: "Turn on this repository to configure translation automation.",
+    id: "d4xCNC0DPM",
     description:
       "Hint shown when repository automation cannot be configured because repo is disabled",
   },
@@ -241,8 +241,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Section description for GitHub status check settings",
   },
   statusCheckEnabledLabel: {
-    defaultMessage: "Enable check run",
-    id: "NPcxGbshkv",
+    defaultMessage: "Turn on check run",
+    id: "4lA+ClhSp7",
     description: "Label for enabling GitHub status checks",
   },
   statusCheckEnabledDescription: {

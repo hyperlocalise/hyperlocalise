@@ -30,8 +30,8 @@ export const jobStatusDialogsMessages = defineMessages({
     description: "Title of the cancel job confirmation dialog",
   },
   completeTaskAnyway: {
-    defaultMessage: "Complete anyway",
-    id: "kDdNfxgqqW",
+    defaultMessage: "Mark done anyway",
+    id: "WB3+uAmB0a",
     description:
       "Confirm button that lets a reviewer or manager finish a job although some of its strings are not translated",
   },
@@ -74,15 +74,15 @@ export const jobStatusDialogsMessages = defineMessages({
   },
   markTaskDoneUntranslated: {
     defaultMessage:
-      "{count, plural, one {# string of this job is not translated yet. Translate it before marking the job done.} other {# strings of this job are not translated yet. Translate them before marking the job done.}}",
-    id: "WVdlqCueJv",
+      "{count, plural, one {# string of this job is untranslated. Translate it before marking the job done.} other {# strings of this job are untranslated. Translate them before marking the job done.}}",
+    id: "tTwJtFGLjz",
     description:
       "Mark job done dialog body when some of the job's strings have no translation in one of its languages",
   },
   markTaskDoneUntranslatedManager: {
     defaultMessage:
-      "{count, plural, one {# string of this job is not translated yet. You can still complete the job, and the activity log will record it.} other {# strings of this job are not translated yet. You can still complete the job, and the activity log will record them.}}",
-    id: "672t+L6ljy",
+      "{count, plural, one {# string of this job is untranslated. You can still mark the job done, and the activity log will record it.} other {# strings of this job are untranslated. You can still mark the job done, and the activity log will record them.}}",
+    id: "2wBbrGzfdX",
     description:
       "Mark job done dialog body for a reviewer or manager when some of the job's strings have no translation",
   },

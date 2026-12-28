@@ -85,5 +85,5 @@ export function uneditedMatchMessage(match: { sourceText: string; matchPercent: 
           .join("")
           .trimEnd()}…`
       : source.join("");
-  return `Same as the translation of a close memory match, “${shown}” (${match.matchPercent}%). Check whether it needs a change.`;
+  return `Same as the translation of a close TM match, “${shown}” (${match.matchPercent}%). Check whether it needs a change.`;
 }

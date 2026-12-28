@@ -119,11 +119,14 @@ export const Default: Story = {
   },
 };
 
-/** The footer says what is missing. */
-export const NoTitle: Story = {
-  args: { form: { ...form, title: "" } },
-  play: async () => {
-    await expect(await screen.findByRole("button", { name: "Create job" })).toBeDisabled();
+/** The button says everything that is missing at once. */
+export const NothingChosen: Story = {
+  args: { form: { ...form, title: "", fileIds: [], locales: [] } },
+  play: async ({ args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(screen.getByText("3 fields to fix")).toBeVisible());
+    await expect(screen.getByText("Enter a job title.")).toBeInTheDocument();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
   },
 };
 

@@ -85,7 +85,7 @@ describe("findUneditedMatch", () => {
 describe("uneditedMatchMessage", () => {
   it("names the match, on one line and shortened", () => {
     expect(uneditedMatchMessage({ sourceText: "Delete\nthis file", matchPercent: 82 })).toBe(
-      "Same as the translation of a close memory match, “Delete this file” (82%). Check whether it needs a change.",
+      "Same as the translation of a close TM match, “Delete this file” (82%). Check whether it needs a change.",
     );
     const long = uneditedMatchMessage({ sourceText: "é".repeat(200), matchPercent: 82 });
     expect(long).toContain(`“${"é".repeat(79)}…”`);

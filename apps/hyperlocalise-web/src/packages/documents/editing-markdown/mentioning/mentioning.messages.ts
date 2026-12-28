@@ -31,8 +31,8 @@ export const mentioningMessages = defineMessages({
     description: "Name of the @ menu in the text editor, for screen readers",
   },
   mentionUsersSection: {
-    defaultMessage: "Users",
-    id: "GqfMhL6Yw/",
+    defaultMessage: "Members",
+    id: "tN5VUuIwgq",
     description: "Section header for people in the @ mention popover",
   },
   mentionGroupsSection: {

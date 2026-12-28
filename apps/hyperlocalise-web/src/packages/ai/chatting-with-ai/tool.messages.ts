@@ -40,15 +40,14 @@ export const toolMessages = defineMessages({
     description: "Tool status badge when tool input is still streaming",
   },
   statusOutputAvailable: {
-    id: "bg/VgRAQ0S",
+    id: "zEB46gLeeA",
 
-    defaultMessage: "Completed",
+    defaultMessage: "Done",
     description: "Tool status badge when the tool completed successfully",
   },
   statusOutputDenied: {
-    id: "he2yTle2zW",
-
     defaultMessage: "Denied",
+    id: "he2yTle2zW",
     description: "Tool status badge when tool output was denied",
   },
   statusOutputError: {

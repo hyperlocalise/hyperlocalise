@@ -51,8 +51,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Label of the optional note when proposing a term",
   },
   whyPlaceholder: {
-    defaultMessage: "Optional. Where you saw it, or what it means.",
-    id: "+PRWiZUmjK",
+    defaultMessage: "Where you saw it, or what it means.",
+    id: "xFBjnoIJB5",
     description: "Placeholder of the optional note when proposing a term",
   },
   submit: {
@@ -166,8 +166,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Button that rejects every selected proposal",
   },
   selectAll: {
-    defaultMessage: "Select all proposals",
-    id: "+qaBg9PKdo",
+    defaultMessage: "Select all suggestions",
+    id: "ip7C/2czqq",
     description: "Accessible label of the checkbox that selects every loaded proposal",
   },
   selectTerm: {
@@ -210,11 +210,6 @@ export const glossaryProposalsMessages = defineMessages({
     id: "dO0mLLcBs1",
     description: "Label of the optional note when rejecting a term",
   },
-  rejectNotePlaceholder: {
-    defaultMessage: "Optional",
-    id: "52Vw09/VhE",
-    description: "Placeholder of the optional note when rejecting a term",
-  },
   approved: {
     defaultMessage: "{count, plural, one {Term approved} other {# terms approved}}",
     id: "5aGLZ6p0IH",
@@ -247,8 +242,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Toast when proposals could not be approved or rejected",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load proposals",
-    id: "FOpJoxun7B",
+    defaultMessage: "Couldn't load the suggestions",
+    id: "YmPtBAJI/r",
     description: "Error when the proposals could not be loaded",
   },
   emptyTitle: {

@@ -211,27 +211,9 @@ export function NewJobDialog({
       }
     : null;
 
-  const canSubmit =
-    !pending &&
-    (!titleRequired || Boolean(form.title.trim())) &&
-    form.locales.length > 0 &&
-    form.fileIds.length > 0 &&
-    targetLocales.length > 0 &&
-    !descriptionTooLong &&
-    !plan.reviewerTranslates &&
-    !plan.nothingToDo;
-
   function footerNote() {
     if (stoppedNote) return stoppedNote;
-    if (titleRequired && !form.title.trim()) {
-      return <FormattedMessage {...messages.needTitleHint} />;
-    }
-    if (form.fileIds.length === 0) {
-      return <FormattedMessage {...messages.needFilesHint} />;
-    }
-    if (form.locales.length === 0) {
-      return <FormattedMessage {...messages.needLocalesHint} />;
-    }
+    if (form.fileIds.length === 0 || form.locales.length === 0) return null;
     if (plan.nothingToDo) return <FormattedMessage {...messages.nothingToDo} />;
     if (forConnectedTms) return null;
     return [
@@ -368,9 +350,18 @@ export function NewJobDialog({
       }
       submitLabel={<FormattedMessage {...messages.submit} />}
       submitIcon={<PlusIcon data-icon="inline-start" />}
-      submitDisabled={!canSubmit && !pending}
+      submitDisabled={targetLocales.length === 0 || plan.nothingToDo}
+      hasChanges={
+        form.title.trim() !== "" || form.description.trim() !== "" || form.referenceFiles.length > 0
+      }
+      missing={[
+        form.fileIds.length === 0 && intl.formatMessage(messages.filesRequired),
+        form.locales.length === 0 && intl.formatMessage(messages.localesRequired),
+      ]}
       pending={pending}
-      onSubmit={onSubmit}
+      onSubmit={() => {
+        if (!descriptionTooLong && !plan.reviewerTranslates) onSubmit();
+      }}
       failure={failure}
       errors={[
         plan.reviewerTranslates ? intl.formatMessage(messages.reviewerTranslates) : undefined,
@@ -424,6 +415,7 @@ export function NewJobDialog({
           label={intl.formatMessage(messages.titleLabel)}
           placeholder={intl.formatMessage(messages.titlePlaceholder)}
           value={form.title}
+          required={titleRequired ? intl.formatMessage(messages.titleRequired) : undefined}
           onValueChange={(title) => onFormChange({ title })}
           maxLength={256}
           disabled={pending}

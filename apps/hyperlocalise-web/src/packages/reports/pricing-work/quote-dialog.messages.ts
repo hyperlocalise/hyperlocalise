@@ -164,9 +164,9 @@ export const quoteDialogMessages = defineMessages({
     description: "Title of the warning in the quote dialog, above what the total leaves out",
   },
   postEditNote: {
-    id: "+mf+eK5IV5",
+    id: "ApaAb53k13",
     defaultMessage:
-      "Lines set to post-edit pricing are estimated from memory match; pay is by how much the text changes.",
+      "Lines set to post-edit pricing are estimated from TM matches; pay is by how much the text changes.",
     description: "Printed quote note when a rate line pays by post-edit band",
   },
   validUntil: {

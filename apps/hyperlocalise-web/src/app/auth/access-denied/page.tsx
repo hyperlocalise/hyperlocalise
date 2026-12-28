@@ -42,14 +42,14 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
         }),
         description: intl.formatMessage({
           defaultMessage:
-            "Your account is signed in, but we couldn't confirm your organization membership. Try again in a moment.",
-          id: "3CL/MhDk95",
+            "Your account is signed in, but we couldn't confirm your workspace membership. Try again in a moment.",
+          id: "VaIYf2C//U",
           description: "Access denied page summary when WorkOS membership lookup fails",
         }),
         body: intl.formatMessage({
           defaultMessage:
-            "Try again in a moment. If the problem continues, contact support or choose another organization.",
-          id: "jhMzSbK5qz",
+            "Try again in a moment. If the problem continues, contact support or choose another workspace.",
+          id: "Y5Nugu0ntx",
           description: "Access denied page guidance when WorkOS membership lookup fails",
         }),
       };
@@ -66,8 +66,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Access denied page summary when the workspace is archived",
         }),
         body: intl.formatMessage({
-          defaultMessage: "Choose another organization or sign out and retry with another account.",
-          id: "qaa1Bmj1zG",
+          defaultMessage: "Choose another workspace or sign out and retry with another account.",
+          id: "JbFM2y6rVI",
           description: "Access denied page guidance when the workspace is archived",
         }),
       };
@@ -84,9 +84,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Access denied page summary when the user lacks required permissions",
         }),
         body: intl.formatMessage({
-          defaultMessage:
-            "Ask an organization admin to update your role, or choose another organization.",
-          id: "RZPckpbVtF",
+          defaultMessage: "Ask a workspace admin to update your role, or choose another workspace.",
+          id: "tg4ng+0b9v",
           description: "Access denied page guidance when the user lacks required permissions",
         }),
       };
@@ -98,14 +97,14 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Access denied page title when the organization slug is missing",
         }),
         description: intl.formatMessage({
-          defaultMessage: "Couldn't determine which organization to open.",
-          id: "FlNCBdRW0g",
+          defaultMessage: "Couldn't determine which workspace to open.",
+          id: "xTUHddEkNG",
           description: "Access denied page summary when the organization slug is missing",
         }),
         body: intl.formatMessage({
           defaultMessage:
-            "Choose an organization from your account or contact support if this continues.",
-          id: "I9aLSBsZbT",
+            "Choose a workspace from your account or contact support if this continues.",
+          id: "nrylf88odq",
           description: "Access denied page guidance when the organization slug is missing",
         }),
       };
@@ -156,15 +155,14 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Default access denied page title",
         }),
         description: intl.formatMessage({
-          defaultMessage:
-            "Your account is signed in, but this workspace does not have an active organization context you can use.",
-          id: "Yi/8efQvnI",
+          defaultMessage: "Your account is signed in, but you don't have a workspace you can use.",
+          id: "o/BhVkpOeX",
           description: "Default access denied page summary",
         }),
         body: intl.formatMessage({
           defaultMessage:
-            "Ask your organization admin to confirm your membership, choose another organization, or sign out and retry with another account.",
-          id: "e1M80dhMEi",
+            "Ask your workspace admin to confirm your membership, choose another workspace, or sign out and retry with another account.",
+          id: "Y3l2DjiLLD",
           description: "Default access denied page guidance",
         }),
       };
@@ -189,8 +187,8 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
   const copy = getAccessDeniedCopy(reason, intl);
 
   const chooseOrganizationLabel = intl.formatMessage({
-    defaultMessage: "Choose organization",
-    id: "fzv0wvOYfZ",
+    defaultMessage: "Choose workspace",
+    id: "axwdhzY0UM",
     description: "Button to open organization selection on the access denied page",
   });
   const signOutLabel = intl.formatMessage({

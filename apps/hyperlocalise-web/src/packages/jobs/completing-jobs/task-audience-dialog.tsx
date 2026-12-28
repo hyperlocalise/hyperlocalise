@@ -99,6 +99,8 @@ export function TaskAudienceDialog({
     })),
   );
 
+  /** The number is checked once people are done with it. */
+  const [isChecked, setIsChecked] = useState(false);
   const hours = claimWithin.trim() === "" ? null : Number(claimWithin);
   const hoursWrong =
     hours !== null && !(Number.isInteger(hours) && hours >= 1 && hours <= MAX_CLAIM_WITHIN_HOURS);
@@ -120,19 +122,20 @@ export function TaskAudienceDialog({
       description={<FormattedMessage {...messages.description} />}
       showDescription
       failure={failure}
-      note={nobodyChosen ? <FormattedMessage {...messages.nobodyChosen} /> : null}
       submitLabel={<FormattedMessage {...messages.save} />}
-      submitDisabled={nobodyChosen || (mode !== "direct" && hoursWrong)}
+      missing={[nobodyChosen && intl.formatMessage(messages.nobodyChosen)]}
       pending={pending}
-      onSubmit={() =>
+      onSubmit={() => {
+        setIsChecked(true);
+        if (mode !== "direct" && hoursWrong) return;
         onSave({
           mode,
           strategy: mode === "auto" ? strategy : undefined,
           assignees:
             mode === "direct" ? [] : audience.map(({ kind, id, roles }) => ({ kind, id, roles })),
           claimWithinHours: mode === "direct" ? null : hours,
-        })
-      }
+        });
+      }}
     >
       <OptionRow
         label={<FormattedMessage {...messages.modeLabel} />}
@@ -183,7 +186,7 @@ export function TaskAudienceDialog({
             label={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinLabel} />}
             help={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinHelp} />}
             error={
-              hoursWrong
+              isChecked && hoursWrong
                 ? intl.formatMessage(messages.claimWithinWrong, { max: MAX_CLAIM_WITHIN_HOURS })
                 : null
             }
@@ -194,9 +197,13 @@ export function TaskAudienceDialog({
               icon={<InboxIcon />}
               inputMode="numeric"
               placeholder={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinNever)}
-              invalid={hoursWrong}
+              invalid={isChecked && hoursWrong}
               disabled={pending}
-              onValueChange={setClaimWithin}
+              onBlur={() => setIsChecked(true)}
+              onValueChange={(value) => {
+                setClaimWithin(value);
+                setIsChecked(false);
+              }}
             />
           </OptionRow>
         </>

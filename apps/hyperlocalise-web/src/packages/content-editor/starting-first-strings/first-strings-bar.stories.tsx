@@ -34,7 +34,7 @@ type Story = StoryObj<typeof meta>;
 export const FirstVisit: Story = {
   play: async ({ args, canvasElement }) => {
     const bar = within(canvasElement);
-    await userEvent.click(bar.getByRole("button", { name: /^Use a memory match/ }));
+    await userEvent.click(bar.getByRole("button", { name: /^Use a TM match/ }));
     await expect(args.onShowStep["memory-match"]).toHaveBeenCalledOnce();
     await userEvent.click(bar.getByRole("button", { name: "Hide" }));
     await expect(args.onHide).toHaveBeenCalledOnce();

@@ -131,13 +131,13 @@ export const automationEditorMessages = defineMessages({
     description: "Button opening the workspace Guideline page from an automation",
   },
   removeMemoriesTool: {
-    defaultMessage: "Remove memories tool",
-    id: "axtydiBtML",
+    defaultMessage: "Remove translation memories tool",
+    id: "6SJXJINHZ5",
     description: "Accessible label to remove the knowledge memories tool",
   },
   enableKnowledgeFirstShortcut: {
-    defaultMessage: "Enable first",
-    id: "a51/Gtv+h4",
+    defaultMessage: "Turn on first",
+    id: "fpm6C5ajh+",
     description: "Shortcut shown when workspace knowledge is not enabled for the organization",
   },
   useGithubRepo: {
@@ -245,8 +245,8 @@ export const automationEditorMessages = defineMessages({
     description: "Menu item and tool title for creating Queries issues",
   },
   createIssueDescription: {
-    defaultMessage: "File queries for the selected project from automation findings.",
-    id: "aezTKlhSY0",
+    defaultMessage: "File queries for the selected project from what the automation finds.",
+    id: "joLpL4INd6",
     description: "Description for the Create issue automation tool",
   },
   removeListIssues: {
@@ -349,8 +349,8 @@ export const automationEditorMessages = defineMessages({
   },
   webSearchDescription: {
     defaultMessage:
-      "Search the live web through AI Gateway. Auto lets the agent pick Perplexity or Exa.",
-    id: "SnTFQm1KyV",
+      "Search the live web through AI Gateway. Auto lets the agent choose Perplexity or Exa.",
+    id: "lPUEJfHGYC",
     description: "Description for the Web Search automation tool",
   },
   removeWebSearchTool: {
@@ -394,8 +394,8 @@ export const automationEditorMessages = defineMessages({
     description: "Button to open the add-skill menu",
   },
   skillsEmpty: {
-    defaultMessage: "Pick what this automation should do. Each skill adds the tools it needs.",
-    id: "xYhoLiHtTw",
+    defaultMessage: "Choose what this automation should do. Each skill adds the tools it needs.",
+    id: "sXQhGmU8VJ",
     description: "Hint shown in the skills section when no skill is attached",
   },
   removeSkill: {
@@ -542,9 +542,8 @@ export const automationEditorMessages = defineMessages({
     description: "Button that cancels attaching a risky skill",
   },
   instructionsWithSkillsPlaceholder: {
-    defaultMessage:
-      "Optional. Add anything specific to your team: tone, report format, what to ignore.",
-    id: "kzwi13YrTF",
+    defaultMessage: "Add anything specific to your team: tone, report format, what to ignore.",
+    id: "NMajUs6n4w",
     description: "Placeholder for the automation instructions textarea when a skill is attached",
   },
   suggestionsLabel: {
@@ -679,8 +678,8 @@ export const automationEditorMessages = defineMessages({
     description: "Accessible label to remove the Contentful translate tool",
   },
   connectionDisabledSuffix: {
-    defaultMessage: "{name} (disabled)",
-    id: "dCR6D4Achx",
+    defaultMessage: "{name} (turned off)",
+    id: "Iqb3BIB0Yz",
     description: "Contentful connection option label when the connection is disabled",
   },
   entryIdLabel: {
@@ -735,13 +734,13 @@ export const automationEditorMessages = defineMessages({
     description: "Accessible label to remove the Translate with agent tool",
   },
   chooseProjectForTargetLocales: {
-    defaultMessage: "Choose a project above to pick target languages.",
-    id: "PNllDT5a+K",
+    defaultMessage: "Choose a project above to choose target languages.",
+    id: "EMSEWTG+lV",
     description: "Empty state when Create job target locales need a project first",
   },
   chooseProjectForIterableSourceLocale: {
-    defaultMessage: "Choose a project above to pick a source language.",
-    id: "qMJ7lvtcfr",
+    defaultMessage: "Choose a project above to choose a source language.",
+    id: "ixyHc/sKPG",
     description: "Empty state when the Iterable source locale needs a project first",
   },
   automationNameLabel: {
@@ -759,19 +758,14 @@ export const automationEditorMessages = defineMessages({
     id: "ibTu9Z1u2B",
     description: "Status toggle label when the automation is active",
   },
-  statusPaused: {
-    defaultMessage: "Paused",
-    id: "Zm6E60imOZ",
-    description: "Status toggle label when the automation is paused",
-  },
   toolCount: {
     defaultMessage: "{count, plural, one {# tool} other {# tools}}",
     id: "6z9r7qs8fj",
     description: "Summary of how many tools are configured on the automation",
   },
   activateRequiresTool: {
-    defaultMessage: "Add at least one supported tool to activate this automation.",
-    id: "QL/gA8x5xr",
+    defaultMessage: "Add at least one supported tool to turn on this automation.",
+    id: "ZNoNetwYQd",
     description: "Hint when the automation cannot be activated without a tool",
   },
   settingsTab: {

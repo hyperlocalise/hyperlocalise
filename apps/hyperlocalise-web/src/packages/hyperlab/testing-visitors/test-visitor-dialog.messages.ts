@@ -45,8 +45,8 @@ export const testVisitorDialogMessages = defineMessages({
     description: "Field label",
   },
   visitorLocaleHint: {
-    defaultMessage: "Optional, for example fr-FR.",
-    id: "H3WoITk7B7",
+    defaultMessage: "For example fr-FR.",
+    id: "IBIYQREVg5",
     description: "Field hint",
   },
   visitorDetailsLabel: {
@@ -169,5 +169,10 @@ export const testVisitorDialogMessages = defineMessages({
     defaultMessage: "Served from {url}. Set this address in your app.",
     id: "7dcvMCu/dD",
     description: "Where the content is loaded from when it is not the hosted location",
+  },
+  visitorIdRequired: {
+    defaultMessage: "Enter a visitor ID.",
+    id: "fUexTy7JDQ",
+    description: "Error when an experiment is tested without a visitor ID",
   },
 });

@@ -45,6 +45,7 @@ import { FieldError } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -250,6 +251,7 @@ export function AutomationTrigger({
   cost,
   error,
   disabled,
+  unsaved = false,
   onSelect,
 }: {
   trigger: AutomationTriggerId;
@@ -263,6 +265,8 @@ export function AutomationTrigger({
   cost?: ReactNode;
   error?: string;
   disabled?: boolean;
+  /** Says "Not saved" beside the title. */
+  unsaved?: boolean;
   /** Not called for the trigger that is already chosen. */
   onSelect: (trigger: AutomationTriggerId) => void;
 }) {
@@ -270,11 +274,14 @@ export function AutomationTrigger({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <Box paddingX="1u">
-        <Title tagName="h2" typographyRole="label-title" tone="subtle">
-          <FormattedMessage {...messages.triggerSection} />
-        </Title>
-      </Box>
+      <Row spacing="1u" alignY="center" constrainChildren={false}>
+        <Box paddingX="1u">
+          <Title tagName="h2" typographyRole="label-title" tone="subtle">
+            <FormattedMessage {...messages.triggerSection} />
+          </Title>
+        </Box>
+        {unsaved ? <UnsavedMark /> : null}
+      </Row>
       <Box
         display="flex"
         flexDirection="column"

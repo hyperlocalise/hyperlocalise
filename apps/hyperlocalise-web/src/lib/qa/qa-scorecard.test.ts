@@ -218,7 +218,7 @@ describe("buildQaScorecardRows", () => {
       truncated: false,
     });
     const workbook = XLSX.read(bytes, { type: "array", bookFiles: true, cellNF: true });
-    expect(workbook.SheetNames).toEqual(["Summary", "Findings", "How it is scored"]);
+    expect(workbook.SheetNames).toEqual(["Summary", "Issues", "How it is scored"]);
     const summary = workbook.Sheets.Summary!;
     const summaryRows = XLSX.utils.sheet_to_json<string[]>(summary, { header: 1 });
     expect(summaryRows[0]).toEqual(["Shop", 98.8, "Passed"]);
@@ -230,7 +230,7 @@ describe("buildQaScorecardRows", () => {
     const xml = (path: string) => new TextDecoder().decode(new Uint8Array(files[path]!.content));
     expect(xml("xl/styles.xml")).toContain('<b/><sz val="12"/><color rgb="FF0F7A33"/>');
     expect(xml("xl/worksheets/sheet2.xml")).toContain('state="frozen"');
-    const findingRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Findings!, {
+    const findingRows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Issues!, {
       header: 1,
     });
     expect(findingRows[0]?.[11]).toBe("Ignore reason");
@@ -307,8 +307,8 @@ describe("workspace QA export", () => {
 
     const bytes = await buildWorkspaceQaXlsx(input);
     const workbook = XLSX.read(bytes, { type: "array" });
-    expect(workbook.SheetNames).toEqual(["Summary", "Findings"]);
-    const xlsxFindings = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Findings!, {
+    expect(workbook.SheetNames).toEqual(["Summary", "Issues"]);
+    const xlsxFindings = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Issues!, {
       header: 1,
     });
     expect(xlsxFindings[0]?.[0]).toBe("Project");

@@ -21,6 +21,7 @@ import { experimentIssuesMessages } from "@/packages/hyperlab/running-experiment
 import { packSelectMessages } from "@/packages/hyperlab/running-experiments/pack-select.messages";
 import { criterionBuilderMessages } from "@/packages/hyperlab/building-audiences/criterion-builder.messages";
 
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { experimentsPageMessages } from "@/packages/hyperlab/browsing-experiments/experiments-page.messages";
 import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
@@ -309,6 +310,9 @@ describe("Releases: experiments", () => {
         .click();
       await page
         .getByRole("option", { name: uiText(packSelectMessages.variantOtaNone), exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: uiText(saveFormMessages.saveChanges), exact: true })
         .click();
       await revoked.waitFor({ state: "hidden" });
       await issue.waitFor({ state: "hidden" });

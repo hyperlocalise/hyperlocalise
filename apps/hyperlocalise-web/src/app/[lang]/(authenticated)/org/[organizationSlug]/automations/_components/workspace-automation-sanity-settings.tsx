@@ -716,6 +716,7 @@ export function WorkspaceAutomationSanitySettings({
                 </OptionRow>
                 <OptionRow
                   label={<FormattedMessage {...connectorSettingsMessages.displayNameField} />}
+                  optional
                   help={<FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />}
                 >
                   <OptionInput

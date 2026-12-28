@@ -22,7 +22,6 @@ import { DatePickerButton } from "@/components/ui/date-input";
 import { OptionCheckbox, OptionInput, OptionRow } from "@/components/ui/option-row";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   isEmptyValue,
   type CustomField,
@@ -63,6 +62,7 @@ export function FieldRows({
       ?.focus();
   }, [tried]);
 
+  const hasRequired = fields.some((field) => field.required);
   const items = fields.map((field) => {
     const problem = tried > 0 ? draftProblem(field, draft[field.id], intl) : null;
     return (
@@ -71,19 +71,10 @@ export function FieldRows({
         label={
           <Text tagName="span" size="inherit" breakBehavior="anywhere" dir="auto" lang="">
             {field.name}
-            {field.required ? (
-              <>
-                <Text tagName="span" size="inherit" tone="critical" aria-hidden>
-                  {" *"}
-                </Text>
-                <VisuallyHidden>
-                  {" "}
-                  <FormattedMessage {...messages.required} />
-                </VisuallyHidden>
-              </>
-            ) : null}
           </Text>
         }
+        // With nothing that must be filled in, the word on every row would say nothing.
+        optional={hasRequired && !field.required}
         error={problem}
         help={
           field.description ? (

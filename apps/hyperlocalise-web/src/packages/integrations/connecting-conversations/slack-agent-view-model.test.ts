@@ -34,7 +34,7 @@ describe("getSlackAgentViewModel", () => {
       connected: true,
       enabled: true,
       badgeLabel: "Connected",
-      statusTitle: "Enabled",
+      statusTitle: "Turned on",
       statusDescription: "Installed on Launch Team",
       primaryActionLabel: "Reconnect Slack",
       toggleDisabled: false,
@@ -46,7 +46,7 @@ describe("getSlackAgentViewModel", () => {
 
     expect(viewModel.connected).toBe(true);
     expect(viewModel.enabled).toBe(false);
-    expect(viewModel.statusTitle).toBe("Disabled");
+    expect(viewModel.statusTitle).toBe("Turned off");
     expect(viewModel.primaryActionLabel).toBe("Reconnect Slack");
     expect(viewModel.toggleDisabled).toBe(false);
   });

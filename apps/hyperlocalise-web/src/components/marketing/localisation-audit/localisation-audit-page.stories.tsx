@@ -46,9 +46,9 @@ export const Default: Story = {
     await expect(canvas.getByRole("button", { name: "See my score" })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "How the score works" })).toBeInTheDocument();
     await expect(canvas.getByText("What each check result means")).toBeInTheDocument();
-    await expect(canvas.queryByLabelText("Languages to look at (optional)")).toBeNull();
+    await expect(canvas.queryByLabelText("Languages to look at Optional")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Focus on specific languages" }));
-    await expect(canvas.getByLabelText("Languages to look at (optional)")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Languages to look at Optional")).toBeInTheDocument();
     await userEvent.click(
       canvas.getByRole("button", { name: "What if my site blocks the audit?" }),
     );

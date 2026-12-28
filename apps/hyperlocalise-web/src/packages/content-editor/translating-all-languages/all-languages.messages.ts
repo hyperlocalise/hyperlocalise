@@ -31,8 +31,8 @@ export const multilingualMessages = defineMessages({
     description: "Multilingual table key label",
   },
   missing: {
-    defaultMessage: "Not translated",
-    id: "CuNKMtOPln",
+    defaultMessage: "Untranslated",
+    id: "Oab7me5of/",
     description: "Multilingual table missing label",
   },
   retry: {

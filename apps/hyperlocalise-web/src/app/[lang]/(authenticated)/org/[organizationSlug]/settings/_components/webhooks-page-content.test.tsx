@@ -117,10 +117,10 @@ describe("WebhooksSettingsPageContent", () => {
   it("lists endpoints with their status, project and events", async () => {
     renderPage();
     const row = await endpointRow();
-    expect(row.getByText("Enabled")).toBeInTheDocument();
+    expect(row.getByText("On")).toBeInTheDocument();
     expect(await row.findByText("Website")).toBeInTheDocument();
     expect(row.getByText("Job created")).toBeInTheDocument();
-    expect(screen.getByText("Disabled after repeated failures")).toBeInTheDocument();
+    expect(screen.getByText("Turned off after repeated failures")).toBeInTheDocument();
     expect(screen.getByText("All job changes")).toBeInTheDocument();
   });
 
@@ -183,7 +183,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("turns an endpoint off", async () => {
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Turn off endpoint" }));
     await waitFor(() =>
       expect(mocks.update).toHaveBeenCalledWith("acme", endpointId, { enabled: false }),
     );
@@ -196,7 +196,7 @@ describe("WebhooksSettingsPageContent", () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
+    await user.click((await endpointRow()).getByRole("button", { name: "Turn off endpoint" }));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
     );

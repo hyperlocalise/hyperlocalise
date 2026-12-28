@@ -76,7 +76,7 @@ export function pretranslationApprovalForbiddenResponse(c: { json: JsonContext["
   return sharedForbiddenResponse(
     c,
     "pretranslation_approval_forbidden",
-    "Only admins and localization managers can confirm or lock exact memory matches",
+    "Only admins and localization managers can approve or lock exact TM matches",
   );
 }
 

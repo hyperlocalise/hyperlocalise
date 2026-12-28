@@ -27,8 +27,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "GitHub integration description before the app is connected",
   },
   repoSummary: {
-    defaultMessage: "{enabledCount} of {totalCount} repositories enabled.",
-    id: "MZotM1J5qc",
+    defaultMessage: "{enabledCount} of {totalCount} repositories turned on.",
+    id: "evkbYm1CBb",
     description: "Summary of enabled vs total GitHub repositories",
   },
   connectedAsDescription: {
@@ -93,18 +93,18 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "Aria label for the GitHub repository search input",
   },
   enableSelected: {
-    defaultMessage: "Enable {count}",
-    id: "Lps9d8jAkf",
+    defaultMessage: "Turn on {count}",
+    id: "i8sxnhjau5",
     description: "Button label to enable the selected GitHub repositories",
   },
   enableAll: {
-    defaultMessage: "Enable all",
-    id: "/cgIKQ7r8o",
+    defaultMessage: "Turn on all",
+    id: "wYJ9hEizkQ",
     description: "Button label to enable all GitHub repositories",
   },
   enabledColumnSrOnly: {
-    defaultMessage: "Enabled",
-    id: "zztNzAuBoJ",
+    defaultMessage: "Turned on",
+    id: "D59QupUKXH",
     description: "Screen reader label for the repository enabled checkbox column",
   },
   repositoriesColumn: {
@@ -123,8 +123,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "Table header for per-repository actions",
   },
   enableRepositoryAriaLabel: {
-    defaultMessage: "Enable {repositoryFullName}",
-    id: "VpKHsNzJ6d",
+    defaultMessage: "Turn on {repositoryFullName}",
+    id: "NOmAD8eWfL",
     description: "Aria label for a repository enable checkbox",
   },
   privateBadge: {
@@ -199,13 +199,13 @@ export const githubIntegrationRowMessages = defineMessages({
   },
   githubInstallationAlreadyLinked: {
     defaultMessage:
-      "That GitHub installation is already linked to another Hyperlocalise organization.",
-    id: "glSxg8oQcE",
+      "That GitHub installation is already linked to another Hyperlocalise workspace.",
+    id: "rwMapgSNHA",
     description: "GitHub connect error when installation is linked to another organization",
   },
   organizationNotFound: {
-    defaultMessage: "Couldn't find the organization for this install request.",
-    id: "Zpp2B/Q277",
+    defaultMessage: "Couldn't find the workspace for this install request.",
+    id: "BUDlWbT4PW",
     description: "GitHub connect error when organization cannot be resolved",
   },
   githubUseSetupUrl: {

@@ -503,7 +503,7 @@ export const CompactKeepsRowHeight: Story = {
     await expect(closed.height).toBeLessThanOrEqual(52);
 
     await step("Open the string", async () => {
-      await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+      await userEvent.click(within(row()).getByText(/^Các đánh/));
       await waitFor(() => expect(row().dataset.focused).toBe("true"));
       await within(row()).findByRole("textbox", { name: "Target translation" });
       await expect(place()).toEqual(closed);
@@ -600,6 +600,57 @@ export const SearchMatchesComfortable: Story = {
     await waitFor(() =>
       expect(canvasElement.querySelector("[data-slot=match-place] mark")).toBeInTheDocument(),
     );
+  },
+};
+
+const LIMITED_STRINGS = [
+  ["cart.checkout", "Checkout", "Zur Kasse", 20],
+  ["account.notifications.title", "Notification settings", "Benachrichtigungseinstellungen", 24],
+  ["hero.cta", "Try it for free", "Jetzt kostenlos ausprobieren 👋", 20],
+  ["product.returns", "Free returns within 30 days", "Kostenlose Rückgabe in 30 Tagen", undefined],
+  [
+    "cart.items",
+    "{count, plural, one {# item in cart} other {# items in cart}}",
+    "{count, plural, one {# Artikel im Korb} other {# Artikel im Warenkorb}}",
+    20,
+  ],
+] as const;
+
+function createLimitedState() {
+  const base = createSideBySideState();
+  const segments = LIMITED_STRINGS.map(
+    ([key, sourceText, targetText, maxLength], index): ContentEditorSegment => ({
+      id: key,
+      index: index + 1,
+      key,
+      sourceText,
+      targetText,
+      maxLength,
+      sourceLocale: "en-US",
+      targetLocale: "de-DE",
+      status: "needs_review",
+    }),
+  );
+  return {
+    ...base,
+    fileContext: { ...base.fileContext, targetLocale: "de-DE" },
+    selectedSegmentId: "account.notifications.title",
+    segments,
+    queueSegments: segments.map(toQueueSegment),
+    segmentIntelligence: Object.fromEntries(
+      segments.map(({ id, maxLength }) => [id, { ...contentEditorIntelligenceFixture, maxLength }]),
+    ),
+  };
+}
+
+/** The open row counts down, and closed rows over their limit say so before any check ran. */
+export const CompactLengthLimits: Story = {
+  args: { ...sideBySideArgs, initialState: createLimitedState() },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText("6 over")).length).toBeGreaterThan(0);
+    await expect(await canvas.findByText("10 over")).toBeVisible();
   },
 };
 

@@ -277,7 +277,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
       }
       submitIcon={submitIcon}
       submitLabel={submitLabel}
-      submitDisabled={step === "details" && !domain.trim() && !store.claimDomainSlug}
       pending={pending}
       onSubmit={submit}
     >
@@ -288,6 +287,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
             placeholder={intl.formatMessage(messages.domainPlaceholder)}
             value={domain}
             onValueChange={(next) => store.setDomain(next)}
+            required={
+              store.claimDomainSlug ? undefined : intl.formatMessage(messages.domainRequired)
+            }
             error={isDomainError ? errorText : undefined}
             disabled={pending}
           />

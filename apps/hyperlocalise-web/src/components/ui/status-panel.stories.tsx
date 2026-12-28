@@ -78,7 +78,7 @@ export const Default: Story = {
           </StatusPanelRow>
           <StatusPanelRow
             status="passed"
-            statusLabel="Finished"
+            statusLabel="Done"
             label="More than twelve parts"
             detail={
               <StatusPanelBar
@@ -87,12 +87,7 @@ export const Default: Story = {
               />
             }
           />
-          <StatusPanelRow
-            status="passed"
-            statusLabel="Finished"
-            label="Glossary"
-            detail="12 terms"
-          />
+          <StatusPanelRow status="passed" statusLabel="Done" label="Glossary" detail="12 terms" />
           <StatusPanelRow status="stopped" statusLabel="Stopped" label="Strings" />
         </StatusPanelGroup>
       </StatusPanel>

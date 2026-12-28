@@ -77,7 +77,7 @@ export const States: Story = {
         max="17:00"
         onValueChange={() => {}}
       />
-      <TimeInput aria-label="Disabled" disabled value="14:30" onValueChange={() => {}} />
+      <TimeInput aria-label="Turned off" disabled value="14:30" onValueChange={() => {}} />
     </Rows>
   ),
 };

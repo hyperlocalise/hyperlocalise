@@ -162,16 +162,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "a1QYZOb8v/",
     description: "Shows when the next scheduled project sync will start",
   },
-  save: {
-    defaultMessage: "Save",
-    id: "OawVGF0jzY",
-    description: "Button that saves the project sync settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "qtB7+3Uye/",
-    description: "Save button text while the project sync settings are saving",
-  },
   syncNow: {
     defaultMessage: "Sync now",
     id: "HgPHDYcLMY",
@@ -349,8 +339,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   errorRepositoryNotEnabled: {
     defaultMessage:
-      "This repository is not enabled in Integrations. Enable it there or choose another one.",
-    id: "bTTUPk+i8t",
+      "This repository is not turned on in Integrations. Turn it on there or choose another one.",
+    id: "Li+u3/wB2k",
     description:
       "Shown when the repository chosen for the project sync is not enabled in Integrations",
   },
@@ -404,8 +394,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Shown next to GitHub or GitLab in the project Sync panel's service picker when that service isn't set up in Integrations",
   },
   noGitHubRepositories: {
-    defaultMessage: "Enable a GitHub repository in Integrations to sync from GitHub.",
-    id: "sUzlcXbcY3",
+    defaultMessage: "Turn on a GitHub repository in Integrations to sync from GitHub.",
+    id: "TXQRn4eGq2",
     description:
       "Shown in the project Sync panel when GitHub is chosen and no repository is enabled",
   },
@@ -422,8 +412,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Shown in the project Sync panel when the GitLab connection lists no repositories",
   },
   repositoryPullOnly: {
-    defaultMessage: "Pull only",
-    id: "z9epmSjFAF",
+    defaultMessage: "Import only",
+    id: "sFSCEzwH2r",
     description:
       "Badge of a GitLab repository that the connection can read but not send merge requests to",
   },
@@ -441,8 +431,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   gitlabTokenCannotSend: {
     defaultMessage:
-      "This connection's token is read-only (no api scope), so syncs pull but can't send merge requests.",
-    id: "uhRyrKXNRS",
+      "This connection's token is read-only (no api scope), so syncs import but can't send merge requests.",
+    id: "zG08GaLaWM",
     description:
       "Shown under the repository picker when the GitLab connection's token lacks the api scope",
   },

@@ -273,7 +273,7 @@ export const UploadWithMatchScope: Story = {
     await userEvent.click(within(upload).getByRole("button", { name: /^Change which/ }));
     const scope = await body.findByRole("dialog", { name: "Match strings after upload" });
     await userEvent.click(within(scope).getByRole("combobox", { name: "Look for" }));
-    await userEvent.click(await body.findByRole("option", { name: "Strings I pick" }));
+    await userEvent.click(await body.findByRole("option", { name: "Strings I choose" }));
     await userEvent.click(await within(scope).findByRole("checkbox", { name: /checkout\.title/ }));
     await userEvent.click(within(scope).getByRole("button", { name: "Use these strings" }));
     await expect(args.onMatchAfterUploadScopeChange).toHaveBeenCalledWith({

@@ -119,8 +119,8 @@ export const canvaConnectionPanelMessages = defineMessages({
     description: "Shows the Canva brand bound to a connection",
   },
   enabled: {
-    defaultMessage: "Enabled",
-    id: "y301nYXIIx",
+    defaultMessage: "Turned on",
+    id: "EKnaHgOpm2",
     description: "Badge shown when a Canva connection is enabled",
   },
   displayNameRequired: {

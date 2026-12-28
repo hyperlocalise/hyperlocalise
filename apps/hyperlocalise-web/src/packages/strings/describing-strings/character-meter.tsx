@@ -12,24 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column } from "@/components/ui/layout/column";
-import {
-  WarningIcon,
-  WarningCircleIcon,
-  CheckCircleIcon,
-  InfinityIcon,
-} from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { RulerIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
-
 import { characterMeterMessages } from "@/packages/strings/describing-strings/character-meter.messages";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Meter, type MeterTone } from "@/components/ui/meter";
 import { Text } from "@/components/ui/typography";
-import { createElement } from "react";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-const NEAR_LIMIT_RATIO = 0.9;
+/** The last tenth of the limit is near it, and never less than the last two characters. */
+const NEAR_LIMIT_RATIO = 0.1;
+const NEAR_LIMIT_CHARACTERS = 2;
+
+/** Screen readers hear the count once somebody stops typing, not at every key. */
+const ANNOUNCE_AFTER_MS = 1000;
 
 export type ContentEditorCharacterMeterState = "none" | "within" | "near" | "over";
 
@@ -43,245 +43,161 @@ export function characterMeterState(
   if (count > maxLength) {
     return "over";
   }
-  if (count >= maxLength * NEAR_LIMIT_RATIO) {
-    return "near";
-  }
-  return "within";
+  const near = Math.max(NEAR_LIMIT_CHARACTERS, Math.ceil(maxLength * NEAR_LIMIT_RATIO));
+  return maxLength - count <= near ? "near" : "within";
 }
 
-const STATE_TEXT_CLASS_NAME: Record<ContentEditorCharacterMeterState, string> = {
-  none: "text-muted-foreground",
-  within: "text-success",
-  near: "text-warning",
-  over: "text-destructive",
-};
-
-const STATE_TONE: Record<ContentEditorCharacterMeterState, MeterTone> = {
-  none: "neutral",
-  within: "positive",
+const STATE_TONE: Record<Exclude<ContentEditorCharacterMeterState, "none">, MeterTone> = {
+  within: "primary",
   near: "warning",
   over: "critical",
 };
 
-const STATE_ICON = {
-  none: InfinityIcon,
-  within: CheckCircleIcon,
-  near: WarningIcon,
-  over: WarningCircleIcon,
+const STATE_TEXT_TONE = {
+  within: "content",
+  near: "warn",
+  over: "critical",
 } as const;
 
-function CharacterMeterStatus({
-  state,
-  count,
-  maxLength,
-  className,
-}: {
-  state: ContentEditorCharacterMeterState;
-  count: number;
-  maxLength?: number | null;
-  className?: string;
-}) {
+/** "8 left" or "2 over". On its own where there is no room for the rest of the meter. */
+export function CharactersLeft({ count, maxLength }: { count: number; maxLength: number }) {
+  const state = characterMeterState(count, maxLength);
+  const isOver = state === "over";
   return (
-    <span
-      className={cn(
-        "inline-flex min-w-0 items-center gap-1 font-medium",
-        STATE_TEXT_CLASS_NAME[state],
-        className,
-      )}
+    <Box
+      tagName="span"
+      display="inline-flex"
+      spacing="0.5u"
+      alignY="center"
+      flexSize="fixed"
+      textTone={state === "none" ? "subtle" : STATE_TEXT_TONE[state]}
+      data-state={state}
     >
-      {createElement(STATE_ICON[state], { className: "size-3.5 shrink-0", "aria-hidden": true })}
-      {/* In a narrow cell the status gives way to the count, which says the same in numbers. */}
-      <Text tagName="span" lineClamp={1} size="inherit">
-        {state === "over" && maxLength != null ? (
-          <FormattedMessage
-            {...characterMeterMessages.characterMeterOverLimit}
-            values={{ count: count - maxLength }}
-          />
-        ) : state === "near" ? (
-          <FormattedMessage {...characterMeterMessages.characterMeterNearLimit} />
-        ) : state === "within" ? (
-          <FormattedMessage {...characterMeterMessages.characterMeterWithinLimit} />
-        ) : (
-          <FormattedMessage {...characterMeterMessages.characterMeterNoLimit} />
-        )}
+      {isOver ? (
+        <WarningCircleIcon weight="fill" className="size-3.5 shrink-0" aria-hidden />
+      ) : (
+        <RulerIcon className="size-3.5 shrink-0" aria-hidden />
+      )}
+      <Text
+        tagName="span"
+        size="xsmall"
+        weight="medium"
+        numeric="tabular"
+        tone="inherit"
+        flexSize="fixed"
+      >
+        <FormattedMessage
+          {...(isOver
+            ? characterMeterMessages.charactersOver
+            : characterMeterMessages.charactersLeft)}
+          values={{ count: Math.abs(maxLength - count) }}
+        />
       </Text>
-    </span>
+    </Box>
   );
 }
 
-function CharacterMeterBar({
-  state,
-  count,
-  maxLength,
-  size,
-  label,
-}: {
-  label: string;
-  state: ContentEditorCharacterMeterState;
-  count: number;
-  maxLength: number;
-  size?: "small" | "medium";
-}) {
-  return (
-    <Meter
-      label={label}
-      size={size}
-      value={Math.min(count, maxLength)}
-      max={maxLength}
-      tone={STATE_TONE[state]}
-    />
-  );
+function useAnnouncedLabel(label: string) {
+  const [first] = useState(label);
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    if (label === first && announced === "") return;
+    const timer = setTimeout(() => setAnnounced(label), ANNOUNCE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [announced, first, label]);
+  return announced;
 }
 
+/**
+ * How much room a translation has left. Only for a limit that somebody set: text in an image or a
+ * video has none, and says "May not fit" instead.
+ */
 export function ContentEditorCharacterMeter({
   count,
   maxLength,
-  variant = "panel",
-  unit = true,
+  variant = "inline",
+  bar = true,
   countOnly = false,
-  className,
 }: {
   count: number;
   maxLength?: number | null;
-  /** `inline` fits one line of a grid cell: the bar and the count, without the status. */
-  variant?: "panel" | "compact" | "inline";
-  /** Turn off where the label beside it already says these are characters. */
-  unit?: boolean;
+  /** `panel` puts the bar on its own line, as wide as the panel. */
+  variant?: "panel" | "inline";
+  /** Turn off where many meters stand below each other, such as one per plural form. */
+  bar?: boolean;
   /** `inline` only: ends at the slash, for a field beside it that holds the limit. */
   countOnly?: boolean;
-  className?: string;
 }) {
   const intl = useIntl();
   const state = characterMeterState(count, maxLength);
-  const hasLimit = state !== "none" && maxLength != null;
-  const ariaLabel = hasLimit
-    ? intl.formatMessage(characterMeterMessages.characterCountAria, {
-        count,
-        maxLength,
-      })
-    : intl.formatMessage(characterMeterMessages.characterCountOnlyAria, { count });
-  const countLabel = hasLimit ? (
-    <FormattedMessage
-      {...(unit
-        ? characterMeterMessages.characterCount
-        : characterMeterMessages.characterCountShort)}
-      values={{ count, maxLength }}
-    />
-  ) : (
-    <FormattedMessage {...characterMeterMessages.characterCountOnly} values={{ count }} />
-  );
+  const limit = state === "none" || maxLength == null ? null : maxLength;
+  const label =
+    limit === null
+      ? intl.formatMessage(characterMeterMessages.characterCountOnlyAria, { count })
+      : intl.formatMessage(characterMeterMessages.characterCountAria, {
+          count,
+          maxLength: limit,
+        });
+  const announced = useAnnouncedLabel(label);
 
-  if (variant === "inline") {
-    return (
-      <div
-        role="status"
-        className={cn("flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap", className)}
-        data-state={state}
-        aria-live="polite"
-        aria-label={ariaLabel}
-      >
-        {hasLimit ? (
-          <Column tagName="span" width="2.5rem" alignY="center">
-            <CharacterMeterBar
-              label={ariaLabel}
-              state={state}
-              count={count}
-              maxLength={maxLength}
-              size="small"
-            />
-          </Column>
-        ) : null}
-        <Text
-          tagName="span"
-          size="inherit"
-          numeric="tabular"
-          aria-hidden
-          minWidth="0"
-          lineClamp={1}
-          weight={state === "over" ? "medium" : undefined}
-          tone={state === "over" ? "critical" : "subtle"}
-        >
-          {countOnly ? (
-            <>
-              <FormattedNumber value={count} /> /
-            </>
-          ) : (
-            countLabel
-          )}
-        </Text>
-      </div>
+  const meter =
+    state === "none" || limit === null ? null : (
+      <Meter
+        size={variant === "panel" ? "medium" : "small"}
+        value={Math.min(count, limit)}
+        max={limit}
+        tone={STATE_TONE[state]}
+        // It follows the keyboard.
+        animated={false}
+      />
     );
-  }
+  const left = limit === null ? null : <CharactersLeft count={count} maxLength={limit} />;
+  const counts = (
+    <Text tagName="span" size="xsmall" numeric="tabular" tone="subtle" minWidth="0" lineClamp={1}>
+      {limit === null ? (
+        <FormattedMessage {...characterMeterMessages.characterCountOnly} values={{ count }} />
+      ) : countOnly ? (
+        <>
+          <FormattedNumber value={count} /> /
+        </>
+      ) : (
+        <FormattedMessage
+          {...characterMeterMessages.characterCount}
+          values={{ count, maxLength: limit }}
+        />
+      )}
+    </Text>
+  );
+  const heard = <VisuallyHidden role="status">{limit === null ? null : announced}</VisuallyHidden>;
 
-  if (variant === "compact") {
+  if (variant === "panel") {
     return (
-      <div
-        role="status"
-        className={cn("flex min-w-0 items-center gap-2 text-xs", className)}
-        data-state={state}
-        aria-live="polite"
-        aria-label={ariaLabel}
-      >
-        {hasLimit ? (
-          <Column tagName="span" width="3.5rem" alignY="center">
-            <CharacterMeterBar
-              label={ariaLabel}
-              state={state}
-              count={count}
-              maxLength={maxLength}
-              size="small"
-            />
-          </Column>
-        ) : null}
-        <Text
-          tagName="span"
-          size="inherit"
-          numeric="tabular"
-          flexSize="fixed"
-          weight={state === "over" ? "medium" : undefined}
-          tone={state === "over" ? "critical" : "subtle"}
-        >
-          {countLabel}
-        </Text>
-        <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
+      <div role="group" aria-label={label} data-state={state} className="min-w-0">
+        <Rows spacing="1u">
+          {meter}
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+            {left}
+            {counts}
+          </Row>
+        </Rows>
+        {heard}
       </div>
     );
   }
 
   return (
-    <div
-      role="status"
-      className={cn("min-w-0 space-y-2", className)}
-      data-state={state}
-      aria-live="polite"
-      aria-label={ariaLabel}
-    >
-      {hasLimit ? (
-        <CharacterMeterBar label={ariaLabel} state={state} count={count} maxLength={maxLength} />
-      ) : (
-        <div className="h-1.5 rounded-full border border-dashed border-border" />
-      )}
-      <Row
-        spacing="1.5u"
-        spacingY="0.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        textSize="small"
-        width="auto"
-      >
-        <Text
-          tagName="span"
-          size="inherit"
-          numeric="tabular"
-          weight={state === "over" ? "medium" : undefined}
-          tone={state === "over" ? "critical" : "subtle"}
-        >
-          {countLabel}
-        </Text>
-        <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
+    <div role="group" aria-label={label} data-state={state} className="min-w-0">
+      <Row spacing="1u" alignY="center" width="auto" minWidth="0">
+        {bar && meter ? (
+          // The bar gives way first where there is little room: the numbers say the same.
+          <span className="w-12 min-w-3 shrink">{meter}</span>
+        ) : null}
+        {left}
+        <Box tagName="span" display="flex" flexSize="fixed">
+          {counts}
+        </Box>
       </Row>
+      {heard}
     </div>
   );
 }

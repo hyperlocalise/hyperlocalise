@@ -163,7 +163,7 @@ describe("WorkspaceAlignFilesPage", () => {
   it("offers no upload to someone who may not edit the memory", async () => {
     getMock.mockResolvedValue(memory(false));
     renderPage();
-    expect(await screen.findByText("You can’t add entries to this memory")).toBeInTheDocument();
+    expect(await screen.findByText("You can’t add entries to this TM")).toBeInTheDocument();
     expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 });

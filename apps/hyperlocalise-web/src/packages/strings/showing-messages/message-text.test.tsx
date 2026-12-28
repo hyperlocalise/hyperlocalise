@@ -49,6 +49,13 @@ describe("MessageText", () => {
     expect(problems({ text: "Open {file}", translations: ["Öffne {file}", "Öffne "] })).toEqual([]);
   });
 
+  it("marks the letters and chips after the limit", () => {
+    const { container } = renderWithIntl(<MessageText text="Hi {name}, bye" overLimit={8} />);
+    expect(
+      Array.from(container.querySelectorAll("[data-over-limit]"), (mark) => mark.textContent),
+    ).toEqual([expect.stringContaining("{name}"), ", bye"]);
+  });
+
   it("keeps the text and its chips in one element, so a flex parent leaves the spaces alone", () => {
     const { container } = renderWithIntl(
       <div data-testid="parent">

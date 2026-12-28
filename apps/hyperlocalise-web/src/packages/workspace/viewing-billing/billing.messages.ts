@@ -119,8 +119,8 @@ export const billingSettingsContentMessages = defineMessages({
   },
   billingUnavailableDescription: {
     defaultMessage:
-      "Autumn is not configured in this environment. Add a sandbox AUTUMN_API_KEY to enable billing for this workspace.",
-    id: "5Wfh7kerri",
+      "Autumn is not configured in this environment. Add a sandbox AUTUMN_API_KEY to turn on billing for this workspace.",
+    id: "+g8MYo7DSv",
     description: "Explanation when Autumn billing is not configured",
   },
   resourceUsageLoadFailed: {

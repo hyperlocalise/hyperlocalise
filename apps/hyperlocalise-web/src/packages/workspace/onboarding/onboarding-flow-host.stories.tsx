@@ -63,7 +63,7 @@ const pickLayout = defineOnboardingFlow({
       kind: "card",
       size: "wide",
       footer: "skip-only",
-      title: text("Pick a layout"),
+      title: text("Choose a layout"),
       description: text("You can change it later."),
       content: LayoutChoices,
     },
@@ -182,7 +182,7 @@ export const CardWithChoices: Story = {
   args: { flow: pickLayout },
   play: async ({ canvas }) => {
     await start(canvas);
-    const card = await screen.findByRole("dialog", { name: "Pick a layout" });
+    const card = await screen.findByRole("dialog", { name: "Choose a layout" });
     await waitFor(() => expect(card).toBeVisible());
     await expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();

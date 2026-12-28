@@ -100,11 +100,6 @@ export const cdnDestinationFormMessages = defineMessages({
     id: "SkmVVwmtp4",
     description: "Label for the custom S3 API endpoint",
   },
-  endpointOptionalLabel: {
-    defaultMessage: "S3 endpoint URL (optional)",
-    id: "h/YKWDGoKl",
-    description: "Label for the custom S3 API endpoint when it can be left empty",
-  },
   pathStyleLabel: {
     defaultMessage: "Use path-style URLs",
     id: "fO5TDD2nFE",
@@ -147,8 +142,8 @@ export const cdnDestinationFormMessages = defineMessages({
     description: "Button that masks what was typed in a secret field",
   },
   addSessionToken: {
-    defaultMessage: "Add session token (optional)",
-    id: "3IM4NsgCUz",
+    defaultMessage: "Add a session token",
+    id: "HGb8EczHes",
     description: "Opens the session token field for temporary credentials",
   },
   sessionTokenLabel: {

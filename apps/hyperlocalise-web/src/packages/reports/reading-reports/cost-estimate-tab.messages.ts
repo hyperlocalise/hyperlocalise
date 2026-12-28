@@ -21,20 +21,20 @@ export const costEstimateTabMessages = defineMessages({
     description: "Shown on the cost estimate tab before any job is chosen",
   },
   chooseTasksDescription: {
-    id: "PQIco55zAz",
+    id: "gcWkEhiLq3",
     defaultMessage:
-      "Pick up to 50 jobs above, or choose one project to estimate all of it. The estimate covers every word, finished or not.",
+      "Select up to 50 jobs above, or choose one project to estimate all of it. The estimate covers every word, finished or not.",
     description: "Explains how to start a cost estimate",
   },
   wholeProjectNote: {
-    id: "BPetmjHdhc",
     defaultMessage:
-      "The whole project: every string it holds now, in a job or not, priced by the project budget's rate card or the one chosen here. Pick jobs to price them by their own cards.",
+      "The whole project: every string it holds now, in a job or not, priced by the project budget's rate card or the one chosen here. Select jobs to price them by their own cards.",
+    id: "BCkD4JvZE5",
     description: "Line above a cost estimate of a whole project rather than chosen jobs",
   },
   unitsInEstimate: {
-    id: "h0d4LFILb/",
     defaultMessage: "{unit} in this estimate",
+    id: "h0d4LFILb/",
     description:
       "Cost estimate card: every unit of the chosen jobs or project, finished or not, at every step",
   },
@@ -108,13 +108,13 @@ export const costEstimateTabMessages = defineMessages({
     description: "Warning when an estimate is missing some prices",
   },
   memorySavings: {
-    id: "IpZ9FS/utY",
-    defaultMessage: "Saved by the memory",
+    id: "tvXliTEi4N",
+    defaultMessage: "Saved by the TM",
     description: "Estimate card: share saved by translation memory matches",
   },
   memorySavingsDetail: {
-    id: "omiOFhhyA0",
     defaultMessage: "Against paying every match band in full",
+    id: "omiOFhhyA0",
     description: "Detail under the memory savings card",
   },
   languageColumn: {
@@ -248,14 +248,14 @@ export const costEstimateTabMessages = defineMessages({
       "Note under the estimate when some strings' words or characters could not be counted",
   },
   postEditNote: {
-    id: "JqrENr+RpV",
+    id: "7N4dNcOAce",
     defaultMessage:
-      "Lines set to post-edit pricing are estimated from memory match. Pay is by how much the text changes once the work is done.",
+      "Lines set to post-edit pricing are estimated from TM matches. Pay is by how much the text changes once the work is done.",
     description: "Note under the estimate when a rate line pays by post-edit band",
   },
   tableLabel: {
-    id: "YbphJVYBTz",
     defaultMessage: "Cost estimate",
+    id: "YbphJVYBTz",
     description: "Accessible name of the estimate table",
   },
 });

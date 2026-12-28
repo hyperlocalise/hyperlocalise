@@ -20,6 +20,7 @@ import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { Button } from "@/components/ui/button";
 import { addSkillToWorkspaceAutomationForm } from "@/lib/agents/workspace-automation-skill-form";
 import {
+  changedWorkspaceAutomationFormParts,
   workspaceAutomationUndoStackOptions,
   type WorkspaceAutomationFormChange,
 } from "@/lib/agents/workspace-automation-undo";
@@ -59,6 +60,7 @@ function WorkspaceAutomationEditorStory({
   mode,
   organizationSlug = "acme",
   onRefreshRunHistory,
+  onSave,
   runHistory,
   runHistoryRefreshing,
 }: {
@@ -69,6 +71,8 @@ function WorkspaceAutomationEditorStory({
   knowledgeAvailable?: boolean;
   mode: "create" | "detail";
   onRefreshRunHistory?: () => void;
+  /** Makes it a saved automation, with the bar that saves its changes. */
+  onSave?: () => void;
   organizationSlug?: string;
   runHistory?: typeof automationRunsFixture;
   runHistoryRefreshing?: boolean;
@@ -96,6 +100,8 @@ function WorkspaceAutomationEditorStory({
         onRefreshRunHistory={onRefreshRunHistory}
         runHistory={runHistory}
         runHistoryRefreshing={runHistoryRefreshing}
+        saveForm={onSave ? { onSave, onDiscard: () => setForm(initialForm) } : undefined}
+        unsaved={onSave ? changedWorkspaceAutomationFormParts(form, initialForm) : undefined}
       />
     </PageShell>
   );
@@ -215,7 +221,7 @@ export const CreateEmpty: Story = {
     await expect(canvas.queryByRole("tablist")).not.toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Trigger" })).toBeInTheDocument();
     await expect(
-      canvas.getByText("Add at least one supported tool to activate this automation."),
+      canvas.getByText("Add at least one supported tool to turn on this automation."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Model:/ })).toHaveTextContent("GPT-6 Luna");
@@ -464,7 +470,9 @@ export const AddSkillEnablesTools: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
     await expect(
-      canvas.getByText("Pick what this automation should do. Each skill adds the tools it needs."),
+      canvas.getByText(
+        "Choose what this automation should do. Each skill adds the tools it needs.",
+      ),
     ).toBeInTheDocument();
     await openSkillCategory(canvas, body, userEvent, "Research");
     await fireEvent.click(await body.findByRole("menuitem", { name: /^Research the web/ }));
@@ -692,7 +700,7 @@ export const DetailPaused: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Paused")).toBeInTheDocument();
+    await expect(canvas.getByRole("checkbox", { name: "Active" })).not.toBeChecked();
   },
 };
 
@@ -713,7 +721,7 @@ export const DetailRunHistory: Story = {
     await userEvent.click(canvas.getByRole("tab", { name: "Run History" }));
     await userEvent.click(canvas.getByRole("button", { name: "Refresh" }));
     await expect(args.onRefreshRunHistory).toHaveBeenCalledOnce();
-    await expect(canvas.getByText("Succeeded")).toBeInTheDocument();
+    await expect(canvas.getByText("Done")).toBeInTheDocument();
     await expect(canvas.getByText("Failed")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     // The summary reads as a sentence when collapsed and in full, by field, when opened.
@@ -831,14 +839,14 @@ export const UndoTyping: Story = {
   },
 };
 
-export const UndoSwitch: Story = {
+export const UndoActive: Story = {
   args: {
     mode: "detail",
     form: createScheduledAutomationFormFixture(),
   },
   render: (args) => <WorkspaceAutomationUndoStory form={args.form} mode={args.mode} />,
   play: async ({ canvas, userEvent }) => {
-    const status = await canvas.findByRole("switch", { name: "Active" });
+    const status = await canvas.findByRole("checkbox", { name: "Active" });
     const wasChecked = status.getAttribute("aria-checked");
 
     await userEvent.click(status);
@@ -848,5 +856,22 @@ export const UndoSwitch: Story = {
     await waitFor(() => expect(status).toHaveAttribute("aria-checked", wasChecked));
     // The toolbar has one Redo, and the message about the undo has another.
     await expect((await canvas.findAllByRole("button", { name: "Redo" }))[0]).toBeEnabled();
+  },
+};
+
+/** Changed parts say "Not saved", and one bar saves them all. */
+export const NotSaved: Story = {
+  args: {
+    mode: "detail",
+    form: createScheduledAutomationFormFixture(),
+    actions: undefined,
+    onSave: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByPlaceholderText("Untitled automation"), " 2");
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Active" }));
+    await expect(canvas.getAllByText("Not saved")).toHaveLength(2);
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(args.onSave).toHaveBeenCalled();
   },
 };

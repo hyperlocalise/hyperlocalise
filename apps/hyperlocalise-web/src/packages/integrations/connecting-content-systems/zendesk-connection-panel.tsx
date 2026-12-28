@@ -298,7 +298,7 @@ function ConnectionForm({
           const help = isSecret && !secretRequired ? messages.secretKeepHelp : field.help;
           return (
             <Field key={field.name}>
-              <FieldLabel htmlFor={id}>
+              <FieldLabel htmlFor={id} optional={field.optional}>
                 <FormattedMessage {...field.label} />
               </FieldLabel>
               <Input

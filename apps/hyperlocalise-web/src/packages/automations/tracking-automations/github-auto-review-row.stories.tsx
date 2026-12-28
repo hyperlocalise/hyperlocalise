@@ -102,7 +102,7 @@ export const SaveFailed: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
-    const enabled = await body.findByRole("switch", { name: "Enable Auto-review" });
+    const enabled = await body.findByRole("switch", { name: "Turn on Auto-review" });
     await userEvent.click(enabled);
     await expect(await body.findByText("GitHub is not connected.")).toBeVisible();
     await expect(enabled).toBeChecked();

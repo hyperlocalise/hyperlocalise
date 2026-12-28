@@ -34,8 +34,8 @@ export const savedViewEditorMessages = defineMessages({
     description: "Placeholder and accessible label of the field that names a saved view",
   },
   description: {
-    defaultMessage: "Description (optional)",
-    id: "ZnM5adcU0g",
+    defaultMessage: "Description",
+    id: "/jMDUb/hVa",
     description: "Placeholder and accessible label of the field that describes a saved view",
   },
   savesFilters: {

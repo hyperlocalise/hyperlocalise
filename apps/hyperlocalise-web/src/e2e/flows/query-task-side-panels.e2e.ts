@@ -66,7 +66,7 @@ import {
   signInWithProject,
   type Query,
 } from "../helpers/query-fixture";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -113,7 +113,9 @@ async function readExternalLink(issueId: string) {
 async function fillLink(page: Page, url: string, name?: string) {
   await page.getByRole("textbox", { name: uiText(linkMessages.url), exact: true }).fill(url);
   if (name !== undefined) {
-    await page.getByRole("textbox", { name: uiText(linkMessages.label), exact: true }).fill(name);
+    await page
+      .getByRole("textbox", { name: optionalName(linkMessages.label), exact: true })
+      .fill(name);
   }
   await page
     .getByRole("dialog")

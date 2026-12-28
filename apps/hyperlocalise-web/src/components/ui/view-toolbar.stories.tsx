@@ -111,7 +111,7 @@ function ContentEditorStoryDemo() {
       options: [
         { value: "untranslated", label: "Untranslated" },
         { value: "needs_review", label: "Needs review" },
-        { value: "reviewed", label: "Reviewed" },
+        { value: "reviewed", label: "Approved" },
       ],
     },
     {

@@ -66,7 +66,9 @@ import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { nothingFoundMessages } from "@/components/ui/nothing-found.messages";
 import {
   Select,
   SelectContent,
@@ -122,6 +124,7 @@ import { useJobReferenceFiles } from "@/components/content-editor/reference-file
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { isSearchPatternTooSlow } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { cn } from "@/lib/primitives/cn";
 import { createProjectQaReportClient } from "@/lib/qa/qa-report-client";
@@ -3175,6 +3178,12 @@ export function ProjectFileContentEditorWorkspace({
             ? contentEditorQuery.error.message
             : intl.formatMessage(projectFileCatWorkspaceMessages.failedToLoadWorkspace)}
         </TypographyP>
+        {/* The search box is not on this screen, so without a way back the person is stuck here. */}
+        {isSearchPatternTooSlow(contentEditorQuery.error) ? (
+          <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>
+            <FormattedMessage {...nothingFoundMessages.clearSearch} />
+          </Button>
+        ) : null}
       </Box>
     );
   }

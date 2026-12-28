@@ -45,9 +45,9 @@ type Story = StoryObj<typeof meta>;
 
 export const ChooseAutomation: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Ingest" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Import" }));
     const dialog = within(await within(document.body).findByRole("dialog"));
-    const submit = dialog.getByRole("button", { name: "Ingest" });
+    const submit = dialog.getByRole("button", { name: "Import" });
     await expect(submit).toBeDisabled();
     await expect(dialog.getByRole("radio", { name: "Braze content blocks" })).toHaveAttribute(
       "aria-disabled",

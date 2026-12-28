@@ -69,7 +69,7 @@ export const PromoteNow: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Promote now" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    await expect(dialog.getByText(/1 other project uses this memory/)).toBeInTheDocument();
+    await expect(dialog.getByText(/1 other project uses this TM/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Promote now" }));
     await expect(await canvas.findByText("Promoted 12 entries")).toBeInTheDocument();
     await expect(args.onPromoteTargetChange).toHaveBeenLastCalledWith(null);

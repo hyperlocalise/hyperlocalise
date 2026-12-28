@@ -49,7 +49,9 @@ describe("ContentEditorKeyLimitDialog", () => {
       screen.getByRole("heading", { name: "Character limit for 3 strings" }),
     ).toBeInTheDocument();
     // Nothing to set, and none of the strings has a limit to remove.
-    expect(screen.getByRole("button", { name: "Set limit" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Set limit" }));
+    expect(screen.getByText("Enter how many characters the text may have.")).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
 
     await user.type(field(), "24");
     await user.click(screen.getByRole("button", { name: "Set limit" }));

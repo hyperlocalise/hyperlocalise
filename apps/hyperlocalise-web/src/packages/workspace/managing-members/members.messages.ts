@@ -46,14 +46,14 @@ export const membersSettingsViewModelMessages = defineMessages({
     description: "Organization membership role label for members",
   },
   roleAdminDescription: {
-    defaultMessage: "Full workspace control including billing and organization settings.",
-    id: "PxhmMvItIU",
+    defaultMessage: "Full workspace control including billing and workspace settings.",
+    id: "oF6qdiXR9i",
     description: "Description of the organization admin role",
   },
   roleLocalizationManagerDescription: {
     defaultMessage:
-      "Operate projects, integrations, credentials, teams, and guideline resources; approve reviews and write-back.",
-    id: "Gbi1Dt47vU",
+      "Operate projects, integrations, credentials, teams, and guideline resources; approve reviews and pushes.",
+    id: "tdNK7bhDW3",
     description: "Description of the localization manager role",
   },
   roleDeveloperDescription: {
@@ -64,8 +64,8 @@ export const membersSettingsViewModelMessages = defineMessages({
   },
   roleReviewerDescription: {
     defaultMessage:
-      "Contribute to jobs and run AI actions; approve reviews and write-back. No organization administration.",
-    id: "0vM9ZUQzKc",
+      "Contribute to jobs and run AI actions; approve reviews and pushes. No workspace administration.",
+    id: "BgVx1cgTTK",
     description: "Description of the reviewer role",
   },
   roleTranslatorDescription: {
@@ -75,8 +75,9 @@ export const membersSettingsViewModelMessages = defineMessages({
     description: "Description of the translator role",
   },
   roleMemberDescription: {
-    defaultMessage: "Read workspace, project, team, glossary, memory, and job surfaces.",
-    id: "BuGVGob/k5",
+    defaultMessage:
+      "Read workspace, project, team, glossary, translation memory, and job surfaces.",
+    id: "yNwLMD0aSy",
     description: "Description of the member role",
   },
   statusPending: {

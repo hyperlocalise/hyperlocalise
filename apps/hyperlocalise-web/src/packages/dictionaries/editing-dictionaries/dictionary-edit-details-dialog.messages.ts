@@ -42,8 +42,8 @@ export const dictionaryEditDetailsMessages = defineMessages({
     description: "Error when the dictionary name is empty",
   },
   descriptionLabel: {
-    defaultMessage: "Description (optional)",
-    id: "uQ520V6ItE",
+    defaultMessage: "Description",
+    id: "fyH7TCxfxI",
     description: "Label of the dictionary description field",
   },
   descriptionPlaceholder: {

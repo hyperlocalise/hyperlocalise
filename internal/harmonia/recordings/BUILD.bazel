@@ -1,0 +1,33 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "recordings",
+    srcs = ["recordings.go"],
+    embedsrcs = [
+        "iris-1.0.0-rc.1.binpb",
+        "iris-1.0.0-rc.2.binpb",
+        "web-2026-12-27.binpb",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmonia/recordings",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//proto/harmonia/v1:harmonia",
+        "@org_golang_google_protobuf//encoding/protowire",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+    ],
+)
+
+go_test(
+    name = "recordings_test",
+    srcs = ["recordings_test.go"],
+    embed = [":recordings"],
+    deps = [
+        "//internal/harmonia",
+        "//proto/harmonia/v1:harmonia",
+        "@com_github_stretchr_testify//require",
+        "@org_golang_google_protobuf//encoding/protowire",
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//reflect/protoreflect",
+    ],
+)

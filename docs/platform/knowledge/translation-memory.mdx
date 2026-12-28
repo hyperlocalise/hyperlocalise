@@ -58,7 +58,7 @@ Project [templates](/platform/projects/templates) save each memory's role, so pr
 - **From translation jobs.** Jobs save each new translation to the project's Working memory as a **Draft**.
 - **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
 - **From promotion.** A Master memory gets approved translations when they're [promoted](#promote-approved-translations-to-a-master-memory).
-- **Not from projects.** To stop projects from adding to a memory by themselves, open **Memory settings** and clear **Add translations from projects automatically**. This stops drafts from jobs, approved translations and automatic promotion. People can still add, import and promote entries.
+- **Not from projects.** To stop projects from adding to a memory by themselves, open **Translation memory settings** and clear **Add translations from projects automatically**. This stops drafts from jobs, approved translations and automatic promotion. People can still add, import and promote entries.
 - **From imports.** Import TMX, XLIFF, XLSX, or CSV files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
 - **From files translated elsewhere.** [Align](/platform/translation-memory-import-export#align-files-that-were-translated-elsewhere) an old file with its translation, and import the pairs.
 - **By hand.** Select **Add entry** to save a source and target pair yourself.
@@ -133,7 +133,7 @@ The penalty applies to one project. The same memory can have none in another pro
 
 Each memory has settings for the matches translators see. You need the **Admin** or **Localization manager** role.
 
-1. Open the memory, then choose **More actions** → **Memory settings**.
+1. Open the memory, then choose **More actions** → **Translation memory settings**.
 2. Change the settings:
    - **Locale fallback.** Borrow matches from a related locale, such as fr-FR for fr-CA. A match is borrowed only when none of the project's memories has one in the string's own locale. The editor names the locale it comes from, and leaves it out of the match column and one-click suggestions in the grid. The Iris desktop app doesn't borrow matches yet.
    - **Minimum match to suggest.** From 50% to 100%. The editor hides matches from this memory that score lower.
@@ -193,7 +193,7 @@ The analysis uses every memory of the project, with their match penalties, and c
 In the **Translation memory** panel of the Content Editor, select **Match details** above the matches, and check what each match shows:
 
 - **Source text**, with the words that differ from the string marked
-- **Memory name**
+- **Translation memory**
 - **Kind of match**, such as a fuzzy match
 - **Match penalty**
 - **Updated numbers and tags**, a note on matches that got the string's own

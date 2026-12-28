@@ -78,7 +78,7 @@ import {
 
 const nodeStatusMessages = defineMessages({
   running: { defaultMessage: "Running", id: "ZWQ+8S8rpv", description: "Workflow node status" },
-  succeeded: { defaultMessage: "Succeeded", id: "Xrszg9pweO", description: "Workflow node status" },
+  succeeded: { defaultMessage: "Done", id: "rAAN0AIVd9", description: "Workflow node status" },
   failed: { defaultMessage: "Failed", id: "0McReeKvvn", description: "Workflow node status" },
   skipped: { defaultMessage: "Skipped", id: "M4fWpCxmyH", description: "Workflow node status" },
   blocked: { defaultMessage: "Blocked", id: "7l8Z5CE6R2", description: "Workflow node status" },
@@ -279,7 +279,7 @@ const EXECUTION_OUTPUT_LOOK: Record<string, ExecutionOutputLook> = {
   each: { message: messages.eachHandle, ariaLabel: "Each item" },
   done: { message: messages.doneHandle, ariaLabel: "Done" },
   attempt: { message: messages.attemptHandle, ariaLabel: "Attempt" },
-  succeeded: { message: messages.succeededHandle, ariaLabel: "Succeeded" },
+  succeeded: { message: messages.succeededHandle, ariaLabel: "Done" },
   exhausted: {
     message: messages.exhaustedHandle,
     ariaLabel: "Exhausted",
@@ -297,7 +297,7 @@ const EXECUTION_OUTPUT_LOOK: Record<string, ExecutionOutputLook> = {
     ariaLabel: "Timed out",
     className: "text-muted-foreground",
   },
-  completed: { message: messages.completedHandle, ariaLabel: "Completed" },
+  completed: { message: messages.completedHandle, ariaLabel: "Done" },
   try: { message: messages.tryHandle, ariaLabel: "Try" },
   catch: { message: messages.catchHandle, ariaLabel: "Catch", className: "text-destructive" },
   finally: {

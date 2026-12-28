@@ -16,34 +16,34 @@ import { defineMessages } from "react-intl";
 
 export const memorySettingsMessages = defineMessages({
   back: {
-    defaultMessage: "Back to memory",
-    id: "QgL1ux49kU",
+    defaultMessage: "Back to translation memory",
+    id: "IxRrGhk7ic",
     description: "Link from the settings of a translation memory to the memory",
   },
   title: {
-    defaultMessage: "Memory settings",
-    id: "e54A3bDuV0",
+    defaultMessage: "Translation memory settings",
+    id: "bb7k+VXk0h",
     description: "Heading of the page with the settings of one translation memory",
   },
   loading: {
-    defaultMessage: "Loading memory settings",
-    id: "qqku0zdnxH",
+    defaultMessage: "Loading translation memory settings",
+    id: "vHcfQEV5Iq",
     description: "Screen reader label while the settings of a translation memory load",
   },
   loadFailedTitle: {
-    defaultMessage: "Couldn't load the memory settings",
-    id: "8psolvs+9x",
+    defaultMessage: "Couldn't load the translation memory settings",
+    id: "4WrVEri5eP",
     description: "Heading shown when the settings of a translation memory did not load",
   },
   readOnlyTitle: {
-    defaultMessage: "You can't change this memory's settings",
-    id: "Y2NHofB4Sb",
+    defaultMessage: "You can't change this TM's settings",
+    id: "7zOH6SLlJR",
     description: "Heading for a person who may not edit a translation memory",
   },
   readOnlyDescription: {
     defaultMessage:
-      "Only workspace admins and localization managers can, and only for memories kept in Hyperlocalise.",
-    id: "3jx37eSZPx",
+      "Only workspace admins and localization managers can, and only for TMs kept in Hyperlocalise.",
+    id: "KxylNQl7o1",
     description: "Explains who can change the settings of a translation memory",
   },
   fallbackTitle: {
@@ -136,8 +136,8 @@ export const memorySettingsMessages = defineMessages({
     description: "Label of the lowest match score that the editor suggests, in percent",
   },
   minScoreEffect: {
-    defaultMessage: "The editor hides matches from this memory that score under {score}%.",
-    id: "ty8GKA8JS0",
+    defaultMessage: "The editor hides matches from this TM that score under {score}%.",
+    id: "WtfN/V7H2u",
     description: "Says what the minimum match score does; {score} is a number such as 75",
   },
   minScoreError: {
@@ -180,8 +180,8 @@ export const memorySettingsMessages = defineMessages({
     description: "Heading of the settings for how a translation memory grows",
   },
   keepDescription: {
-    defaultMessage: "Grow this memory as your team works.",
-    id: "uJ6G3FguwY",
+    defaultMessage: "Grow this translation memory as your team works.",
+    id: "EerNWF5TlQ",
     description: "Explains the settings for how a translation memory grows",
   },
   autoAdd: {
@@ -192,8 +192,8 @@ export const memorySettingsMessages = defineMessages({
   },
   autoAddDescription: {
     defaultMessage:
-      "Projects that use this as their Working memory save drafts and approved translations to it. Projects that use it as a Master memory with automatic promotion add approved ones. When this is off, people can still add, import and promote entries.",
-    id: "egiz3CEpIC",
+      "Projects that use this as their Working TM save drafts and approved translations to it. Projects that use it as a Master TM with automatic promotion add approved ones. When this is off, people can still add, import and promote entries.",
+    id: "dL/UJHkcgM",
     description: "Explains which projects add their translations to the translation memory",
   },
   provenanceTitle: {
@@ -204,8 +204,8 @@ export const memorySettingsMessages = defineMessages({
   },
   provenanceDescription: {
     defaultMessage:
-      "Matches can say who approved or added them and which project they come from. Choose who sees that in the editor, on this memory's pages and in exports.",
-    id: "Xgu9/ouXyY",
+      "Matches can say who approved or added them and which project they come from. Choose who sees that in the editor, on this TM's pages and in exports.",
+    id: "TfzoQeXhs3",
     description: "Explains the setting for who sees the people and projects behind memory entries",
   },
   provenanceLabel: {
@@ -245,8 +245,8 @@ export const memorySettingsMessages = defineMessages({
     description: "Button that saves a setting of a translation memory again after it failed",
   },
   saveFailed: {
-    defaultMessage: "Couldn't save the memory settings",
-    id: "DdiigV5jdY",
+    defaultMessage: "Couldn't save the translation memory settings",
+    id: "Tlwv9RI3HU",
     description: "Notice when the settings of a translation memory were not saved",
   },
 });

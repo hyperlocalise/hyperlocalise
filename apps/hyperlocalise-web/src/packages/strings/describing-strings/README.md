@@ -8,7 +8,10 @@ someone can't translate it.
 - `string-status.tsx`: `SegmentStatusBadge`, and `SegmentStatusMark` for narrow rows
 - `string-key.tsx`: `ContentEditorSegmentKeyMeta`, the key and its file, cut in the middle when long
 - `string-tags.tsx`: `ContentEditorSegmentTags`
-- `character-meter.tsx`: `ContentEditorCharacterMeter`, the length against the limit
+- `character-meter.tsx`: `ContentEditorCharacterMeter`, the room a translation has left, and
+  `CharactersLeft`, only "8 left" or "2 over"
+- `translation-length.ts`: what a character limit counts, the same as in Go. `length-limit.ts`: how far
+  a string is over its limit, and the words for it
 - `locked-string-badge.tsx`, `hidden-string-badge.tsx`, `outside-task-badge.tsx`,
   `source-changed-badge.tsx`, `source-review.tsx`: why a string can't be translated, or needs another
   look. `isContentEditorSegmentReadOnly` in `read-only.ts` is the rule behind them

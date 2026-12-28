@@ -106,6 +106,46 @@ func TestEditorCatUndoNamesLockedStrings(t *testing.T) {
 	require.Zero(t, count, "an undo that changed nothing is not part of the history")
 }
 
+// HL-2643: the job page can show Undo for a job that a retry started again, or whose last step still
+// saves. That job would write its translations again after the undo.
+func TestEditorCatUndoRefusesAJobAtWork(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	jobID, path := mustOperationJob(t, scope)
+	mustJobTranslation(t, scope, jobID, keyID, "Bonjour")
+	refused := func() {
+		t.Helper()
+		rec := editorCatRequestScope(api, scope, http.MethodPost, path+"/undo", "")
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"job_active"`)
+		var text string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1`, keyID).Scan(&text))
+		require.Equal(t, "Bonjour", text)
+	}
+	setStatus := func(status string) {
+		t.Helper()
+		_, err := scope.Pool.Exec(t.Context(), `update jobs set status=$2 where id=$1`, jobID, status)
+		require.NoError(t, err)
+	}
+	for _, status := range []string{"queued", "running"} {
+		setStatus(status)
+		refused()
+	}
+
+	setStatus("cancelled")
+	saving, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	_, err = saving.Exec(t.Context(), `select pg_advisory_xact_lock(hashtextextended($1, 0))`, "file_translation_finish:"+jobID)
+	require.NoError(t, err)
+	refused()
+	require.NoError(t, saving.Rollback(t.Context()))
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, path+"/undo", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"restoredCount":1`)
+}
+
 func TestEditorCatOperationIsForManagers(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "admin")
 	fileID := mustEditorCatSourceFile(t, scope, "a.json")

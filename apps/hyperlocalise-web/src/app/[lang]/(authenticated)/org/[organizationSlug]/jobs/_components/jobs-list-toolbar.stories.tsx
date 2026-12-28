@@ -98,7 +98,7 @@ export const SavedViews: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "To review" }));
     await view("To review", true);
     await expect(
-      canvas.getByRole("button", { name: "Status: Waiting for review. Change" }),
+      canvas.getByRole("button", { name: "Status: Needs review. Change" }),
     ).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
@@ -118,7 +118,7 @@ export const SavedViewsOnTheBoard: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "To review" }));
     await expect(
-      await canvas.findByRole("button", { name: "Status: Waiting for review. Change" }),
+      await canvas.findByRole("button", { name: "Status: Needs review. Change" }),
     ).toBeInTheDocument();
   },
 };

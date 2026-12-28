@@ -84,16 +84,16 @@ describe("summarizeStep", () => {
       slack,
       lookups({
         wiredFrom: (port) =>
-          port === "channelId" ? { step: "Pick assignee", field: "channelId" } : undefined,
+          port === "channelId" ? { step: "Choose assignee", field: "channelId" } : undefined,
       }),
     );
-    expect(wired.rows[0]).toEqual({ label: "Channel", value: "From Pick assignee" });
+    expect(wired.rows[0]).toEqual({ label: "Channel", value: "From Choose assignee" });
   });
 
   it("names the tracker and the title of a step that creates an issue", () => {
     const issue = config("action.create_issue");
     expect(summarizeStep(intl, issue, lookups())).toEqual({
-      subtitle: "No tracker picked",
+      subtitle: "No tracker chosen",
       rows: [],
     });
     expect(
@@ -179,7 +179,7 @@ describe("summarizeStep", () => {
     ).toEqual([
       { label: "Files", value: "The same files as Loop", needsChoice: false },
       { label: "Languages", value: "The Tier 1 languages", needsChoice: false },
-      { label: "Strings", value: "Strings not translated yet" },
+      { label: "Strings", value: "Untranslated strings" },
       { label: "Translation memory", value: "On" },
     ]);
   });

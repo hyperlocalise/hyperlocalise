@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useState } from "react";
-import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { ArrowsClockwiseIcon, TrashIcon } from "@phosphor-icons/react";
 import { announce } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,15 +23,15 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { SaveForm } from "@/components/ui/save-form";
 import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
@@ -109,6 +109,8 @@ export function ContentSyncPage({
     },
     onFail: (_draft, error) => saveFailure.show(intl.formatMessage(messages.saveError), error),
   });
+  // Save changes is the one solid button while its bar is there, also while it says "Saved".
+  const isSaveShown = isDirty || save.isPending || done.labelAt("save") !== null;
   const syncNow = useAction({
     onStart: syncNowFailure.clear,
     run: (_input: undefined) => onSyncNow(),
@@ -129,12 +131,6 @@ export function ContentSyncPage({
   });
 
   const isBusy = save.isPending || remove.isPending;
-  const syncNowHint = isRunning ? messages.syncRunning : isDirty ? messages.saveBeforeSync : null;
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (canManage && isDirty && form.isComplete && !save.isPending) save.start(form.values);
-  }
 
   return (
     <PageShell data-testid="page-project-repository-sync">
@@ -168,12 +164,13 @@ export function ContentSyncPage({
               </Button>
               <Button
                 type="button"
+                variant={isSaveShown ? "outline" : "default"}
                 size="sm"
                 pending={isRunning || syncNow.isPending}
                 disabled={
                   isDirty || form.isRepositoryMissing || form.isGitLabConnectionRemoved || isBusy
                 }
-                aria-describedby={syncNowHint ? SYNC_NOW_HINT_ID : undefined}
+                aria-describedby={isRunning || isDirty ? SYNC_NOW_HINT_ID : undefined}
                 onClick={() => syncNow.start(undefined)}
               >
                 <ArrowsClockwiseIcon data-icon="inline-start" />
@@ -195,51 +192,45 @@ export function ContentSyncPage({
         <LoadError size="compact" title={loadError} onRetry={onRetry} />
       ) : saved ? (
         <Box maxWidth="article">
-          <Rows spacing="4u">
+          <SaveForm
+            spacing="4u"
+            changes={form.changed.size}
+            isWrong={!form.isComplete}
+            onSave={() => save.start(form.values)}
+            onDiscard={() => {
+              saveFailure.clear();
+              onDraftChange(null);
+            }}
+            pending={save.isPending}
+            done={done.labelAt("save")}
+            failure={saveFailure.notice}
+            saveDisabled={remove.isPending}
+            note={
+              isRunning ? null : (
+                <Text tagName="span" size="inherit" id={SYNC_NOW_HINT_ID}>
+                  <FormattedMessage {...messages.saveBeforeSync} />
+                </Text>
+              )
+            }
+          >
             <Section title={<FormattedMessage {...messages.settingsSection} />}>
-              <form noValidate onSubmit={submit}>
-                <Rows spacing="1u">
-                  <ViewOnlyFields when={!canManage}>
-                    <SyncOptions
-                      form={form}
-                      disabled={isBusy}
-                      renderIntegrationsLink={renderIntegrationsLink}
-                    />
-                  </ViewOnlyFields>
-                  {saveFailure.notice}
-                  {canManage ? (
-                    <Box border="top" paddingTop="2u">
-                      <Row
-                        spacing="1.5u"
-                        alignX="end"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                      >
-                        {syncNowHint ? (
-                          <TypographyP id={SYNC_NOW_HINT_ID} size="small">
-                            <FormattedMessage {...syncNowHint} />
-                          </TypographyP>
-                        ) : null}
-                        <Button
-                          type="submit"
-                          size="sm"
-                          pending={save.isPending}
-                          done={done.labelAt("save")}
-                          pendingLabel={<FormattedMessage {...messages.saving} />}
-                          disabled={!isDirty || !form.isComplete || isBusy}
-                        >
-                          <FloppyDiskIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.save} />
-                        </Button>
-                      </Row>
-                    </Box>
-                  ) : null}
-                </Rows>
-              </form>
+              <Rows spacing="1u">
+                <ViewOnlyFields when={!canManage}>
+                  <SyncOptions
+                    form={form}
+                    disabled={isBusy}
+                    renderIntegrationsLink={renderIntegrationsLink}
+                  />
+                </ViewOnlyFields>
+                {canManage && isRunning ? (
+                  <TypographyP id={SYNC_NOW_HINT_ID} size="small">
+                    <FormattedMessage {...messages.syncRunning} />
+                  </TypographyP>
+                ) : null}
+              </Rows>
             </Section>
             <ContentSyncRuns runs={runs} />
-          </Rows>
+          </SaveForm>
         </Box>
       ) : null}
       <DeleteDialog

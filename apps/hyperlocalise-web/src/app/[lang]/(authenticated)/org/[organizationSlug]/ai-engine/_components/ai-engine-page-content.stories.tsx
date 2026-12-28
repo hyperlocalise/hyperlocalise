@@ -50,6 +50,7 @@ function handlers(
   translation?: ModelChoice,
   engines: OwnKeyMachineTranslationProvider[] = [],
   translationByLocale: LanguageModels = {},
+  canManage = true,
 ) {
   const engineConnections = engines.map((provider) => ({
     provider,
@@ -74,7 +75,7 @@ function handlers(
           preferences,
           connections,
           engineConnections,
-          canManage: true,
+          canManage,
           machineTranslationEngines: managedMachineTranslationEngines,
         },
       }),
@@ -261,6 +262,31 @@ export const Loading: Story = {
         }),
       ],
     },
+  },
+};
+/** Someone who may not change it reads the models as plain text. */
+export const ReadOnly: Story = {
+  parameters: {
+    msw: {
+      handlers: handlers(
+        ["openai"],
+        undefined,
+        [],
+        {
+          "ja-JP": { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" },
+          "de-DE": { source: "managed", provider: "lara", id: "lara" },
+        },
+        false,
+      ),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Ask an admin or localization manager/)).toBeVisible();
+    await expect(canvas.getAllByText("GPT-6 Luna").length).toBeGreaterThan(0);
+    await expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: /^(Connect|Manage) |Add language/ }),
+    ).not.toBeInTheDocument();
   },
 };
 export const NoAccess: Story = { args: { canManageAiEngine: false } };

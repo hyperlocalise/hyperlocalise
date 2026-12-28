@@ -35,7 +35,7 @@ describe("ContentEditorEditorAiRecommendation", () => {
     );
 
     expect(screen.getByText("Your workspace has used all of its AI credit.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Get recommendation/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Get suggestion/i })).not.toBeInTheDocument();
   });
 
   it("still offers a new recommendation after other failures", () => {
@@ -48,6 +48,6 @@ describe("ContentEditorEditorAiRecommendation", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Get recommendation/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Get suggestion/i })).toBeInTheDocument();
   });
 });

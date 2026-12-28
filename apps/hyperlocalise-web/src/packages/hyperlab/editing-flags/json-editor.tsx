@@ -20,6 +20,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { useMistake } from "@/components/ui/use-form-mistakes";
 import { useViewOnly } from "@/components/ui/view-only-fields";
 
 import type { JsonProblem, JsonResult } from "./flag-json";
@@ -54,6 +55,7 @@ export function HyperlabJsonEditor({
   const lines = Math.max(value.split("\n").length, MIN_EDITOR_LINES);
   const viewOnly = useViewOnly();
   const statusId = `${id}-status`;
+  useMistake(!result.ok);
   return (
     <Rows spacing="1u">
       <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false}>

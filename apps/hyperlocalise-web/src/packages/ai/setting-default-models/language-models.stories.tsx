@@ -14,6 +14,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { ModelPicker, type ModelOption } from "@/packages/ai/choosing-models/model-picker";
 
 import { LanguageModels } from "./language-models";
@@ -40,25 +41,27 @@ function Example({
     );
   };
   return (
-    <LanguageModels
-      locales={Object.keys(models)}
-      defaultModel="GPT-6 Luna"
-      canManage={canManage}
-      onAdd={(locale) => save(locale, "luna")}
-      onChange={(locale, model: string) => save(locale, model)}
-      onRemove={(locale) => save(locale, null)}
-      renderPicker={({ locale, label }, { isSaving, onChange }) => (
-        <ModelPicker
-          label={label}
-          variant="pill"
-          showCaret
-          value={MODELS.find(({ key }) => key === models[locale]) ?? MODELS[0]!}
-          groups={[{ key: "managed", label: "Managed · Workspace credits", models: MODELS }]}
-          disabled={!canManage || isSaving}
-          onChange={(key) => key && onChange(key)}
-        />
-      )}
-    />
+    <ViewOnlyFields when={!canManage}>
+      <LanguageModels
+        locales={Object.keys(models)}
+        defaultModel="GPT-6 Luna"
+        canManage={canManage}
+        onAdd={(locale) => save(locale, "luna")}
+        onChange={(locale, model: string) => save(locale, model)}
+        onRemove={(locale) => save(locale, null)}
+        renderPicker={({ locale, label }, { isSaving, onChange }) => (
+          <ModelPicker
+            label={label}
+            variant="pill"
+            showCaret
+            value={MODELS.find(({ key }) => key === models[locale]) ?? MODELS[0]!}
+            groups={[{ key: "managed", label: "Managed · Workspace credits", models: MODELS }]}
+            disabled={isSaving}
+            onChange={(key) => key && onChange(key)}
+          />
+        )}
+      />
+    </ViewOnlyFields>
   );
 }
 

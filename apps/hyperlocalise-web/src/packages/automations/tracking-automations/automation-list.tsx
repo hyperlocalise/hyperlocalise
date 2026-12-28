@@ -14,11 +14,11 @@
  */
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { NoValue } from "@/components/ui/no-value";
-import { Fragment } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
@@ -257,57 +257,56 @@ export function AutomationList({
         ) : automations.length === 0 ? (
           <NothingFound things="automations" {...nothingFound} />
         ) : (
-          automations.map((automation) => (
-            <Fragment key={`${automation.type}:${automation.id}`}>
-              {renderLink({
-                href: automation.href,
-                className: cn(
-                  gridClass,
-                  "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent-muted",
-                ),
-                children: (
-                  <>
-                    <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
-                      <AutomationIconTile colorSeed={automation.id}>
-                        {automation.triggerIcon}
-                      </AutomationIconTile>
-                      <Box minWidth="0">
-                        <Text lineClamp={1} size="small" weight="medium">
-                          <SearchMatch text={automation.name} />
-                        </Text>
-                        <Text lineClamp={1} size="xsmall" tone="subtle">
-                          {automation.summary}
-                        </Text>
+          <Rows spacing="0" dividers>
+            {automations.map((automation) => (
+              <Box key={`${automation.type}:${automation.id}`} data-list-row={automation.id}>
+                {renderLink({
+                  href: automation.href,
+                  className: cn(gridClass, "px-4 py-4 transition-colors hover:bg-accent-muted"),
+                  children: (
+                    <>
+                      <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
+                        <AutomationIconTile colorSeed={automation.id}>
+                          {automation.triggerIcon}
+                        </AutomationIconTile>
+                        <Box minWidth="0">
+                          <Text lineClamp={1} size="small" weight="medium">
+                            <SearchMatch text={automation.name} />
+                          </Text>
+                          <Text lineClamp={1} size="xsmall" tone="subtle">
+                            {automation.summary}
+                          </Text>
+                        </Box>
+                      </Row>
+                      {showProject ? (
+                        <Box tagName="span" minWidth="0" hideBelow="small" display="block">
+                          <AutomationProjectCell
+                            automation={automation}
+                            projectNames={projectNames}
+                          />
+                        </Box>
+                      ) : null}
+                      <Box tagName="span" hideBelow="small" display="block">
+                        <AutomationTypeLabel type={automation.type} />
                       </Box>
-                    </Row>
-                    {showProject ? (
-                      <Box tagName="span" minWidth="0" hideBelow="small" display="block">
-                        <AutomationProjectCell
-                          automation={automation}
-                          projectNames={projectNames}
-                        />
+                      <Text tagName="span" size="inherit">
+                        <AutomationStatusBadge status={automation.status} />
+                      </Text>
+                      <Box
+                        tagName="span"
+                        textSize="small"
+                        textTone="subtle"
+                        hideBelow="small"
+                        display="block"
+                      >
+                        <LastRun automation={automation} now={now} />
                       </Box>
-                    ) : null}
-                    <Box tagName="span" hideBelow="small" display="block">
-                      <AutomationTypeLabel type={automation.type} />
-                    </Box>
-                    <Text tagName="span" size="inherit">
-                      <AutomationStatusBadge status={automation.status} />
-                    </Text>
-                    <Box
-                      tagName="span"
-                      textSize="small"
-                      textTone="subtle"
-                      hideBelow="small"
-                      display="block"
-                    >
-                      <LastRun automation={automation} now={now} />
-                    </Box>
-                  </>
-                ),
-              })}
-            </Fragment>
-          ))
+                    </>
+                  ),
+                })}
+              </Box>
+            ))}
+          </Rows>
         )}
       </Box>
     </SearchMatchProvider>

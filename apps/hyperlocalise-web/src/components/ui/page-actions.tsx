@@ -50,11 +50,11 @@ export function PageActionsArea({ children }: { children: ReactNode }) {
     <PageActionsBarContext value={bar}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {children}
-        {/* A bar for selected rows takes its place. */}
+        {/* A bar for selected rows or for unsaved changes takes its place. */}
         <div
           ref={setBar}
           data-slot="page-actions-bar"
-          className="shrink-0 border-t border-border bg-background px-4 py-2.5 sm:hidden not-has-data-main-action:hidden [:has([data-slot=selection-bar])~&]:hidden"
+          className="shrink-0 border-t border-border bg-background px-4 py-2.5 sm:hidden not-has-data-main-action:hidden [:has([data-slot=selection-bar],[data-slot=save-bar])~&]:hidden"
         />
       </div>
     </PageActionsBarContext>

@@ -91,7 +91,7 @@ Inspect **Run History** for imported, skipped, and failed actions, plus jobs cre
 ## Review and push locales
 
 1. Translate and [approve](/platform/cat) every visible string for a mapped locale on each action you plan to write back.
-2. Open a Customer.io file in the Content editor. The header shows **Ingest** and **Push to Customer.io** for that file. Choose **Ingest** to import the automation's configured set, or **Push to Customer.io** when at least one mapped locale is fully approved and no push is already running. Hyperlocalise then opens the automation **Run History** tab so you can follow the run.
+2. Open a Customer.io file in the Content editor. The header shows **Import** and **Push to Customer.io** for that file. Choose **Import** to import the automation's configured set, or **Push to Customer.io** when at least one mapped locale is fully approved and no push is already running. Hyperlocalise then opens the automation **Run History** tab so you can follow the run.
 3. Confirm Customer.io shows updated draft content for each locale. Push never publishes. For transactional messages it only updates message content — it never sends.
 
 Push writes approved locales for actions that already have the locale configured on the message. Design Studio emails are the exception: push creates a missing language on the linked email automatically. Writes land as unpublished drafts — publish the email in Customer.io before it can send.
@@ -113,7 +113,7 @@ Disconnect Customer.io from **Integrations** when this workspace should stop usi
 - Confirm Customer.io is connected with the correct **US** or **EU** region and the automation is **Active**.
 - Confirm each target locale exists on the message in Customer.io (except Design Studio emails, where push can create a missing language).
 - Confirm project locale tags match Customer.io locale keys or names exactly after hyphen/underscore normalization.
-- If **Push to Customer.io** or **Ingest** is missing, open a Customer.io file. Those actions stay hidden on other files. Approve at least one mapped locale, confirm you can manage automations, and wait until any in-progress push finishes.
+- If **Push to Customer.io** or **Import** is missing, open a Customer.io file. Those actions stay hidden on other files. Approve at least one mapped locale, confirm you can manage automations, and wait until any in-progress push finishes.
 - If Customer.io is busy, the run tries again a few times. A message that still fails does not stop the others. Run the automation or push again later.
 - If the run says to reconnect Customer.io, the API key was changed or deleted, or it belongs to the other region. Paste a new one in **Integrations**.
 - Open **Run History** for the failed action or locale.
