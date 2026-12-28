@@ -19,6 +19,7 @@ import "@pierre/trees/web-components";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
+import { wantsNativeMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -81,7 +82,19 @@ export type ProjectFilesTreeFileReceipts = ReadonlyMap<string, TranslationAsSour
 type ActiveFileContextMenu = {
   file: BrowsedFile;
   context: ContextMenuOpenContext;
+  /** False while the menu fades away. */
+  open: boolean;
 };
+
+/** The row under an event. The tree draws its rows in a shadow root. */
+function treeRowOf(event: Event) {
+  return event
+    .composedPath()
+    .find(
+      (node): node is HTMLElement =>
+        node instanceof HTMLElement && typeof node.dataset.itemPath === "string",
+    );
+}
 
 function fileListMetadata(file: BrowsedFile, intl: IntlShape) {
   const uploadedAt = file.uploadedAt ? formatTimestamp(file.uploadedAt, intl) : null;
@@ -352,15 +365,15 @@ export function ProjectFilesTree<File extends BrowsedFile>({
         return;
       }
 
-      setActiveFileContextMenu({ file, context });
+      setActiveFileContextMenu({ file, context, open: true });
     },
     onClose: () => {
-      setActiveFileContextMenu(null);
+      setActiveFileContextMenu((menu) => menu && { ...menu, open: false });
     },
   };
 
   useEffect(() => {
-    if (!activeFileContextMenu) {
+    if (!activeFileContextMenu?.open) {
       return;
     }
 
@@ -380,13 +393,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     }
 
     const handleDoubleClick = (event: MouseEvent) => {
-      const pathElement = event
-        .composedPath()
-        .find(
-          (node): node is HTMLElement =>
-            node instanceof HTMLElement && typeof node.dataset.itemPath === "string",
-        );
-      const path = pathElement?.dataset.itemPath;
+      const path = treeRowOf(event)?.dataset.itemPath;
       const file = path ? latestStateRef.current.rows.get(path)?.file : undefined;
       if (file) {
         latestStateRef.current.onActivateFile?.(file.sourcePath);
@@ -426,7 +433,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
       ? {
           contextMenu: {
             enabled: true,
-            triggerMode: "button",
+            triggerMode: "both",
             buttonVisibility: "when-needed",
             onOpen: (item, context) => {
               if (item.kind !== "file") {
@@ -536,6 +543,11 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   return (
     <div
       ref={containerRef}
+      onContextMenuCapture={(event) => {
+        // The tree takes every right-click, also on a folder, which has no menu.
+        const path = treeRowOf(event.nativeEvent)?.dataset.itemPath;
+        if (!path || !rows.has(path) || wantsNativeMenu(event)) event.stopPropagation();
+      }}
       className={cn("flex w-full min-w-0 flex-col gap-2", fillHeight && "h-full min-h-0")}
       style={fillHeight ? undefined : { height: TREE_HEIGHT[layout] }}
     >
@@ -566,6 +578,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
         <ProjectFileTreeContextMenu
           file={activeMenuFile}
           context={activeFileContextMenu.context}
+          open={activeFileContextMenu.open}
+          onClosed={() => setActiveFileContextMenu(null)}
           fileActions={fileActions}
         />
       ) : null}

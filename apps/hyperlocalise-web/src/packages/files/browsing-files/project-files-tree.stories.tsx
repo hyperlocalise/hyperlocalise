@@ -11,10 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ProjectFilesTree } from "./project-files-tree";
-import { createBrowsedFile } from "./browsed-file.fixture";
+import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
 
 const files = [
   createBrowsedFile({ latestJob: { status: "running" } }),
@@ -65,6 +65,88 @@ export const SelectFile: Story = {
 
     await userEvent.click(pricingRow);
     await expect(args.onSelectFile).toHaveBeenCalledWith("marketing/pricing.json");
+  },
+};
+
+const fileActions = {
+  capabilitiesOf: () => ALL_FILE_CAPABILITIES,
+  onViewStrings: fn(),
+  onTranslateFile: fn(),
+  onImportFile: fn(),
+  onDownloadFile: fn(),
+  onSegmentationSettings: fn(),
+  onMessageFormatSettings: fn(),
+  onImportSettings: fn(),
+  onSetFileHidden: fn(),
+  onMoveFile: fn(),
+  onDeleteFile: fn(),
+};
+
+/** The tree draws its rows in a shadow root, where `canvas` doesn't look. */
+function findInTree(canvasElement: HTMLElement, selector: string) {
+  return waitFor(() => {
+    const element = canvasElement
+      .querySelector("file-tree-container")
+      ?.shadowRoot?.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`Expected ${selector} in the file tree`);
+    return element;
+  });
+}
+
+/** A right-click on a file opens its menu and leaves the open file as it is. */
+export const RightClickOnFile: Story = {
+  args: { fileActions },
+  play: async ({ args, canvasElement }) => {
+    const pricing = await findInTree(canvasElement, '[data-source-path="marketing/pricing.json"]');
+    await userEvent.pointer({ keys: "[MouseRight]", target: pricing });
+    await screen.findByRole("menu", { name: "Actions for pricing.json" });
+    await expect(args.onSelectFile).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    const home = await findInTree(canvasElement, '[data-source-path="marketing/home.json"]');
+    await userEvent.pointer({ keys: "[MouseRight]", target: home });
+    await screen.findByRole("menu", { name: "Actions for home.json" });
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download" }));
+    await waitFor(() =>
+      expect(fileActions.onDownloadFile).toHaveBeenCalledWith(
+        expect.objectContaining({ sourcePath: "marketing/home.json" }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  },
+};
+
+/** The arrow keys stay in the menu, although the tree focuses its row while the menu opens. */
+export const MenuWithKeyboard: Story = {
+  args: { fileActions },
+  play: async ({ canvasElement }) => {
+    const pricing = await findInTree(canvasElement, '[data-source-path="marketing/pricing.json"]');
+    await userEvent.hover(pricing);
+    await userEvent.click(await findInTree(canvasElement, '[aria-label="Options"]'));
+    const menu = await screen.findByRole("menu", { name: "Actions for pricing.json" });
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+    await expect(menu.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{End}{Enter}");
+    await waitFor(() => expect(fileActions.onDeleteFile).toHaveBeenCalled());
+  },
+};
+
+/** A folder has no menu of its own, so the browser's menu opens there. */
+export const RightClickOnFolder: Story = {
+  args: { fileActions },
+  play: async ({ canvasElement }) => {
+    const folder = await findInTree(canvasElement, '[data-item-type="folder"]');
+    const event = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      button: 2,
+    });
+    folder.dispatchEvent(event);
+    await expect(event.defaultPrevented).toBe(false);
+    await expect(screen.queryByRole("menu")).toBeNull();
   },
 };
 
