@@ -1709,6 +1709,65 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     await waitFor(() => expect(queueSyncFake.rowMutations[1]!.reject).toHaveBeenCalledTimes(1));
   });
 
+  it("sets one character limit on several strings, and on every copy of a merged row", async () => {
+    const setMaxLengths = vi.fn().mockResolvedValue({ updatedCount: 1, maxLength: 24 });
+    const goSvcClient = { cat: { setMaxLengths } } as unknown as GoSvcClient;
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+    const { result } = renderCatMutations(
+      nativeFileWith([
+        createCatSegment(),
+        createCatSegment({ externalStringId: "segment-2" }),
+        createCatSegment({ externalStringId: "segment-3", occurrenceCount: 3 }),
+      ]),
+      goSvcClient,
+      undefined,
+      undefined,
+      groupScope,
+    );
+
+    await act(async () => {
+      await result.current.setMaxLengths({
+        externalStringIds: ["segment-1", "segment-3", "segment-2"],
+        maxLength: 24,
+      });
+    });
+
+    expect(setMaxLengths.mock.calls.map((call) => call[2])).toEqual([
+      {
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        externalStringIds: ["segment-1", "segment-2"],
+        maxLength: 24,
+      },
+      {
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        externalStringIds: ["segment-3"],
+        maxLength: 24,
+        group: groupScope,
+      },
+    ]);
+    expect(queueSyncFake.rowMutations.map((entry) => entry.mutation)).toEqual([
+      {
+        kind: "set_max_length",
+        segmentIds: ["segment-1", "segment-3", "segment-2"],
+        maxLength: 24,
+      },
+    ]);
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    // The limit of the other copies comes from the server.
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-3"]);
+  });
+
+  it("puts the old limits back when the server refuses one for several strings", async () => {
+    const setMaxLengths = vi.fn().mockRejectedValue(new Error("limits failed"));
+    const goSvcClient = { cat: { setMaxLengths } } as unknown as GoSvcClient;
+    const { result } = renderCatMutations(undefined, goSvcClient);
+    await expect(
+      result.current.setMaxLengths({ externalStringIds: ["segment-1"], maxLength: null }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
   it("drops tags the server refuses without touching other cached lists", async () => {
     const setTags = vi.fn().mockRejectedValue(new Error("tags failed"));
     const goSvcClient = { cat: { setTags } } as unknown as GoSvcClient;

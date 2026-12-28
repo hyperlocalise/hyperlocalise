@@ -62,6 +62,7 @@ function WorstCaseWorkspace() {
           onBulkUnhide: fn(),
           onSetLocked: fn(),
           onEditKeyTags: fn(),
+          onEditKeyLimits: fn(),
           onCreateKeyTask: fn(),
         }}
       />

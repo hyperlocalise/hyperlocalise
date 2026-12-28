@@ -494,7 +494,7 @@ func (api *editorCatAPI) setMaxLength(r *http.Request, actor editorCatActor, pro
 	if r.PathValue("externalStringId") != trimEditorCat(body.ExternalStringID) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
-	if body.MaxLength != nil && (*body.MaxLength < 1 || *body.MaxLength > 100_000) {
+	if body.MaxLength != nil && (*body.MaxLength < 1 || *body.MaxLength > editorCatMaxCharacterLimit) {
 		return nil, 0, editorCatFailure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	keyID, err := api.RequireTranslationKey(r, actor, project, trimEditorCat(body.SourcePath), body.ExternalStringID)

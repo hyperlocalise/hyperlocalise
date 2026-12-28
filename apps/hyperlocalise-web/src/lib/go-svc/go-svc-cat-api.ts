@@ -1370,6 +1370,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Gives several native strings one character limit, or removes it (null). With `group`, the one
+   * string's identical copies in that scope get it too.
+   */
+  setMaxLengths(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      maxLength: number | null;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; maxLength: number | null }>(
+      catPath(organizationSlug, projectId, "strings", "max-length"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   /** Adds and removes tags on native strings; answers each string's tags after the change. */
   setTags(
     organizationSlug: string,

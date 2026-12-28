@@ -294,6 +294,7 @@ function fileContextFor(
       ? { lottieSourceUrl: contentEditorFile.lottieSourceUrl }
       : {}),
     ...(contentEditorFile.documentView ? { documentView: contentEditorFile.documentView } : {}),
+    ...(contentEditorFile.filePreview ? { filePreview: contentEditorFile.filePreview } : {}),
     ...(contentEditorFile.ingestState ? { ingestState: contentEditorFile.ingestState } : {}),
     ...(contentEditorFile.ingestError ? { ingestError: contentEditorFile.ingestError } : {}),
     ...(contentEditorFile.messageFormat ? { messageFormat: contentEditorFile.messageFormat } : {}),

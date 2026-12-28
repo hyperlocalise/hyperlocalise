@@ -359,6 +359,42 @@ func TestEditorCatTranslationDownloadMarkdown(t *testing.T) {
 	})
 }
 
+func TestEditorCatTranslationDownloadStringAndTextFiles(t *testing.T) {
+	for _, tc := range []struct {
+		sourcePath, source, want string
+	}{
+		{"docs/notes.txt", "Hello\n\nGoodbye\n", "Bonjour\n\nGoodbye\n"},
+		{"docs/guide.adoc", "Hello\n\nGoodbye\n", "Bonjour\n\nGoodbye\n"},
+		{"docs/guide.markdown", "Hello\n\nGoodbye\n", "Bonjour\n\nGoodbye\n"},
+		{"locales/en.json", "{\n  \"a\": \"Hello\",\n  \"b\": \"Goodbye\"\n}\n", "{\n  \"a\": \"Bonjour\",\n  \"b\": \"Goodbye\"\n}\n"},
+		{"video/captions.srt", "1\n00:00:01,000 --> 00:00:02,000\nHello\n", "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n"},
+	} {
+		t.Run(tc.sourcePath, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, "translator")
+			fileID := mustEditorCatStoredSource(t, api, scope, tc.sourcePath, []byte(tc.source), "text/plain")
+			entries, err := translationfileparser.NewDefaultStrategy().Parse(tc.sourcePath, []byte(tc.source))
+			require.NoError(t, err)
+			for key, text := range entries {
+				keyID := mustEditorCatKey(t, scope, fileID, key, text)
+				if text == "Hello" {
+					mustEditorCatTranslation(t, scope, keyID, "fr", "Bonjour", "draft")
+				}
+			}
+			rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, tc.sourcePath, "fr"), "")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Equal(t, tc.want, rec.Body.String())
+		})
+	}
+
+	t.Run("answers not found for a format it cannot write", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, "art/welcome.lottie", []byte("PK"), "application/zip")
+		mustEditorCatKey(t, scope, fileID, "layers[0].t.d.k[0].s.t", "Hello")
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, "art/welcome.lottie", "fr"), "")
+		requireEditorCatError(t, rec, http.StatusNotFound, "translation_file_unavailable")
+	})
+}
+
 func TestEditorCatPDFTranslationDownload(t *testing.T) {
 	const sourcePath = "docs/brochure.pdf"
 	pdf, err := translationfileparser.FixtureSingleBlockPDF()

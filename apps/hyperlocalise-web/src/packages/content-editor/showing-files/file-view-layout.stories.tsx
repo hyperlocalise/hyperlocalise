@@ -22,7 +22,9 @@ import { Button } from "@/components/ui/button";
 import { Text, Title } from "@/components/ui/typography";
 
 import {
+  FileViewFields,
   FileViewHeader,
+  FileViewLoading,
   FileViewLocalePill,
   FileViewPage,
   FileViewPane,
@@ -36,7 +38,7 @@ import {
 const meta = {
   title: "Packages/Content editor/Showing files/File View Layout",
   component: FileViewWorkspaceContent,
-  args: { layout: "split", children: null },
+  args: { children: null },
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof FileViewWorkspaceContent>;
 
@@ -44,7 +46,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const SideBySide: Story = {
-  render: ({ layout }) => (
+  render: () => (
     <div className="flex h-screen flex-col">
       <FileViewHeader>
         <Title tagName="h2" typographyRole="group-title">
@@ -55,7 +57,7 @@ export const SideBySide: Story = {
         </FileViewLocalePill>
       </FileViewHeader>
       <FileViewWorkspace>
-        <FileViewWorkspaceContent layout={layout}>
+        <FileViewWorkspaceContent>
           <Columns spacing="3u" height="full" alignY="stretch" collapseBelow="large">
             <Column width="1/2">
               <FileViewPaneColumn>
@@ -82,9 +84,8 @@ export const SideBySide: Story = {
 
 /** A page can have its own tools above the file. */
 export const PageWithTools: Story = {
-  args: { layout: "single" },
-  render: ({ layout }) => (
-    <FileViewWorkspaceContent layout={layout}>
+  render: () => (
+    <FileViewWorkspaceContent>
       <FileViewPage
         toolbar={
           <Button size="xs" variant="ghost">
@@ -101,3 +102,49 @@ export const PageWithTools: Story = {
 };
 
 export const NoPreview: Story = { render: () => <FileViewUnsupportedPreview /> };
+
+export const Loading: Story = {
+  render: () => (
+    <div className="relative h-screen">
+      <FileViewLoading />
+    </div>
+  ),
+};
+
+/** The version before it stays on screen. */
+export const LoadingANewerVersion: Story = {
+  render: () => (
+    <div className="relative h-screen">
+      <Box padding="3u">
+        <Text>Willkommen im Team.</Text>
+      </Box>
+      <FileViewLoading isNewerVersion />
+    </div>
+  ),
+};
+
+/** On a phone the fields scroll above the preview. */
+export const FieldsBesideAPreview: Story = {
+  render: () => (
+    <div className="flex h-screen flex-col">
+      <FileViewWorkspace>
+        <FileViewWorkspaceContent>
+          <Columns spacing="3u" height="full" alignY="stretch" collapseBelow="large">
+            <Column width="1/2">
+              <FileViewFields>
+                <Text>Welcome to the team.</Text>
+              </FileViewFields>
+            </Column>
+            <Column width="1/2">
+              <FileViewPaneColumn>
+                <FileViewPane title="Translation (de)" size="page">
+                  <FileViewPaneState>No translation yet</FileViewPaneState>
+                </FileViewPane>
+              </FileViewPaneColumn>
+            </Column>
+          </Columns>
+        </FileViewWorkspaceContent>
+      </FileViewWorkspace>
+    </div>
+  ),
+};

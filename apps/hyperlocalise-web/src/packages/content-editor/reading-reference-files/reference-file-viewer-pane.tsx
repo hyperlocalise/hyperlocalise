@@ -95,11 +95,12 @@ export function ReferenceFileViewerPane({
           />
         </Box>
       ) : (
-        <Scrolling>
+        // The pages bring their own scroll area.
+        <Box flexSize="fill">
           <Suspense fallback={<Loading />}>
-            <PdfPages role="source" src={url} />
+            <PdfPages role="source" src={url} filename={filename} />
           </Suspense>
-        </Scrolling>
+        </Box>
       );
     case "image":
       return (

@@ -73,12 +73,18 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
     capabilities.family === "office-segments" || capabilities.family === "pdf-segments";
   // Edited in one editor and not string by string, so people are together anywhere in the file.
   const isWholeDocument = capabilities.family === "document" || capabilities.family === "office";
+  // Shown as it is written from its strings, which are edited in the list.
+  const filePreview =
+    capabilities.viewerId === null ? (shell.fileContext.filePreview ?? null) : null;
   const canEditFileView =
-    canEdit && !isContentEditorSegmentReadOnly(fileViewSegment) && !isGeneratedFileView;
+    canEdit &&
+    !isContentEditorSegmentReadOnly(fileViewSegment) &&
+    !isGeneratedFileView &&
+    !filePreview;
   const saveDraft = review.onSaveDraft;
   // A file with rows is previewed as written from them: a saved row changes the preview, and
   // a click in the preview opens the row it shows.
-  const writtenFromRows = Boolean(shell.fileContext.documentView);
+  const writtenFromRows = Boolean(shell.fileContext.documentView || filePreview);
   const savedRows: SavedSegmentTranslation[] = writtenFromRows
     ? queueSegments.map((queueSegment) => {
         const target = store.targetState(queueSegment.id);
@@ -136,6 +142,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       isWholeDocument={isWholeDocument}
       documentSegments={documentSegments}
       officeSegments={officeSegments}
+      stringFile={filePreview}
       savedTranslationsRevision={savedRevision > 0 ? String(savedRevision) : ""}
       onDocumentBlockClick={
         documentSegments
@@ -165,7 +172,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       onPrevious={navigation.onPreviousSegment}
       onNext={navigation.onNextSegment}
       onApprove={
-        isGeneratedFileView
+        isGeneratedFileView || filePreview
           ? undefined
           : () => void review.onApprove(fileViewSegment.id, fileViewSegment.targetText)
       }
@@ -313,7 +320,7 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
                   fileId: fileViewSegment.id,
                   canEdit: canEditFileView,
                   savesStrings:
-                    writtenFromRows &&
+                    Boolean(shell.fileContext.documentView) &&
                     isParseBackDocumentPath(
                       fileViewSegment.sourcePath ?? shell.fileContext.sourcePath,
                     ),
