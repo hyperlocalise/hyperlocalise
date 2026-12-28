@@ -173,6 +173,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             sourceText={segment.sourceText}
             messageFormat={segment.messageFormat}
             value={segment.targetText}
+            maxLength={segment.maxLength}
             locale={segment.targetLocale}
             disabled={!canEditTarget}
             onChange={onTargetChange}

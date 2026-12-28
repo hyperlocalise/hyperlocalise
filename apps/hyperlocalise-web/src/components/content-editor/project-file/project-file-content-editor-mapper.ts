@@ -38,6 +38,8 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 
+import { characterMeterMessages } from "@/packages/strings/describing-strings/character-meter.messages";
+import { stringOverLimit } from "@/packages/strings/describing-strings/length-limit";
 import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";
 
@@ -153,12 +155,14 @@ export function formatCheckForSegment(
     );
   }
 
-  if (segment.maxLength && value.length > segment.maxLength) {
+  const overLimit = stringOverLimit({ ...segment, targetText: value });
+  if (segment.maxLength && overLimit > 0) {
     checks.unshift({
       id: "length",
       label: intl.formatMessage(projectFileCatMapperMessages.lengthLabel),
       status: "fail",
-      message: intl.formatMessage(projectFileCatMapperMessages.lengthExceededMessage, {
+      message: intl.formatMessage(characterMeterMessages.charactersOverLimit, {
+        count: overLimit,
         maxLength: segment.maxLength,
       }),
       category: "length",

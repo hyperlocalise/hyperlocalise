@@ -100,7 +100,12 @@ import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table
 import { GuidelinePassage } from "./guideline-passage";
 import { QA_NEXT_KEY, QA_PREVIOUS_KEY, QaFindingPanel } from "./showing-findings/qa-finding-panel";
 import { QaFindingsTableStore, selectQaFindings } from "./store/qa-findings-table-store";
-import { qaDisplayText, qaExcerpt } from "./showing-findings/qa-display-text";
+import {
+  formatOverLimit,
+  stringOverLimit,
+} from "@/packages/strings/describing-strings/length-limit";
+import { limitInLengthMessage } from "@/packages/strings/describing-strings/translation-length";
+import { qaDisplayText, qaExcerpt, qaOverLimitExcerpt } from "./showing-findings/qa-display-text";
 import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { QaText, type FindingTone } from "./showing-findings/qa-text";
 import { qaGuidelineMessages } from "./qa-guideline.messages";
@@ -137,6 +142,14 @@ function isErrorFinding(finding: QaFindingRow) {
   return finding.severity === "error";
 }
 
+/** How far a translation is over the limit that its finding names, or null for other findings. */
+function findingLimit(finding: QaFindingRow) {
+  const maxLength =
+    finding.checkType === "length" ? limitInLengthMessage(finding.message) : undefined;
+  const over = maxLength ? stringOverLimit({ targetText: finding.targetText, maxLength }) : 0;
+  return maxLength && over > 0 ? { over, maxLength } : null;
+}
+
 /** The message a reviewer reads for a finding: humanized, or a reviewer's dimension. */
 function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof useIntl>) {
   const mqm = finding.mqm?.scored ? finding.mqm : undefined;
@@ -160,6 +173,10 @@ function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof us
     if (whitespace.leading) parts.push(intl.formatMessage(m.whitespaceLeading));
     if (whitespace.trailing) parts.push(intl.formatMessage(m.whitespaceTrailing));
     return parts.join(" ");
+  }
+  const limit = findingLimit(finding);
+  if (limit) {
+    return formatOverLimit(intl, limit.over, limit.maxLength);
   }
   return humanizeQaFindingMessage(finding.message);
 }
@@ -664,6 +681,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     const { source, target, showWhitespace } = textsOf(finding);
     const status = finding.status ?? "open";
     const tone = findingTone(finding);
+    const overLimit = findingLimit(finding)?.over;
     const tokens = finding.relatedTokens ?? [];
     const isActive = finding.id === active?.id;
     const handledMark = handledRow.markAt(finding.id);
@@ -745,7 +763,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             </div>
             <div className={textInset}>
               <QaText
-                text={qaExcerpt(target, tokens)}
+                text={overLimit ? qaOverLimitExcerpt(target, overLimit) : qaExcerpt(target, tokens)}
+                overLimit={overLimit}
                 source={compared ? source : undefined}
                 {...text}
                 lang={contentLang(finding.targetLocale)}
@@ -1022,6 +1041,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           ) : (
             <QaText
               text={target}
+              overLimit={findingLimit(finding)?.over}
               source={tone === "settled" ? undefined : source}
               tokens={tokens}
               tone={tone}

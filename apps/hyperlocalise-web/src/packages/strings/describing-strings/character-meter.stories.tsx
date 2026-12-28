@@ -12,11 +12,12 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { ContentEditorCharacterMeter } from "./character-meter";
+import { CharactersLeft, ContentEditorCharacterMeter } from "./character-meter";
 
 const meta = {
   title: "Packages/Strings/Describing strings/Character Meter",
   component: ContentEditorCharacterMeter,
+  tags: ["autodocs"],
   args: { count: 24, maxLength: 60 },
 } satisfies Meta<typeof ContentEditorCharacterMeter>;
 
@@ -31,5 +32,16 @@ export const OverLimit: Story = { args: { count: 71 } };
 
 export const NoLimit: Story = { args: { maxLength: null } };
 
-/** One line of a grid cell. */
-export const Inline: Story = { args: { variant: "inline" } };
+/** It still fits, so it is amber. Red starts one character later. */
+export const AtTheLimit: Story = { args: { count: 60 } };
+
+/** The details panel, where the bar has its own line. */
+export const Panel: Story = { args: { variant: "panel", count: 71 } };
+
+/** One plural form of several. */
+export const WithoutBar: Story = { args: { bar: false } };
+
+/** The end of a closed row, with no room for more. */
+export const OnlyWhatToCut: Story = {
+  render: () => <CharactersLeft count={71} maxLength={60} />,
+};

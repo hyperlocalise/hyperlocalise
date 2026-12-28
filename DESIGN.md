@@ -232,6 +232,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
 
+- **A character limit says what is left: "8 left", amber near the limit, and red "2 over" once it is passed, with the count beside it. The letters after the limit are marked in the text. Use [`ContentEditorCharacterMeter`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.tsx), and `overLimit` on `MessageText`.**
+  Near is the last tenth of the limit, and at least the last two characters. Exactly at the limit still fits, so it is amber. Where there is no room, such as the end of a closed row, only "2 over" shows. Without a limit, only the count shows, in grey.
+  Count with `stringLength`, never `.length`: an emoji is one character, and only the longest form of a plural counts. QA counts the same way in Go.
+  Text in an image or a video has no limit that somebody set. It is amber, never red, and says "May not fit" when it is a guess and "Doesn't fit" when it is measured, with how much longer it is than the original.
+  Why: a translator wants to know how much to cut and where. With "22 / 20 characters" they have to work that out.
+  Not for: limits on what people type elsewhere, such as a project's name.
+  Example: [`character-meter.stories.tsx`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.stories.tsx).
+  <!-- 2026-12-28: chose "A. What is left" from three mock-ups (HL-2651) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.

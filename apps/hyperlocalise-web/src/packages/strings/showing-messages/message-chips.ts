@@ -211,18 +211,18 @@ function hasTags(message: MessageChips) {
 export function splitMessage(
   text: string,
   chips: readonly MessageTextChip[],
-): { key: string; text: string; chip?: MessageTextChip }[] {
-  const pieces: { key: string; text: string; chip?: MessageTextChip }[] = [];
+): { key: string; start: number; text: string; chip?: MessageTextChip }[] {
+  const pieces: { key: string; start: number; text: string; chip?: MessageTextChip }[] = [];
   let cursor = 0;
   for (const chip of chips) {
     if (cursor < chip.start) {
-      pieces.push({ key: `text-${cursor}`, text: text.slice(cursor, chip.start) });
+      pieces.push({ key: `text-${cursor}`, start: cursor, text: text.slice(cursor, chip.start) });
     }
-    pieces.push({ key: `chip-${chip.start}`, text: chip.label, chip });
+    pieces.push({ key: `chip-${chip.start}`, start: chip.start, text: chip.label, chip });
     cursor = chip.end;
   }
   if (cursor < text.length) {
-    pieces.push({ key: `text-${cursor}`, text: text.slice(cursor) });
+    pieces.push({ key: `text-${cursor}`, start: cursor, text: text.slice(cursor) });
   }
   return pieces;
 }
