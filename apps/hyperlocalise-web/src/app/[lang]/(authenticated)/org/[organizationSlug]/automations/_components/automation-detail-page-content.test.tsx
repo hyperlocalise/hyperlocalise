@@ -20,6 +20,7 @@ import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+import { SaveForm, type SaveFormProps } from "@/components/ui/save-form";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 
 import {
@@ -102,6 +103,8 @@ vi.mock("./workspace-automation-form", () => ({
     onRefreshRunHistory,
     renderStartedRuns,
     runHistoryRefreshing,
+    saveForm,
+    unsaved,
   }: {
     actions: ReactNode;
     actionsFailure?: ReactNode;
@@ -111,8 +114,10 @@ vi.mock("./workspace-automation-form", () => ({
     onRefreshRunHistory?: () => void;
     renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
     runHistoryRefreshing?: boolean;
+    saveForm: Omit<SaveFormProps, "changes" | "children">;
+    unsaved: ReadonlySet<string>;
   }) => (
-    <div>
+    <SaveForm {...saveForm} changes={unsaved.size}>
       <output aria-label="Form name">{form.name}</output>
       <output aria-label="Errors">
         {Object.keys(errors)
@@ -143,7 +148,7 @@ vi.mock("./workspace-automation-form", () => ({
       {actions}
       {actionsFailure}
       {renderStartedRuns?.()}
-    </div>
+    </SaveForm>
   ),
 }));
 
@@ -181,9 +186,15 @@ async function openDeleteMenu(user: ReturnType<typeof userEvent.setup>) {
   return screen.getByRole("menuitem", { name: "Delete" });
 }
 
-async function openDiscardMenu(user: ReturnType<typeof userEvent.setup>) {
-  await openMoreActions(user);
-  return screen.getByRole("menuitem", { name: "Discard" });
+async function openDiscardQuestion(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Discard" }));
+  return screen.findByRole("alertdialog", { name: "Discard your change?" });
+}
+
+/** The bar with Save changes and Discard only shows while something is unsaved. */
+function expectSaved() {
+  expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument();
 }
 
 function expectMenuItemDisabled(name: string) {
@@ -222,7 +233,7 @@ describe("AutomationDetailPageContent write locking", () => {
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
     expect(screen.getByRole("button", { name: "More actions" })).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByRole("button", { name: /Saving/ })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
     expect(apiMocks.patchAutomation).toHaveBeenCalledOnce();
@@ -240,7 +251,7 @@ describe("AutomationDetailPageContent write locking", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     await user.click(await openDeleteMenu(user));
     const dialog = await screen.findByRole("alertdialog", { name: /^Delete .+\?$/ });
     await user.click(within(dialog).getByRole("button", { name: "Delete automation" }));
@@ -248,7 +259,7 @@ describe("AutomationDetailPageContent write locking", () => {
       "aria-disabled",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Save", hidden: true })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save changes", hidden: true })).toBeDisabled();
     expect(screen.getByRole("button", { name: "More actions", hidden: true })).toBeDisabled();
     expect(apiMocks.deleteAutomation).toHaveBeenCalledOnce();
   });
@@ -266,7 +277,7 @@ describe("AutomationDetailPageContent write locking", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
@@ -476,7 +487,7 @@ describe("AutomationDetailPageContent save errors", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await vi.waitFor(() =>
       expect(screen.getByRole("status", { name: "Errors" })).toHaveTextContent("slackChannelId"),
@@ -492,13 +503,13 @@ describe("AutomationDetailPageContent save errors", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() =>
       expect(screen.getByRole("status", { name: "Errors" })).toHaveTextContent("slackChannelId"),
     );
 
     slackMocks.isSlackChannelMissing.mockResolvedValue(false);
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await vi.waitFor(() => expect(apiMocks.patchAutomation).toHaveBeenCalledOnce());
     expect(screen.getByRole("status", { name: "Errors" })).toBeEmptyDOMElement();
@@ -533,13 +544,14 @@ describe("AutomationDetailPageContent save errors", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Paste Slack link" }));
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await vi.waitFor(() => expect(apiMocks.getAutomation).toHaveBeenCalledTimes(2));
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
-    await openMoreActions(user);
-    expectMenuItemDisabled("Discard");
+    // Save changes says "Saved" for a moment, so look for the button beside it.
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument(),
+    );
   });
 
   it("drops errors the form no longer earns when the form changes", async () => {
@@ -550,7 +562,7 @@ describe("AutomationDetailPageContent save errors", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() =>
       expect(screen.getByRole("status", { name: "Errors" })).toHaveTextContent("slackChannelId"),
     );
@@ -598,27 +610,23 @@ describe("AutomationDetailPageContent discard changes", () => {
 
     renderPage();
 
-    await openMoreActions(user);
-    expectMenuItemDisabled("Discard");
-    await user.keyboard("{Escape}");
+    await screen.findByRole("button", { name: "Dirty form" });
+    expectSaved();
     await user.click(screen.getByRole("button", { name: "Dirty form" }));
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       "Renamed automation",
     );
 
-    await user.click(await openDiscardMenu(user));
-    const dialog = await screen.findByRole("alertdialog", { name: "Discard changes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Discard changes" }));
+    const dialog = await openDiscardQuestion(user);
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
 
     await vi.waitFor(() =>
       expect(
-        screen.queryByRole("alertdialog", { name: "Discard changes?" }),
+        screen.queryByRole("alertdialog", { name: "Discard your change?" }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(automation.name);
-    await user.click(screen.getByRole("button", { name: "More actions" }));
-    expectMenuItemDisabled("Discard");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expectSaved();
     expect(apiMocks.patchAutomation).not.toHaveBeenCalled();
   });
 
@@ -633,19 +641,18 @@ describe("AutomationDetailPageContent discard changes", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(await openDiscardMenu(user));
-    const dialog = await screen.findByRole("alertdialog", { name: "Discard changes?" });
+    const dialog = await openDiscardQuestion(user);
     await user.click(within(dialog).getByRole("button", { name: "Keep editing" }));
 
     await vi.waitFor(() =>
       expect(
-        screen.queryByRole("alertdialog", { name: "Discard changes?" }),
+        screen.queryByRole("alertdialog", { name: "Discard your change?" }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       "Renamed automation",
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("cannot be started while a save is in flight", async () => {
@@ -660,7 +667,7 @@ describe("AutomationDetailPageContent discard changes", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
   });
@@ -879,7 +886,7 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       scheduledAutomation.name,
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expectSaved();
   });
 
   it("opens the source file picker only after the save for a source-upload automation", async () => {
@@ -967,9 +974,8 @@ describe("AutomationDetailPageContent undo", () => {
     renderPage(scheduledAutomation);
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(await openDiscardMenu(user));
-    const dialog = await screen.findByRole("alertdialog", { name: "Discard changes?" });
-    await user.click(within(dialog).getByRole("button", { name: "Discard changes" }));
+    const dialog = await openDiscardQuestion(user);
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
     await vi.waitFor(() =>
       expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
         scheduledAutomation.name,
@@ -981,7 +987,7 @@ describe("AutomationDetailPageContent undo", () => {
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       "Renamed automation",
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     expect(toastMocks.message).toHaveBeenLastCalledWith(
       "Brought your discarded changes back",
       expect.objectContaining({ id: "automation-undo" }),
@@ -1056,14 +1062,14 @@ describe("AutomationDetailPageContent undo", () => {
         "Saved by a teammate",
       ),
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expectSaved();
 
     await user.keyboard("{Control>}z{/Control}");
 
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       "Renamed automation",
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     expect(toastMocks.message).toHaveBeenLastCalledWith(
       "Brought your changes back over the reloaded automation",
       expect.anything(),
@@ -1084,7 +1090,7 @@ describe("AutomationDetailPageContent undo", () => {
     renderPage(scheduledAutomation);
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     const notice = await screen.findByRole("alert");
     expect(notice).toHaveTextContent("Couldn't save the automation");
@@ -1103,7 +1109,7 @@ describe("AutomationDetailPageContent undo", () => {
       "Renamed automation",
     );
     apiMocks.patchAutomation.mockImplementation(() => pendingResponse());
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(apiMocks.patchAutomation).toHaveBeenCalledTimes(2);
     expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
       json: { name: "Renamed automation", expectedConfigVersion: 2 },
@@ -1193,10 +1199,12 @@ describe("AutomationDetailPageContent undo", () => {
     renderPage(scheduledAutomation);
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled(),
+    );
     await user.type(screen.getByRole("textbox", { name: "Name" }), "!");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await vi.waitFor(() => expect(apiMocks.patchAutomation).toHaveBeenCalledTimes(2));
     expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
@@ -1222,7 +1230,7 @@ describe("AutomationDetailPageContent undo", () => {
     const user = userEvent.setup();
     await openMoreActions(user);
     expectMenuItemDisabled("Undo");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expectSaved();
   });
 
   it("keeps the history across a save, so undo makes the form unsaved again", async () => {
@@ -1239,8 +1247,11 @@ describe("AutomationDetailPageContent undo", () => {
     renderPage(scheduledAutomation);
 
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    // Save changes says "Saved" for a moment, so look for the button beside it.
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Discard" })).not.toBeInTheDocument(),
+    );
     await openMoreActions(user);
     expectMenuItemEnabled("Undo");
     await user.keyboard("{Escape}");
@@ -1250,7 +1261,7 @@ describe("AutomationDetailPageContent undo", () => {
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       scheduledAutomation.name,
     );
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("keeps edits typed during a save whose stored values the server trimmed", async () => {
@@ -1271,7 +1282,7 @@ describe("AutomationDetailPageContent undo", () => {
     const name = await screen.findByRole("textbox", { name: "Name" });
     await user.clear(name);
     await user.type(name, "Trimmed  ");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await vi.waitFor(() => expect(apiMocks.patchAutomation).toHaveBeenCalledOnce());
     await user.type(name, "!");
 
@@ -1285,7 +1296,7 @@ describe("AutomationDetailPageContent undo", () => {
 
     expect(name).toHaveValue("Trimmed  !");
     expect(toastMocks.message).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("leaves the shortcut to the browser inside a dialog's text field", async () => {

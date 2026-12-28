@@ -27,6 +27,17 @@
               ]
             },
             {
+              "id": "query.comment.clear",
+              "title": "Delete the comments on several strings together",
+              "who": "Manager"
+            },
+            {
+              "id": "query.comment.change",
+              "title": "Change or delete your own comment on a string or file",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
               "id": "query.comment.follow",
               "title": "Follow a comment thread without writing in it, or leave one",
               "who": "Anyone"

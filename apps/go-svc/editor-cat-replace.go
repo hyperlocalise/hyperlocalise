@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"regexp/syntax"
 	"strconv"
 	"strings"
 	"time"
@@ -140,6 +141,20 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if !regex {
 		expr = regexp.QuoteMeta(find)
 	}
+	pattern, err := compileEditorCatFindPattern(expr, matchCase)
+	if err != nil {
+		return nil, err
+	}
+	replace = norm.NFC.String(replace)
+	if regex {
+		replace = editorCatReplaceTemplate(replace)
+	}
+	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+}
+
+// compileEditorCatFindPattern compiles a regular expression that a person typed. It ignores case
+// unless matchCase is set.
+func compileEditorCatFindPattern(expr string, matchCase bool) (*regexp.Regexp, error) {
 	if !matchCase {
 		expr = "(?i)" + expr
 	}
@@ -147,11 +162,27 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if err != nil {
 		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is not valid.")
 	}
-	replace = norm.NFC.String(replace)
-	if regex {
-		replace = editorCatReplaceTemplate(replace)
+	if size, err := editorCatPatternSize(expr); err != nil || size > editorCatMaxPatternSize {
+		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is too complex. Use fewer or smaller repeats.")
 	}
-	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+	return pattern, nil
+}
+
+// editorCatMaxPatternSize is the most instructions a regular expression may compile to. The time a
+// match can take grows with them. `.{0,1000}`, the largest repeat there is, has about 2,000, while
+// 256 characters of such repeats have over 60,000.
+const editorCatMaxPatternSize = 5000
+
+func editorCatPatternSize(expr string) (int, error) {
+	parsed, err := syntax.Parse(expr, syntax.Perl)
+	if err != nil {
+		return 0, err
+	}
+	program, err := syntax.Compile(parsed.Simplify())
+	if err != nil {
+		return 0, err
+	}
+	return len(program.Inst), nil
 }
 
 // apply returns text with every match replaced and how many matches there were. Empty matches

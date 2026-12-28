@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasIndexedDb, HARMONIA_DATABASE, IndexedDbReplica } from "./indexed-db-replica";
+import { hasIndexedDb } from "./browser-database";
+import { IndexedDbReplica, rowsDatabase } from "./indexed-db-replica";
 import type { Owner } from "./replica";
 import { clearSavedLists } from "./saved-lists-database";
 
@@ -34,7 +35,7 @@ export async function clearSavedRows(except?: Owner) {
 }
 
 async function clearReplicaRows(except?: Owner) {
-  if (!(await hasIndexedDb(HARMONIA_DATABASE))) return;
+  if (!(await hasIndexedDb(rowsDatabase()))) return;
   const replica = new IndexedDbReplica();
   await replica.clearRows(except);
   await replica.close();

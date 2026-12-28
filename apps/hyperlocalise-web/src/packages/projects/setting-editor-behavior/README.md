@@ -6,7 +6,8 @@ How a project's content editor works: what is filled in, what needs review and w
 - `editor-behavior-settings.tsx`: `EditorBehaviorSettings`, which asks before a change that affects existing work
 - `pretranslation-settings.tsx`: `PretranslationSettings`, how a project fills strings before people translate
 - `pretranslation-fields.tsx`, `pretranslation-options.tsx`: the same choices for a form and for the rows of a dialog
-- `placeholder-patterns-settings.tsx`: `PlaceholderPatternsSettings`, the patterns of a project's own placeholders
+- `placeholder-patterns-settings.tsx`: `PlaceholderPatternsSettings`, the patterns of a project's own placeholders,
+  with Cancel and Save in their field
 - `delivery-needs.tsx`: `DeliveryNeeds`, what a translation needs before it is delivered, in words
 
 ```tsx

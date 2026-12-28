@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { fileKindAndSize } from "@/components/ui/file-drop-area";
@@ -111,7 +112,7 @@ export function ReferenceFilesPanel<Item extends ReferenceFile>({
                 aria-label={intl.formatMessage(messages.back)}
                 onClick={onClose}
               >
-                <ArrowLeftIcon className="rtl:-scale-x-100" />
+                <BackIcon />
               </Button>
             ) : null}
             <Box flexSize="grow" minWidth="0" paddingX="0.5u">

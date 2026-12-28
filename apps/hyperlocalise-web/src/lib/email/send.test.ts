@@ -48,6 +48,7 @@ describe("sendTransactionalEmail", () => {
       recipients: ["ops@example.com"],
       subject: "Hello",
       message: "Body",
+      html: "<p>Body</p>",
     });
 
     expect(isOk(result)).toBe(true);
@@ -56,6 +57,7 @@ describe("sendTransactionalEmail", () => {
       to: ["ops@example.com"],
       subject: "Hello",
       text: "Body",
+      html: "<p>Body</p>",
     });
   });
 

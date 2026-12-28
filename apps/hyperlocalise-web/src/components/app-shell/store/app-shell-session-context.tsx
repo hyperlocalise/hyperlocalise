@@ -14,6 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
+import { MentionReaderProvider } from "@/packages/documents/editing-markdown/mention-reader";
 import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 
 export type AppShellSession = {
@@ -34,6 +35,8 @@ export type AppShellSession = {
    * whose editor is not theirs to open.
    */
   vendorUserId?: string;
+  /** The workspace as its people call it. */
+  workspaceName?: string;
 };
 
 const AppShellSessionContext = createContext<AppShellSession | null>(null);
@@ -48,6 +51,7 @@ export function AppShellSessionProvider({
   currentUser,
   isVendor = false,
   vendorUserId,
+  workspaceName,
 }: AppShellSession & { children: ReactNode }) {
   // Present only for a vendor, so the session is unchanged for everyone else.
   const session = useMemo(
@@ -60,6 +64,7 @@ export function AppShellSessionProvider({
       ...(canWriteProjects ? { canWriteProjects } : {}),
       currentUser,
       ...(isVendor ? { isVendor, vendorUserId } : {}),
+      ...(workspaceName ? { workspaceName } : {}),
     }),
     [
       canAskAgentInQueries,
@@ -70,11 +75,14 @@ export function AppShellSessionProvider({
       currentUser,
       isVendor,
       vendorUserId,
+      workspaceName,
     ],
   );
 
   return (
-    <AppShellSessionContext.Provider value={session}>{children}</AppShellSessionContext.Provider>
+    <AppShellSessionContext.Provider value={session}>
+      <MentionReaderProvider userId={currentUser.id}>{children}</MentionReaderProvider>
+    </AppShellSessionContext.Provider>
   );
 }
 

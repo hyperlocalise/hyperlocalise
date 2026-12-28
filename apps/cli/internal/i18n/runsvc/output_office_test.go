@@ -141,3 +141,58 @@ func TestMarshalTargetFilePPTXUsesSourceTemplate(t *testing.T) {
 		t.Fatalf("unexpected pptx values: %#v", got)
 	}
 }
+
+func TestFlushOutputForTargetDOCXKeepsAltTextOfEarlierRuns(t *testing.T) {
+	dir := t.TempDir()
+	sourcePath := filepath.Join(dir, "en", "brief.docx")
+	targetPath := filepath.Join(dir, "fr", "brief.docx")
+	settingsPath := filepath.Join(dir, "import.json")
+	document := strings.Replace(testDOCXDocument, `</w:body>`,
+		`<w:p><w:r><w:drawing><docPr id="1" name="Picture 1" descr="A map"/></w:drawing></w:r></w:p></w:body>`, 1)
+	files := map[string][]byte{
+		settingsPath: []byte(`{"office":{"altText":true}}`),
+		sourcePath: testOfficePackage(t, map[string]string{
+			"[Content_Types].xml": `<Types/>`,
+			"word/document.xml":   document,
+		}),
+	}
+	svc := newTestService()
+	svc.readFile = func(name string) ([]byte, error) {
+		content, ok := files[name]
+		if !ok {
+			return nil, os.ErrNotExist
+		}
+		return append([]byte(nil), content...), nil
+	}
+	svc.writeFile = serialWriteFile(func(name string, content []byte) error {
+		files[name] = append([]byte(nil), content...)
+		return nil
+	})
+
+	for _, entries := range []map[string]string{
+		{"word/document.xml#alt:0": "Un plan"},
+		{"word/document.xml#0": "Bonjour"},
+	} {
+		if _, err := svc.flushOutputForTarget(targetPath, stagedOutput{
+			entries:        entries,
+			sourcePath:     sourcePath,
+			sourceLocale:   "en",
+			targetLocale:   "fr",
+			importSettings: settingsPath,
+		}, nil); err != nil {
+			t.Fatalf("flush docx target: %v", err)
+		}
+	}
+
+	got, err := translationfileparser.ReadDOCXEntriesWithOptions(files[targetPath], translationfileparser.OfficeImportOptions{AltText: true})
+	if err != nil {
+		t.Fatalf("read target: %v", err)
+	}
+	texts := map[string]string{}
+	for _, entry := range got {
+		texts[entry.Key] = entry.Text
+	}
+	if texts["word/document.xml#alt:0"] != "Un plan" || texts["word/document.xml#0"] != "Bonjour" {
+		t.Fatalf("target texts = %v", texts)
+	}
+}

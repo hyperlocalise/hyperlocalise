@@ -31,6 +31,7 @@ async function sendViaResend(
       to: input.recipients,
       subject: input.subject,
       text: input.message,
+      ...(input.html ? { html: input.html } : {}),
     });
 
     if (result.error) {
@@ -67,7 +68,10 @@ async function sendViaSendGrid(
         ],
         from: { email: input.from },
         subject: input.subject,
-        content: [{ type: "text/plain", value: input.message }],
+        content: [
+          { type: "text/plain", value: input.message },
+          ...(input.html ? [{ type: "text/html", value: input.html }] : []),
+        ],
       }),
     });
 

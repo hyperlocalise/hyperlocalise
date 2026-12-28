@@ -93,6 +93,13 @@ function fieldLabel(intl: IntlShape, key: string) {
   if ("block" in position) {
     return intl.formatMessage(pdfFileViewerMessages.pdfBlock, { number: position.block });
   }
+  if ("altText" in position) {
+    return intl.formatMessage(
+      position.altText === "title"
+        ? officeFilesMessages.officeAltTextTitle
+        : officeFilesMessages.officeAltText,
+    );
+  }
   return intl.formatMessage(officeFilesMessages.officeParagraph, { number: position.paragraph });
 }
 
@@ -184,9 +191,19 @@ export function ContentEditorOfficeSegmentFieldsPane({
           <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...officeFilesMessages.officeSegmentsHeading} />
           </Title>
-          <Text size="xsmall" tone="subtle">
-            <FormattedMessage {...officeFilesMessages.officeSegmentsHint} />
-          </Text>
+          {/* In place of the hint: a line of its own would push the fields down after a save. */}
+          {failedCount > 0 && !isSaving ? (
+            <Box tagName="p" role="alert" textSize="xsmall" textTone="critical">
+              <FormattedMessage
+                {...officeFilesMessages.officeSaveDraftsFailed}
+                values={{ count: failedCount }}
+              />
+            </Box>
+          ) : (
+            <Text size="xsmall" tone="subtle">
+              <FormattedMessage {...officeFilesMessages.officeSegmentsHint} />
+            </Text>
+          )}
         </Box>
         {canEdit ? (
           <Button
@@ -197,18 +214,12 @@ export function ContentEditorOfficeSegmentFieldsPane({
             onClick={saveDrafts}
           >
             <FormattedMessage
-              {...officeFilesMessages.officeSaveDrafts}
+              {...(dirtyIds.length === 0
+                ? officeFilesMessages.officeNoDrafts
+                : officeFilesMessages.officeSaveDrafts)}
               values={{ count: dirtyIds.length }}
             />
           </Button>
-        ) : null}
-        {failedCount > 0 && !isSaving ? (
-          <Box tagName="p" role="alert" width="full" textSize="xsmall" textTone="critical">
-            <FormattedMessage
-              {...officeFilesMessages.officeSaveDraftsFailed}
-              values={{ count: failedCount }}
-            />
-          </Box>
         ) : null}
       </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">

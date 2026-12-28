@@ -11,8 +11,8 @@ allowBuilds:
   protobufjs: false
   sharp: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
-  vite-plus: 1.11.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
   vitest: 5.1.2
   '@vitest/browser-playwright': 5.1.2
 ignoredBuiltDependencies:
@@ -41,7 +41,7 @@ overrides:
   "semver@6": "6.3.2"
   "semver@7": "7.8.6"
   # GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, GHSA-cf2h-pxjq-68xw, GHSA-3924-r96c-gp9w (stay on the 11.x major).
-  "minimatch@^11.0.0": "11.0.22"
+  "minimatch@^11.0.0": "11.0.23"
   # Pin each undici major independently (transitive deps use 6/7/8).
   "undici@^6.0.0": "6.29.2"
   "undici@^7.0.0": "7.30.5"
@@ -54,7 +54,7 @@ overrides:
   esbuild: "0.28.2"
   "ip-address": "10.7.8"
   hono: "5.0.5"
-  "@hono/node-server": "2.1.13"
+  "@hono/node-server": "2.2.0"
   # GHSA-mrhx-c7xc-m3w5: zod < 4.6.6 can exhaust memory on oversized constrained collections.
   zod: "4.6.7"
   form-data: "4.0.7"
@@ -79,7 +79,7 @@ overrides:
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^2.0.0": "2.1.8"
   "brace-expansion@^5.0.0": "5.1.6"
-  mermaid: "12.4.1"
+  mermaid: "13.0.0"
   valibot: "1.6.0"
   # eslint-plugin-formatjs imports Binary_Property/*/regex.js; @unicode 2.0.5+ ships .mjs only.
   "@unicode/unicode-17.0.0": "2.0.4"

@@ -16,12 +16,15 @@ import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import type { UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { getLocaleLabel } from "@/lib/i18n/locales";
+import { calendarDaysBetween } from "@/lib/time-zone/calendar-day";
 import { formattingLocaleForHourCycle } from "@/lib/user-preferences/user-preferences";
 
 import type {
   EmailNotificationItem,
   EmailNotificationSubjectKind,
 } from "./issue-inbox-notifications-email";
+import { arrangeNotifications } from "./notification-looks";
 
 /** How the person who gets the email reads it, from their Preferences. */
 export type EmailReader = {
@@ -69,14 +72,65 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
     },
   );
   const date = (value: string) => dates.format(new Date(value));
+  // The zone is named only when it may not be the reader's: UTC is what we use until they pick one.
+  const ownDates = new Intl.DateTimeFormat(
+    formattingLocaleForHourCycle(reader.locale, reader.hourCycle),
+    {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: reader.timeZone,
+      ...(reader.timeZone === DEFAULT_EMAIL_READER.timeZone ? { timeZoneName: "short" } : {}),
+    },
+  );
+  /** "Tomorrow, Dec 29, 5:00 PM". The date stays, because an email can be read days later. */
+  const nearDate = (value: string, now: Date) => {
+    const text = ownDates.format(new Date(value));
+    const days = calendarDaysBetween(now, value, reader.timeZone);
+    if (days === 0) {
+      return intl.formatMessage(
+        {
+          defaultMessage: "Today, {date}",
+          id: "Csit2pNTVv",
+          description:
+            "When a job is due, in a notification email. date is such as Dec 28, 5:00 PM",
+        },
+        { date: text },
+      );
+    }
+    if (days === 1) {
+      return intl.formatMessage(
+        {
+          defaultMessage: "Tomorrow, {date}",
+          id: "Qg3bwZ0mJ0",
+          description:
+            "When a job is due, in a notification email. date is such as Dec 29, 5:00 PM",
+        },
+        { date: text },
+      );
+    }
+    return text;
+  };
 
   return {
     locale: reader.locale,
     /** The subject line and the heading: what happened when it is one thing, else how many. */
-    subject: (items: EmailNotificationItem[]) =>
-      items.length === 1
-        ? (items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!))
-        : unreadHeading(intl, items.length),
+    subject: (items: EmailNotificationItem[], now = new Date()) => {
+      if (items.length === 1) return items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!);
+      const { needsYou, other, late } = arrangeNotifications(items, now);
+      return digestHeading(intl, { needsYou: needsYou.length, other: other.length, late });
+    },
+    /** Fills in `{{words}}` in a workspace's own words, with its unit: "1,240 words". */
+    words: (item: EmailNotificationItem) =>
+      item.wordCount == null
+        ? intl.formatMessage({
+            defaultMessage: "no word count",
+            id: "wNdu9DPCgR",
+            description:
+              "Stands for the word count of a job whose words are not counted, inside a sentence of a notification email",
+          })
+        : wordsText(intl, item.wordCount),
     /** Fills in `{{due}}` in a workspace's own words. */
     due: (item: EmailNotificationItem) =>
       item.dueAt
@@ -93,23 +147,717 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
     /** Who did what, for the updates that have no summary. */
     sentence: <T>(item: EmailNotificationItem, tags: SentenceTags<T>) =>
       sentenceOf(intl as unknown as IntlShape<T>, item, tags),
-    unsubscribe: intl.formatMessage({
-      defaultMessage: "Unsubscribe",
-      id: "riiAKWDWdk",
-      description: "Link at the end of a notification email that opens the email settings",
+    status: (item: EmailNotificationItem) => statusOf(intl, item),
+    openLabel: (item: EmailNotificationItem) => openLabelOf(intl, item),
+    reason: (item: EmailNotificationItem) => reasonOf(intl, item),
+    note: (item: EmailNotificationItem) => noteOf(intl, item, date),
+    facts: factLabels(intl),
+    nearDate,
+    /** "Due Dec 29, 5:00 PM", among other facts on one line. */
+    dueOn: (value: string) => dueText(intl, ownDates.format(new Date(value))),
+    /** The day an email with several updates is about: "Monday, Dec 28". */
+    today: (now: Date) =>
+      intl.formatDate(now, {
+        weekday: "long",
+        month: "short",
+        day: "numeric",
+        timeZone: reader.timeZone,
+      }),
+    language: (locale: string) => getLocaleLabel(locale, reader.locale),
+    number: (value: number) => intl.formatNumber(value),
+    isUnknownActor: (name: string) => name === unknownActorName(intl),
+    needsYou: intl.formatMessage({
+      defaultMessage: "Needs you",
+      id: "Yqkc2x11F9",
+      description: "Heading in an email with several updates, over the ones that ask for work",
+    }),
+    other: intl.formatMessage({
+      defaultMessage: "Other",
+      id: "j05Wf0oRbY",
+      description:
+        "Heading in an email with several updates, over the ones that ask for nothing urgent",
+    }),
+    more: (count: number) =>
+      intl.formatMessage(
+        {
+          defaultMessage: "{count, plural, one {# more} other {# more}}",
+          id: "m/fqEcdfP2",
+          description:
+            "Last line of a long list in a notification email or Slack message: how many languages or updates are not listed",
+        },
+        { count },
+      ),
+    onHyperlocalise: intl.formatMessage({
+      defaultMessage: "on Hyperlocalise",
+      id: "nZcDgT9jw6",
+      description: "Follows the name of a workspace at the top of an email, such as Acme",
+    }),
+    onceADay: intl.formatMessage({
+      defaultMessage: "You get this email once a day.",
+      id: "wVZrwOspcz",
+      description: "Last line of a daily email. A link to the notification settings follows it",
+    }),
+    changeEmails: intl.formatMessage({
+      defaultMessage: "Change what you get, or unsubscribe",
+      id: "opSw1bRZh6",
+      description: "Link at the end of a notification email that opens the notification settings",
     }),
   };
 }
 
-function unreadHeading(intl: IntlShape, count: number): string {
+/** What happened, in a few words. It stands in the color of its icon, above or before the title. */
+function statusOf(intl: IntlShape, item: EmailNotificationItem): string {
+  const actor = item.actorName;
+  switch (item.type) {
+    case "job_due_changed":
+      return item.dueAt
+        ? intl.formatMessage({
+            defaultMessage: "New due date",
+            id: "VQlscm0GM7",
+            description:
+              "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+          })
+        : intl.formatMessage({
+            defaultMessage: "No longer has a due date",
+            id: "+KcuBHVfxF",
+            description:
+              "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+          });
+    case "job_assigned":
+      return intl.formatMessage({
+        defaultMessage: "New job",
+        id: "iIF9tp0+8d",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_ready_for_review":
+      return intl.formatMessage({
+        defaultMessage: "Ready for your review",
+        id: "7v96cOhaXQ",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_opened":
+      return intl.formatMessage({
+        defaultMessage: "You can start now",
+        id: "+x3mrkUyOv",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_available":
+      return intl.formatMessage({
+        defaultMessage: "You can claim this job",
+        id: "xU5St1rbGe",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_unclaimed":
+      return intl.formatMessage({
+        defaultMessage: "Nobody has claimed this job yet",
+        id: "5x6a0yMxET",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_declined":
+      return intl.formatMessage(
+        {
+          defaultMessage: "Declined by {actor}",
+          id: "E595lLXUE/",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "job_completed":
+      return intl.formatMessage({
+        defaultMessage: "Job done",
+        id: "QkKXzCPR2z",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_cancelled":
+      return intl.formatMessage({
+        defaultMessage: "Job cancelled",
+        id: "qcn51wLsji",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_due_soon":
+      return intl.formatMessage({
+        defaultMessage: "Due soon",
+        id: "rBTGDtnkqQ",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_overdue":
+      return intl.formatMessage({
+        defaultMessage: "Overdue",
+        id: "L4ytHqqdbh",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_marked_urgent":
+      return intl.formatMessage({
+        defaultMessage: "Urgent",
+        id: "s/KsOegVJf",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "job_late":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} is late",
+          id: "FghQJHTQFG",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "job_failed":
+      return intl.formatMessage({
+        defaultMessage: "Job failed",
+        id: "m2lfcmFgok",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "sent_back":
+      return intl.formatMessage(
+        {
+          defaultMessage: "Sent back by {actor}",
+          id: "WoanAtagsi",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "source_changed":
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            "{count, plural, one {Source text changed} other {Source text changed in # strings}}",
+          id: "aFAspL4O75",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { count: item.stringCount ?? 1 },
+      );
+    case "approval_requested":
+      return intl.formatMessage({
+        defaultMessage: "Waiting for your approval",
+        id: "4z7a1DSdWg",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "approval_due_soon":
+      return intl.formatMessage({
+        defaultMessage: "Still waiting for your approval",
+        id: "yiKKfnNseR",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "mentioned":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} mentioned you",
+          id: "qtVKdXnTJl",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "comment":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} commented",
+          id: "x5UAn9nTMt",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "comment_resolved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} resolved the comments",
+          id: "ASkw8dFMPf",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "assigned":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} assigned you this query",
+          id: "SYfXabxCI3",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "assignee_changed":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} changed the assignee",
+          id: "+h0JUet9Td",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "status_changed":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} changed the status",
+          id: "OH10ErGs9S",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "source_mistake_raised":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} raised a source mistake",
+          id: "9SXgKROOOX",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "query_answered":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} answered your query",
+          id: "at56fYELsQ",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "qa_errors_increased":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{count, plural, one {# new QA error} other {# new QA errors}}",
+          id: "Vsj065tz5N",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { count: item.errorsChange ?? 0 },
+      );
+    case "qa_scan_failed":
+      return intl.formatMessage({
+        defaultMessage: "QA scan failed",
+        id: "YNmHEoFuRA",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "glossary_proposal_approved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} approved your term",
+          id: "sPbcx5XfaQ",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "glossary_proposal_rejected":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} rejected your term",
+          id: "HSgoaTSnfU",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "glossary_proposals_waiting":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{count, plural, one {# term to review} other {# terms to review}}",
+          id: "lPZWuLaI8R",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { count: item.proposalCount ?? 1 },
+      );
+    case "guideline_source_failed":
+      return intl.formatMessage({
+        defaultMessage: "The linked page can't be read",
+        id: "jiWWAYr40x",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "project_due_soon":
+      return intl.formatMessage({
+        defaultMessage: "Project due soon",
+        id: "tiPCcLk0jM",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "project_overdue":
+      return intl.formatMessage({
+        defaultMessage: "Project overdue",
+        id: "fI0slhWZxS",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "run_failed":
+      return intl.formatMessage({
+        defaultMessage: "The latest run failed",
+        id: "5rCvzttR9M",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "ai_credit_low":
+      return intl.formatMessage({
+        defaultMessage: "AI credit is low",
+        id: "dUjVKbCF91",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "ai_credit_used_up":
+      return intl.formatMessage({
+        defaultMessage: "AI credit is used up",
+        id: "D4pyHXMDru",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "plan_change_requested":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan",
+          id: "TkZQBrClRg",
+          description:
+            "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+        },
+        { actor },
+      );
+    case "webhook_stopped":
+      return intl.formatMessage({
+        defaultMessage: "Webhook switched off",
+        id: "Y/+OnJG1Zu",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    case "content_sync_failed":
+      return intl.formatMessage({
+        defaultMessage: "The latest sync failed",
+        id: "IDsIwYm1bN",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
+    default:
+      return assertNever(item.type);
+  }
+}
+
+/** The button: it names what it opens. */
+function openLabelOf(intl: IntlShape, item: EmailNotificationItem): string {
+  switch (item.type) {
+    case "comment":
+    case "mentioned":
+      return isAboutString(item)
+        ? intl.formatMessage({
+            defaultMessage: "Open the string",
+            id: "tzNToLg8Dg",
+            description:
+              "Button of a notification email or Slack message. It opens what the message is about",
+          })
+        : intl.formatMessage({
+            defaultMessage: "Open the query",
+            id: "dsLmGFV0BT",
+            description:
+              "Button of a notification email or Slack message. It opens what the message is about",
+          });
+    case "assigned":
+    case "assignee_changed":
+    case "status_changed":
+    case "source_mistake_raised":
+      return intl.formatMessage({
+        defaultMessage: "Open the query",
+        id: "dsLmGFV0BT",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "query_answered":
+      return intl.formatMessage({
+        defaultMessage: "Read the answer",
+        id: "4yhwY8ZO+c",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "sent_back":
+    case "comment_resolved":
+      return intl.formatMessage({
+        defaultMessage: "Open the string",
+        id: "tzNToLg8Dg",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "source_changed":
+      return intl.formatMessage({
+        defaultMessage: "Open the strings",
+        id: "Bt269V+i5C",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "qa_errors_increased":
+    case "qa_scan_failed":
+      return intl.formatMessage({
+        defaultMessage: "Open QA",
+        id: "oW8YfW476h",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "glossary_proposal_approved":
+    case "glossary_proposal_rejected":
+      return intl.formatMessage({
+        defaultMessage: "Open the glossary",
+        id: "i/JjNPM9h7",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "glossary_proposals_waiting":
+      return intl.formatMessage({
+        defaultMessage: "Review the terms",
+        id: "dPfWvzathK",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "approval_requested":
+    case "approval_due_soon":
+      return intl.formatMessage({
+        defaultMessage: "Open the request",
+        id: "dckh6MiWPW",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "run_failed":
+      return intl.formatMessage({
+        defaultMessage: "Open the run",
+        id: "rUDaW4InFY",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "guideline_source_failed":
+      return intl.formatMessage({
+        defaultMessage: "Open the guideline",
+        id: "DFFO27ybTI",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "project_due_soon":
+    case "project_overdue":
+      return intl.formatMessage({
+        defaultMessage: "Open the project",
+        id: "mL82ttulH8",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "ai_credit_low":
+    case "ai_credit_used_up":
+    case "plan_change_requested":
+      return intl.formatMessage({
+        defaultMessage: "Open Billing",
+        id: "vYfZX0SarA",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "webhook_stopped":
+      return intl.formatMessage({
+        defaultMessage: "Open webhooks",
+        id: "Px00zJSoCB",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    case "content_sync_failed":
+      return intl.formatMessage({
+        defaultMessage: "Open the sync",
+        id: "f/89wufp3L",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+    default:
+      return intl.formatMessage({
+        defaultMessage: "Open the job",
+        id: "1ljkv6RjdP",
+        description:
+          "Button of a notification email or Slack message. It opens what the message is about",
+      });
+  }
+}
+
+/** Why the reader gets this. Null where more than one thing can be the reason. */
+function reasonOf(intl: IntlShape, item: EmailNotificationItem): string | null {
+  switch (item.type) {
+    case "job_assigned":
+    case "job_ready_for_review":
+    case "job_opened":
+      return intl.formatMessage({
+        defaultMessage: "You get this because the job was given to you.",
+        id: "nzrwu7GsCF",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "job_available":
+      return intl.formatMessage({
+        defaultMessage: "You get this because your team can claim this job.",
+        id: "bvtaujEwDs",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "mentioned":
+      return intl.formatMessage({
+        defaultMessage: "You get this because you were mentioned.",
+        id: "3VsgyBxSrz",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "assigned":
+      return intl.formatMessage({
+        defaultMessage: "You get this because the query was assigned to you.",
+        id: "ocifbEu42y",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "query_answered":
+      return intl.formatMessage({
+        defaultMessage: "You get this because you asked this query.",
+        id: "4rtJEexk6z",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "glossary_proposal_approved":
+    case "glossary_proposal_rejected":
+      return intl.formatMessage({
+        defaultMessage: "You get this because you proposed this term.",
+        id: "q6CnR/aL7H",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    case "ai_credit_low":
+    case "ai_credit_used_up":
+    case "plan_change_requested":
+    case "webhook_stopped":
+      return intl.formatMessage({
+        defaultMessage: "You get this because you are an admin of this workspace.",
+        id: "yOJjkb1M2S",
+        description:
+          "Last line of a notification email. A link to the notification settings follows it",
+      });
+    default:
+      return null;
+  }
+}
+
+/** What its status and facts don't say yet, such as what happens next. Null for the others. */
+function noteOf(
+  intl: IntlShape,
+  item: EmailNotificationItem,
+  date: (value: string) => string,
+): string | null {
+  switch (item.type) {
+    case "job_opened":
+    case "job_available":
+    case "job_unclaimed":
+    case "job_cancelled":
+    case "job_failed":
+    case "job_marked_urgent":
+    case "source_changed":
+    case "qa_scan_failed":
+    case "guideline_source_failed":
+    case "project_due_soon":
+    case "project_overdue":
+    case "run_failed":
+    case "ai_credit_low":
+    case "ai_credit_used_up":
+    case "plan_change_requested":
+    case "webhook_stopped":
+    case "content_sync_failed":
+      return summaryOf(intl, item, date);
+    default:
+      return null;
+  }
+}
+
+function factLabels(intl: IntlShape) {
+  return {
+    languages: (count: number) =>
+      intl.formatMessage(
+        {
+          defaultMessage: "{count, plural, one {Language} other {Languages}}",
+          id: "L4SWG0bv9/",
+          description: "Name of a fact in a notification email. Its value is beside it",
+        },
+        { count },
+      ),
+    project: intl.formatMessage({
+      defaultMessage: "Project",
+      id: "PqaiJdboYY",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+    words: intl.formatMessage({
+      defaultMessage: "Words",
+      id: "QSklEvutRK",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+    due: intl.formatMessage({
+      defaultMessage: "Due",
+      id: "R2aieBmM0E",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+    wasDue: intl.formatMessage({
+      defaultMessage: "Was due",
+      id: "ugB2kS+4pd",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+    from: intl.formatMessage({
+      defaultMessage: "From",
+      id: "8WDcV/ikE5",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+    openJobs: intl.formatMessage({
+      defaultMessage: "Open jobs",
+      id: "E7IXOkwwBn",
+      description: "Name of a fact in a notification email. Its value is beside it",
+    }),
+  };
+}
+
+function digestHeading(
+  intl: IntlShape,
+  { needsYou, other, late }: { needsYou: number; other: number; late: number },
+): string {
+  if (needsYou === 0) {
+    return intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# update} other {# updates}}",
+        id: "Y9cBcduamB",
+        description:
+          "Subject and heading of an email with several updates, none of which asks for work",
+      },
+      { count: other },
+    );
+  }
+  const waiting = intl.formatMessage(
+    {
+      defaultMessage: "{count, plural, one {# thing needs you} other {# things need you}}",
+      id: "AnpZcW/yoc",
+      description: "Subject and heading of an email with several updates that ask for work",
+    },
+    { count: needsYou },
+  );
+  if (late === 0) return waiting;
   return intl.formatMessage(
     {
-      defaultMessage:
-        "You have {count, plural, one {# unread notification} other {# unread notifications}} on Hyperlocalise.",
-      id: "fHkf1X3del",
-      description: "Subject and heading of an email that lists several unread notifications",
+      defaultMessage: "{waiting}, {late, plural, one {# is late} other {# are late}}",
+      id: "SrZqUKJ4+Q",
+      description:
+        "Subject and heading of an email with several updates. waiting is a text such as 4 things need you",
     },
-    { count },
+    { waiting, late },
   );
 }
 
@@ -214,6 +962,12 @@ export function emailSubjectLabel(
       return intl.formatMessage({
         defaultMessage: "AI credit",
         id: "vh9tYQs3Ie",
+        description: "Kind of thing a notification email is about, shown before its name",
+      });
+    case "plan":
+      return intl.formatMessage({
+        defaultMessage: "Plan",
+        id: "W+21FESeHx",
         description: "Kind of thing a notification email is about, shown before its name",
       });
     case "webhook":
@@ -600,6 +1354,16 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
         },
         { title },
       );
+    case "plan_change_requested":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan in {title}",
+          id: "nln1z4K4pI",
+          description:
+            "Subject of an email about one notification. title is the name of the workspace",
+        },
+        { actor, title },
+      );
     case "webhook_stopped":
       return intl.formatMessage(
         {
@@ -633,6 +1397,113 @@ type SentenceTags<T> = {
 /** For someone who reaches a string only through their task, news about it is about that task. */
 function isAboutString({ subjectKind }: EmailNotificationItem): boolean {
   return subjectKind === "string" || subjectKind === "job";
+}
+
+/** What someone asks an admin for. The Inbox says the same, from messages that only the browser has. */
+function planRequestSentence(intl: IntlShape, item: EmailNotificationItem): string {
+  const values = { actor: item.actorName };
+  switch (item.planFeatureId) {
+    case "seats":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more seats. Open Billing to change your plan.",
+          id: "fOLW2RaT1D",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "projects":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more projects. Open Billing to change your plan.",
+          id: "FuCWzPQOWQ",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "automations":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more automations. Open Billing to change your plan.",
+          id: "BHxkM4u1x2",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "integrations":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more integrations. Open Billing to change your plan.",
+          id: "GdIexqljLQ",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "guideline_checks":
+      return intl.formatMessage(
+        {
+          defaultMessage:
+            "{actor} asks for more guideline checks. Open Billing to change your plan.",
+          id: "e8tsYec6cL",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "ai_tokens":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for more AI credit. Open Billing to change your plan.",
+          id: "Kv+KuYK+EI",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "ai_features":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for AI features. Open Billing to change your plan.",
+          id: "KexOzhpTb3",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "guidelines":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for Guidelines. Open Billing to change your plan.",
+          id: "rgAK+ULijv",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "queries-board":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for Queries. Open Billing to change your plan.",
+          id: "RU1H9/tfru",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    case "automation_workflow":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for workflows. Open Billing to change your plan.",
+          id: "qEEcW6exB+",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+    default:
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan. Open Billing to change your plan.",
+          id: "YX3W9IrARl",
+          description: "Line of a notification email to someone who can change the plan",
+        },
+        values,
+      );
+  }
 }
 
 function sentenceOf<T>(
@@ -1001,6 +1872,8 @@ function summaryOf(
         id: "5BBfAchMcl",
         description: "Line of a notification email",
       });
+    case "plan_change_requested":
+      return planRequestSentence(intl, item);
     case "webhook_stopped":
       return intl.formatMessage({
         defaultMessage:
@@ -1032,6 +1905,28 @@ function summaryOf(
   }
 }
 
+function wordsText(intl: IntlShape, count: number): string {
+  return intl.formatMessage(
+    {
+      defaultMessage: "{count, plural, one {# word} other {# words}}",
+      id: "VwqPrvz2Iw",
+      description: "Size of a new job without a due date, on its own line of an email",
+    },
+    { count },
+  );
+}
+
+function dueText(intl: IntlShape, date: string): string {
+  return intl.formatMessage(
+    {
+      defaultMessage: "Due {date}",
+      id: "lb+VbRk0js",
+      description: "Due date of a new job, on its own line of a notification email",
+    },
+    { date },
+  );
+}
+
 function newTaskDetail(
   intl: IntlShape,
   { type, wordCount, dueAt }: EmailNotificationItem,
@@ -1057,25 +1952,9 @@ function newTaskDetail(
     );
   }
   if (wordCount) {
-    return intl.formatMessage(
-      {
-        defaultMessage: "{count, plural, one {# word} other {# words}}",
-        id: "VwqPrvz2Iw",
-        description: "Size of a new job without a due date, on its own line of an email",
-      },
-      { count: wordCount },
-    );
+    return wordsText(intl, wordCount);
   }
-  return dueAt
-    ? intl.formatMessage(
-        {
-          defaultMessage: "Due {date}",
-          id: "lb+VbRk0js",
-          description: "Due date of a new job, on its own line of a notification email",
-        },
-        { date: date(dueAt) },
-      )
-    : null;
+  return dueAt ? dueText(intl, date(dueAt)) : null;
 }
 
 function dueDateChangeSummary(

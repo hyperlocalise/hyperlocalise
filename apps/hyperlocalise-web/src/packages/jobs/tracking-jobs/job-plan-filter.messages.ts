@@ -77,4 +77,30 @@ export const jobPlanFilterMessages = defineMessages({
     id: "26mLLorL2/",
     description: "Value of the Due date filter on the jobs list: jobs without a due date",
   },
+  progress: {
+    defaultMessage: "Progress",
+    id: "EWObDT9vIN",
+    description: "Jobs list filter: how much of a job is translated and approved",
+  },
+  not_started: {
+    defaultMessage: "Not started",
+    id: "SdlkyCobBt",
+    description: "Value of the Progress filter on the jobs list: no string is translated yet",
+  },
+  translating: {
+    defaultMessage: "Partly translated",
+    id: "ngSt4h4jcd",
+    description: "Value of the Progress filter on the jobs list: some strings are translated",
+  },
+  to_review: {
+    defaultMessage: "Translated, not all approved",
+    id: "8ZTujZGzSr",
+    description:
+      "Value of the Progress filter on the jobs list: every string is translated, and some are not approved",
+  },
+  done: {
+    defaultMessage: "All approved",
+    id: "ranrXTTpOy",
+    description: "Value of the Progress filter on the jobs list: every string is approved",
+  },
 });

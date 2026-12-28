@@ -28,7 +28,7 @@ import type { Locator, Page, Request, Response, Route } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
@@ -1373,7 +1373,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
         .filter({ hasText: TASK_STRINGS.status_notice.fr })
         .filter({ hasNotText: RENAMED })
         .first()
-        .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
+        .getByRole("button", { name: uiText(stringHistoryMessages.restore) })
         .click({ timeout: UI_TIMEOUT });
       await waitForDone(page, doneMarkMessages.restored);
       await vi.waitFor(async () => {

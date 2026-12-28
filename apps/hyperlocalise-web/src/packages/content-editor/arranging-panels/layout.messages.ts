@@ -112,6 +112,12 @@ export const contentEditorLayoutMessages = defineMessages({
     description:
       "Accessible name of the ⋯ button on a content editor panel that opens Move to, Collapse and Hide",
   },
+  openPage: {
+    defaultMessage: "Open {panel} page",
+    id: "0g5R1D2a4Q",
+    description:
+      "Item in a content editor panel's menu that leaves the editor for the page that shows the same thing in full. {panel} is the panel's name, such as Files.",
+  },
   moveTo: {
     defaultMessage: "Move to",
     id: "SjicdKi4pP",

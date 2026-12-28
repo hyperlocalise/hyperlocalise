@@ -131,7 +131,7 @@ export const ContentEditorRowNotes = observer(function ContentEditorRowNotes({
                 <Row spacing="1u" alignY="center">
                   <PencilSimpleIcon
                     weight="fill"
-                    className="size-4 shrink-0 text-warning-solid"
+                    className="size-3.5 shrink-0 text-warning-solid"
                     aria-hidden
                   />
                   <Text size="xsmall" wrapStyle="pretty">

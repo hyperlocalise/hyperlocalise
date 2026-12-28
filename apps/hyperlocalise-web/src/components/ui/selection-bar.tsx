@@ -53,7 +53,10 @@ export type SelectionBarProps = {
   busy?: boolean;
   /** A line about the selection, such as a limit that is reached. */
   note?: ReactNode;
-  /** The `notice` of `useFailureNotice`, for an action that did not work. */
+  /**
+   * The `notice` of `useFailureNotice`, for an action that did not work. It brings the bar with it,
+   * because the menu of a row changes rows that aren't selected.
+   */
   failure?: ReactNode;
   /** From `useSelectionResult`: what the last action did. It keeps the bar when it left no row. */
   result?: SelectionResultState;
@@ -132,7 +135,7 @@ export function SelectionBar({
       <VisuallyHidden aria-live="polite">
         {count > 0 ? <FormattedMessage {...messages.announcement} values={{ count }} /> : null}
       </VisuallyHidden>
-      {count > 0 || progress || shownResult ? (
+      {count > 0 || progress || shownResult || failure ? (
         <div
           ref={barRef}
           role="toolbar"

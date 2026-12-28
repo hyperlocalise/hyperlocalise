@@ -17,9 +17,14 @@ import { TeamsIcon } from "@/components/ui/app-icons";
 import { Box } from "@/components/ui/layout/box";
 import { OptionEntry, OptionMultiSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
+import { PropertyMenu } from "@/components/ui/property-menu";
 
-import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
+import {
+  peopleGroups,
+  teamsGroup,
+  withTeams,
+} from "@/packages/workspace/choosing-people/people-options";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
 import { taskAudienceListMessages as messages } from "./task-audience-list.messages";
@@ -50,24 +55,15 @@ export type TaskAudienceEntry = {
 };
 
 export type TaskAudienceChoices = {
-  people: readonly {
-    /** What the entry holds. */
-    id: string;
-    name: string;
-    email?: string;
-    /** Gives the person the same color as everywhere else. */
-    userId?: string;
-    avatarUrl?: string | null;
-    /** When they are away or have time, now or soon. */
-    availability?: readonly AvailabilityPeriod[];
-  }[];
-  teams: readonly { id: string; name: string }[];
+  people: readonly PersonChoice[];
+  teams: readonly TeamChoice[];
 };
 
 /** The people and teams who may do a task, each with the roles it is narrowed to, in an `OptionRow`. */
 export function TaskAudienceList({
   value,
   choices,
+  locales,
   roleIcons,
   max,
   loading = false,
@@ -77,6 +73,8 @@ export function TaskAudienceList({
 }: {
   value: readonly TaskAudienceEntry[];
   choices: TaskAudienceChoices;
+  /** The languages of the task. */
+  locales?: readonly string[];
   roleIcons: Record<TaskAudienceRole, Icon>;
   /** The most entries that a task takes. */
   max: number;
@@ -89,26 +87,15 @@ export function TaskAudienceList({
   const intl = useIntl();
 
   function toggle(kind: TaskAudienceEntry["kind"], id: string) {
-    const isEntry = (entry: TaskAudienceEntry) => entry.kind === kind && entry.id === id;
-    if (value.some(isEntry)) onValueChange(value.filter((entry) => !isEntry(entry)));
+    const isIt = (entry: TaskAudienceEntry) => entry.kind === kind && entry.id === id;
+    if (value.some(isIt)) onValueChange(value.filter((entry) => !isIt(entry)));
     else if (value.length < max) {
       onValueChange([...value, { key: crypto.randomUUID(), kind, id, roles: [] }]);
     }
   }
 
-  const option = (
-    kind: TaskAudienceEntry["kind"],
-    choice: Pick<PropertyMenuOption, "label" | "description" | "note" | "icon"> & { id: string },
-  ): PropertyMenuOption => ({
-    value: `${kind}:${choice.id}`,
-    label: choice.label,
-    description: choice.description,
-    note: choice.note,
-    keywords: typeof choice.description === "string" ? [choice.description] : undefined,
-    icon: choice.icon,
-    checked: value.some((entry) => entry.kind === kind && entry.id === choice.id),
-    onSelect: () => toggle(kind, choice.id),
-  });
+  const isEntry = (kind: TaskAudienceEntry["kind"]) => (id: string) =>
+    value.some((entry) => entry.kind === kind && entry.id === id);
 
   return (
     <Box width="full" display="grid">
@@ -140,30 +127,21 @@ export function TaskAudienceList({
           loading={loading}
           error={error}
           disabled={disabled}
-          groups={[
-            {
-              id: "people",
-              heading: intl.formatMessage(messages.people),
-              options: choices.people.map(({ id, name, email, userId, avatarUrl, availability }) =>
-                option("user", {
-                  id,
-                  label: name,
-                  description: email,
-                  note: <AvailabilityBadge periods={availability} />,
-                  icon: (
-                    <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
-                  ),
-                }),
-              ),
-            },
-            {
-              id: "teams",
-              heading: intl.formatMessage(messages.teams),
-              options: choices.teams.map(({ id, name }) =>
-                option("team", { id, label: name, icon: <TeamsIcon /> }),
-              ),
-            },
-          ]}
+          width="xl"
+          groups={withTeams(
+            peopleGroups(intl, {
+              people: choices.people,
+              locales,
+              isChecked: isEntry("user"),
+              onSelect: (id) => toggle("user", id),
+            }),
+            teamsGroup(intl, {
+              teams: choices.teams,
+              locales,
+              isChecked: isEntry("team"),
+              onSelect: (id) => toggle("team", id),
+            }),
+          )}
         />
       </Box>
     </Box>

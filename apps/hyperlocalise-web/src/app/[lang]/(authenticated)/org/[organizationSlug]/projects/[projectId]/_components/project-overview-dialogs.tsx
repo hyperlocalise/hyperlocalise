@@ -15,9 +15,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
@@ -345,7 +346,7 @@ export function TranslateConfirmDialog({
           </Button>
         ) : fromSelection ? (
           <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" />
+            <BackIcon data-icon="inline-start" />
             <FormattedMessage {...messages.backToSelection} />
           </Button>
         ) : null
@@ -364,14 +365,14 @@ export function TranslateConfirmDialog({
       </Fact>
       {branch ? (
         <Fact label={<FormattedMessage {...messages.fieldBranch} />}>
-          <GitBranchIcon size={14} aria-hidden />
+          <GitBranchIcon size={16} aria-hidden />
           <Text tagName="span" size="small" breakBehavior="word">
             {branch}
           </Text>
         </Fact>
       ) : null}
       <Fact label={<FormattedMessage {...messages.fieldFiles} />}>
-        <FilesIcon size={14} aria-hidden />
+        <FilesIcon size={16} aria-hidden />
         {filesValue}
       </Fact>
       <OptionRow label={<FormattedMessage {...messages.fieldTargets} />}>

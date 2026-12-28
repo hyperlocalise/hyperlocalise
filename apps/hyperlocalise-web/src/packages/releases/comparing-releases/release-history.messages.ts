@@ -321,4 +321,15 @@ export const releaseHistoryMessages = defineMessages({
     id: "zMvwdjN+hy",
     description: "Button that returns to the release history",
   },
+  columnStatus: {
+    defaultMessage: "Status",
+    id: "pesEK1OTA+",
+    description: "Column of the release history: whether apps get this release",
+  },
+  replaced: {
+    defaultMessage: "Replaced",
+    id: "ov/hJHRtBM",
+    description:
+      "Status of a release that worked, but which apps no longer get because another one is live",
+  },
 });

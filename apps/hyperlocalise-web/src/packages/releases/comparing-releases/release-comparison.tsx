@@ -12,10 +12,11 @@
  */
 "use client";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -50,15 +51,14 @@ import type { Distribution } from "@/packages/releases/browsing-distributions/di
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
-import {
-  ReleasesEmpty,
-  ReleasesNoMatches,
-} from "@/packages/releases/browsing-distributions/releases-states";
+import { ReleasesEmpty } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
 import { ReleaseName } from "./release-history";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
 import { personName } from "./release-person";
+import { ExactTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 const CHANGE_FILTERS = ["all", "added", "updated", "removed"] as const;
 type ChangeFilter = (typeof CHANGE_FILTERS)[number];
@@ -111,7 +111,7 @@ export function ReleaseComparison({
   return (
     <Rows tagName="article" spacing="2u" data-testid="release-comparison">
       <Button type="button" size="sm" variant="ghost" width="content" onClick={onBack}>
-        <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+        <BackIcon data-icon="inline-start" />
         <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
       </Button>
       {comparison ? (
@@ -154,9 +154,7 @@ function ComparisonBody({
               values={{ name: personName(intl, release.publishedBy) }}
             />
             {" · "}
-            <time dateTime={release.releasedAt}>
-              {intl.formatDate(release.releasedAt, { dateStyle: "medium", timeStyle: "short" })}
-            </time>
+            <ExactTime value={release.releasedAt} />
             {/* Where an older release was served from is not saved. */}
             {release.isLive ? (
               <>
@@ -379,7 +377,11 @@ function ComparisonChanges({
       ) : null}
 
       {matches.length === 0 ? (
-        <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
+        <NothingFound
+          things="changes"
+          isFiltered
+          onClearFilters={() => updateFilters(EMPTY_FILTERS)}
+        />
       ) : (
         <Table
           stickyFirstColumn

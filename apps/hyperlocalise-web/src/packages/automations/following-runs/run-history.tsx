@@ -12,10 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
 import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
@@ -23,26 +21,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cn } from "@/lib/primitives/cn";
+import {
+  ListTable,
+  RowDetailsButton,
+  type GroupedTableColumn,
+} from "@/components/ui/grouped-table";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableDetailRow,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { NoValue } from "@/components/ui/no-value";
+import { RowName } from "@/components/ui/row-name";
+import { statusSortValue } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Text } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { AutomationRun } from "./automation-run";
 import { runHistoryMessages } from "./run-history.messages";
-import { AutomationRunStatusBadge } from "./run-status-badge";
+import { AutomationRunStatusBadge, automationRunStatusKind } from "./run-status-badge";
 import {
   humanizeRunSummaryKey,
   isIsoDateTime,
@@ -52,6 +49,7 @@ import {
   resolveRunReport,
   runHasDetails,
 } from "./run-summary";
+import { ExactTime } from "@/components/ui/relative-time";
 
 // Agent reports use ## and ### headings; at their editor size they overpower a table row.
 const RUN_REPORT_CONTENT_CLASS = cn(
@@ -60,7 +58,6 @@ const RUN_REPORT_CONTENT_CLASS = cn(
   "[&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2:first-child]:mt-0",
   "[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:text-muted-foreground [&_h3:first-child]:mt-0",
 );
-const COLUMN_COUNT = 5;
 
 function formatTriggerSource(intl: IntlShape, triggerSource: string) {
   const triggerMessages = {
@@ -94,7 +91,7 @@ function RunSummaryScalar({ value }: { value: unknown }) {
     return <>{intl.formatNumber(value)}</>;
   }
   if (typeof value === "string" && isIsoDateTime(value)) {
-    return <>{intl.formatDate(value, { dateStyle: "medium", timeStyle: "short" })}</>;
+    return <ExactTime value={value} />;
   }
   return <>{typeof value === "string" ? value : JSON.stringify(value)}</>;
 }
@@ -278,94 +275,6 @@ export function RunDetails({ run }: { run: AutomationRun }) {
   );
 }
 
-function RunRow({ run, defaultOpen }: { run: AutomationRun; defaultOpen: boolean }) {
-  const intl = useIntl();
-  const [open, setOpen] = useState(defaultOpen);
-  const expandable = runHasDetails(run);
-  const headline = resolveRunHeadline(run);
-  const toggle = () => setOpen((current) => !current);
-
-  return (
-    <>
-      {/* A bigger target for the pointer. The keyboard opens the details with the button inside. */}
-      <TableRow onClick={expandable ? toggle : undefined}>
-        <TableCell stackAtStart>
-          {expandable ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              tone="muted"
-              aria-expanded={open}
-              aria-label={
-                // Says which run it opens, because every row has this button.
-                headline
-                  ? intl.formatMessage(runHistoryMessages.historyDetailsOfRun, {
-                      summary: headline,
-                    })
-                  : intl.formatMessage(runHistoryMessages.historyDetails)
-              }
-              onClick={(event) => {
-                event.stopPropagation();
-                toggle();
-              }}
-            >
-              <CaretRightIcon
-                className={cn("size-3.5 transition-transform", open && "rotate-90")}
-              />
-            </Button>
-          ) : null}
-        </TableCell>
-        <TableRowHeader>
-          <AutomationRunStatusBadge status={run.status} />
-        </TableRowHeader>
-        <TableCell label={<FormattedMessage {...runHistoryMessages.historyTrigger} />}>
-          {formatTriggerSource(intl, run.triggerSource)}
-        </TableCell>
-        <TableCell
-          tone="subtle"
-          label={
-            headline || expandable ? undefined : (
-              <FormattedMessage {...runHistoryMessages.historySummary} />
-            )
-          }
-        >
-          <Tooltip whenTruncated disabled={!headline}>
-            <TooltipTrigger
-              render={
-                <Text tagName="span" display="block" lineClamp={1} tone="subtle" size="inherit" />
-              }
-            >
-              {headline ??
-                (expandable ? (
-                  intl.formatMessage(runHistoryMessages.runSummaryNoHeadline)
-                ) : (
-                  <NoValue />
-                ))}
-            </TooltipTrigger>
-            <TooltipContent>{headline}</TooltipContent>
-          </Tooltip>
-        </TableCell>
-        <TableCell
-          label={<FormattedMessage {...runHistoryMessages.historyCompleted} />}
-          tone="subtle"
-        >
-          {run.completedAt ? (
-            intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
-          ) : (
-            <NoValue />
-          )}
-        </TableCell>
-      </TableRow>
-      {expandable ? (
-        <TableDetailRow colSpan={COLUMN_COUNT} open={open}>
-          <RunDetails run={run} />
-        </TableDetailRow>
-      ) : null}
-    </>
-  );
-}
-
 export function RunHistoryTable({
   runs,
   openRunId,
@@ -375,6 +284,18 @@ export function RunHistoryTable({
   openRunId?: string;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("automation-runs");
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
+    () => new Set(openRunId ? [openRunId] : []),
+  );
+  const toggle = (run: AutomationRun) => {
+    if (!runHasDetails(run)) return;
+    setOpenIds((current) => {
+      const next = new Set(current);
+      if (!next.delete(run.id)) next.add(run.id);
+      return next;
+    });
+  };
 
   if (runs.length === 0) {
     return (
@@ -386,40 +307,88 @@ export function RunHistoryTable({
     );
   }
 
+  const columns: GroupedTableColumn<AutomationRun>[] = [
+    {
+      id: "summary",
+      label: intl.formatMessage(runHistoryMessages.historySummary),
+      primary: true,
+      sortValue: resolveRunHeadline,
+      cell: (run) => {
+        const headline = resolveRunHeadline(run);
+        const expandable = runHasDetails(run);
+        return (
+          <RowName
+            leading={
+              runs.some(runHasDetails) ? (
+                <RowDetailsButton
+                  open={openIds.has(run.id)}
+                  label={
+                    headline
+                      ? intl.formatMessage(runHistoryMessages.historyDetailsOfRun, {
+                          summary: headline,
+                        })
+                      : intl.formatMessage(runHistoryMessages.historyDetails)
+                  }
+                  onToggle={expandable ? () => toggle(run) : undefined}
+                />
+              ) : undefined
+            }
+            name={
+              headline ??
+              (expandable ? (
+                <FormattedMessage {...runHistoryMessages.runSummaryNoHeadline} />
+              ) : (
+                <NoValue />
+              ))
+            }
+            fullName={headline ?? undefined}
+          />
+        );
+      },
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(runHistoryMessages.historyStatus),
+      kind: "status",
+      width: "compact",
+      sortValue: ({ status }) => statusSortValue(automationRunStatusKind(status)),
+      cell: ({ status }) => <AutomationRunStatusBadge status={status} />,
+    },
+    {
+      id: "trigger",
+      label: intl.formatMessage(runHistoryMessages.historyTrigger),
+      kind: "choice",
+      width: "compact",
+      sortValue: ({ triggerSource }) => formatTriggerSource(intl, triggerSource),
+      cell: ({ triggerSource }) => formatTriggerSource(intl, triggerSource),
+    },
+    {
+      id: "completed",
+      label: intl.formatMessage(runHistoryMessages.historyCompleted),
+      kind: "date",
+      width: "medium",
+      sortValue: ({ completedAt }) => completedAt && Date.parse(completedAt),
+      cell: ({ completedAt }) => completedAt && <ExactTime value={completedAt} />,
+    },
+  ];
+
   return (
-    <Table
-      frame="card"
-      density="comfortable"
-      layout="fixed"
-      minWidth="large"
-      stackBelow="small"
-      rowHover
-      aria-label={intl.formatMessage(runHistoryMessages.historyTable)}
-    >
-      <TableHeader background="muted">
-        <TableRow>
-          <TableHead width="icon" hideLabel>
-            <FormattedMessage {...runHistoryMessages.historyDetails} />
-          </TableHead>
-          <TableHead width="narrow">
-            <FormattedMessage {...runHistoryMessages.historyStatus} />
-          </TableHead>
-          <TableHead width="compact">
-            <FormattedMessage {...runHistoryMessages.historyTrigger} />
-          </TableHead>
-          <TableHead>
-            <FormattedMessage {...runHistoryMessages.historySummary} />
-          </TableHead>
-          <TableHead width="medium">
-            <FormattedMessage {...runHistoryMessages.historyCompleted} />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {runs.map((run) => (
-          <RunRow key={run.id} run={run} defaultOpen={run.id === openRunId} />
-        ))}
-      </TableBody>
-    </Table>
+    <Rows spacing="1u">
+      <Row spacing="0" alignX="end">
+        <TableColumnsMenu columns={columns} table={table} />
+      </Row>
+      <ListTable
+        ariaLabel={intl.formatMessage(runHistoryMessages.historyTable)}
+        columns={columns}
+        table={table}
+        rows={runs}
+        getRowId={({ id }) => id}
+        onRowClick={toggle}
+        details={{
+          isOpen: ({ id }) => openIds.has(id),
+          render: (run) => (runHasDetails(run) ? <RunDetails run={run} /> : null),
+        }}
+      />
+    </Rows>
   );
 }

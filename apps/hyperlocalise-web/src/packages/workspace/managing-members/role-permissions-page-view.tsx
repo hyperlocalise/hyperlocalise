@@ -12,11 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactElement, ReactNode } from "react";
-import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
@@ -121,11 +120,9 @@ function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
 
 export function RolePermissionsPageView({
   navigation,
-  membersLink,
 }: {
   /** The switch between Teams and Members. */
   navigation?: ReactNode;
-  membersLink: ReactElement;
 }) {
   const intl = useIntl();
   const groups = groupRolePermissionRows();
@@ -134,14 +131,7 @@ export function RolePermissionsPageView({
     <PageShell data-testid="page-role-permissions">
       {navigation}
 
-      <Rows spacing="2u">
-        <Button render={membersLink} variant="quiet" size="sm" width="content">
-          <ArrowLeftIcon />
-          <FormattedMessage {...messages.backToMembers} />
-        </Button>
-
-        <PageHeader title={intl.formatMessage(messages.pageTitle)} />
-      </Rows>
+      <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
       <Table
         stickyFirstColumn

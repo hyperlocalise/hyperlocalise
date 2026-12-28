@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { hasCapability } from "@/api/auth/policy";
+import { pageAccess } from "../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -39,7 +39,7 @@ async function TranslationMemoriesPageLoader({
   return (
     <TranslationMemoriesPageContent
       organizationSlug={organizationSlug}
-      canCreateMemories={hasCapability(auth.membership.role, "memories:write")}
+      {...pageAccess.memories(auth.membership.role)}
     />
   );
 }

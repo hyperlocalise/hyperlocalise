@@ -73,6 +73,18 @@ export function compareGlossaryVersions(
       after.concept ? glossaryFieldValue(field, after.concept[field], intl) : null,
     ),
   );
+  // Few concepts have a picture, so it only has a row where one of the versions does.
+  if (before.concept?.figure || after.concept?.figure) {
+    rows.push(
+      row(
+        "figure",
+        "figure",
+        glossaryFieldLabel("figure", intl),
+        before.concept ? glossaryFieldValue("figure", before.concept.figure, intl) : null,
+        after.concept ? glossaryFieldValue("figure", after.concept.figure, intl) : null,
+      ),
+    );
+  }
   const beforeTerms = new Map(before.terms.map((term) => [term.id, term]));
   const afterTerms = new Map(after.terms.map((term) => [term.id, term]));
   for (const id of new Set([...beforeTerms.keys(), ...afterTerms.keys()])) {

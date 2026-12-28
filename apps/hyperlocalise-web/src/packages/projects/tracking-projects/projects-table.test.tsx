@@ -12,6 +12,8 @@
  */
 // @vitest-environment happy-dom
 
+import type { ReactNode } from "react";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -19,7 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { createProjectListRow, projectLinksFixture } from "./projects.fixture";
-import { ProjectsTable } from "./projects-table";
+import { ProjectsTable, ProjectsTableFrame, useProjectsTableColumns } from "./projects-table";
 
 afterEach(() => {
   cleanup();
@@ -50,10 +52,24 @@ const provider = {
   renderMark: () => null,
 };
 
+function ProjectsList({ children }: { children: ReactNode }) {
+  return (
+    <ProjectsTableFrame
+      label="Projects"
+      columns={useProjectsTableColumns({ hasSources: true })}
+      table={useTableLayout("projects")}
+      sort={null}
+      onSortChange={() => {}}
+    >
+      {children}
+    </ProjectsTableFrame>
+  );
+}
+
 describe("ProjectsTable", () => {
   it("shows source badges and accessible locale routes for native and external rows", () => {
     renderWithIntl(
-      <>
+      <ProjectsList>
         <ProjectsTable
           projects={[createProjectListRow()]}
           projectsQuery={loaded}
@@ -84,7 +100,7 @@ describe("ProjectsTable", () => {
           provider={provider}
           variant="tms"
         />
-      </>,
+      </ProjectsList>,
     );
 
     expect(screen.getByText("Native")).toBeInTheDocument();
@@ -99,7 +115,7 @@ describe("ProjectsTable", () => {
         .getByRole("row", { name: /Crowdin Site/ })
         .querySelector('[data-slot="project-icon-tile"]'),
     ).not.toBeNull();
-    expect(screen.getAllByRole("cell", { name: /English Vietnamese$/ })).toHaveLength(2);
+    expect(screen.getAllByRole("cell", { name: /Vietnamese$/ })).toHaveLength(2);
   });
 
   it("opens native delete from the actions menu instead of a standalone icon button", async () => {
@@ -108,17 +124,19 @@ describe("ProjectsTable", () => {
     const project = createProjectListRow();
 
     renderWithIntl(
-      <ProjectsTable
-        projects={[project]}
-        projectsQuery={loaded}
-        isSavingProject={false}
-        isDeletingProject={false}
-        links={projectLinksFixture}
-        provider={provider}
-        variant="native"
-        onEditProject={vi.fn()}
-        onDeleteProject={onDeleteProject}
-      />,
+      <ProjectsList>
+        <ProjectsTable
+          projects={[project]}
+          projectsQuery={loaded}
+          isSavingProject={false}
+          isDeletingProject={false}
+          links={projectLinksFixture}
+          provider={provider}
+          variant="native"
+          onEditProject={vi.fn()}
+          onDeleteProject={onDeleteProject}
+        />
+      </ProjectsList>,
     );
 
     expect(
@@ -135,26 +153,27 @@ describe("ProjectsTable", () => {
     const onLoadMore = vi.fn();
     const onOpenProject = vi.fn();
     renderWithIntl(
-      <ProjectsTable
-        projects={[createProjectListRow({ openJobCount: 3, targetLocales: ["vi", "fr"] })]}
-        projectsQuery={loaded}
-        links={projectLinksFixture}
-        provider={provider}
-        variant="native"
-        isSavingProject={false}
-        isDeletingProject={false}
-        groupLabel="Hyperlocalise"
-        totalCount={15}
-        hasMore
-        onLoadMore={onLoadMore}
-        onOpenProject={onOpenProject}
-      />,
+      <ProjectsList>
+        <ProjectsTable
+          projects={[createProjectListRow({ openJobCount: 3, targetLocales: ["vi", "fr"] })]}
+          projectsQuery={loaded}
+          links={projectLinksFixture}
+          provider={provider}
+          variant="native"
+          isSavingProject={false}
+          isDeletingProject={false}
+          groupLabel="Other projects"
+          totalCount={15}
+          hasMore
+          onLoadMore={onLoadMore}
+          onOpenProject={onOpenProject}
+        />
+      </ProjectsList>,
     );
     expect(screen.getByText("15 projects")).toBeInTheDocument();
     const row = screen.getByRole("link", { name: "Hyperlocalise Web" }).closest("tr")!;
-    expect(within(row).getByRole("cell", { name: /English Vietnamese French$/ })).toHaveTextContent(
-      "2",
-    );
+    // The count is hidden with CSS while there is room for both.
+    expect(within(row).getByRole("cell", { name: /^Vietnamese French/ })).toBeInTheDocument();
     // One under the name on phones and one in its own column on computers. CSS shows only one.
     const jobLinks = within(row).getAllByRole("link", { name: "3 jobs" });
     expect(jobLinks).toHaveLength(2);
@@ -170,23 +189,25 @@ describe("ProjectsTable", () => {
   it("renders a project image when the TMS project has a logo", () => {
     stubLoadedImages();
     renderWithIntl(
-      <ProjectsTable
-        projects={[
-          createProjectListRow({
-            id: "project_crowdin",
-            name: "Crowdin Site",
-            source: "external_tms",
-            externalProviderKind: "crowdin",
-            logoUrl: "https://crowdin.example/site.png",
-          }),
-        ]}
-        projectsQuery={loaded}
-        isSavingProject={false}
-        isDeletingProject={false}
-        links={projectLinksFixture}
-        provider={provider}
-        variant="tms"
-      />,
+      <ProjectsList>
+        <ProjectsTable
+          projects={[
+            createProjectListRow({
+              id: "project_crowdin",
+              name: "Crowdin Site",
+              source: "external_tms",
+              externalProviderKind: "crowdin",
+              logoUrl: "https://crowdin.example/site.png",
+            }),
+          ]}
+          projectsQuery={loaded}
+          isSavingProject={false}
+          isDeletingProject={false}
+          links={projectLinksFixture}
+          provider={provider}
+          variant="tms"
+        />
+      </ProjectsList>,
     );
 
     expect(document.querySelector('img[src="https://crowdin.example/site.png"]')).not.toBeNull();

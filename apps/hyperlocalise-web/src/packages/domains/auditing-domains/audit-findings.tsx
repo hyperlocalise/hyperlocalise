@@ -35,6 +35,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   ALL_AUDIT_FINDINGS,
@@ -447,9 +448,12 @@ export function AuditFindings({
           ) : null}
 
           {findings.length === 0 ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.noFindings} />
-            </TypographyP>
+            <NothingFound
+              things="findings"
+              size="compact"
+              isFiltered
+              onClearFilters={() => onFilterChange(ALL_AUDIT_FINDINGS)}
+            />
           ) : (
             <Box pending={isRefreshing}>
               <List variant="divided">

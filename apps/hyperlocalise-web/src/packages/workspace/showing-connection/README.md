@@ -16,6 +16,6 @@ What the app says when it can't reach our servers, and what happens to the perso
 | slow    | An edit has been on its way for four seconds                            |
 | back    | The connection is back. Leaves four seconds after the last edit is sent |
 
-Say that an edit is safe only when it is stored in the browser (`kept`). An edit that exists only in the open tab (`inTab`) turns the sign red.
+Say that an edit is safe only when it is stored in the browser (`kept`). An edit that exists only in the open tab (`inTab`) turns the sign red. A setting that the app saves by itself is not an edit: give its mutation `meta: { isPersonsWork: false }`.
 
 The app does the asking and counting: see `components/app-shell/connection`.

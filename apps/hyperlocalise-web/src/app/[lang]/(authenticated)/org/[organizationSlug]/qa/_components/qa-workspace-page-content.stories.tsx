@@ -283,13 +283,15 @@ export const SearchFindings: Story = {
     await expect(search).toHaveFocus();
     await userEvent.type(search, "PAY_now");
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
-    await expect(canvas.getByText("checkout.pay_now")).toBeInTheDocument();
+    await expect(canvas.getByText("pay_now", { selector: "mark" }).parentElement).toHaveTextContent(
+      "checkout.pay_now",
+    );
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
 
     await userEvent.clear(search);
     await userEvent.type(search, "nowhere");
-    await expect(await canvas.findByText("No findings match these filters.")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
+    await expect(await canvas.findByText("No findings match “nowhere”")).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await expect(search).toHaveValue("");
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
   },

@@ -213,7 +213,7 @@ export function FilesToUpload({
                       )}
                       {translated ? (
                         <Badge intent="info" appearance="muted">
-                          <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
+                          <ArrowsLeftRightIcon className="size-3.5" aria-hidden="true" />
                           {translated.summary.format === "xcstrings" ? (
                             <FormattedMessage
                               {...messages.catalogBadge}

@@ -443,6 +443,18 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update for admins: AI features have stopped; the workspace's name is shown above",
   },
+  planRequested: {
+    defaultMessage: "Someone asks for a bigger plan",
+    id: "qimDxzAzt+",
+    description:
+      "Inbox update for admins, who can change the plan; the workspace's name is shown above",
+  },
+  someone: {
+    defaultMessage: "Someone",
+    id: "99N2SiHyvQ",
+    description:
+      "Stands for a person without a name in an Inbox update, such as: Someone asks for more seats",
+  },
   webhookStopped: {
     defaultMessage: "Switched off after too many failed deliveries",
     id: "t+IDWeQTgs",
@@ -471,6 +483,12 @@ export const inboxBellMessages = defineMessages({
     id: "KwpWovL0QD",
     description:
       "Button on an Inbox update about AI credit: opens the usage of the plan in the billing settings",
+  },
+  changePlan: {
+    defaultMessage: "Change plan",
+    id: "T7MpVwtpIy",
+    description:
+      "Button on an Inbox update from someone who asks for a bigger plan: opens the plans",
   },
   openWebhooks: {
     defaultMessage: "Open webhooks",

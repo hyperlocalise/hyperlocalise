@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlowArrowIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { Button } from "@/components/ui/button";
+import { PlanFeatureNotice } from "@/components/ui/plan-limit";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { renderStoryAutomationLink } from "@/packages/automations/tracking-automations/tracked-automations.fixture";
 
@@ -26,7 +27,15 @@ const meta = {
     agentHref: "#new",
     renderLink: renderStoryAutomationLink,
     workflowAccess: "available",
-    upgradeButton: <Button>Upgrade plan</Button>,
+    planNotice: (
+      <PlanFeatureNotice
+        feature="automation_workflow"
+        icon={<FlowArrowIcon />}
+        plan="Starter"
+        neededPlan="Growth"
+        wayOut={{ can: "change", href: "/org/acme/settings/billing" }}
+      />
+    ),
     onCreateWorkflow: () => {},
   },
 } satisfies Meta<typeof AutomationBuildCards>;

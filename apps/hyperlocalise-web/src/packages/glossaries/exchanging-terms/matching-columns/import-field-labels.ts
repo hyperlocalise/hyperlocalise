@@ -59,6 +59,9 @@ const SKIP_REASON_MESSAGES: Record<string, MessageDescriptor> = {
   row_has_no_terms: messages.skipNoTerms,
   missing_source_locale: messages.skipNoSourceTerm,
   invalid_locale: messages.skipInvalidLocale,
+  picture_missing: messages.pictureMissing,
+  picture_too_large: messages.pictureTooLarge,
+  picture_unsupported: messages.pictureUnsupported,
 };
 
 /** The reason for a skip code, or undefined for one this app has no words for yet. */

@@ -200,10 +200,10 @@ func TestRecommendTranslationZero(t *testing.T) {
 			{op: opQueryRow, scan: []any{""}},    // AI is on for the project.
 			{op: opQueryRow, scan: []any{false}}, // The workspace isn't on a machine translation engine.
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
-			// id, source term, target term, forbidden, case sensitive, word forms, priority, definition, three notes, then the
+			// id, source term, target term, forbidden, case sensitive, word forms, priority, definition, three notes, the picture, then the
 			// glossary with its icon, the concept, the target term's id and whether the person may edit it: the
 			// term must be in the source text.
-			{op: opQuery, table: [][]any{{"t1", "Hello", "Commander", false, false, true, 0, "", "", "", "", "g1", "Product terms", nil, "c1", "t2", false}}},
+			{op: opQuery, table: [][]any{{"t1", "Hello", "Commander", false, false, true, 0, "", "", "", "", "", "g1", "Product terms", nil, "c1", "t2", false}}},
 			// The project's memories with their match penalties, draft penalties and lowest suggested
 			// scores, then the words to search for: their string, the word, and the share of entries with it,
 			// with how many entries the memories have and whether that is known.

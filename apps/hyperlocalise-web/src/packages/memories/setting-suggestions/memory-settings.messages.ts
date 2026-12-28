@@ -91,8 +91,8 @@ export const memorySettingsMessages = defineMessages({
   },
   fallbackEnabled: {
     defaultMessage: "On",
-    id: "tj6mRH4lYt",
-    description: "Checkbox that turns one fallback rule of a translation memory on",
+    id: "7YM9SWerL2",
+    description: "Switch that turns one fallback rule of a translation memory on",
   },
   fallbackRemove: {
     defaultMessage: "Remove rule",
@@ -186,9 +186,9 @@ export const memorySettingsMessages = defineMessages({
   },
   autoAdd: {
     defaultMessage: "Add translations from projects automatically",
-    id: "chxZjUMVFc",
+    id: "jnQ/GVSh92",
     description:
-      "Checkbox that lets projects save their translations to the translation memory by themselves",
+      "Switch that lets projects save their translations to the translation memory by themselves",
   },
   autoAddDescription: {
     defaultMessage:
@@ -196,15 +196,53 @@ export const memorySettingsMessages = defineMessages({
     id: "egiz3CEpIC",
     description: "Explains which projects add their translations to the translation memory",
   },
-  appliesToNew: {
-    defaultMessage: "Changes apply to new suggestions only. Saved entries stay as they are.",
-    id: "aYFMDRIbUP",
-    description: "Note beside the button that saves the settings of a translation memory",
+  provenanceTitle: {
+    defaultMessage: "People and projects",
+    id: "5AyA6CBJ+W",
+    description:
+      "Heading of the setting for who sees the people and projects behind memory entries",
   },
-  save: {
-    defaultMessage: "Save settings",
-    id: "99pVL20xtr",
-    description: "Button that saves the settings of a translation memory",
+  provenanceDescription: {
+    defaultMessage:
+      "Matches can say who approved or added them and which project they come from. Choose who sees that in the editor, on this memory's pages and in exports.",
+    id: "Xgu9/ouXyY",
+    description: "Explains the setting for who sees the people and projects behind memory entries",
+  },
+  provenanceLabel: {
+    defaultMessage: "Who sees people and projects",
+    id: "tazD2/uSjS",
+    description: "Name of the options for who sees the people and projects behind memory entries",
+  },
+  provenanceWorkspace: {
+    defaultMessage: "Everyone except vendors",
+    id: "CWTUhFx79t",
+    description: "Option: everyone in the workspace but vendors sees people and projects",
+  },
+  provenanceManagers: {
+    defaultMessage: "Only admins and localization managers",
+    id: "YVbPTV/XUn",
+    description: "Option: only managers see people and projects",
+  },
+  provenanceEveryone: {
+    defaultMessage: "Everyone, including vendors",
+    id: "rLjA9+KKTF",
+    description: "Option: everyone, also vendors, sees people and projects",
+  },
+  provenanceHidden: {
+    defaultMessage: "Everyone else sees the match without the names. Dates always show.",
+    id: "2uYur8sXmo",
+    description:
+      "Note under the options for who sees the people and projects behind memory entries",
+  },
+  appliesToNew: {
+    defaultMessage: "Suggestion settings apply to new matches. Saved entries stay as they are.",
+    id: "HNCHazNfOD",
+    description: "Note under the settings for the matches translators see",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "oP3cf65GBB",
+    description: "Button that saves a setting of a translation memory again after it failed",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the memory settings",

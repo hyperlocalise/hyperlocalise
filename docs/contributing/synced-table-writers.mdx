@@ -134,6 +134,7 @@ Every code path that writes a synced table today, and how it meets the rules. **
 | `setHidden`, `setMaxLength`, `setContentKind`, `setTags`, `setDesignURL` | keys | user | n/a | n/a |
 | `upsertImageUrlTranslation` (`editor-cat-images.go`) | keys, translations | user | Checked on the key id, before the AI call and in the transaction | n/a |
 | `saveComment`, `resolveComment`, `setCommentThreadResolved` | comments | user | n/a | n/a |
+| `deleteCommentsOfStrings` (`editor-cat-delete-comments.go`) | comments | user | n/a | n/a |
 | `setLocked` | segment locks | user | n/a | n/a |
 | `applyFigmaVisualContextSync` (`figma-visual-context.go`) | keys (`design_url`) | system | n/a | n/a |
 | `fillNativeSourceWordCounts` (`project-locale-progress.go`) | keys (`source_word_count`) | Untagged: the version trigger ignores this column, so it logs no change | n/a | n/a |
@@ -156,6 +157,14 @@ go-svc and the public API both call these.
 | `SyncBranch` | keys, translations | system | A locked segment on the branch keeps its translation | Applied. Locked translations stay approved, as on import |
 | `DeleteBranch` | all, by cascade | user | n/a | n/a |
 
+### Undo of an operation (`internal/translationundo`)
+
+It runs in `apps/operations-lambda`, or in go-svc when there is no queue.
+
+| Writer | Tables | Actor | Locks | Source rule |
+| --- | --- | --- | --- | --- |
+| `undoPage` | translations, and the segment locks that the undone job set itself | user | Checked in each part's transaction. A lock that a person set keeps its translation | An approval of an older source text comes back as needs review |
+
 ### Public API (`apps/public-api`)
 
 Every write runs in `withNativeProject`, which tags the API key's user.
@@ -176,7 +185,7 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | Source file ingest, `reconcileSourceFileTranslationKeys`, `settleUnchangedSourceFile` | keys, translations | system, with the uploader's id | Skipped for the needs-review rule. HTML trim and carry do not check | Applied |
 | Repository sync hide and unhide (`execute-gitlab-content-sync.ts`) | keys | system | n/a | n/a |
 | `importApprovedTranslationsFromEntries` (file, bilingual and integration imports) | translations | user, or system | Checked for a person's upload; not for integrations | n/a |
-| `persistFileJobTranslations` | translations | agent | Checked in each batch's transaction | n/a |
+| `persistFileJobTranslations` | translations, only those that change | agent | Checked in each batch's transaction | n/a |
 | `lockApprovedTranslations` (job auto-lock of exact matches) | segment locks | system | n/a | n/a |
 | `persistStringJobTranslations` | translations | agent | Checked in the transaction | n/a |
 | `persistKeyJobTranslations` (`key-translation-job.ts`) | translations, and segment locks as system | agent | Checked | n/a |
@@ -192,7 +201,7 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | `backfillTranslationOrigins` | translations (`origin`) | system | n/a | n/a. Writes no revision |
 | `seed-local-db.ts`, `sync-log-drizzle-writer.ts` (dev and tests only) | keys, translations | system | n/a | n/a |
 
-The Lambdas do not write synced tables.
+No other Lambda writes synced tables.
 
 ### Database triggers
 

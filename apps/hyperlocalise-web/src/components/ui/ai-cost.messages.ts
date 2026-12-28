@@ -78,17 +78,6 @@ export const aiCostMessages = defineMessages({
     id: "+vhrlTc+2/",
     description: "Under 'No AI credit left': the day the workspace's AI credit renews",
   },
-  askAdmin: {
-    defaultMessage: "Ask an admin to change the plan.",
-    id: "x9nzUXxmli",
-    description:
-      "Under 'No AI credit left', for people who can't change the workspace's plan themselves",
-  },
-  changePlan: {
-    defaultMessage: "Change plan",
-    id: "ivPezjidWX",
-    description: "Button in place of the one that starts AI work, when no AI credit is left",
-  },
   ownKey: {
     defaultMessage: "Billed to your {provider} key",
     id: "MmugTS3ZFG",

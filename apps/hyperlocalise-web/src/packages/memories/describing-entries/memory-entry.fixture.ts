@@ -21,6 +21,7 @@ export const memoryEntryFixture: MemoryEntry = {
   provenance: "manual",
   reviewStatus: "approved",
   version: 3,
+  updatedAt: "2026-06-05T09:30:00.000Z",
   createdByUserId: "ada",
   importBatchId: null,
   suggestedCount: 12,

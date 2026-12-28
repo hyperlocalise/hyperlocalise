@@ -25,11 +25,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "gwktwVJXo1",
     description: "Title of the page that sets up a repository sync for a project",
   },
-  backToSync: {
-    defaultMessage: "Sync",
-    id: "KYvthihx85",
-    description: "Link from a repository sync back to the project's Sync page",
-  },
   errorGitHubAutomationOverlap: {
     defaultMessage:
       "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
@@ -166,16 +161,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     defaultMessage: "Next scheduled sync: {time}",
     id: "a1QYZOb8v/",
     description: "Shows when the next scheduled project sync will start",
-  },
-  save: {
-    defaultMessage: "Save",
-    id: "OawVGF0jzY",
-    description: "Button that saves the project sync settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "qtB7+3Uye/",
-    description: "Save button text while the project sync settings are saving",
   },
   syncNow: {
     defaultMessage: "Sync now",
@@ -810,26 +795,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "cWsR0nStCj",
     description:
       "Button that closes the dialog of a new repository sync when no service is connected",
-  },
-  discardTitle: {
-    defaultMessage: "Discard this sync?",
-    id: "b8tISts6WH",
-    description: "Title of the question before closing an unfinished new sync",
-  },
-  discardDescription: {
-    defaultMessage: "Your choices will be lost.",
-    id: "dzUozU8gsj",
-    description: "Explains that closing loses the choices made for a new sync",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "NthmB70zg1",
-    description: "Button that closes an unfinished new sync",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "XHe4jOlaEb",
-    description: "Button that goes back to an unfinished new sync",
   },
   contentfulBehaviour: {
     defaultMessage:

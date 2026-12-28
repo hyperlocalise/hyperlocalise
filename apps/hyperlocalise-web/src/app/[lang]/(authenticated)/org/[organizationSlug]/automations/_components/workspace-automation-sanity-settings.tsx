@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon, FileTextIcon, CubeIcon, DatabaseIcon } from "@phosphor-icons/react";
+import { FileTextIcon, CubeIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Box } from "@/components/ui/layout/box";
@@ -42,7 +43,6 @@ import {
   isSanityLocaleSupportedForDocumentType,
   isValidSanitySchemaFieldName,
 } from "@/lib/sanity/locale-catalog";
-import { cn } from "@/lib/primitives/cn";
 import { resolveSanityLocaleKey } from "@/lib/sanity/sanity-locale";
 import type { SanityDocumentTypeSummary, SanityLocaleSource } from "@/lib/sanity/types";
 import {
@@ -489,11 +489,9 @@ export function WorkspaceAutomationSanitySettings({
           <Collapsible open={localeCatalogOpen} onOpenChange={setLocaleCatalogOpen}>
             <CollapsibleTrigger variant="panel">
               <Row tagName="span" spacing="1u" alignY="start" minWidth="0">
-                <CaretRightIcon
-                  className={cn(
-                    "mt-0.5 size-4 shrink-0 text-muted-foreground",
-                    localeCatalogOpen && "rotate-90",
-                  )}
+                <DisclosureIcon
+                  open={localeCatalogOpen}
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                 />
                 <Rows tagName="span" spacing="0.25u" minWidth="0">
                   <Text tagName="span" display="block" size="small" weight="medium">
@@ -718,6 +716,7 @@ export function WorkspaceAutomationSanitySettings({
                 </OptionRow>
                 <OptionRow
                   label={<FormattedMessage {...connectorSettingsMessages.displayNameField} />}
+                  optional
                   help={<FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />}
                 >
                   <OptionInput

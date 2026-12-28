@@ -141,7 +141,8 @@ function AvailabilityDialog({
       size="lg"
       failure={failure.notice}
       submitLabel={<FormattedMessage {...messages.add} />}
-      submitDisabled={!days.from || !days.to || remove.isPending}
+      submitDisabled={remove.isPending}
+      missing={[(!days.from || !days.to) && intl.formatMessage(messages.daysRequired)]}
       pending={add.isPending}
       onSubmit={() => add.start({ kind, startsOn: days.from, endsOn: days.to, timezone })}
     >

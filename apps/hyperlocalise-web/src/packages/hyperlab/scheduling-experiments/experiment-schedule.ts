@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { FULL_DAY } from "@/lib/time-zone/format-timestamp";
+
 export const HYPERLAB_TIMEZONES = [
   { value: "Pacific/Honolulu", label: "Hawaii" },
   { value: "America/Los_Angeles", label: "US Pacific" },
@@ -191,6 +193,19 @@ export function formatScheduleRange(
     minute: "2-digit",
   });
   return `${formatter.format(new Date(startAt))} – ${formatter.format(new Date(endAt))}`;
+}
+
+/** The days of `formatScheduleRange` without the times, for a list. */
+export function formatScheduleDays(
+  startAt: string,
+  endAt: string,
+  timeZone: string,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, { ...FULL_DAY, timeZone }).formatRange(
+    new Date(startAt),
+    new Date(endAt),
+  );
 }
 
 export function isScheduleExpired(endAt: string): boolean {

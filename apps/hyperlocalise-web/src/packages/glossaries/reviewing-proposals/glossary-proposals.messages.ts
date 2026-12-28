@@ -51,8 +51,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Label of the optional note when proposing a term",
   },
   whyPlaceholder: {
-    defaultMessage: "Optional. Where you saw it, or what it means.",
-    id: "+PRWiZUmjK",
+    defaultMessage: "Where you saw it, or what it means.",
+    id: "xFBjnoIJB5",
     description: "Placeholder of the optional note when proposing a term",
   },
   submit: {
@@ -104,11 +104,6 @@ export const glossaryProposalsMessages = defineMessages({
     defaultMessage: "Import",
     id: "b4twaR/FI1",
     description: "Where a proposal came from: an imported file",
-  },
-  meta: {
-    defaultMessage: "{name} · {time}",
-    id: "aUeyudc+v7",
-    description: "Who proposed a term and when",
   },
   someone: {
     defaultMessage: "Former member",
@@ -215,11 +210,6 @@ export const glossaryProposalsMessages = defineMessages({
     id: "dO0mLLcBs1",
     description: "Label of the optional note when rejecting a term",
   },
-  rejectNotePlaceholder: {
-    defaultMessage: "Optional",
-    id: "52Vw09/VhE",
-    description: "Placeholder of the optional note when rejecting a term",
-  },
   approved: {
     defaultMessage: "{count, plural, one {Term approved} other {# terms approved}}",
     id: "5aGLZ6p0IH",
@@ -270,5 +260,15 @@ export const glossaryProposalsMessages = defineMessages({
     defaultMessage: "Load more",
     id: "YToMeLyMVY",
     description: "Button that loads more proposals",
+  },
+  columnReason: {
+    defaultMessage: "Reason",
+    id: "QuCa/CBBan",
+    description: "Column of the proposed terms: why somebody proposes this term",
+  },
+  columnDate: {
+    defaultMessage: "Proposed",
+    id: "TQNMJzu+1C",
+    description: "Column of the proposed terms: when somebody proposed this term",
   },
 });

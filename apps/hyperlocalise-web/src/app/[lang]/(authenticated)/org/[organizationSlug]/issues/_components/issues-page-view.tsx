@@ -16,9 +16,14 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
+import type { IssueMenuEditing } from "@/packages/queries/tracking-queries/issue-row-menu";
 import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-grouped-list";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import type { NothingFoundSearch } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -43,6 +48,9 @@ export type OrganizationIssue = {
   createdAt: string;
   updatedAt: string;
   priority?: string | null;
+  key?: string | null;
+  segmentId?: string | null;
+  translationKeyId?: string | null;
 };
 
 export function IssuesPageView({
@@ -55,8 +63,9 @@ export function IssuesPageView({
   hasMore,
   filterBar,
   bulkActionBar,
+  editing,
   activeStatus,
-  isFiltered = false,
+  nothingFound,
   locales,
   canEditIssues = false,
   selectionEnabled = false,
@@ -83,9 +92,11 @@ export function IssuesPageView({
   hasMore: boolean;
   filterBar: ReactNode;
   bulkActionBar?: ReactNode;
+  /** What the menu of a query can change. */
+  editing?: (issue: IssueGroupedListItem) => IssueMenuEditing;
   activeStatus?: string;
   /** A view, search or filter narrows the list. */
-  isFiltered?: boolean;
+  nothingFound?: NothingFoundSearch | null;
   /** The languages of the workspace, for the picture when there are no queries. */
   locales?: readonly string[];
   canEditIssues?: boolean;
@@ -109,30 +120,33 @@ export function IssuesPageView({
 
       {filterBar}
 
-      <WorkspaceIssueGroupedList
-        organizationSlug={organizationSlug}
-        issues={issues}
-        summary={summary}
-        activeStatus={activeStatus}
-        showProject
-        detailScope="organization"
-        isLoading={isLoading}
-        isError={isError}
-        isFetchingMore={isFetchingMore}
-        hasMore={hasMore}
-        onLoadMore={onLoadMore}
-        selectionEnabled={selectionEnabled}
-        isIssueSelected={isIssueSelected}
-        selectionDisabled={selectionDisabled}
-        disableInlineEdits={disableInlineEdits}
-        onIssueSelectionChange={onIssueSelectionChange}
-        newIssueId={newIssueId}
-        onIssueActivate={onIssueRowClick}
-        loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
-        loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
-        empty={<IssueListEmpty isFiltered={isFiltered} locales={locales} />}
-        error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
-      />
+      <SearchMatchProvider matcher={wordsMatcher(nothingFound?.query ?? "")}>
+        <WorkspaceIssueGroupedList
+          organizationSlug={organizationSlug}
+          issues={issues}
+          editing={editing}
+          summary={summary}
+          activeStatus={activeStatus}
+          showProject
+          detailScope="organization"
+          isLoading={isLoading}
+          isError={isError}
+          isFetchingMore={isFetchingMore}
+          hasMore={hasMore}
+          onLoadMore={onLoadMore}
+          selectionEnabled={selectionEnabled}
+          isIssueSelected={isIssueSelected}
+          selectionDisabled={selectionDisabled}
+          disableInlineEdits={disableInlineEdits}
+          onIssueSelectionChange={onIssueSelectionChange}
+          newIssueId={newIssueId}
+          onIssueActivate={onIssueRowClick}
+          loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
+          loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
+          empty={<IssueListEmpty nothingFound={nothingFound} locales={locales} />}
+          error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
+        />
+      </SearchMatchProvider>
 
       {canEditIssues ? bulkActionBar : null}
     </PageShell>

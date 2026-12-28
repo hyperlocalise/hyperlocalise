@@ -121,26 +121,6 @@ export const createDistributionDialogMessages = defineMessages({
     id: "3B+bqOvOQk",
     description: "Button that creates the distribution",
   },
-  discardTitle: {
-    defaultMessage: "Discard this distribution?",
-    id: "oyoj+xu+A6",
-    description: "Title of the dialog that confirms closing an unfinished distribution",
-  },
-  discardDescription: {
-    defaultMessage: "Your choices will be lost.",
-    id: "EgYTS69wxa",
-    description: "Explains that closing loses the choices made so far",
-  },
-  keepEditing: {
-    defaultMessage: "Keep editing",
-    id: "fUpvHT2Scv",
-    description: "Button that returns to the unfinished distribution",
-  },
-  discard: {
-    defaultMessage: "Discard",
-    id: "p3HQYVOwE6",
-    description: "Button that closes the unfinished distribution",
-  },
   dialogTitle: {
     defaultMessage: "New distribution",
     id: "JBs+S/BFME",

@@ -13,6 +13,7 @@
 import { http, HttpResponse } from "msw";
 
 import type { ProjectFileContentEditorComment } from "@/api/routes/project/project.schema";
+import { SAMPLE_IMAGE_TARGET } from "@/packages/content-editor/showing-files/media-samples.fixture";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
 /** French for the first strings, so the story's second language has some work done. */
@@ -102,6 +103,34 @@ export function resolveStoryComment(segmentId: string, locale: string, commentId
     ),
   );
 }
+
+/** The hero image in three of the story's languages. The others have none yet. */
+const STORY_IMAGE_STATUS: Record<string, "approved" | "needs_review" | "rejected"> = {
+  vi: "needs_review",
+  "fr-FR": "approved",
+  "de-DE": "rejected",
+};
+
+export const contentEditorPictureLanguagesMswHandlers = [
+  http.get(
+    "*/api/orgs/:org/projects/:project/files/detail/cat/segments/:id/target",
+    ({ request }) => {
+      const locale = new URL(request.url).searchParams.get("targetLocale") ?? "";
+      const status = STORY_IMAGE_STATUS[locale];
+      return HttpResponse.json({
+        target: status
+          ? {
+              text: SAMPLE_IMAGE_TARGET,
+              externalTranslationId: null,
+              isApproved: status === "approved",
+              status,
+              targetAssetUrl: SAMPLE_IMAGE_TARGET,
+            }
+          : null,
+      });
+    },
+  ),
+];
 
 /** Answers the Multilingual layout's per-language reads with the story's strings. */
 export const contentEditorMultilingualStoryMswHandlers = [

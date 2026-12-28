@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
@@ -54,7 +54,7 @@ export function StringArrows({
             />
           }
         >
-          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <BackIcon />
           <ContentEditorShortcutHint shortcut="previous" placement="below" />
         </TooltipTrigger>
         <TooltipContent>
@@ -76,7 +76,7 @@ export function StringArrows({
             />
           }
         >
-          <ArrowRightIcon className="size-4 rtl:rotate-180" />
+          <ForwardIcon />
           <ContentEditorShortcutHint shortcut="next" placement="below" />
         </TooltipTrigger>
         <TooltipContent>

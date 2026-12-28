@@ -28,6 +28,7 @@ import { contentEditorKeyContextEditorMessages as contextMessages } from "@/pack
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
+import { contentEditorKeyLimitDialogMessages } from "@/components/content-editor/project-file/content-editor-key-limit-dialog.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
@@ -41,7 +42,9 @@ import { translationActionsMessages } from "../../packages/content-editor/writin
 import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { contentEditorRowContextMenuMessages } from "@/packages/content-editor/editing-side-by-side/row-context-menu.messages";
 import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
+import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -80,6 +83,7 @@ function escapeRegExp(text: string) {
 
 export type EditorPanel =
   | "comments"
+  | "queries"
   | "visual"
   | "key"
   | "source"
@@ -98,6 +102,23 @@ export async function openPanel(page: Page, id: EditorPanel) {
       !element.closest("[data-tabset-id]")?.hasAttribute("data-tabset-collapsed"),
   );
   if (!isOpen) await tab.click({ timeout: UI_TIMEOUT_MS });
+}
+
+/**
+ * On the open Activity tab, undoes the newest save, job or import in every string that it changed.
+ * The button counts the strings when the string's activity knows how many there were.
+ */
+export async function undoChangeEverywhere(page: Page) {
+  const counted = uiText(stringHistoryMessages.undoCount, { count: 2 }).replace("2", "\\d+");
+  const uncounted = escapeRegExp(uiText(stringHistoryMessages.undo));
+  await page
+    .getByRole("button", { name: new RegExp(`^(?:${counted}|${uncounted})$`) })
+    .first()
+    .click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: uiText(stringHistoryMessages.undoConfirm), exact: true })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -129,6 +150,35 @@ export async function chooseBulkAction(
 ) {
   await button(page.getByRole("toolbar"), contentEditorBulkBarMessages.more).click();
   await page.getByRole("menuitem", { name: uiText(item, values), exact: true }).click();
+}
+
+/**
+ * Sets one character limit on the ticked strings through the right-click menu of one of them, or
+ * removes their limits with `null`.
+ */
+export async function setLimitOfSelected(page: Page, tickedRow: Locator, limit: number | null) {
+  await tickedRow.click({ button: "right" });
+  // The limit the strings share stands beside the item's name.
+  await page
+    .getByRole("menuitem", { name: uiPattern(contentEditorRowContextMenuMessages.characterLimit) })
+    .click({ timeout: UI_TIMEOUT_MS });
+  const field = page.getByRole("dialog").getByRole("textbox", {
+    name: uiText(contentEditorKeyLimitDialogMessages.label),
+    exact: true,
+  });
+  await field.fill(limit === null ? "" : String(limit));
+  await page
+    .getByRole("dialog")
+    .getByRole("button", {
+      name: uiText(
+        limit === null
+          ? contentEditorKeyLimitDialogMessages.remove
+          : contentEditorKeyLimitDialogMessages.save,
+      ),
+      exact: true,
+    })
+    .click({ timeout: UI_TIMEOUT_MS });
+  await field.waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
 }
 
 /** Adds and removes tags on the ticked strings through More → Edit tags…. */
@@ -492,6 +542,17 @@ export function commentThread(page: Page, text: string) {
     .getByRole("listitem")
     .filter({ hasText: text })
     .first();
+}
+
+/**
+ * Opens a resolved thread. It shows as one row, unless it was resolved while its string was open:
+ * then it is open already.
+ */
+export async function openResolvedThread(thread: Locator) {
+  // Not the menus of its comments, which are closed buttons too.
+  const fold = thread.locator(":scope > button[aria-expanded]");
+  await fold.waitFor({ timeout: UI_TIMEOUT_MS });
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
 }
 
 /** Replies to the open string's thread that has this text, then resolves it. */

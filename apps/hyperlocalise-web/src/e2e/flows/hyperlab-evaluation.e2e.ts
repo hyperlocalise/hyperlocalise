@@ -17,6 +17,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { lifecycleActionsMessages } from "@/packages/hyperlab/editing-experiments/changing-status/lifecycle-actions.messages";
 import { variantCardMessages } from "@/packages/hyperlab/editing-experiments/changing-variants/variant-card.messages";
@@ -516,7 +517,7 @@ describe("Hyperlab evaluation: always-on flags", () => {
       await vi.waitFor(async () => expect(JSON.parse(await editor.inputValue())).toEqual(oldValue));
       await editor.fill(JSON.stringify(newValue));
       await page
-        .getByRole("button", { name: uiText(flagPageMessages.saveChanges), exact: true })
+        .getByRole("button", { name: uiText(saveFormMessages.saveChanges), exact: true })
         .click();
       await waitForDone(page, doneMarkMessages.saved);
 

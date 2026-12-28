@@ -255,9 +255,9 @@ describe("search research", () => {
         .poll(() => cells(climber), SOON)
         .toEqual(
           // Nobody asked for the searches a month of a keyword that was typed in.
-          ["8", "0", `https://${domain}/fr/sacs`, none, uiText(rankMessages.deviceDesktop)],
+          [`https://${domain}/fr/sacs`, uiText(rankMessages.deviceDesktop), "8", "0", none],
         );
-      expect((await cells(absent)).slice(0, 2)).toEqual([none, "0"]);
+      expect((await cells(absent)).slice(2, 4)).toEqual([none, "0"]);
       expect(await page.getByRole("table", { name: table }).getByRole("rowheader").count()).toBe(
         typed.length,
       );
@@ -272,7 +272,7 @@ describe("search research", () => {
       await setSearchRankings(domain, CANADA.locationCode, [ranking(climber, 1)]);
       await openDomainPage(page, admin, id, "ranks", CANADA.id);
       await addTrackedKeywords(page, [climber]);
-      await expect.poll(async () => (await cells(climber))[0], SOON).toBe("1");
+      await expect.poll(async () => (await cells(climber))[2], SOON).toBe("1");
 
       await setSearchRankings(domain, FRANCE.locationCode, [
         ranking(climber, 3, "/fr/sacs"),
@@ -280,16 +280,16 @@ describe("search research", () => {
         ranking(absent, 9),
       ]);
       await openDomainPage(page, admin, id, "ranks", FRANCE.id);
-      expect((await cells(`best ${seed}`)).slice(3, 4)).toEqual(["4,900"]);
+      expect((await cells(`best ${seed}`)).slice(4)).toEqual(["4,900"]);
       await page.getByRole("button", { name: uiText(rankMessages.refreshCta) }).click();
       await page
         .locator("[data-ui-sdk-announcer]")
         .getByText(uiText(doneMarkMessages.updated), { exact: true })
         .waitFor({ state: "attached", timeout: 60_000 });
-      await expect.poll(async () => (await cells(climber)).slice(0, 2), SOON).toEqual(["3", "+5"]);
-      expect((await cells(faller)).slice(0, 2)).toEqual(["6", "-4"]);
-      expect((await cells(lost)).slice(0, 2)).toEqual([none, "0"]);
-      expect((await cells(absent)).slice(0, 1)).toEqual(["9"]);
+      await expect.poll(async () => (await cells(climber)).slice(2, 4), SOON).toEqual(["3", "+5"]);
+      expect((await cells(faller)).slice(2, 4)).toEqual(["6", "-4"]);
+      expect((await cells(lost)).slice(2, 4)).toEqual([none, "0"]);
+      expect((await cells(absent)).slice(2, 3)).toEqual(["9"]);
 
       const tracked = await readTrackedKeywords(id);
       expect(tracked).toHaveLength(typed.length + 2);

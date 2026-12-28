@@ -12,14 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NoValue } from "@/components/ui/no-value";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
+import { Comment, CommentList, CommentThread } from "@/components/ui/comment";
 import { Text } from "@/components/ui/typography";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { jobTmsCommentsMessages as messages } from "./job-tms-comments.messages";
 
@@ -88,40 +84,39 @@ export function JobTmsComments({
   }
 
   return (
-    <List variant="divided" frame="card">
+    <CommentList separator="space">
       {comments.map((comment) => {
         const timeSpent = formatTimeSpent(comment.timeSpentSeconds, intl);
 
         return (
-          <ListItem key={comment.id}>
-            <Row
-              spacing="1u"
-              alignX="spaceBetween"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-              width="auto"
+          <CommentThread key={comment.id}>
+            <Comment
+              author={{
+                kind: "person",
+                userId: comment.userId,
+                name: intl.formatMessage(messages.userLabel, { userId: comment.userId }),
+              }}
+              at={comment.createdAt}
             >
-              <Text tagName="span" size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.userLabel} values={{ userId: comment.userId }} />
-              </Text>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {comment.createdAt ? formatTimestamp(comment.createdAt, intl) : <NoValue />}
-              </Text>
-            </Row>
-            <Box paddingTop="1u">
-              <Text tagName="p" size="small" lineHeight="loose" tone="content" preserveWhitespace>
+              <Text
+                tagName="p"
+                size="small"
+                lineHeight="loose"
+                tone="content"
+                breakBehavior="anywhere"
+                preserveWhitespace
+              >
                 {comment.text}
               </Text>
-            </Box>
-            {timeSpent ? (
-              <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
-                <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />
-              </Box>
-            ) : null}
-          </ListItem>
+              {timeSpent ? (
+                <Text tagName="p" size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />
+                </Text>
+              ) : null}
+            </Comment>
+          </CommentThread>
         );
       })}
-    </List>
+    </CommentList>
   );
 }

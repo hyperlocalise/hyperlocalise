@@ -14,39 +14,42 @@
  */
 import { contentLang } from "@/lib/i18n/content-language";
 import { ChangedText } from "@/components/ui/changed-text";
-import type { ReactNode } from "react";
-import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { useMemo, type ReactNode } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { List } from "@/components/ui/list";
+import { Timeline, TimelineEntry, type TimelineAction } from "@/components/ui/timeline";
 import { TypographyP } from "@/components/ui/typography";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import type { MemoryEntryEvent } from "../memory-entry-details";
-import { memoryEntrySheetMessages as messages } from "../memory-entry-sheet.messages";
+import { memoryEntrySheetMessages as sheetMessages } from "../memory-entry-sheet.messages";
+import { memoryEntryHistoryMessages as messages } from "./memory-entry-history.messages";
 
-const EVENT_MESSAGES = {
-  created: messages.eventCreated,
-  updated: messages.eventUpdated,
-  reviewed: messages.eventReviewed,
-  imported: messages.eventImported,
-  synced: messages.eventSynced,
-} satisfies Record<MemoryEntryEvent["eventType"], unknown>;
+const EVENTS = {
+  created: { action: "add", by: messages.created, automatic: messages.createdAutomatically },
+  updated: { action: "edit", by: messages.updated, automatic: messages.updatedAutomatically },
+  reviewed: {
+    action: "approve",
+    by: messages.reviewed,
+    automatic: messages.reviewedAutomatically,
+  },
+  imported: {
+    action: "import",
+    by: messages.imported,
+    automatic: messages.importedAutomatically,
+  },
+  synced: { action: "import", by: messages.synced, automatic: messages.syncedAutomatically },
+} as const satisfies Record<
+  MemoryEntryEvent["eventType"],
+  { action: TimelineAction; by: MessageDescriptor; automatic: MessageDescriptor }
+>;
 
 const isTextField = (field: string) => field === "sourceText" || field === "targetText";
-
-function EventTitle({ event }: { event: MemoryEntryEvent }) {
-  const restoredFrom = event.attributes.restoredFromVersion;
-  return typeof restoredFrom === "number" ? (
-    <FormattedMessage {...messages.eventRestored} values={{ version: restoredFrom }} />
-  ) : (
-    <FormattedMessage {...EVENT_MESSAGES[event.eventType]} />
-  );
-}
 
 /** One text of a version: what changed in it, or all of it when nothing came before. */
 function VersionText({
@@ -84,7 +87,7 @@ function VersionTexts({ event }: { event: MemoryEntryEvent }) {
   if (!after) {
     return event.changedFields.some(isTextField) ? (
       <TypographyP size="xsmall" tone="subtle">
-        <FormattedMessage {...messages.textsNotKept} />
+        <FormattedMessage {...sheetMessages.textsNotKept} />
       </TypographyP>
     ) : null;
   }
@@ -99,7 +102,7 @@ function VersionTexts({ event }: { event: MemoryEntryEvent }) {
       ) : null}
       {before?.sourceText !== after.sourceText ? (
         <VersionText
-          label={<FormattedMessage {...messages.sourceTextLabel} />}
+          label={<FormattedMessage {...sheetMessages.sourceTextLabel} />}
           before={before?.sourceText}
           after={after.sourceText}
           locale={after.sourceLocale}
@@ -107,7 +110,7 @@ function VersionTexts({ event }: { event: MemoryEntryEvent }) {
       ) : null}
       {before?.targetText !== after.targetText ? (
         <VersionText
-          label={<FormattedMessage {...messages.targetTextLabel} />}
+          label={<FormattedMessage {...sheetMessages.targetTextLabel} />}
           before={before?.targetText}
           after={after.targetText}
           locale={after.targetLocale}
@@ -117,17 +120,7 @@ function VersionTexts({ event }: { event: MemoryEntryEvent }) {
   );
 }
 
-/** An entry's changes, oldest first, with a way back to the texts of an earlier version. */
-export function MemoryEntryHistory({
-  events,
-  canRestore,
-  isRestoring,
-  onRestore,
-  failedVersion,
-  failure,
-  restoredMarkAt,
-}: {
-  events: readonly MemoryEntryEvent[];
+type HistoryProps = {
   canRestore: boolean;
   isRestoring: boolean;
   onRestore: (version: number) => void;
@@ -136,66 +129,104 @@ export function MemoryEntryHistory({
   failure?: ReactNode;
   /** Shows on the version that was just restored. */
   restoredMarkAt?: (version: number) => ReactNode;
+};
+
+/** An entry's changes, newest first, with a way back to the texts of an earlier version. */
+export function MemoryEntryHistory({
+  events,
+  now,
+  ...props
+}: HistoryProps & {
+  /** Oldest first, as the server gives them. */
+  events: readonly MemoryEntryEvent[];
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
-  const intl = useIntl();
+  const newestFirst = useMemo(() => events.toReversed(), [events]);
   return (
-    <Box tagName="section" display="grid" spacing="1u">
+    <Box tagName="section" display="grid" spacing="1.5u">
       <TypographyP size="small" weight="medium">
-        <FormattedMessage {...messages.auditTitle} />
+        <FormattedMessage {...sheetMessages.auditTitle} />
       </TypographyP>
-      {events.length === 0 ? (
+      {newestFirst.length === 0 ? (
         <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.auditEmpty} />
+          <FormattedMessage {...sheetMessages.auditEmpty} />
         </TypographyP>
       ) : (
-        <List ordered spacing="1.5u">
-          {events.map((event, index) => (
-            <Box tagName="li" key={event.id} display="grid" spacing="0.25u">
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-                <TypographyP size="small" weight="medium">
-                  <EventTitle event={event} />
-                </TypographyP>
-                {index === events.length - 1 ? (
-                  <Badge variant="outline">
-                    <FormattedMessage {...messages.currentVersion} />
-                  </Badge>
-                ) : null}
-                {restoredMarkAt?.(event.version)}
-              </Row>
-              <TypographyP size="xsmall" tone="subtle">
-                {event.actorDisplayName ??
-                  intl.formatMessage(
-                    event.actorKind === "system" ? messages.automaticActor : messages.unknownActor,
-                  )}
-                {" · "}
-                <FormattedDate
-                  value={event.occurredAt}
-                  year="numeric"
-                  month="short"
-                  day="numeric"
-                  hour="numeric"
-                  minute="2-digit"
-                />
-              </TypographyP>
-              <VersionTexts event={event} />
-              {canRestore && event.restorable ? (
-                <Box>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    disabled={isRestoring}
-                    onClick={() => onRestore(event.version)}
-                  >
-                    <FormattedMessage {...messages.restoreVersion} />
-                  </Button>
-                </Box>
-              ) : null}
-              {event.version === failedVersion ? failure : null}
-            </Box>
-          ))}
-        </List>
+        <Timeline
+          items={newestFirst}
+          keyOf={(event) => event.id}
+          timeOf={(event) => event.occurredAt}
+          now={now}
+        >
+          {(event) => (
+            <HistoryEntry event={event} isCurrent={event === newestFirst[0]} {...props} />
+          )}
+        </Timeline>
       )}
     </Box>
+  );
+}
+
+function HistoryEntry({
+  event,
+  isCurrent,
+  canRestore,
+  isRestoring,
+  onRestore,
+  failedVersion,
+  failure,
+  restoredMarkAt,
+}: HistoryProps & { event: MemoryEntryEvent; isCurrent: boolean }) {
+  const { action, by, automatic } = EVENTS[event.eventType];
+  const restoredFrom = event.attributes.restoredFromVersion;
+  const isRestored = typeof restoredFrom === "number";
+  const isByPerson = event.actorDisplayName !== null;
+  return (
+    <TimelineEntry
+      actor={
+        event.actorDisplayName !== null
+          ? { kind: "user", name: event.actorDisplayName }
+          : { kind: "system", name: "" }
+      }
+      action={isRestored ? "restore" : action}
+      at={event.occurredAt}
+      title={(name) =>
+        isRestored && isByPerson ? (
+          <FormattedMessage {...messages.restored} values={{ name, version: restoredFrom }} />
+        ) : isByPerson ? (
+          <FormattedMessage {...by} values={{ name }} />
+        ) : (
+          <FormattedMessage {...automatic} />
+        )
+      }
+      details={
+        <>
+          <FormattedMessage {...messages.version} values={{ version: event.version }} />
+          {isCurrent ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...sheetMessages.currentVersion} />
+            </Badge>
+          ) : null}
+          {restoredMarkAt?.(event.version)}
+        </>
+      }
+      actions={
+        canRestore && event.restorable ? (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={isRestoring}
+            onClick={() => onRestore(event.version)}
+          >
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            <FormattedMessage {...sheetMessages.restoreVersion} />
+          </Button>
+        ) : null
+      }
+      notice={event.version === failedVersion ? failure : null}
+    >
+      <VersionTexts event={event} />
+    </TimelineEntry>
   );
 }

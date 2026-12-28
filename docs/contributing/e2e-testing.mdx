@@ -59,6 +59,16 @@ The running stack uses memory. Run `make e2e-down` when you don't need it.
 
 It reads the `COPY` lines itself, so a new one needs no other change. It stops with an error at a line it can't follow, such as a `COPY` with a here-document. The hash does not cover the public image that a Dockerfile starts from: use `--rebuild` to get a newer one.
 
+### Billing tests
+
+`make e2e` also runs the [billing tests](/contributing/usage-metering#test-the-whole-way), which follow usage to the charge. They need Go, port 56379 free, and a checkout of our private billing service. Set its path once, for example in your shell profile:
+
+```bash
+export E2E_BILLING_REPO=<path to the checkout>
+```
+
+Without it, the script says that it skips them. It also leaves them out when you name test files.
+
 ### Keep builds fast
 
 A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it. Neither are `test-results` and log files, so a test run does not cause the next build either.
@@ -327,7 +337,7 @@ The AI mock works out each reply from the request:
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
 | A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
-| The grammar check of a QA scan | No mistakes. In a translation that contains the word `MOCK_AI_GRAMMAR`, that word is wrong and should be "corrected". `MOCK_AI_FAIL` in a translation fails the check of every translation asked about with it. |
+| The grammar check, in the editor or a QA scan | No mistakes. In a translation that contains the word `MOCK_AI_GRAMMAR`, that word is wrong and should be "corrected". In a Japanese one, `以見` is a spelling mistake for `意見`. `MOCK_AI_FAIL` in a translation fails the check of every translation asked about with it. |
 | Translate an image to `fr-FR` | The same PNG, with the text it holds translated: "Sign out" becomes `[fr-FR] Sign out`. The text is stored in the file and not in its pixels. Make such an image with `pngWithText` and read it with `textInPng`, both in `helpers/image-file.ts`. Any other image has no text, and one that is not a PNG comes back as a one-pixel PNG. `MOCK_AI_FAIL` in the text or the file name fails it. Other image edits are refused. |
 | Translate a video to `fr-FR` | The same MP4, with the text it holds translated in the same way. Make such a video with `mp4WithText` and read it with `textInMp4`, both in `helpers/video-file.ts`. `MOCK_AI_FAIL` in the text fails it. |
 | Read the text in an image | The text it holds, one region for each line |
@@ -407,7 +417,7 @@ A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers
 
 ### Harmonia
 
-`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
+`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person, and `harmoniaFilePart` names some of its strings, as the editor does for a large file. See [Operating Harmonia](/contributing/harmonia).
 
 ### Connection pooler
 
@@ -560,7 +570,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document.
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document. `content-editor-large-file.e2e.ts` covers live editing of a file that is too large to follow whole. It adds more than 50,000 strings, so it takes minutes. `connection.following()` there says which strings the page follows. What the service sends for a part is in `harmonia.e2e.ts`, which needs no large file.
 
 ### Test Iris offline
 

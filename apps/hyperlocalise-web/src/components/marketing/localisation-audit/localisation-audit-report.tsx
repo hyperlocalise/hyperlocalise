@@ -14,7 +14,6 @@
  */
 import {
   ArrowClockwiseIcon,
-  ArrowRightIcon,
   ArrowSquareOutIcon,
   CaretDownIcon,
   ShareNetworkIcon,
@@ -23,6 +22,7 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -718,7 +718,7 @@ export function LocalisationAuditReportView({
                       className="mt-4 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
                     >
                       {copy.fixFirstViewCheck}
-                      <ArrowRightIcon className="size-3.5 rtl:rotate-180" aria-hidden />
+                      <ForwardIcon className="size-3.5" aria-hidden />
                     </a>
                   </Box>
                 );
@@ -968,7 +968,7 @@ export function LocalisationAuditReportView({
                 className="inline-flex items-center gap-1 text-sm underline-offset-4 hover:underline"
               >
                 {copy.relatedHubLink}
-                <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />
+                <ForwardIcon className="size-4" aria-hidden />
               </Link>
             </p>
           </section>

@@ -352,7 +352,7 @@ describe("MCP tools", () => {
       await titleField.waitFor({ state: "visible", timeout: 30_000 });
       expect(await titleField.inputValue()).toBe(title);
       await page
-        .getByTestId("issue-comment")
+        .locator("[data-slot=comment]")
         .filter({ hasText: comment })
         .waitFor({ state: "visible", timeout: 30_000 });
     },

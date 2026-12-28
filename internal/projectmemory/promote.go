@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -78,7 +79,7 @@ func ApprovedEntries(ctx context.Context, db Querier, organizationID, projectID 
 	where, args := scope.where([]any{organizationID, projectID})
 	rows, err := db.Query(ctx, `
 		select coalesce(p.source_locale, ''), k.id::text, k.key, coalesce(k.context, ''), k.source_text,
-			t.id::text, t.target_locale, t.text, f.source_path
+			t.id::text, t.target_locale, t.text, f.source_path, t.reviewed_by_user_id::text, t.reviewed_at
 		from project_translations t
 		join project_translation_keys k on k.id = t.translation_key_id and k.organization_id = t.organization_id
 		join projects p on p.id = t.project_id and p.organization_id = t.organization_id
@@ -95,10 +96,11 @@ func ApprovedEntries(ctx context.Context, db Querier, organizationID, projectID 
 	for rows.Next() {
 		var (
 			keyID, key, keyContext, sourceText, translationID, targetLocale, targetText string
-			sourcePath                                                                  *string
+			sourcePath, reviewedBy                                                      *string
+			reviewedAt                                                                  *time.Time
 		)
 		if err := rows.Scan(&sourceLocale, &keyID, &key, &keyContext, &sourceText,
-			&translationID, &targetLocale, &targetText, &sourcePath); err != nil {
+			&translationID, &targetLocale, &targetText, &sourcePath, &reviewedBy, &reviewedAt); err != nil {
 			return "", nil, err
 		}
 		entries = append(entries, Entry{
@@ -111,6 +113,8 @@ func ApprovedEntries(ctx context.Context, db Querier, organizationID, projectID 
 			Metadata: map[string]any{
 				"projectId": projectID, "sourcePath": sourcePath, "translationId": translationID,
 			},
+			ReviewedBy: reviewedBy,
+			ReviewedAt: reviewedAt,
 		})
 	}
 	return sourceLocale, entries, rows.Err()

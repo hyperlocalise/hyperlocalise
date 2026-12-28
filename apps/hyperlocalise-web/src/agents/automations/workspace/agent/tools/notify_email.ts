@@ -10,13 +10,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { render } from "@react-email/render";
 import { z } from "zod";
 
 import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
+import { AutomationEmail } from "@/emails/automation-email";
+import { EMAIL_IMAGES_PATH } from "@/lib/brand/brand-assets";
 import { runWorkspaceAutomationEmailNotificationTool } from "@/lib/agents/workspace-automation/notification-tools";
 
 import type { WorkspaceOrchestratorSession } from "../context";
-import { buildOrchestratorRunSummaryMessage } from "../summary-message";
+import { loadRunMessageContext, publicAppOrigin } from "../run-message-context";
+import {
+  buildOrchestratorRunSummaryMessage,
+  RUN_OUTCOMES,
+  runDigest,
+  summarizeRun,
+} from "../summary-message";
 
 export function createNotifyEmailTool(session: WorkspaceOrchestratorSession) {
   return defineAgentTool({
@@ -38,10 +47,13 @@ export function createNotifyEmailTool(session: WorkspaceOrchestratorSession) {
         throw new Error("email_not_configured");
       }
 
-      const text = message?.trim() || buildOrchestratorRunSummaryMessage(session);
+      const context = await loadRunMessageContext(session);
+      const ownWords = message?.trim() || null;
+      const text = ownWords ?? buildOrchestratorRunSummaryMessage(session, context);
+      const summary = summarizeRun(session, context);
       const resolvedSubject =
-        subject?.trim() ||
-        `Automation run ${session.terminalStatus ?? session.run.status}: ${session.automation.name}`;
+        subject?.trim() || `${RUN_OUTCOMES[summary.outcome].label}: ${summary.name}`;
+      const automationUrl = context?.automationUrl ?? null;
 
       const result = await runWorkspaceAutomationEmailNotificationTool({
         organizationId: session.organizationId,
@@ -50,7 +62,16 @@ export function createNotifyEmailTool(session: WorkspaceOrchestratorSession) {
         from: email.from.trim(),
         recipients: email.recipients,
         subject: resolvedSubject,
-        message: text,
+        message: automationUrl ? `${text}\n\nOpen the automation: ${automationUrl}` : text,
+        html: await render(
+          AutomationEmail({
+            summary,
+            message: ownWords ?? runDigest(session),
+            workspaceName: context?.workspaceName ?? "Hyperlocalise",
+            automationUrl,
+            imagesUrl: `${publicAppOrigin()}${EMAIL_IMAGES_PATH}`,
+          }),
+        ),
       });
 
       const payload = result.ok

@@ -47,7 +47,7 @@ export function MemoryCleanupSubmenu({
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
-        <EraserIcon className="size-4" />
+        <EraserIcon />
         <FormattedMessage {...messages.cleanupLabel} />
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent minWidth="sm">

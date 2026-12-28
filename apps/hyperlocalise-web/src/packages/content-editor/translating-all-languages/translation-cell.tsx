@@ -31,6 +31,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { CharactersLeft } from "@/packages/strings/describing-strings/character-meter";
+import { stringOverLimit } from "@/packages/strings/describing-strings/length-limit";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { HiddenCharacterMarks } from "@/packages/strings/showing-messages/hidden-character-marks";
@@ -187,6 +189,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
             sourceText={segment.sourceText}
             messageFormat={segment.messageFormat}
             value={draft.text}
+            maxLength={segment.maxLength}
             locale={locale}
             autoFocus
             className="px-3 py-2"
@@ -237,6 +240,11 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
     dirty: draft?.dirty,
     error: draft?.error,
   });
+  const overLimit = stringOverLimit({
+    targetText: text ?? "",
+    maxLength: segment.maxLength,
+    messageFormat: segment.messageFormat,
+  });
   const dimmed = !matchesHighlight(highlight, status, false);
   return (
     <button
@@ -286,7 +294,10 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
               text={text}
               source={segment.sourceText}
               placeholderPatterns={segment.placeholderPatterns}
-              renderText={(piece) => <HiddenCharacterMarks text={piece} locale={locale} />}
+              overLimit={overLimit}
+              renderText={(piece, _key, matches) => (
+                <HiddenCharacterMarks text={piece} locale={locale} matches={matches} />
+              )}
             />
           </TooltipTrigger>
           <TooltipContent>{text}</TooltipContent>
@@ -308,9 +319,16 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
           </Box>
         </span>
       )}
-      {draft?.saving ? (
-        <span className="col-start-3 row-start-2" role="status">
-          {intl.formatMessage(messages.saving)}
+      {draft?.saving || (overLimit > 0 && segment.maxLength && !draft?.error) ? (
+        <span
+          className="col-start-3 row-start-2 self-start"
+          role={draft?.saving ? "status" : undefined}
+        >
+          {draft?.saving || !segment.maxLength ? (
+            intl.formatMessage(messages.saving)
+          ) : (
+            <CharactersLeft count={segment.maxLength + overLimit} maxLength={segment.maxLength} />
+          )}
         </span>
       ) : null}
       {draft?.error ? (

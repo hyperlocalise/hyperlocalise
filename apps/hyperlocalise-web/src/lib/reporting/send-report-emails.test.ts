@@ -94,7 +94,7 @@ describe("sendDueReportEmails", () => {
     expect(message).toMatchObject({
       from: "Hyperlocalise <reports@example.com>",
       to: ["mina@example.com"],
-      subject: "Activity for Acme: 14 Dec 2026 to 20 Dec 2026",
+      subject: "Activity for Acme: Dec 14, 2026 to Dec 20, 2026",
       attachments: [{ filename: "activity-2026-12-14-to-2026-12-20.csv" }],
     });
     expect(message.attachments[0].content.toString()).toBe("a,b\n1,2\n");

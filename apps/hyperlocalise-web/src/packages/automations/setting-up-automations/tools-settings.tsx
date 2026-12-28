@@ -132,6 +132,7 @@ export function ToolsSettings({
   disabled,
   errors,
   form,
+  unsaved = false,
   guidelineLink,
   knowledgeAvailable,
   onChange,
@@ -145,6 +146,8 @@ export function ToolsSettings({
   disabled?: boolean;
   errors: Record<string, string | undefined>;
   form: WorkspaceAutomationFormState;
+  /** Says "Not saved" beside the title. */
+  unsaved?: boolean;
   /** The workspace has a guideline that automations may use. */
   knowledgeAvailable: boolean;
   onChange: (next: WorkspaceAutomationFormState) => void;
@@ -231,6 +234,7 @@ export function ToolsSettings({
   return (
     <EditorSection
       title={intl.formatMessage(editorMessages.toolsSection)}
+      unsaved={unsaved}
       titleEnd={
         unconnected.length > 0 ? (
           <StatusBadge

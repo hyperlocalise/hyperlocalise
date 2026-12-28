@@ -24,7 +24,7 @@ import { automationBuildCardsMessages } from "@/packages/automations/starting-au
 
 import { openPage, waitForSettledPage } from "../fixtures/browser";
 import { organizationPath } from "../constants";
-import { uiPattern, uiText } from "./ui-text";
+import { optionalName, uiPattern, uiText } from "./ui-text";
 import { stepCard } from "./visual-workflow-fixture";
 
 /** Opens the page to start an automation from. */
@@ -111,9 +111,14 @@ export async function connectSteps(page: Page, from: string, to: string, port = 
 }
 
 /** Fills one of a step's text settings, which take fields of earlier steps too. */
-export async function fillSetting(page: Page, label: MessageDescriptor, value: string) {
+export async function fillSetting(
+  page: Page,
+  label: MessageDescriptor,
+  value: string,
+  { optional = false } = {},
+) {
   await stepPanel(page)
-    .getByRole("textbox", { name: uiText(label), exact: true })
+    .getByRole("textbox", { name: optional ? optionalName(label) : uiText(label), exact: true })
     .fill(value);
 }
 

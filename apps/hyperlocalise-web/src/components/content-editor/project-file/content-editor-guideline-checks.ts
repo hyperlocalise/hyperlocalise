@@ -14,6 +14,7 @@
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import {
   GUIDELINE_FORMAT_CHECK_PREFIX,
+  GUIDELINE_LIMIT_CHECK_ID,
   isGuidelineFormatCheck,
 } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -23,8 +24,6 @@ import type {
 } from "@/lib/go-svc/go-svc-guidelines-api";
 import { isQaCheckDismissible, type QaCheckSetting } from "@/packages/qa/setting-checks/qa-policy";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-
-const GUIDELINE_LIMIT_CHECK_ID = "guideline-limit";
 
 function guidelineQuote(text: string, start: number, end: number) {
   if (start < 0 || end <= start || end > text.length) {

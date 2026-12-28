@@ -15,10 +15,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, type ComponentProps } from "react";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -106,6 +106,7 @@ import {
   sortFilesByPath,
 } from "./project-files-tree-panel";
 import { ContentEditorFileProgressSync } from "./content-editor-file-progress-sync";
+import { ContentEditorLocaleProgressSync } from "./content-editor-locale-progress-sync";
 import { projectFileCatPageContentMessages as messages } from "./project-file-content-editor-page-content.messages";
 
 export function ProjectFileContentEditorPageContent(
@@ -350,7 +351,7 @@ function ProjectFileContentEditorPageContentInner({
           </TypographyP>
           <Box paddingTop="2u">
             <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
           </Box>
@@ -388,8 +389,12 @@ function ProjectFileContentEditorPageContentInner({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={filesHref}
-        actions={{ onSelectFile: () => undefined, onLocaleChange: () => undefined }}
+        back={{ to: "files", href: filesHref }}
+        actions={{
+          onSelectFile: () => undefined,
+          onLocaleChange: () => undefined,
+          filesHref,
+        }}
       >
         <ContentEditorWorkspaceSkeleton />
       </ContentEditorPageRoot>
@@ -410,7 +415,7 @@ function ProjectFileContentEditorPageContentInner({
           </TypographyP>
           <Box paddingTop="2u">
             <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
           </Box>
@@ -445,7 +450,7 @@ function ProjectFileContentEditorPageContentInner({
           </Box>
           <Box paddingTop="2u">
             <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
           </Box>
@@ -463,7 +468,7 @@ function ProjectFileContentEditorPageContentInner({
           </TypographyP>
           <Box paddingTop="2u">
             <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
           </Box>
@@ -524,7 +529,7 @@ function ProjectFileContentEditorPageContentInner({
           </TypographyP>
           <Box paddingTop="2u">
             <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
-              <ArrowLeftIcon />
+              <BackIcon />
               <FormattedMessage {...messages.files} />
             </Button>
           </Box>
@@ -697,6 +702,7 @@ function ProjectFileContentEditorPageContentInner({
   // Provider files are hidden in their TMS, not here.
   const canHideNativeFiles = canHideFiles && !parseProviderProjectId(projectId);
   const pageActions = {
+    filesHref,
     onSelectFile: handleFileChange,
     onSelectAllFiles: canUseAllFiles ? handleSelectAllFiles : undefined,
     onLocaleChange: handleLocaleChange,
@@ -740,7 +746,7 @@ function ProjectFileContentEditorPageContentInner({
         projectId,
         showFileSidebar: contentEditorFiles.length > 0 || allFiles,
       }}
-      backHref={filesHref}
+      back={{ to: "files", href: filesHref }}
       actions={pageActions}
       headerTrailing={
         canManageAutomations ? (
@@ -958,6 +964,11 @@ function ProjectFileContentEditorPageContentInner({
       }
     >
       <ContentEditorFileProgressSync
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        branch={branch}
+      />
+      <ContentEditorLocaleProgressSync
         organizationSlug={organizationSlug}
         projectId={projectId}
         branch={branch}

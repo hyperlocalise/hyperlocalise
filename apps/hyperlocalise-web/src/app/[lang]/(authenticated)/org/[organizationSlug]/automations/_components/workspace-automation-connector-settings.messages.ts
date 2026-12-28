@@ -506,8 +506,8 @@ export const connectorSettingsMessages = defineMessages({
     description: "Label of the name of the Sanity field that holds the language name",
   },
   displayNameFieldHint: {
-    defaultMessage: "Optional label shown in the locale picker (falls back to the tag).",
-    id: "3LUJ+uRTG8",
+    defaultMessage: "Shown when people pick a language. When it's empty, the tag is shown.",
+    id: "EhOWp8wxhk",
     description: "Help text below the display name field",
   },
   sanitySourceLocaleHint: {

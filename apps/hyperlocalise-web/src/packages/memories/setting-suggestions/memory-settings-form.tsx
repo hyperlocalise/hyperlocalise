@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,336 +10,274 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { observer } from "mobx-react-lite";
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
+import { TextSetting } from "@/components/settings/text-setting";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { useAction } from "@/hooks/use-action";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
-import { Section } from "@/components/ui/section";
+import { Rows } from "@/components/ui/layout/rows";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
+import { useAction } from "@/hooks/use-action";
+import { useChangesInTurn } from "@/hooks/use-changes-in-turn";
 
-import { IssueLocalePicker } from "@/packages/queries/tracking-queries/issue-locale-picker";
-import {
-  MAX_DRAFT_PENALTY,
-  MAX_FALLBACK_RULES,
-  MAX_SUGGESTION_SCORE,
-  MIN_SUGGESTION_SCORE,
-  MemorySettingsStore,
-  type FallbackProblem,
-  type FallbackRule,
-} from "./store/memory-settings-store";
-import { FallbackLocalesField } from "./choosing-locales/fallback-locales-field";
-import type { MemorySettings } from "./memory-settings";
+import { FallbackRules } from "./choosing-locales/fallback-rules";
+import type { MemoryProvenanceVisibility, MemorySettings } from "./memory-settings";
 import { memorySettingsMessages as messages } from "./memory-settings.messages";
 
-const PROBLEMS = {
-  incomplete: messages.fallbackIncomplete,
-  same: messages.fallbackSame,
-  duplicate: messages.fallbackDuplicate,
-} satisfies Record<FallbackProblem, unknown>;
+const MIN_SUGGESTION_SCORE = 50;
+const MAX_SUGGESTION_SCORE = 100;
+const MAX_DRAFT_PENALTY = 50;
 
-function PercentField({
-  label,
-  value,
-  min,
-  max,
-  invalid,
-  disabled,
-  effect,
-  onValueChange,
-}: {
-  label: ReactNode;
-  value: string;
-  min: number;
-  max: number;
-  invalid: boolean;
-  disabled: boolean;
-  effect: ReactNode;
-  onValueChange: (value: string) => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Field density="compact">
-      <FieldLabel>{label}</FieldLabel>
-      <InputGroup width="small">
-        <InputGroupInput
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={1}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onValueChange(event.target.value)}
-        />
-        <InputGroupAddon align="inline-end">
-          <FormattedMessage {...messages.percent} />
-        </InputGroupAddon>
-      </InputGroup>
-      {invalid ? (
-        <FieldError
-          errors={[{ message: intl.formatMessage(messages.minScoreError, { min, max }) }]}
-        />
-      ) : (
-        <FieldDescription>{effect}</FieldDescription>
-      )}
-    </Field>
-  );
+type SaveSettings = (changes: Partial<MemorySettings>) => Promise<unknown>;
+
+/** The number typed, or null when it is not a whole number in the range. */
+function wholeNumber(text: string, min: number, max: number) {
+  const value = Number(text);
+  return text.trim() !== "" && Number.isInteger(value) && value >= min && value <= max
+    ? value
+    : null;
 }
 
-const FallbackRuleRow = observer(function FallbackRuleRow({
-  store,
-  rule,
-  locales,
-  disabled,
-}: {
-  store: MemorySettingsStore;
-  rule: FallbackRule;
-  locales: string[];
-  disabled: boolean;
+/** A number as text, with what it does while people type it. */
+function usePercentSetting(options: {
+  saved: number;
+  min: number;
+  max: number;
+  onSave: (value: number) => Promise<unknown>;
 }) {
   const intl = useIntl();
-  const found = store.problem(rule);
-  const problem = found === "incomplete" && !store.triedToSave ? null : found;
-  return (
-    <ListItem>
-      <Box display="grid" spacing="1.5u" paddingY="1u" width="full">
-        <Grid columns={{ medium: 2, base: 1 }} spacing="2u">
-          <FallbackLocalesField
-            value={[...rule.locales]}
-            locales={locales}
-            disabled={disabled}
-            invalid={problem !== null}
-            onValueChange={(next) => store.updateRule(rule.key, { locales: next })}
-          />
-          <Field density="compact">
-            <FieldLabel>
-              <FormattedMessage {...messages.fallbackSource} />
-            </FieldLabel>
-            <IssueLocalePicker
-              value={rule.fallbackLocale}
-              locales={locales}
-              disabled={disabled}
-              onValueChange={(locale) => {
-                if (locale) store.updateRule(rule.key, { fallbackLocale: locale });
-              }}
-              aria-label={intl.formatMessage(messages.fallbackSource)}
-            />
-          </Field>
-        </Grid>
-        {problem ? (
-          <Text size="small" tone="critical" role="alert">
-            <FormattedMessage {...PROBLEMS[problem]} />
-          </Text>
-        ) : null}
-        <Row alignX="spaceBetween" alignY="center" spacing="1u">
-          <Field orientation="horizontal" width="auto">
-            <Checkbox
-              checked={rule.enabled}
-              disabled={disabled}
-              onCheckedChange={(checked) =>
-                store.updateRule(rule.key, { enabled: checked === true })
-              }
-            />
-            <FieldLabel>
-              <FormattedMessage {...messages.fallbackEnabled} />
-            </FieldLabel>
-          </Field>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled}
-            onClick={() => store.removeRule(rule.key)}
-          >
-            <TrashIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.fallbackRemove} />
-          </Button>
-        </Row>
-      </Box>
-    </ListItem>
-  );
-});
+  const { saved, min, max, onSave } = options;
+  const setting = useTextSetting({
+    saved: String(saved),
+    clean: (text) => String(wholeNumber(text, min, max) ?? text.trim()),
+    check: (text) =>
+      wholeNumber(text, min, max) === null
+        ? intl.formatMessage(messages.minScoreError, { min, max })
+        : null,
+    onSave: (text) => onSave(Number(text)),
+    failed: intl.formatMessage(messages.saveFailed),
+  });
+  return { setting, number: wholeNumber(setting.value, min, max) ?? saved };
+}
+
+/** A setting that is saved as it is chosen. When that fails it shows what is saved again. */
+function useChoice<Value>(saved: Value, onSave: (value: Value) => Promise<unknown>) {
+  const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
+  const changes = useChangesInTurn(saved, onSave);
+  const saving = useAction({
+    onStart: failure.clear,
+    run: (value: Value) => changes.change(() => value),
+    onDone: () => done.show(intl.formatMessage(doneMarkMessages.saved)),
+    onFail: (value, error) =>
+      failure.show(intl.formatMessage(messages.saveFailed), error, {
+        label: intl.formatMessage(messages.tryAgain),
+        onClick: () => saving.start(value),
+      }),
+  });
+  return {
+    value: changes.value,
+    choose: saving.start,
+    done: done.markAt(),
+    failure: failure.notice,
+  };
+}
 
 /** What the penalty does to a draft with exactly the string's text, given the minimum. */
-const DraftPenaltyEffect = observer(function DraftPenaltyEffect({
-  store,
-}: {
-  store: MemorySettingsStore;
-}) {
-  const penalty = store.draftPenalty ?? 0;
+function DraftPenaltyEffect({ penalty, minScore }: { penalty: number; minScore: number }) {
   if (penalty === 0) return <FormattedMessage {...messages.draftNoPenalty} />;
   const score = MAX_SUGGESTION_SCORE - penalty;
-  const hidden = store.minScore !== null && score < store.minScore;
   return (
     <FormattedMessage
-      {...(hidden ? messages.draftNeverSuggested : messages.draftPenaltyEffect)}
+      {...(score < minScore ? messages.draftNeverSuggested : messages.draftPenaltyEffect)}
       values={{ score }}
     />
   );
-});
+}
 
-/** How a translation memory makes suggestions in the editor, and what projects add to it. */
-export const MemorySettingsForm = observer(function MemorySettingsForm({
+/**
+ * How a translation memory makes suggestions in the editor, and what projects add to it. Each
+ * setting is saved by itself.
+ */
+export function MemorySettingsForm({
   settings,
   locales,
   onSave,
   onDirtyChange,
 }: {
-  /** The saved settings. Later changes don't reach a form that is on screen. */
   settings: MemorySettings;
   /** The languages a fallback rule can use. */
   locales: string[];
-  /** Resolves with the settings as they are now. Rejects when they can't be saved, with the reason. */
-  onSave: (changes: Partial<MemorySettings>) => Promise<MemorySettings>;
+  /** Resolves once the settings are saved. Rejects when they can't be, with the reason. */
+  onSave: SaveSettings;
   /** Whether there are changes to lose, so the app can ask before the person leaves. */
   onDirtyChange: (isDirty: boolean) => void;
 }) {
-  const intl = useIntl();
-  const failure = useFailureNotice();
-  const savedMark = useDoneMark();
-  // Made once, so a refetch does not drop unsaved changes.
-  const [store] = useState(() => new MemorySettingsStore(settings));
-  const { isDirty } = store;
+  const minScore = usePercentSetting({
+    saved: settings.suggestionMinScore,
+    min: MIN_SUGGESTION_SCORE,
+    max: MAX_SUGGESTION_SCORE,
+    onSave: (suggestionMinScore) => onSave({ suggestionMinScore }),
+  });
+  const draftPenalty = usePercentSetting({
+    saved: settings.draftPenalty,
+    min: 0,
+    max: MAX_DRAFT_PENALTY,
+    onSave: (penalty) => onSave({ draftPenalty: penalty }),
+  });
+  const [areRulesDirty, setAreRulesDirty] = useState(false);
+
+  const isDirty = areRulesDirty || minScore.setting.isDirty || draftPenalty.setting.isDirty;
   const reportDirty = useEffectEvent(onDirtyChange);
   useEffect(() => reportDirty(isDirty), [isDirty]);
 
-  const save = useAction({
-    onStart: failure.clear,
-    run: onSave,
-    onDone: (saved) => {
-      store.reset(saved);
-      savedMark.show(intl.formatMessage(doneMarkMessages.saved));
-    },
-    onFail: (_, error) => failure.show(intl.formatMessage(messages.saveFailed), error),
-  });
-  const disabled = save.isPending;
+  const percent = (
+    <Text tagName="span" size="small" tone="subtle">
+      <FormattedMessage {...messages.percent} />
+    </Text>
+  );
 
   return (
-    <form
-      className="grid gap-10"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (store.readyToSave()) save.start(store.changes);
-      }}
-    >
-      <Section
-        title={<FormattedMessage {...messages.fallbackTitle} />}
-        description={<FormattedMessage {...messages.fallbackDescription} />}
-      >
-        {store.rules.length > 0 ? (
-          <List variant="divided" frame="outline">
-            {store.rules.map((rule) => (
-              <FallbackRuleRow
-                key={rule.key}
-                store={store}
-                rule={rule}
-                locales={locales}
-                disabled={disabled}
-              />
-            ))}
-          </List>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.fallbackEmpty} />
-          </Text>
-        )}
-        <Box display="flex">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled || store.rules.length >= MAX_FALLBACK_RULES}
-            onClick={() => store.addRule()}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.fallbackAdd} />
-          </Button>
-        </Box>
-      </Section>
-      <Section
+    <Rows spacing="5u">
+      <FallbackRules
+        saved={settings.localeFallbacks}
+        locales={locales}
+        onSave={(localeFallbacks) => onSave({ localeFallbacks })}
+        onDirtyChange={setAreRulesDirty}
+      />
+      <SettingsSection
         title={<FormattedMessage {...messages.suggestionsTitle} />}
         description={<FormattedMessage {...messages.suggestionsDescription} />}
       >
-        <Grid columns={{ medium: 2, base: 1 }} spacing="3u">
-          <PercentField
-            label={<FormattedMessage {...messages.minScore} />}
-            value={store.minScoreText}
-            min={MIN_SUGGESTION_SCORE}
-            max={MAX_SUGGESTION_SCORE}
-            invalid={store.minScore === null}
-            disabled={disabled}
-            effect={
-              <FormattedMessage {...messages.minScoreEffect} values={{ score: store.minScore }} />
-            }
-            onValueChange={(text) => store.setMinScoreText(text)}
-          />
-          <PercentField
-            label={<FormattedMessage {...messages.draftPenalty} />}
-            value={store.draftPenaltyText}
-            min={0}
-            max={MAX_DRAFT_PENALTY}
-            invalid={store.draftPenalty === null}
-            disabled={disabled}
-            effect={<DraftPenaltyEffect store={store} />}
-            onValueChange={(text) => store.setDraftPenaltyText(text)}
-          />
-        </Grid>
-      </Section>
-      <Section
-        title={<FormattedMessage {...messages.keepTitle} />}
-        description={<FormattedMessage {...messages.keepDescription} />}
-      >
-        <Field orientation="horizontal">
-          <Checkbox
-            align="text"
-            checked={store.autoAddFromProjects}
-            disabled={disabled}
-            onCheckedChange={(checked) => store.setAutoAddFromProjects(checked === true)}
-          />
-          <FieldContent>
-            <FieldLabel>
-              <FormattedMessage {...messages.autoAdd} />
-            </FieldLabel>
-            <FieldDescription>
-              <FormattedMessage {...messages.autoAddDescription} />
-            </FieldDescription>
-          </FieldContent>
-        </Field>
-      </Section>
-      {failure.notice}
-      <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
+        <PercentSetting
+          id="memory-min-score"
+          label={messages.minScore}
+          setting={minScore.setting}
+          unit={percent}
+          effect={
+            <FormattedMessage {...messages.minScoreEffect} values={{ score: minScore.number }} />
+          }
+        />
+        <PercentSetting
+          id="memory-draft-penalty"
+          label={messages.draftPenalty}
+          setting={draftPenalty.setting}
+          unit={percent}
+          effect={<DraftPenaltyEffect penalty={draftPenalty.number} minScore={minScore.number} />}
+        />
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.appliesToNew} />
         </Text>
-        <Button
-          type="submit"
-          pending={save.isPending}
-          disabled={!isDirty}
-          done={savedMark.labelAt()}
-        >
-          <FormattedMessage {...messages.save} />
-        </Button>
-      </Row>
-    </form>
+      </SettingsSection>
+      <SettingsSection
+        title={<FormattedMessage {...messages.keepTitle} />}
+        description={<FormattedMessage {...messages.keepDescription} />}
+      >
+        <AutoAddSetting
+          saved={settings.autoAddFromProjects}
+          onSave={(autoAddFromProjects) => onSave({ autoAddFromProjects })}
+        />
+      </SettingsSection>
+      <SettingsSection
+        title={<FormattedMessage {...messages.provenanceTitle} />}
+        description={<FormattedMessage {...messages.provenanceDescription} />}
+      >
+        <ProvenanceSetting
+          saved={settings.provenanceVisibility}
+          onSave={(provenanceVisibility) => onSave({ provenanceVisibility })}
+        />
+      </SettingsSection>
+    </Rows>
   );
-});
+}
+
+function PercentSetting({
+  id,
+  label,
+  setting,
+  unit,
+  effect,
+}: {
+  id: string;
+  label: typeof messages.minScore;
+  setting: ReturnType<typeof useTextSetting>;
+  unit: ReactNode;
+  effect: ReactNode;
+}) {
+  const intl = useIntl();
+  return (
+    <TextSetting
+      id={id}
+      label={intl.formatMessage(label)}
+      description={effect}
+      setting={setting}
+      textKind="number"
+      unit={unit}
+    />
+  );
+}
+
+function AutoAddSetting({
+  saved,
+  onSave,
+}: {
+  saved: boolean;
+  onSave: (on: boolean) => Promise<unknown>;
+}) {
+  const choice = useChoice(saved, onSave);
+  return (
+    <SettingsItem
+      htmlFor="memory-auto-add"
+      label={<FormattedMessage {...messages.autoAdd} />}
+      description={<FormattedMessage {...messages.autoAddDescription} />}
+      done={choice.done}
+      note={choice.failure}
+    >
+      <Switch id="memory-auto-add" checked={choice.value} onCheckedChange={choice.choose} />
+    </SettingsItem>
+  );
+}
+
+function ProvenanceSetting({
+  saved,
+  onSave,
+}: {
+  saved: MemoryProvenanceVisibility;
+  onSave: (visibility: MemoryProvenanceVisibility) => Promise<unknown>;
+}) {
+  const intl = useIntl();
+  const choice = useChoice(saved, onSave);
+  return (
+    <SettingsItem
+      control="below"
+      label={<FormattedMessage {...messages.provenanceLabel} />}
+      description={<FormattedMessage {...messages.provenanceHidden} />}
+      done={choice.done}
+      note={choice.failure}
+    >
+      <RadioGroup
+        aria-label={intl.formatMessage(messages.provenanceLabel)}
+        value={choice.value}
+        onValueChange={(value) => choice.choose(value as MemoryProvenanceVisibility)}
+      >
+        <RadioGroupItem value="workspace">
+          <FormattedMessage {...messages.provenanceWorkspace} />
+        </RadioGroupItem>
+        <RadioGroupItem value="managers">
+          <FormattedMessage {...messages.provenanceManagers} />
+        </RadioGroupItem>
+        <RadioGroupItem value="everyone">
+          <FormattedMessage {...messages.provenanceEveryone} />
+        </RadioGroupItem>
+      </RadioGroup>
+    </SettingsItem>
+  );
+}

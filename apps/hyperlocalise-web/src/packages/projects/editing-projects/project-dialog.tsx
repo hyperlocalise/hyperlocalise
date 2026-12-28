@@ -20,18 +20,17 @@ import {
   FloppyDiskIcon,
   GlobeIcon,
   PlusIcon,
-  TrashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePickerButton } from "@/components/ui/date-input";
 import { usePassedDueDay } from "@/components/ui/due-date";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
+import type { PlanLimitProps } from "@/components/ui/plan-limit";
 import { PropertyMenu, PropertyPill } from "@/components/ui/property-menu";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
@@ -49,6 +48,7 @@ import {
   type FieldDraft,
 } from "@/packages/custom-fields/filling-in-fields/field-draft";
 import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { projectDialogMessages as messages } from "./project-dialog.messages";
 import {
@@ -75,6 +75,7 @@ export function ProjectDialog({
   initialValues,
   templates = [],
   fields = NO_FIELDS,
+  planLimit,
   canCopyAccess = false,
   isSaving,
   failure,
@@ -93,6 +94,8 @@ export function ProjectDialog({
   fields?: readonly CustomField[];
   /** Offers to share a copy with the people its original is shared with. */
   canCopyAccess?: boolean;
+  /** The projects that are left on the plan. Null while it is not known. */
+  planLimit?: PlanLimitProps | null;
   isSaving: boolean;
   /** Why the last save didn't work. */
   failure?: ReactNode;
@@ -104,7 +107,6 @@ export function ProjectDialog({
   const [errors, setErrors] = useState<ProjectFormErrors>({});
   const [fieldEdits, setFieldEdits] = useState<FieldDraft>({});
   const [tried, setTried] = useState(0);
-  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const copyAccessId = useId();
   const timeZone = displayTimeZone(intl);
   const toDay = (dueAt: string | null | undefined) => (dueAt ? calendarDay(dueAt, timeZone) : "");
@@ -118,7 +120,6 @@ export function ProjectDialog({
       setErrors({});
       setFieldEdits({});
       setTried(0);
-      setConfirmDiscardOpen(false);
     }
   }, [initialValues, open]);
 
@@ -145,22 +146,6 @@ export function ProjectDialog({
         (locale) => locale.toLowerCase() !== sourceLocale.toLowerCase(),
       ),
     });
-  }
-
-  function requestClose() {
-    if (isSaving) {
-      return;
-    }
-    if (projectFormIsDirty(values, initialValues) || Object.keys(fieldEdits).length > 0) {
-      setConfirmDiscardOpen(true);
-      return;
-    }
-    onOpenChange(false);
-  }
-
-  function discardChanges() {
-    setConfirmDiscardOpen(false);
-    onOpenChange(false);
   }
 
   function handleSubmit() {
@@ -256,7 +241,7 @@ export function ProjectDialog({
           trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDay} />}
         >
           {values.dueAt
-            ? intl.formatDate(values.dueAt, { dateStyle: "medium" })
+            ? formatFullDay(values.dueAt, intl)
             : intl.formatMessage(messages.dueDateLabel)}
         </DatePickerButton>
       ) : null}
@@ -266,7 +251,10 @@ export function ProjectDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : requestClose())}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen || !isSaving) onOpenChange(nextOpen);
+      }}
+      hasChanges={projectFormIsDirty(values, initialValues) || Object.keys(fieldEdits).length > 0}
       title={title}
       description={description}
       submitLabel={
@@ -284,6 +272,7 @@ export function ProjectDialog({
       pending={isSaving}
       onSubmit={handleSubmit}
       failure={failure}
+      planLimit={mode === "create" ? planLimit : null}
       errors={[errors.sourceLocale, errors.targetLocales]}
       warning={passedDueDay}
       note={
@@ -333,17 +322,6 @@ export function ProjectDialog({
           </FieldLabel>
         </Field>
       ) : null}
-      <ConfirmDialog
-        open={confirmDiscardOpen}
-        onOpenChange={setConfirmDiscardOpen}
-        title={<FormattedMessage {...messages.discardTitle} />}
-        description={<FormattedMessage {...messages.discardDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
-        confirmLabel={<FormattedMessage {...messages.discard} />}
-        icon={TrashIcon}
-        destructive
-        onConfirm={discardChanges}
-      />
     </FormDialog>
   );
 }

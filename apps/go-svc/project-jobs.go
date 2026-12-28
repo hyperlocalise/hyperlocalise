@@ -40,10 +40,13 @@ type jobListQuery struct {
 	kind, jobType, status, relationship string
 	open, triage                        bool
 	limit                               int
+	// Set to read every job in steps of limit: the ones after this job ID, in the order of their IDs.
+	// Empty for the first step.
+	after *string
 	// One pattern per typed word (name-search.go). Empty without a search.
 	namePatterns []string
 	fields       []jobFieldFilter
-	sortField    *jobFieldSort
+	sort         *jobSort
 	plan         jobPlanFilter
 }
 
@@ -83,6 +86,12 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 		query.limit = limit
 		issues = append(issues, limitIssues...)
 	}
+	if raw := values["after"]; len(raw) > 0 {
+		if len(raw) > 1 || len(raw[0]) > jobParamMaxLength {
+			issues = append(issues, jobQueryIssue{Path: []any{"after"}, Message: "Expected one job id"})
+		}
+		query.after = &raw[0]
+	}
 	if patterns := nameSearchPatterns(values.Get("search")); len(patterns) > 0 {
 		query.namePatterns = patterns
 	}
@@ -90,8 +99,8 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 	if query.fields, ok = parseJobFieldFilters(values["field"]); !ok {
 		issues = append(issues, jobQueryIssue{Path: []any{"field"}, Message: "Expected a field id and a value, as <id>:<value>"})
 	}
-	if query.sortField, ok = parseJobFieldSort(values.Get("sortField")); !ok {
-		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a field id"})
+	if query.sort, ok = parseJobSort(values.Get("sortField")); !ok {
+		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a column or a field id"})
 	}
 	plan, planIssues := parseJobPlanFilter(values)
 	query.plan = plan
@@ -298,7 +307,7 @@ type jobRecord struct {
 	// Set on a job's own page, for someone who reaches it through its project: who declined the task
 	// and why, latest first.
 	DeclinedBy []taskDecline `json:"declinedBy,omitempty"`
-	// Set on a job's own page, for someone who reaches it through its project: the name of the
+	// Set in lists and on a job's own page, for someone who reaches it through its project: the name of the
 	// person who has it, or else of its vendor team. Not everyone may list who can have a job.
 	OwnerName *string `json:"ownerName,omitempty"`
 	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
@@ -473,17 +482,33 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 			conditions = append(conditions, filter.sql(len(args)-1, len(args)))
 		}
 	}
+	if query.after != nil {
+		args = append(args, *query.after)
+		conditions = append(conditions, fmt.Sprintf("%s > $%d", jobStepOrderSQL, len(args)))
+	}
 	planned, args := query.plan.conditions(actor, args, now)
 	return append(conditions, planned...), args
 }
 
+// jobStepOrderSQL orders jobs that are read in steps. An ID never changes, so a job that is saved
+// meanwhile is neither skipped nor read twice. It is not the bare column, because PostgreSQL would
+// then walk the primary key through every workspace's jobs.
+const jobStepOrderSQL = "(j.id || '')"
+
 // jobListOrder is the order the query asks for, with any parameter it needs added to args.
 func jobListOrder(actor projectActor, query jobListQuery, args []any) (string, []any) {
-	if query.sortField == nil || actor.isVendor() {
+	if query.after != nil {
+		return jobStepOrderSQL, args
+	}
+	// Left out for a vendor, whose lists are not sorted: the order would tell what they may not read.
+	if query.sort == nil || actor.isVendor() {
 		return jobListOrderSQL(query.triage), args
 	}
-	args = append(args, query.sortField.fieldID)
-	return query.sortField.orderSQL(len(args)), args
+	if query.sort.column != "" {
+		return query.sort.columnOrderSQL(), args
+	}
+	args = append(args, query.sort.fieldID)
+	return query.sort.fieldOrderSQL(len(args)), args
 }
 
 func jobListOrderSQL(triage bool) string {
@@ -582,24 +607,19 @@ func (api *projectAPI) attachJobSourceFiles(ctx context.Context, jobs []jobWithP
 }
 
 func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, orderBy string, args []any) ([]jobWithProjectRecord, error) {
-	rows, err := api.pool.Query(ctx, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
+	jobs := make([]jobWithProjectRecord, 0)
+	if err := queryWithoutJIT(ctx, api.pool, "select "+jobRecordColumnsSQL+"\n        "+jobRecordFromSQL+
 		"\n        where "+strings.Join(conditions, "\n            and ")+
 		"\n        order by "+orderBy+
-		"\n        limit $"+strconv.Itoa(len(args)), args...)
-	if err != nil {
-		return nil, fmt.Errorf("list jobs: %w", err)
-	}
-	defer rows.Close()
-	jobs := make([]jobWithProjectRecord, 0)
-	for rows.Next() {
+		"\n        limit $"+strconv.Itoa(len(args)), args, func(rows pgx.Rows) error {
 		job, err := scanJobRecord(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scan job: %w", err)
+			return fmt.Errorf("scan job: %w", err)
 		}
 		jobs = append(jobs, job)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate jobs: %w", err)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("list jobs: %w", err)
 	}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
@@ -648,10 +668,17 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 		args = append(args, actor.userID)
 		conditions = append(conditions, availableTaskSQL(1, len(args)))
 	}
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
+	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := api.attachJobOwnerNames(r.Context(), actor, jobs); err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"jobs": jobs}, http.StatusOK, nil
@@ -764,10 +791,17 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
 	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
+	if len(query.plan.progress) > 0 {
+		args = append(args, query.plan.progress)
+		conditions = []string{jobProgressCondition(conditions, len(args))}
+	}
 	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := api.attachJobOwnerNames(r.Context(), actor, jobs); err != nil {
 		return nil, 0, err
 	}
 	if actor.isVendor() {
@@ -843,7 +877,7 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}
-	if jobs[0].OwnerName, err = loadJobOwnerName(ctx, api.pool, actor, jobID); err != nil {
+	if err := api.attachJobOwnerNames(ctx, actor, jobs); err != nil {
 		return jobWithProjectRecord{}, err
 	}
 	if jobs[0].Files, err = loadJobFiles(ctx, api.pool, actor.organizationID, jobID); err != nil {
@@ -855,28 +889,50 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	return jobs[0], nil
 }
 
-// loadJobOwnerName names who has a job, for someone who reaches it through its project. Whoever sees
-// it only because it was given or offered to them gets none, as with loadTaskDeclines.
-func loadJobOwnerName(ctx context.Context, db dictionaryDB, actor projectActor, jobID string) (*string, error) {
-	if actor.isVendor() {
-		return nil, nil
+// loadJobOwnerNames names who has each job, by job ID, for someone who reaches the jobs through their
+// projects. A job they see only because it was given or offered to them is left out, as with
+// loadTaskDeclines.
+func (api *projectAPI) loadJobOwnerNames(ctx context.Context, actor projectActor, jobIDs []string) (map[string]string, error) {
+	names := map[string]string{}
+	if actor.isVendor() || len(jobIDs) == 0 {
+		return names, nil
 	}
-	var name *string
-	err := db.QueryRow(ctx, `
-        select coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email, ot.name)
+	rows, err := api.pool.Query(ctx, `
+        select j.id, coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email, ot.name)
         from jobs j
         left join users u on u.id = j.owner_user_id
         left join teams ot on ot.id = j.owner_team_id
-        where j.id = $4 and `+overviewJobsVisibleSQL()+`
-        limit 1`,
-		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID).Scan(&name)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+        where j.id = any($4) and (u.id is not null or ot.id is not null) and `+overviewJobsVisibleSQL(),
+		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobIDs)
 	if err != nil {
-		return nil, fmt.Errorf("load job owner name: %w", err)
+		return nil, fmt.Errorf("load job owner names: %w", err)
 	}
-	return name, nil
+	var id, name string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		names[id] = name
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("load job owner names: %w", err)
+	}
+	return names, nil
+}
+
+// attachJobOwnerNames sets the name of the person or vendor team that has each job.
+func (api *projectAPI) attachJobOwnerNames(ctx context.Context, actor projectActor, jobs []jobWithProjectRecord) error {
+	ids := make([]string, len(jobs))
+	for i := range jobs {
+		ids[i] = jobs[i].ID
+	}
+	names, err := api.loadJobOwnerNames(ctx, actor, ids)
+	if err != nil {
+		return err
+	}
+	for i := range jobs {
+		if name, ok := names[jobs[i].ID]; ok {
+			jobs[i].OwnerName = &name
+		}
+	}
+	return nil
 }
 
 // orgJobAssignableOwnersHandler lists who a job can be given to. An open or waiting post-edit or
@@ -900,11 +956,11 @@ func (api *projectAPI) audienceTaskAssignableOwners(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, fmt.Errorf("list task audience owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"members": members, "teams": []map[string]string{}}, http.StatusOK, nil
+	return map[string]any{"members": members, "teams": []map[string]any{}}, http.StatusOK, nil
 }
 
 func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -969,30 +1025,42 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
 	// Such a task can also be given to a vendor team, whose managers hand it on.
-	teams := []map[string]string{}
+	teams := []map[string]any{}
 	if fileTask {
 		teamRows, err := api.pool.Query(r.Context(), `
-            select t.id::text, t.name from teams t
+            select t.id::text, t.name, (select count(*)::int from team_memberships tm where tm.team_id = t.id)
+            from teams t
             where t.organization_id = $1 and `+assignableVendorTeamSQL+`
             order by lower(t.name), t.id`, actor.organizationID)
 		if err != nil {
 			return nil, 0, fmt.Errorf("list assignable vendor teams: %w", err)
 		}
 		defer teamRows.Close()
+		teamIDs := []string{}
 		for teamRows.Next() {
 			var id, name string
-			if err := teamRows.Scan(&id, &name); err != nil {
+			var memberCount int
+			if err := teamRows.Scan(&id, &name, &memberCount); err != nil {
 				return nil, 0, fmt.Errorf("scan assignable vendor team: %w", err)
 			}
-			teams = append(teams, map[string]string{"id": id, "name": name})
+			teamIDs = append(teamIDs, id)
+			teams = append(teams, map[string]any{"id": id, "name": name, "memberCount": memberCount})
 		}
 		if err := teamRows.Err(); err != nil {
 			return nil, 0, fmt.Errorf("iterate assignable vendor teams: %w", err)
+		}
+		teamRows.Close()
+		languages, err := loadTeamLanguages(r.Context(), api.pool, actor.organizationID, teamIDs)
+		if err != nil {
+			return nil, 0, err
+		}
+		for i, teamID := range teamIDs {
+			teams[i]["languages"] = languagesOf(languages, teamID)
 		}
 	}
 	return map[string]any{"members": members, "teams": teams}, http.StatusOK, nil
@@ -1041,15 +1109,16 @@ func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("list team task owners: %w", err)
 	}
-	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor)
 	if err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, http.StatusOK, nil
 }
 
-// scanAssignableOwners reads the people and adds when they are away or have time for more work.
-func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
+// scanAssignableOwners reads the people and adds what helps to choose between them
+// (people-workload.go).
+func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actor projectActor) ([]map[string]any, error) {
 	defer rows.Close()
 	members := []map[string]any{}
 	userIDs := []string{}
@@ -1072,19 +1141,15 @@ func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, 
 			"lastName":      lastName,
 			"displayName":   display,
 			"avatarUrl":     avatarURL,
-			"isCurrentUser": userID == actorUserID,
+			"isCurrentUser": userID == actor.userID,
 		})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate assignable owners: %w", err)
 	}
 	rows.Close()
-	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
-	if err != nil {
+	if err := addPeopleDetails(ctx, api.pool, actor.organizationID, actor.role, userIDs, members); err != nil {
 		return nil, err
-	}
-	for i, userID := range userIDs {
-		members[i]["availability"] = availabilityOf(availability, userID)
 	}
 	return members, nil
 }

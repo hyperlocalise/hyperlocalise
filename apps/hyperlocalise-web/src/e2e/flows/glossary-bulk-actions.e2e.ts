@@ -38,14 +38,18 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 /** The concepts table shows this many concepts a page. */
-const CONCEPT_PAGE_SIZE = 10;
+const CONCEPT_PAGE_SIZE = 50;
 /** What the bulk change stores for a Deprecated term. */
 const DEPRECATED = "obsolete";
 const PREFERRED = "preferred";
 
+/** `itemaa` to `itembn`, to fill the first page. */
+const FILLERS = [..."abcdefghijklmnopqrstuvwxyz"]
+  .map((letter) => `itema${letter}`)
+  .concat([..."abcdefghijklmn"].map((letter) => `itemb${letter}`));
+
 /**
- * Twelve concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the
- * first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
+ * 52 concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
  * one.
  */
 const SEED: GlossaryContent = {
@@ -58,6 +62,9 @@ const SEED: GlossaryContent = {
   grape: { "en-US": "grape", "fr-FR": "raisin", "de-DE": "Traube" },
   honey: { "en-US": "honey", "fr-FR": "miel", "de-DE": "Honig" },
   ice: { "en-US": "ice", "fr-FR": "glace", "de-DE": "Eis" },
+  ...Object.fromEntries(
+    FILLERS.map((name) => [name, { "en-US": name, "fr-FR": `${name} fr`, "de-DE": `${name} de` }]),
+  ),
   juice: { "en-US": "juice", "fr-FR": "jus", "de-DE": "Saft" },
   kale: { "en-US": "kale", "fr-FR": "chou frisé", "de-DE": "Grünkohl" },
   lemon: { "en-US": "lemon", "fr-FR": "citron", "de-DE": "Zitrone" },
@@ -216,7 +223,7 @@ describe("glossary bulk actions", () => {
       const before = await countConceptsAndTerms(glossary.id);
 
       await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).check();
-      // The page has ten of the twelve concepts.
+      // The page has 50 of the 52 concepts.
       await selectionBar(page, CONCEPT_PAGE_SIZE).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,

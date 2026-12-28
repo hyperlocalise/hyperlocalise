@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   normalizeImportSettings,
   type RepositorySourceFileImportSettings,
@@ -74,5 +76,40 @@ export function ProjectFileImportSettingsDialog({
     },
   });
 
-  return <ImportFiltersDialog sourcePath={sourcePath} {...props} />;
+  const hasSheets = /\.xlsx$/i.test(sourcePath);
+  const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
+  const sheets = useQuery({
+    queryKey: ["project-file-sheets", organizationSlug, projectId, sourcePath, branch],
+    enabled: dialog.open && hasSheets && !goSvcLoading,
+    // A new version of the file can have other sheets.
+    staleTime: 0,
+    queryFn: ({ signal }) =>
+      goSvcClient.project.fileSheets(
+        organizationSlug,
+        projectId,
+        { sourcePath, branch },
+        { signal },
+      ),
+  });
+
+  return (
+    <ImportFiltersDialog
+      sourcePath={sourcePath}
+      sheets={
+        hasSheets
+          ? {
+              names: sheets.data ?? null,
+              loadFailure: sheets.isError
+                ? {
+                    reason: sheets.error.message,
+                    retrying: sheets.isFetching,
+                    onRetry: () => void sheets.refetch(),
+                  }
+                : null,
+            }
+          : null
+      }
+      {...props}
+    />
+  );
 }

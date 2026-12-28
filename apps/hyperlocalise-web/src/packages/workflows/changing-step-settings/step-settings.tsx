@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon, DisclosureIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import {
   normalizeDifferentReviewer,
@@ -70,11 +71,9 @@ import type {
 import {
   ArrowsClockwiseIcon,
   CaretDownIcon,
-  ArrowLeftIcon,
   CaretUpIcon,
   TrashIcon,
   PlusIcon,
-  CaretRightIcon,
   CheckIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -552,7 +551,7 @@ export function StepSettings({
                 aria-label={intl.formatMessage(messages.backToPicker)}
                 onClick={onBack}
               >
-                <ArrowLeftIcon />
+                <BackIcon />
               </Button>
             }
           />
@@ -688,10 +687,11 @@ export function StepSettings({
             <TextField
               id="vw-http-idempotency"
               label={intl.formatMessage({
-                defaultMessage: "Provider idempotency header (optional)",
-                id: "DCJppnaACE",
+                defaultMessage: "Provider idempotency header",
+                id: "uuclRe/1ka",
                 description: "HTTP provider supported idempotency header name",
               })}
+              optional
               value={config.idempotencyHeader ?? ""}
               onChange={(value) =>
                 onChangeConfig({ ...config, idempotencyHeader: value || undefined })
@@ -856,7 +856,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
               ))}
@@ -872,7 +872,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addSwitchCase} />
               </Button>
             </Box>
@@ -958,7 +958,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <CaretUpIcon className="size-4" />
+                    <CaretUpIcon />
                   </Button>
 
                   <Button
@@ -979,7 +979,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <CaretDownIcon className="size-4" />
+                    <CaretDownIcon />
                   </Button>
 
                   <Button
@@ -997,7 +997,7 @@ export function StepSettings({
                       })
                     }
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
               ))}
@@ -1020,7 +1020,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addMergeInput} />
               </Button>
             </Box>
@@ -1028,6 +1028,7 @@ export function StepSettings({
             <TextField
               id="vw-merge-timeout"
               label={intl.formatMessage(settingUpStepsMessages.mergeTimeoutMs)}
+              optional
               value={config.timeoutMs === undefined ? "" : String(config.timeoutMs)}
               onChange={(value) =>
                 onChangeConfig({
@@ -1097,7 +1098,7 @@ export function StepSettings({
                     });
                   }}
                 >
-                  <CaretUpIcon className="size-4" />
+                  <CaretUpIcon />
                 </Button>
 
                 <Button
@@ -1119,7 +1120,7 @@ export function StepSettings({
                     });
                   }}
                 >
-                  <CaretDownIcon className="size-4" />
+                  <CaretDownIcon />
                 </Button>
 
                 <Button
@@ -1136,7 +1137,7 @@ export function StepSettings({
                     })
                   }
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               </Row>
             ))}
@@ -1159,7 +1160,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addSequenceOutput} />
             </Button>
           </Box>
@@ -1183,6 +1184,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-stop-reason"
               label={intl.formatMessage(settingUpStepsMessages.stopReason)}
+              optional
               value={config.reason ?? ""}
               onChange={(reason) => onChangeConfig({ ...config, reason: reason || undefined })}
             />
@@ -1335,7 +1337,7 @@ export function StepSettings({
                     })
                   }
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               </div>
             ))}
@@ -1361,7 +1363,7 @@ export function StepSettings({
                 });
               }}
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addReturnOutput} />
             </Button>
           </Box>
@@ -1533,7 +1535,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, fields });
                       }}
                     >
-                      <CaretUpIcon className="size-4" />
+                      <CaretUpIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1549,7 +1551,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, fields });
                       }}
                     >
-                      <CaretDownIcon className="size-4" />
+                      <CaretDownIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1565,7 +1567,7 @@ export function StepSettings({
                         })
                       }
                     >
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -1590,7 +1592,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addCreateObjectField} />
             </Button>
           </Box>
@@ -1659,7 +1661,7 @@ export function StepSettings({
                       onChangeConfig({ ...config, inputs });
                     }}
                   >
-                    <CaretUpIcon className="size-4" />
+                    <CaretUpIcon />
                   </Button>
                   <Button
                     type="button"
@@ -1675,7 +1677,7 @@ export function StepSettings({
                       onChangeConfig({ ...config, inputs });
                     }}
                   >
-                    <CaretDownIcon className="size-4" />
+                    <CaretDownIcon />
                   </Button>
                   <Button
                     type="button"
@@ -1692,7 +1694,7 @@ export function StepSettings({
                       })
                     }
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
                 <WorkflowBoundField
@@ -1724,7 +1726,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addMergeObjectsInput} />
             </Button>
           </Box>
@@ -1937,7 +1939,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, inputs });
                       }}
                     >
-                      <CaretUpIcon className="size-4" />
+                      <CaretUpIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1953,7 +1955,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, inputs });
                       }}
                     >
-                      <CaretDownIcon className="size-4" />
+                      <CaretDownIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1970,7 +1972,7 @@ export function StepSettings({
                         })
                       }
                     >
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -1995,7 +1997,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addCoalesceInput} />
             </Button>
             <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
@@ -2151,7 +2153,7 @@ export function StepSettings({
                           })
                         }
                       >
-                        <TrashIcon className="size-4" />
+                        <TrashIcon />
                       </Button>
                     </Row>
                   ) : null}
@@ -2178,7 +2180,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addCompareOperand} />
               </Button>
             ) : null}
@@ -2362,7 +2364,8 @@ export function StepSettings({
             />
             <TextField
               id="vw-file-write-source"
-              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileIdOptional)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
+              optional
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
               invalid={invalidFields.has("sourceFileId")}
@@ -2606,6 +2609,7 @@ export function StepSettings({
             <TextField
               id="vw-human-approval-artifact-reference"
               label={intl.formatMessage(messages.humanApprovalArtifactReference)}
+              optional
               value={config.artifactReference ?? ""}
               {...connectedInputProps("artifactReference")}
               onChange={(value) =>
@@ -2615,6 +2619,7 @@ export function StepSettings({
             <TextField
               id="vw-human-approval-job-reference"
               label={intl.formatMessage(messages.humanApprovalJobReference)}
+              optional
               value={config.jobReference ?? ""}
               {...connectedInputProps("jobReference")}
               onChange={(value) => onChangeConfig({ ...config, jobReference: value || undefined })}
@@ -2920,6 +2925,7 @@ export function StepSettings({
             <WorkflowMessageField
               id="vw-issue-description"
               label={intl.formatMessage(settingUpStepsMessages.issueDescription)}
+              optional
               value={config.description}
               nodes={nodes}
               {...connectedInputProps("description")}
@@ -3260,6 +3266,7 @@ export function StepSettings({
               label={intl.formatMessage(
                 settingUpStepsMessages.createTranslationJobContextOverrides,
               )}
+              optional
               description={intl.formatMessage(messages.createTranslationJobContextOverridesHint)}
               value={config.contextOverrides}
               {...connectedInputProps("contextOverrides")}
@@ -3686,6 +3693,7 @@ export function StepSettings({
           <TextField
             id="vw-list-files-path-prefix"
             label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
+            optional
             description={intl.formatMessage(messages.listFilesPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3697,6 +3705,7 @@ export function StepSettings({
           <TextField
             id="vw-promote-target-locale"
             label={intl.formatMessage(settingUpStepsMessages.promoteTargetLocale)}
+            optional
             description={intl.formatMessage(messages.promoteTargetLocaleHint)}
             value={config.targetLocale}
             {...connectedInputProps("targetLocale")}
@@ -3708,6 +3717,7 @@ export function StepSettings({
           <TextField
             id="vw-review-work-path-prefix"
             label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
+            optional
             description={intl.formatMessage(messages.listReviewWorkPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3755,6 +3765,7 @@ export function StepSettings({
             <TextField
               id="vw-update-job-title"
               label={intl.formatMessage(settingUpStepsMessages.updateJobTitle)}
+              optional
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -3792,11 +3803,8 @@ export function StepSettings({
             ) : null}
             <TextField
               id="vw-localization-source-file"
-              label={intl.formatMessage(
-                config.kind === "action.check_progress" || config.kind === "action.run_qa"
-                  ? settingUpStepsMessages.localizationSourceFileIdOptional
-                  : settingUpStepsMessages.localizationSourceFileId,
-              )}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
+              optional={config.kind === "action.check_progress" || config.kind === "action.run_qa"}
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
               onChange={(value) => onChangeConfig({ ...config, sourceFileId: value })}
@@ -3818,6 +3826,7 @@ export function StepSettings({
           <TextField
             id="vw-run-qa-job"
             label={intl.formatMessage(settingUpStepsMessages.runQaJobId)}
+            optional
             description={intl.formatMessage(messages.runQaJobHint)}
             value={config.jobId ?? ""}
             {...connectedInputProps("jobId")}
@@ -4025,6 +4034,7 @@ export function StepSettings({
             <TextField
               id="vw-create-task-title"
               label={intl.formatMessage(settingUpStepsMessages.createTaskTitle)}
+              optional
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -4066,6 +4076,7 @@ export function StepSettings({
           <TextField
             id="vw-check-progress-job"
             label={intl.formatMessage(settingUpStepsMessages.checkProgressJobId)}
+            optional
             description={intl.formatMessage(messages.checkProgressHint)}
             value={config.jobId}
             {...connectedInputProps("jobId")}
@@ -4111,11 +4122,8 @@ export function StepSettings({
         config.kind === "action.tms_get_translations" ? (
           <TextField
             id="vw-tms-jobs"
-            label={intl.formatMessage(
-              config.kind === "action.tms_check_progress"
-                ? settingUpStepsMessages.tmsJobIdsOptional
-                : settingUpStepsMessages.tmsJobIds,
-            )}
+            label={intl.formatMessage(settingUpStepsMessages.tmsJobIds)}
+            optional={config.kind === "action.tms_check_progress"}
             description={
               config.kind === "action.tms_check_progress"
                 ? intl.formatMessage(messages.tmsProgressHint)
@@ -4170,6 +4178,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-tms-job-description"
               label={intl.formatMessage(settingUpStepsMessages.tmsJobDescription)}
+              optional
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4178,6 +4187,7 @@ export function StepSettings({
               <TextField
                 id="vw-tms-assignees"
                 label={intl.formatMessage(settingUpStepsMessages.tmsAssigneeIds)}
+                optional
                 value={config.assigneeIds}
                 {...connectedInputProps("assigneeIds")}
                 onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
@@ -4220,11 +4230,8 @@ export function StepSettings({
             />
             <TextField
               id="vw-crowdin-files"
-              label={intl.formatMessage(
-                config.kind === "action.crowdin_check_progress"
-                  ? settingUpStepsMessages.crowdinFileIdsOptional
-                  : settingUpStepsMessages.crowdinFileIds,
-              )}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinFileIds)}
+              optional={config.kind === "action.crowdin_check_progress"}
               value={config.fileIds}
               {...connectedInputProps("fileIds")}
               onChange={(value) => onChangeConfig({ ...config, fileIds: value })}
@@ -4297,6 +4304,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-assignees"
               label={intl.formatMessage(settingUpStepsMessages.crowdinAssigneeIds)}
+              optional
               value={config.assigneeIds}
               {...connectedInputProps("assigneeIds")}
               onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
@@ -4311,6 +4319,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-crowdin-task-description"
               label={intl.formatMessage(settingUpStepsMessages.crowdinTaskDescription)}
+              optional
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4378,6 +4387,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-tasks"
               label={intl.formatMessage(settingUpStepsMessages.crowdinTaskIds)}
+              optional
               description={intl.formatMessage(messages.crowdinProgressHint)}
               value={config.taskIds}
               {...connectedInputProps("taskIds")}
@@ -4387,6 +4397,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-pre-translation"
               label={intl.formatMessage(settingUpStepsMessages.crowdinPreTranslationId)}
+              optional
               value={config.preTranslationId}
               {...connectedInputProps("preTranslationId")}
               onChange={(value) => onChangeConfig({ ...config, preTranslationId: value })}
@@ -4471,7 +4482,7 @@ export function StepSettings({
                 }
               >
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
+                  <DisclosureIcon open={failOpen} className="size-3.5" />
                   <FormattedMessage {...messages.ifStepFails} />
                 </Row>
                 <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
@@ -4778,7 +4789,7 @@ function KeyValueEditor({
               aria-label={intl.formatMessage(messages.removeKeyValuePair, { number: index + 1 })}
               onClick={() => onChange(pairs.filter((_, entryIndex) => entryIndex !== index))}
             >
-              <TrashIcon className="size-4" />
+              <TrashIcon />
             </Button>
           </Row>
         </Box>
@@ -4789,7 +4800,7 @@ function KeyValueEditor({
         size="sm"
         onClick={() => onChange([...pairs, { key: "", value: "" }])}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.addKeyValuePair} />
       </Button>
     </Box>
@@ -5121,7 +5132,7 @@ function PickAssigneeFields({
             setRuleOpen(rule.id, true);
           }}
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.pickAssigneeAddRule} />
         </Button>
       </Box>
@@ -5171,10 +5182,7 @@ function PickAssigneeFields({
                   : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
               </Text>
             </Rows>
-            <CaretRightIcon
-              aria-hidden
-              className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90"
-            />
+            <DisclosureIcon aria-hidden className="ms-auto size-4 shrink-0 text-muted-foreground" />
           </CollapsibleTrigger>
           <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
             <Text size="small" tone="subtle">
@@ -5371,7 +5379,7 @@ function CreateTaskRulesFields({
           setRuleOpen(rule.id, true);
         }}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.pickAssigneeAddRule} />
       </Button>
       <SelectField
@@ -5485,7 +5493,7 @@ function AssignmentRuleRow({
       <Row spacing="1u" alignY="start" width="auto">
         <button
           type="button"
-          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           aria-expanded={open}
           aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
           onClick={() => onOpenChange(!open)}
@@ -5527,7 +5535,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleUp, { number })}
             onClick={onMoveUp}
           >
-            <CaretUpIcon className="size-4" />
+            <CaretUpIcon />
           </Button>
           <Button
             type="button"
@@ -5537,7 +5545,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleDown, { number })}
             onClick={onMoveDown}
           >
-            <CaretDownIcon className="size-4" />
+            <CaretDownIcon />
           </Button>
           <Button
             type="button"
@@ -5546,7 +5554,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeRemoveRule, { number })}
             onClick={onRemove}
           >
-            <TrashIcon className="size-4" />
+            <TrashIcon />
           </Button>
         </Box>
       </Row>
@@ -5568,7 +5576,7 @@ function AssignmentRuleRow({
                   })}
                   onClick={() => removeCondition(condition.value)}
                 >
-                  <XIcon aria-hidden className="size-3.5" />
+                  <XIcon aria-hidden />
                 </Button>
               </Row>
               {condition.value === "locales" ? (
@@ -5666,7 +5674,8 @@ function AssignmentRuleRow({
           />
           <TextField
             id={`${idPrefix}-name`}
-            label={intl.formatMessage(messages.pickAssigneeRuleNameOptional)}
+            label={intl.formatMessage(messages.pickAssigneeRuleName)}
+            optional
             value={rule.name}
             placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
             onChange={(name) => onChange({ ...rule, name })}
@@ -5754,7 +5763,7 @@ function RuleLocalesField({
                 })}
                 onClick={() => onChange(locales.filter((entry) => entry !== code).join(", "))}
               >
-                <XIcon aria-hidden className="size-3" />
+                <XIcon aria-hidden />
               </Button>
             </Box>
           ))}
@@ -6093,7 +6102,7 @@ function TaskAudienceRowsField({
                 })}
                 onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
               >
-                <TrashIcon className="size-4" />
+                <TrashIcon />
               </Button>
             </Row>
             <MemberPickerField
@@ -6118,7 +6127,7 @@ function TaskAudienceRowsField({
         disabled={rows.length >= 50}
         onClick={() => onChange([...rows, { id: crypto.randomUUID(), kind: "team", value: "" }])}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.createTaskAddRow} />
       </Button>
     </Box>
@@ -6853,6 +6862,7 @@ function ContractFieldList({
 function TextField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   placeholder,
@@ -6864,6 +6874,8 @@ function TextField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -6880,6 +6892,7 @@ function TextField({
       <WorkflowBoundField
         id={id}
         label={label}
+        optional={optional}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -6892,7 +6905,9 @@ function TextField({
   }
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Input
         id={id}
         value={value}
@@ -6914,6 +6929,7 @@ function TextField({
 function TextAreaField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   placeholder,
@@ -6924,6 +6940,8 @@ function TextAreaField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -6938,6 +6956,7 @@ function TextAreaField({
       <WorkflowBoundField
         id={id}
         label={label}
+        optional={optional}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -6950,7 +6969,9 @@ function TextAreaField({
   }
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Textarea
         id={id}
         value={value}

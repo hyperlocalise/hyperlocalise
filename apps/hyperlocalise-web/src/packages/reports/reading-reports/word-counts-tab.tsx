@@ -70,6 +70,7 @@ import {
 } from "@/packages/reports/filtering-reports/reports-url-state";
 import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { SegmentedSwitch } from "@/packages/reports/showing-figures/segmented-switch";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 import { wordCountsTabMessages as messages } from "./word-counts-tab.messages";
 
 const TIER_MESSAGES = {
@@ -390,12 +391,7 @@ export function WordCountsTab({
           const unitName = unitLabel(intl, data.unit);
           const weekOf = (week: string) =>
             intl.formatMessage(messages.weekOf, {
-              date: intl.formatDate(`${week}T00:00:00Z`, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                timeZone: "UTC",
-              }),
+              date: formatFullDay(week, intl),
             });
           return (
             <>

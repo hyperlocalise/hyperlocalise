@@ -10,14 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
-import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { redirect } from "next/navigation";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { pageAccess } from "../../../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { ProjectSyncPageContent } from "./_components/project-sync-page-content";
@@ -51,8 +50,7 @@ async function ProjectSyncPageLoader({
     <ProjectSyncPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      canManage={isProjectMutationAllowed(auth.membership.role)}
-      canManageWorkspace={isWorkspaceOperatorRole(auth.membership.role)}
+      {...pageAccess.projectSync(auth.membership.role)}
     />
   );
 }

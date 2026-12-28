@@ -71,8 +71,20 @@ export const Default: Story = {
 export const NoMatches: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("searchbox"), "nothing has this name");
-    await userEvent.click(await canvas.findByRole("button", { name: "Clear filters" }));
+    await expect(
+      await canvas.findByText("No distributions match “nothing has this name”"),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getAllByRole("button", { name: "Clear search" }).at(-1)!);
     await expect(canvas.getByRole("button", { name: "Website production" })).toBeInTheDocument();
+  },
+};
+
+/** All of the list is sorted, not only the page that shows. */
+export const SortedByName: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getAllByRole("button", { name: /^Name/ })[0]!);
+    const names = canvas.getAllByRole("rowheader").map((row) => row.textContent);
+    await expect(names).toEqual(names.toSorted((a, b) => a.localeCompare(b, "en")));
   },
 };
 

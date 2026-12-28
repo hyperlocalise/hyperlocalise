@@ -84,6 +84,7 @@ export const Everything: Story = {
     onMarkDone: fn(),
     onReopen: fn(),
     onCancel: fn(),
+    onUndoTranslations: fn(),
     onMarkFailed: fn(),
     retry: <RetryJobButton onRetry={fn()} />,
   },

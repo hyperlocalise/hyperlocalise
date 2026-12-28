@@ -227,7 +227,8 @@ func (api *editorCatAPI) serveOrgEditorFile(w http.ResponseWriter, r *http.Reque
 	}
 
 	slug := r.PathValue("organizationSlug")
-	// A vendor opens the pictures in the comments of their open tasks, and nothing else here.
+	// A vendor opens the pictures in the comments and glossary terms of their open tasks, and
+	// nothing else here.
 	actor, err := api.actorFor(ctx, claims, slug, true)
 	if err != nil {
 		writeEditorCatError(w, r, "resolve_actor", err)
@@ -276,12 +277,13 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	var projectID *string
 	var role string
 	var commentImage commentImagePlace
+	var pictureGlossaryID string
 	err := api.Pool.QueryRow(ctx, `
-        select created_by_user_id, project_id, role, `+commentImagePlaceSQL+`
+        select created_by_user_id, project_id, role, `+commentImagePlaceSQL+`, `+glossaryPictureSQL+`
         from stored_files
         where id=$1 and organization_id=$2
         limit 1`, fileID, actor.OrganizationID,
-	).Scan(&createdBy, &projectID, &role, &commentImage.sourcePath, &commentImage.targetLocale)
+	).Scan(&createdBy, &projectID, &role, &commentImage.sourcePath, &commentImage.targetLocale, &pictureGlossaryID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -293,6 +295,9 @@ func (api *editorCatAPI) mayReadOrgEditorFile(ctx context.Context, actor editorC
 	}
 	if commentImage.targetLocale != "" && projectID != nil {
 		return api.mayReadCommentImage(ctx, actor, *projectID, commentImage)
+	}
+	if pictureGlossaryID != "" {
+		return api.mayReadGlossaryPicture(ctx, actor, pictureGlossaryID)
 	}
 	if !actor.CanRead() {
 		return false, nil

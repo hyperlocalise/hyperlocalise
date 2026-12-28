@@ -20,6 +20,7 @@ export type GlossaryConceptVersion = {
     translatable: boolean;
     note: string;
     url: string | null;
+    figure?: string | null;
   } | null;
   terms: {
     id: string;

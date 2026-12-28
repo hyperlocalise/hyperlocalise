@@ -76,6 +76,16 @@ export const jobSelectionBarMessages = defineMessages({
     id: "2neBHEY1t9",
     description: "Accessible label for the date input in the bulk due date picker",
   },
+  dueDateTitle: {
+    defaultMessage: "{count, plural, one {Due date} other {Due date of # jobs}}",
+    id: "ydUBBipFn6",
+    description: "Title of the dialog that sets when one or several jobs are due",
+  },
+  dueDateDescription: {
+    defaultMessage: "The work is due by the end of the day you pick.",
+    id: "Fd3SP6Ca2i",
+    description: "Read out by screen readers in the dialog that sets when jobs are due",
+  },
   applyDueDate: {
     defaultMessage: "Set due date",
     id: "Bhlhv8ybHD",

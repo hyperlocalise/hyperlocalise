@@ -42,6 +42,7 @@ import {
 import { createOtaDistributionRoutes } from "@/api/routes/ota-distribution/ota-distribution.route";
 import { createProjectQaReportScanRoutes } from "@/api/routes/project/qa-report-scan.route";
 import { createProjectContentSyncRoutes } from "@/api/routes/project/project-content-sync.route";
+import { createProjectGrammarCheckRoutes } from "./project-grammar-check.route";
 import { createProjectLiveGuidelineRoutes } from "@/api/routes/project/project-live-guidelines.route";
 import { createProjectRepositoryRoutes } from "@/api/routes/project/project-repositories.route";
 import {
@@ -265,7 +266,11 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  buildAccessibleProjectsWhere,
+  getVisibleTeamIds,
+  hasOrganizationWideProjectAccess,
+} from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -1339,6 +1344,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     )
     .route("/:projectId/ota-distributions", createOtaDistributionRoutes())
     .route("/:projectId/files/detail/cat/guidance/documents", createProjectLiveGuidelineRoutes())
+    .route(
+      "/:projectId/files/detail/cat/grammar",
+      createProjectGrammarCheckRoutes({ deferAfterResponse: options.deferAfterResponse }),
+    )
     .get(
       "/:projectId/files/detail/cat/queue",
       validateProjectParams,
@@ -1988,6 +1997,12 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 ? { segmentKey: body.key ?? null, context: body.context ?? null }
                 : undefined,
             canReadFallbackLocale,
+            provenanceViewer: {
+              managesMemories: isMemoryWriteAllowed(c.var.auth.membership.role),
+              isVendor: isInVendorTeam(c.var.auth),
+              accessibleProjectsWhere: () =>
+                buildAccessibleProjectsWhere(c.var.auth, { includeGrants: true }),
+            },
           });
           countShownMemoryMatches(
             {
@@ -2301,6 +2316,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             agentContext: body.agentContext ?? null,
             maxLength: body.maxLength,
             acceptsMachineTranslation: body.acceptsMachineTranslation,
+            rewrite: body.rewrite,
             actorUserId: c.var.auth.user.localUserId,
             glossaryTerms,
             translationMemoryMatches,

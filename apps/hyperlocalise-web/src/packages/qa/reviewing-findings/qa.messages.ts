@@ -87,11 +87,6 @@ export const qaMessages = defineMessages({
     id: "YkPEk8fC7N",
     description: "QA review: placeholder of the search field above the findings",
   },
-  noMatches: {
-    defaultMessage: "No findings match these filters.",
-    description: "QA review: noMatches",
-    id: "zf1lo4S0vz",
-  },
   review: {
     defaultMessage: "Fix in editor",
     description: "QA review: open the translation in the editor to fix the finding",
@@ -255,11 +250,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "Filter findings",
     description: "Tooltip and accessible label for the QA findings filter menu button",
     id: "whTYSGbklR",
-  },
-  clearAll: {
-    defaultMessage: "Clear all",
-    description: "QA action to reset every findings filter",
-    id: "TSE/OdVs3y",
   },
   resultCount: {
     defaultMessage: "{count, plural, one {# finding} other {# findings}}",

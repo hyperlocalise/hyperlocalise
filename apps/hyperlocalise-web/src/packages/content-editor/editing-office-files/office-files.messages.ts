@@ -20,6 +20,21 @@ export const officeFilesMessages = defineMessages({
     id: "gXL7Y0+DUP",
     description: "Button to export Univer edits and upload the translated office file",
   },
+  pagesFailed: {
+    defaultMessage: "Couldn't show this file",
+    id: "I8cvfCSqBi",
+    description: "Title when the pages of an Office file could not be drawn in the content editor",
+  },
+  pagesFailedReason: {
+    defaultMessage: "You can still translate its text.",
+    id: "++zFjQDp+f",
+    description: "Under the title when the pages of an Office file could not be drawn",
+  },
+  pagesTryAgain: {
+    defaultMessage: "Try again",
+    id: "g/AEvgHL5a",
+    description: "Button that loads the pages of an Office file again",
+  },
   officeSegmentsHeading: {
     defaultMessage: "Text",
     id: "2w737Ot4Fa",
@@ -35,6 +50,11 @@ export const officeFilesMessages = defineMessages({
     defaultMessage: "{count, plural, one {Save # draft} other {Save # drafts}}",
     id: "Qbj8FRFVfp",
     description: "Button that saves edited Office paragraphs or cells as draft translations",
+  },
+  officeNoDrafts: {
+    defaultMessage: "Save drafts",
+    id: "5QfuAoSaxP",
+    description: "Disabled button that saves edited Office paragraphs or cells when none is edited",
   },
   officeSaveDraftsFailed: {
     defaultMessage:
@@ -97,6 +117,18 @@ export const officeFilesMessages = defineMessages({
     id: "MM2Ni9bZuS",
     description: "Label for one editable paragraph of a Word or PowerPoint file",
   },
+  officeAltText: {
+    defaultMessage: "Picture description",
+    id: "8NUekXkA3m",
+    description:
+      "Label for the editable alternative text of a picture, shape, chart or table in a Word or PowerPoint file",
+  },
+  officeAltTextTitle: {
+    defaultMessage: "Picture title",
+    id: "MMvyGCyUUp",
+    description:
+      "Label for the editable title that a picture, shape, chart or table in a Word or PowerPoint file has beside its alternative text",
+  },
   officeGroupPage: {
     defaultMessage: "Page {number}",
     id: "eoEHqDK2SZ",
@@ -111,5 +143,15 @@ export const officeFilesMessages = defineMessages({
     defaultMessage: "Slide {number}",
     id: "oTqVO2xp7K",
     description: "Heading above the text of one slide in a presentation preview",
+  },
+  openFailedReason: {
+    defaultMessage: "Close the file and open it again, or upload a translated copy.",
+    id: "KF6TGTE1+E",
+    description: "Reason under the notice when an Office file did not open for editing",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't save the file",
+    id: "lL9eld2fFd",
+    description: "Title of the notice when an edited Office file was not saved. The reason follows",
   },
 });

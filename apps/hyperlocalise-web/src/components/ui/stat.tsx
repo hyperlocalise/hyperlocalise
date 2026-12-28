@@ -124,7 +124,7 @@ export function Stat({
                 />
               }
             >
-              <InfoIcon aria-hidden className="size-3.5" />
+              <InfoIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{hint}</TooltipContent>
           </Tooltip>
@@ -243,6 +243,7 @@ export function StatGroupSkeleton({
   count,
   charts = false,
   changes = false,
+  details = false,
   largeCount = 1,
   variant = "strip",
   ...group
@@ -252,6 +253,8 @@ export function StatGroupSkeleton({
   charts?: boolean;
   /** Leaves room for the change below each figure, which takes two lines in a narrow column. */
   changes?: boolean;
+  /** Leaves room for one line of `detail` below the figures. */
+  details?: boolean;
   /** How many of the first figures are featured or `large`. */
   largeCount?: 1 | 2;
 }) {
@@ -266,9 +269,13 @@ export function StatGroupSkeleton({
           className={cn(
             "flex flex-col gap-3",
             charts
-              ? "min-h-[170px]"
+              ? details
+                ? "min-h-[190px]"
+                : "min-h-[170px]"
               : !changes
-                ? "min-h-[84px]"
+                ? details
+                  ? "min-h-[98px]"
+                  : "min-h-[84px]"
                 : index === 0
                   ? "min-h-[6.9375rem]"
                   : index < largeCount

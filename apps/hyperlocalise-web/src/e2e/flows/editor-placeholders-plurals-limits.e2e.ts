@@ -52,10 +52,11 @@ import {
   rowTextBox,
   SAVED,
   saveDraft,
+  tickRows,
   typeTranslation,
   filterQueue,
 } from "../helpers/content-editor-fixture";
-import { expectNoBlockingFinding } from "../helpers/editor-actions";
+import { expectNoBlockingFinding, setLimitOfSelected } from "../helpers/editor-actions";
 import { openEditorTool, toolPanel } from "../helpers/editor-glossary-tm-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
@@ -1311,6 +1312,43 @@ describe("character limits in the editor", () => {
         text: approved,
         status: "approved",
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.limit.many > editor.menu
+  it(
+    "sets one limit on several strings from the right-click menu, and removes it again",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const identity = await loginAsAdmin(page);
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "button.save", sourceText: "Save changes" },
+        { key: "button.invite", sourceText: "Invite people" },
+        { key: "page.title", sourceText: "Workspace settings" },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+      const limits = () =>
+        Promise.all(
+          ["button.save", "button.invite", "page.title"].map((key) =>
+            readMaxLength(file.keyIds[key]!),
+          ),
+        );
+
+      await tickRows(page, ["Save changes", "Invite people"]);
+      await setLimitOfSelected(page, editorRow(page, "Save changes"), 14);
+      await vi.waitFor(async () => expect(await limits()).toEqual([14, 14, null]), SAVED);
+
+      // The limit is on each string, so a longer translation is refused in one that was ticked.
+      const invite = editorRow(page, "Invite people");
+      await typeFailingTranslation(page, invite, "Inviter des personnes");
+      await characterMeter(page, 21, 14).waitFor({ timeout: EDITOR_TIMEOUT_MS });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await tickRows(page, ["Save changes", "Invite people"]);
+      await setLimitOfSelected(page, editorRow(page, "Save changes"), null);
+      await vi.waitFor(async () => expect(await limits()).toEqual([null, null, null]), SAVED);
     },
     TEST_TIMEOUT_MS,
   );

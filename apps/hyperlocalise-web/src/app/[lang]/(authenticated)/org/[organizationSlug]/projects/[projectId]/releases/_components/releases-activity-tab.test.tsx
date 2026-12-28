@@ -13,7 +13,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -99,7 +99,11 @@ function renderTab() {
   );
 }
 
-const linkOf = (text: RegExp) => screen.getByRole("link", { name: text }).getAttribute("href");
+/** Where the button of the row with this text goes. */
+const linkOf = (text: string) => {
+  const row = screen.getAllByRole("listitem").find((item) => item.textContent?.includes(text));
+  return within(row!).getByRole("link").getAttribute("href");
+};
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -111,13 +115,15 @@ describe("ReleasesActivityTab", () => {
     activityMock.mockResolvedValue(page([RELEASED, MOVED, EXPERIMENT]));
     renderTab();
     expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
-    expect(screen.getByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();
-    expect(screen.getByText("Unknown member")).toBeTruthy();
+    expect(screen.getByText("Hyperlocalise CDN").closest("del")).toBeTruthy();
+    expect(screen.getByText("Own bucket").closest("ins")).toBeTruthy();
     expect(screen.getByText("Times in UTC")).toBeTruthy();
     const base = "/org/acme/projects/project_1/releases?tab=distributions&distribution=dist_1";
-    expect(linkOf(/Release 2 of Web was published/)).toBe(`${base}&view=history&release=release_2`);
-    expect(linkOf(/Web moved/)).toBe(base);
-    expect(linkOf(/Checkout copy was activated/)).toBe("/org/acme/hyperlab/experiments/exp_1");
+    expect(linkOf("published release 2 of Web")).toBe(`${base}&view=history&release=release_2`);
+    expect(linkOf("Unknown member moved Web")).toBe(base);
+    expect(linkOf("activated the experiment Checkout copy")).toBe(
+      "/org/acme/hyperlab/experiments/exp_1",
+    );
   });
 
   it("offers the experiments filter only to members who can read them", async () => {
@@ -157,7 +163,7 @@ describe("ReleasesActivityTab", () => {
     expect(screen.getByText("4 translations changed · 2 languages")).toBeTruthy();
     olderFails = false;
     await user.click(screen.getByRole("button", { name: "Load older activity" }));
-    expect(await screen.findByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();
+    expect(await screen.findByText("Own bucket")).toBeTruthy();
     expect(screen.getByText("That is all the activity.")).toBeTruthy();
   });
 

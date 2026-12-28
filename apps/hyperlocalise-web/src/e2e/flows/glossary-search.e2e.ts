@@ -37,11 +37,12 @@ import {
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
-import { languageNameText, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPrefix, uiText } from "../helpers/ui-text";
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** The table's page size. */
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 50;
 
 const SOURCE = "en-US";
 const FRENCH = "fr-FR";
@@ -66,9 +67,14 @@ const FRENCH_OVERRIDES: Record<string, Partial<SeedTerm>> = {
   password: { status: "admitted", partOfSpeech: "noun" },
 };
 
+/** `itemaa` to `itemdz`, to fill the pages. */
+const FILLERS = ["a", "b", "c", "d"].flatMap((first) =>
+  [..."abcdefghijklmnopqrstuvwxyz"].map((second) => `item${first}${second}`),
+);
+
 /**
- * Twenty-three concepts: three pages. Each primary term is lowercase letters only, so no term is
- * part of another but for the shared `sign` prefix, and every term holds its concept's primary term.
+ * 127 concepts: three pages. Each primary term is lowercase letters only, so no term is part of
+ * another but for the shared `sign` prefix, and every term holds its concept's primary term.
  */
 const PRIMARY_TERMS = [
   "account",
@@ -94,7 +100,8 @@ const PRIMARY_TERMS = [
   "upload",
   "webhook",
   "workspace",
-] as const;
+  ...FILLERS,
+];
 
 const SIGN_CONCEPTS = ["signal", "signature", "signin", "signout", "signup"];
 
@@ -296,8 +303,8 @@ describe("glossary search, filters and pagination", () => {
       const fixture = await openSearchFixture(page);
       const before = await storedTerms(fixture);
       const germanHeader = conceptTable(page).getByRole("columnheader", {
-        name: languageNameText(GERMAN),
-        exact: true,
+        // The heading also names its menu.
+        name: uiPrefix(languageNameText(GERMAN)),
       });
       const missing = conceptRow(page, MISSING_GERMAN).getByText(
         uiText(tableMessages.missingTerm),
@@ -357,7 +364,7 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "deprecated");
       await expectConceptRows(page, PRIMARY_TERMS, []);
       await page
-        .getByText(uiText(tableMessages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundTitles.concepts, { query: "sign" }), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 
       await statusChips(page)

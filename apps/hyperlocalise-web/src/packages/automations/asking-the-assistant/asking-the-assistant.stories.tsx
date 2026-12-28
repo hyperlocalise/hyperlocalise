@@ -21,7 +21,7 @@ import type { AssistantConversationMessage } from "./assistant-conversation";
 import { AssistantLayout, AssistantSidePanel } from "./assistant-layout";
 import { AssistantOpenButton } from "./assistant-open-button";
 import { AssistantPanel } from "./assistant-panel";
-import { AssistantPrompt, AssistantPromptUpgrade } from "./assistant-prompt";
+import { AssistantPrompt } from "./assistant-prompt";
 import { AssistantSummary } from "./assistant-summary";
 
 const CONVERSATION: AssistantConversationMessage[] = [
@@ -217,11 +217,7 @@ export const Prompt: Story = {
 };
 
 export const PlanWithoutAi: Story = {
-  render: () => (
-    <main className="max-w-2xl p-6">
-      <AssistantPromptUpgrade action={<Button size="sm">Upgrade</Button>} />
-    </main>
-  ),
+  render: () => <main className="max-w-2xl p-6"></main>,
 };
 
 export const Summary: Story = {

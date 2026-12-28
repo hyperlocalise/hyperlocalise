@@ -143,10 +143,6 @@ export function MemoryImportReport({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: links.memory,
-        }}
         title={
           <FormattedMessage
             {...(memoryImport.operation === "export" ? messages.exportTitle : messages.title)}

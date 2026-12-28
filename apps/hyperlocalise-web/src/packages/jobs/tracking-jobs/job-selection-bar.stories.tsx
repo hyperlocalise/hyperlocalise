@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { useSelectionResult } from "@/components/ui/selection-result";
 
@@ -112,9 +112,8 @@ export const PastDueDate: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Due date" }));
     const field = await screen.findByRole("textbox");
     await userEvent.type(field, "3/15/2020{Enter}");
-    await expect(
-      await screen.findByText("The due date, Mar 15, 2020, has already passed."),
-    ).toBeVisible();
+    const warning = await screen.findByText("The due date, Mar 15, 2020, has already passed.");
+    await waitFor(() => expect(warning).toBeVisible());
     await userEvent.click(screen.getByRole("button", { name: "Set due date" }));
     await expect(args.onAction).toHaveBeenCalled();
   },

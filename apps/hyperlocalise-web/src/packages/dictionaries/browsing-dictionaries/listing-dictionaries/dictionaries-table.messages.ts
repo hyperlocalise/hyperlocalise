@@ -30,6 +30,11 @@ export const dictionariesTableMessages = defineMessages({
     id: "NkZLUWAgpm",
     description: "Dictionary word count column",
   },
+  updatedColumn: {
+    defaultMessage: "Updated",
+    id: "QMn8WOTGBC",
+    description: "Column in the list of dictionaries with when each one last changed",
+  },
   statusColumn: {
     defaultMessage: "Status",
     id: "+RyGd7ZcjZ",

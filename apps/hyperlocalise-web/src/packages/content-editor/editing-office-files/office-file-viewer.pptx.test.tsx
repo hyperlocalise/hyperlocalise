@@ -100,7 +100,7 @@ describe("ContentEditorOfficeFileViewerPane with a PowerPoint file", () => {
         : new Response(await buildPptxFixture()),
     );
     vi.stubGlobal("fetch", fetchDeck);
-    mountSlideViewer.mockResolvedValue({ dispose: vi.fn<() => void>() });
+    mountSlideViewer.mockResolvedValue({ dispose: vi.fn<() => void>(), isEmpty: false });
     mountSlidePreview.mockResolvedValue({
       reload: vi.fn<() => Promise<void>>(async () => undefined),
       showSlide: vi.fn<() => void>(),

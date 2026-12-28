@@ -64,8 +64,8 @@ export const githubAutoReviewRowMessages = defineMessages({
   },
   repositoriesLabel: {
     defaultMessage: "Repositories",
-    id: "F+fcXXTQxm",
-    description: "Label for the Auto-review repository checklist",
+    id: "GeFETht+my",
+    description: "Heading of the repositories that Auto-review can be turned on for",
   },
   additionalPromptLabel: {
     defaultMessage: "Additional prompt",
@@ -73,8 +73,8 @@ export const githubAutoReviewRowMessages = defineMessages({
     description: "Label for the shared Auto-review additional prompt",
   },
   additionalPromptPlaceholder: {
-    defaultMessage: "Optional. Extra localisation review instructions for this workspace.",
-    id: "Gs4Pgl/iTx",
+    defaultMessage: "Extra localisation review instructions for this workspace.",
+    id: "IbdnUqB3uf",
     description: "Placeholder for the Auto-review additional prompt textarea",
   },
   noGithub: {
@@ -92,10 +92,30 @@ export const githubAutoReviewRowMessages = defineMessages({
     id: "Df4sRuRJe/",
     description: "Link from Auto-review settings to the Integrations page",
   },
-  save: {
-    defaultMessage: "Save",
-    id: "QU4Ror5CEN",
-    description: "Button that saves GitHub Auto-review settings",
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "FoULwcbr/4",
+    description: "Button that saves an Auto-review setting again after it failed",
+  },
+  discardTitle: {
+    defaultMessage: "Discard this prompt?",
+    id: "g75JWdsgxn",
+    description: "Question when people close Auto-review settings with a prompt they didn't save",
+  },
+  discardDescription: {
+    defaultMessage: "What you typed will be lost.",
+    id: "xIt5ZYEkK4",
+    description: "Explains what happens when people discard the Auto-review prompt they typed",
+  },
+  keepEditing: {
+    defaultMessage: "Keep editing",
+    id: "ttXn/1MDpK",
+    description: "Button that goes back to the Auto-review prompt people typed",
+  },
+  discard: {
+    defaultMessage: "Discard",
+    id: "OmWBWJeQf8",
+    description: "Button that closes Auto-review settings without saving the prompt",
   },
   saveError: {
     defaultMessage: "Couldn't save the Auto-review settings.",

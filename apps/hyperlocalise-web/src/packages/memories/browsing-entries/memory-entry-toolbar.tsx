@@ -23,7 +23,7 @@ import {
   UploadSimpleIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
-import { FormattedDate, FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { TypographyP } from "@/components/ui/typography";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
@@ -54,6 +54,7 @@ import { memoryEntryOriginOption } from "@/packages/memories/describing-entries/
 
 import { MEMORY_ENTRY_ORIGINS, type MemoryEntryFilters } from "./memory-entry-filters";
 import { memoryEntryToolbarMessages as messages } from "./memory-entry-toolbar.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 type ReviewView = "all" | MemoryEntryReviewStatus;
 
@@ -75,6 +76,16 @@ function reviewViewLabel(
       return intl.formatMessage(messages.reviewTabRejected, { count: counts.rejected });
   }
 }
+
+/** Which way each order starts, as in the table's headings. */
+const FIRST_DIRECTION: Record<MemoryEntryFilters["sort"], MemoryEntryFilters["sortDir"]> = {
+  created_at: "desc",
+  updated_at: "desc",
+  source_text: "asc",
+  target_text: "asc",
+  review_status: "asc",
+  suggested_count: "desc",
+};
 
 /** Fields that hold one value of the list state. */
 const VALUE_FIELDS = [
@@ -150,8 +161,8 @@ function usageCategory(
           <FormattedMessage
             {...messages.neverSuggestedFrom}
             values={{
-              since: <FormattedDate value={countedSince} dateStyle="medium" />,
-              from: <FormattedDate value={unusedKnownFrom} dateStyle="medium" />,
+              since: formatFullDay(countedSince, intl),
+              from: formatFullDay(unusedKnownFrom, intl),
             }}
           />
         ) : (
@@ -371,9 +382,20 @@ export function MemoryEntryToolbar({
               orderOptions={[
                 { value: "created_at", label: intl.formatMessage(messages.sortCreatedAt) },
                 { value: "updated_at", label: intl.formatMessage(messages.sortUpdatedAt) },
+                { value: "source_text", label: intl.formatMessage(messages.sortSource) },
+                { value: "target_text", label: intl.formatMessage(messages.sortTranslation) },
+                { value: "review_status", label: intl.formatMessage(messages.sortReview) },
+                ...(usage
+                  ? [
+                      {
+                        value: "suggested_count" as const,
+                        label: intl.formatMessage(messages.sortUsed),
+                      },
+                    ]
+                  : []),
               ]}
               orderBy={state.sort}
-              onOrderByChange={(sort) => onStateChange({ sort })}
+              onOrderByChange={(sort) => onStateChange({ sort, sortDir: FIRST_DIRECTION[sort] })}
               orderDirection={state.sortDir}
               onOrderDirectionToggle={() =>
                 onStateChange({ sortDir: state.sortDir === "asc" ? "desc" : "asc" })

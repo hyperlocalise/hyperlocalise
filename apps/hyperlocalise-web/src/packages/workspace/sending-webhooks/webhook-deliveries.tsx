@@ -27,6 +27,7 @@ import { useAction } from "@/hooks/use-action";
 
 import type { WebhookDelivery } from "./webhooks";
 import { webhooksPageContentMessages as messages } from "./webhooks.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 const DELIVERY_STATUS_LABELS: Record<WebhookDelivery["status"], MessageDescriptor> = {
   succeeded: messages.deliverySucceeded,
@@ -124,7 +125,7 @@ export function WebhookDeliveries({
                 </Text>
               ) : null}
               <Text tagName="span" tone="subtle" size="inherit">
-                {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+                <ExactTime value={delivery.createdAt} />
               </Text>
               {done.markAt(delivery.id)}
               {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (

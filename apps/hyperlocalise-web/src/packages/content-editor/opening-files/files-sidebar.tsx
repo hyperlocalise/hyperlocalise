@@ -165,11 +165,7 @@ export function ContentEditorFilesSidebar({
                   />
                 }
               >
-                {hiddenFilesHidden ? (
-                  <EyeSlashIcon className="size-4" aria-hidden />
-                ) : (
-                  <EyeIcon className="size-4" aria-hidden />
-                )}
+                {hiddenFilesHidden ? <EyeSlashIcon aria-hidden /> : <EyeIcon aria-hidden />}
               </TooltipTrigger>
               <TooltipContent>
                 {intl.formatMessage(

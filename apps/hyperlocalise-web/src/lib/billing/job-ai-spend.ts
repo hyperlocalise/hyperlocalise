@@ -65,9 +65,13 @@ export async function readJobAiSpend(input: {
           eq(usageEvents.featureId, usageFeatureIds.aiTokens),
           eq(usageEvents.credentialSource, "gateway"),
           sql`${usageEvents.status} not in ('rejected', 'tracking_failed')`,
+          // The billing service charges these, and the query below adds them up.
+          sql`not exists (select 1 from ${usageOutbox} where ${usageOutbox.operationKey}
+            in (${usageEvents.operationKey}, ${usageEvents.operationKey} || ':call:0'))`,
         ),
       ),
-    // Lara is billed by the character through the billing service, which prices each record later.
+    // Lara always, and models with the new billing on, are charged by the billing service, which
+    // prices each record later.
     db
       .select({
         used: sql<string>`coalesce(sum(${usageOutbox.amountUsd}), 0)::text`,
@@ -78,7 +82,8 @@ export async function readJobAiSpend(input: {
       .where(
         and(
           eq(usageOutbox.organizationId, input.organizationId),
-          sql`starts_with(${usageOutbox.operationKey}, ${`job:${input.jobId}:run:`})`,
+          sql`starts_with(${usageOutbox.operationKey}, ${`job:${input.jobId}:`})`,
+          sql`${usageOutbox.payload} ->> 'credentialSource' is distinct from 'CREDENTIAL_SOURCE_BYOK'`,
         ),
       ),
   ]);

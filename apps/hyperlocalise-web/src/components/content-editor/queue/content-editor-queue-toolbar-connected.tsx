@@ -78,8 +78,12 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
+    onBulkEditLimits,
+    onBulkDeleteComments,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
+    onCopyTranslation,
+    copyTranslationProgress,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
@@ -110,8 +114,12 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
+    onBulkEditLimits?: () => void;
+    onBulkDeleteComments?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
+    onCopyTranslation?: (unsavedCount: number) => void;
+    copyTranslationProgress?: { completed: number; total?: number } | null;
     onImportBilingualFile?: CatBilingualImportHandler;
     isImportingBilingualFile?: boolean;
     findReplace?: ContentEditorFindReplaceHandlers;
@@ -246,6 +254,8 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
+        onBulkEditLimits={onBulkEditLimits}
+        onBulkDeleteComments={onBulkDeleteComments}
         isBulkActionPending={bulk.isPending}
         bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}
@@ -258,6 +268,8 @@ export const ContentEditorQueueToolbarConnected = observer(
         isBulkActionStopping={bulk.isStopping}
         onDownloadFilteredView={onDownloadFilteredView}
         isDownloadingFilteredView={isDownloadingFilteredView}
+        onCopyTranslation={onCopyTranslation}
+        copyTranslationProgress={copyTranslationProgress}
         onImportBilingualFile={onImportBilingualFile}
         isImportingBilingualFile={isImportingBilingualFile}
         findReplace={findReplace}

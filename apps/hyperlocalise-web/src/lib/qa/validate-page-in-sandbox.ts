@@ -95,18 +95,19 @@ function outputBytes(output: string | undefined) {
   return output ? utf8Bytes(output) : 0;
 }
 
+type CheckOutsideCli = "quality_estimate" | "custom_check" | "grammar" | "unedited_match";
+
 /**
  * Older sandbox CLIs reject an error severity on guidelines; go-svc runs that check, not the CLI.
- * The CLI rejects `quality_estimate`, `grammar` and `custom_check` as unknown checks: the scan's
- * estimate phase runs the first two, and go-svc the last.
+ * The CLI rejects the checks it does not know: the scan's estimate phase runs `quality_estimate` and
+ * `grammar`, go-svc `custom_check`, and the scan itself `unedited_match`.
  */
-function cliQaPolicy(
-  policy: QaCheckPolicy,
-): Omit<QaCheckPolicy, "quality_estimate" | "custom_check" | "grammar"> {
+function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, CheckOutsideCli> {
   const {
     quality_estimate: _qualityEstimate,
     custom_check: _customCheck,
     grammar: _grammar,
+    unedited_match: _uneditedMatch,
     ...checks
   } = policy;
   // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.
@@ -115,7 +116,7 @@ function cliQaPolicy(
       checkType,
       { enabled: setting.enabled, severity: setting.severity },
     ]),
-  ) as Omit<QaCheckPolicy, "quality_estimate" | "custom_check" | "grammar">;
+  ) as Omit<QaCheckPolicy, CheckOutsideCli>;
   return {
     ...levels,
     guideline: { enabled: policy.guideline.enabled, severity: "warning" },

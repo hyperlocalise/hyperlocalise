@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { BranchesIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { OptionRow } from "@/components/ui/option-row";
@@ -78,7 +77,6 @@ export function CreateDistributionDialog({
   const [initial] = useState(() => emptyDistributionDraft(options.branches));
   const [draft, setDraft] = useState(initial);
   const [showMissing, setShowMissing] = useState(false);
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
   const [isStorageOpen, setIsStorageOpen] = useState(false);
   /** The destination just connected from here, for the notice about it. */
   const [connected, setConnected] = useState<{ id: string; name: string } | null>(null);
@@ -101,17 +99,6 @@ export function CreateDistributionDialog({
     setDraft((current) => ({ ...current, ...next }));
     onDraftChange({ ...draft, ...next });
     setCreateError(null);
-  }
-
-  function requestClose() {
-    if (isSubmitting) {
-      return;
-    }
-    if (isDistributionDraftDirty(initial, draft)) {
-      setIsDiscardOpen(true);
-    } else {
-      onClose();
-    }
   }
 
   async function create() {
@@ -167,7 +154,7 @@ export function CreateDistributionDialog({
       <FormDialog
         open
         onOpenChange={(open) => {
-          if (!open) requestClose();
+          if (!open && !isSubmitting) onClose();
         }}
         title={<FormattedMessage {...messages.dialogTitle} />}
         description={<FormattedMessage {...messages.description} />}
@@ -213,6 +200,7 @@ export function CreateDistributionDialog({
         submitIcon={<PlusIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...messages.create} />}
         submitDisabled={hasConflict || isChecking}
+        hasChanges={isDistributionDraftDirty(initial, draft)}
         pending={isSubmitting}
         onSubmit={() => {
           setShowMissing(true);
@@ -332,17 +320,6 @@ export function CreateDistributionDialog({
             },
           })
         : null}
-
-      <ConfirmDialog
-        open={isDiscardOpen}
-        onOpenChange={setIsDiscardOpen}
-        title={<FormattedMessage {...messages.discardTitle} />}
-        description={<FormattedMessage {...messages.discardDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
-        confirmLabel={<FormattedMessage {...messages.discard} />}
-        destructive
-        onConfirm={onClose}
-      />
     </>
   );
 }

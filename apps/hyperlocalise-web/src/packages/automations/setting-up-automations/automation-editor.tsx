@@ -70,7 +70,9 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SaveForm, type SaveFormProps } from "@/components/ui/save-form";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -107,7 +109,10 @@ import {
   WORKSPACE_AUTOMATION_MODELS,
   type WorkspaceAutomationRunRecord,
 } from "@/lib/agents/workspace-automation-types";
-import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
+import type {
+  WorkspaceAutomationFormPart,
+  WorkspaceAutomationFormState,
+} from "@/lib/agents/workspace-automation-view-model";
 import {
   applyWorkspaceAutomationProjectSelection,
   workspaceAutomationFormCanActivate,
@@ -134,6 +139,8 @@ import {
 } from "./tool-defaults";
 import { ToolsSettings, type ConnectedToolParts } from "./tools-settings";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
+
+const NOTHING_UNSAVED: ReadonlySet<WorkspaceAutomationFormPart> = new Set();
 
 export type AutomationEditorTab = "settings" | "history";
 
@@ -341,7 +348,7 @@ function DeleteToolButton({
       onClick={onClick}
       tone="critical-on-hover"
     >
-      <TrashIcon className="size-4" />
+      <TrashIcon />
     </Button>
   );
 }
@@ -456,7 +463,7 @@ function HeaderModelSelector({
             <FormattedMessage {...automationEditorMessages.modelLabel} />:{" "}
           </VisuallyHidden>
           <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
-          <CaretDownIcon className="size-3.5" />
+          <CaretDownIcon className="size-4" />
         </TooltipTrigger>
         <TooltipContent>
           {intl.formatMessage(automationEditorMessages.modelDescription)}
@@ -554,9 +561,9 @@ function HeaderProjectSelector({
           />
         }
       >
-        <FoldersIcon className="size-4" />
+        <FoldersIcon />
         {isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
-        <CaretDownIcon className="size-3.5" />
+        <CaretDownIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
@@ -575,7 +582,7 @@ function HeaderProjectSelector({
           ) : null}
           {selectableProjects.map((project) => (
             <DropdownMenuItem key={project.id} onClick={() => handleProjectSelect(project.id)}>
-              <FoldersIcon className="size-4" />
+              <FoldersIcon />
               {project.name}
               {activeProjectId === project.id ? (
                 <DropdownMenuHint>
@@ -712,6 +719,7 @@ function SkillsSettings({
   disabled,
   error,
   form,
+  unsaved,
   onAddSkill,
   onChange,
 }: {
@@ -719,6 +727,7 @@ function SkillsSettings({
   disabled?: boolean;
   error?: string;
   form: WorkspaceAutomationFormState;
+  unsaved: boolean;
   onAddSkill: (skillId: string) => void;
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
@@ -726,7 +735,10 @@ function SkillsSettings({
   const attachedSkills = resolveWorkspaceAutomationSkills(form.skillIds);
 
   return (
-    <EditorSection title={intl.formatMessage(automationEditorMessages.skillsSection)}>
+    <EditorSection
+      title={intl.formatMessage(automationEditorMessages.skillsSection)}
+      unsaved={unsaved}
+    >
       <EditorPanel>
         {attachedSkills.length === 0 ? (
           <Box
@@ -772,7 +784,7 @@ function SkillsSettings({
               />
             }
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <FormattedMessage {...automationEditorMessages.addSkill} />
           </DropdownMenuTrigger>
           <DropdownMenuContent width="xs" align="start" sideOffset={2}>
@@ -781,7 +793,7 @@ function SkillsSettings({
               return (
                 <DropdownMenuSub key={category}>
                   <DropdownMenuSubTrigger>
-                    <CategoryIcon className="size-4" />
+                    <CategoryIcon />
                     <Box tagName="span" flexSize="grow">
                       <FormattedMessage {...SKILL_CATEGORY_LABELS[category]} />
                     </Box>
@@ -927,11 +939,7 @@ function SuggestionChip({
 
         onClick={() => onAdd(suggestion)}
       >
-        {suggestion.kind === "skill" ? (
-          <SkillIcon skill={suggestion.skill} className="size-3.5" />
-        ) : (
-          <PlusIcon className="size-3.5" />
-        )}
+        {suggestion.kind === "skill" ? <SkillIcon skill={suggestion.skill} /> : <PlusIcon />}
         {name}
         {unavailableHint ? (
           <Text tagName="span" tone="subtle" size="inherit">
@@ -1023,6 +1031,8 @@ export function AutomationEditor({
   runHistoryRefreshing,
   onRefreshRunHistory,
   initialEditorTab,
+  saveForm,
+  unsaved = NOTHING_UNSAVED,
 }: ConnectedToolParts & {
   actions?: ReactNode;
   /** Says that one of the actions failed, under them. */
@@ -1046,13 +1056,17 @@ export function AutomationEditor({
   onChange: (next: WorkspaceAutomationFormState) => void;
   /** Who owns a saved automation. A change that fails is shown with `failure`. */
   renderOwner?: (failure: FailureNoticeState) => ReactNode;
-  renderTriggerSettings: () => ReactNode;
+  renderTriggerSettings: (unsaved: boolean) => ReactNode;
   onRefreshRunHistory?: () => void;
   runHistory?: WorkspaceAutomationRunRecord[];
   /** The run whose details the history starts with open. */
   openRunId?: string;
   runHistoryRefreshing?: boolean;
   initialEditorTab?: AutomationEditorTab;
+  /** Saves a saved automation. A new one is created from the page's own button. */
+  saveForm?: Omit<SaveFormProps, "children" | "changes" | "spacing">;
+  /** The parts that differ from what is saved. */
+  unsaved?: ReadonlySet<WorkspaceAutomationFormPart>;
 }) {
   const intl = useIntl();
   const ownerFailure = useFailureNotice();
@@ -1171,8 +1185,8 @@ export function AutomationEditor({
     );
   };
 
-  return (
-    <div ref={editorRef} className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+  const content = (
+    <>
       <Rows tagName="section" spacing="1.5u">
         {/* The actions drop under the name when both do not fit, as with the assistant open. */}
         <Row
@@ -1186,17 +1200,20 @@ export function AutomationEditor({
             <Label htmlFor="automation-name" visuallyHidden>
               <FormattedMessage {...automationEditorMessages.automationNameLabel} />
             </Label>
-            <Input
-              id="automation-name"
-              value={form.name}
-              disabled={disabled}
-              placeholder={intl.formatMessage(
-                automationEditorMessages.untitledAutomationPlaceholder,
-              )}
-              variant="title"
-              size="lg"
-              onChange={(event) => onChange({ ...form, name: event.target.value })}
-            />
+            <Row spacing="1u" alignY="center" constrainChildren={false}>
+              <Input
+                id="automation-name"
+                value={form.name}
+                disabled={disabled}
+                placeholder={intl.formatMessage(
+                  automationEditorMessages.untitledAutomationPlaceholder,
+                )}
+                variant="title"
+                size="lg"
+                onChange={(event) => onChange({ ...form, name: event.target.value })}
+              />
+              {unsaved.has("name") ? <UnsavedMark /> : null}
+            </Row>
             <FieldError size="xsmall">{errors.name}</FieldError>
           </Column>
           {actions ? (
@@ -1219,24 +1236,21 @@ export function AutomationEditor({
           textTone="subtle"
         >
           <label className="flex items-center gap-2 text-foreground">
-            <Switch
+            <Checkbox
               checked={form.status === "active"}
               disabled={disabled || !canActivate}
               onCheckedChange={(checked) =>
                 onChange({
                   ...form,
-                  status: checked ? "active" : "paused",
+                  status: checked === true ? "active" : "paused",
                 })
               }
             />
             <Text tagName="span" size="inherit">
-              {form.status === "active" ? (
-                <FormattedMessage {...automationEditorMessages.statusActive} />
-              ) : (
-                <FormattedMessage {...automationEditorMessages.statusPaused} />
-              )}
+              <FormattedMessage {...automationEditorMessages.statusActive} />
             </Text>
           </label>
+          {unsaved.has("status") ? <UnsavedMark /> : null}
           {renderOwner ? (
             <>
               <MetadataSeparator />
@@ -1252,8 +1266,10 @@ export function AutomationEditor({
             onChange={onChange}
             projects={projects}
           />
+          {unsaved.has("project") ? <UnsavedMark /> : null}
           <MetadataSeparator />
           <HeaderModelSelector disabled={disabled} form={form} onChange={onChange} />
+          {unsaved.has("model") ? <UnsavedMark /> : null}
           {form.triggerMode !== "manual" ? (
             <>
               <MetadataSeparator />
@@ -1302,10 +1318,12 @@ export function AutomationEditor({
         ) : null}
 
         <TabsContent value="settings" spacing="3u">
-          {renderTriggerSettings()}
+          {renderTriggerSettings(unsaved.has("trigger"))}
 
           <EditorSection
             title={intl.formatMessage(automationEditorMessages.agentInstructionsSection)}
+            optional={form.skillIds.length > 0}
+            unsaved={unsaved.has("instructions")}
             titleAside={
               <SuggestionChips
                 disabled={disabled}
@@ -1340,6 +1358,7 @@ export function AutomationEditor({
             connections={skillConnections}
             disabled={disabled}
             error={errors.skills}
+            unsaved={unsaved.has("skills")}
             form={form}
             onAddSkill={requestAddSkill}
             onChange={onChange}
@@ -1358,6 +1377,7 @@ export function AutomationEditor({
             renderToolDefaults={renderToolDefaults}
             renderToolSettings={renderToolSettings}
             renderToolValues={renderToolValues}
+            unsaved={unsaved.has("tools")}
           />
         </TabsContent>
 
@@ -1403,6 +1423,18 @@ export function AutomationEditor({
           setRiskySkillId(null);
         }}
       />
+    </>
+  );
+
+  return (
+    <div ref={editorRef} className="mx-auto w-full max-w-5xl">
+      {saveForm ? (
+        <SaveForm {...saveForm} changes={unsaved.size}>
+          {content}
+        </SaveForm>
+      ) : (
+        <Rows spacing="3u">{content}</Rows>
+      )}
     </div>
   );
 }

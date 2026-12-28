@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkState } from "@/packages/content-editor/explaining-translations/ai-mark";
 import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,6 +33,7 @@ import {
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { selectFilteredWordCount } from "@/components/content-editor/workspace/views/content-editor-workspace-view-model";
+import { StringSearchMatches } from "@/packages/content-editor/filtering-strings/string-search-matches";
 import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
 import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
@@ -132,7 +134,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilter = "all",
   queueFilterQualifier,
   queueAdvanced,
-  onResetFilters,
+  onClearSearch,
+  onClearFilters,
   onSearchComments,
   organizationSlug,
   projectId,
@@ -166,6 +169,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch,
   showTmMatchColumn,
   tmMatchPercentBySegmentId,
+  aiMarkBySegmentId,
+  onShowHowTranslated,
   screenshotBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
@@ -199,8 +204,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilter?: ContentEditorQueueFilter;
   queueFilterQualifier?: string;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
-  /** Turns off the filter, search and tags, from the empty state. */
-  onResetFilters?: () => void;
+  /** Empties the search, from the empty state. */
+  onClearSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search, from the empty state. */
+  onClearFilters?: () => void;
   /** Looks for the search in comments instead, from the empty state. */
   onSearchComments?: () => void;
   /** Name the member or job of a "Translated by" filter in the empty state. */
@@ -241,6 +248,10 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   showTmMatchColumn?: boolean;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  /** The strings AI translated, marked under their match %. */
+  aiMarkBySegmentId?: ReadonlyMap<string, AiMarkState>;
+  /** Opens the panel that says how a string was translated. */
+  onShowHowTranslated?: (segmentId: string) => void;
   /** Shows the screenshot column when set. */
   screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
   primaryActionLabel?: string;
@@ -266,8 +277,6 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   const hasSearch = search.trim().length > 0;
   const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
   const emptyCopy = resolveContentEditorQueueEmptyCopy({
-    hasSearch,
-    hasActiveFilter,
     ingestState: fileContext.ingestState,
     ingestError: fileContext.ingestError,
   });
@@ -319,7 +328,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             copy={emptyCopy}
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
-            onReset={onResetFilters}
+            onClearSearch={onClearSearch}
+            onClearFilters={onClearFilters}
             onSearchComments={onSearchComments}
             organizationSlug={organizationSlug}
             projectId={projectId}
@@ -329,65 +339,69 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             scope="editor"
             resetKeys={[focusedSegmentId, segments.length]}
           >
-            <ContentEditorSideBySideVirtualList
-              segments={segments}
-              nearbyStrings={nearbyStrings}
-              focusedSegmentId={focusedSegmentId}
-              dirtySegmentIds={dirtySegmentIds}
-              canEdit={canEditTranslations}
-              loadingSegmentIds={loadingSegmentIds}
-              isApproving={isApproving}
-              isSavingDraft={isSavingDraft}
-              isPostingComment={isPostingComment}
-              isLookingUpContext={isLookingUpContext}
-              isAiSuggestionLoading={isAiSuggestionLoading}
-              isFormatChecksLoading={isFormatChecksLoading}
-              isImageBusy={isImageBusy}
-              isImageGenerating={isImageGenerating}
-              generatingImageSegmentId={generatingImageSegmentId}
-              canUseAiRecommendation={canUseAiRecommendation}
-              focusedIntelligence={focusedIntelligence}
-              aiRecommendationError={aiRecommendationError}
-              aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
-              formatChecks={formatChecks}
-              segmentFormatChecks={segmentFormatChecks}
-              formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
-              primaryActionLabel={primaryActionLabel}
-              segmentShareUrl={segmentShareUrl}
-              onFocusSegment={onFocusSegment}
-              onVisibleRangeChange={handleVisibleRangeChange}
-              onTargetChange={onTargetChange}
-              onApprove={onApprove}
-              onSaveDraft={onSaveDraft}
-              onAddToIssueSheet={onAddToIssueSheet}
-              onUseAiSuggestion={onUseAiSuggestion}
-              onUseTmMatch={onUseTmMatch}
-              onExplainGuideline={onExplainGuideline}
-              explainingGuidelineCheckId={explainingGuidelineCheckId}
-              onGenerateAiRecommendation={onGenerateAiRecommendation}
-              onTreatAsImage={onTreatAsImage}
-              onTreatAsVideo={onTreatAsVideo}
-              onRegenerateImage={onRegenerateImage}
-              onUploadImage={onUploadImage}
-              onToggleLocked={onToggleLocked}
-              checkedSegmentIds={checkedSegmentIds}
-              showSelection={showSelection}
-              onToggleSegmentChecked={onToggleSegmentChecked}
-              onRowSelectGesture={onRowSelectGesture}
-              hasMore={hasMoreQueue}
-              isLoadingMore={isFetchingPage}
-              onNearEnd={onLoadMoreQueue}
-              density={store.ui.density}
-              oneLine={store.ui.oneLine}
-              textSize={store.ui.textSize}
-              showSegmentNumbers={store.ui.showSegmentNumbers}
-              showTmMatchColumn={showTmMatch}
-              tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
-              showScreenshotColumn={screenshotBySegmentId !== undefined}
-              screenshotBySegmentId={screenshotBySegmentId}
-              showContextNotes={store.ui.showContextNotes}
-              renderRow={renderRow}
-            />
+            <StringSearchMatches search={search} options={queueAdvanced}>
+              <ContentEditorSideBySideVirtualList
+                segments={segments}
+                nearbyStrings={nearbyStrings}
+                focusedSegmentId={focusedSegmentId}
+                dirtySegmentIds={dirtySegmentIds}
+                canEdit={canEditTranslations}
+                loadingSegmentIds={loadingSegmentIds}
+                isApproving={isApproving}
+                isSavingDraft={isSavingDraft}
+                isPostingComment={isPostingComment}
+                isLookingUpContext={isLookingUpContext}
+                isAiSuggestionLoading={isAiSuggestionLoading}
+                isFormatChecksLoading={isFormatChecksLoading}
+                isImageBusy={isImageBusy}
+                isImageGenerating={isImageGenerating}
+                generatingImageSegmentId={generatingImageSegmentId}
+                canUseAiRecommendation={canUseAiRecommendation}
+                focusedIntelligence={focusedIntelligence}
+                aiRecommendationError={aiRecommendationError}
+                aiRecommendationCreditExhausted={aiRecommendationCreditExhausted}
+                formatChecks={formatChecks}
+                segmentFormatChecks={segmentFormatChecks}
+                formatCheckLoadingSegmentIds={formatCheckLoadingSegmentIds}
+                primaryActionLabel={primaryActionLabel}
+                segmentShareUrl={segmentShareUrl}
+                onFocusSegment={onFocusSegment}
+                onVisibleRangeChange={handleVisibleRangeChange}
+                onTargetChange={onTargetChange}
+                onApprove={onApprove}
+                onSaveDraft={onSaveDraft}
+                onAddToIssueSheet={onAddToIssueSheet}
+                onUseAiSuggestion={onUseAiSuggestion}
+                onUseTmMatch={onUseTmMatch}
+                onExplainGuideline={onExplainGuideline}
+                explainingGuidelineCheckId={explainingGuidelineCheckId}
+                onGenerateAiRecommendation={onGenerateAiRecommendation}
+                onTreatAsImage={onTreatAsImage}
+                onTreatAsVideo={onTreatAsVideo}
+                onRegenerateImage={onRegenerateImage}
+                onUploadImage={onUploadImage}
+                onToggleLocked={onToggleLocked}
+                checkedSegmentIds={checkedSegmentIds}
+                showSelection={showSelection}
+                onToggleSegmentChecked={onToggleSegmentChecked}
+                onRowSelectGesture={onRowSelectGesture}
+                hasMore={hasMoreQueue}
+                isLoadingMore={isFetchingPage}
+                onNearEnd={onLoadMoreQueue}
+                density={store.ui.density}
+                oneLine={store.ui.oneLine}
+                textSize={store.ui.textSize}
+                showSegmentNumbers={store.ui.showSegmentNumbers}
+                showTmMatchColumn={showTmMatch}
+                tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+                aiMarkBySegmentId={aiMarkBySegmentId}
+                onShowHowTranslated={onShowHowTranslated}
+                showScreenshotColumn={screenshotBySegmentId !== undefined}
+                screenshotBySegmentId={screenshotBySegmentId}
+                showContextNotes={store.ui.showContextNotes}
+                renderRow={renderRow}
+              />
+            </StringSearchMatches>
           </ContentEditorPanelErrorBoundary>
         )}
 

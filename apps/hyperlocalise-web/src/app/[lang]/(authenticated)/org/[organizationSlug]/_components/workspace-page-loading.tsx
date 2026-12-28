@@ -29,12 +29,14 @@ import {
   SettingsPageSkeleton,
 } from "@/packages/workspace/loading-pages/page-skeleton";
 
+import { EarlyPage } from "./early-page";
+
 /**
  * What every `loading.tsx` under the workspace shows as soon as a link is clicked.
  *
  * Next.js shows the `loading.tsx` of the folder in which the two pages part, so a folder needs its
  * own when people move between the pages in it. That file does not know which page opens, so the
- * address decides the shape here.
+ * address decides here: the page itself in its loading state (`EarlyPage`), or a shape close to it.
  */
 export function WorkspacePageLoading() {
   const pathname = usePathname();
@@ -81,5 +83,5 @@ function PageSkeleton({ pathname }: { pathname: string }) {
     );
   }
 
-  return <ListPageSkeleton />;
+  return <EarlyPage fallback={<ListPageSkeleton />} />;
 }

@@ -53,7 +53,6 @@ const meta = {
     titleVisibility: { control: "inline-radio", options: ["shell", "visible"] },
     description: { control: "text" },
     icon: { control: false },
-    back: { control: false },
     badge: { control: false },
     meta: { control: false },
     actions: { control: false },
@@ -171,12 +170,11 @@ export const LongLocalizedTitleNarrow: Story = {
   },
 };
 
-/** A resource's page: the way back, its status beside the name, and its counts under it. */
+/** A resource's page: its status beside the name, and its counts under it. */
 export const ResourceDetail: Story = {
   render: () => (
     <PageHeader
       titleVisibility="visible"
-      back={{ label: "Translation memories", link: <a href="#memories" /> }}
       title="Product UI"
       badge={
         <Badge intent="neutral" appearance="muted">

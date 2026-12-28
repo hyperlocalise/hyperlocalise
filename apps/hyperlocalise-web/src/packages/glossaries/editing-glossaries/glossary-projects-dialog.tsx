@@ -137,7 +137,7 @@ export const GlossaryProjectsDialog = observer(function GlossaryProjectsDialog({
                     onClick={() => store.add(project)}
                   >
                     <PlusIcon data-icon="inline-start" />
-                    <ProjectsIcon aria-hidden className="size-4" />
+                    <ProjectsIcon aria-hidden />
                     <Text tagName="span" lineClamp={1} size="inherit">
                       {project.name}
                     </Text>
@@ -374,7 +374,7 @@ function GlossaryOrderItem({
             />
           }
         >
-          <DotsSixVerticalIcon className="size-4" />
+          <DotsSixVerticalIcon className="size-3.5" />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
       </Tooltip>

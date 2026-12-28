@@ -17,6 +17,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, type ComponentProps } from "react";
 
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
+import { loadPageCode } from "@/lib/navigation/page-code";
 import { isReadOnServer } from "@/lib/navigation/read-on-server";
 
 /** How long the pointer or the focus rests on a link before its page is fetched, so that moving across a menu fetches nothing. */
@@ -49,7 +50,10 @@ export function OrgNavLink({
   const fetchAhead = (delay: number) => {
     cancel();
     if (props.prefetch === false || isReadOnServer(localizedHref)) return;
-    timer.current = setTimeout(() => router.prefetch(localizedHref, { kind: "full" }), delay);
+    timer.current = setTimeout(() => {
+      router.prefetch(localizedHref, { kind: "full" });
+      loadPageCode(localizedHref);
+    }, delay);
   };
 
   return (

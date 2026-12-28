@@ -19,7 +19,6 @@ import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { getCrowdinTargetLocales } from "./provider-crowdin-job-display";
@@ -31,6 +30,8 @@ export type ApiJob = {
   projectId: string | null;
   createdByUserId: string | null;
   ownerUserId?: string | null;
+  /** Who has a native job, for someone who reaches it through its project. */
+  ownerName?: string | null;
   assigneeType?: "user" | "agent" | null;
   /** When the owner accepted the task; null while they have not answered. */
   ownerAcceptedAt?: string | null;
@@ -104,11 +105,6 @@ export function formatJobStatusLabel(status: ApiJob["status"]) {
   return jobStatusLabels[status];
 }
 
-/** Far due dates read better as "in 2 months" than as a date. */
-export function formatJobTime(value: string, intl: TimestampIntl, now = Date.now()) {
-  return formatRelativeTimestamp(value, intl, now, { distant: "relative" });
-}
-
 export function sourceLabel(job: ApiJob) {
   return getTmsProviderBranding(job.externalProviderKind).name;
 }
@@ -134,6 +130,7 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
 
 function assignees(job: ApiJob) {
   if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
+  if (job.ownerName) return job.ownerName;
   if (job.assigneeType === "agent") return "Agent";
   return "";
 }

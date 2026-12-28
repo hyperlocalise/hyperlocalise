@@ -30,6 +30,7 @@ import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { dueDateMessages } from "@/components/ui/due-date.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
+import { nothingFoundMessages, nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -61,8 +62,8 @@ import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
-import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -195,13 +196,19 @@ function identifierField(page: Page) {
   });
 }
 
+function saveIdentifierButton(page: Page) {
+  return textSettingButton(
+    page,
+    "save",
+    uiText(projectSettingsPageContentMessages.identifierLabel),
+  );
+}
+
 /** Opens a project's settings and saves this identifier. */
 async function saveIdentifier(page: Page, project: NativeProjectFixture, identifier: string) {
   await openSettings(page, project, "general");
   await identifierField(page).fill(identifier);
-  const answer = await saveAnswer(page, "PATCH", () =>
-    button(page, projectSettingsPageContentMessages.saveGeneralSettings).click(),
-  );
+  const answer = await saveAnswer(page, "PATCH", () => saveIdentifierButton(page).click());
   expect(answer).toEqual({ status: 200, error: undefined });
   // Until the page says so, leaving it asks first.
   await waitForDone(page, doneMarkMessages.saved);
@@ -527,10 +534,10 @@ describe("creating, editing and finding projects", () => {
 
       await search.fill("no project has this name");
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
-      // The button is the part of the message inside <clear>.
-      const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageViewMessages.noSearchResults.defaultMessage),
-      )![1]!;
+      await page
+        .getByText(uiText(nothingFoundTitles.projects, { query: "no project has this name" }))
+        .waitFor();
+      const clearLabel = uiText(nothingFoundMessages.clearSearch);
       // The search field has a clear button with the same name, which shows only an icon.
       await page
         .getByRole("button", { name: clearLabel, exact: true })
@@ -631,14 +638,18 @@ describe("creating, editing and finding projects", () => {
       const { identifier: original } = await readProject(project.projectId);
 
       await openSettings(page, project, "general");
-      const save = button(page, projectSettingsPageContentMessages.saveGeneralSettings);
+      const save = saveIdentifierButton(page);
       await identifierField(page).fill(taken);
       expect(await saveAnswer(page, "PATCH", () => save.click())).toEqual({
         status: 409,
         error: "identifier_taken",
       });
       // go-svc writes this text.
-      await expectFailure(page, "This project identifier is already in use");
+      await page
+        .getByTestId("page-project-settings")
+        .getByRole("alert")
+        .filter({ hasText: "This project identifier is already in use" })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       for (const wrong of ["1SHOP", "ABCDEFGHIJK"]) {
         await identifierField(page).fill(wrong);
@@ -730,19 +741,19 @@ describe("creating, editing and finding projects", () => {
       const { organizationId } = await localIds(identity);
       const typed = "Not saved E2E";
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(projectDialogMessages.discardTitle),
+        name: uiText(formDialogMessages.discardTitle),
       });
 
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
       await nameField(dialog).fill(typed);
       await page.keyboard.press("Escape");
-      await button(confirm, projectDialogMessages.keepEditing).click();
+      await button(confirm, formDialogMessages.keepEditing).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await nameField(dialog).inputValue()).toBe(typed);
 
       await button(dialog, formDialogMessages.cancel).click();
-      await button(confirm, projectDialogMessages.discard).click();
+      await button(confirm, formDialogMessages.discard).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectNames(organizationId)).toEqual([]);

@@ -35,19 +35,20 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Text } from "@/components/ui/typography";
 import { WrittenBy } from "@/components/ui/written-by";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatTimeOfDay, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
-import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import type {
   ActivityLogActor,
   ActivityLogItem,
 } from "@/packages/workspace/following-activity/activity-log-list";
+import { activityLogTimelineActor } from "@/packages/workspace/following-activity/activity-log-actor";
 
 import {
   SEGMENT_ACTIVITY_FILTERS,
   type SegmentActivityFilter,
   type SegmentActivityKind,
 } from "./activity-kinds";
+import { SavedText } from "./saved-text";
 import type { SavedVersion } from "./saved-version";
 import {
   matchesStringHistoryFilter,
@@ -64,16 +65,7 @@ export function historyActor(
   provenance?: SavedVersion["provenance"],
 ): TimelineActor {
   if (provenance === "translation_job" || provenance === "agent") return { kind: "agent" };
-  switch (actor.kind) {
-    case "user":
-      return { kind: "user", name: actor.displayName, userId: actor.userId };
-    case "agent":
-      return { kind: "agent" };
-    case "api_key":
-      return { kind: "api_key", name: actor.displayName };
-    default:
-      return { kind: "system", name: actor.displayName };
-  }
+  return activityLogTimelineActor(actor);
 }
 
 const KIND_ACTIONS: Record<SegmentActivityKind, TimelineAction> = {
@@ -111,6 +103,8 @@ export function historyEventTitle(item: ActivityLogItem): MessageDescriptor {
       return messages.unhidden;
     case "string_segment_commented":
       return messages.commented;
+    case "string_segment_comments_deleted":
+      return messages.commentsDeleted;
     case "string_segment_qa_finding_ignored":
       return messages.qaIgnored;
     case "string_segment_qa_finding_reopened":
@@ -264,9 +258,12 @@ export function StringHistory({
       </SegmentedControl>
 
       {visible.length === 0 ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
-        </Text>
+        // With older rows to load, "nothing has changed" would be wrong.
+        entries.length === 0 && onLoadOlder ? null : (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
+          </Text>
+        )
       ) : (
         <Timeline
           items={visible}
@@ -446,7 +443,7 @@ function TextRow({
         <Collapsible>
           <CollapsibleTrigger variant="text" size="xsmall">
             <FormattedMessage {...messages.edits} values={{ count: entry.saves.length }} />
-            <CaretDownIcon aria-hidden className="size-3 group-aria-expanded:rotate-180" />
+            <CaretDownIcon aria-hidden className="size-3.5 group-aria-expanded:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent paddingTop="1u">
             <List ordered spacing="1.5u">
@@ -454,7 +451,7 @@ function TextRow({
                 <Box key={save.version.id} tagName="li" border="start" paddingStart="1.5u">
                   <Row spacing="1u" alignY="center" align="spaceBetween">
                     <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                      {intl.formatDate(save.version.createdAt, { timeStyle: "short" })}
+                      {formatTimeOfDay(save.version.createdAt, intl)}
                     </Text>
                     {onRestore && !save.isCurrentText ? (
                       <RestoreButton
@@ -550,36 +547,5 @@ function RestoreButton({
       <ArrowCounterClockwiseIcon data-icon="inline-start" />
       <FormattedMessage {...(restoringId === version.id ? messages.restoring : messages.restore)} />
     </Button>
-  );
-}
-
-/** A text marked against the one before it, when that one is known. */
-function SavedText({
-  before,
-  after,
-  locale,
-}: {
-  before: string | undefined;
-  after: string;
-  locale: string;
-}) {
-  if (!after && !before) {
-    return (
-      <Text size="small" fontStyle="italic" tone="subtle">
-        <FormattedMessage {...messages.emptyText} />
-      </Text>
-    );
-  }
-  return (
-    <Text
-      size="small"
-      lineHeight="relaxed"
-      breakBehavior="word"
-      preserveWhitespace
-      lang={locale}
-      dir="auto"
-    >
-      <RevisionDiffText before={before ?? after} after={after} locale={locale} />
-    </Text>
   );
 }

@@ -17,7 +17,7 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
-import { loadResultBeforeRetry } from "@/lib/translation/earlier-output-files";
+import { loadResultBeforeRetry, partialResultFiles } from "@/lib/translation/earlier-output-files";
 import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { combineStringResults } from "./string-translation-by-model";
 import type { TranslationModelChoice } from "./translation-model-choice";
@@ -705,6 +705,7 @@ class TranslationJobCompletionService {
       operationKey,
       autumnEventName: "translation_job.completed",
       unit: "job",
+      meter: { lineItemId: "ai.translate.tokens" },
       tokenUsage: tokenUsage ?? null,
       aiCreditModelId: tokenUsage?.modelId,
       aiCreditCredentialSource: tokenUsage?.credentialSource,
@@ -754,9 +755,9 @@ class TranslationJobCompletionService {
         set: {
           status,
           outcomePayload: finished
-            ? { outputFiles: before.outputFiles }
+            ? partialResultFiles(before)
             : {
-                ...(before ? { outputFiles: before.outputFiles } : {}),
+                ...(before ? partialResultFiles(before) : {}),
                 code: input.code,
                 message: input.message,
                 ...(failedLocales.length > 0 ? { failedLocales } : {}),

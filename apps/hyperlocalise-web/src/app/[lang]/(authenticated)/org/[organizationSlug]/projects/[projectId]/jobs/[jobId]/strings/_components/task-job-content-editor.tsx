@@ -44,6 +44,7 @@ import {
   resolveJobContentEditorSelectableTargetLocales,
   selectJobContentEditorTargetLocale,
 } from "./job-content-editor-target-locale";
+import { useJobNameInPath } from "./use-job-name-in-path";
 
 function readSourceLocale(job: JobDetailRecord): string | null {
   const payload = job.inputPayload;
@@ -90,6 +91,7 @@ export function TaskJobContentEditor({
   const { client: goSvcClient } = useGoSvcClient();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const taskHref = `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
+  useJobNameInPath({ organizationSlug, jobId });
 
   const jobQuery = useQuery({
     queryKey: ["task-job-content-editor", organizationSlug, projectId, jobId],
@@ -216,7 +218,7 @@ export function TaskJobContentEditor({
         projectId,
         showFileSidebar: false,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: () => undefined,
         onLocaleChange: handleLocaleChange,

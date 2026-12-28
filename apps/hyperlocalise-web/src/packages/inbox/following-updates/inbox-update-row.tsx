@@ -20,6 +20,7 @@ import {
   CalendarBlankIcon,
   ChatTextIcon,
   CoinsIcon,
+  CreditCardIcon,
   FlagIcon,
   PlayIcon,
   UserCheckIcon,
@@ -55,6 +56,7 @@ import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { isService, serviceName } from "@/packages/projects/tracking-syncs/content-source";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 import {
   isStringComment,
@@ -63,6 +65,7 @@ import {
   type InboxUpdateKind,
 } from "./inbox-updates";
 import { inboxBellMessages as messages } from "./inbox-bell.messages";
+import { formatPlanRequest } from "./plan-request.messages";
 import { UnreadDot } from "./unread-dot";
 
 /** Members have the Inbox page. Vendors have only this panel, and open their tasks from it. */
@@ -90,6 +93,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   projectOverdue: { label: messages.projectOverdue, icon: OverdueIcon, tone: "destructive" },
   aiCreditLow: { label: messages.aiCreditLow, icon: CoinsIcon, tone: "warning" },
   aiCreditUsedUp: { label: messages.aiCreditUsedUp, icon: CoinsIcon, tone: "destructive" },
+  planRequested: { label: messages.planRequested, icon: CreditCardIcon, tone: "warning" },
   webhookStopped: { label: messages.webhookStopped, icon: WebhooksLogoIcon, tone: "destructive" },
   contentSyncFailed: { label: messages.contentSyncFailed, icon: SyncIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
@@ -155,6 +159,7 @@ const BY_SOMEONE: Partial<
   statusChanged: { label: messages.statusChangedBy, intent: "warning" },
   assigneeChanged: { label: messages.assigneeChangedBy, intent: "neutral" },
   sourceMistake: { label: messages.sourceMistakeBy, intent: "warning" },
+  planRequested: { label: messages.planRequested, intent: "warning" },
 };
 
 /** What the button says, where it does not open a task or a string. */
@@ -167,6 +172,7 @@ const ACTIONS: Partial<Record<InboxUpdateKind, MessageDescriptor>> = {
   projectOverdue: messages.openProject,
   aiCreditLow: messages.openBilling,
   aiCreditUsedUp: messages.openBilling,
+  planRequested: messages.changePlan,
   webhookStopped: messages.openWebhooks,
   contentSyncFailed: messages.openSync,
 };
@@ -213,13 +219,7 @@ export function formatNewDueDate(
   previousDueAt: string | null | undefined,
   intl: IntlShape,
 ) {
-  const format = (value: string) =>
-    intl.formatDate(value, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
+  const format = (value: string) => formatDayAndTime(value, intl);
   return previousDueAt && Date.parse(previousDueAt) !== Date.parse(dueAt)
     ? intl.formatMessage(messages.nowDueWas, {
         dueAt: format(dueAt),
@@ -251,8 +251,22 @@ export function formatSyncFailed(
     : intl.formatMessage(messages.contentSyncFailed);
 }
 
+/** "Lena Fischer asks for more seats". */
+export function formatPlanRequested(
+  notification: {
+    actor?: InboxNotification["actor"];
+    payload: { planFeatureId?: string };
+  },
+  intl: IntlShape,
+) {
+  return formatPlanRequest(intl, {
+    name: namedActor(notification)?.displayName ?? intl.formatMessage(messages.someone),
+    featureId: notification.payload.planFeatureId,
+  });
+}
+
 /** Whoever acted, when they have a name. go-svc names a person without one by their id. */
-function namedActor(notification: InboxNotification) {
+function namedActor(notification: { actor?: InboxNotification["actor"] }) {
   const { actor } = notification;
   return actor && actor.displayName !== actor.userId ? actor : null;
 }
@@ -330,22 +344,24 @@ function UpdateStatus({
         ? formatUrgent(payload, intl)
         : kind === "contentSyncFailed"
           ? formatSyncFailed(payload, intl)
-          : DUE_KINDS.has(kind) && dueAt
-            ? formatDue(dueAt, now, intl)
-            : bySomeone && actor
-              ? intl.formatMessage(bySomeone.label, {
-                  name: actor.displayName,
-                  duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-                })
-              : intl.formatMessage(kindLook(kind, audience).label, {
-                  duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-                  count:
-                    payload.errorsChange ??
-                    payload.stringCount ??
-                    payload.proposalCount ??
-                    payload.openJobCount ??
-                    (kind === "qaErrors" ? 0 : 1),
-                });
+          : kind === "planRequested"
+            ? formatPlanRequested(notification, intl)
+            : DUE_KINDS.has(kind) && dueAt
+              ? formatDue(dueAt, now, intl)
+              : bySomeone && actor
+                ? intl.formatMessage(bySomeone.label, {
+                    name: actor.displayName,
+                    duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                  })
+                : intl.formatMessage(kindLook(kind, audience).label, {
+                    duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
+                    count:
+                      payload.errorsChange ??
+                      payload.stringCount ??
+                      payload.proposalCount ??
+                      payload.openJobCount ??
+                      (kind === "qaErrors" ? 0 : 1),
+                  });
   const isLate = kind === "overdue" || kind === "late" || kind === "projectOverdue";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)

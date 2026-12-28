@@ -47,11 +47,6 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "q7oSHUgy5r",
     description: "Live status announcing how many translation memory entries match the query",
   },
-  empty: {
-    defaultMessage: "No entries match this search.",
-    id: "UBL2U2Jzs0",
-    description: "Empty state when translation memory entry search returns no rows",
-  },
   emptyNoFilters: {
     defaultMessage: "No entries yet.",
     id: "nYl8yPSIEu",
@@ -87,6 +82,16 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "KJawijx5bo",
     description: "Column header for the review state of translation memory entries",
   },
+  originColumn: {
+    defaultMessage: "Origin",
+    id: "yhxXmogJc/",
+    description: "Column header for where translation memory entries came from",
+  },
+  updatedColumn: {
+    defaultMessage: "Modified",
+    id: "uWeDr9GJ+P",
+    description: "Column header for when translation memory entries last changed",
+  },
   usedColumn: {
     defaultMessage: "Used",
     id: "qU5hxPqQ45",
@@ -111,11 +116,6 @@ export const memoryEntriesViewMessages = defineMessages({
     defaultMessage: "Select all visible entries",
     id: "7hdb/IRr/l",
     description: "Accessible label for selecting every visible translation memory entry",
-  },
-  localePair: {
-    defaultMessage: "{sourceLocale} → {targetLocale}",
-    id: "xj2EXXNNqx",
-    description: "Locale pair shown on a translation memory entry row",
   },
   editEntry: {
     defaultMessage: "Edit",

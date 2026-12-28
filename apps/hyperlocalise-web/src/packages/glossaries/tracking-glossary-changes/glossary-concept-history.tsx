@@ -10,23 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
-import { PersonAvatar } from "@/components/ui/person-avatar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/typography";
+import { Timeline, TimelineEntry, TimelineSkeleton } from "@/components/ui/timeline";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -35,8 +32,8 @@ import {
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import {
   GlossaryCategoryBadge,
@@ -44,10 +41,12 @@ import {
 } from "./describing-changes/glossary-change-visuals";
 import { glossaryActivityFeedMessages as feedMessages } from "./glossary-activity-feed.messages";
 import {
-  collapseGlossaryHistoryRuns,
   describeGlossaryEvent,
+  glossaryEventAction,
+  glossaryEventActor,
+  glossaryWayBack,
   type GlossaryHistoryEvent,
-  type GlossaryHistoryRun,
+  type GlossaryWayBack,
 } from "./glossary-changes";
 import { glossaryActivityMessages } from "./glossary-changes.messages";
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
@@ -68,10 +67,9 @@ export function conceptHistoryCategories(kind: ConceptHistoryKind): string | und
   return KIND_FILTERS.find((filter) => filter.value === kind)?.category;
 }
 
-/** Every change to one concept and its terms, with a way to undo each one. */
+/** Every change to one concept and its terms, with the way back from each one. */
 export function GlossaryConceptHistory({
   conceptName,
-  backLink,
   languages,
   filters,
   onFiltersChange,
@@ -86,11 +84,10 @@ export function GlossaryConceptHistory({
   canRestore,
   onRestore,
   onCompare,
+  now,
 }: {
   /** Null until it is known. */
   conceptName: string | null;
-  /** An empty link to the concept, which the page fills. */
-  backLink: ReactElement;
   /** The languages of the glossary, to filter by. */
   languages: readonly string[];
   filters: ConceptHistoryFilters;
@@ -107,12 +104,14 @@ export function GlossaryConceptHistory({
   onLoadMore: () => void;
   canRestore: boolean;
   /**
-   * Puts the concept back to how it was before a change. Resolves once `events` has the new change,
+   * Goes back to the values of a change, or takes it back. Resolves once `events` has the new change,
    * and rejects when it can't be done, with the reason.
    */
-  onRestore: (eventId: string) => Promise<void>;
+  onRestore: (eventId: string, way: GlossaryWayBack) => Promise<void>;
   /** Opens `GlossaryCompareVersionsDialog`. */
   onCompare: () => void;
+  /** Fixes today, for stories and tests. */
+  now?: number;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -122,15 +121,13 @@ export function GlossaryConceptHistory({
   const { locale } = filters;
   const hasFilters = filters.kind !== "all" || locale !== null;
   const setLocale = (value: string | null) => onFiltersChange({ ...filters, locale: value });
-  const timeZone = displayTimeZone(intl);
-  const runs = useMemo(() => collapseGlossaryHistoryRuns(events, timeZone), [events, timeZone]);
   const languageField = intl.formatMessage(messages.languageLabel);
 
-  const restore = async (eventId: string) => {
+  const restore = async (eventId: string, way: GlossaryWayBack) => {
     failure.clear();
     setRestoringId(eventId);
     try {
-      await onRestore(eventId);
+      await onRestore(eventId, way);
       restored.show(intl.formatMessage(doneMarkMessages.restored), eventId);
     } catch (error) {
       setFailedId(eventId);
@@ -148,10 +145,6 @@ export function GlossaryConceptHistory({
       <Rows tagName="section" spacing="1.5u">
         <PageHeader
           titleVisibility="visible"
-          back={{
-            label: <FormattedMessage {...messages.back} />,
-            link: backLink,
-          }}
           title={
             conceptName ? (
               <FormattedMessage {...messages.title} values={{ term: conceptName }} />
@@ -220,11 +213,7 @@ export function GlossaryConceptHistory({
       </Rows>
 
       {loading ? (
-        <Box display="grid" spacing="1.5u" aria-busy="true">
-          {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} height={20} width="full" />
-          ))}
-        </Box>
+        <TimelineSkeleton rows={4} />
       ) : loadError !== undefined ? (
         <LoadError
           title={<FormattedMessage {...feedMessages.errorTitle} />}
@@ -233,27 +222,43 @@ export function GlossaryConceptHistory({
           retrying={retrying}
         />
       ) : events.length === 0 ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyHeader>
-            <EmptyDescription>
-              <FormattedMessage {...(hasFilters ? messages.noMatches : messages.empty)} />
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        hasFilters ? (
+          <NothingFound
+            things="changes"
+            size="compact"
+            frame="dashed"
+            isFiltered
+            onClearFilters={() => onFiltersChange({ ...filters, kind: "all", locale: null })}
+          />
+        ) : (
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...messages.empty} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
       ) : (
         <Box display="grid" spacing="3u">
-          {runs.map((run) => (
-            <HistoryRun
-              key={run.id}
-              run={run}
-              canRestore={canRestore}
-              restoring={restoringId !== null}
-              onRestore={(eventId) => void restore(eventId)}
-              failedEventId={failedId}
-              failure={failure.notice}
-              markAt={restored.markAt}
-            />
-          ))}
+          <Timeline
+            items={events}
+            keyOf={(event) => event.id}
+            timeOf={(event) => event.occurredAt}
+            now={now}
+          >
+            {(event) => (
+              <HistoryEntry
+                event={event}
+                canRestore={canRestore}
+                busy={restoringId !== null}
+                restoring={restoringId === event.id}
+                onRestore={(way) => void restore(event.id, way)}
+                failure={failedId === event.id ? failure.notice : null}
+                mark={restored.markAt(event.id)}
+              />
+            )}
+          </Timeline>
           {hasMore ? (
             <Button
               type="button"
@@ -271,122 +276,72 @@ export function GlossaryConceptHistory({
   );
 }
 
-function HistoryRun({
-  run,
-  ...entryProps
-}: {
-  run: GlossaryHistoryRun;
-  canRestore: boolean;
-  restoring: boolean;
-  onRestore: (eventId: string) => void;
-  /** The entry whose restore failed, and the notice that says so. */
-  failedEventId?: string;
-  failure?: ReactNode;
-  /** What was just restored, beside the button that did it. */
-  markAt: DoneMarkState["markAt"];
-}) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <>
-      {[...run.shown, ...(expanded ? run.hidden : [])].map((event) => (
-        <HistoryEntry key={event.id} event={event} {...entryProps} />
-      ))}
-      {run.hidden.length > 0 && !expanded ? (
-        <Box paddingStart="4u">
-          <Button
-            type="button"
-            variant="quiet"
-            size="sm"
-            width="content"
-            onClick={() => setExpanded(true)}
-          >
-            <FormattedMessage {...messages.showMore} values={{ count: run.hidden.length }} />
-          </Button>
-        </Box>
-      ) : null}
-    </>
-  );
-}
-
 function HistoryEntry({
   event,
   canRestore,
+  busy,
   restoring,
   onRestore,
-  failedEventId,
   failure,
-  markAt,
+  mark,
 }: {
   event: GlossaryHistoryEvent;
   canRestore: boolean;
+  /** Some change is being restored. */
+  busy: boolean;
+  /** This one is. */
   restoring: boolean;
-  onRestore: (eventId: string) => void;
-  /** The entry whose restore failed, and the notice that says so. */
-  failedEventId?: string;
-  failure?: ReactNode;
-  /** What was just restored, beside the button that did it. */
-  markAt: DoneMarkState["markAt"];
+  onRestore: (way: GlossaryWayBack) => void;
+  failure: ReactNode;
+  mark: ReactNode;
 }) {
   const intl = useIntl();
-  const summary = describeGlossaryEvent(event, intl);
+  const way = canRestore ? glossaryWayBack(event) : null;
   return (
-    <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
-      <PersonAvatar
-        name={event.actorDisplayName}
-        userId={event.actorUserId}
-        avatarUrl={event.actorAvatarUrl}
-      />
-      <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
-        <Row
-          spacing="1.5u"
-          spacingY="0.5u"
-          alignX="spaceBetween"
-          alignY="start"
-          wrap="wrap"
-          constrainChildren={false}
-        >
-          <Box minWidth="0">
-            <Text wrapStyle="pretty" breakBehavior="anywhere" size="inherit">
-              <Text tagName="span" weight="medium" size="inherit">
-                {event.actorDisplayName}
-              </Text>{" "}
-              <Text tagName="span" tone="subtle" size="inherit">
-                {summary}
-              </Text>
-            </Text>
-            <time dateTime={event.occurredAt} className="text-xs text-muted-foreground">
-              {intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "short" })}
-            </time>
-          </Box>
-          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
-            <GlossaryCategoryBadge category={event.category} />
-            {markAt(event.id)}
-            {canRestore && event.restorable ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled={restoring}
-                aria-label={intl.formatMessage(messages.restoreLabel, { summary })}
-                onClick={() => onRestore(event.id)}
-              >
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.restore} />
-              </Button>
-            ) : null}
-          </Box>
-        </Row>
-        {event.reason ? (
-          <Text size="small" tone="subtle">
+    <TimelineEntry
+      actor={glossaryEventActor(event)}
+      action={glossaryEventAction(event)}
+      at={event.occurredAt}
+      title={(name) => (
+        <>
+          {name} {describeGlossaryEvent(event, intl)}
+        </>
+      )}
+      details={
+        <>
+          <GlossaryCategoryBadge category={event.category} />
+          {event.reason ? (
             <FormattedMessage
               {...glossaryActivityMessages.reason}
               values={{ reason: event.reason }}
             />
-          </Text>
-        ) : null}
-        <GlossaryChangeList changes={event.changes} />
-        {failedEventId === event.id ? failure : null}
-      </Box>
-    </Row>
+          ) : null}
+          {mark}
+        </>
+      }
+      actions={
+        way ? (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy && !restoring}
+            pending={restoring}
+            onClick={() => onRestore(way)}
+          >
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            <FormattedMessage
+              {...(way === "version"
+                ? messages.restoreVersion
+                : event.eventType === "deleted"
+                  ? messages.restoreTerm
+                  : messages.undo)}
+            />
+          </Button>
+        ) : null
+      }
+      notice={failure}
+    >
+      <GlossaryChangeList changes={event.changes} />
+    </TimelineEntry>
   );
 }

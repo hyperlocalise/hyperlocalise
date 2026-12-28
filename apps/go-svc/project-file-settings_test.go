@@ -48,16 +48,18 @@ func TestProjectFileSettings(t *testing.T) {
 		require.Equal(t, noImport, get("import"), "a new file has none")
 
 		status, saved := save("import", map[string]any{
-			"html":  map[string]any{"excludedElements": []string{" footer "}},
-			"json":  map[string]any{"keyPaths": []string{"*.content"}, "contextFields": []string{"note"}},
-			"excel": map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}, "headersFooters": true},
+			"html":   map[string]any{"excludedElements": []string{" footer "}},
+			"json":   map[string]any{"keyPaths": []string{"*.content"}, "contextFields": []string{"note"}},
+			"excel":  map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}, "headersFooters": true, "skippedSheets": []string{"Notes ", "Old"}},
+			"office": map[string]any{"altText": true},
 		})
 		require.Equal(t, http.StatusOK, status, saved)
 		stored := get("import")
 		require.Equal(t, saved["settings"], stored)
 		require.Equal(t, []any{"footer"}, stored["html"].(map[string]any)["excludedElements"])
 		require.Equal(t, []any{"*.content"}, stored["json"].(map[string]any)["keyPaths"])
-		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}, "headersFooters": true}, stored["excel"])
+		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}, "headersFooters": true, "skippedSheets": []any{"Notes ", "Old"}}, stored["excel"])
+		require.Equal(t, map[string]any{"altText": true}, stored["office"])
 
 		var state string
 		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select ingest_state::text from repository_source_file_versions where id = $1`, f.versions[f.storedFileID]).Scan(&state))
@@ -77,6 +79,8 @@ func TestProjectFileSettings(t *testing.T) {
 			map[string]any{"json": map[string]any{"contextFields": make([]string, 11)}},
 			map[string]any{"excel": map[string]any{"columns": map[string]any{"source": 256}}},
 			map[string]any{"excel": map[string]any{"columns": map[string]any{"targets": map[string]int{"not a locale": 1}}}},
+			map[string]any{"excel": map[string]any{"skippedSheets": []string{""}}},
+			map[string]any{"excel": map[string]any{"skippedSheets": make([]string, 1001)}},
 		} {
 			status, body := save("import", settings)
 			require.Equal(t, http.StatusBadRequest, status, settings)

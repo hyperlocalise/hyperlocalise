@@ -16,6 +16,7 @@ import {
   htmlImportSettingsAreActive,
   jsonImportSettingsAreActive,
   normalizeImportSettings,
+  officeImportSettingsAreActive,
   sourcePathImportKind,
   type RepositorySourceFileImportSettings,
 } from "./source-file-import-settings-schema";
@@ -23,7 +24,7 @@ import {
 /**
  * Import settings are applied only by the CLI parser (`hl entries --import-settings`, the
  * `import_settings` of an `hl run` file mapping, and go-svc's extract), so ingest, jobs and
- * every other reading of a JSON, HTML or Excel file give the same keys.
+ * every other reading of a JSON, HTML, Excel, Word or PowerPoint file give the same keys.
  */
 
 /** Sandbox file of the import settings handed to `hl entries` and `hl run`. */
@@ -33,7 +34,7 @@ export type CliImportSettings = RepositorySourceFileImportSettings;
 
 /**
  * The file's normalised import settings in the shape the CLI reads, or null when the section
- * for the file's format (`json`, `html` or `excel`) is not active. The CLI reads only the
+ * for the file's format (`json`, `html`, `excel` or `office`) is not active. The CLI reads only the
  * section for the file's format.
  */
 export function cliImportSettings(
@@ -48,6 +49,8 @@ export function cliImportSettings(
       return htmlImportSettingsAreActive(normalized.html) ? normalized : null;
     case "excel":
       return excelImportSettingsAreActive(normalized.excel) ? normalized : null;
+    case "office":
+      return officeImportSettingsAreActive(normalized.office) ? normalized : null;
     default:
       return null;
   }

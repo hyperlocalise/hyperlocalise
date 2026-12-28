@@ -44,12 +44,14 @@ import {
 } from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
+  alreadySaved,
   changedSinceJobStarted,
   findTranslationSnapshot,
   holdsJobText,
 } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   listLockedSegments,
+  dateUndoneTranslations,
   loadJobStartedAt,
   lockedSegmentId,
   projectTranslationRevisionColumns,
@@ -503,6 +505,16 @@ function withLfLineBreaks(text: string) {
   return text.replace(/\r\n?/g, "\n");
 }
 
+type UpsertedKeys = {
+  imported: number;
+  updated: number;
+  /** New keys that the file itself has, so without the plural forms only target languages use. */
+  added: number;
+  /** Such keys whose source text changed. */
+  changedKeyIds: string[];
+  clashes: SourceFileSyncClash[];
+};
+
 export class ProjectTranslationService extends ProjectServiceBase {
   constructor(database: typeof db = db) {
     super(database, "projects.translations");
@@ -582,7 +594,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       syncActor?: SyncChangeActor;
     },
     database: DatabaseClient = this.database,
-  ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
+  ): Promise<UpsertedKeys> {
     // A savepoint when `database` is already the ingest's transaction.
     return database.transaction(async (tx) => {
       const syncActor = input.syncActor ?? { actorKind: "system" };
@@ -596,10 +608,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
       syncActor: SyncChangeActor;
     },
     database: DatabaseTransaction,
-  ): Promise<{ imported: number; updated: number; clashes: SourceFileSyncClash[] }> {
+  ): Promise<UpsertedKeys> {
     if (input.entries.length > PROJECT_TRANSLATION_WRITE_BATCH_SIZE) {
       let imported = 0;
       let updated = 0;
+      let added = 0;
+      const changedKeyIds: string[] = [];
       const clashes: SourceFileSyncClash[] = [];
       for (const entries of chunkItems(input.entries, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
         const result = await this.upsertKeyBatchesFromEntries(
@@ -611,9 +625,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
         );
         imported += result.imported;
         updated += result.updated;
+        added += result.added;
+        changedKeyIds.push(...result.changedKeyIds);
         clashes.push(...result.clashes);
       }
-      return { imported, updated, clashes };
+      return { imported, updated, added, changedKeyIds, clashes };
     }
     const entries = input.entries
       .map((entry) => ({
@@ -635,7 +651,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       );
 
     if (entries.length === 0) {
-      return { imported: 0, updated: 0, clashes: [] };
+      return { imported: 0, updated: 0, added: 0, changedKeyIds: [], clashes: [] };
     }
 
     const [sourceFile] = await database
@@ -678,11 +694,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
           ? withLfLineBreaks(before) === withLfLineBreaks(after)
           : withLfLineBreaks(before).trim() === withLfLineBreaks(after).trim();
     let updated = 0;
+    let added = 0;
+    const changedKeyIds: string[] = [];
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
     const rows = entries.map((entry) => {
       const row = existingByKey.get(entry.key);
       if (!row) {
+        if (!entry.pluralTargetOnly) added += 1;
         return { ...entry, importedSourceText: entry.sourceText, keepsChangedVersion: false };
       }
       updated += 1;
@@ -699,6 +718,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       const sourceUnchanged = sameSource(row.sourceText, decision.text);
       if (!sourceUnchanged) {
         sourceChangedKeyIds.push(row.id);
+        if (!entry.pluralTargetOnly) changedKeyIds.push(row.id);
       }
       return {
         ...entry,
@@ -804,7 +824,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       "upserted project translation keys",
     );
 
-    return { imported, updated, clashes };
+    return { imported, updated, added, changedKeyIds, clashes };
   }
 
   async setKeyMaxLength(input: {
@@ -1719,11 +1739,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
         });
         // Nor does a translation someone changed after the job started.
         const startedAt = await loadJobStartedAt(tx, input);
+        const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
         const writable = translationValues.filter(
           (translation) =>
             !locked.has(lockedSegmentId(key.id, translation.targetLocale)) &&
             !changedSinceJobStarted(
-              findTranslationSnapshot(before, key.id, translation.targetLocale),
+              findTranslationSnapshot(dated, key.id, translation.targetLocale),
               { jobId: input.jobId, startedAt },
             ),
         );
@@ -1853,7 +1874,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     matchedKeyCount: number;
     /**
      * Keys whose text the project did not take from the job: missing or hidden, or the project
-     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them.
+     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them,
+     * nor is one that already held the job's answer.
      */
     unsavedKeys: string[];
   } | null> {
@@ -1982,9 +2004,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
             tx,
           );
           const startedAt = await loadJobStartedAt(tx, input);
+          const dated = await dateUndoneTranslations(tx, { jobId: input.jobId, startedAt, before });
           const written = translationBatch.filter((translation) => {
             const existing = findTranslationSnapshot(
-              before,
+              dated,
               translation.translationKeyId,
               input.targetLocale,
             );
@@ -1999,7 +2022,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
             // Its source text went back to review while the job ran.
             if (waiting.has(translation.translationKeyId)) return false;
             // A translation someone changed after the job started keeps their text.
-            return !changedSinceJobStarted(existing, { jobId: input.jobId, startedAt });
+            if (changedSinceJobStarted(existing, { jobId: input.jobId, startedAt })) return false;
+            // It keeps its own text and job, and writing it would still log a change.
+            if (existing?.status === "approved") return false;
+            if (alreadySaved(existing, translation)) {
+              savedKeyIds.add(translation.translationKeyId);
+              return false;
+            }
+            return true;
           });
           if (written.length === 0) {
             return { changes: [], written };
@@ -2029,7 +2059,6 @@ export class ProjectTranslationService extends ProjectServiceBase {
             written.map(({ translationKeyId, text }) => [translationKeyId, text]),
           );
           for (const row of saved) {
-            // A translation approved before the job keeps its own text and job.
             const text = texts.get(row.translationKeyId);
             if (text !== undefined && holdsJobText(row, { jobId: input.jobId, text })) {
               savedKeyIds.add(row.translationKeyId);

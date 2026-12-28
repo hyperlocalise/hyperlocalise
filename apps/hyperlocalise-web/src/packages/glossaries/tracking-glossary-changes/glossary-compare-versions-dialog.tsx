@@ -34,6 +34,7 @@ import { Text } from "@/components/ui/typography";
 import { OptionRow } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { glossaryConceptHistoryMessages as messages } from "./glossary-concept-history.messages";
 import { compareGlossaryVersions } from "./comparing-versions/glossary-version-compare";
@@ -207,7 +208,7 @@ function VersionRow({
   const options = events.map((event) => ({
     value: event.id,
     label: intl.formatMessage(messages.versionOption, {
-      date: intl.formatDate(event.occurredAt, { dateStyle: "medium", timeStyle: "medium" }),
+      date: formatTimestamp(event.occurredAt, intl, { seconds: true }),
       actor: event.actorDisplayName,
     }),
     icon: (

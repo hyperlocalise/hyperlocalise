@@ -194,7 +194,6 @@ export const ConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
     await expect(await canvas.findByRole("link", { name: "Activity" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}?tab=activity`,
@@ -1022,6 +1021,9 @@ function historyEvent(
   };
 }
 
+const timelineRows = (canvasElement: HTMLElement) =>
+  canvasElement.querySelectorAll('[data-slot="timeline-entry"]');
+
 const historyFixture = [
   historyEvent("event-status", {
     category: "status",
@@ -1058,7 +1060,7 @@ export const Activity: Story = {
     { historyEvents: historyFixture },
     "activity",
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
     await expect(
       await canvas.findByText("imported terms.csv: 12 added, 3 updated"),
     ).toBeInTheDocument();
@@ -1070,9 +1072,9 @@ export const Activity: Story = {
     const page = within(document.body);
     await userEvent.click(await page.findByRole("menuitem", { name: "Type" }));
     await userEvent.click(await page.findByRole("menuitemcheckbox", { name: "Status changes" }));
-    await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(1));
+    await waitFor(() => expect(timelineRows(canvasElement)).toHaveLength(1));
     await userEvent.click(await canvas.findByRole("button", { name: "Clear" }));
-    await waitFor(() => expect(canvas.getAllByRole("article")).toHaveLength(8));
+    await waitFor(() => expect(timelineRows(canvasElement)).toHaveLength(8));
   },
 };
 
@@ -1097,10 +1099,7 @@ export const ConceptHistory: Story = {
   }),
   play: async ({ canvas }) => {
     onRestore.mockClear();
-    await expect(
-      await canvas.findByRole("button", { name: "Show 4 more changes" }),
-    ).toBeInTheDocument();
-    await userEvent.click(canvas.getAllByRole("button", { name: /^Restore/ })[0]!);
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Undo" }))[0]!);
     await waitFor(() => expect(onRestore).toHaveBeenCalledWith("event-status"));
     await userEvent.click(canvas.getByRole("button", { name: "Compare versions" }));
     const dialog = await within(document.body).findByRole("dialog", { name: "Compare versions" });
@@ -1121,10 +1120,11 @@ export const VersionNotRestored: Story = {
     ),
   ),
   play: async ({ canvas }) => {
-    await userEvent.click((await canvas.findAllByRole("button", { name: /^Restore/ }))[0]!);
+    const [undo] = await canvas.findAllByRole("button", { name: "Undo" });
+    await userEvent.click(undo!);
     const failure = await canvas.findByRole("alert");
     await expect(failure).toHaveTextContent("Couldn't restore this version");
-    await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
+    await expect(undo!.closest("li")).toContainElement(failure);
   },
 };
 

@@ -352,6 +352,7 @@ export const ContentStep = observer(function ContentStep() {
                       variant="outline"
                       size="sm"
                       render={
+                        // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- Setup would be gone after leaving this page.
                         <a
                           href={`/org/${organizationSlug}/integrations`}
                           target="_blank"

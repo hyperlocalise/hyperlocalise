@@ -152,7 +152,7 @@ export function OrganizationSwitcher({
                 </Text>
                 {isActive ? (
                   <CheckIcon
-                    className="size-4 text-foreground"
+                    className="text-foreground"
                     aria-label={intl.formatMessage(organizationSwitcherMessages.currentWorkspace)}
                   />
                 ) : null}
@@ -168,7 +168,7 @@ export function OrganizationSwitcher({
                 onClick={closeMobileSidebar}
                 render={<Link href={buildOrganizationPath(activeSlug, "settings")} />}
               >
-                <GearIcon className="size-4" />
+                <GearIcon />
                 <FormattedMessage {...organizationSwitcherMessages.workspaceSettings} />
               </DropdownMenuItem>
               {showMembersLink || canInviteMembers ? (
@@ -178,12 +178,12 @@ export function OrganizationSwitcher({
                 >
                   {canInviteMembers ? (
                     <>
-                      <UserPlusIcon className="size-4" />
+                      <UserPlusIcon />
                       <FormattedMessage {...organizationSwitcherMessages.inviteMembers} />
                     </>
                   ) : (
                     <>
-                      <MembersIcon className="size-4" />
+                      <MembersIcon />
                       <FormattedMessage {...organizationSwitcherMessages.members} />
                     </>
                   )}
@@ -205,14 +205,14 @@ export function OrganizationSwitcher({
             />
           }
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...organizationSwitcherMessages.createWorkspace} />
         </DropdownMenuItem>
         <DropdownMenuItem
           onClick={closeMobileSidebar}
           render={<Link href="/auth/select-organization" />}
         >
-          <WorkspaceIcon className="size-4" />
+          <WorkspaceIcon />
           <FormattedMessage {...organizationSwitcherMessages.viewAllWorkspaces} />
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -16,7 +16,8 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen } from "storybook/test";
 
-import { AssigneeAvatar, IssueAssigneePicker } from "./issue-assignee-picker";
+import { AssigneeAvatar } from "./issue-assignee-options";
+import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { assignableMembersFixture } from "./listed-issues.fixture";
 
 const meta = {

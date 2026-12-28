@@ -102,7 +102,7 @@ export const ReadOnly: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByRole("button", { name: /^(Add content|Sync now)/ })).toBeNull();
     await expect(canvas.queryByRole("link", { name: /Reconnect/ })).toBeNull();
     await expect(canvas.getByText("Ask an admin")).toBeVisible();
     await expect(canvas.getByText(/Admins and localization managers/)).toBeVisible();

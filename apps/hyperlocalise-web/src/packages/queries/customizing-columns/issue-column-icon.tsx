@@ -144,5 +144,5 @@ export function IssueColumnIcon({
   className?: string;
 }) {
   const Icon = resolveIssueSheetColumnIcon(iconId);
-  return <Icon className={cn("size-3.5 shrink-0", className)} />;
+  return <Icon className={cn("size-4 shrink-0", className)} />;
 }

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowDownIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -19,15 +19,19 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 
 import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
 import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 
 import { JobBoard } from "./job-board";
-import { JobList, type JobListSelection } from "./job-list";
-import { JobTable } from "./job-table";
+import { JobList, useJobListColumns, useJobListLayout, type JobListSelection } from "./job-list";
+import type { JobMenuEditing } from "./job-row-menu";
+import { JobTable, useJobTableColumns } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
+import { JobsDownloadMenu, type JobsDownload } from "./jobs-download";
 import type { JobsView } from "./jobs-view-switch";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
@@ -64,33 +68,76 @@ function BoardHeader({ title, description }: { title: string; description?: stri
   );
 }
 
-function TableTitle({ fields }: { fields: FieldTableData }) {
+function TableTitle({
+  fields,
+  showProject,
+  download,
+}: {
+  fields: FieldTableData;
+  showProject: boolean;
+  download: ReactNode;
+}) {
+  const columns = useJobTableColumns({ showProject });
   return (
     <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
-      <FieldTableMenus data={fields} />
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <FieldTableMenus columns={columns} data={fields} />
+        {download}
+      </Row>
     </Row>
   );
 }
 
-function ListHeader() {
+function ListHeader({
+  showProject,
+  showNumbers,
+  sort,
+  download,
+}: {
+  showProject: boolean;
+  showNumbers: boolean;
+  sort: TableSort | null;
+  download: ReactNode;
+}) {
+  const columns = useJobListColumns({ showProject, showNumbers });
+  const table = useJobListLayout();
+  const sortedBy = sort && columns.find(({ id }) => id === sort.columnId);
+  const SortIcon = sortedBy && !sort.descending ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <Row spacing="0" alignX="spaceBetween" alignY="center">
+    <Row spacing="0" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
       <Row
-        tagName="span"
-        spacing="0.5u"
+        spacing="1u"
+        alignX="end"
         alignY="center"
-        textSize="small"
-        textTone="subtle"
+        wrap="wrap"
         width="auto"
+        constrainChildren={false}
       >
-        <ArrowDownIcon aria-hidden className="size-4" />
-        <FormattedMessage {...messages.lastUpdated} />
+        {/* On wider screens the heading of the column has the arrow. */}
+        <Box hideAbove="small">
+          <Row
+            tagName="span"
+            spacing="0.5u"
+            alignY="center"
+            textSize="small"
+            textTone="subtle"
+            width="auto"
+          >
+            <SortIcon aria-hidden className="size-4" />
+            {sortedBy ? sortedBy.label : <FormattedMessage {...messages.lastUpdated} />}
+          </Row>
+        </Box>
+        {/* On phones the rows have no columns. */}
+        <Box hideBelow="small">
+          <TableColumnsMenu columns={columns} table={table} />
+        </Box>
+        {download}
       </Row>
     </Row>
   );
@@ -125,14 +172,18 @@ export function JobsSection({
   now,
   fromTms = false,
   isLoading,
-  isFiltered,
+  nothingFound,
   error,
   showProject,
   locales,
   selection,
   selectionBar,
+  editing,
   fields,
   notice,
+  sort = null,
+  onSortChange,
+  download,
   renderJobLink,
 }: {
   /** Shown above the board. The list has its own heading. */
@@ -147,7 +198,8 @@ export function JobsSection({
   fromTms?: boolean;
   isLoading: boolean;
   /** A search or filter narrows the jobs. */
-  isFiltered: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   /** What to say when the jobs didn't load, such as `JobsLoadError`. */
   error?: ReactNode;
   showProject: boolean;
@@ -157,22 +209,37 @@ export function JobsSection({
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
   selectionBar?: ReactNode;
+  /** What the menu of a job can change, for people who manage jobs. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   /** The workspace's own fields, which the table needs. */
   fields?: FieldTableData;
   /** Why a value of the table was not saved. */
   notice?: ReactNode;
+  /** The column the list is sorted by. The table has its own in `fields`. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
+  /** The shown list as a file. The board has no columns, so it offers none. */
+  download?: JobsDownload;
   renderJobLink: JobLinkRenderer;
 }) {
-  const intl = useIntl();
   const table = view === "table" && fields ? fields : null;
+  const downloadMenu = download ? (
+    <JobsDownloadMenu
+      download={download}
+      disabled={isLoading || Boolean(error) || jobs.length === 0}
+      size={table ? "sm" : "compact"}
+    />
+  ) : null;
   const collection = {
-    emptyLabel: intl.formatMessage(messages.noMatches),
+    emptyLabel: nothingFound,
     isLoading,
     jobs,
     newJobIds,
     now,
     renderJobLink,
     showProject,
+    editing,
   };
 
   return (
@@ -180,11 +247,17 @@ export function JobsSection({
       {view === "kanban" ? (
         <BoardHeader title={title} description={description} />
       ) : table ? (
-        <TableTitle fields={table} />
+        <TableTitle fields={table} showProject={showProject} download={downloadMenu} />
       ) : (
-        <ListHeader />
+        <ListHeader
+          showProject={showProject}
+          showNumbers={!fromTms}
+          sort={sort}
+          download={downloadMenu}
+        />
       )}
       {table ? notice : null}
+      {view === "kanban" ? null : download?.notice}
       {error ? (
         <Box
           borderRadius="panel"
@@ -196,14 +269,20 @@ export function JobsSection({
         >
           {error}
         </Box>
-      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
+      ) : !isLoading && jobs.length === 0 && !nothingFound ? (
         <NoJobs fromTms={fromTms} locales={locales} />
       ) : view === "kanban" ? (
         <JobBoard {...collection} />
       ) : table ? (
         <JobTable {...collection} fields={table} selection={selection} />
       ) : (
-        <JobList {...collection} selection={selection} />
+        <JobList
+          {...collection}
+          showNumbers={!fromTms}
+          selection={selection}
+          sort={sort}
+          onSortChange={onSortChange}
+        />
       )}
       {selectionBar}
     </Rows>

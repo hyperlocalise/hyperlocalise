@@ -59,7 +59,6 @@ export function EvalReport({
   onRetry,
   onCancel,
   formatModel,
-  backLink,
   reviewLink,
   children,
 }: {
@@ -71,8 +70,6 @@ export function EvalReport({
   onCancel: () => Promise<void>;
   /** Turns `openai/gpt-6-luna` into a name. */
   formatModel: (model: string) => string;
-  /** Links without content: to the list, and to the page with `BlindReview`. */
-  backLink: ReactElement;
   reviewLink: ReactElement;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
@@ -99,7 +96,6 @@ export function EvalReport({
     <PageShell data-testid="page-eval" spacing="3u">
       <PageHeader
         titleVisibility="visible"
-        back={{ label: <FormattedMessage {...messages.back} />, link: backLink }}
         title={intl.formatMessage(evalListMessages.versus, {
           candidate: candidate.name,
           baseline: baseline.name,

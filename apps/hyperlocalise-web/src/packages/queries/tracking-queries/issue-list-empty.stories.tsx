@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { fn } from "storybook/test";
 
 import { IssueListEmpty } from "./issue-list-empty";
 
@@ -20,7 +21,6 @@ const meta = {
   title: "Packages/Queries/Tracking queries/Issue List Empty",
   component: IssueListEmpty,
   tags: ["autodocs"],
-  args: { isFiltered: false },
 } satisfies Meta<typeof IssueListEmpty>;
 
 export default meta;
@@ -30,4 +30,8 @@ type Story = StoryObj<typeof meta>;
 export const NoQueries: Story = {};
 
 /** There are queries, but the filters hide them. */
-export const NoMatches: Story = { args: { isFiltered: true } };
+export const NoMatches: Story = {
+  args: {
+    nothingFound: { query: "price", isFiltered: true, onClearSearch: fn(), onClearFilters: fn() },
+  },
+};

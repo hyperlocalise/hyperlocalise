@@ -23,7 +23,6 @@ import { createNotifyEmailTool } from "./notify_email";
 
 const mocks = vi.hoisted(() => ({
   runWorkspaceAutomationEmailNotificationTool: vi.fn(),
-  buildOrchestratorRunSummaryMessage: vi.fn(),
 }));
 
 vi.mock("@/lib/agents/workspace-automation/notification-tools", () => ({
@@ -31,9 +30,14 @@ vi.mock("@/lib/agents/workspace-automation/notification-tools", () => ({
     mocks.runWorkspaceAutomationEmailNotificationTool(...args),
 }));
 
-vi.mock("../summary-message", () => ({
-  buildOrchestratorRunSummaryMessage: (...args: unknown[]) =>
-    mocks.buildOrchestratorRunSummaryMessage(...args),
+vi.mock("../run-message-context", () => ({
+  loadRunMessageContext: async () => ({
+    workspaceName: "Acme",
+    automationUrl: "https://app.example.com/org/acme/automations/automation-1",
+    projectName: null,
+    sourceFilename: null,
+  }),
+  publicAppOrigin: () => "https://app.example.com",
 }));
 
 function session(
@@ -107,7 +111,6 @@ const toolOptions = { toolCallId: "call-1", messages: [], context: {} };
 describe("createNotifyEmailTool", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.buildOrchestratorRunSummaryMessage.mockReturnValue("**Localisation digest** SUCCEEDED");
     mocks.runWorkspaceAutomationEmailNotificationTool.mockResolvedValue(ok(undefined));
   });
 
@@ -158,7 +161,6 @@ describe("createNotifyEmailTool", () => {
       toolOptions,
     );
 
-    expect(mocks.buildOrchestratorRunSummaryMessage).not.toHaveBeenCalled();
     expect(mocks.runWorkspaceAutomationEmailNotificationTool).toHaveBeenCalledWith({
       organizationId: "org-1",
       provider: "resend",
@@ -166,7 +168,9 @@ describe("createNotifyEmailTool", () => {
       from: "notifications@example.com",
       recipients: ["ops@example.com", "l10n@example.com"],
       subject: "Custom subject",
-      message: "Digest ready",
+      message:
+        "Digest ready\n\nOpen the automation: https://app.example.com/org/acme/automations/automation-1",
+      html: expect.stringContaining("Digest ready"),
     });
     expect(payload).toEqual({ sent: true, recipientCount: 2 });
     expect(current.stepResults.notify_email).toEqual(payload);
@@ -176,15 +180,16 @@ describe("createNotifyEmailTool", () => {
     const current = session({ terminalStatus: "succeeded", runStatus: "succeeded" });
     await createNotifyEmailTool(current).execute!({}, toolOptions);
 
-    expect(mocks.buildOrchestratorRunSummaryMessage).toHaveBeenCalledTimes(1);
     expect(mocks.runWorkspaceAutomationEmailNotificationTool).toHaveBeenCalledWith({
       organizationId: "org-1",
       provider: "resend",
       workosUserId: "user_workos_1",
       from: "notifications@example.com",
       recipients: ["ops@example.com", "l10n@example.com"],
-      subject: "Automation run succeeded: Localisation digest",
-      message: "**Localisation digest** SUCCEEDED",
+      subject: "Automation done: Localisation digest",
+      message:
+        "🟢 **Automation done:** Localisation digest\n\nOpen the automation: https://app.example.com/org/acme/automations/automation-1",
+      html: expect.stringContaining("Automation done"),
     });
   });
 });

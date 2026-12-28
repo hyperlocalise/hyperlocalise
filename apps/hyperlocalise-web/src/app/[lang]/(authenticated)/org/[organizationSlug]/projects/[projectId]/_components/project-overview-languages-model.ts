@@ -15,9 +15,10 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 /** Rows per page in the overview language table; more than this pages. */
-export const PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE = 6;
+export const PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE = 8;
 /** The search field shows once a project has more target languages than this. */
 export const PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD = 6;
 
@@ -195,50 +196,31 @@ export function countLanguagesByFilter(
   return counts;
 }
 
-export const LANGUAGE_SORTS = ["az", "za", "least-translated", "most-translated"] as const;
-
-export type LanguageSort = (typeof LANGUAGE_SORTS)[number];
+/** The status column sorts like this: what needs somebody first. */
+export const LANGUAGE_STATUS_ORDER: readonly LanguageStatus["kind"][] = [
+  "failed",
+  "review-job",
+  "needs-review",
+  "words-left",
+  "not-started",
+  "retry-queued",
+  "translating",
+  "approved",
+];
 
 function compareByName(left: LanguageRowModel, right: LanguageRowModel) {
   return left.label.localeCompare(right.label) || left.row.locale.localeCompare(right.row.locale);
 }
 
-/** By words translated, then approved. Languages that are equally far stay in A–Z order. */
-function compareByProgress(left: LanguageRowModel, right: LanguageRowModel) {
-  return (
-    left.translatedPercent - right.translatedPercent || left.approvedPercent - right.approvedPercent
-  );
-}
-
-function compareLanguageRows(left: LanguageRowModel, right: LanguageRowModel, sort: LanguageSort) {
-  switch (sort) {
-    case "az":
-      return compareByName(left, right);
-    case "za":
-      return compareByName(right, left);
-    case "least-translated":
-      return compareByProgress(left, right) || compareByName(left, right);
-    case "most-translated":
-      return compareByProgress(right, left) || compareByName(left, right);
-    default:
-      return assertNever(sort);
-  }
-}
-
+/** The languages that match, by name. */
 export function filterLanguageRows(
   rows: readonly LanguageRowModel[],
-  input: { query: string; filter: LanguageStatusFilter; sort: LanguageSort },
+  input: { query: string; filter: LanguageStatusFilter },
 ): LanguageRowModel[] {
-  const query = input.query.trim().toLowerCase();
   return rows
     .filter((row) => languageStatusMatchesFilter(row.status, input.filter))
-    .filter(
-      (row) =>
-        !query ||
-        row.label.toLowerCase().includes(query) ||
-        row.row.locale.toLowerCase().includes(query),
-    )
-    .toSorted((left, right) => compareLanguageRows(left, right, input.sort));
+    .filter((row) => matchesWords(input.query, [row.label, row.row.locale]))
+    .toSorted(compareByName);
 }
 
 export function paginate<T>(items: readonly T[], page: number, pageSize: number) {

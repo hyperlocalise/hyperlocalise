@@ -39,6 +39,7 @@ import {
 } from "./load-job-content-editor-files";
 import { sortJobContentEditorProviderFiles } from "./select-job-content-editor-repository";
 import { jobCatPageContentMessages } from "./job-content-editor-page-content.messages";
+import { useJobNameInPath } from "./use-job-name-in-path";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -236,6 +237,7 @@ export function JobContentEditorPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const taskHref = `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
+  useJobNameInPath({ organizationSlug, jobId });
   const intercomPushHeaderTrailing = canManageAutomations ? (
     <>
       <ContentEditorIntercomIngestButton
@@ -855,7 +857,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: handleJobFileChange,
           onSelectAllFiles: canUseAllFiles ? handleJobSelectAllFiles : undefined,
@@ -1047,7 +1049,7 @@ export function JobContentEditorPageContent({
           projectId,
           showFileSidebar: true,
         }}
-        backHref={taskHref}
+        back={{ to: "job", href: taskHref }}
         actions={{
           onSelectFile: () => undefined,
           onLocaleChange: handleLocaleChange,
@@ -1169,7 +1171,7 @@ export function JobContentEditorPageContent({
         projectId,
         showFileSidebar: true,
       }}
-      backHref={taskHref}
+      back={{ to: "job", href: taskHref }}
       actions={{
         onSelectFile: handleFileChange,
         onSelectAllFiles: canUseAllFiles

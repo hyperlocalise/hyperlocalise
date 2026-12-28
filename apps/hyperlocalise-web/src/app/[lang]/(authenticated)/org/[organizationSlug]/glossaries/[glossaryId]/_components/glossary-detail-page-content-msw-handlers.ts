@@ -255,6 +255,10 @@ export function createGlossaryDetailMswHandlers({
       onRestore?.(String(params.eventId));
       return HttpResponse.json({});
     }),
+    http.post(`${conceptUrl}/:conceptId/history/:eventId/restore-version`, ({ params }) => {
+      onRestore?.(String(params.eventId));
+      return HttpResponse.json({});
+    }),
     http.get("*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/page", () =>
       HttpResponse.json({
         concepts: currentConcepts.map((concept) => ({

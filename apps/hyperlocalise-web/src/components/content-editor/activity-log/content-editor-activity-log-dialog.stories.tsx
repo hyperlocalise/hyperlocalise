@@ -16,7 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import type { ActivityLogItem } from "@/lib/go-svc/go-svc-client.types";
+import type { CatActivityLogItem } from "@/lib/go-svc/go-svc-cat-activity.types";
 
 import { ContentEditorActivityLogDialog } from "./content-editor-activity-log-dialog";
 
@@ -25,24 +25,47 @@ function entry(
   eventType: string,
   createdAt: string,
   displayName: string,
-): ActivityLogItem {
+  rest: Partial<CatActivityLogItem> = {},
+): CatActivityLogItem {
   const file =
     "apps/customer-facing-billing-and-payments/src/locales/northwind-industries-holdings/checkout.json";
   return {
     id,
     eventType,
     createdAt,
-    payload: { fileName: file, name: file },
+    ...rest,
+    payload: { fileName: file, name: file, sourcePath: file, segmentId: id, ...rest.payload },
     actor: { credentialId: null, displayName, kind: "user", userId: `user-${displayName}` },
     target: { displayName: file, href: null, kind: "string_segment" },
   };
 }
 
+const PAY = { key: "checkout.pay", sourceText: "Pay {amount}" };
+
 const ENTRIES = [
-  entry("a1", "string_segment_approved", "2026-12-08T09:12:00Z", "Aleksandra Wiśniewska-Kowalczyk"),
-  entry("a2", "string_segment_commented", "2026-12-08T08:40:00Z", "Jo"),
-  entry("a3", "string_segment_translation_updated", "2026-12-07T16:03:00Z", "Jo"),
-  entry("a4", "string_segment_locked", "2026-12-01T10:00:00Z", "Aleksandra Wiśniewska-Kowalczyk"),
+  entry(
+    "a1",
+    "string_segment_approved",
+    "2026-12-08T09:12:00Z",
+    "Aleksandra Wiśniewska-Kowalczyk",
+    { payload: { targetLocale: "de-DE" }, string: PAY },
+  ),
+  entry("a2", "string_segment_commented", "2026-12-08T08:40:00Z", "Jo", { string: PAY }),
+  entry("a3", "string_segment_translation_updated", "2026-12-07T16:03:00Z", "Jo", {
+    payload: { targetLocale: "de-DE", nextStatus: "needs_review" },
+    string: PAY,
+    textChange: { before: "Zahlen {amount}", after: "{amount} bezahlen" },
+  }),
+  entry("a4", "file_uploaded", "2026-12-01T10:00:00Z", "Aleksandra Wiśniewska-Kowalczyk", {
+    fileVersion: {
+      storedFileId: "file-1",
+      uploadSurface: "files_page",
+      commitSha: null,
+      ingestState: "ingested",
+      isCurrent: true,
+      changes: { added: 4, changed: 2, removed: 1 },
+    },
+  }),
 ];
 
 /** As the server does: only the chosen kinds of change. Nobody has reviewed QA here. */
@@ -75,7 +98,23 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async () => {
     const dialog = within(await within(document.body).findByRole("dialog"));
-    await waitFor(() => expect(dialog.getByText(/approved a string/)).toBeVisible());
+    await waitFor(() => expect(dialog.getByText(/approved the translation/)).toBeVisible());
+  },
+};
+
+export const DownloadFails: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        ...handlers,
+        http.get("*/files/:fileId/download-url", () => new HttpResponse(null, { status: 404 })),
+      ],
+    },
+  },
+  play: async () => {
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Download this version" }));
+    await waitFor(() => expect(dialog.getByText("Couldn't download this version")).toBeVisible());
   },
 };
 
@@ -83,13 +122,13 @@ export const NothingMatches: Story = {
   play: async () => {
     const body = within(document.body);
     const dialog = within(await body.findByRole("dialog"));
-    await dialog.findByText(/approved a string/);
+    await dialog.findByText(/approved the translation/);
     await userEvent.click(dialog.getByRole("combobox", { name: "Change" }));
     await userEvent.click(await body.findByRole("option", { name: "QA reviews" }));
     await userEvent.click(await dialog.findByRole("button", { name: "Clear filters" }));
-    await expect(await dialog.findByText(/approved a string/)).toBeInTheDocument();
+    await expect(await dialog.findByText(/approved the translation/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("combobox", { name: "Change" }));
     await userEvent.click(await body.findByRole("option", { name: "QA reviews" }));
-    await expect(await dialog.findByText("No activity matches these filters.")).toBeInTheDocument();
+    await expect(await dialog.findByText("No activity matches your filters")).toBeInTheDocument();
   },
 };

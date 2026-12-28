@@ -20,12 +20,15 @@ import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/i
 import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
+import { commentMessages } from "@/components/ui/comment.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorQueueEmptyStateMessages as emptyListMessages } from "@/packages/content-editor/filtering-strings/no-strings.messages";
+import { contentEditorDeleteCommentsDialogMessages as deleteCommentsMessages } from "@/components/content-editor/project-file/content-editor-delete-comments-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { bulkActionMessages } from "@/packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { contentEditorViewMenuMessages as viewMenuMessages } from "@/packages/content-editor/using-toolbar/view-menu.messages";
@@ -56,8 +59,10 @@ import {
   SAVED,
   seedTaskForFile,
   signInMember,
+  tickRows,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { chooseBulkAction } from "../helpers/editor-actions";
 import { activeFilters, clearFilters } from "../helpers/editor-filters";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { addTeamMembers } from "../helpers/editor-glossary-tm-fixture";
@@ -151,6 +156,22 @@ function thread(page: Page, text: string) {
     .getByRole("listitem")
     .filter({ hasText: text })
     .first();
+}
+
+/** Opens the menu of a thread and returns this item of it. */
+async function threadMenuItem(asking: Locator, message: MessageDescriptor) {
+  await button(asking, threadMessages.more).click({ timeout: UI_TIMEOUT });
+  return asking.page().getByRole("menuitem", { name: uiText(message), exact: true });
+}
+
+async function chooseInThreadMenu(asking: Locator, message: MessageDescriptor) {
+  await (await threadMenuItem(asking, message)).click({ timeout: UI_TIMEOUT });
+}
+
+async function showsInThreadMenu(asking: Locator, message: MessageDescriptor) {
+  const item = await threadMenuItem(asking, message);
+  await item.waitFor({ timeout: UI_TIMEOUT });
+  await item.press("Escape");
 }
 
 async function mention(page: Page, name: PersonName) {
@@ -383,8 +404,7 @@ describe("comments, mentions and linked issues on a string", () => {
       await asking.getByText(answer, { exact: true }).waitFor({ timeout: UI_TIMEOUT });
       await button(asking, threadMessages.resolve).click();
       const badge = asking.getByText(
-        uiText(threadMessages.resolvedBy, { name: fullName(MANAGER) }),
-        { exact: true },
+        uiText(commentMessages.resolvedBy, { name: fullName(MANAGER) }),
       );
       await badge.waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(asked!.id)).toBe(true);
@@ -465,20 +485,16 @@ describe("comments, mentions and linked issues on a string", () => {
       };
 
       // Provisioning signs the translator in last.
-      await button(await openThread(), threadMessages.follow).click({ timeout: UI_TIMEOUT });
-      await button(thread(page, question), threadMessages.unfollow).waitFor({
-        timeout: UI_TIMEOUT,
-      });
+      await chooseInThreadMenu(await openThread(), threadMessages.follow);
+      await showsInThreadMenu(thread(page, question), threadMessages.unfollow);
       await page.reload({ waitUntil: "domcontentloaded" });
       await openComments(page, CART);
-      await button(thread(page, question), threadMessages.unfollow).waitFor({
-        timeout: UI_TIMEOUT,
-      });
+      await showsInThreadMenu(thread(page, question), threadMessages.unfollow);
 
       await switchTo(manager);
       const asking = await openThread();
       // Who wrote in it follows it already.
-      await button(asking, threadMessages.unfollow).waitFor({ timeout: UI_TIMEOUT });
+      await showsInThreadMenu(asking, threadMessages.unfollow);
       await reply(asking, "The one in the header.", 2);
       await vi.waitFor(
         async () => expect(await newsFor(translator.userId)).toEqual(["comment"]),
@@ -510,8 +526,8 @@ describe("comments, mentions and linked issues on a string", () => {
         })
         .first()
         .waitFor({ timeout: UI_TIMEOUT });
-      await button(await openThread(), threadMessages.unfollow).click({ timeout: UI_TIMEOUT });
-      await button(thread(page, question), threadMessages.follow).waitFor({ timeout: UI_TIMEOUT });
+      await chooseInThreadMenu(await openThread(), threadMessages.unfollow);
+      await showsInThreadMenu(thread(page, question), threadMessages.follow);
 
       await switchTo(manager);
       const goingOn = await openThread();
@@ -656,17 +672,10 @@ describe("comments, mentions and linked issues on a string", () => {
         { timeout: UI_TIMEOUT, interval: 250 },
       );
 
-      const [editor] = await Promise.all([
-        page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
-        linkButton(page, issueStatusPanelMessages.openInEditor).click(),
-      ]);
-      try {
-        await editorRow(editor, CANCEL)
-          .and(editor.locator("[data-focused]"))
-          .waitFor({ timeout: 60_000 });
-      } finally {
-        await editor.close();
-      }
+      await linkButton(page, issueStatusPanelMessages.openInEditor).click();
+      await editorRow(page, CANCEL)
+        .and(page.locator("[data-focused]"))
+        .waitFor({ timeout: 60_000 });
     },
     TIMEOUT,
   );
@@ -1090,14 +1099,64 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await button(thread(page, own), threadMessages.resolve).click();
       await thread(page, own)
-        .getByText(uiText(threadMessages.resolvedBy, { name: fullName(TRANSLATOR) }), {
-          exact: true,
-        })
+        .getByText(uiText(commentMessages.resolvedBy, { name: fullName(TRANSLATOR) }))
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(true);
       await button(thread(page, own), threadMessages.reopen).click();
       await button(thread(page, own), threadMessages.resolve).waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(false);
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.comment.clear
+  it(
+    "deletes the resolved threads on several strings, then all of their comments",
+    async () => {
+      const fixture = await provision();
+      const { page, project, file, manager, translator, switchTo } = fixture;
+      const seed = (
+        key: string,
+        text: string,
+        rest: { resolved?: boolean; parentId?: string } = {},
+      ) => seedComment(fixture, key, { authorUserId: translator.userId, text, ...rest });
+      const answered = await seed("cart", "Is this the cart page?", { resolved: true });
+      await seed("cart", "Yes, it is.", { parentId: answered });
+      await seed("cart", "Keep this one short.");
+      await seed("pay", "Which button is this?", { resolved: true });
+      await seed("cancel", "Checked with legal.", { resolved: true });
+      const textsOf = async (key: string) =>
+        (await readComments(file.keyIds[key]!)).map((comment) => comment.text);
+      const deleteComments = async (choice: MessageDescriptor) => {
+        await tickRows(page, [CART, PAY]);
+        await chooseBulkAction(page, bulkActionMessages.bulkDeleteComments);
+        const dialog = page.getByRole("alertdialog");
+        await dialog.getByRole("radio", { name: uiText(choice), exact: true }).click();
+        await button(dialog, deleteCommentsMessages.confirm).click();
+        await dialog.waitFor({ state: "detached", timeout: UI_TIMEOUT });
+      };
+
+      await switchTo(manager);
+      await openContentEditor(page, project, file.sourcePath);
+      await openComments(page, CART);
+      await thread(page, "Is this the cart page?").waitFor({ timeout: UI_TIMEOUT });
+
+      await deleteComments(deleteCommentsMessages.onlyResolved);
+      await vi.waitFor(async () => {
+        expect(await textsOf("cart")).toEqual(["Keep this one short."]);
+        expect(await textsOf("pay")).toEqual([]);
+      }, SAVED);
+      // The panel drops them without a reload, and the string that was not ticked keeps its own.
+      await thread(page, "Is this the cart page?").waitFor({
+        state: "detached",
+        timeout: UI_TIMEOUT,
+      });
+      expect(await textsOf("cancel")).toEqual(["Checked with legal."]);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await deleteComments(deleteCommentsMessages.all);
+      await vi.waitFor(async () => expect(await textsOf("cart")).toEqual([]), SAVED);
+      expect(await textsOf("cancel")).toEqual(["Checked with legal."]);
     },
     TIMEOUT,
   );

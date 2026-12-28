@@ -600,7 +600,14 @@ describe("bulk actions in the editor", () => {
       const item = (message: keyof typeof bulkActionMessages) =>
         page.getByRole("menuitem", { name: uiText(bulkActionMessages[message]), exact: true });
       await item("bulkClearSelection").waitFor({ timeout: UI_TIMEOUT_MS });
-      for (const action of ["bulkHide", "bulkUnhide", "bulkLock", "bulkUnlock"] as const) {
+      for (const action of [
+        "bulkHide",
+        "bulkUnhide",
+        "bulkLock",
+        "bulkUnlock",
+        "bulkEditLimits",
+        "bulkDeleteComments",
+      ] as const) {
         expect(await item(action).count(), action).toBe(0);
       }
       expect(await item("bulkEditTags").count()).toBe(tags ? 1 : 0);
@@ -613,6 +620,8 @@ describe("bulk actions in the editor", () => {
       const refused: [string, object][] = [
         ["hidden", { ...body, isHidden: true }],
         ["locked", { ...body, isLocked: true, targetLocale: FRENCH }],
+        ["max-length", { ...body, maxLength: 10 }],
+        ["comments/delete", { ...body, targetLocale: FRENCH, onlyResolved: false }],
         ...(tags
           ? []
           : ([["tags", { ...body, addTags: ["release-7"], removeTags: [] }]] as [

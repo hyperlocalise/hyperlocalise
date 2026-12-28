@@ -85,3 +85,36 @@ func TestPatchProjectQaSettingsKeepsCustomChecks(t *testing.T) {
 	require.Equal(t, http.StatusOK, patch(custom(`[]`)))
 	require.Empty(t, stored().Rules)
 }
+
+func TestPatchProjectQaSettingsKeepsAISpelling(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	path := scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/settings")
+	patch := func(check, ai string) int {
+		checks := map[string]any{}
+		for name := range qaPolicyCheckTypes {
+			checks[name] = map[string]any{"enabled": true, "severity": "warning"}
+		}
+		if ai != "" {
+			checks[check] = json.RawMessage(fmt.Sprintf(`{"enabled":true,"severity":"warning","ai":%s}`, ai))
+		}
+		body, err := json.Marshal(map[string]any{"checks": checks})
+		require.NoError(t, err)
+		return qaReportRequest(api, scope, http.MethodPatch, path, string(body)).Code
+	}
+	stored := func() *bool {
+		var policy []byte
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select qa_check_policy from projects where id=$1`, scope.ProjectID).Scan(&policy))
+		return qaChecksFromPolicy(policy)["spelling"].AI
+	}
+
+	require.Equal(t, http.StatusOK, patch("spelling", ""))
+	require.Nil(t, stored())
+	require.Equal(t, http.StatusOK, patch("spelling", "true"))
+	require.True(t, *stored())
+	// Apps from before the choice existed leave it out.
+	require.Equal(t, http.StatusOK, patch("spelling", ""))
+	require.True(t, *stored())
+	require.Equal(t, http.StatusOK, patch("spelling", "false"))
+	require.False(t, *stored())
+	require.Equal(t, http.StatusBadRequest, patch("format", "true"), "only spelling has the choice")
+}

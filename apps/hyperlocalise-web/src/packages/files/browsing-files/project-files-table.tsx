@@ -52,7 +52,7 @@ function useWidth() {
 export function ProjectFilesTable<File extends BrowsedFile>(
   props: Omit<
     ComponentProps<typeof ProjectFilesTree<File>>,
-    "fillHeight" | "layout" | "searchQuery"
+    "fillHeight" | "layout" | "searchQuery" | "onClearSearch"
   >,
 ) {
   const intl = useIntl();
@@ -75,7 +75,13 @@ export function ProjectFilesTable<File extends BrowsedFile>(
       />
       {hasColumns ? <ProjectFilesTableHeader endSpace={endSpace} /> : null}
       {width === null ? null : (
-        <ProjectFilesTree {...props} key={layout} layout={layout} searchQuery={searchQuery} />
+        <ProjectFilesTree
+          {...props}
+          key={layout}
+          layout={layout}
+          searchQuery={searchQuery}
+          onClearSearch={() => setSearchQuery("")}
+        />
       )}
     </Rows>
   );

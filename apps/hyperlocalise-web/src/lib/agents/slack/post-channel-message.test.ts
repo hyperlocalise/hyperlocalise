@@ -20,6 +20,7 @@ const {
   getSlackConnectorTeamIdMock,
   initializeMock,
   postChannelMessageMock,
+  postBlocksMock,
   postMessageMock,
   withBotTokenMock,
 } = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ const {
   initializeMock: vi.fn(),
   postChannelMessageMock: vi.fn(async (): Promise<unknown> => undefined),
   postMessageMock: vi.fn(async (): Promise<unknown> => undefined),
+  postBlocksMock: vi.fn(async () => ({ ts: "1700000000.000300" })),
   withBotTokenMock: vi.fn(async <T>(_token: string, fn: () => T) => fn()),
 }));
 
@@ -71,6 +73,7 @@ vi.mock("chat", () => ({
         getInstallation: getInstallationMock,
         postChannelMessage: postChannelMessageMock,
         postMessage: postMessageMock,
+        webClient: { chat: { postMessage: postBlocksMock } },
         withBotToken: withBotTokenMock,
       };
     }
@@ -161,6 +164,38 @@ describe("postSlackChannelMessage", () => {
       markdown: "reply",
       files,
     });
+  });
+
+  it("posts the files first, then the text with a button under it", async () => {
+    const files = [{ data: Buffer.from("{}"), filename: "fr.json" }];
+    const url = "https://app.example.com/org/acme/jobs/1";
+    const { postSlackChannelMessage } = await loadPostSlackChannelMessage();
+
+    await expect(
+      postSlackChannelMessage({
+        organizationId: "org-1",
+        channelId: "C123",
+        text: "🟢 **Translated:** `a<b>.json`",
+        threadTs: "1700000000.000100",
+        files,
+        button: { text: "Open the job", url },
+      }),
+    ).resolves.toEqual({ ts: "1700000000.000300" });
+    expect(postMessageMock).toHaveBeenCalledWith("slack:C123:1700000000.000100", {
+      markdown: "",
+      files,
+    });
+    expect(postBlocksMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        channel: "C123",
+        thread_ts: "1700000000.000100",
+        text: "🟢 Translated: a&lt;b&gt;.json",
+        blocks: [
+          { type: "markdown", text: "🟢 **Translated:** `a<b>.json`" },
+          expect.objectContaining({ elements: [expect.objectContaining({ url })] }),
+        ],
+      }),
+    );
   });
 
   it("shares initialization across concurrent callers before posting messages", async () => {

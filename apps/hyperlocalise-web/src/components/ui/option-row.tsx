@@ -38,7 +38,10 @@ import {
 import { SwitchValue } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
+import { OptionalMark } from "@/components/ui/optional-mark";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { useRequired } from "@/components/ui/use-form-mistakes";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -49,6 +52,8 @@ export function OptionRow({
   label,
   help,
   error,
+  optional = false,
+  unsaved = false,
   children,
 }: {
   label: ReactNode;
@@ -56,6 +61,10 @@ export function OptionRow({
   help?: ReactNode;
   /** What is wrong with the value, in red below it. */
   error?: ReactNode;
+  /** Says "Optional" after the name, for a value that people can leave empty. */
+  optional?: boolean;
+  /** Says "Not saved" after the value, for one that was changed in a `SaveForm`. */
+  unsaved?: boolean;
   /**
    * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput`, `OptionText` or
    * `PropertyMenu showCaret`.
@@ -71,10 +80,32 @@ export function OptionRow({
     >
       <span id={labelId} className="pt-1 text-muted-foreground">
         {label}
+        {optional ? (
+          <>
+            {" "}
+            <OptionalMark />
+          </>
+        ) : null}
       </span>
       <div className="min-w-0">
         {/* A value has 8px of its own, which this takes back. */}
-        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1">{children}</div>
+        <div className="-ms-2 flex min-w-0 items-start gap-x-3">
+          <div
+            className={cn(
+              "flex min-h-7 min-w-0 flex-wrap items-center gap-x-1",
+              unsaved
+                ? "has-data-[slot=input-group]:flex-1 has-data-[slot=textarea]:flex-1"
+                : "flex-1",
+            )}
+          >
+            {children}
+          </div>
+          {unsaved ? (
+            <span className="flex min-h-7 items-center">
+              <UnsavedMark />
+            </span>
+          ) : null}
+        </div>
         {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>
@@ -301,7 +332,8 @@ export function OptionCheckbox({
 }: {
   /** Names it for screen readers when `children` alone says too little, such as "Read". */
   label?: string;
-  checked: boolean;
+  /** `indeterminate` is for a checkbox above others, of which only some are ticked. */
+  checked: boolean | "indeterminate";
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
   children: ReactNode;
@@ -311,7 +343,7 @@ export function OptionCheckbox({
   if (viewOnly) {
     return (
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 ps-2">
-        <SwitchValue checked={checked} />
+        <SwitchValue checked={checked === true} />
         <span className="min-w-0 text-pretty wrap-anywhere">{children}</span>
       </span>
     );
@@ -397,6 +429,7 @@ export function OptionInput({
   icon,
   width = "small",
   invalid = false,
+  required,
   onValueChange,
   ...props
 }: Pick<
@@ -421,8 +454,11 @@ export function OptionInput({
   /** `code` is for a few letters or digits. */
   width?: "code" | "small" | "full";
   invalid?: boolean;
+  /** What to enter. In a `FormDialog`, nothing is sent, and it shows, while this is empty. */
+  required?: string;
   onValueChange: (value: string) => void;
 }) {
+  const missing = useRequired(value, required);
   return (
     <div className={cn("py-0.5 ps-2", width !== "code" && "w-full")}>
       <InputGroup width={width} disabled={props.disabled}>
@@ -430,11 +466,12 @@ export function OptionInput({
         <InputGroupInput
           {...props}
           aria-label={label}
-          aria-invalid={invalid || undefined}
+          aria-invalid={invalid || missing !== undefined || undefined}
           value={value}
           onChange={(event) => onValueChange(event.target.value)}
         />
       </InputGroup>
+      <FieldError>{missing}</FieldError>
     </div>
   );
 }

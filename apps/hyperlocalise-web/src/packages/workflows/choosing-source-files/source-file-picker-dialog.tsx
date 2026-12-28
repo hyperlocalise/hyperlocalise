@@ -14,10 +14,10 @@
  */
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useMemo, useState } from "react";
-import { CaretDownIcon, CaretRightIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ProjectsIcon } from "@/components/ui/app-icons";
+import { NextIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -229,7 +229,7 @@ function PickerForm({
                 )}
                 onClick={() => toggleOpen(node.path)}
               >
-                {isOpen ? <CaretDownIcon aria-hidden /> : <CaretRightIcon aria-hidden />}
+                {isOpen ? <CaretDownIcon aria-hidden /> : <NextIcon aria-hidden />}
               </Button>
             ) : (
               <span aria-hidden className="size-6 shrink-0" />
@@ -409,7 +409,7 @@ function PickedPath({ pick, onRemove }: { pick: SourcePathPick; onRemove: () => 
       textSize="xsmall"
     >
       {pick.kind === "folder" ? (
-        <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <FolderIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : (
         <FileKindIcon path={pick.path} size="small" />
       )}

@@ -25,6 +25,17 @@ export const guidelineListMessages = defineMessages({
     id: "82zhKAB5IG",
     description: "Guideline document title column",
   },
+  sourceColumn: {
+    defaultMessage: "Source",
+    id: "fLmZzaPkdA",
+    description:
+      "Column in the list of guidelines with the file or the Notion page that a guideline comes from",
+  },
+  charactersColumn: {
+    defaultMessage: "Characters",
+    id: "UKsBR3cAh9",
+    description: "Column in the list of guidelines with how long the text of each one is",
+  },
   localesColumn: {
     defaultMessage: "Languages",
     id: "vRsu8kKE2s",
@@ -54,11 +65,6 @@ export const guidelineListMessages = defineMessages({
     defaultMessage: "Search guidelines…",
     id: "8W6rl0KC0i",
     description: "Placeholder for searching guidelines by title or filename",
-  },
-  noResults: {
-    defaultMessage: "No guidelines match your search",
-    id: "RE7FFeBXeh",
-    description: "Empty result after searching guidelines",
   },
   emptyTitle: {
     defaultMessage: "No guidelines yet",
@@ -122,11 +128,6 @@ export const guidelineListMessages = defineMessages({
     defaultMessage: "No projects",
     id: "xBWj7BCSI8",
     description: "Label for a guideline document that applies to no project",
-  },
-  characters: {
-    defaultMessage: "{count, plural, one {# character} other {# characters}}",
-    id: "biMhDQg4+R",
-    description: "Number of characters read from a guideline document",
   },
   truncated: {
     defaultMessage: "Only the beginning of this file is used because it is very long.",

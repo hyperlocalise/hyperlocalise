@@ -19,7 +19,7 @@ const skipped = /(?:_test\.go|\.pb\.go|\.(?:test|stories)\.tsx?)$|(?:^|\/)gen\//
 
 // "TimelineItem" also contains "lineItem", so a lowercase "l" has to start the name.
 const name = /(?<![\w$])(?:lineItem|[\w$]*LineItem)[\w$]*/;
-const literal = /["'`](?<id>[^"'`\n]*)["'`]/;
+const literal = /["'`](?<id>[^"'`\n]+)["'`]/;
 const usage = new RegExp(`${name.source}["']?\\s*(?::\\s*string\\s*|\\sstring\\s*)?(?::=|:|===?|=)\\s*${literal.source}`, "g");
 
 /** Returns each line item named in source, with its line number. */

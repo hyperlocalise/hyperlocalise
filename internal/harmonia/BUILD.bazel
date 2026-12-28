@@ -23,6 +23,7 @@ go_test(
     embed = [":harmonia"],
     deps = [
         "//proto/harmonia/v1:harmonia",
+        "@com_github_masterminds_semver_v3//:semver",
         "@org_golang_google_protobuf//proto",
     ],
 )

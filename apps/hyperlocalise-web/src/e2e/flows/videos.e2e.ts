@@ -290,13 +290,13 @@ describe("translated videos", () => {
       const id = randomUUID().slice(0, 8);
       const start = {
         seconds: 1,
-        time: "00:01.0",
+        time: "0:01.0",
         source: `Welcome ${id}`,
         translation: `Bienvenue ${id}`,
       };
       const last = {
         seconds: 3,
-        time: "00:03.0",
+        time: "0:03.0",
         source: `Goodbye ${id}`,
         translation: `Au revoir ${id}`,
       };
@@ -513,7 +513,7 @@ describe("screen recordings", () => {
       await openRow(editorRow(page, PAY));
       const preview = await openRecording(page);
       await expectPausedAt(player(preview, "Checkout tour"), 2);
-      await button(preview, previewMessages.seekTo, { start: "0:02", end: "0:04" }).waitFor();
+      await button(preview, previewMessages.seekTo, { start: "0:02.0", end: "0:04.0" }).waitFor();
 
       // The other string is not in the recording.
       await openRow(editorRow(page, CART));

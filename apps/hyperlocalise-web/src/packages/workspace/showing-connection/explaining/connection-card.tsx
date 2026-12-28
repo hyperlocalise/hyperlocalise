@@ -25,6 +25,7 @@ import { Text } from "@/components/ui/typography";
 
 import type { ConnectionState } from "../connection-store";
 import { connectionCardMessages as messages } from "../showing-connection.messages";
+import { formatTimeOfDay } from "@/lib/time-zone/format-timestamp";
 
 /** What this browser keeps on the open page until it can be sent. */
 export type KeptWork = { strings: boolean; queries: boolean };
@@ -168,7 +169,7 @@ export function ConnectionCard({
             <Row alignY="center" alignX="spaceBetween" spacing="1u">
               <Text size="xsmall" tone="subtle" numeric="tabular">
                 {state.kind === "offline" ? (
-                  intl.formatMessage(messages.since, { time: intl.formatTime(state.since) })
+                  intl.formatMessage(messages.since, { time: formatTimeOfDay(state.since, intl) })
                 ) : (
                   <NextTry at={state.nextTryAt} />
                 )}

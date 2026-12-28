@@ -11,6 +11,18 @@
  * Version 2.0 or later.
  */
 
+/**
+ * The file of a language where only a few strings failed. Those strings hold their source text or
+ * are empty, so the file is never in `outputFiles` and the language stays in `failedLocales`.
+ */
+export type IncompleteJobFile = {
+  fileId: string;
+  locale: string;
+  filename: string;
+  failedCount: number;
+  totalCount: number;
+};
+
 export type JobFailureDetails = {
   reason: string | null;
   failedLocales: string[];
@@ -18,6 +30,7 @@ export type JobFailureDetails = {
   code: string | null;
   /** Why most of the job's failed strings failed. More exact than `code`, but often missing. */
   cause: string | null;
+  incompleteFiles: IncompleteJobFile[];
 };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -42,6 +55,38 @@ function asStringList(value: unknown): string[] {
   ];
 }
 
+function asCount(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/**
+ * The incomplete files in a finished job's outcome. A malformed entry is left out. Go's
+ * nativejob.IncompleteFiles is the same reading.
+ */
+export function readIncompleteFiles(outcomePayload: unknown): IncompleteJobFile[] {
+  const files = asRecord(outcomePayload)?.incompleteFiles;
+  if (!Array.isArray(files)) {
+    return [];
+  }
+  return files.flatMap((value) => {
+    const file = asRecord(value);
+    const fileId = asNonEmptyString(file?.fileId);
+    const locale = asNonEmptyString(file?.locale);
+    const filename = asNonEmptyString(file?.filename);
+    return fileId && locale && filename
+      ? [
+          {
+            fileId,
+            locale,
+            filename,
+            failedCount: asCount(file?.failedCount),
+            totalCount: asCount(file?.totalCount),
+          },
+        ]
+      : [];
+  });
+}
+
 export function readJobFailureDetails(job: {
   lastError?: string | null;
   outcomePayload?: unknown;
@@ -53,6 +98,7 @@ export function readJobFailureDetails(job: {
     followUpJobId: asNonEmptyString(payload?.followUpJobId),
     code: asNonEmptyString(payload?.code),
     cause: asNonEmptyString(payload?.cause),
+    incompleteFiles: readIncompleteFiles(payload),
   };
 }
 

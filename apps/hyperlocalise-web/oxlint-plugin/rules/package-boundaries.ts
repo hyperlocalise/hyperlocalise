@@ -33,20 +33,22 @@ const FOUNDATION = [
   // Which regions and clusters the products we connect to have.
   /^src\/lib\/(braze|customer-io|iterable|storyblok)\/constants$/,
   /^src\/lib\/sanity\/auth-mode$/,
-  /^src\/components\/settings\/settings-(item|menu|section)$/,
+  /^src\/components\/settings\/(settings-(item|menu|section)|(use-)?text-setting)$/,
   // A command to copy, which uses only the design system.
   /^src\/components\/ai-elements\/snippet$/,
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/components\/people-menu\//,
-  /^src\/hooks\/use-(action|after-reload|bulk-run|file-progress|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|changes-in-turn|edited-value|file-progress|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
   /^src\/lib\/primitives\//,
   // The `lang` of a text, and which languages need it larger.
   /^src\/lib\/i18n\/content-language$/,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
   /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
+  // What the cells of a file for a spreadsheet can be.
+  /^src\/lib\/spreadsheet\/spreadsheet-file$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Which columns of a query people can delete, by the same rules as the server.

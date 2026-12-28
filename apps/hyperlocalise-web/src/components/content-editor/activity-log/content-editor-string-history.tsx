@@ -13,27 +13,23 @@
  */
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
-import { useIntl, type MessageDescriptor } from "react-intl";
+import { useIntl } from "react-intl";
 
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
-import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
 import { StringHistory } from "@/packages/content-editor/viewing-activity/string-history";
 import { readStringHistory } from "@/packages/content-editor/viewing-activity/string-history-entries";
 import { stringHistoryMessages as messages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 
-import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
-import {
-  segmentRevisionsQueryKey,
-  segmentRevisionsQueryKeyRoot,
-} from "./content-editor-segment-revisions-query-key";
+import { segmentRevisionsQueryKey } from "./content-editor-segment-revisions-query-key";
+import { refreshChangedTranslations } from "./refresh-changed-translations";
+import { useUndoOperation } from "./use-undo-operation";
 
 const PAGE_SIZE = 50;
 
@@ -152,29 +148,10 @@ export function ContentEditorStringHistory({
     if (history?.older.events) void events.fetchNextPage();
   };
 
-  /**
-   * A restore changes this string; an undo can change any string its operation wrote. Open lists
-   * update those rows in place instead of reading every loaded page again.
-   */
-  const refreshEditor = async (changed: { segmentIds?: string[] }) => {
-    const project = [scope.organizationSlug, scope.projectId] as const;
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: segmentRevisionsQueryKeyRoot(...project) }),
-      queryClient.invalidateQueries({ queryKey: ["content-editor-activity-logs", ...project] }),
-      syncContentEditorQueuesAfterChange(
-        queryClient,
-        { organizationSlug: scope.organizationSlug, projectId: scope.projectId },
-        changed,
-      ),
-      invalidateContentEditorTargets(queryClient, scope),
-    ]);
-  };
-
   const restoreFailure = useFailureNotice();
-  const undoFailure = useFailureNotice();
   const done = useDoneMark();
-  const undone = useSelectionResult();
-  const showError = (place: FailureNoticeState, title: MessageDescriptor, error: unknown) => {
+  const undoing = useUndoOperation(scope);
+  const showRestoreError = (error: unknown) => {
     const code = errorCode(error);
     const message =
       code === "cat_revision_conflict"
@@ -183,20 +160,18 @@ export function ContentEditorStringHistory({
           ? messages.restoreLocked
           : code === "source_review_pending"
             ? messages.restoreSourceReview
-            : code === "cat_operation_too_large"
-              ? messages.undoTooLarge
-              : null;
-    place.show(intl.formatMessage(title), message ? intl.formatMessage(message) : undefined);
-  };
-
-  const clearResults = () => {
-    undone.clear();
-    restoreFailure.clear();
-    undoFailure.clear();
+            : null;
+    restoreFailure.show(
+      intl.formatMessage(messages.restoreFailed),
+      message ? intl.formatMessage(message) : undefined,
+    );
   };
 
   const restore = useMutation({
-    onMutate: clearResults,
+    onMutate: () => {
+      restoreFailure.clear();
+      undoing.clear();
+    },
     mutationFn: (revisionId: string) =>
       scope.client.cat.restoreSegmentRevision(
         scope.organizationSlug,
@@ -205,28 +180,12 @@ export function ContentEditorStringHistory({
         revisionId,
         { sourcePath, targetLocale, expectedCurrentRevisionId: currentId },
       ),
-    onError: (error) => showError(restoreFailure, messages.restoreFailed, error),
+    onError: showRestoreError,
     onSettled: async (_result, error) => {
-      await refreshEditor({ segmentIds: [segmentId] });
+      await refreshChangedTranslations(queryClient, scope, { segmentIds: [segmentId] });
       // Once it is in the list, as the current version.
       if (!error) done.show(intl.formatMessage(doneMarkMessages.restored));
     },
-  });
-
-  const undo = useMutation({
-    onMutate: clearResults,
-    mutationFn: (operationId: string) =>
-      scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
-    onSuccess: (result) => {
-      const skipped =
-        result.skippedChangedCount + result.skippedLockedCount + result.skippedSourceReviewCount;
-      undone.show({
-        title: intl.formatMessage(messages.undoDone, { count: result.restoredCount }),
-        reasons: skipped > 0 ? [intl.formatMessage(messages.undoSkipped, { count: skipped })] : [],
-      });
-    },
-    onError: (error) => showError(undoFailure, messages.undoFailed, error),
-    onSettled: () => refreshEditor({}),
   });
 
   // A failed page of older rows leaves the rows on screen.
@@ -245,23 +204,24 @@ export function ContentEditorStringHistory({
       filter={filter}
       onFilterChange={onFilterChange}
       lockedNote={canRestore ? lockedNote : undefined}
-      busy={restore.isPending || undo.isPending}
+      busy={restore.isPending || undoing.isPending}
       restoringId={restore.isPending ? restore.variables : undefined}
       onRestore={canRestore ? (versionId) => restore.mutate(versionId) : undefined}
       // Undoing a whole operation reaches other strings and files, so a task owner has no Undo.
       onUndoEverywhere={
-        canRestore && !taskScoped ? (operationId) => undo.mutate(operationId) : undefined
+        canRestore && !taskScoped
+          ? (operationId) => {
+              restoreFailure.clear();
+              undoing.undo(operationId);
+            }
+          : undefined
       }
       noticeOf={(version) =>
-        restore.variables === version.id && restoreFailure.notice ? (
-          restoreFailure.notice
-        ) : version.operationId !== null && undo.variables === version.operationId ? (
-          undone.shown ? (
-            <SelectionResultNotice result={undone.shown} onDismiss={undone.clear} />
-          ) : (
-            undoFailure.notice
-          )
-        ) : null
+        restore.variables === version.id && restoreFailure.notice
+          ? restoreFailure.notice
+          : version.operationId !== null && undoing.operationId === version.operationId
+            ? undoing.notice
+            : null
       }
       currentMark={done.markAt()}
       onLoadOlder={history?.older.versions || history?.older.events ? loadOlder : undefined}

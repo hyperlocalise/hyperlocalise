@@ -15,7 +15,9 @@ import { FormattedMessage } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Spinner } from "@/components/ui/spinner";
 import { Text, Title } from "@/components/ui/typography";
+import { cn } from "@/lib/primitives/cn";
 
 import { showingFilesMessages } from "./showing-files.messages";
 
@@ -57,16 +59,14 @@ export function FileViewLocalePill({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The space below the header. Where its panes stand side by side, each scrolls by itself. On a phone
+ * they stand below each other, and all of it scrolls, or the last one would be cut off.
+ */
 export function FileViewWorkspace({ children }: { children: ReactNode }) {
   return (
-    <Box
-      display="flex"
-      minHeight="0"
-      flexSize="grow"
-      flexDirection="column"
-      overflow="hidden"
-      background="faint"
-    >
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- Box has no responsive overflow
+    <div className="flex min-h-0 grow flex-col overflow-hidden bg-muted-faint max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:*:shrink-0">
       <Box
         display="flex"
         minHeight="0"
@@ -76,25 +76,18 @@ export function FileViewWorkspace({ children }: { children: ReactNode }) {
       >
         {children}
       </Box>
-    </Box>
+    </div>
   );
 }
 
-export function FileViewWorkspaceContent({
-  layout,
-  children,
-}: {
-  /** `wide` is a single pane that fills the width two split panes would take. */
-  layout: "split" | "single" | "wide";
-  children: ReactNode;
-}) {
+export function FileViewWorkspaceContent({ children }: { children: ReactNode }) {
   return (
     <Box
       display="flex"
       flexDirection="column"
       flexSize="fill"
       width="full"
-      maxWidth={layout === "single" ? "article" : "workspace"}
+      maxWidth="workspace"
       centered
     >
       {children}
@@ -110,19 +103,38 @@ export function FileViewPaneColumn({ children }: { children: ReactNode }) {
   );
 }
 
+/** A list of fields beside a preview. On a phone it scrolls above it, so the preview stays near. */
+export function FileViewFields({ children }: { children: ReactNode }) {
+  return (
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- Box has no height for phones only
+    <div className="flex min-h-0 flex-1 flex-col max-lg:max-h-[60dvh]">{children}</div>
+  );
+}
+
 export function FileViewPane({
   title,
   toolbar,
+  size = "half",
   children,
 }: {
   title: ReactNode;
   toolbar?: ReactNode;
+  /** How much of a phone's screen it takes: `half` leaves room for a second pane below it. */
+  size?: "half" | "page";
   children: ReactNode;
 }) {
   return (
     <Box display="flex" flexDirection="column" flexSize="fill" spacing="1u">
       <FileViewPaneLabel>{title}</FileViewPaneLabel>
-      <FileViewPage toolbar={toolbar}>{children}</FileViewPage>
+      {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- Box has no height for phones only */}
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col",
+          size === "half" ? "max-lg:min-h-[max(14rem,38dvh)]" : "max-lg:min-h-[max(14rem,65dvh)]",
+        )}
+      >
+        <FileViewPage toolbar={toolbar}>{children}</FileViewPage>
+      </div>
     </Box>
   );
 }
@@ -183,6 +195,22 @@ export function FileViewPaneState({ children }: { children: ReactNode }) {
         {children}
       </Text>
     </Box>
+  );
+}
+
+/**
+ * Says that a file is loading, over its pane. A file that loads quickly shows no spinner. When a
+ * newer version loads, as after each save, it stands in the corner, not over what people read.
+ */
+export function FileViewLoading({ isNewerVersion = false }: { isNewerVersion?: boolean }) {
+  return isNewerVersion ? (
+    <div className="pointer-events-none absolute end-3 top-3 z-10 animate-skeleton-reveal rounded-full bg-background p-1.5 shadow-floating">
+      <Spinner size="md" tone="subtle" />
+    </div>
+  ) : (
+    <div className="pointer-events-none absolute inset-0 z-10 flex animate-skeleton-reveal items-center justify-center">
+      <Spinner size="lg" tone="subtle" />
+    </div>
   );
 }
 

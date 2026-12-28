@@ -35,6 +35,7 @@ import type {
 } from "@/lib/visual-workflows/visual-workflow-run-types";
 import { followingWorkflowRunsMessages as messages } from "./following-workflow-runs.messages";
 import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 /** The runs of a workflow, and what each step of the selected one took in and gave back. */
 export function WorkflowRuns({
@@ -125,12 +126,7 @@ export function WorkflowRuns({
                       <Box display="flex" width="full" flexDirection="column" spacing="0.5u">
                         <Row spacing="1u" alignX="spaceBetween" alignY="center">
                           <Text tagName="span" size="xsmall" tone="subtle">
-                            {intl.formatDate(new Date(run.createdAt), {
-                              month: "short",
-                              day: "numeric",
-                              hour: "numeric",
-                              minute: "2-digit",
-                            })}
+                            {formatDayAndTime(run.createdAt, intl)}
                           </Text>
                           <AutomationRunStatusBadge status={run.status} />
                         </Row>
@@ -220,7 +216,7 @@ export function WorkflowRuns({
                                 <TooltipTrigger
                                   render={<span className="ms-1.5 inline-flex text-warning" />}
                                 >
-                                  <BroadcastIcon weight="bold" className="size-3" />
+                                  <BroadcastIcon weight="bold" className="size-3.5" />
                                   <VisuallyHidden>
                                     {intl.formatMessage(messages.executionRanForReal)}
                                   </VisuallyHidden>

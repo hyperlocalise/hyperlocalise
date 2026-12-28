@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryActivityMessages = defineMessages({
+  moreFields: {
+    defaultMessage: "{count, plural, one {# more field} other {# more fields}}",
+    id: "BGDF2vMHoT",
+    description: "Button that shows the other fields of a change with many of them",
+  },
   categoryReview: {
     defaultMessage: "Review",
     id: "l57uoZodgy",
@@ -212,8 +217,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Name of a glossary field in a list of changes",
   },
   fieldFigure: {
-    defaultMessage: "figure",
-    id: "EQj/TZqI7K",
+    defaultMessage: "picture",
+    id: "eMzbW/fOZn",
     description: "Name of a glossary field in a list of changes",
   },
   fieldLocale: {
@@ -326,20 +331,16 @@ export const glossaryActivityMessages = defineMessages({
     id: "TpWXG87Vlf",
     description: "A yes/no glossary field that is off",
   },
+  valuePicture: {
+    defaultMessage: "Uploaded picture ({code})",
+    id: "VWb5dYAKif",
+    description:
+      "A picture people added to a glossary concept, in a list of changes. The code is a few letters that tell two pictures apart",
+  },
   valueEmpty: {
     defaultMessage: "Empty",
     id: "qBbRqR/lJ6",
     description: "A glossary field without a value",
-  },
-  today: {
-    defaultMessage: "Today",
-    id: "oCY0sQ2/vI",
-    description: "Heading over the changes made today",
-  },
-  yesterday: {
-    defaultMessage: "Yesterday",
-    id: "IUXFcpCot5",
-    description: "Heading over the changes made yesterday",
   },
   filterPerson: {
     defaultMessage: "Person",
@@ -431,11 +432,6 @@ export const glossaryActivityMessages = defineMessages({
     id: "JpMLKukvDQ",
     description: "Toast when the activity log could not be downloaded",
   },
-  noMatches: {
-    defaultMessage: "No activity matches these filters",
-    id: "jEdO1ctpnx",
-    description: "Empty state when activity filters match nothing",
-  },
   view: {
     defaultMessage: "View",
     id: "i3O3Z6fOiZ",
@@ -445,16 +441,6 @@ export const glossaryActivityMessages = defineMessages({
     defaultMessage: "Report",
     id: "dyw2mD5bfz",
     description: "Link from an import in the activity feed to its report",
-  },
-  showDetails: {
-    defaultMessage: "Details",
-    id: "CCe9X2sPdo",
-    description: "Button that shows what an activity row changed",
-  },
-  hideDetails: {
-    defaultMessage: "Hide details",
-    id: "JZGcb1+epr",
-    description: "Button that hides what an activity row changed",
   },
   reason: {
     defaultMessage: "Reason: {reason}",

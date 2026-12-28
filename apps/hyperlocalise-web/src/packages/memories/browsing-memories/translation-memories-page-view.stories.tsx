@@ -23,6 +23,7 @@ import {
   memoryLibraryFixture,
   translationMemoriesFixture,
 } from "./translation-memories.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 
 const meta = {
@@ -115,7 +116,7 @@ export const Filtered: Story = {
       syncFilter: "synced",
       accessFilter: "view",
     },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
@@ -306,12 +307,10 @@ export const NoFilterMatches: Story = {
     memories: [],
     sourceCounts: { native: 0, external_tms: 0 },
     filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms", searchQuery: "xyz" },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(
-      canvas.getByText("No translation memories match your filters."),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No translation memories match “xyz”")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: "Provider (0)", pressed: true }),
     ).toBeInTheDocument();
@@ -327,5 +326,22 @@ export const LoadMore: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
     await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => (
+        <TranslationMemoriesPageView {...args} {...(isLoading ? Loading.args : null)} />
+      )}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      loadedText: "Product UI",
+    });
   },
 };

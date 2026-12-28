@@ -31,7 +31,7 @@ function entryOf(item: ActivityLogItem): ExperimentActivityEntry {
     id: item.id,
     createdAt: item.createdAt,
     eventType: item.eventType,
-    actorName: text(item.actor.displayName) ?? null,
+    actor: item.actor.displayName ? item.actor : null,
     part: text(item.payload.part),
     status: text(item.payload.status),
   };

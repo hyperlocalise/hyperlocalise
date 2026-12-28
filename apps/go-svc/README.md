@@ -152,16 +152,16 @@ Successful Iris generate jobs consume workspace **AI Credit**: Autumn feature `a
 
 AI Gateway jobs (`google/*`, `openai/*`, `xai/*`, `fish-audio/*`, Gemini TTS/transcribe) send the real Gateway / Models.dev id to `trackTokens`. Autumn already prices those. Do not set `AI_CREDIT_IMAGE_MODEL_ID`, `AI_CREDIT_VIDEO_MODEL_ID`, or `AI_CREDIT_AUDIO_MINUTE_MODEL_ID`. There is no custom GPT Image, Seedance, or Gateway-audio fallback.
 
-Fal and ElevenLabs are not on Gateway, so they use custom Autumn ids. `inputCost` is `0`. `outputCost` is vendor USD for one frozen unit × `1,000,000`. List prices read 13 Nov 2026 from Fal model pages and [ElevenLabs API pricing](https://elevenlabs.io/pricing/api).
+Fal and ElevenLabs are not on Gateway, so they use custom Autumn ids, each with one frozen unit. Their prices are set in Autumn. Never add them here, because this repository is public.
 
-| Variable | Default | Frozen unit | List price | `outputCost` |
-|----------|---------|-------------|------------|--------------|
-| `AI_CREDIT_FAL_IMAGE_MODEL_ID` | `custom/hyperlocalise-fal-image` | 1 Fal image | $0.03 (FLUX.2 Pro, first MP) | 30000 |
-| `AI_CREDIT_FAL_VIDEO_MODEL_ID` | `custom/hyperlocalise-fal-video` | 1 Fal video second | $0.168 (Kling 3.0 Pro, audio on) | 168000 |
-| `AI_CREDIT_ELEVENLABS_SECOND_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 ElevenLabs music/SFX second | $0.0025 (Music $0.15/min) | 2500 |
-| `AI_CREDIT_FAL_AUDIO_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 second of Fal music (Lyria), measured from the returned file | ElevenLabs music rate until Fal audio has its own model | 2500 |
-| `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID` | `custom/hyperlocalise-elevenlabs-minute` | 1 ElevenLabs TTS input-minute | $0.08 (v4 / v3 / Multilingual v2) | 80000 |
-| `AI_CREDIT_ELEVENLABS_DUBBING_MODEL_ID` | `custom/hyperlocalise-elevenlabs-dubbing` | 1 ElevenLabs source-minute | $0.50 (Dubbing v1, no watermark) | 500000 |
+| Variable | Default | Frozen unit |
+|----------|---------|-------------|
+| `AI_CREDIT_FAL_IMAGE_MODEL_ID` | `custom/hyperlocalise-fal-image` | 1 Fal image |
+| `AI_CREDIT_FAL_VIDEO_MODEL_ID` | `custom/hyperlocalise-fal-video` | 1 Fal video second |
+| `AI_CREDIT_ELEVENLABS_SECOND_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 ElevenLabs music/SFX second |
+| `AI_CREDIT_FAL_AUDIO_MODEL_ID` | `custom/hyperlocalise-elevenlabs-second` | 1 second of Fal music (Lyria), measured from the returned file. Shares the ElevenLabs id until Fal audio has its own model |
+| `AI_CREDIT_ELEVENLABS_MINUTE_MODEL_ID` | `custom/hyperlocalise-elevenlabs-minute` | 1 ElevenLabs TTS input-minute |
+| `AI_CREDIT_ELEVENLABS_DUBBING_MODEL_ID` | `custom/hyperlocalise-elevenlabs-dubbing` | 1 ElevenLabs source-minute |
 
 Do not set `AI_CREDIT_AUDIO_MODEL_ID`. That mixed ElevenLabs seconds and minutes on one id.
 
@@ -172,7 +172,7 @@ Gateway jobs are billed in this order:
 3. **Gateway's published prices** (`GET /v1/models`, cached for an hour): video by second at the requested resolution and audio (the model's first listed resolution and audio on when the request leaves them out), speech by input character or output second, transcription by second, images by size.
 4. **Units**, for anything still unpriced.
 
-A dollar amount (1 or 3) reaches Autumn through `AI_CREDIT_USD_MODEL_ID` (default `custom/hyperlocalise-usd`): a custom Autumn model with `inputCost` `0` and `outputCost` `1`, so one output token is one micro-dollar and the credit system's markup still applies. **Create it in Autumn before deploying.** A charge Autumn takes below 99% of the cost logs `iris_usage_charge_below_cost`.
+A dollar amount (1 or 3) reaches Autumn through `AI_CREDIT_USD_MODEL_ID` (default `custom/hyperlocalise-usd`): a custom Autumn model on which one output token is one micro-dollar of vendor cost. **Create it in Autumn before deploying.** A charge Autumn takes below 99% of the cost logs `iris_usage_charge_below_cost`.
 
 Every Iris charge (chat turns, generations, translations) is written to `usage_events` (`feature_id = 'ai_tokens'`, `credential_source = 'gateway'`) before Autumn is called, then settled with Autumn's charged `value` as `amount_usd` or left `tracking_failed` with the error. Sources are `iris_chat_turn`, `iris_localise_translate`, `iris_image_generation`, `iris_video_generation` and `iris_generation`; `actor_user_id` is the member and `model_id` is the model that ran, `estimated_amount_usd` the vendor cost of a dollar charge with `dimensions.cost_source` `gateway` or `price_table`, and `dimensions` carry `iris_thread_id` / `iris_thread_title` from the desktop app's `X-Iris-Thread-Id` / `X-Iris-Thread-Title` headers. Reports' AI usage groups them by channel `iris`, member and thread. The operation key keeps a resumed job from being charged twice. A chat turn stopped or failed after the Gateway accepted it is charged on an estimate (4 characters a token) and marked `usage_estimated`. A unit charge under $0.001 a unit logs `iris_usage_unit_charge_low`: Autumn priced those units as tokens.
 
@@ -588,6 +588,7 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
 | POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
+| POST | `/jobs/{jobId}/undo-translations` | Put back the translations that a finished native job saved, in all its languages or in `targetLocale`. Always answers 202 with an operation (`internal/translationundo`), with or without `Prefer`. For those who manage the project. Refused with `job_active`, `nothing_to_undo` or `protected_branch` |
 | POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |
 | POST | `/jobs/{jobId}/mark-done` | Finish an open task. Stops on must-fix QA findings, and on open queries unless `acknowledgeOpenQueries=true`. Vendors may finish a task they own |
 
@@ -1046,9 +1047,16 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
 | GET | `/billing/resource-usage` | Count organization-wide workspace resources |
+| GET | `/plan-limits` | What the plan allows and how much of it is used, for every member |
+| POST | `/plan-limits/requests` | Ask the admins for a bigger plan (`{"featureId":"seats"}`) |
 | POST | `/billing/resource-usage/sync` | Push local resource usage deltas to Autumn |
 
-Response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
+`/plan-limits` needs no billing permission and never holds amounts of money. People in vendor teams
+can't read it. When the billing service doesn't answer it fails, so that a client shows no limit
+instead of a guessed one. A request reaches the admins' Inbox once: while one made in the last three
+days for the same thing stands, another person gets that one back.
+
+`GET /billing/resource-usage` response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
 
 Counts are calculated from PostgreSQL:
 

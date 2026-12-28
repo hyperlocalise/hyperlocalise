@@ -27,7 +27,7 @@ import { guidelineTextDialogMessages } from "@/packages/guidelines/editing-guide
 import { guidelineUploadFormMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-form.messages";
 import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
-import { featureTeaserMessages } from "@/components/feature-teaser/feature-teaser-registry";
+import { guidelinesBenefitMessages } from "@/components/plan-feature-page/plan-feature-page.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
@@ -520,7 +520,7 @@ describe("Guideline access", () => {
       for (const path of guidelinePagePaths(world)) {
         await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
         await page
-          .getByText(uiText(featureTeaserMessages.guidelineEarlyAccessTitle), { exact: true })
+          .getByText(uiText(guidelinesBenefitMessages.benefit1), { exact: true })
           .first()
           .waitFor(VISIBLE);
         expect(await page.getByText(world.title).count()).toBe(0);

@@ -27,7 +27,11 @@ import {
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
-import { StatusBadge } from "@/components/ui/status-badge";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { RowProblem } from "@/components/ui/row-name";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
 import { Rows } from "@/components/ui/layout/rows";
@@ -38,11 +42,16 @@ import { useAction } from "@/hooks/use-action";
 
 import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { GuidelineProject } from "@/packages/guidelines/assigning-guidelines/guideline-projects";
 import { GuidelineAlwaysApplySwitch } from "@/packages/guidelines/editing-guidelines/always-apply-switch";
 import type { Guideline } from "@/packages/guidelines/editing-guidelines/guideline";
-import { GuidelineSourceSummary } from "@/packages/guidelines/linking-notion-pages/guideline-source-summary";
+import { guidelineSourceProblem } from "@/packages/guidelines/linking-notion-pages/guideline-source";
+import { guidelineSourceMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source.messages";
+import { GuidelineSourceLink } from "@/packages/guidelines/linking-notion-pages/guideline-source-summary";
 
 import { guidelineListMessages as messages } from "./guideline-list.messages";
 import { GuidelinesEmptyState } from "./guidelines-empty-state";
@@ -105,55 +114,112 @@ function errorMessage(code: string | null): MessageDescriptor {
   }
 }
 
+const GUIDELINE_STATUS_KINDS = {
+  ready: "done",
+  processing: "running",
+  failed: "failed",
+} as const satisfies Record<Guideline["status"], StatusKind>;
+
 function GuidelineStatusBadge({ status }: { status: Guideline["status"] }) {
-  const message =
-    status === "ready"
-      ? messages.ready
-      : status === "failed"
-        ? messages.failed
-        : messages.processing;
   return (
-    <StatusBadge status={status === "ready" ? "done" : status === "failed" ? "failed" : "running"}>
-      <FormattedMessage {...message} />
+    <StatusBadge status={GUIDELINE_STATUS_KINDS[status]}>
+      <FormattedMessage {...messages[status]} />
     </StatusBadge>
+  );
+}
+
+/** What is wrong with a guideline, or when its page was last read. */
+function GuidelineDetail({
+  guideline: { status, errorCode, source, truncated },
+}: {
+  guideline: ListedGuideline;
+}) {
+  const intl = useIntl();
+  if (status === "failed") {
+    return (
+      <RowProblem>
+        <FormattedMessage {...errorMessage(errorCode)} />
+      </RowProblem>
+    );
+  }
+  if (source?.errorCode) {
+    return <RowProblem>{guidelineSourceProblem(source.errorCode, intl)}</RowProblem>;
+  }
+  if (source?.incomplete || truncated) {
+    return (
+      <RowProblem tone="warning">
+        <FormattedMessage
+          {...(source?.incomplete ? guidelineSourceMessages.incomplete : messages.truncated)}
+        />
+      </RowProblem>
+    );
+  }
+  return source ? (
+    <FormattedMessage
+      {...guidelineSourceMessages.lastChecked}
+      values={{ time: <RelativeTime inSentence value={source.checkedAt} /> }}
+    />
+  ) : null;
+}
+
+function GuidelineAlwaysApply({
+  guideline,
+  mark,
+  onAlwaysApplyChange,
+  onStart,
+  onFailure,
+  onSaved,
+}: {
+  guideline: ListedGuideline;
+  /** "Saved", beside the switch. */
+  mark: ReactNode;
+  onAlwaysApplyChange: (guidelineId: string, alwaysApply: boolean) => Promise<void>;
+  onStart: () => void;
+  /** Shows what failed under the row. */
+  onFailure: (title: string, error: unknown) => void;
+  onSaved: () => void;
+}) {
+  const intl = useIntl();
+  const changeAlwaysApply = useAction({
+    onStart,
+    run: (alwaysApply: boolean) => onAlwaysApplyChange(guideline.id, alwaysApply),
+    onDone: onSaved,
+    onFail: (_alwaysApply, error) => onFailure(intl.formatMessage(messages.updateFailed), error),
+  });
+  return (
+    <GuidelineAlwaysApplySwitch
+      label={intl.formatMessage(messages.alwaysApply)}
+      hideLabel
+      checked={changeAlwaysApply.input ?? guideline.mandatory}
+      disabled={changeAlwaysApply.isPending || guideline.status === "failed"}
+      mark={mark}
+      onCheckedChange={changeAlwaysApply.start}
+    />
   );
 }
 
 function GuidelineActions({
   guideline,
-  alwaysApplyMark,
-  onAlwaysApplyChange,
   onUnassign,
   onDelete,
   onEdit,
   onStart,
   onFailure,
-  onAlwaysApplySaved,
   onUnassigned,
   onDeleted,
 }: {
   guideline: ListedGuideline;
-  /** "Saved", in place of the switch's label. */
-  alwaysApplyMark: ReactNode;
-  onAlwaysApplyChange: (guidelineId: string, alwaysApply: boolean) => Promise<void>;
   onUnassign: (guidelineId: string) => Promise<void>;
   onDelete: (guidelineId: string) => Promise<void>;
   onEdit: () => void;
   onStart: () => void;
   /** Shows what failed under the row. */
   onFailure: (title: string, error: unknown) => void;
-  onAlwaysApplySaved: () => void;
   onUnassigned: () => void;
   onDeleted: () => void;
 }) {
   const intl = useIntl();
   const [deleteFailed, setDeleteFailed] = useState(false);
-  const changeAlwaysApply = useAction({
-    onStart,
-    run: (alwaysApply: boolean) => onAlwaysApplyChange(guideline.id, alwaysApply),
-    onDone: onAlwaysApplySaved,
-    onFail: (_alwaysApply, error) => onFailure(intl.formatMessage(messages.updateFailed), error),
-  });
   const remove = useAction({
     onStart: () => setDeleteFailed(false),
     run: () => onDelete(guideline.id),
@@ -173,7 +239,7 @@ function GuidelineActions({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="xs"
           disabled={unassign.isPending}
           onClick={() => unassign.start(undefined)}
         >
@@ -184,19 +250,11 @@ function GuidelineActions({
   }
 
   return (
-    <Row spacing="0.5u" alignX="end" alignY="center" wrap="wrap">
-      <GuidelineAlwaysApplySwitch
-        label={intl.formatMessage(messages.alwaysApply)}
-        size="xsmall"
-        checked={changeAlwaysApply.input ?? guideline.mandatory}
-        disabled={changeAlwaysApply.isPending || guideline.status === "failed"}
-        mark={alwaysApplyMark}
-        onCheckedChange={changeAlwaysApply.start}
-      />
+    <Row spacing="0.5u" alignX="end" alignY="center">
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon-xs"
         aria-label={intl.formatMessage(messages.edit)}
         onClick={onEdit}
       >
@@ -206,7 +264,7 @@ function GuidelineActions({
         trigger={
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon-xs"
             aria-label={intl.formatMessage(messages.delete)}
             disabled={remove.isPending}
           >
@@ -326,9 +384,7 @@ export function GuidelineList({
   const items = guidelines.filter(
     (guideline) =>
       (listView === "all" || guideline.status === listView) &&
-      [guideline.title, guideline.source?.title ?? guideline.filename].some((value) =>
-        value.toLocaleLowerCase(intl.locale).includes(searchText),
-      ),
+      matchesWords(search, [guideline.title, guideline.source?.title ?? guideline.filename]),
   );
   const done = useDoneMark();
   /** The removed row that can come back, unlike a deleted one. */
@@ -371,54 +427,55 @@ export function GuidelineList({
   const firstRunLink =
     isSuccess && !removed.hasRemoved && !inProject && guidelines.length === 0 ? addLink : undefined;
   const title = intl.formatMessage(messages.title);
+  const table = useTableLayout("guidelines");
   const columns: GroupedTableColumn<ListedGuideline>[] = [
     {
       id: "name",
       label: intl.formatMessage(messages.nameColumn),
       primary: true,
+      sortValue: (guideline) => guideline.title,
       cell: (guideline) => {
-        const mark = removed.markAt(guideline.id) ?? done.markAt(guideline.id);
+        const removedMark = removed.markAt(guideline.id);
         return (
           <ResourceIdentity
             id={guideline.id}
             kind="guideline"
-            name={removed.markAt(guideline.id) ? guideline.title : renderGuidelineLink(guideline)}
-            description={mark || guideline.source ? undefined : guideline.filename}
-          >
-            {/* In place of the file, because the column has no room beside the name. */}
-            {mark ??
-              (guideline.source ? <GuidelineSourceSummary source={guideline.source} /> : null)}
-            {guideline.status === "failed" ? (
-              <p className="text-xs font-normal whitespace-normal text-destructive">
-                <FormattedMessage {...errorMessage(guideline.errorCode)} />
-              </p>
-            ) : null}
-            {guideline.status === "ready" ? (
-              <p className="text-xs font-normal whitespace-normal text-muted-foreground">
-                <FormattedMessage
-                  {...messages.characters}
-                  values={{ count: guideline.characterCount }}
-                />
-                {guideline.truncated ? (
-                  <>
-                    {" "}
-                    · <FormattedMessage {...messages.truncated} />
-                  </>
-                ) : null}
-              </p>
-            ) : null}
-          </ResourceIdentity>
+            name={
+              removedMark ? <SearchMatch text={guideline.title} /> : renderGuidelineLink(guideline)
+            }
+            mark={removedMark ?? done.markAt(guideline.id)}
+            description={<GuidelineDetail guideline={guideline} />}
+          />
         );
       },
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.statusColumn),
+      kind: "status",
+      width: "narrow",
+      sortValue: (guideline) => statusSortValue(GUIDELINE_STATUS_KINDS[guideline.status]),
+      cell: (guideline) => <GuidelineStatusBadge status={guideline.status} />,
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(messages.sourceColumn),
+      width: "compact",
+      sortValue: (guideline) => guideline.source?.title ?? guideline.filename,
+      cell: (guideline) =>
+        guideline.source ? <GuidelineSourceLink source={guideline.source} /> : guideline.filename,
     },
     {
       id: "locales",
       label: intl.formatMessage(messages.localesColumn),
       width: "compact",
-      overflow: "wrap",
+      kind: "number",
+      sortValue: (guideline) => guideline.locales.length,
       cell: (guideline) => (
         <LanguageList
           locales={guideline.locales}
+          show="code"
+          limit={2}
           empty={<FormattedMessage {...messages.allLocales} />}
         />
       ),
@@ -427,7 +484,7 @@ export function GuidelineList({
       id: "projects",
       label: intl.formatMessage(messages.projectsColumn),
       width: "compact",
-      overflow: "wrap",
+      sortValue: (guideline) => guideline.linkedProjects?.[0]?.name,
       cell: (guideline) => (
         <GuidelineLinkedProjects
           linkedProjects={guideline.linkedProjects}
@@ -436,17 +493,43 @@ export function GuidelineList({
       ),
     },
     {
-      id: "status",
-      label: intl.formatMessage(messages.statusColumn),
+      id: "characters",
+      label: intl.formatMessage(messages.charactersColumn),
+      numeric: true,
       width: "narrow",
-      cell: (guideline) => <GuidelineStatusBadge status={guideline.status} />,
+      sortValue: (guideline) => (guideline.status === "ready" ? guideline.characterCount : null),
+      cell: (guideline) =>
+        guideline.status === "ready" ? intl.formatNumber(guideline.characterCount) : null,
     },
   ];
+  if (canUpdate) {
+    columns.push({
+      id: "always-apply",
+      label: intl.formatMessage(messages.alwaysApply),
+      width: "narrow",
+      cell: (guideline) =>
+        removed.markAt(guideline.id) || guideline.canUnassign ? (
+          <></>
+        ) : (
+          <GuidelineAlwaysApply
+            guideline={guideline}
+            mark={done.markAt(`${guideline.id}:always-apply`)}
+            onAlwaysApplyChange={onAlwaysApplyChange}
+            onStart={failure.clear}
+            onFailure={(title, error) => showFailure(guideline.id, title, error)}
+            onSaved={() =>
+              done.show(intl.formatMessage(doneMarkMessages.saved), `${guideline.id}:always-apply`)
+            }
+          />
+        ),
+    });
+  }
   if (showActions) {
     columns.push({
       id: "actions",
       label: intl.formatMessage(messages.actionsColumn),
-      width: "medium",
+      actions: true,
+      width: "compact",
       align: "end",
       overflow: "wrap",
       cell: (guideline) => {
@@ -457,7 +540,7 @@ export function GuidelineList({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="xs"
                 // It takes the place of the button that was just pressed.
                 autoFocus
                 pending={assignAgain.isPending}
@@ -476,14 +559,9 @@ export function GuidelineList({
         return canUpdate || guideline.canUnassign ? (
           <GuidelineActions
             guideline={guideline}
-            onAlwaysApplyChange={onAlwaysApplyChange}
             onUnassign={onUnassign}
             onDelete={onDelete}
-            alwaysApplyMark={done.markAt(`${guideline.id}:always-apply`)}
             onEdit={() => setEditing(guideline)}
-            onAlwaysApplySaved={() =>
-              done.show(intl.formatMessage(doneMarkMessages.saved), `${guideline.id}:always-apply`)
-            }
             onUnassigned={() => {
               setUnassignedId(guideline.id);
               removed.remove(guideline, intl.formatMessage(doneMarkMessages.removed), {
@@ -503,95 +581,106 @@ export function GuidelineList({
   }
 
   return (
-    <Rows tagName="section" spacing="3u">
-      <WorkspaceListHeader
-        title={title}
-        views={[
-          { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-          { value: "ready", label: intl.formatMessage(messages.ready) },
-          { value: "processing", label: intl.formatMessage(messages.processing) },
-          { value: "failed", label: intl.formatMessage(messages.failed) },
-        ]}
-        selectedView={listView}
-        onViewChange={setListView}
-        search={
-          firstRunLink
-            ? undefined
-            : {
-                value: search,
-                onChange: setSearch,
-                placeholder: intl.formatMessage(messages.searchPlaceholder),
-              }
-        }
-        actions={
-          addLink && !firstRunLink ? (
-            <Button size="sm" render={addLink}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addSources} />
-            </Button>
-          ) : undefined
-        }
-      />
-      {firstRunLink ? (
-        <GuidelinesEmptyState addLink={firstRunLink} />
-      ) : (
-        <GroupedTable
-          ariaLabel={title}
-          columns={columns}
-          getRowId={(guideline) => guideline.id}
-          isNewRow={(guideline) =>
-            done.labelAt(guideline.id) === intl.formatMessage(doneMarkMessages.added)
-          }
-          rowFailure={(guideline) => (guideline.id === failedId ? failure.notice : null)}
-          showGroupHeaders={false}
-          groups={[
-            {
-              id: "guidelines",
-              title,
-              count: guidelines.length,
-              items: isSuccess ? removed.rows : [],
-              query: {
-                isLoading: state.loading,
-                isError: state.error !== null,
-                isSuccess,
-                error: state.error,
-                refetch: state.onRetry,
-              },
-              emptyTitle: intl.formatMessage(
-                emptyReason === "assignable"
-                  ? messages.emptyProjectAssignableTitle
-                  : emptyReason === "not-for-project"
-                    ? messages.emptyProjectTitle
-                    : messages.emptyTitle,
-              ),
-              emptyDescription: intl.formatMessage(
-                emptyReason === "assignable"
-                  ? messages.emptyProjectAssignableDescription
-                  : emptyReason === "not-for-project"
-                    ? messages.emptyProjectDescription
-                    : messages.emptyDescription,
-              ),
-              isFiltered: Boolean(searchText),
-              noResults: { title: intl.formatMessage(messages.noResults) },
-              emptyAction:
-                emptyReason === "assignable"
-                  ? renderPicker?.({ placement: "inline", onAssigned: showAssigned })
-                  : null,
-            },
+    <SearchMatchProvider matcher={wordsMatcher(search)}>
+      <Rows tagName="section" spacing="3u">
+        <WorkspaceListHeader
+          title={title}
+          views={[
+            { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
+            { value: "ready", label: intl.formatMessage(messages.ready) },
+            { value: "processing", label: intl.formatMessage(messages.processing) },
+            { value: "failed", label: intl.formatMessage(messages.failed) },
           ]}
+          selectedView={listView}
+          onViewChange={setListView}
+          search={
+            firstRunLink
+              ? undefined
+              : {
+                  value: search,
+                  onChange: setSearch,
+                  placeholder: intl.formatMessage(messages.searchPlaceholder),
+                }
+          }
+          filters={firstRunLink ? null : <TableColumnsMenu columns={columns} table={table} />}
+          actions={
+            addLink && !firstRunLink ? (
+              <Button size="sm" render={addLink}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addSources} />
+              </Button>
+            ) : undefined
+          }
         />
-      )}
-      {renderEditDialog?.({
-        guideline: editing,
-        onOpenChange: (open) => {
-          if (!open) setEditing(null);
-        },
-        onSaved: (guidelineId) =>
-          done.show(intl.formatMessage(doneMarkMessages.saved), guidelineId),
-      })}
-      {isSuccess && (guidelines.length > 0 || removed.hasRemoved)
-        ? renderPicker?.({ placement: "footer", onAssigned: showAssigned })
-        : null}
-    </Rows>
+        {firstRunLink ? (
+          <GuidelinesEmptyState addLink={firstRunLink} />
+        ) : (
+          <GroupedTable
+            ariaLabel={title}
+            columns={columns}
+            table={table}
+            getRowId={(guideline) => guideline.id}
+            isNewRow={(guideline) =>
+              done.labelAt(guideline.id) === intl.formatMessage(doneMarkMessages.added)
+            }
+            rowFailure={(guideline) => (guideline.id === failedId ? failure.notice : null)}
+            showGroupHeaders={false}
+            groups={[
+              {
+                id: "guidelines",
+                title,
+                count: guidelines.length,
+                items: isSuccess ? removed.rows : [],
+                query: {
+                  isLoading: state.loading,
+                  isError: state.error !== null,
+                  isSuccess,
+                  error: state.error,
+                  refetch: state.onRetry,
+                },
+                emptyTitle: intl.formatMessage(
+                  emptyReason === "assignable"
+                    ? messages.emptyProjectAssignableTitle
+                    : emptyReason === "not-for-project"
+                      ? messages.emptyProjectTitle
+                      : messages.emptyTitle,
+                ),
+                emptyDescription: intl.formatMessage(
+                  emptyReason === "assignable"
+                    ? messages.emptyProjectAssignableDescription
+                    : emptyReason === "not-for-project"
+                      ? messages.emptyProjectDescription
+                      : messages.emptyDescription,
+                ),
+                isFiltered: Boolean(searchText),
+                noResults: (
+                  <NothingFound
+                    things="guidelines"
+                    size="compact"
+                    query={search}
+                    onClearSearch={() => setSearch("")}
+                  />
+                ),
+                emptyAction:
+                  emptyReason === "assignable"
+                    ? renderPicker?.({ placement: "inline", onAssigned: showAssigned })
+                    : null,
+              },
+            ]}
+          />
+        )}
+        {renderEditDialog?.({
+          guideline: editing,
+          onOpenChange: (open) => {
+            if (!open) setEditing(null);
+          },
+          onSaved: (guidelineId) =>
+            done.show(intl.formatMessage(doneMarkMessages.saved), guidelineId),
+        })}
+        {isSuccess && (guidelines.length > 0 || removed.hasRemoved)
+          ? renderPicker?.({ placement: "footer", onAssigned: showAssigned })
+          : null}
+      </Rows>
+    </SearchMatchProvider>
   );
 }

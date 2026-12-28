@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useSampleAgent } from "@/packages/content-editor/asking-the-agent/picture-agent.fixture";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { SampleLanguages } from "@/packages/content-editor/arranging-pictures/picture-languages.fixture";
 import {
   SAMPLE_IMAGE_SOURCE,
   SAMPLE_IMAGE_TARGET,
@@ -59,6 +61,14 @@ const meta = {
   title: "Packages/Content editor/Editing images/Image Workspace",
   component: ContentEditorImageWorkspace,
   parameters: { layout: "fullscreen" },
+  // As high as the window, like in the app.
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     textRequestsFor: {
       control: { type: "inline-radio" },
@@ -87,7 +97,67 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Every language with its own small picture. The original opens on the same stage. */
+export const WithLanguages: Story = {
+  args: {
+    languages: (stage) => (
+      <SampleLanguages
+        {...stage}
+        kind="image"
+        sourceSrc={SAMPLE_IMAGE_SOURCE}
+        targetSrc={SAMPLE_IMAGE_TARGET}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const original = await canvas.findByRole("button", { name: /^English.*Original/ });
+    await userEvent.click(original);
+    await expect(original).toHaveAttribute("aria-current", "true");
+    await expect(canvas.getByRole("heading", { name: /^Original/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^German.*Needs review/ }));
+    await expect(canvas.getByRole("heading", { name: /^Localised/ })).toBeVisible();
+  },
+};
+
 export const Translated: Story = {};
+
+/** The agent's words go in the list, old beside new. A text someone changed meanwhile stays theirs. */
+export const AskTheAgent: Story = {
+  render: function AskTheAgentStory(args) {
+    const agent = useSampleAgent([
+      {
+        answer: "I made texts 1 and 2 shorter, so they fit their frames.",
+        words: { 1: "In jeder Sprache", 2: "Los geht’s" },
+      },
+    ]);
+    return <ContentEditorImageWorkspace {...args} agent={agent} />;
+  },
+  play: async ({ canvas }) => {
+    const field = (number: number) =>
+      canvas.getByRole("textbox", { name: `Exact replacement ${number} (de)` });
+    const ask = await canvas.findByRole("textbox", { name: "Ask the agent to change the words" });
+    const before = (field(2) as HTMLTextAreaElement).value;
+
+    await userEvent.type(ask, "Make both shorter{Enter}");
+    await expect(canvas.getByText("The agent is working on the words…")).toBeVisible();
+    // Typed while the agent works, so it stays.
+    await userEvent.type(field(1), "!");
+    await canvas.findByText(/^I made texts 1 and 2 shorter/);
+    await waitFor(() => expect(field(2)).toHaveValue("Los geht’s"));
+    await expect(field(1)).not.toHaveValue("In jeder Sprache");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 2" }));
+    await expect(field(2)).toHaveValue(before);
+    await userEvent.click(canvas.getByRole("button", { name: "Use, text 1" }));
+    await expect(field(1)).toHaveValue("In jeder Sprache");
+
+    // Asked again, now with nobody typing.
+    await userEvent.clear(field(1));
+    await userEvent.type(ask, "Make both shorter{Enter}");
+    await expect(await canvas.findByText("The agent changed 2 texts")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Keep, text 1" })).toBeInTheDocument();
+  },
+};
 
 /** The frames are on the translated image, and picking a text opens its translation beside it. */
 export const FramesOnTranslated: Story = {
@@ -113,7 +183,7 @@ export const ChangedText: Story = {
     await expect(canvas.getByText("1 needs update")).toBeVisible();
     await userEvent.keyboard("Jetzt starten{Escape}");
     await expect(
-      canvas.getByRole("button", { name: "Select text layer 2: Needs update" }),
+      canvas.getByRole("button", { name: "Select text layer 2: Needs update, May not fit" }),
     ).toHaveFocus();
     await expect(canvas.getByText("2 need update")).toBeVisible();
   },

@@ -110,7 +110,7 @@ export const memoryLibraryFixture = {
     leavesOutProvider: false,
   },
   filters: NO_MEMORY_FILTERS,
-  hasActiveFilters: false,
+  hasOtherFilters: false,
   projects: [{ id: "project-1", name: "Product website" }],
   tmsProjects: null,
   providerKinds: ["crowdin", "phrase"],

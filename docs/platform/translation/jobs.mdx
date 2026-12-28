@@ -13,10 +13,31 @@ Above the jobs of the workspace or of one project, select **Filter** and choose 
 - **Language**: jobs that translate into any of the languages you tick.
 - **Assigned to**: jobs of the people you tick. **Me** is whoever reads the list, **No one** finds jobs that nobody has yet, and **AI agent** finds the ones that AI does by itself.
 - **Due date**: **Overdue**, **Today**, **Next 7 days** and **No due date**, or the days you pick. **Overdue** leaves out jobs that are done or cancelled. **Next 7 days** starts today. Days follow the time zone in your **Preferences**.
+- **Progress**: **Not started**, **Partly translated**, **Translated, not all approved** and **All approved**. Hidden strings don't count, and a job in several languages counts each string once for each language. Jobs without strings, such as a sync, are left out while you filter by progress.
 
 You can tick several values of a field: the list shows jobs with any of them. A job has to match every field you filter by. The filters are in the page's address, so you can share a link, and **Save view** keeps them for later. A view with **Me** or **Today** stays current.
 
-**My Jobs** has **Language** and **Due date**. So do jobs from an external TMS, because the people there are not members of your workspace.
+**My Jobs** has **Language**, **Due date** and **Progress**. Jobs from an external TMS have **Language** and **Due date** only, because the people there are not members of your workspace, and Hyperlocalise doesn't have their strings to count. In **My Jobs**, a filter by progress leaves those jobs out.
+
+## See how big each job is
+
+The jobs list can show three columns with numbers for native jobs. They are off at first. To turn them on, select **Columns** above the list, then tick the ones you want:
+
+- **Words**: the words of the source strings. A string counts once, however many languages the job has.
+- **Progress**: how much is translated. The green part of the bar is approved.
+- **Open comments**: comments on the job's strings, in its languages, that nobody has resolved. Replies don't count on their own.
+
+A dash means that the job has no strings. The numbers load after the jobs. Your choice stays with your account.
+
+## Download the jobs list
+
+To work with your jobs in a spreadsheet, select **Download** above the list, then **CSV** or **Excel**. It works on the jobs of the workspace, of one project, and of a connected TMS.
+
+- The file has every job that matches your search and filters, also the ones that the page doesn't show because the list is long. Ticked jobs don't narrow it down.
+- It has the columns you see, in their order, including your own fields in the **Table** view, and a link to each job. Turn on **Words**, **Progress** or **Open comments** under **Columns** first if you want them in the file.
+- Jobs are sorted as in the list. Times follow the time zone in your **Preferences**.
+
+A file holds up to 10,000 jobs. If more match, filter the list and download each part. The board has no columns, so switch to the list or the table to download.
 
 ## Due dates and ordering
 
@@ -139,6 +160,8 @@ When some languages of a failed job finished, its panel on the project overview 
 
 A file job can also succeed with some languages missing, for example when the AI provider was busy for a while. Its page then says **Some languages still need translation** and offers **Retry 1 language** (or however many are left). The same job runs again for those languages only, and you pay only for the AI the retry uses. If the retry finishes no language, it is not charged for AI tokens, as with any failed job: the job keeps the languages it had, and you can try again. If you cancel the retry, the job is cancelled but keeps the files it had.
 
+When at most 5% of a language's strings failed, the job also makes a file for that language. The job page shows how many strings are not translated, with a button to download the file. Those strings hold their source text, or are empty in formats such as XLIFF. The language still counts as unfinished: the file is not sent to integrations or listed with the job's finished files. For a file in a project, a retry keeps the translations already saved and sends only the strings that failed to the AI. For a file outside a project, it translates the whole language again.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
 
 ### Clear failures you no longer need
@@ -152,7 +175,7 @@ Either way the job stays in **Jobs** as **Failed**, with its error. If someone r
 
 ## Stop an active native job
 
-For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed.
+For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed. To take back translations that were saved, see [Undo a job's translations](#undo-a-jobs-translations).
 
 When other jobs wait for this one, the dialog asks what you mean:
 
@@ -162,6 +185,22 @@ When other jobs wait for this one, the dialog asks what you mean:
 Cancelling several jobs from the jobs list works the same way: tick **Also cancel the jobs that come after them** to cancel their later steps too.
 
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
+
+## Undo a job's translations
+
+When an AI translation or review job has ended, someone who can manage the project can take back what it saved. Open the job, select **More job actions**, then **Undo translations…**. For a job with several languages, choose one or keep **All languages of the job**.
+
+The strings go back to what they were before the job, and strings that had no translation are empty again. These stay as they are, and the result says how many there are:
+
+- Translations that someone edited or approved after the job.
+- Strings that a person locked. A lock that the job set on an exact translation memory match is removed with its translation.
+- Strings whose source text waits for review.
+
+The undo also removes the drafts that the job saved in translation memories for those strings. Drafts that someone corrected in the memory stay. It doesn't change files, pull requests or releases that were already delivered. The job itself, its cost and its status stay the same.
+
+A large undo takes a while. You can leave the page: it goes on without you. If it stops part way, the strings already undone stay undone, and you can undo again to finish the rest. You can't undo while the job is queued or running, or on a protected branch. If you retry a job after an undo, it translates those strings again.
+
+The workspace's activity log shows one entry for each undo. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/undo-translations`, with an optional `targetLocale`, always answers `202` with an operation to follow.
 
 ## Finish a job for people
 

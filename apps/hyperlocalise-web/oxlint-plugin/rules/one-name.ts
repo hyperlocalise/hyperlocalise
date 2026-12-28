@@ -17,6 +17,12 @@ const RETIRED: readonly { words: RegExp; use: string; where?: RegExp; notIn?: Re
   { words: /^(?:ask|raise) a question$/i, use: '"New query"' },
   { words: /\bOpen Editor\b/, use: '"Open editor"' },
   {
+    // Not everyone can change the plan, so the button comes from `PlanWayOutButton`.
+    words: /\bupgrade (?:(?:your|the) )?(?:plan|workspace)\b/i,
+    use: '"Change plan"',
+    notIn: /marketing/,
+  },
+  {
     words: /\bissues?\b(?!\s*[,}])/i,
     use: '"query"',
     where: /\/(?:packages\/queries|setting-up-queries|issue-sheet|mentioning|browsing-inbox)\//,

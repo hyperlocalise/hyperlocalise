@@ -17,6 +17,7 @@ import {
   applyQaPolicyForLocale,
   DEFAULT_QA_POLICY,
   isQaCheckMustFix,
+  mayRunAiProofreading,
   qaCheckLevelForLocale,
   qaPolicyForAnyLocale,
   qaPolicyForLocale,
@@ -241,5 +242,15 @@ describe("per-locale levels and must fix", () => {
       custom_check: { enabled: true, severity: "error" as const, rules },
     };
     expect(qaPolicyForLocale(policy, "fr-FR").custom_check.rules).toEqual(rules);
+  });
+});
+
+describe("AI spelling", () => {
+  it("is off until a project turns it on, and stays with the check in every view of the policy", () => {
+    expect(DEFAULT_QA_POLICY.spelling.ai).toBe(false);
+    const policy = resolveQaPolicy({ spelling: { enabled: true, severity: "warning", ai: true } });
+    expect(qaPolicyForLocale(policy, "ja-JP").spelling.ai).toBe(true);
+    expect(mayRunAiProofreading(qaPolicyForAnyLocale(policy))).toBe(true);
+    expect(mayRunAiProofreading(qaPolicyForAnyLocale(DEFAULT_QA_POLICY))).toBe(false);
   });
 });

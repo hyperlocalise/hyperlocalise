@@ -50,6 +50,7 @@ const settings: MemorySettings = {
   suggestionMinScore: 50,
   draftPenalty: 0,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [{ locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true }],
 };
 
@@ -74,8 +75,6 @@ function renderPage(edit = true) {
   );
 }
 
-const saveButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" });
-
 describe("TmSettingsPageContent", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -85,52 +84,57 @@ describe("TmSettingsPageContent", () => {
     }));
   });
 
-  it("saves only what changed and shows what the penalty does", async () => {
+  it("saves each setting by itself and shows what the penalty does", async () => {
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Penalty for drafts"), {
-      target: { value: "5" },
-    });
+    const penalty = await screen.findByLabelText("Penalty for drafts");
+    fireEvent.change(penalty, { target: { value: "5" } });
     expect(screen.getByText(/A draft with exactly the same text scores 95%/)).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("checkbox", { name: "Add translations from projects automatically" }),
+      screen.getByRole("switch", { name: "Add translations from projects automatically" }),
     );
-    fireEvent.click(saveButton());
     await waitFor(() =>
       expect(updateSettingsMock).toHaveBeenCalledWith("acme", "memory-1", {
-        draftPenalty: 5,
         autoAddFromProjects: false,
       }),
     );
-    await waitFor(() => expect(saveButton().disabled).toBe(true));
+    expect(penalty).toHaveProperty("value", "5");
+    fireEvent.keyDown(penalty, { key: "Enter" });
+    await waitFor(() =>
+      expect(updateSettingsMock).toHaveBeenLastCalledWith("acme", "memory-1", { draftPenalty: 5 }),
+    );
   });
 
-  it("does not send a value outside the range or an unfinished rule", async () => {
+  it.each(["", "40", "101", "75.5", "abc"])("refuses %j as the minimum match", async (value) => {
     renderPage();
-    fireEvent.change(await screen.findByLabelText("Minimum match to suggest"), {
-      target: { value: "40" },
-    });
+    const minimum = await screen.findByLabelText("Minimum match to suggest");
+    fireEvent.change(minimum, { target: { value } });
+    expect(screen.queryByText("Enter a whole number from 50 to 100.")).toBeNull();
+    fireEvent.keyDown(minimum, { key: "Enter" });
     expect(screen.getByText("Enter a whole number from 50 to 100.")).toBeTruthy();
-    fireEvent.click(saveButton());
-    fireEvent.change(screen.getByLabelText("Minimum match to suggest"), {
-      target: { value: "50" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Add fallback rule" }));
-    fireEvent.click(saveButton());
+    expect(updateSettingsMock).not.toHaveBeenCalled();
+  });
+
+  it("does not save an unfinished rule", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Add fallback rule" }));
+    fireEvent.click(screen.getAllByRole("switch", { name: "On" })[1]!);
     expect(await screen.findByText(/Choose at least one language/)).toBeTruthy();
     expect(updateSettingsMock).not.toHaveBeenCalled();
   });
 
-  it("keeps the changes when saving fails", async () => {
-    updateSettingsMock.mockRejectedValue(new Error("offline"));
+  it("puts a rule back that could not be removed, and removes it on the next try", async () => {
+    updateSettingsMock.mockRejectedValueOnce(new Error("offline"));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Remove rule" }));
-    fireEvent.click(saveButton());
-    await waitFor(() =>
-      expect(updateSettingsMock).toHaveBeenCalledWith("acme", "memory-1", { localeFallbacks: [] }),
-    );
-    await waitFor(() => expect(saveButton().disabled).toBe(false));
+    const tryAgain = await screen.findByRole("button", { name: "Try again" });
     expect(screen.getByRole("alert").textContent).toContain("Couldn't save the memory settings");
-    expect(screen.queryByRole("button", { name: "Remove rule" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Remove rule" })).toBeTruthy();
+    fireEvent.click(tryAgain);
+    await waitFor(() => expect(updateSettingsMock).toHaveBeenCalledTimes(2));
+    expect(updateSettingsMock).toHaveBeenLastCalledWith("acme", "memory-1", {
+      localeFallbacks: [],
+    });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove rule" })).toBeNull());
   });
 
   it("asks for no settings when the person may not change them", async () => {

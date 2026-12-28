@@ -15,7 +15,7 @@
 import { observer } from "mobx-react-lite";
 import type { ComponentProps } from "react";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { PlanButton } from "@/components/billing/plan-button";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { ContentEditorGroupVariantsGate } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
@@ -49,11 +49,7 @@ export const ContentEditorWorkspaceSideBySideRow = observer(
         completion={useWordCompletionSource({ segmentId, targetLocale })}
         upgradeButton={
           upgradeHref ? (
-            <UpgradePlanButton
-              organizationSlug={upgradeHref.organizationSlug}
-              variant="ghost"
-              size="xs"
-            />
+            <PlanButton organizationSlug={upgradeHref.organizationSlug} variant="ghost" size="xs" />
           ) : undefined
         }
         hasTranslationVariants={useHasGroupTranslationVariants(segment, targetLocale)}

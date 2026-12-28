@@ -102,7 +102,7 @@ export function RejectProposalsPopover({
           ))}
         </Row>
         <Field density="compact">
-          <FieldLabel htmlFor={noteId}>
+          <FieldLabel htmlFor={noteId} optional>
             <FormattedMessage {...messages.rejectNote} />
           </FieldLabel>
           <Textarea
@@ -110,7 +110,6 @@ export function RejectProposalsPopover({
             rows={2}
             maxLength={NOTE_MAX_LENGTH}
             value={note}
-            placeholder={intl.formatMessage(messages.rejectNotePlaceholder)}
             onChange={(event) => setNote(event.currentTarget.value)}
           />
         </Field>

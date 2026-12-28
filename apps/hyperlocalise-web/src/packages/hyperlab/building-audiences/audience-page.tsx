@@ -28,7 +28,9 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LockedNote } from "@/components/ui/locked";
+import { SaveForm } from "@/components/ui/save-form";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { HyperlabRequestError } from "@/packages/hyperlab/explaining-failures/request-error";
@@ -195,16 +197,169 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
   const running = states.filter((state) => state === "running").length;
   const scheduled = states.filter((state) => state === "scheduled").length;
 
+  const saveError =
+    saving.error && !isReviewing && saveCode !== "audience_changed" ? (
+      <SaveErrorAlert error={saving.error} />
+    ) : null;
+  const fields = (
+    <>
+      {canWrite ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      )}
+      {isNew ? (
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.newAudienceIntro} />
+        </TypographyP>
+      ) : null}
+      {store.hasNewer && audience ? (
+        <Alert intent="warning" announce="urgent">
+          <WarningIcon aria-hidden />
+          <AlertTitle>
+            <FormattedMessage {...messages.conflictTitle} />
+          </AlertTitle>
+          <AlertDescription spacing="1.5u">
+            <Text tagName="span" size="inherit">
+              <FormattedMessage
+                {...messages.conflictBody}
+                values={{
+                  rules:
+                    summarizeCriterion(audience.criterion) || intl.formatMessage(messages.everyone),
+                }}
+              />
+            </Text>
+            <Row tagName="span" spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+              <Button type="button" size="sm" variant="outline" onClick={() => store.useNewer()}>
+                <FormattedMessage {...messages.conflictUseTheirs} />
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => store.keepDraft()}>
+                <FormattedMessage {...messages.conflictKeepMine} />
+              </Button>
+            </Row>
+          </AlertDescription>
+        </Alert>
+      ) : isNew ? (
+        saveError
+      ) : null}
+      {inUse && canWrite ? (
+        <Alert intent="warning" announce="static">
+          <WarningIcon aria-hidden />
+          <AlertTitle>
+            <FormattedMessage {...messages.impactTitle} />
+          </AlertTitle>
+          <AlertDescription spacing="0">
+            {running > 0 ? (
+              <Text tagName="span" size="inherit">
+                <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
+              </Text>
+            ) : null}
+            {scheduled > 0 ? (
+              <Text tagName="span" size="inherit">
+                <FormattedMessage {...messages.impactScheduled} values={{ count: scheduled }} />
+              </Text>
+            ) : null}
+            {running + scheduled === 0 ? <FormattedMessage {...messages.impactNone} /> : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <ViewOnlyFields when={!canWrite}>
+        <Grid columns={{ small: 2, base: 1 }} spacing="2u">
+          <Field>
+            <FieldLabel htmlFor="hyperlab-audience-name" unsaved={!isNew && store.nameDirty}>
+              <FormattedMessage {...messages.audienceNameLabel} />
+            </FieldLabel>
+            <Input
+              id="hyperlab-audience-name"
+              value={store.name}
+              maxLength={255}
+              aria-invalid={showProblems && nameMissing}
+              placeholder={intl.formatMessage(messages.audienceNamePlaceholder)}
+              onChange={(event) => store.setName(event.target.value)}
+            />
+            {showProblems && nameMissing ? (
+              <FieldError>
+                <FormattedMessage {...messages.nameProblem} />
+              </FieldError>
+            ) : null}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="hyperlab-audience-note" unsaved={!isNew && store.descriptionDirty}>
+              <FormattedMessage {...messages.audienceDescriptionLabel} />
+            </FieldLabel>
+            <Input
+              id="hyperlab-audience-note"
+              value={store.description}
+              onChange={(event) => store.setDescription(event.target.value)}
+            />
+          </Field>
+        </Grid>
+        <Rows tagName="section" spacing="1.5u">
+          <Row spacing="1u" alignY="center" constrainChildren={false}>
+            <Title tagName="h2" typographyRole="section-title">
+              <FormattedMessage {...messages.audienceRulesTitle} />
+            </Title>
+            {!isNew && store.rulesDirty ? <UnsavedMark /> : null}
+          </Row>
+          {isNew && showProblems && hasProblems ? (
+            <TypographyP size="small" tone="critical" role="alert">
+              <FormattedMessage {...messages.fixProblems} />
+            </TypographyP>
+          ) : null}
+          <HyperlabCriterionBuilder
+            group={store.group}
+            onChange={(group) => store.setGroup(group)}
+            showProblems={showProblems}
+          />
+          {store.group.rules.length + store.group.nested.length === 0 ? (
+            <TypographyP size="small">
+              <FormattedMessage {...messages.everyoneNote} />
+            </TypographyP>
+          ) : null}
+        </Rows>
+      </ViewOnlyFields>
+      <HyperlabAudienceTest group={store.group} />
+      {isNew ? null : (
+        <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
+          <Title tagName="h2" typographyRole="section-title">
+            <FormattedMessage {...messages.usedByTitle} />
+          </Title>
+          {inUse ? (
+            <AudienceUsageTable
+              renderExperimentLink={renderExperimentLink}
+              experiments={usage.experiments}
+            />
+          ) : (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.usedByEmpty} />
+            </TypographyP>
+          )}
+        </section>
+      )}
+      {canWrite && audience ? (
+        <DeleteSharedItem
+          renderExperimentLink={renderExperimentLink}
+          kind="audience"
+          name={audience.name}
+          usage={usage}
+          onUsage={onUsageChange}
+          onDelete={onDelete}
+          onDeleted={onDeleted}
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <>
       <HyperlabPageShell
         testId="page-hyperlab-audience-detail"
+        isDetail
         title={
           isNew
             ? intl.formatMessage(messages.newAudienceTitle)
             : (audience?.name ?? intl.formatMessage(messages.audiencesTitle))
         }
-        backLink={listLink}
         controls={
           <>
             <Badge variant="outline">
@@ -222,26 +377,14 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
           </>
         }
         actions={
-          canWrite && isReady ? (
+          canWrite && isNew ? (
             <>
               <Button variant="outline" render={listLink}>
                 <FormattedMessage {...flagPageMessages.cancel} />
               </Button>
-              <Button
-                type="button"
-                pending={isBusy}
-                done={done.labelAt()}
-                disabled={!isNew && (!store.isDirty || store.hasNewer)}
-                onClick={() => void submit()}
-              >
+              <Button type="button" pending={isBusy} onClick={() => void submit()}>
                 <FormattedMessage
-                  {...(saving.isPending
-                    ? flagPageMessages.saving
-                    : isNew
-                      ? messages.createAudience
-                      : inUse
-                        ? messages.reviewChanges
-                        : flagPageMessages.saveChanges)}
+                  {...(saving.isPending ? flagPageMessages.saving : messages.createAudience)}
                 />
               </Button>
             </>
@@ -251,169 +394,28 @@ export const HyperlabAudiencePage = observer(function HyperlabAudiencePage({
         {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
         {!isReady && detail.isPending ? <HyperlabLoadingRows /> : null}
         {isReady ? (
-          <Rows spacing="3u">
-            {canWrite ? null : (
-              <LockedNote kind="viewOnly">
-                <FormattedMessage {...messages.viewOnly} />
-              </LockedNote>
-            )}
-            {isNew ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.newAudienceIntro} />
-              </TypographyP>
-            ) : null}
-            {store.hasNewer && audience ? (
-              <Alert intent="warning" announce="urgent">
-                <WarningIcon aria-hidden />
-                <AlertTitle>
-                  <FormattedMessage {...messages.conflictTitle} />
-                </AlertTitle>
-                <AlertDescription spacing="1.5u">
-                  <Text tagName="span" size="inherit">
-                    <FormattedMessage
-                      {...messages.conflictBody}
-                      values={{
-                        rules:
-                          summarizeCriterion(audience.criterion) ||
-                          intl.formatMessage(messages.everyone),
-                      }}
-                    />
-                  </Text>
-                  <Row
-                    tagName="span"
-                    spacing="1u"
-                    wrap="wrap"
-                    constrainChildren={false}
-                    width="auto"
-                  >
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => store.useNewer()}
-                    >
-                      <FormattedMessage {...messages.conflictUseTheirs} />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => store.keepDraft()}
-                    >
-                      <FormattedMessage {...messages.conflictKeepMine} />
-                    </Button>
-                  </Row>
-                </AlertDescription>
-              </Alert>
-            ) : saving.error && !isReviewing && saveCode !== "audience_changed" ? (
-              <SaveErrorAlert error={saving.error} />
-            ) : null}
-            {inUse && canWrite ? (
-              <Alert intent="warning" announce="static">
-                <WarningIcon aria-hidden />
-                <AlertTitle>
-                  <FormattedMessage {...messages.impactTitle} />
-                </AlertTitle>
-                <AlertDescription spacing="0">
-                  {running > 0 ? (
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
-                    </Text>
-                  ) : null}
-                  {scheduled > 0 ? (
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage
-                        {...messages.impactScheduled}
-                        values={{ count: scheduled }}
-                      />
-                    </Text>
-                  ) : null}
-                  {running + scheduled === 0 ? <FormattedMessage {...messages.impactNone} /> : null}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <ViewOnlyFields when={!canWrite}>
-              <Grid columns={{ small: 2, base: 1 }} spacing="2u">
-                <Field>
-                  <FieldLabel htmlFor="hyperlab-audience-name">
-                    <FormattedMessage {...messages.audienceNameLabel} />
-                  </FieldLabel>
-                  <Input
-                    id="hyperlab-audience-name"
-                    value={store.name}
-                    maxLength={255}
-                    aria-invalid={showProblems && nameMissing}
-                    placeholder={intl.formatMessage(messages.audienceNamePlaceholder)}
-                    onChange={(event) => store.setName(event.target.value)}
-                  />
-                  {showProblems && nameMissing ? (
-                    <FieldError>
-                      <FormattedMessage {...messages.nameProblem} />
-                    </FieldError>
-                  ) : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="hyperlab-audience-note">
-                    <FormattedMessage {...messages.audienceDescriptionLabel} />
-                  </FieldLabel>
-                  <Input
-                    id="hyperlab-audience-note"
-                    value={store.description}
-                    onChange={(event) => store.setDescription(event.target.value)}
-                  />
-                </Field>
-              </Grid>
-              <Rows tagName="section" spacing="1.5u">
-                <Title tagName="h2" typographyRole="section-title">
-                  <FormattedMessage {...messages.audienceRulesTitle} />
-                </Title>
-                {showProblems && hasProblems ? (
-                  <TypographyP size="small" tone="critical" role="alert">
-                    <FormattedMessage {...messages.fixProblems} />
-                  </TypographyP>
-                ) : null}
-                <HyperlabCriterionBuilder
-                  group={store.group}
-                  onChange={(group) => store.setGroup(group)}
-                  showProblems={showProblems}
-                />
-                {store.group.rules.length + store.group.nested.length === 0 ? (
-                  <TypographyP size="small">
-                    <FormattedMessage {...messages.everyoneNote} />
-                  </TypographyP>
-                ) : null}
-              </Rows>
-            </ViewOnlyFields>
-            <HyperlabAudienceTest group={store.group} />
-            {isNew ? null : (
-              <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
-                <Title tagName="h2" typographyRole="section-title">
-                  <FormattedMessage {...messages.usedByTitle} />
-                </Title>
-                {inUse ? (
-                  <AudienceUsageTable
-                    renderExperimentLink={renderExperimentLink}
-                    experiments={usage.experiments}
-                  />
-                ) : (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.usedByEmpty} />
-                  </TypographyP>
-                )}
-              </section>
-            )}
-            {canWrite && audience ? (
-              <DeleteSharedItem
-                renderExperimentLink={renderExperimentLink}
-                kind="audience"
-                name={audience.name}
-                usage={usage}
-                onUsage={onUsageChange}
-                onDelete={onDelete}
-                onDeleted={onDeleted}
-              />
-            ) : null}
-          </Rows>
+          isNew ? (
+            <Rows spacing="3u">{fields}</Rows>
+          ) : (
+            <SaveForm
+              changes={store.changeCount}
+              isWrong={hasProblems}
+              onWrong={() => setShowProblems(true)}
+              onSave={() => void submit()}
+              onDiscard={() => {
+                store.discard();
+                setShowProblems(false);
+                saving.clearError();
+              }}
+              pending={isBusy}
+              done={done.labelAt()}
+              failure={saveError}
+              saveDisabled={store.hasNewer}
+              saveLabel={inUse ? <FormattedMessage {...messages.reviewChanges} /> : undefined}
+            >
+              {fields}
+            </SaveForm>
+          )
         ) : null}
       </HyperlabPageShell>
       {isReviewing && audience ? (

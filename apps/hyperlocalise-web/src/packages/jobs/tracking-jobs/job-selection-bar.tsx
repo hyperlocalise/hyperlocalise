@@ -12,9 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Calendar } from "@/components/ui/calendar";
-import { PassedDueDayAlert } from "@/components/ui/due-date";
-import { DateInput } from "@/components/ui/date-input";
 import { useState, type ReactNode } from "react";
 import {
   BellSlashIcon,
@@ -22,22 +19,12 @@ import {
   MinusIcon,
   ProhibitIcon,
   TrashIcon,
+  UserCircleDashedIcon,
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { JobsIcon, UrgentIcon } from "@/components/ui/app-icons";
-import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
@@ -50,18 +37,18 @@ import {
 import { LanguageList } from "@/components/ui/language";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
-import { PersonAvatar } from "@/components/ui/person-avatar";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { Text } from "@/components/ui/typography";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
-import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
-import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import { choosingPeopleMessages } from "@/packages/workspace/choosing-people/choosing-people.messages";
+import { peopleGroups } from "@/packages/workspace/choosing-people/people-options";
+import type { PersonChoice } from "@/packages/workspace/choosing-people/person-choice";
 
+import { JobDueDateForm } from "./job-due-date-form";
 import { jobSelectionBarMessages as messages } from "./job-selection-bar.messages";
 
 /** What the bar asks the app to do to the selected jobs. */
@@ -89,15 +76,6 @@ export type SelectedJob = {
   dismissable?: boolean;
 };
 
-/** Someone a job can be given to. */
-export type JobSelectionPerson = {
-  id: string;
-  name: string;
-  email: string;
-  /** When they are away or have time, now or soon. */
-  availability?: readonly AvailabilityPeriod[];
-};
-
 /**
  * The bar shown under the jobs list while jobs are selected: assign them, set their due date or
  * urgency, cancel or delete them. Cancelling and deleting ask first.
@@ -109,6 +87,7 @@ export function JobSelectionBar({
   people,
   confirm,
   onConfirmChange,
+  question,
   run,
   failure,
   result,
@@ -124,7 +103,7 @@ export function JobSelectionBar({
   /** The selected jobs the list shows. */
   jobs: readonly SelectedJob[];
   people: {
-    list: readonly JobSelectionPerson[];
+    list: readonly PersonChoice[];
     isLoading: boolean;
     error?: string;
     /** Called when the list of people opens or closes, so they load only when needed. */
@@ -133,6 +112,8 @@ export function JobSelectionBar({
   /** The question that is open. It stays open until the app closes it, so people can try again. */
   confirm: JobSelectionConfirm | null;
   onConfirmChange: (confirm: JobSelectionConfirm | null) => void;
+  /** The jobs the question is about, when they are not the selected ones: a row's menu asked. */
+  question?: { count: number; jobs: readonly SelectedJob[] };
   /** The action that is going. Jobs can be deselected meanwhile, so it has its own count. */
   run: {
     count: number;
@@ -152,32 +133,22 @@ export function JobSelectionBar({
   onClear: () => void;
 }) {
   const intl = useIntl();
-  const [assignOpen, setAssignOpen] = useState(false);
+  // What the questions are about: the selected jobs, or the one whose menu asked.
+  const asked = question ?? { count, jobs };
   const [dueOpen, setDueOpen] = useState(false);
-  const [dueDraft, setDueDraft] = useState("");
-  const [dueMissing, setDueMissing] = useState(false);
   // Cancel also cancels every unfinished task that comes after each selected job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
-  const going = jobs.filter((job) => job.deletable);
+  const going = asked.jobs.filter((job) => job.deletable);
   const dismissable = jobs.filter((job) => job.dismissable).map((job) => job.id);
-  const staying = jobs.length - going.length;
+  const staying = asked.jobs.length - going.length;
   const isPending = run !== null;
   const pendingCount = run?.count ?? count;
 
-  const openAssign = (open: boolean) => {
-    setAssignOpen(open);
-    people.onOpenChange?.(open);
-  };
-
-  const assign = (assigneeId: string | null) => {
-    openAssign(false);
+  const assign = (assigneeId: string | null) =>
     onAction({ action: "update", changes: { assigneeId } });
-  };
 
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
-    setDueDraft("");
-    setDueMissing(false);
     onAction({ action: "update", changes: { dueAt } });
   };
 
@@ -207,106 +178,48 @@ export function JobSelectionBar({
             : null
         }
       >
-        <Popover open={assignOpen} onOpenChange={openAssign}>
-          <PopoverTrigger render={<SelectionBarAction icon={<UserCircleIcon />} opensMenu />}>
-            <FormattedMessage {...messages.assign} />
-          </PopoverTrigger>
-          <PopoverContent align="end" padding="0" sideOffset={4}>
-            <Command>
-              <CommandInput placeholder={intl.formatMessage(messages.searchMembers)} />
-              <CommandList>
-                <CommandGroup>
-                  <CommandItem value="__unassign__" onSelect={() => assign(null)}>
-                    <FormattedMessage {...messages.unassign} />
-                  </CommandItem>
-                </CommandGroup>
-                {people.list.length > 0 ? <CommandSeparator /> : null}
-                <CommandGroup heading={intl.formatMessage(messages.membersGroup)}>
-                  <CommandItems
-                    items={people.list}
-                    search={(member) => ({
-                      label: member.name,
-                      keywords: [member.email],
-                    })}
-                  >
-                    {(member) => (
-                      <CommandItem
-                        key={member.id}
-                        value={member.id}
-                        onSelect={() => assign(member.id)}
-                      >
-                        <PersonAvatar userId={member.id} name={member.name} size="xs" />
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          flexSize="grow"
-                          lineClamp={1}
-                          size="inherit"
-                        >
-                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                            {member.name}
-                          </Text>
-                          {member.name !== member.email ? (
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="xsmall"
-                              tone="subtle"
-                            >
-                              {member.email}
-                            </Text>
-                          ) : null}
-                          <AvailabilityBadge periods={member.availability} />
-                        </Text>
-                      </CommandItem>
-                    )}
-                  </CommandItems>
-                </CommandGroup>
-              </CommandList>
-              <CommandEmpty>
-                {people.isLoading ? (
-                  <FormattedMessage {...messages.membersLoading} />
-                ) : people.error ? (
-                  people.error
-                ) : (
-                  <FormattedMessage {...messages.membersEmpty} />
-                )}
-              </CommandEmpty>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <PropertyMenu
+          name={intl.formatMessage(messages.assign)}
+          value={null}
+          empty
+          trigger={
+            <SelectionBarAction icon={<UserCircleIcon />} opensMenu>
+              <FormattedMessage {...messages.assign} />
+            </SelectionBarAction>
+          }
+          align="end"
+          width="xl"
+          searchPlaceholder={intl.formatMessage(choosingPeopleMessages.search)}
+          firstNumber={0}
+          loading={people.isLoading}
+          error={people.error}
+          onOpenChange={people.onOpenChange}
+          groups={[
+            {
+              id: "nobody",
+              options: [
+                {
+                  value: "__unassign__",
+                  label: intl.formatMessage(messages.unassign),
+                  icon: <UserCircleDashedIcon className="size-5 text-subtle-foreground" />,
+                  onSelect: () => assign(null),
+                },
+              ],
+            },
+            ...peopleGroups(intl, {
+              people: people.list,
+              locales: [...new Set(jobs.flatMap(({ locales }) => locales))],
+              onSelect: assign,
+            }),
+          ]}
+        />
 
         <Popover open={dueOpen} onOpenChange={setDueOpen}>
           <PopoverTrigger render={<SelectionBarAction icon={<CalendarBlankIcon />} opensMenu />}>
             <FormattedMessage {...messages.dueDate} />
           </PopoverTrigger>
           <PopoverContent align="end" width="auto" padding="1.5u" spacing="1.5u" sideOffset={4}>
-            <DateInput
-              calendar={false}
-              aria-label={intl.formatMessage(messages.dueDateInputAria)}
-              aria-invalid={(dueMissing && !dueDraft) || undefined}
-              value={dueDraft}
-              onValueChange={setDueDraft}
-            />
-            <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
-            <PassedDueDayAlert day={dueDraft} />
-            <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
-                <FormattedMessage {...messages.clearDueDate} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                // Never disabled: a typed date only counts once this press leaves its field.
-                onClick={() => {
-                  if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
-                  else setDueMissing(true);
-                }}
-              >
-                <FormattedMessage {...messages.applyDueDate} />
-              </Button>
-            </Row>
+            <JobDueDateForm onSubmit={setDueAt} />
           </PopoverContent>
         </Popover>
 
@@ -357,11 +270,17 @@ export function JobSelectionBar({
         open={confirm === "delete"}
         onOpenChange={() => onConfirmChange(null)}
         title={
-          <FormattedMessage {...messages.deleteTitle} values={{ count: going.length || count }} />
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ count: going.length || asked.count }}
+          />
         }
         description={<FormattedMessage {...messages.deleteDescription} />}
         confirmLabel={
-          <FormattedMessage {...messages.confirmDelete} values={{ count: going.length || count }} />
+          <FormattedMessage
+            {...messages.confirmDelete}
+            values={{ count: going.length || asked.count }}
+          />
         }
         pending={isPending}
         failure={failure}
@@ -384,10 +303,12 @@ export function JobSelectionBar({
       <ConfirmDialog
         open={confirm === "cancel"}
         onOpenChange={() => onConfirmChange(null)}
-        title={<FormattedMessage {...messages.cancelTitle} values={{ count }} />}
+        title={<FormattedMessage {...messages.cancelTitle} values={{ count: asked.count }} />}
         description={<FormattedMessage {...messages.cancelDescription} />}
         cancelLabel={<FormattedMessage {...messages.keepJobs} />}
-        confirmLabel={<FormattedMessage {...messages.confirmCancel} values={{ count }} />}
+        confirmLabel={
+          <FormattedMessage {...messages.confirmCancel} values={{ count: asked.count }} />
+        }
         icon={ProhibitIcon}
         destructive
         pending={isPending}

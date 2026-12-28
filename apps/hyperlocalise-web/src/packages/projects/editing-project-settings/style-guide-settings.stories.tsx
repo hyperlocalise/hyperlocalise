@@ -11,46 +11,49 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
-import { FailureNotice } from "@/components/ui/failure-notice";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 
 import { StyleGuideSettings } from "./style-guide-settings";
 
+function StyleGuideSettingsDemo({ onSave }: { onSave: (value: string) => Promise<unknown> }) {
+  return (
+    <StyleGuideSettings
+      styleGuide={useTextSetting({
+        saved: "Friendly and short. Say **you**, never *the user*.",
+        onSave,
+        failed: "Couldn't save the project settings",
+      })}
+    />
+  );
+}
+
 const meta = {
   title: "Packages/Projects/Editing project settings/Style guide",
-  component: StyleGuideSettings,
-  args: {
-    values: {
-      name: "Mobile app",
-      identifier: "MOB",
-      description: "Screens, push messages and store texts of the app.",
-      translationContext: "Friendly and short. Say **you**, never *the user*.",
-      sourceLocale: "en-US",
-      targetLocales: ["de-DE", "ja-JP", "ar"],
-    },
-    errors: {},
-    isSaving: false,
-    isDirty: true,
-    done: null,
-    failure: null,
-    onChange: fn(),
-    onSubmit: fn((event) => event.preventDefault()),
-  },
-} satisfies Meta<typeof StyleGuideSettings>;
+  component: StyleGuideSettingsDemo,
+  args: { onSave: fn(async () => undefined) },
+} satisfies Meta<typeof StyleGuideSettingsDemo>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("textbox", { name: "Style guide" })).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Save Style guide" }),
+    ).not.toBeInTheDocument();
+  },
+};
 
+/** Save and Cancel are under the editor once its text changes. */
 export const SaveFailed: Story = {
-  args: {
-    failure: (
-      <FailureNotice
-        title="Couldn't save the project settings"
-        reason="Only project managers can change them."
-      />
-    ),
+  args: { onSave: fn(() => Promise.reject(new Error("Only project managers can change them."))) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("textbox", { name: "Style guide" }));
+    await userEvent.paste("New: ");
+    await userEvent.click(await canvas.findByRole("button", { name: "Save Style guide" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Only project managers");
   },
 };

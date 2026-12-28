@@ -71,6 +71,29 @@ export const jobActivityViewMessages = defineMessages({
     id: "dqrof42UOU",
     description: "Job activity row when a manager reopens a job that was marked done",
   },
+  jobUndone: {
+    defaultMessage: "{name} undid the job's translations",
+    id: "fjAr3jyzR5",
+    description: "Job activity row when a manager puts back the translations the job wrote",
+  },
+  jobUndoneLanguages: {
+    defaultMessage: "{name} undid the job's translations into {languages}",
+    id: "/2NM/yekgZ",
+    description:
+      "Job activity row when a manager puts back the translations the job wrote in some of its languages",
+  },
+  undoneRestored: {
+    defaultMessage: "{count, plural, one {# went back} other {# went back}}",
+    id: "wa5h439YhI",
+    description:
+      "Under the row about an undone job: how many translations have their earlier text again",
+  },
+  undoneSkipped: {
+    defaultMessage: "{count, plural, one {# left as it is} other {# left as they are}}",
+    id: "XdT83QaCuk",
+    description:
+      "Under the row about an undone job: how many translations stayed, because they changed since or are locked",
+  },
   jobTitleChanged: {
     defaultMessage: "{name} changed the title",
     id: "aTYbSl2QCD",
@@ -96,11 +119,38 @@ export const jobActivityViewMessages = defineMessages({
     id: "dQxtOIUn2A",
     description: "Name of the translation agent shown on a job run card",
   },
-  runStarted: {
-    defaultMessage: "{agent} started {time}",
-    id: "rknk+HH7iw",
+  runPreparing: {
+    defaultMessage: "{name} is getting ready",
+    id: "UlOLtQaqKv",
     description:
-      "Run card header suffix with relative start time, for example 'started 5 minutes ago'",
+      "Row in a job's history. {name} is the Hyperlocalise agent, which reads the file before it translates",
+  },
+  runTranslating: {
+    defaultMessage: "{name} is translating",
+    id: "WAQUz7vd/Z",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runSucceeded: {
+    defaultMessage: "{name} finished translating",
+    id: "O+NHWaHoSK",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runFailed: {
+    defaultMessage: "{name} couldn't finish translating",
+    id: "8HVsPHo7Go",
+    description: "Row in a job's history. {name} is the Hyperlocalise agent",
+  },
+  runStopped: {
+    defaultMessage: "{name} stopped translating",
+    id: "MLaCRZftdb",
+    description:
+      "Row in a job's history. {name} is the Hyperlocalise agent. A person cancelled the job, or a later run took over",
+  },
+  deletedTeam: {
+    defaultMessage: "Deleted team",
+    id: "Cs3XmsZ4m2",
+    description:
+      "Stands for the name of a team that had a job, in the job's history, when the team is no longer there",
   },
   stagePreparing: {
     defaultMessage: "Preparing",
@@ -471,11 +521,6 @@ export const jobActivityViewMessages = defineMessages({
     defaultMessage: "Retried {locale} separately",
     id: "25B3nQ3xqU",
     description: "Translation run timeline · retryFinished",
-  },
-  expandedStart: {
-    defaultMessage: "{agent} started at {time}",
-    id: "ITHIAy+eyV",
-    description: "Translation run timeline · expandedStart",
   },
   showTimeline: {
     defaultMessage: "Show timeline",

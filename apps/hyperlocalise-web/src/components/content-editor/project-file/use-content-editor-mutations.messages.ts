@@ -68,6 +68,11 @@ export const useContentEditorMutationsMessages = defineMessages({
     id: "1jK5D89usJ",
     description: "Fallback error when posting a CAT comment fails",
   },
+  failedToDeleteComments: {
+    defaultMessage: "Couldn't delete the comments",
+    id: "Y7EusfIP8F",
+    description: "Fallback error when deleting the comments on several strings fails",
+  },
   failedToResolveIssue: {
     defaultMessage: "Couldn't resolve the issue",
     id: "Lp4VpXlbSx",

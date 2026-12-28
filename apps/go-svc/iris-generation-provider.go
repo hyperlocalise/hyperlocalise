@@ -79,6 +79,11 @@ type irisProviderOutput struct {
 	// FellBack whether it was the fallback rather than the model asked for.
 	ServedModel string
 	FellBack    bool
+	// MeterModel is the model that ran, as the usage meter names it, when it is not an AI
+	// Gateway model: "fal:<endpoint>" or "elevenlabs:<model>".
+	MeterModel string
+	// Characters is how many characters were spoken, when the request does not say.
+	Characters int
 }
 
 // irisTokenUsage is one gateway model's token count for a job.
@@ -86,6 +91,8 @@ type irisTokenUsage struct {
 	Model        string `json:"model"`
 	InputTokens  int    `json:"inputTokens"`
 	OutputTokens int    `json:"outputTokens"`
+	// Details are for the usage meter. Clients never see them.
+	Details irisTokenDetails `json:"-"`
 }
 
 // irisResponseUsage reads the token usage off a gateway response: chat
@@ -93,11 +100,13 @@ type irisTokenUsage struct {
 // output tokens. Nothing when the response has none.
 func irisResponseUsage(body []byte, model string) []irisTokenUsage {
 	var parsed struct {
+		ID    string `json:"id"`
 		Usage struct {
 			PromptTokens     int `json:"prompt_tokens"`
 			CompletionTokens int `json:"completion_tokens"`
 			InputTokens      int `json:"input_tokens"`
 			OutputTokens     int `json:"output_tokens"`
+			irisUsageDetails
 		} `json:"usage"`
 	}
 	if json.Unmarshal(body, &parsed) != nil {
@@ -107,6 +116,7 @@ func irisResponseUsage(body []byte, model string) []irisTokenUsage {
 		Model:        strings.TrimSpace(model),
 		InputTokens:  max(parsed.Usage.PromptTokens, parsed.Usage.InputTokens),
 		OutputTokens: max(parsed.Usage.CompletionTokens, parsed.Usage.OutputTokens),
+		Details:      parsed.Usage.tokenDetails(parsed.ID),
 	}
 	if usage.Model == "" || usage.InputTokens+usage.OutputTokens == 0 {
 		return nil

@@ -14,7 +14,6 @@
  */
 import {
   BracketsCurlyIcon,
-  CaretDownIcon,
   DownloadSimpleIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -28,257 +27,118 @@ import {
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
-import { createPortal } from "react-dom";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import type { ContextMenuOpenContext } from "@pierre/trees";
+import { Fragment, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { ContextMenuOpenContext } from "@pierre/trees";
-import { cn } from "@/lib/primitives/cn";
-import { Box } from "@/components/ui/layout/box";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Text } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
 import type { BrowsedFile } from "./browsed-file";
 import { NO_FILE_CAPABILITIES, type FileActions } from "./file-actions";
 
-const MENU_WIDTH_PX = 240;
-const MENU_VIEWPORT_GAP_PX = 8;
-const MENU_OFFSET_PX = 4;
-const MENU_ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
-
-type AnchorRect = { top: number; right: number; bottom: number; left: number };
+/** The tree closes its menu on a press outside elements with this. */
+const TREE_MENU_ROOT = { "data-file-tree-context-menu-root": "true" };
 
 /** Time for the tree to draw itself with its menu open. */
 const TREE_REDRAW_MS = 50;
 
-/**
- * Open dialogs on the next macrotask so the tree context menu (and any
- * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
- * would return focus to a menu item that no longer exists.
- */
-function runAfterMenuClose(action: () => void) {
-  window.setTimeout(action, 0);
+/** A right-click gives a point, and the "..." button gives its box. */
+function opensAtPointer({ anchorRect }: ContextMenuOpenContext) {
+  return Boolean(anchorRect) && anchorRect.width === 0 && anchorRect.height === 0;
 }
 
-function resolveAnchorRect(context: ContextMenuOpenContext): AnchorRect | null {
-  if (context.anchorRect) {
-    return context.anchorRect;
-  }
-  const elementRect = context.anchorElement?.getBoundingClientRect();
-  return elementRect
-    ? {
-        top: elementRect.top,
-        right: elementRect.right,
-        bottom: elementRect.bottom,
-        left: elementRect.left,
-      }
-    : null;
-}
-
-/** Places the menu under its anchor, right-aligned, and flips it above when it would not fit. */
-export function resolveMenuStyle(
-  context: ContextMenuOpenContext,
-  menuHeight: number,
-  viewport: { width: number; height: number } = {
-    width: window.innerWidth,
-    height: window.innerHeight,
-  },
-): CSSProperties {
-  const rect = resolveAnchorRect(context);
-  if (!rect) {
-    return {
-      position: "fixed",
-      top: MENU_VIEWPORT_GAP_PX,
-      left: MENU_VIEWPORT_GAP_PX,
-      zIndex: "var(--layer-popover)",
-    };
-  }
-
-  const maxLeft = viewport.width - MENU_WIDTH_PX - MENU_VIEWPORT_GAP_PX;
-  const left = Math.min(
-    Math.max(MENU_VIEWPORT_GAP_PX, rect.right - MENU_WIDTH_PX),
-    Math.max(MENU_VIEWPORT_GAP_PX, maxLeft),
-  );
-  const below = rect.bottom + MENU_OFFSET_PX;
-  const fitsBelow = below + menuHeight <= viewport.height - MENU_VIEWPORT_GAP_PX;
-  const above = rect.top - menuHeight - MENU_OFFSET_PX;
-  const top = fitsBelow || above < MENU_VIEWPORT_GAP_PX ? below : above;
-
-  return {
-    position: "fixed",
-    top: Math.max(MENU_VIEWPORT_GAP_PX, top),
-    left,
-    zIndex: "var(--layer-popover)",
-    maxHeight: viewport.height - MENU_VIEWPORT_GAP_PX * 2,
-  };
-}
-
-const menuItemClassName =
-  "flex w-full cursor-default items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-inherit [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
-
-function MenuItem({
+function FileMenuItem({
   icon,
   children,
   hint,
   disabled = false,
-  title,
+  reason,
   destructive = false,
-  emphasized = false,
   onSelect,
 }: {
   icon: ReactNode;
   children: ReactNode;
   hint?: ReactNode;
   disabled?: boolean;
-  title?: string;
+  /** Why it can't be chosen. */
+  reason?: string;
   destructive?: boolean;
-  emphasized?: boolean;
   onSelect: () => void;
 }) {
+  const explained = disabled && Boolean(reason);
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <button
-            type="button"
-            role="menuitem"
-            // aria-disabled instead of disabled keeps the row hoverable, so its title explains why.
-            aria-disabled={disabled || undefined}
-            tabIndex={-1}
-            className={cn(
-              menuItemClassName,
-              emphasized && "font-medium",
-              destructive &&
-                "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
-            )}
-            onClick={() => {
-              if (!disabled) {
-                onSelect();
-              }
-            }}
-          />
-        }
-      >
-        {icon}
-        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-          {children}
-        </Text>
-        {hint ? (
-          <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
-            {hint}
+    <DropdownMenuItem
+      align={explained ? "start" : "center"}
+      variant={destructive ? "destructive" : "default"}
+      disabled={disabled}
+      // The tree gives focus back to its row first, so a dialog that opens can return focus there.
+      onClick={() => window.setTimeout(onSelect, 0)}
+    >
+      {icon}
+      {explained ? (
+        <span className="flex min-w-0 flex-col">
+          <span>{children}</span>
+          <Text tagName="span" size="xsmall">
+            {reason}
           </Text>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent>{title}</TooltipContent>
-    </Tooltip>
+        </span>
+      ) : (
+        children
+      )}
+      {hint ? <DropdownMenuShortcut>{hint}</DropdownMenuShortcut> : null}
+    </DropdownMenuItem>
   );
 }
 
-function MenuSeparator() {
-  return <div role="separator" className="-mx-1 my-1 h-px shrink-0 bg-border" />;
-}
-
-function moveMenuFocus(menu: HTMLElement, key: string) {
-  const items = Array.from(menu.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR));
-  if (items.length === 0) {
-    return false;
-  }
-  const currentIndex = items.indexOf(document.activeElement as HTMLElement);
-  const nextIndex = {
-    ArrowDown: currentIndex < 0 ? 0 : (currentIndex + 1) % items.length,
-    ArrowUp: currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length,
-    Home: 0,
-    End: items.length - 1,
-  }[key];
-  if (nextIndex === undefined) {
-    return false;
-  }
-  items[nextIndex]?.focus();
-  return true;
-}
-
-/** What can be done with a file, opened from the "..." of its row in the tree. */
+/** What can be done with a file, opened by a right-click on its row or from the "..." in it. */
 export function ProjectFileTreeContextMenu<File extends BrowsedFile>({
   file,
   context,
   fileActions,
+  open = true,
+  onClosed,
 }: {
   file: File;
   context: ContextMenuOpenContext;
   fileActions: FileActions<File>;
+  /** False while the menu fades away. */
+  open?: boolean;
+  /** Runs once the menu has faded away. */
+  onClosed?: () => void;
 }) {
   const isNativeFile = !file.provider;
   const capabilities = fileActions.capabilitiesOf?.(file) ?? NO_FILE_CAPABILITIES;
   const renderAiAction = fileActions.renderAiAction ?? ((action: ReactNode) => action);
   const intl = useIntl();
+  const anchor = useMemo(
+    () => ({ getBoundingClientRect: () => DOMRect.fromRect(context.anchorRect) }),
+    [context],
+  );
+  const atPointer = opensAtPointer(context);
   const menuRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [menuStyle, setMenuStyle] = useState<CSSProperties>({
-    position: "fixed",
-    top: 0,
-    left: 0,
-    zIndex: "var(--layer-popover)",
-    visibility: "hidden",
-  });
 
+  // The tree focuses its row again when it draws the open menu, which would leave the arrow keys
+  // there.
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Measure after render, so placement uses the menu's real height (it grows with File settings).
-  useLayoutEffect(() => {
-    if (!mounted || !menuRef.current) {
-      return;
-    }
-    setMenuStyle(resolveMenuStyle(context, menuRef.current.offsetHeight));
-  }, [context, mounted, settingsOpen]);
-
-  useEffect(() => {
-    if (!mounted) {
-      return;
-    }
-    // Focus the menu itself, so arrow keys work without highlighting a row for pointer users.
-    const focusMenu = () => {
-      if (menuRef.current && !menuRef.current.contains(document.activeElement)) {
-        menuRef.current.focus({ preventScroll: true });
-      }
-    };
-    focusMenu();
-    // The tree focuses its row again when it draws the open menu, which leaves a person who opened
-    // the menu with the keyboard outside it.
-    const timer = window.setTimeout(focusMenu, TREE_REDRAW_MS);
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      const menu = menuRef.current;
+      if (menu && !menu.contains(document.activeElement)) menu.focus({ preventScroll: true });
+    }, TREE_REDRAW_MS);
     return () => window.clearTimeout(timer);
-  }, [mounted]);
-
-  const closeMenu = () => {
-    context.close({ restoreFocus: false });
-  };
-
-  const closeThen = (action: (() => void) | undefined) => () => {
-    // Back to the file's row first: the dialog that opens next returns focus there when it closes.
-    context.close({ restoreFocus: true });
-    runAfterMenuClose(() => {
-      action?.();
-    });
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (menuRef.current && moveMenuFocus(menuRef.current, event.key)) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  };
+  }, [context, open]);
 
   const showSettings =
     isNativeFile &&
@@ -290,182 +150,179 @@ export function ProjectFileTreeContextMenu<File extends BrowsedFile>({
   const showDelete = capabilities.showDeleteFile && Boolean(fileActions.onDeleteFile);
   const showMove = capabilities.showDeleteFile && Boolean(fileActions.onMoveFile);
   const showUseAsSource =
-    capabilities.canUseTranslationAsSource && Boolean(fileActions.onUseTranslationAsSource);
+    isNativeFile &&
+    capabilities.canUseTranslationAsSource &&
+    Boolean(fileActions.onUseTranslationAsSource);
   const showHide = isNativeFile && Boolean(fileActions.onSetFileHidden);
   const fileHidden = file.isFileHidden === true;
   const showOpenEditor = Boolean(fileActions.onViewStrings);
-  const showTranslate = Boolean(fileActions.onTranslateFile);
-  const showTransfer = Boolean(fileActions.onImportFile || fileActions.onDownloadFile);
+  const showTranslate = isNativeFile && Boolean(fileActions.onTranslateFile);
+  const showTransfer =
+    isNativeFile && Boolean(fileActions.onImportFile || fileActions.onDownloadFile);
 
-  const menu = (
-    <div
-      ref={menuRef}
-      role="menu"
-      tabIndex={-1}
-      aria-label={intl.formatMessage(messages.menuLabel, {
-        filename: file.filename || file.sourcePath,
-      })}
-      className="flex flex-col overflow-y-auto rounded-2xl bg-popover p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none"
-      data-file-tree-context-menu-root="true"
-      style={{ ...menuStyle, width: MENU_WIDTH_PX }}
-      onKeyDown={handleKeyDown}
-    >
-      {showOpenEditor ? (
-        <MenuItem
-          icon={<ListBulletsIcon />}
-          emphasized
-          hint={<FormattedMessage {...messages.openEditorHint} />}
-          disabled={!capabilities.canOpenEditor}
-          onSelect={() => {
-            closeMenu();
-            fileActions.onViewStrings?.(file);
-          }}
-        >
-          <FormattedMessage {...messages.openEditor} />
-        </MenuItem>
-      ) : null}
-      {isNativeFile && showTranslate
-        ? renderAiAction(
-            <MenuItem
-              icon={<TranslateIcon />}
-              // oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost.
-              hint={<UnicornIcon aria-hidden />}
-              disabled={!capabilities.canTranslateWithAgent}
-              title={capabilities.translateDisabledTitle}
-              onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
-            >
-              <FormattedMessage {...messages.translateWithAgent} />
-            </MenuItem>,
-          )
-        : null}
-      {isNativeFile ? (
-        <>
-          {showTransfer && (showOpenEditor || showTranslate) ? <MenuSeparator /> : null}
-          {fileActions.onImportFile ? (
-            <MenuItem
-              icon={<UploadSimpleIcon />}
-              onSelect={closeThen(() => fileActions.onImportFile?.(file))}
-            >
-              <FormattedMessage {...messages.importTranslations} />
-            </MenuItem>
-          ) : null}
-          {fileActions.onDownloadFile ? (
-            <MenuItem
-              icon={<DownloadSimpleIcon />}
-              onSelect={closeThen(() => fileActions.onDownloadFile?.(file))}
-            >
-              <FormattedMessage {...messages.download} />
-            </MenuItem>
-          ) : null}
-          {showSettings || showUseAsSource ? <MenuSeparator /> : null}
-          {showSettings ? (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                aria-expanded={settingsOpen}
-                aria-haspopup="true"
-                className={menuItemClassName}
-                onClick={() => setSettingsOpen((open) => !open)}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowRight" && !settingsOpen) {
-                    event.preventDefault();
-                    setSettingsOpen(true);
-                  } else if (event.key === "ArrowLeft" && settingsOpen) {
-                    event.preventDefault();
-                    setSettingsOpen(false);
-                  }
-                }}
-              >
-                <GearIcon />
-                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                  <FormattedMessage {...messages.fileSettings} />
-                </Text>
-                <CaretDownIcon
-                  className={cn(
-                    "text-muted-foreground transition-transform",
-                    !settingsOpen && "-rotate-90 rtl:rotate-90",
-                  )}
-                />
-              </button>
-              {settingsOpen ? (
-                <Box role="group" display="flex" flexDirection="column" paddingStart="2u">
-                  <MenuItem
-                    icon={<ScissorsIcon />}
-                    disabled={!capabilities.canConfigureSegmentation}
-                    onSelect={closeThen(() => fileActions.onSegmentationSettings?.(file))}
-                  >
-                    <FormattedMessage {...messages.segmentationSettings} />
-                  </MenuItem>
-                  <MenuItem
-                    icon={<BracketsCurlyIcon />}
-                    onSelect={closeThen(() => fileActions.onMessageFormatSettings?.(file))}
-                  >
-                    <FormattedMessage {...messages.messageFormatSettings} />
-                  </MenuItem>
-                  <MenuItem
-                    icon={<FunnelSimpleIcon />}
-                    disabled={!capabilities.canConfigureImportSettings}
-                    onSelect={closeThen(() => fileActions.onImportSettings?.(file))}
-                  >
-                    <FormattedMessage {...messages.importSettings} />
-                  </MenuItem>
-                </Box>
-              ) : null}
-            </>
-          ) : null}
-          {showUseAsSource ? (
-            <MenuItem
-              icon={<PaperPlaneRightIcon />}
-              onSelect={closeThen(() => fileActions.onUseTranslationAsSource?.(file))}
-            >
-              <FormattedMessage {...messages.useTranslationAsSource} />
-            </MenuItem>
-          ) : null}
-        </>
-      ) : null}
-      {showHide ? (
-        <>
-          {showOpenEditor || showTranslate || showTransfer ? <MenuSeparator /> : null}
-          <MenuItem
-            icon={fileHidden ? <EyeIcon /> : <EyeSlashIcon />}
-            onSelect={closeThen(() => fileActions.onSetFileHidden?.(file, !fileHidden))}
+  const groups = [
+    showOpenEditor || showTranslate ? (
+      <>
+        {showOpenEditor ? (
+          <FileMenuItem
+            icon={<ListBulletsIcon />}
+            hint={<FormattedMessage {...messages.openEditorHint} />}
+            disabled={!capabilities.canOpenEditor}
+            onSelect={() => fileActions.onViewStrings?.(file)}
           >
-            <FormattedMessage {...(fileHidden ? messages.showFile : messages.hideFile)} />
-          </MenuItem>
-        </>
-      ) : null}
-      {showMove || showDelete ? <MenuSeparator /> : null}
-      {showMove ? (
-        <MenuItem
-          icon={<PencilSimpleIcon />}
-          disabled={!capabilities.canMoveFile}
-          title={capabilities.moveDisabledTitle}
-          onSelect={closeThen(() => fileActions.onMoveFile?.(file))}
-        >
-          <FormattedMessage {...messages.moveFile} />
-        </MenuItem>
-      ) : null}
-      {showDelete ? (
-        <>
-          <MenuItem
+            <FormattedMessage {...messages.openEditor} />
+          </FileMenuItem>
+        ) : null}
+        {showTranslate
+          ? renderAiAction(
+              <FileMenuItem
+                icon={<TranslateIcon />}
+                // oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost.
+                hint={<UnicornIcon aria-hidden />}
+                disabled={!capabilities.canTranslateWithAgent}
+                reason={capabilities.translateDisabledTitle}
+                onSelect={() => fileActions.onTranslateFile?.(file)}
+              >
+                <FormattedMessage {...messages.translateWithAgent} />
+              </FileMenuItem>,
+            )
+          : null}
+      </>
+    ) : null,
+    showTransfer ? (
+      <>
+        {fileActions.onImportFile ? (
+          <FileMenuItem
+            icon={<UploadSimpleIcon />}
+            onSelect={() => fileActions.onImportFile?.(file)}
+          >
+            <FormattedMessage {...messages.importTranslations} />
+          </FileMenuItem>
+        ) : null}
+        {fileActions.onDownloadFile ? (
+          <FileMenuItem
+            icon={<DownloadSimpleIcon />}
+            onSelect={() => fileActions.onDownloadFile?.(file)}
+          >
+            <FormattedMessage {...messages.download} />
+          </FileMenuItem>
+        ) : null}
+      </>
+    ) : null,
+    showSettings || showUseAsSource ? (
+      <>
+        {showSettings ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <GearIcon />
+              <FormattedMessage {...messages.fileSettings} />
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent {...TREE_MENU_ROOT}>
+              {fileActions.onSegmentationSettings ? (
+                <FileMenuItem
+                  icon={<ScissorsIcon />}
+                  disabled={!capabilities.canConfigureSegmentation}
+                  onSelect={() => fileActions.onSegmentationSettings?.(file)}
+                >
+                  <FormattedMessage {...messages.segmentationSettings} />
+                </FileMenuItem>
+              ) : null}
+              {fileActions.onMessageFormatSettings ? (
+                <FileMenuItem
+                  icon={<BracketsCurlyIcon />}
+                  onSelect={() => fileActions.onMessageFormatSettings?.(file)}
+                >
+                  <FormattedMessage {...messages.messageFormatSettings} />
+                </FileMenuItem>
+              ) : null}
+              {fileActions.onImportSettings ? (
+                <FileMenuItem
+                  icon={<FunnelSimpleIcon />}
+                  disabled={!capabilities.canConfigureImportSettings}
+                  onSelect={() => fileActions.onImportSettings?.(file)}
+                >
+                  <FormattedMessage {...messages.importSettings} />
+                </FileMenuItem>
+              ) : null}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+        {showUseAsSource ? (
+          <FileMenuItem
+            icon={<PaperPlaneRightIcon />}
+            onSelect={() => fileActions.onUseTranslationAsSource?.(file)}
+          >
+            <FormattedMessage {...messages.useTranslationAsSource} />
+          </FileMenuItem>
+        ) : null}
+      </>
+    ) : null,
+    showHide ? (
+      <FileMenuItem
+        icon={fileHidden ? <EyeIcon /> : <EyeSlashIcon />}
+        onSelect={() => fileActions.onSetFileHidden?.(file, !fileHidden)}
+      >
+        <FormattedMessage {...(fileHidden ? messages.showFile : messages.hideFile)} />
+      </FileMenuItem>
+    ) : null,
+    showMove || showDelete ? (
+      <>
+        {showMove ? (
+          <FileMenuItem
+            icon={<PencilSimpleIcon />}
+            disabled={!capabilities.canMoveFile}
+            reason={capabilities.moveDisabledTitle}
+            onSelect={() => fileActions.onMoveFile?.(file)}
+          >
+            <FormattedMessage {...messages.moveFile} />
+          </FileMenuItem>
+        ) : null}
+        {showDelete ? (
+          <FileMenuItem
             icon={<TrashIcon />}
             destructive
             disabled={!capabilities.canDeleteFile}
-            title={capabilities.deleteDisabledTitle}
-            onSelect={closeThen(() => fileActions.onDeleteFile?.(file))}
+            reason={capabilities.deleteDisabledTitle}
+            onSelect={() => fileActions.onDeleteFile?.(file)}
           >
             <FormattedMessage {...messages.deleteFile} />
-          </MenuItem>
-        </>
-      ) : null}
-    </div>
+          </FileMenuItem>
+        ) : null}
+      </>
+    ) : null,
+  ].filter((group) => group !== null);
+
+  return (
+    <DropdownMenu
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) context.close({ restoreFocus: true });
+      }}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen) onClosed?.();
+      }}
+    >
+      <DropdownMenuContent
+        {...TREE_MENU_ROOT}
+        ref={menuRef}
+        aria-label={intl.formatMessage(messages.menuLabel, {
+          filename: file.filename || file.sourcePath,
+        })}
+        anchor={anchor}
+        align={atPointer ? "start" : "end"}
+        collisionPadding={8}
+        fadeIn={!atPointer}
+        // The tree focuses the file's row.
+        finalFocus="none"
+        minWidth="sm"
+      >
+        {groups.map((group, index) => (
+          <Fragment key={index}>
+            {index > 0 ? <DropdownMenuSeparator /> : null}
+            {group}
+          </Fragment>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
-
-  if (!mounted) {
-    return null;
-  }
-
-  return createPortal(menu, document.body);
 }

@@ -26,8 +26,8 @@ describe("ConceptListStore", () => {
     expect(store.cursorStack).toEqual([]);
 
     store.goToNextPage("cursor-2");
-    store.toggleSort();
-    expect(store.sort).toBe("desc");
+    store.setSort({ columnId: "review", descending: false });
+    expect(store.sort.columnId).toBe("review");
     expect(store.cursor).toBeUndefined();
   });
 
@@ -38,7 +38,7 @@ describe("ConceptListStore", () => {
       search: "checkout",
       usageStatus: "deprecated",
       filters: { ...EMPTY_CONCEPT_FILTERS, modified: "7d" },
-      sort: "desc",
+      sort: { columnId: "source", descending: true },
     });
     expect(store.cursor).toBeUndefined();
     expect(store.modifiedFrom).toBeDefined();

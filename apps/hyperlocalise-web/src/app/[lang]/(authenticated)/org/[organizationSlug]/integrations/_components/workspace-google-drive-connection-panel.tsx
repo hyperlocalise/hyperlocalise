@@ -28,7 +28,7 @@ import { useSignInWindow } from "./use-sign-in-window";
 import { WorkspaceGoogleDriveFolderManagement } from "./workspace-google-drive-folder-management";
 
 export function WorkspaceGoogleDriveConnectionPanel(props: ServiceConnectionPanelProps) {
-  const { organizationSlug, disabled } = props;
+  const { organizationSlug } = props;
   const intl = useIntl();
   const { panel, client, refresh } = useServiceConnection({
     ...props,
@@ -45,12 +45,7 @@ export function WorkspaceGoogleDriveConnectionPanel(props: ServiceConnectionPane
     <GoogleDriveConnectionPanel
       {...panel}
       service={service}
-      folders={
-        <WorkspaceGoogleDriveFolderManagement
-          organizationSlug={organizationSlug}
-          disabled={disabled}
-        />
-      }
+      folders={<WorkspaceGoogleDriveFolderManagement organizationSlug={organizationSlug} />}
       onConnect={() =>
         signIn(() =>
           signInUrl(

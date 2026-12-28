@@ -96,6 +96,11 @@ const GERMAN = "de-DE";
 
 type GlossaryRef = { id: string; name: string };
 
+/** The rows of a history. */
+function timelineRows(scope: Page | Locator) {
+  return scope.locator('[data-slot="timeline-entry"]');
+}
+
 function languageName(locale: string) {
   return formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
 }
@@ -534,12 +539,10 @@ describe("glossary settings, priority and restore", () => {
       await page.keyboard.press("Escape");
       await compare.waitFor({ state: "hidden" });
 
+      const entry = (summary: string) => timelineRows(page).filter({ hasText: summary });
+      // Nothing came after either change, so each has Undo.
       const restore = (summary: string) =>
-        page.getByRole("button", {
-          name: uiText(historyMessages.restoreLabel, { summary }),
-          exact: true,
-        });
-      const entry = (summary: string) => page.getByRole("article").filter({ hasText: summary });
+        entry(summary).getByRole("button", { name: uiText(historyMessages.undo), exact: true });
 
       await restore(
         uiText(activityMessages.termRenamed, {
@@ -604,7 +607,7 @@ describe("glossary settings, priority and restore", () => {
         "page-glossary",
       );
       const activity = page.getByTestId("glossary-activity");
-      const entries = activity.getByRole("article");
+      const entries = timelineRows(activity);
       const conceptAdded = entries.filter({
         hasText: uiText(activityMessages.conceptCreated, { concept: "invoice" }),
       });
@@ -693,10 +696,9 @@ describe("glossary settings, priority and restore", () => {
         fields: uiText(activityMessages.fieldDefinition),
         concept: "dashboard",
       });
-      const restoreButton = page.getByRole("button", {
-        name: uiText(historyMessages.restoreLabel, { summary }),
-        exact: true,
-      });
+      const restoreButton = timelineRows(page)
+        .filter({ hasText: summary })
+        .getByRole("button", { name: uiText(historyMessages.undo), exact: true });
 
       // The admin can restore the edit, so the button is missing below because of the role.
       await openHistory(page, project, brand, conceptId);
@@ -719,8 +721,7 @@ describe("glossary settings, priority and restore", () => {
       }
 
       await openHistory(page, project, brand, conceptId);
-      await page
-        .getByRole("article")
+      await timelineRows(page)
         .filter({ hasText: summary })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await waitForSettledPage(page);

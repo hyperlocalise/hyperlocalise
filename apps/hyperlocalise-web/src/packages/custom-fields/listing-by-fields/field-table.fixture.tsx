@@ -10,8 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 
+import { DEFAULT_TABLE_COLUMN_LAYOUT } from "@/components/ui/table-column-layout";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import type { CustomField } from "@/packages/custom-fields/defining-fields/custom-field";
 import { jobFieldsFixture } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 
@@ -21,6 +23,24 @@ import {
   type FieldTableRow,
   type FieldTableView,
 } from "./field-table-view";
+
+/** For a story that doesn't change its columns, or that passes the data of `useFieldTableFixture`. */
+export const fieldTableDataFixture: FieldTableData = {
+  fields: jobFieldsFixture,
+  view: DEFAULT_FIELD_TABLE_VIEW,
+  table: {
+    layout: DEFAULT_TABLE_COLUMN_LAYOUT,
+    onLayoutChange: () => {},
+    rowSize: "compact",
+    onRowSizeChange: () => {},
+    sort: null,
+    onSortChange: () => {},
+    isChanged: false,
+    onReset: () => {},
+  },
+  onViewChange: () => {},
+  onChange: () => {},
+};
 
 /** Rows and columns that change as they do in the app, without a server. */
 export function useFieldTableFixture<T extends FieldTableRow>(
@@ -38,6 +58,7 @@ export function useFieldTableFixture<T extends FieldTableRow>(
   const [rows, setRows] = useState(startRows);
   const [fields, setFields] = useState(startFields);
   const [view, setView] = useState<FieldTableView>({ ...DEFAULT_FIELD_TABLE_VIEW, ...startView });
+  const table = useTableLayout(`fixture-${useId()}`);
   const [addedFieldId, setAddedFieldId] = useState<string>();
   const setMany = (ids: readonly string[], field: CustomField, value: unknown) =>
     setRows((current) =>
@@ -50,6 +71,7 @@ export function useFieldTableFixture<T extends FieldTableRow>(
   const data: FieldTableData = {
     fields,
     view,
+    table,
     addedFieldId,
     onViewChange: (change) => setView((current) => ({ ...current, ...change })),
     onChange: (row, field, value) => setMany([row.id], field, value),

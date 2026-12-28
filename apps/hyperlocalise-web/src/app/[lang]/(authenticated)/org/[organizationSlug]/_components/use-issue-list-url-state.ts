@@ -87,9 +87,12 @@ export function useIssueListUrlState(options?: { includeProject?: boolean }) {
     setSearchDraft(next.search);
   }, []);
 
-  const clearFilters = useCallback(() => {
-    setState((current) => clearIssueListFilters(current));
-    setSearchDraft("");
+  const clearFilters = useCallback(({ keepSearch = false } = {}) => {
+    setState((current) => ({
+      ...clearIssueListFilters(current),
+      ...(keepSearch ? { search: current.search } : {}),
+    }));
+    if (!keepSearch) setSearchDraft("");
   }, []);
 
   return {

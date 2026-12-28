@@ -289,6 +289,20 @@ export class GoSvcProjectApi {
     );
   }
 
+  /** The visible sheets of an `.xlsx` file, which its import filters can leave out. */
+  async fileSheets(
+    organizationSlug: string,
+    projectId: string,
+    { sourcePath, branch }: { sourcePath: string; branch?: string | null },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { sheets } = await this.request.json<{ sheets: string[] }>(
+      orgPath(organizationSlug, "projects", projectId, "files", "sheets"),
+      { query: { sourcePath, branch: branch?.trim() || undefined }, ...options },
+    );
+    return sheets;
+  }
+
   updateFileSettings(
     organizationSlug: string,
     projectId: string,

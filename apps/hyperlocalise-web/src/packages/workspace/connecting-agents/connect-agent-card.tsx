@@ -190,7 +190,7 @@ export function ConnectAgentCard({
               target="_blank"
             >
               <FormattedMessage {...messages.setupGuide} />
-              <ArrowSquareOutIcon className="size-3.5" />
+              <ArrowSquareOutIcon className="size-4" />
             </a>
           </Row>
         )}

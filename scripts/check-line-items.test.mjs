@@ -32,6 +32,7 @@ test("ignores other names and values that are not literals", () => {
     `lineItemId: input.lineItemId,`,
     `lineItemId: string;`,
     `lineItemId: text("line_item_id").notNull(),`,
+    `if lineItem == "" {`,
   ]) {
     assert.deepEqual(ids(source), [], source);
   }

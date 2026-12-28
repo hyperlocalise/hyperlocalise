@@ -30,11 +30,6 @@ export const videoTextListMessages = defineMessages({
     id: "+Z60pqDQSH",
     description: "Placeholder of the original text of a text that people add to a video by hand",
   },
-  longer: {
-    defaultMessage: "{percent} longer than the original. It may not fit or be readable in time.",
-    id: "lMcWoxtYiU",
-    description: "Below a translation that is much longer than the text it replaces in a video",
-  },
   keys: {
     defaultMessage:
       "<enter></enter> next text, <newLine></newLine> new line, <escape></escape> back to the video",

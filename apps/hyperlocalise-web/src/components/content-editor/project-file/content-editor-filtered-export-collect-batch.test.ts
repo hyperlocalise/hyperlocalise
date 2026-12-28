@@ -260,4 +260,42 @@ describe("collectCatFilteredExportRows with batched native targets", () => {
     expect(loadTargetBatch).not.toHaveBeenCalled();
     expect(loadSegmentTarget).toHaveBeenCalledTimes(2);
   });
+
+  it("reads the strings of the branch it is given", async () => {
+    const loadQueuePage = pagedQueue(makeSegments(1));
+
+    await collectCatFilteredExportRows(
+      { ...baseInput, branch: "release" },
+      deps({ loadQueuePage } as never),
+    );
+
+    expect(loadQueuePage).toHaveBeenCalledWith(expect.objectContaining({ branch: "release" }));
+  });
+
+  it("leaves out strings and says how far it got, page by page", async () => {
+    const loadTargetBatch = batchReturning((id) => ({ text: `t:${id}` }) as never);
+    // As go-svc does, a later page counts no further than its own end.
+    const wholeQueue = pagedQueue(makeSegments(250));
+    const loadQueuePage = vi.fn(async (input: { offset?: number; limit?: number }) => {
+      const queue = await wholeQueue(input);
+      const pagination = queue.pagination!;
+      if (pagination.offset === 0) return queue;
+      const totalCount = pagination.offset + pagination.returnedCount + 1;
+      return { ...queue, pagination: { ...pagination, totalCount } };
+    });
+    const onProgress = vi.fn();
+
+    const result = await collectCatFilteredExportRows(
+      { ...baseInput, includeSegment: ({ key }) => key !== "key.1", onProgress },
+      deps({ loadQueuePage, loadTargetBatch } as never),
+    );
+
+    expect(result.kind === "ok" && result.rows.map(({ key }) => key)).not.toContain("key.1");
+    expect(result.kind === "ok" && result.rows).toHaveLength(249);
+    expect(onProgress.mock.calls).toEqual([
+      [100, 250],
+      [200, 250],
+      [250, 250],
+    ]);
+  });
 });

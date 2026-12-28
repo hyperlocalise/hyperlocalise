@@ -34,8 +34,8 @@ export const savedViewEditorMessages = defineMessages({
     description: "Placeholder and accessible label of the field that names a saved view",
   },
   description: {
-    defaultMessage: "Description (optional)",
-    id: "ZnM5adcU0g",
+    defaultMessage: "Description",
+    id: "/jMDUb/hVa",
     description: "Placeholder and accessible label of the field that describes a saved view",
   },
   savesFilters: {
@@ -44,6 +44,13 @@ export const savedViewEditorMessages = defineMessages({
     id: "+hLU7qcNej",
     description:
       "Hint in the form for a saved view of a list. The filters are just above and below it",
+  },
+  savesFiltersAndColumns: {
+    defaultMessage:
+      "Saves the filters, search, sort and columns you see now. Change them any time before you save.",
+    id: "q1buOEhhNp",
+    description:
+      "Hint in the form for a saved view of a list with columns. The filters and the Columns menu are just above and below it",
   },
   nothingToSave: {
     defaultMessage: "Add a filter or a search to save it in this view.",

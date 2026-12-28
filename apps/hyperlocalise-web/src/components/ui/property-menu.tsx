@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { CaretUpDownIcon, ChecksIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
@@ -71,18 +77,17 @@ export function PropertyPill({
       {/* A field list counts on 8px of padding, 2px less than the button has. */}
       <span className="-mx-0.5 flex min-w-0 items-center gap-2 text-sm">
         {icon ? (
-          // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
-          // little larger and reaches past it on both sides.
+          // As wide as the icon of a `StatusPanelRow`, so all text starts on one line.
           <span
             aria-hidden
-            className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
+            className="flex w-4 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-4 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
           >
             {icon}
           </span>
         ) : null}
         <span className="min-w-0 truncate">{children}</span>
         {showCaret ? (
-          <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         ) : null}
       </span>
     </Button>
@@ -97,11 +102,13 @@ export type PropertyMenuOption = {
   /** Also found by these. */
   keywords?: readonly string[];
   icon?: ReactNode;
+  /** At the end of the name's line, such as the languages a person knows. */
+  labelEnd?: ReactNode;
   /** A word or two after the name. */
   detail?: ReactNode;
   /** A second line under the name: what choosing it does, or a person's email. */
   description?: ReactNode;
-  /** Below both, such as a badge that says a person is away. */
+  /** Below both, such as how much a person has to do. */
   note?: ReactNode;
   /** Left out for a row that is an action, not a value. */
   checked?: boolean;
@@ -149,6 +156,8 @@ export function PropertyMenu({
   onClear,
   showCaret = false,
   width = "sm",
+  align = "start",
+  trigger: ownTrigger,
   optionFromSearch,
   emptyMessage,
   onSearchChange,
@@ -182,6 +191,12 @@ export function PropertyMenu({
   showCaret?: boolean;
   /** How wide the list is. File paths need `2xl`. */
   width?: PopoverWidth;
+  align?: "start" | "center" | "end";
+  /**
+   * Opens the list instead of the pill, such as a button for several things at once. It brings its
+   * own icon, value and name.
+   */
+  trigger?: ReactElement;
   /** A row for what is typed, such as a locale that the list doesn't have. */
   optionFromSearch?: (query: string) => PropertyMenuOption | null;
   /** Says why there is nothing to choose, when that is so before anything is typed. */
@@ -255,7 +270,9 @@ export function PropertyMenu({
       .map((option, index) => [option.value, index + firstNumber] as const),
   );
 
-  const trigger = (
+  const trigger = ownTrigger ? (
+    <PopoverTrigger render={ownTrigger} />
+  ) : (
     <PopoverTrigger
       render={<PropertyPill icon={icon} empty={empty} showCaret={showCaret} disabled={disabled} />}
     >
@@ -275,7 +292,7 @@ export function PropertyMenu({
       ) : (
         trigger
       )}
-      <PopoverContent align="start" width={width} padding="0" sideOffset={4}>
+      <PopoverContent align={align} width={width} padding="0" sideOffset={4}>
         <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={changeQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
@@ -286,7 +303,15 @@ export function PropertyMenu({
               {error}
             </div>
           ) : null}
-          <CommandList aria-label={name} aria-multiselectable={multiple || undefined}>
+          <CommandList
+            aria-label={name}
+            aria-multiselectable={multiple || undefined}
+            maxHeight={
+              shown.some((group) => group.options.some((option) => option.note))
+                ? "large"
+                : "medium"
+            }
+          >
             {shown.map((group) => (
               <CommandGroup key={group.id} heading={group.heading}>
                 <CommandItems
@@ -321,15 +346,24 @@ export function PropertyMenu({
                           option.onSelect();
                         }}
                       >
-                        <span aria-hidden className="contents">
+                        <span aria-hidden className={option.note ? "self-start" : "contents"}>
                           {option.icon}
                         </span>
-                        <span className="min-w-0">
-                          {option.cutLabel === "middle" ? (
-                            <MiddleCutText>{option.label}</MiddleCutText>
-                          ) : (
-                            <span className="block truncate">{option.label}</span>
-                          )}
+                        <span className={cn("min-w-0", option.labelEnd && "flex-1")}>
+                          <span className="flex min-w-0 items-center gap-2">
+                            {option.cutLabel === "middle" ? (
+                              <MiddleCutText>{option.label}</MiddleCutText>
+                            ) : (
+                              <span dir="auto" lang="" className="min-w-0 truncate">
+                                {option.label}
+                              </span>
+                            )}
+                            {option.labelEnd ? (
+                              <span className="ms-auto shrink-0 text-xs text-muted-foreground">
+                                {option.labelEnd}
+                              </span>
+                            ) : null}
+                          </span>
                           {option.description ? (
                             <span className="block truncate text-xs text-muted-foreground">
                               {option.description}

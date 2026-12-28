@@ -48,6 +48,13 @@ export type UserPreferences = {
    * The server merges what's sent with what it has; it never forgets a tip.
    */
   editorTipsSeen: readonly string[];
+  /** Row height of every list. Missing until the person picks one. */
+  tableRowSize?: UserEditorDensity;
+  /**
+   * How the person set up the columns of lists, by list id, as `components/ui/use-table-layout`
+   * wrote them. The server keeps the lists that a change doesn't name.
+   */
+  tableLayouts?: Readonly<Record<string, unknown>>;
 };
 
 /**
@@ -174,5 +181,9 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
     editorTipsSeen: Array.isArray(record.editorTipsSeen)
       ? record.editorTipsSeen.filter((tip): tip is string => typeof tip === "string")
       : [],
+    ...(isUserEditorDensity(record.tableRowSize) ? { tableRowSize: record.tableRowSize } : null),
+    ...(record.tableLayouts && typeof record.tableLayouts === "object"
+      ? { tableLayouts: record.tableLayouts as Record<string, unknown> }
+      : null),
   };
 }

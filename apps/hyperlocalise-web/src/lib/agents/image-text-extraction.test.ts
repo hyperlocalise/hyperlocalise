@@ -85,6 +85,7 @@ describe("image text extraction", () => {
         organizationId: "org",
         source: "image_text_extraction",
         aiCreditSource: "image_text_extraction",
+        meter: { lineItemId: "ai.agent.tokens" },
         tokenUsage: usage,
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",

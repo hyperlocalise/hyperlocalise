@@ -18,7 +18,7 @@ import { hyperlocaliseAgentMaxOutputTokens } from "@/lib/agent-runtime/loops/hyp
 import {
   beginAgentRuntimeUsage,
   completeAgentRuntimeUsage,
-  extractAiSdkTokenUsage,
+  extractGenerateResultTokenUsage,
 } from "@/lib/billing/agent-runtime-usage";
 import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -652,6 +652,7 @@ export async function completeWorkspaceOrchestratorRun(
     planTools: WorkspaceOrchestratorToolName[];
     state: WorkspaceOrchestratorToolState;
     usage: unknown;
+    steps?: { usage: unknown }[];
   },
 ): Promise<Result<WorkspaceOrchestratorExecutionSuccess, WorkspaceOrchestratorExecutionError>> {
   const context = await loadWorkspaceOrchestratorContext(input);
@@ -673,7 +674,8 @@ export async function completeWorkspaceOrchestratorRun(
     organizationId: input.organizationId,
     operationKey: usageOperationKey(run.id),
     dimensions: usageDimensions(automation.id),
-    tokenUsage: extractAiSdkTokenUsage(input.usage),
+    meter: { lineItemId: "ai.agent.tokens" },
+    tokenUsage: extractGenerateResultTokenUsage(input),
     aiCreditModelId: resolveWorkspaceAutomationModel(automation.model),
   });
 

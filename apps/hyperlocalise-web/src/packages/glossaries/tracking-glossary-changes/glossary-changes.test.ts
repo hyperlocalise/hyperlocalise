@@ -14,12 +14,10 @@ import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  collapseGlossaryHistoryRuns,
   describeGlossaryEvent,
-  glossaryDayLabel,
   glossaryFieldValue,
   glossaryImportRunId,
-  groupGlossaryEventsByDay,
+  glossaryWayBack,
   type GlossaryHistoryEvent,
 } from "./glossary-changes";
 
@@ -95,6 +93,16 @@ describe("glossaryFieldValue", () => {
     expect(glossaryFieldValue("note", "", intl)).not.toBe("");
   });
 
+  it("tells uploaded pictures apart without their ids", () => {
+    expect(glossaryFieldValue("figure", "file_1a2b3c4d-1111-4222-8333-444455556666", intl)).toBe(
+      "Uploaded picture (1a2b3c)",
+    );
+    expect(glossaryFieldValue("figure", "https://example.com/bezel.png", intl)).toBe(
+      "https://example.com/bezel.png",
+    );
+    expect(glossaryFieldValue("figure", null, intl)).toBe("Empty");
+  });
+
   it("names a glossary's icon and its color", () => {
     const value = (icon: unknown) => glossaryFieldValue("icon", icon, intl);
     expect(value({ type: "icon", name: "book-open", color: "sky" })).toBe("book open (Sky)");
@@ -103,32 +111,14 @@ describe("glossaryFieldValue", () => {
   });
 });
 
-describe("history grouping", () => {
-  it("splits days and names the recent ones", () => {
-    // Pago Pago is eleven hours behind UTC, so its September 10 starts at 11:00 UTC.
-    const now = new Date("2026-09-11T02:00:00Z");
-    const days = groupGlossaryEventsByDay(
-      [
-        event({ id: "a", occurredAt: "2026-09-11T01:00:00Z" }),
-        event({ id: "b", occurredAt: "2026-09-10T11:00:00Z" }),
-        event({ id: "c", occurredAt: "2026-09-10T10:59:00Z" }),
-      ],
-      "Pacific/Pago_Pago",
-    );
-    expect(days.map((day) => day.events.map(({ id }) => id))).toEqual([["a", "b"], ["c"]]);
-    expect(glossaryDayLabel(days[0]!.occurredAt, intl, now)).toBe("Today");
-    expect(glossaryDayLabel(days[1]!.occurredAt, intl, now)).toBe("Yesterday");
+describe("glossaryWayBack", () => {
+  it("restores a change that others came after, and undoes the newest one", () => {
+    expect(glossaryWayBack(event({ restorable: true, versionRestorable: true }))).toBe("version");
+    expect(glossaryWayBack(event({ restorable: true, versionRestorable: false }))).toBe("undo");
+    expect(glossaryWayBack(event({ restorable: false, versionRestorable: false }))).toBeNull();
   });
 
-  it("hides most of a long run by one person and keeps short ones whole", () => {
-    const run = (count: number, actorUserId: string) =>
-      Array.from({ length: count }, (_, index) =>
-        event({ id: `${actorUserId}-${index}`, actorUserId }),
-      );
-    const runs = collapseGlossaryHistoryRuns([...run(6, "ada"), ...run(4, "grace")], "UTC");
-    expect(runs.map(({ shown, hidden }) => [shown.length, hidden.length])).toEqual([
-      [2, 4],
-      [4, 0],
-    ]);
+  it("only undoes with a server that doesn't know versions", () => {
+    expect(glossaryWayBack(event({ restorable: true }))).toBe("undo");
   });
 });

@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { createContext, use, type ReactNode } from "react";
-import { CaretRightIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react";
+import { TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
@@ -147,7 +148,7 @@ export function ToolRow({
                   onClick={onOpenSettings}
                 >
                   <FormattedMessage {...messages.settings} />
-                  <CaretRightIcon />
+                  <NextIcon />
                 </Button>
               ) : null}
               {canRemove ? (
@@ -160,7 +161,7 @@ export function ToolRow({
                   tone="critical-on-hover"
                   onClick={onRemove}
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               ) : null}
             </Box>

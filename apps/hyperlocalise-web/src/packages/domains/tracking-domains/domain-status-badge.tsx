@@ -14,16 +14,21 @@
  */
 import { FormattedMessage } from "react-intl";
 
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/status-badge";
 
 import { domainStatusMessages as messages } from "./domain-status-badge.messages";
 import type { DomainStatus } from "./tracked-domain";
+
+const statusKind = (status: DomainStatus): StatusKind =>
+  status === "verified" ? "done" : "waiting";
+
+export const domainStatusSortValue = (status: DomainStatus) => statusSortValue(statusKind(status));
 
 /** Whether the owner has proven that they own the domain. */
 export function DomainStatusBadge({ status }: { status: DomainStatus }) {
   const verified = status === "verified";
   return (
-    <StatusBadge status={verified ? "done" : "waiting"}>
+    <StatusBadge status={statusKind(status)}>
       <FormattedMessage {...(verified ? messages.statusVerified : messages.statusPending)} />
     </StatusBadge>
   );

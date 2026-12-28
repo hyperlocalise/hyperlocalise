@@ -91,7 +91,7 @@ export function OverviewActionRow({
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <IconTile tone={tone === "neutral" ? "subtle" : tone}>
-          <RowIcon className="size-[18px]" aria-hidden />
+          <RowIcon className="size-4" aria-hidden />
         </IconTile>
         <Rows spacing="0.25u" minWidth="0">
           <Title

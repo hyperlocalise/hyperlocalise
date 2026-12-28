@@ -29,6 +29,7 @@ const GUIDELINE_CHECK_ATTEMPTS = 3;
 const logger = createLogger("translation-qa-scan-guidelines");
 
 const HALT_CODES = new Set([
+  "ai_credit_exhausted",
   "guideline_check_limit_reached",
   "guideline_check_failed",
   "guideline_check_unavailable",

@@ -37,8 +37,9 @@ import {
 } from "./job-row";
 import type { FieldTableSource } from "@/components/custom-fields/use-field-table";
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
+import type { TableSort } from "@/components/ui/table-column-layout";
 import { fieldSearchText } from "@/packages/custom-fields/listing-by-fields/field-list";
-import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
+import { WorkspaceJobActions } from "./workspace-job-selection-bar";
 import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 import { JobsLoadError, JobsSection } from "@/packages/jobs/tracking-jobs/jobs-section";
@@ -56,10 +57,16 @@ import {
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { WorkspaceMyJobs } from "./workspace-my-jobs";
-import { useTrackedJobs } from "./use-tracked-jobs";
+import type { JobNumbersOf } from "./use-job-numbers";
+import { useJobsDownload } from "./use-jobs-download";
+import type { NativeJobsReader } from "./read-every-job";
+import { useTrackedJobs, useTrackJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -80,6 +87,8 @@ function defaultRenderJobLink({
     );
   }
 
+  if (kind === "menu") return <a href={href} />;
+
   if (kind === "title") {
     return (
       <Button
@@ -95,12 +104,12 @@ function defaultRenderJobLink({
     );
   }
 
-  if (kind === "content-editor") {
+  if (kind === "content-editor" || kind === "row-content-editor") {
     return (
       <Button
         render={<a href={href} aria-label={ariaLabel} />}
         variant="outline"
-        size="sm"
+        size={kind === "content-editor" ? "sm" : "xs"}
         width="content"
       >
         <TranslateIcon />
@@ -148,17 +157,20 @@ function defaultRenderJobLink({
 function WorkspaceJobsSection({
   buildJobDetailHref: buildDetailHref,
   jobs,
+  numbersOf,
   organizationSlug,
   projectId,
   ...section
 }: Omit<ComponentProps<typeof JobsSection>, "jobs" | "showProject"> & {
   buildJobDetailHref: typeof buildJobDetailHref;
   jobs: JobRow[];
+  numbersOf?: JobNumbersOf;
   organizationSlug: string;
   projectId?: string;
 }) {
   const trackedJobs = useTrackedJobs(jobs, {
     buildJobDetailHref: buildDetailHref,
+    numbersOf,
     organizationSlug,
     projectId,
   });
@@ -185,11 +197,13 @@ export const JobsPageView = observer(function JobsPageView({
   nativeJobs,
   newJobIds,
   now,
+  numbersOf,
   onClearFilters,
   onSearchDraftChange,
   onStatusFilterChange,
   pageStore,
   planFilters,
+  nativeJobsReader,
   organizationSlug,
   projectId,
   renderError = ({ error }) => <JobsLoadError error={error} />,
@@ -228,12 +242,19 @@ export const JobsPageView = observer(function JobsPageView({
   /** Jobs just created here, which flash once. */
   newJobIds?: ReadonlySet<string>;
   now?: number;
+  /** The words, progress and open comments of the native jobs. */
+  numbersOf?: JobNumbersOf;
   onClearFilters?: () => void;
   onSearchDraftChange?: (value: string) => void;
   onStatusFilterChange?: (statusFilter: JobsStatusFilter) => void;
   pageStore?: JobsPageStore;
-  /** The filters by language, person and due date. The jobs given here already follow them. */
+  /** The filters by language, person, due date and progress. The jobs given here already follow them. */
   planFilters?: JobPlanFilters;
+  /**
+   * Reads the native jobs that the filters match, also those past what one list holds. Without it,
+   * a file has the jobs given here.
+   */
+  nativeJobsReader?: NativeJobsReader;
   organizationSlug: string;
   projectId?: string;
   renderError?: JobsErrorRenderer;
@@ -279,12 +300,16 @@ export const JobsPageView = observer(function JobsPageView({
   const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
   // Only our own jobs have the workspace's fields.
   const shownFields = pageStore && !isPersonalWork && !viewingTms ? fieldTable : undefined;
-  // The people of a TMS are not our members.
-  const shownPlan = planFilters && viewingTms ? { ...planFilters, people: undefined } : planFilters;
+  // The people of a TMS are not our members, and we don't have its strings to count.
+  const shownPlan =
+    planFilters && viewingTms
+      ? { ...planFilters, people: undefined, offersProgress: false }
+      : planFilters;
   const isPlanFiltered =
     shownPlan !== undefined &&
     (shownPlan.value.locales.length > 0 ||
       shownPlan.value.due.length > 0 ||
+      (shownPlan.offersProgress === true && shownPlan.value.progress.length > 0) ||
       (shownPlan.people !== undefined && shownPlan.value.assignees.length > 0));
   const views: JobsViewMode[] = [
     "row",
@@ -335,16 +360,16 @@ export const JobsPageView = observer(function JobsPageView({
     writeJobsViewMode(nextViewMode);
   };
 
-  const handleClearFilters = () => {
+  const handleClearFilters = ({ keepSearch = false } = {}) => {
     if (pageStore) {
-      pageStore.clearFilters();
+      pageStore.clearFilters({ keepSearch });
       return;
     }
-    if (onClearFilters) {
+    if (onClearFilters && !keepSearch) {
       onClearFilters();
       return;
     }
-    setSearch("");
+    if (!keepSearch) setSearch("");
     handleStatusFilterChange("all");
   };
 
@@ -386,9 +411,8 @@ export const JobsPageView = observer(function JobsPageView({
     else setLocalSource(next);
   };
 
-  const isBulkSelectionEnabled = Boolean(
-    pageStore && canManageJobs && !isPersonalWork && !viewingTms && !isBoardView,
-  );
+  const canEditJobs = Boolean(pageStore && canManageJobs && !isPersonalWork && !viewingTms);
+  const isBulkSelectionEnabled = canEditJobs && !isBoardView;
   const visibleNativeJobIds = useMemo(
     () => visibleNativeJobs.map((job) => job.id),
     [visibleNativeJobs],
@@ -412,53 +436,98 @@ export const JobsPageView = observer(function JobsPageView({
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
 
   const isFiltered =
-    search.trim() !== "" ||
     statusFilter !== "all" ||
     isPlanFiltered ||
     (pageStore?.availableOnly ?? false) ||
     (shownFields !== undefined && (pageStore?.fieldFilters.length ?? 0) > 0);
+  const nothingFound =
+    search.trim() !== "" || isFiltered ? (
+      <NothingFound
+        things="jobs"
+        size="compact"
+        query={search}
+        isFiltered={isFiltered}
+        onClearSearch={() => setSearch("")}
+        onClearFilters={() => handleClearFilters({ keepSearch: true })}
+      />
+    ) : null;
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
+  const sorting = pageStore && {
+    sort: pageStore.listSort,
+    onSortChange: (sort: TableSort | null) => pageStore.setListSort(sort),
+  };
 
-  const nativeSection = (
+  const trackJobs = useTrackJobs({
+    buildJobDetailHref: buildDetailHref,
+    organizationSlug,
+    projectId,
+  });
+  const download = useJobsDownload({
+    readJobs: async (onRead) => {
+      if (viewingTms || !nativeJobsReader) {
+        return { jobs: viewingTms ? visibleTmsJobs : visibleNativeJobs, isTooMany: false };
+      }
+      const { jobs, isTooMany } = await nativeJobsReader.readJobs(onRead);
+      return { jobs: filterJobs(jobs), isTooMany };
+    },
+    readNumbers: async (jobIds) =>
+      nativeJobsReader?.readNumbers(jobIds) ?? numbersOf ?? (() => null),
+    trackJobs,
+    showProject: !projectId,
+    fromTms: viewingTms,
+    sort: pageStore?.listSort ?? null,
+    fields: listViewMode === "table" ? shownFields : undefined,
+  });
+
+  const renderNativeSection = (
+    actions?: Pick<ComponentProps<typeof JobsSection>, "selectionBar" | "editing">,
+  ) => (
     <WorkspaceJobsSection
+      {...actions}
       buildJobDetailHref={buildDetailHref}
-      isFiltered={isFiltered}
+      nothingFound={nothingFound}
       error={nativeError ? renderError({ error: nativeError, organizationSlug }) : undefined}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
       locales={locales}
       newJobIds={newJobIds}
       now={now}
+      numbersOf={numbersOf}
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
+      {...sorting}
+      download={download}
       selection={nativeSelection}
       title={nativeJobsTitle}
-      selectionBar={
-        nativeSelection && pageStore ? (
-          <WorkspaceJobSelectionBar
-            organizationSlug={organizationSlug}
-            selectedJobIds={pageStore.selectedJobIds}
-            jobs={visibleNativeJobs}
-            fields={shownFields?.fields}
-            onSetField={shownFields?.setMany}
-            onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
-            onClearSelection={() => pageStore.clearSelectedJobs()}
-            onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
-          />
-        ) : null
-      }
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
       view={listViewMode}
       fields={shownFields}
       notice={shownFields?.notice}
     />
   );
+  const nativeSection =
+    canEditJobs && pageStore ? (
+      <WorkspaceJobActions
+        organizationSlug={organizationSlug}
+        selectedJobIds={pageStore.selectedJobIds}
+        jobs={visibleNativeJobs}
+        fields={shownFields?.fields}
+        onSetField={shownFields?.setMany}
+        onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
+        onClearSelection={() => pageStore.clearSelectedJobs()}
+        onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
+      >
+        {renderNativeSection}
+      </WorkspaceJobActions>
+    ) : (
+      renderNativeSection()
+    );
   const tmsSection = (
     <WorkspaceJobsSection
       buildJobDetailHref={buildDetailHref}
-      isFiltered={isFiltered}
+      nothingFound={nothingFound}
       fromTms
       error={tmsError ? renderError({ error: tmsError, organizationSlug }) : undefined}
       isLoading={isTmsLoading}
@@ -469,94 +538,102 @@ export const JobsPageView = observer(function JobsPageView({
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
+      {...sorting}
+      download={download}
       title={tmsJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
       view={listViewMode}
     />
   );
   const jobsSection = (
-    <Rows tagName="section" spacing="4u">
-      <JobToolbar
-        searchDraft={search}
-        onSearchDraftChange={setSearch}
-        statusFilter={selectedStatusFilter}
-        onStatusFilterChange={handleStatusFilterChange}
-        onClearFilters={handleClearFilters}
-        plan={shownPlan}
-        savedViews={savedViews}
-        showStatusFilter={
-          pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
-        }
-        {...(pageStore && !isPersonalWork && !viewingTms
-          ? {
-              availableOnly: pageStore.availableOnly,
-              onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
-            }
-          : {})}
-        {...(pageStore && shownFields
-          ? {
-              fields: shownFields.fields,
-              fieldFilters: pageStore.fieldFilters,
-              onToggleFieldFilter: (fieldId: string, value: string) =>
-                pageStore.toggleFieldFilter(fieldId, value),
-              onClearFieldFilter: (fieldId: string) => pageStore.clearFieldFilter(fieldId),
-            }
-          : {})}
-        trailing={
-          views.length > 1 ? (
-            <JobsViewSwitch view={listViewMode} views={views} onViewChange={handleViewModeChange} />
-          ) : null
-        }
-      />
-
-      {isPersonalWork ? (
-        <WorkspaceMyJobs
-          assignedJobs={
-            showTmsSection
-              ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
-              : visibleAssignedNativeJobs
+    <SearchMatchProvider matcher={wordsMatcher(search)}>
+      <Rows tagName="section" spacing="4u">
+        <JobToolbar
+          searchDraft={search}
+          onSearchDraftChange={setSearch}
+          statusFilter={selectedStatusFilter}
+          onStatusFilterChange={handleStatusFilterChange}
+          onClearFilters={() => handleClearFilters()}
+          plan={shownPlan}
+          savedViews={savedViews}
+          showStatusFilter={
+            pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
           }
-          availableJobs={availableNativeJobs}
-          buildJobDetailHref={buildDetailHref}
-          createdJobs={visibleCreatedNativeJobs}
-          hasFilters={search.trim() !== "" || statusFilter !== "all" || isPlanFiltered}
-          isAssignedLoading={isNativeLoading}
-          isCreatedLoading={isNativeLoading}
-          isTmsLoading={showTmsSection && isTmsLoading}
-          nativeError={nativeError}
-          now={now}
-          onTabChange={pageStore ? (nextTab) => pageStore.setMyJobsTab(nextTab) : undefined}
-          organizationSlug={organizationSlug}
-          renderError={renderError}
-          renderJobLink={renderJobLink}
-          showCreatedTab={showCreatedByMe}
-          tab={pageStore?.myJobsTab}
-          tmsError={showTmsSection ? tmsError : undefined}
+          {...(pageStore && !isPersonalWork && !viewingTms
+            ? {
+                availableOnly: pageStore.availableOnly,
+                onAvailableOnlyChange: (value: boolean) => pageStore.setAvailableOnly(value),
+              }
+            : {})}
+          {...(pageStore && shownFields
+            ? {
+                fields: shownFields.fields,
+                fieldFilters: pageStore.fieldFilters,
+                onToggleFieldFilter: (fieldId: string, value: string) =>
+                  pageStore.toggleFieldFilter(fieldId, value),
+                onClearFieldFilter: (fieldId: string) => pageStore.clearFieldFilter(fieldId),
+              }
+            : {})}
+          trailing={
+            views.length > 1 ? (
+              <JobsViewSwitch
+                view={listViewMode}
+                views={views}
+                onViewChange={handleViewModeChange}
+              />
+            ) : null
+          }
         />
-      ) : showSourceTabs ? (
-        <Tabs
-          value={source}
-          onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
-          spacing="2u"
-        >
-          <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
-            <TabsTrigger value="native">
-              <FormattedMessage {...jobsPageViewMessages.native} />
-            </TabsTrigger>
-            <TabsTrigger value="tms">
-              <FormattedMessage {...jobsPageViewMessages.tms} />
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="native">{nativeSection}</TabsContent>
-          <TabsContent value="tms">{tmsSection}</TabsContent>
-        </Tabs>
-      ) : showNativeSection ? (
-        nativeSection
-      ) : (
-        tmsSection
-      )}
-      {shownFields?.dialogs}
-    </Rows>
+
+        {isPersonalWork ? (
+          <WorkspaceMyJobs
+            assignedJobs={
+              showTmsSection
+                ? [...visibleAssignedNativeJobs, ...visibleTmsJobs]
+                : visibleAssignedNativeJobs
+            }
+            availableJobs={availableNativeJobs}
+            buildJobDetailHref={buildDetailHref}
+            createdJobs={visibleCreatedNativeJobs}
+            nothingFound={nothingFound}
+            isAssignedLoading={isNativeLoading}
+            isCreatedLoading={isNativeLoading}
+            isTmsLoading={showTmsSection && isTmsLoading}
+            nativeError={nativeError}
+            now={now}
+            onTabChange={pageStore ? (nextTab) => pageStore.setMyJobsTab(nextTab) : undefined}
+            organizationSlug={organizationSlug}
+            renderError={renderError}
+            renderJobLink={renderJobLink}
+            showCreatedTab={showCreatedByMe}
+            tab={pageStore?.myJobsTab}
+            tmsError={showTmsSection ? tmsError : undefined}
+          />
+        ) : showSourceTabs ? (
+          <Tabs
+            value={source}
+            onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
+            spacing="2u"
+          >
+            <TabsList variant="line" aria-label={intl.formatMessage(jobsPageViewMessages.source)}>
+              <TabsTrigger value="native">
+                <FormattedMessage {...jobsPageViewMessages.native} />
+              </TabsTrigger>
+              <TabsTrigger value="tms">
+                <FormattedMessage {...jobsPageViewMessages.tms} />
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="native">{nativeSection}</TabsContent>
+            <TabsContent value="tms">{tmsSection}</TabsContent>
+          </Tabs>
+        ) : showNativeSection ? (
+          nativeSection
+        ) : (
+          tmsSection
+        )}
+        {shownFields?.dialogs}
+      </Rows>
+    </SearchMatchProvider>
   );
 
   if (projectId) {

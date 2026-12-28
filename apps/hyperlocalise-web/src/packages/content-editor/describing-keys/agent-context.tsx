@@ -99,7 +99,7 @@ function AnswerPart({
   return value ? (
     <Box tagName="li" paddingBottom="1u">
       <Row spacing="1u" alignY="start">
-        <PartIcon aria-hidden className="mt-0.75 size-3.5 shrink-0 text-subtle-foreground" />
+        <PartIcon aria-hidden className="mt-0.75 size-4 shrink-0 text-subtle-foreground" />
         <Box minWidth="0" flexSize="grow">
           <Text size="small" weight="medium">
             <FormattedMessage {...label} />

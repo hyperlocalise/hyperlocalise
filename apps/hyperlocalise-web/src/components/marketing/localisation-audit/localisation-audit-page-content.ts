@@ -49,8 +49,8 @@ export function getLocalisationAuditPageCopy(locale: string) {
       description: "Placeholder for the website URL field on the localisation audit form",
     }),
     focusLabel: intl.formatMessage({
-      defaultMessage: "Languages to look at (optional)",
-      id: "3sSVTCWzgg",
+      defaultMessage: "Languages to look at",
+      id: "/kRhOFssOw",
       description: "Label for optional focus languages on the localisation audit form",
     }),
     focusPlaceholder: intl.formatMessage({
@@ -463,9 +463,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Heading for the notify-me form on a running localisation audit",
     }),
     emailWhenReadyBody: intl.formatMessage({
-      defaultMessage:
-        "Optional. We will send a summary of the report to your inbox when the audit completes.",
-      id: "m4m7Z9SYlx",
+      defaultMessage: "We can send a summary of the report to your inbox when the audit completes.",
+      id: "0vqkCVCsFn",
       description: "Body for the notify-me form on a running localisation audit",
     }),
     emailWhenReadySubmit: intl.formatMessage({

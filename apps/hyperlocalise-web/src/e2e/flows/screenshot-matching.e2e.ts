@@ -498,7 +498,7 @@ describe("matching a screenshot to its strings", () => {
         "Checkout",
       );
       await dialog
-        .getByText(uiText(editMessages.readOnlyHint), { exact: true })
+        .getByText(uiText(editMessages.askToChange), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT_MS });
       await boxes(dialog, "auto").waitFor({ timeout: UI_TIMEOUT_MS });
       const key = "checkout.cart";

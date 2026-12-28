@@ -92,7 +92,7 @@ function RowStatus({ row }: { row: TranslationImportResult }) {
         textTone="subtle"
         paddingTop="0.5u"
       >
-        <Spinner size="xs" />
+        <Spinner size="sm" />
         <FormattedMessage {...messages.importing} />
       </Box>
     );
@@ -108,7 +108,7 @@ function RowStatus({ row }: { row: TranslationImportResult }) {
         textTone="subtle"
         paddingTop="0.5u"
       >
-        <Spinner size="xs" />
+        <Spinner size="sm" />
         <FormattedMessage {...messages.waitingForSource} />
       </Box>
     );

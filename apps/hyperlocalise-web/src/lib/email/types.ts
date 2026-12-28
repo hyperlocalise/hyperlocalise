@@ -37,4 +37,5 @@ export type TransactionalEmailInput = {
   recipients: string[];
   subject: string;
   message: string;
+  html?: string;
 };

@@ -18,7 +18,6 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { qualityCheckPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/quality-check/_components/quality-check-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 import { sampleCardMessages } from "@/packages/qa/checking-samples/sample-card.messages";
 import { sampleCheckerMessages } from "@/packages/qa/checking-samples/sample-checker.messages";
@@ -124,9 +123,6 @@ async function failCheck(page: Page, project: NativeProjectFixture, check: strin
   // One minor error in eight words is under the pass mark of 95.
   await page
     .getByText(uiText(sampleTextMessages.failed), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
-  await page
-    .getByRole("link", { name: uiText(qualityCheckPageMessages.backToTask) })
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 

@@ -152,6 +152,8 @@ message Comment {
   // True when a query tracks this review issue. The editor shows the query
   // instead of the comment.
   bool linked_to_query = 18;
+  // When the author last changed the text. Unset if they never did.
+  google.protobuf.Timestamp edited_at = 19;
 }
 
 // SegmentLock blocks edits to a key in one locale.
@@ -208,8 +210,12 @@ message SourceImportStatus {
 // list again over REST, which decides what the person may see.
 message ListStatus {
   // "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
+  // A file activity scope has three rows instead: "size", whose mark is how many
+  // strings the file had at the snapshot, "strings", which changes when strings
+  // may have been added or removed, and "content", which changes with any string
+  // or translation of the file.
   string id = 1;
-  // Another value after each change. Only compare it.
+  // Another value after each change. Only compare it, except for "size".
   string mark = 2;
 }
 

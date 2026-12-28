@@ -54,7 +54,6 @@ export function ReplaceCredentialsDialog({
     run: () => onReplace(credentialsInput(draft)),
     onFail: (_input: void, error) => setFailure({ error }),
   });
-  const canSubmit = draft.accessKeyId.trim() !== "" && draft.secretAccessKey.trim() !== "";
 
   function submit() {
     const found = credentialErrors(draft);
@@ -87,7 +86,6 @@ export function ReplaceCredentialsDialog({
       submitLabel={
         <FormattedMessage {...(failure ? formMessages.retry : formMessages.verifyAndReplace)} />
       }
-      submitDisabled={!canSubmit}
       pending={replace.isPending}
       onSubmit={submit}
     >

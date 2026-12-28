@@ -375,7 +375,7 @@ export function WebChatPage({
                 disabled={sendMutation.isPending}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <ImageIcon className="size-5" />
+                <ImageIcon />
               </Button>
               <Textarea
                 aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
@@ -401,7 +401,7 @@ export function WebChatPage({
                   sendMutation.isPending ? webChatPageMessages.sending : webChatPageMessages.send,
                 )}
               >
-                <PaperPlaneRightIcon className="size-5" />
+                <PaperPlaneRightIcon />
               </Button>
             </Row>
           </form>

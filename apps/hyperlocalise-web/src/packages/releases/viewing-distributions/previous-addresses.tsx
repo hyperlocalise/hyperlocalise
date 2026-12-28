@@ -33,6 +33,7 @@ import {
   DistributionRefusal,
   type CleanupStatus,
 } from "@/packages/releases/changing-distributions/distribution-change";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { distributionDetailMessages } from "./distribution-detail.messages";
 import { DetailSection } from "./showing-overview/detail-section";
@@ -120,7 +121,7 @@ export function PreviousAddresses({
               >
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
-                  values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
+                  values={{ date: formatFullDay(location.retiredAt, intl) }}
                 />
                 {location.cleanedAt ? (
                   (done.markAt(location.id) ?? (

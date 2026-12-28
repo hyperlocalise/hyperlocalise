@@ -149,12 +149,8 @@ export function ContentEditorSegmentSendBackDialog({
   const trimmed = reason.trim();
   const failure = useFailureNotice();
   const results = useContentEditorResults();
-  const canSubmit = trimmed !== "" && !isPending;
 
   const submit = async () => {
-    if (!canSubmit) {
-      return;
-    }
     failure.clear();
     try {
       const response = await onSendBack({ externalStringId, reason: trimmed });
@@ -181,7 +177,6 @@ export function ContentEditorSegmentSendBackDialog({
       failure={failure.notice}
       submitIcon={<ArrowUUpLeftIcon data-icon="inline-start" />}
       submitLabel={<FormattedMessage {...messages.confirm} />}
-      submitDisabled={trimmed === ""}
       pending={isPending}
       onSubmit={() => void submit()}
     >
@@ -189,7 +184,7 @@ export function ContentEditorSegmentSendBackDialog({
         heading={
           <Box paddingX="1u">
             <Row spacing="1u" alignY="center" width="auto">
-              <CommentIcon aria-hidden className="size-3.5 text-muted-foreground" />
+              <CommentIcon aria-hidden className="size-4 text-muted-foreground" />
               <Text tagName="span" size="small" weight="medium">
                 <FormattedMessage {...messages.reasonLabel} />
               </Text>
@@ -198,6 +193,7 @@ export function ContentEditorSegmentSendBackDialog({
         }
         label={intl.formatMessage(messages.reasonLabel)}
         placeholder={intl.formatMessage(messages.reasonPlaceholder)}
+        required={intl.formatMessage(messages.reasonRequired)}
         autoFocus
         maxLength={SEND_BACK_REASON_MAX_LENGTH}
         value={reason}

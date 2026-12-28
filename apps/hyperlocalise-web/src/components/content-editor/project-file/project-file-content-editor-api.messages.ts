@@ -36,8 +36,8 @@ export const projectFileCatApiMessages = defineMessages({
     description: "Fallback error when downloading the filtered CAT queue export fails",
   },
   filteredExportEmpty: {
-    defaultMessage: "No strings match the current filters.",
-    id: "D9fCgpRMUF",
+    defaultMessage: "There are no strings to export with these filters.",
+    id: "8NldirI4Bp",
     description: "Error when a filtered Content Editor export has no matching segments",
   },
   filteredExportIncomplete: {

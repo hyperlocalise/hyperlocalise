@@ -255,21 +255,6 @@ export const createJobDialogMessages = defineMessages({
     id: "0WQR7HJWll",
     description: "Footer hint when a filtered scope matches no strings",
   },
-  needTitleHint: {
-    defaultMessage: "Add a title",
-    id: "Kadl1Jzwoh",
-    description: "Footer hint when the job has no title",
-  },
-  needFilesHint: {
-    defaultMessage: "Pick at least one file",
-    id: "dIaZ/rej6L",
-    description: "Footer hint when no file is picked",
-  },
-  needLocalesHint: {
-    defaultMessage: "Pick at least one language",
-    id: "es9jX+OjU9",
-    description: "Footer hint when no language is picked",
-  },
   reviewTeamOption: {
     defaultMessage: "{team} (first to claim)",
     id: "btUydN/4wg",

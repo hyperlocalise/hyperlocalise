@@ -192,11 +192,11 @@ export function MarketingFooter({ columns }: MarketingFooterProps) {
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -left-10 -top-10 size-40 rounded-full bg-background/50 blur-2xl sm:size-56"
+            className="pointer-events-none absolute -start-10 -top-10 size-40 rounded-full bg-background/50 blur-2xl sm:size-56"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full bg-background/50 blur-2xl sm:size-56"
+            className="pointer-events-none absolute -end-10 -top-10 size-40 rounded-full bg-background/50 blur-2xl sm:size-56"
           />
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-4 sm:px-8">
             <Image

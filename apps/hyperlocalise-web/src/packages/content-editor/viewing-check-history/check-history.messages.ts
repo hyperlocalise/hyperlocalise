@@ -60,10 +60,11 @@ export const contentEditorQaHistoryMessages = defineMessages({
     id: "uW76D6if6v",
     description: "Empty state of the QA history of a string",
   },
-  emptyFiltered: {
-    defaultMessage: "Nothing matches this filter in the loaded history.",
-    id: "IbqAT3Lhf6",
-    description: "Shown when the QA history filter hides every loaded event",
+  olderNotLoaded: {
+    defaultMessage: "Older checks aren’t loaded yet.",
+    id: "wspqSJRGmZ",
+    description:
+      "In a string's check history, below the message that none of the loaded checks match the filter",
   },
   currentVersion: {
     defaultMessage: "Current version",

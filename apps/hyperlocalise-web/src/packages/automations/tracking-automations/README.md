@@ -6,7 +6,7 @@ last ran.
 - `automation-list.tsx`: `AutomationList`, the rows, with a Project column when it is given `showProject`
 - `automation-toolbar.tsx`: `AutomationSearch` for the page's header, `AutomationStatusFilter` and `AutomationActiveFilters` for above the list
 - `automations-empty-state.tsx`: `AutomationsEmptyState`, what an automation is, before there is one
-- `github-auto-review-row.tsx`: `GithubAutoReviewRow`, the built-in review of pull requests, with its settings in a side panel
+- `github-auto-review-row.tsx`: `GithubAutoReviewRow`, the built-in review of pull requests, with its settings in a side panel, each saved by itself
 - `automation-icon-tile.tsx`: `AutomationIconTile`, and what its colours stand for on every automations screen
 - `automation-type-icon.ts`: the icons for an agent and a workflow
 - `automations-view-format.ts`: how a saved view keeps the list's filters

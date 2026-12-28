@@ -15,6 +15,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { aiCostFromAnswer } from "@/components/ai-cost/ai-cost-from-answer";
+import { useAiCreditWayOut } from "@/components/billing/use-plan-limits";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { apiClient } from "@/lib/api-client-instance";
 import { AutomationCost } from "@/packages/automations/estimating-costs/automation-cost";
@@ -40,10 +41,11 @@ export function WorkspaceAutomationCost({
       return response.json();
     },
   });
+  const wayOut = useAiCreditWayOut(organizationSlug, data?.estimate);
   if (!data) return null;
   return (
     <AutomationCost
-      cost={aiCostFromAnswer(data.estimate, { organizationSlug })}
+      cost={aiCostFromAnswer(data.estimate, { wayOut })}
       runs={data.runs}
       runsPerMonth={
         form.triggerMode === "scheduled"

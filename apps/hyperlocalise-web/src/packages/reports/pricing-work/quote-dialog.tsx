@@ -33,13 +33,24 @@ import { List, ListItem } from "@/components/ui/list";
 import { OptionInput, OptionRow } from "@/components/ui/option-row";
 import type { ReportFile } from "@/packages/reports/showing-figures/report-read";
 import type { CostEstimateReport } from "./cost-estimate";
-import { quoteCaveats, type QuoteDetails, quoteDocument } from "./quote-document";
+import { quoteCaveats, type QuoteDetails, quoteDocument, type QuoteSender } from "./quote-document";
 import { addDays } from "@/packages/reports/measuring-work/report-period";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
 import { saveReportFile } from "@/packages/reports/showing-figures/save-report-file";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 const DEFAULT_VALID_DAYS = 30;
+/** A slow picture must not keep someone from printing. */
+const PICTURES_TIMEOUT_MS = 1_500;
+
+/** Waits for the flags: a browser prints a page as it is at that moment. */
+async function picturesLoaded(document: Document) {
+  await Promise.race([
+    Promise.allSettled(Array.from(document.images, (image) => image.decode())),
+    new Promise((resolve) => setTimeout(resolve, PICTURES_TIMEOUT_MS)),
+  ]);
+}
 
 /**
  * Turns the estimate on screen into a quote: an Excel workbook the app fetches, or a page the
@@ -47,11 +58,13 @@ const DEFAULT_VALID_DAYS = 30;
  * figures are the estimate's.
  */
 export function QuoteDialog({
+  sender,
   estimate,
   today,
   onDownload,
   onClose,
 }: {
+  sender: QuoteSender;
   estimate: CostEstimateReport | undefined;
   today: string;
   /** Fetches the workbook. */
@@ -85,14 +98,15 @@ export function QuoteDialog({
     if (quote) download.start(quote);
   }
 
-  function print() {
+  async function print() {
     const quote = details();
     if (!quote || !estimate) return;
     const page = window.open("", "_blank");
     if (!page) return failure.show(intl.formatMessage(messages.printBlocked));
     page.document.open();
-    page.document.write(quoteDocument(intl, estimate, quote));
+    page.document.write(quoteDocument(intl, estimate, quote, sender));
     page.document.close();
+    await picturesLoaded(page.document);
     page.focus();
     page.print();
   }
@@ -113,7 +127,7 @@ export function QuoteDialog({
       pending={pending}
       failure={failure.notice}
       otherAction={
-        <Button variant="outline" disabled={pending || !estimate} onClick={print}>
+        <Button variant="outline" disabled={pending || !estimate} onClick={() => void print()}>
           <PrinterIcon data-icon="inline-start" />
           {intl.formatMessage(messages.printPdf)}
         </Button>
@@ -163,10 +177,7 @@ export function QuoteDialog({
           help={
             daysValid
               ? intl.formatMessage(messages.validUntil, {
-                  date: intl.formatDate(`${addDays(today, days)}T00:00:00Z`, {
-                    dateStyle: "long",
-                    timeZone: "UTC",
-                  }),
+                  date: formatFullDay(addDays(today, days), intl),
                 })
               : null
           }

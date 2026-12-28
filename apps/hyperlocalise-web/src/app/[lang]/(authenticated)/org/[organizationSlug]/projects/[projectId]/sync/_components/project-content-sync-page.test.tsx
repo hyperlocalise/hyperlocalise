@@ -54,6 +54,9 @@ const goSvc = vi.hoisted(() => ({
 
 const leaveTo = vi.hoisted(() => vi.fn());
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock(
   "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard",
   () => ({ useUnsavedChangesLeaveGuard: () => ({ leaveGuardDialog: null, leaveTo }) }),
@@ -349,7 +352,7 @@ describe("ProjectContentSyncPage", () => {
     await user.clear(folder);
     await user.type(folder, "i18n");
     expect(screen.getByRole("button", { name: "Sync now" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     expect(api.put).toHaveBeenCalledWith({
@@ -375,7 +378,7 @@ describe("ProjectContentSyncPage", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Existing translations" }));
     await user.click(await screen.findByRole("option", { name: "Import as approved" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     expect(api.put).toHaveBeenCalledWith(
@@ -424,7 +427,7 @@ describe("ProjectContentSyncPage", () => {
       }),
     );
     expect(screen.queryByRole("textbox", { name: "Branch" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     expect(api.put.mock.calls[0]![0]).toMatchObject({
       json: {
@@ -678,7 +681,7 @@ describe("ProjectContentSyncPage", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync now" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     expect(api.getConnections).not.toHaveBeenCalled();
   });
 
@@ -696,15 +699,18 @@ describe("ProjectContentSyncPage", () => {
     );
   });
 
-  it("keeps Save off until a repository and both folders are filled in", async () => {
+  it("doesn't save until a repository and both folders are filled in, and says what is missing", async () => {
     const user = userEvent.setup();
     renderPanel();
     const folder = await screen.findByDisplayValue("locales");
 
     await user.clear(folder);
-
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Save your changes before syncing.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("1 field to fix")).toBeInTheDocument();
+    expect(folder).toHaveAttribute("aria-invalid", "true");
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it("blocks Sync now and Remove while a run is going", async () => {
@@ -745,7 +751,7 @@ describe("ProjectContentSyncPage", () => {
     const folder = await screen.findByDisplayValue("locales");
 
     await user.type(folder, "/web");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -761,12 +767,15 @@ describe("ProjectContentSyncPage", () => {
 
     await user.clear(folder);
     await user.type(folder, "locales\\en");
+    expect(folder).not.toHaveAttribute("aria-invalid", "true");
+    await user.tab();
 
     expect(
       screen.getByText("Use a plain folder path, such as locales or app/locales."),
     ).toBeInTheDocument();
     expect(folder).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it("follows the chosen repository's default project folder until the folder is edited", async () => {
@@ -946,7 +955,7 @@ describe("ProjectContentSyncPage", () => {
       await user.click(
         screen.getByRole("checkbox", { name: "Run each time someone pushes to the branch" }),
       );
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
       expect(api.put).toHaveBeenCalledWith({
@@ -1008,10 +1017,11 @@ describe("ProjectContentSyncPage", () => {
           contentful: { connections: [], connectionId: null, contentTypes: null },
         }),
       );
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(api.put).not.toHaveBeenCalled();
       await user.click(screen.getByRole("button", { name: /^Repository:/ }));
       await user.click(await screen.findByRole("option", { name: "code/site" }));
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
 
       await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
       expect(api.put.mock.calls[0]?.[0]).toMatchObject({
@@ -1169,6 +1179,7 @@ describe("ProjectContentSyncPage", () => {
 
       const paths = screen.getByRole("textbox", { name: "Language files" });
       await user.type(paths, "messages.json");
+      await user.tab();
       expect(paths).toHaveAttribute("aria-invalid", "true");
       await user.click(screen.getByRole("button", { name: "Add sync" }));
       expect(api.post).not.toHaveBeenCalled();

@@ -1349,9 +1349,9 @@ export const MergeBranches: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Merge mode" })).toBeInTheDocument();
     await expect(await canvas.findByRole("textbox", { name: "Input 1" })).toHaveValue("Email");
     await expect(await canvas.findByRole("textbox", { name: "Input 2" })).toHaveValue("Slack");
-    await expect(
-      await canvas.findByRole("textbox", { name: "Timeout (ms, optional)" }),
-    ).toHaveValue("60000");
+    await expect(await canvas.findByRole("textbox", { name: "Timeout (ms) Optional" })).toHaveValue(
+      "60000",
+    );
   },
 };
 

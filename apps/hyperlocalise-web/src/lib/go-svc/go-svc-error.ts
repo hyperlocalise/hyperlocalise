@@ -21,6 +21,11 @@ export function isCatDeferredToApp(error: unknown): boolean {
   return error instanceof GoSvcClientError && CAT_DEFERRED_TO_APP.has(error.code);
 }
 
+/** Whether go-svc stopped a search of the editor because its regular expression took too long. */
+export function isSearchPatternTooSlow(error: unknown): boolean {
+  return error instanceof GoSvcClientError && error.code === "search_pattern_too_slow";
+}
+
 /** The client writes this text itself when go-svc answers without a message. It is not for people. */
 function hasNoServerMessage(error: GoSvcClientError): boolean {
   return error.message === `go-svc request failed with status ${error.status}`;

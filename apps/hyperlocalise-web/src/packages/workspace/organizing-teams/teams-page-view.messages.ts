@@ -80,11 +80,6 @@ export const teamsPageViewMessages = defineMessages({
     id: "9n4esczT5X",
     description: "Accessible label for the teams list section",
   },
-  loading: {
-    defaultMessage: "Loading teams...",
-    id: "fpXSPN+8qa",
-    description: "Loading state for the teams list",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load teams.",
     id: "vEX+c7kDlD",

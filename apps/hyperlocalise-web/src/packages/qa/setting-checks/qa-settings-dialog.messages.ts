@@ -297,6 +297,22 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "9zuKb4zuEh",
     description: "One-line help for the spelling QA check",
   },
+  aiSpelling: {
+    defaultMessage: "Chinese and Japanese spelling",
+    id: "7xK1jB4x/B",
+    description: "Label of the QA setting that lets AI check spelling in Chinese and Japanese",
+  },
+  aiSpellingHelp: {
+    defaultMessage:
+      "The spellchecker has no dictionary for these languages. AI finds wrong characters instead, in scans and while you type. Uses AI credit.",
+    id: "jpBDdCts1/",
+    description: "Help under the QA setting that lets AI check spelling in Chinese and Japanese",
+  },
+  aiSpellingToggle: {
+    defaultMessage: "Check with AI",
+    id: "MyQeCKznLc",
+    description: "Checkbox that lets AI check spelling in Chinese and Japanese",
+  },
   check_glossary_violation: {
     defaultMessage: "A glossary term is not translated as approved, or a forbidden term is used.",
     id: "EObJQ4p+z9",
@@ -311,6 +327,12 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "The first letter's case differs from the source.",
     id: "4+39WZ0Y1Q",
     description: "One-line help for the capitalization QA check",
+  },
+  check_unedited_match: {
+    defaultMessage:
+      "The translation is the same as a close memory match, whose source text is different.",
+    id: "Fb6yzJP6NZ",
+    description: "One-line help for the unedited memory match QA check",
   },
   check_custom_check: {
     defaultMessage:
@@ -330,8 +352,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   check_grammar: {
     defaultMessage:
-      "AI finds words that break a grammar rule, and suggests a fix. Runs in scans, not in the editor.",
-    id: "k45swamhvX",
+      "AI finds words that break a grammar rule, and suggests a fix, in scans and while you type. Uses AI credit.",
+    id: "vgAGYIky1W",
     description: "One-line help for the grammar QA check",
   },
   findingsInScan: {

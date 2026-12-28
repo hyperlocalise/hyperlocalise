@@ -289,7 +289,7 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByText("No entries match this search.")).toBeInTheDocument();
+      expect(screen.getByText("No TM entries match “invoice”")).toBeInTheDocument();
     });
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
       "acme",
@@ -481,13 +481,13 @@ describe("WorkspaceMemoryEntries", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
 
     resolveStale?.(jsonResponse(createPage([createEntry({ sourceText: "Stale checkout" })])));
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
     expect(screen.queryByText("Stale checkout")).not.toBeInTheDocument();
   });
@@ -627,6 +627,24 @@ describe("WorkspaceMemoryEntries", () => {
       expect.stringContaining("reviewStatus=approved"),
       { scroll: false },
     );
+  });
+
+  it("sorts by a heading from the first page", async () => {
+    navigation.search = "cursor=page-2";
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+    const user = userEvent.setup();
+    renderExplorer();
+
+    await screen.findByRole("button", { name: "Checkout" });
+    const heading = screen.getByRole("columnheader", { name: /^Translation/ });
+    await user.click(within(heading).getAllByRole("button")[0]!);
+
+    await waitFor(() => {
+      const url = String(navigation.replace.mock.calls.at(-1)?.[0]);
+      expect(url).toContain("sort=target_text");
+      expect(url).toContain("sortDir=asc");
+      expect(url).not.toContain("cursor");
+    });
   });
 
   it("names the shared locale pair in the column headers", async () => {

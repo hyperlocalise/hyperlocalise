@@ -37,7 +37,8 @@ type subscription struct {
 	id          string
 	scope       *harmoniav1.Scope
 	source      ScopeSource
-	presenceKey string // the scope's key; only a file's is used for presence
+	key         string // the scope's key
+	presenceKey string // whose peers it shows; only a file has presence
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -126,7 +127,8 @@ func (c *connection) subscribe(requestID uint64, request *harmoniav1.Subscribe) 
 		id:          id,
 		scope:       scope,
 		source:      source,
-		presenceKey: key,
+		key:         key,
+		presenceKey: presenceScopeKey(scope),
 		ctx:         subCtx,
 		cancel:      subCancel,
 		done:        make(chan struct{}),
@@ -156,7 +158,7 @@ func (c *connection) admitSubscription(id, key string) (taken, sameScope, full b
 			if sub.ctx.Err() != nil {
 				anyEnding = sub
 			}
-			if subID != id && sub.presenceKey != key {
+			if subID != id && sub.key != key {
 				continue
 			}
 			if sub.ctx.Err() != nil {
@@ -456,10 +458,11 @@ func subscriptionError(code harmoniav1.ErrorCode, message string, retryable bool
 }
 
 // joinPresence lists the connection in its scope and sends the scope's peers. Only a file has
-// presence: it says who is on which string.
+// presence: it says who is on which string. Whoever follows some of its strings has it through the
+// file's activity.
 func (s *subscription) joinPresence() {
 	g := s.c.g
-	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile {
+	if g.cfg.Presence == nil || s.scope.GetKind() != kindFile && s.scope.GetKind() != kindFileActivity {
 		return
 	}
 	person, err := s.person()

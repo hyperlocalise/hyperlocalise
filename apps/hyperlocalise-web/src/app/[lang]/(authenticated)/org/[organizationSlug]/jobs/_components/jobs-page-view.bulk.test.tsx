@@ -340,7 +340,7 @@ describe("jobs list bulk actions", () => {
     const dueDate = document.querySelector("[data-slot='due-date']")!;
     expect(dueDate).toBeVisible();
     await userEvent.hover(dueDate);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Saturday, Nov 21, 2026/);
   });
 
   it.each([
@@ -357,7 +357,8 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByRole("button", { name: new RegExp(`^${group}`) })).toBeVisible();
-    expect(screen.getByText(date)).toBeVisible();
+    // Once in the Updated column, once under the name on a phone.
+    expect(screen.getAllByText(date).length).toBeGreaterThan(0);
   });
 
   it("orders by update time and uses local calendar boundaries even across statuses", async () => {

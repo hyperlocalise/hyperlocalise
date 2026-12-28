@@ -135,6 +135,12 @@ export const stringHistoryMessages = defineMessages({
     description:
       "Row in the history of a string. {name} is a person, an API key, the agent or a service",
   },
+  commentsDeleted: {
+    defaultMessage: "{name} deleted comments",
+    id: "SwixDtKRxa",
+    description:
+      "Row in the history of a string. {name} is a person, an API key, the agent or a service. The string's comments in one language are gone for good",
+  },
   qaIgnored: {
     defaultMessage: "{name} ignored a QA issue",
     id: "wluYk336n8",
@@ -280,27 +286,6 @@ export const stringHistoryMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "Y6NpL+kok1",
     description: "Cancel button in the undo dialog",
-  },
-  undoDone: {
-    defaultMessage: "{count, plural, one {# string reverted.} other {# strings reverted.}}",
-    id: "fqWM4WHCZ9",
-    description: "Toast after undoing an operation, with how many strings were reverted",
-  },
-  undoSkipped: {
-    defaultMessage:
-      "{count, plural, one {# string was left as it is because it changed, is locked or waits for source review.} other {# strings were left as they are because they changed, are locked or wait for source review.}}",
-    id: "hQCRN1Wnk2",
-    description: "Second line of the undo toast, with how many strings were not reverted",
-  },
-  undoTooLarge: {
-    defaultMessage: "This change touched too many strings to undo at once.",
-    id: "+TJHvPmpRP",
-    description: "Toast when an operation is too large to undo",
-  },
-  undoFailed: {
-    defaultMessage: "Couldn't undo the change.",
-    id: "mc+bq1Rw5i",
-    description: "Toast when undoing an operation fails",
   },
   current: {
     defaultMessage: "Current",

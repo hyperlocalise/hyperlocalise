@@ -87,7 +87,7 @@ function filterCategories(
               {
                 value: "agent",
                 label: intl.formatMessage(listMessages.typeAgent),
-                icon: <UnicornIcon className="size-4" />,
+                icon: <UnicornIcon className="size-3.5" />,
               },
               {
                 value: "workflow",
@@ -179,7 +179,11 @@ export function AutomationStatusFilter({
   automations,
   filters,
   onFiltersChange,
-}: Pick<AutomationToolbarProps, "automations" | "filters" | "onFiltersChange">) {
+  isLoading = false,
+}: Pick<AutomationToolbarProps, "automations" | "filters" | "onFiltersChange"> & {
+  /** Leaves the counts out, which are not known yet. */
+  isLoading?: boolean;
+}) {
   const intl = useIntl();
   const counts = countAutomations(automations);
   const statusFilters = (["all", "active", "paused", "draft"] as const).filter(
@@ -201,7 +205,7 @@ export function AutomationStatusFilter({
               {...messages.filterCount}
               values={{
                 label: intl.formatMessage(STATUS_FILTER_MESSAGES[status]),
-                count: <span className="tabular-nums">{counts[status]}</span>,
+                count: isLoading ? null : <span className="tabular-nums">{counts[status]}</span>,
               }}
             />
           </SegmentedControlItem>

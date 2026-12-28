@@ -29,11 +29,9 @@ import {
 export function ProjectIssueTemplatesPanel({
   organizationSlug,
   projectId,
-  onDirtyChange,
 }: {
   organizationSlug: string;
   projectId: string;
-  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -57,7 +55,6 @@ export function ProjectIssueTemplatesPanel({
           body.templateConfig,
         );
       }}
-      onDirtyChange={onDirtyChange}
     />
   );
 }

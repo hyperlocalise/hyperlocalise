@@ -135,6 +135,7 @@ describe("agent-runtime-usage", () => {
 
     await expect(
       trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
         operationKey: "agent-run:test",
       }),
@@ -158,6 +159,7 @@ describe("agent-runtime-usage", () => {
 
     await expect(
       trackSucceededAgentRuntimeUsage({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
         operationKey: "agent-run:test",
       }),
@@ -177,6 +179,7 @@ describe("agent-runtime-usage", () => {
     completeAndTrackBillableUsageMock.mockResolvedValue(ok({ status: "tracking_succeeded" }));
 
     await trackSucceededAgentRuntimeUsage({
+      meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
       operationKey: "agent-run:test",
       dimensions: { surface: "web" },
@@ -192,6 +195,7 @@ describe("agent-runtime-usage", () => {
       unit: "run",
       dimensions: { surface: "web" },
       tokenUsage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
+      meter: { lineItemId: "ai.agent.tokens" },
       aiCreditModelId: "openai/gpt-6-luna",
       aiCreditCredentialSource: "gateway",
       interactionId: undefined,
@@ -204,6 +208,7 @@ describe("agent-runtime-usage", () => {
     completeAndTrackBillableUsageMock.mockResolvedValue(ok({ status: "tracking_succeeded" }));
 
     const result = await withAgentRuntimeUsageMetering({
+      meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
       projectId: null,
       operationKey: "workspace-automation:run_1:agent_runs",
@@ -239,6 +244,7 @@ describe("agent-runtime-usage", () => {
     completeAndTrackBillableUsageMock.mockResolvedValue(ok({ status: "tracking_succeeded" }));
 
     await withAgentRuntimeUsageMetering({
+      meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
       projectId: null,
       operationKey: "workspace-automation:run_1:agent_runs",
@@ -264,6 +270,7 @@ describe("agent-runtime-usage", () => {
 
     await expect(
       withAgentRuntimeUsageMetering({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
         projectId: null,
         operationKey: "workspace-automation:run_1:agent_runs",
@@ -285,6 +292,7 @@ describe("agent-runtime-usage", () => {
 
     await expect(
       withAgentRuntimeUsageMetering({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
         projectId: null,
         operationKey: "workspace-automation:run_fail:agent_runs",
@@ -308,6 +316,7 @@ describe("agent-runtime-usage", () => {
 
     await expect(
       withAgentRuntimeUsageMetering({
+        meter: { lineItemId: "ai.agent.tokens" },
         organizationId: "org_123",
         projectId: null,
         operationKey: "workspace-automation:run_tokens_fail:agent_runs",
@@ -323,6 +332,7 @@ describe("agent-runtime-usage", () => {
     completeAndTrackBillableUsageMock.mockResolvedValue(ok({ status: "tracking_succeeded" }));
 
     await trackSucceededAgentRuntimeUsage({
+      meter: { lineItemId: "ai.agent.tokens" },
       organizationId: "org_123",
       operationKey: "slack-agent-turn:msg:agent_runs",
       tokenUsage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
@@ -343,6 +353,7 @@ describe("agent-runtime-usage", () => {
     await trackAiCallTokenUsage({
       organizationId: "org_123",
       source: "content_editor_ai_suggestion",
+      lineItemId: "ai.agent.tokens",
       tokenUsage,
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -350,6 +361,7 @@ describe("agent-runtime-usage", () => {
     await trackAiCallTokenUsage({
       organizationId: "org_123",
       source: "content_editor_ai_suggestion",
+      lineItemId: "ai.agent.tokens",
       tokenUsage,
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -359,6 +371,7 @@ describe("agent-runtime-usage", () => {
       organizationId: "org_123",
       parentOperationKey: expect.stringMatching(/^ai-call:content_editor_ai_suggestion:/),
       tokenUsage,
+      meter: { lineItemId: "ai.agent.tokens" },
       source: "content_editor_ai_suggestion",
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -374,6 +387,7 @@ describe("agent-runtime-usage", () => {
     await trackAiCallTokenUsage({
       organizationId: "org_123",
       source: "chat_translate_string",
+      lineItemId: "ai.translate.tokens",
       tokenUsage: null,
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway",
@@ -387,6 +401,7 @@ describe("agent-runtime-usage", () => {
     const input = {
       organizationId: "org_123",
       source: "content_editor_document_regenerate",
+      lineItemId: "ai.agent.tokens" as const,
       tokenUsage: { inputTokens: 5, outputTokens: 5, totalTokens: 10 },
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway" as const,
@@ -410,6 +425,7 @@ describe("agent-runtime-usage", () => {
       {
         organizationId: "org_123",
         source: "content_editor_ai_suggestion",
+        lineItemId: "ai.agent.tokens",
         tokenUsage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 },
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",
@@ -501,6 +517,7 @@ describe("agent-runtime-usage", () => {
     const call = {
       organizationId: "org_123",
       source: "content_editor_ai_suggestion",
+      lineItemId: "ai.agent.tokens" as const,
       tokenUsage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 },
       modelId: "openai/gpt-6-luna",
       credentialSource: "gateway" as const,

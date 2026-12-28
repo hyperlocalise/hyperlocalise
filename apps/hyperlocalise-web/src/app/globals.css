@@ -136,6 +136,8 @@
   --color-primary-muted: var(--primary-muted);
   --color-primary-muted-hover: var(--primary-muted-hover);
   --color-primary-border: var(--primary-border);
+  --color-search-match: var(--search-match);
+  --color-search-match-foreground: var(--search-match-foreground);
   --color-warning: var(--warning);
   --color-warning-solid: var(--warning-solid);
   --color-warning-solid-hover: var(--warning-solid-hover);
@@ -288,6 +290,13 @@
 html {
   --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
+}
+
+/* Code reads left to right in every language, unless the element says otherwise. */
+pre:not([dir]),
+code:not([dir]) {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Arabic letters join, and any letter spacing pulls them apart. */
@@ -519,6 +528,9 @@ html {
   --info-muted: var(--ds-blue-100);
   --info-muted-hover: var(--ds-blue-200);
   --info-border: var(--ds-blue-500);
+  /* A marker pen, the same in light and dark. Only for the words that a search found. */
+  --search-match: oklch(89% 0.165 98);
+  --search-match-foreground: oklch(20% 0 0);
   --warning: var(--ds-amber-900);
   --warning-solid: var(--ds-amber-700);
   --warning-solid-hover: color-mix(in oklab, var(--warning-solid) 88%, oklch(100% 0 0));
@@ -847,6 +859,12 @@ html {
 }
 
 @layer base {
+  /* A Phosphor icon that has no size: the same as `size-icon`, and as large as the text from 16px. */
+  svg[width="1em"][height="1em"] {
+    width: max(1em, min(round(1.17em, 0.125rem), 1rem));
+    height: max(1em, min(round(1.17em, 0.125rem), 1rem));
+  }
+
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
@@ -906,6 +924,12 @@ html {
 /* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
    leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
    The control needs a position of its own, such as `relative`. */
+/* An icon that goes beside text of any size: 14px beside 12px text, and 16px beside larger text. */
+@utility size-icon {
+  width: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+  height: clamp(0.875rem, round(1.17em, 0.125rem), 1rem);
+}
+
 @utility touch-area {
   @media (pointer: coarse) {
     &::before {
@@ -1156,6 +1180,11 @@ html {
   }
 }
 
+/* The first moment of an opened page, see `useIsJustOpened`. The frame of the page shows at once. */
+[data-just-opened] [data-slot="skeleton"] {
+  visibility: hidden;
+}
+
 /* Keeps a loading skeleton invisible for its first 300ms: a fast load never flashes it. */
 @keyframes skeleton-reveal {
   from {
@@ -1326,6 +1355,20 @@ html {
     border-color: var(--ds-blue-600);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ds-blue-600) 30%, transparent);
   }
+}
+
+/* The row that was opened, when someone comes back to its list (components/app-shell). Color only, so
+   it stays on under reduced motion. */
+@keyframes came-back {
+  0%,
+  40% {
+    background-color: var(--primary-muted);
+  }
+}
+/* Cells that stay in view have a color of their own, which would cover the row's. */
+[data-came-back],
+[data-came-back] > td {
+  animation: came-back 1.6s ease-out;
 }
 
 /* Document editor canvas (packages/documents/editing-documents). */
@@ -2190,6 +2233,68 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 
 [dir="rtl"] .agent-hop {
   --agent-trot-tilt: -1;
+}
+
+/*
+ * What a text mentions (packages/documents/editing-markdown). A person is blue and the reader solid
+ * blue. Teams and everyone, the agent and queries have an icon. The names keep their own direction.
+ */
+.tiptap a[href^="mention:"] {
+  --mention-text: var(--primary);
+  padding: 1px 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-muted);
+  color: var(--mention-text);
+  font-weight: 500;
+  text-decoration: none;
+  unicode-bidi: isolate;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+}
+
+.tiptap a[href^="mention:"]:has([data-mention-reader]) {
+  --mention-text: var(--primary-foreground);
+  background-color: var(--primary-solid);
+}
+
+.tiptap a[href^="mention:agent:"] {
+  --mention-text: var(--category-3);
+  background-color: var(--category-3-muted);
+}
+
+.tiptap a[href^="mention:issue:"] {
+  --mention-text: var(--foreground);
+  background-color: var(--muted);
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before,
+.tiptap a[href^="mention:agent:"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
+}
+
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"], [href^="mention:issue:"])::before {
+  background-color: currentcolor;
+  mask: var(--mention-icon) center / contain no-repeat;
+}
+
+/* UsersThreeIcon, filled. */
+.tiptap a:is([href="mention:everyone"], [href^="mention:team:"]) {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z'/%3E%3C/svg%3E");
+}
+
+/* TicketIcon, filled, the icon of queries. */
+.tiptap a[href^="mention:issue:"] {
+  --mention-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M232,104a8,8,0,0,0,8-8V64a16,16,0,0,0-16-16H32A16,16,0,0,0,16,64V96a8,8,0,0,0,8,8,24,24,0,0,1,0,48,8,8,0,0,0-8,8v32a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V160a8,8,0,0,0-8-8,24,24,0,0,1,0-48ZM32,167.2a40,40,0,0,0,0-78.4V64H88V192H32Z'/%3E%3C/svg%3E");
+}
+
+.tiptap a[href^="mention:agent:"]::before {
+  background: url("/images/ai-unicorn.svg") center / contain no-repeat;
 }
 
 /* What the agent put on a message changes to something else (MessageReaction). */

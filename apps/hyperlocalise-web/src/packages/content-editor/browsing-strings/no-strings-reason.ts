@@ -13,7 +13,6 @@
 import type { MessageDescriptor } from "react-intl";
 
 import { noStringsReasonMessages } from "./no-strings-reason.messages";
-import { noMatchingStringsMessages } from "./no-strings-reason.messages";
 import {
   isSourceFileIngestFailed,
   isSourceFileIngestInProgress,
@@ -21,17 +20,9 @@ import {
 } from "@/lib/projects/files/source-file-ingest-state";
 
 export function resolveContentEditorQueueEmptyCopy(input: {
-  hasSearch: boolean;
-  hasActiveFilter: boolean;
   ingestState?: SourceFileIngestState | null;
   ingestError?: string | null;
 }): { message: MessageDescriptor; values?: Record<string, string> } {
-  if (input.hasSearch) {
-    return { message: noMatchingStringsMessages.emptySearchResults };
-  }
-  if (input.hasActiveFilter) {
-    return { message: noMatchingStringsMessages.emptyFilterResults };
-  }
   if (isSourceFileIngestInProgress(input.ingestState)) {
     return { message: noStringsReasonMessages.extractingSegments };
   }

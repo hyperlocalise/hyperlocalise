@@ -222,6 +222,8 @@ describe("resolveAvailableCatQueueSorts", () => {
     expect(resolveAvailableCatQueueSorts("crowdin")).toContain("untranslated_first");
     expect(resolveAvailableCatQueueSorts("native")).toContain("untranslated_first");
     expect(resolveAvailableCatQueueSorts("native")).toContain("target_text_asc");
+    expect(resolveAvailableCatQueueSorts("native")).toContain("inline_tags_desc");
+    expect(resolveAvailableCatQueueSorts("crowdin")).not.toContain("inline_tags_desc");
     expect(resolveAvailableCatQueueSorts("crowdin")).not.toContain("target_text_asc");
     expect(resolveAvailableCatQueueSorts(null)).toContain("untranslated_first");
     expect(resolveAvailableCatQueueSorts("phrase")).toEqual(["file_order"]);

@@ -16,6 +16,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -98,7 +99,7 @@ export async function chooseRepository(page: Page, repository: string) {
 }
 
 /** Saves the open settings, or adds the new sync. Only a saved sync can be started. */
-export async function saveSyncSettings(page: Page, button = uiText(syncMessages.save)) {
+export async function saveSyncSettings(page: Page, button = uiText(saveFormMessages.saveChanges)) {
   const save = page.getByRole("button", { name: button, exact: true });
   await Promise.all([
     page.waitForResponse(

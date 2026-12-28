@@ -1,0 +1,117 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+const shell = vi.hoisted(() => ({
+  pathname: "/en/org/acme/glossaries",
+  search: "",
+  role: "admin" as string | null,
+  plan: { automations: true, queriesBoard: true },
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => shell.pathname,
+  useSearchParams: () => new URLSearchParams(shell.search),
+}));
+vi.mock("@/components/app-shell/store/app-shell-role-context", () => ({
+  useAppShellRole: () => shell.role,
+}));
+vi.mock("@/components/app-shell/store/app-shell-session-context", () => ({
+  useAppShellSession: () => ({ currentUser: { id: "user-1" } }),
+}));
+vi.mock("@/components/app-shell/store/app-shell-store-context", () => ({
+  useAppShellStore: () => ({ workspaceFeatureFlags: shell.plan }),
+}));
+vi.mock("../glossaries/_components/glossaries-page-content", () => ({
+  GlossariesPageContent: (props: object) => <p>glossaries {JSON.stringify(props)}</p>,
+}));
+
+import { loadPageCode } from "@/lib/navigation/page-code";
+
+import { EarlyPage, earlyPageOf } from "./early-page";
+import { pageAccess } from "./page-access";
+import { pageCode } from "./page-code";
+
+const workspace = {
+  role: "admin",
+  userId: "user-1",
+  plan: shell.plan,
+} as unknown as Parameters<typeof earlyPageOf>[1];
+
+describe("earlyPageOf", () => {
+  it.each([
+    "/en/org/acme/dashboard",
+    "/org/acme/projects",
+    "/en/org/acme/projects/p1",
+    "/en/org/acme/projects/p1/files",
+  ])("has the page of %s", (pathname) => {
+    expect(earlyPageOf(pathname, workspace)).toBeTruthy();
+  });
+
+  it.each([
+    ["a page that is not listed", "/en/org/acme/settings"],
+    ["a page below a listed one", "/en/org/acme/projects/p1/jobs/j1"],
+    ["something in another list than projects", "/en/org/acme/glossaries/g1"],
+    ["a project of another TMS", "/en/org/acme/projects/ext%3Acrowdin%3A99"],
+  ])("has none for %s", (_, pathname) => {
+    expect(earlyPageOf(pathname, workspace)).toBeFalsy();
+  });
+
+  it("has none for a page that the plan leaves out", () => {
+    const plan = { ...workspace.plan, automations: false };
+    expect(earlyPageOf("/en/org/acme/automations", { ...workspace, plan })).toBeFalsy();
+  });
+});
+
+describe("EarlyPage", () => {
+  afterEach(() => {
+    cleanup();
+    Object.assign(shell, { search: "", role: "admin" });
+  });
+
+  it("shows the page out of reach, with what the role may do", async () => {
+    await act(async () => render(<EarlyPage fallback="skeleton" />));
+    const page = await screen.findByText(/^glossaries/);
+    expect(page.closest("[inert]")).not.toBeNull();
+    expect(page.textContent).toContain(
+      JSON.stringify({ organizationSlug: "acme", ...pageAccess.glossaries("admin") }),
+    );
+  });
+
+  it("leaves the page out of the HTML, where the page itself follows", () => {
+    expect(renderToString(<EarlyPage fallback="skeleton" />)).toBe("skeleton");
+  });
+
+  it.each([
+    ["for someone without a role, such as a vendor", { role: null }],
+    ["when the address has parameters, which can open a dialog", { search: "create=1" }],
+  ])("shows the general skeleton %s", (_, change) => {
+    Object.assign(shell, change);
+    expect(render(<EarlyPage fallback="skeleton" />).container.textContent).toBe("skeleton");
+  });
+});
+
+describe("the code of a page about to be opened", () => {
+  it("loads for a page that is listed", async () => {
+    const load = vi.spyOn(pageCode, "glossaries");
+    loadPageCode("/en/org/acme/glossaries?sort=name");
+    loadPageCode("/en/org/acme/glossaries/g1");
+    loadPageCode("/en/org/acme/settings");
+    expect(load).toHaveBeenCalledOnce();
+  });
+});

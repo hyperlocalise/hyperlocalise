@@ -14,7 +14,6 @@
  */
 import {
   BellIcon,
-  CaretRightIcon,
   ChatTextIcon,
   EnvelopeIcon,
   FolderIcon,
@@ -26,6 +25,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
@@ -246,9 +246,7 @@ function CustomerIoContentGroup({
             { name: intl.formatMessage(group.label) },
           )}
         >
-          <CaretRightIcon
-            className={cn("size-4 transition-transform", expandedGroups && "rotate-90")}
-          />
+          <DisclosureIcon open={expandedGroups} />
         </Button>
         <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
@@ -309,9 +307,7 @@ function CustomerIoContentGroup({
                         { name: resource.name },
                       )}
                     >
-                      <CaretRightIcon
-                        className={cn("size-4 transition-transform", expanded && "rotate-90")}
-                      />
+                      <DisclosureIcon open={expanded} />
                     </Button>
                     <Checkbox
                       checked={checked}

@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   root: vi.fn(),
 }));
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbOverride: () => undefined,
+}));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { job: { get: mocks.getJob } }, loading: false }),
 }));
@@ -101,7 +104,7 @@ describe("the editor for someone here through a task", () => {
       taskScoped: true,
     });
     expect(mocks.root.mock.lastCall?.[0]).toMatchObject({
-      backHref: "/org/acme/projects/project_1/jobs/job_1",
+      back: { to: "job", href: "/org/acme/projects/project_1/jobs/job_1" },
       chrome: {
         selectedSourcePath: "locales/app.json",
         targetLocales: ["fr-FR", "ja-JP"],

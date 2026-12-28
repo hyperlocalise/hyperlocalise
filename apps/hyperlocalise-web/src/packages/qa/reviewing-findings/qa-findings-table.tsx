@@ -100,10 +100,17 @@ import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table
 import { GuidelinePassage } from "./guideline-passage";
 import { QA_NEXT_KEY, QA_PREVIOUS_KEY, QaFindingPanel } from "./showing-findings/qa-finding-panel";
 import { QaFindingsTableStore, selectQaFindings } from "./store/qa-findings-table-store";
-import { qaDisplayText, qaExcerpt } from "./showing-findings/qa-display-text";
+import {
+  formatOverLimit,
+  stringOverLimit,
+} from "@/packages/strings/describing-strings/length-limit";
+import { limitInLengthMessage } from "@/packages/strings/describing-strings/translation-length";
+import { qaDisplayText, qaExcerpt, qaOverLimitExcerpt } from "./showing-findings/qa-display-text";
 import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { QaText, type FindingTone } from "./showing-findings/qa-text";
 import { qaGuidelineMessages } from "./qa-guideline.messages";
+import { ExactTime } from "@/components/ui/relative-time";
+import { SearchMatch } from "@/components/ui/search-match";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
   projectName?: string;
@@ -135,6 +142,14 @@ function isErrorFinding(finding: QaFindingRow) {
   return finding.severity === "error";
 }
 
+/** How far a translation is over the limit that its finding names, or null for other findings. */
+function findingLimit(finding: QaFindingRow) {
+  const maxLength =
+    finding.checkType === "length" ? limitInLengthMessage(finding.message) : undefined;
+  const over = maxLength ? stringOverLimit({ targetText: finding.targetText, maxLength }) : 0;
+  return maxLength && over > 0 ? { over, maxLength } : null;
+}
+
 /** The message a reviewer reads for a finding: humanized, or a reviewer's dimension. */
 function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof useIntl>) {
   const mqm = finding.mqm?.scored ? finding.mqm : undefined;
@@ -158,6 +173,10 @@ function findingDisplayMessage(finding: QaFindingRow, intl: ReturnType<typeof us
     if (whitespace.leading) parts.push(intl.formatMessage(m.whitespaceLeading));
     if (whitespace.trailing) parts.push(intl.formatMessage(m.whitespaceTrailing));
     return parts.join(" ");
+  }
+  const limit = findingLimit(finding);
+  if (limit) {
+    return formatOverLimit(intl, limit.over, limit.maxLength);
   }
   return humanizeQaFindingMessage(finding.message);
 }
@@ -281,6 +300,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore,
   onKeepOpen,
   showsOpenOnly = false,
+  openId,
+  onOpenChange,
 }: {
   findings: QaFindingRow[];
   total: number;
@@ -303,6 +324,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore?: () => void;
   /** Called with true while the table shows a result or an Undo, so keep it even when no finding is left. */
   onKeepOpen?: (keepOpen: boolean) => void;
+  /** The finding whose details are open. Pass it with `onOpenChange` to keep it in the address. */
+  openId?: string | null;
+  onOpenChange?: (id: string | null) => void;
 }) {
   const intl = useIntl();
   const bulkFailure = useFailureNotice();
@@ -324,7 +348,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     failure.show(intl.formatMessage(message));
   };
   const [store] = useState(() => new QaFindingsTableStore());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [ownActiveId, setOwnActiveId] = useState<string | null>(null);
+  const activeId = openId === undefined ? ownActiveId : openId;
+  const setActiveId = onOpenChange ?? setOwnActiveId;
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<{ id: string; top: number } | null>(null);
@@ -655,6 +681,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     const { source, target, showWhitespace } = textsOf(finding);
     const status = finding.status ?? "open";
     const tone = findingTone(finding);
+    const overLimit = findingLimit(finding)?.over;
     const tokens = finding.relatedTokens ?? [];
     const isActive = finding.id === active?.id;
     const handledMark = handledRow.markAt(finding.id);
@@ -736,7 +763,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             </div>
             <div className={textInset}>
               <QaText
-                text={qaExcerpt(target, tokens)}
+                text={overLimit ? qaOverLimitExcerpt(target, overLimit) : qaExcerpt(target, tokens)}
+                overLimit={overLimit}
                 source={compared ? source : undefined}
                 {...text}
                 lang={contentLang(finding.targetLocale)}
@@ -763,7 +791,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 font="mono"
                 breakBehavior="anywhere"
               >
-                {finding.key}
+                <SearchMatch text={finding.key} />
               </Text>
               {finding.projectName ? (
                 <Text tagName="span" size="inherit" breakBehavior="anywhere">
@@ -1013,6 +1041,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           ) : (
             <QaText
               text={target}
+              overLimit={findingLimit(finding)?.over}
               source={tone === "settled" ? undefined : source}
               tokens={tokens}
               tone={tone}
@@ -1070,7 +1099,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         ) : null}
         <DescriptionList layout="inline" labelWidth="narrow">
           <DescriptionItem label={intl.formatMessage(originalMessages.key)} mono>
-            {finding.key}
+            <SearchMatch text={finding.key} />
           </DescriptionItem>
           {finding.sourcePath ? (
             <DescriptionItem label={intl.formatMessage(originalMessages.file)} mono>
@@ -1084,7 +1113,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           ) : null}
           {completedAt ? (
             <DescriptionItem label={intl.formatMessage(originalMessages.checked)}>
-              {intl.formatDate(completedAt, { dateStyle: "medium", timeStyle: "short" })}
+              <ExactTime value={completedAt} />
             </DescriptionItem>
           ) : null}
           {mqm ? (

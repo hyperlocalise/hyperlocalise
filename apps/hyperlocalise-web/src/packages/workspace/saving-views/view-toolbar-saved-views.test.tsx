@@ -91,7 +91,7 @@ it.each([
 
   fireEvent.click(button("Icon and color"));
   fireEvent.click(await screen.findByRole("button", { name: "bug" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Description (optional)" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
     target: { value: "For Noor" },
   });
   // The pill already shows the name.

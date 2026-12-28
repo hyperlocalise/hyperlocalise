@@ -15,11 +15,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useIntl } from "react-intl";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import {
   EMPTY_ACTIVITY_FILTERS,
   type ReleaseActivityEntry,
@@ -62,7 +60,6 @@ function entryHref(
 
 /** What happened to this project's releases, newest first, with links to each thing. */
 export function ReleasesActivityTab({ organizationSlug, projectId }: DistributionsScope) {
-  const intl = useIntl();
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<ReleaseActivityFilters>(() => ({
     ...EMPTY_ACTIVITY_FILTERS,
@@ -86,7 +83,6 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
       distributions={distributions}
       showsExperiments={pages[0]?.experimentsIncluded ?? false}
       filters={filters}
-      timeZone={displayTimeZone(intl)}
       isRefreshing={query.isPlaceholderData}
       older={
         query.hasNextPage
@@ -97,11 +93,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
             }
           : null
       }
-      renderEntryLink={({ entry, className, children }) => (
-        <Link href={entryHref(scope, entry)} className={className}>
-          {children}
-        </Link>
-      )}
+      entryLink={(entry) => <Link href={entryHref(scope, entry)} />}
       onFiltersChange={setFilters}
     />
   );

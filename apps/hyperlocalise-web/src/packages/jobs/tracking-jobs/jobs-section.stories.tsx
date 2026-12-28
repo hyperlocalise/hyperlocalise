@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
+
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import { JobsLoadError, JobsSection } from "./jobs-section";
 import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
@@ -27,7 +30,6 @@ const meta = {
     jobs: trackedJobs,
     now: storyNow,
     isLoading: false,
-    isFiltered: false,
     showProject: true,
     renderJobLink: renderStoryJobLink,
   },
@@ -39,6 +41,30 @@ type Story = StoryObj<typeof meta>;
 export const List: Story = {};
 
 export const Board: Story = { args: { view: "kanban" } };
+
+/** The shown list as a file, above the columns. */
+export const Download: Story = {
+  args: { download: { onDownload: fn(), readCount: null } },
+};
+
+export const Downloading: Story = {
+  args: { download: { onDownload: fn(), readCount: 2300 } },
+};
+
+export const DownloadFailed: Story = {
+  args: {
+    download: {
+      onDownload: fn(),
+      readCount: null,
+      notice: (
+        <FailureNotice
+          title="Couldn't download the jobs"
+          reason="The server took too long to answer."
+        />
+      ),
+    },
+  },
+};
 
 export const Loading: Story = { args: { jobs: [], isLoading: true } };
 
@@ -54,9 +80,12 @@ export const EmptyTms: Story = { args: { jobs: [], fromTms: true } };
 
 /** There are jobs, but none match. */
 export const NoMatches: Story = {
-  args: { jobs: [], isFiltered: true },
+  args: {
+    jobs: [],
+    nothingFound: <NothingFound things="jobs" size="compact" query="Spring" onClearSearch={fn()} />,
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No jobs match your search or filters.")).toBeInTheDocument();
+    await expect(canvas.getByText("No jobs match “Spring”")).toBeInTheDocument();
   },
 };
 

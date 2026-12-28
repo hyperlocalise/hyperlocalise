@@ -4,7 +4,8 @@ What an agent did on a job, and how far it is: a feed of runs and changes, each 
 a run failed.
 
 - `job-activity.ts`: `buildJobActivity`, which turns a job's events into runs and actions, and the rules for when to keep looking for more
-- `job-activity-view.tsx`: `JobActivityView`, the feed. Each run opens a timeline, which is in `inspecting-runs/`
+- `job-activity-view.tsx`: `JobActivityView`, the job's history as a `Timeline`, newest first, with a run at work on top. Each run opens its steps, which are in `inspecting-runs/`
+- `undo-job-button.tsx`: `UndoJobButton`, which puts back what the job wrote, after a question. It goes in the `undo` of `JobActivityView`, on the last run
 - `job-agent-status-panel.tsx`: `JobAgentStatusPanel`, the same run beside the page, under the fields people can change
 - `job-failure-notice.tsx`: `JobFailureNotice`, why a job failed or what it left, with the next step
 - `job-failure-code.ts`: the reason for each failure code. The words are in `job-failure-code.messages.ts`

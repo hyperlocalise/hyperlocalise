@@ -55,16 +55,6 @@ export const sourcesTableMessages = defineMessages({
     id: "Tt/lENVD6T",
     description: "Hidden name of the column with buttons on the project Sync page",
   },
-  syncs: {
-    defaultMessage: "Syncs and automations",
-    id: "YevdHCOoGP",
-    description: "Group of rows on the project Sync page for connected services",
-  },
-  addedFiles: {
-    defaultMessage: "Added by people and tools",
-    id: "VxdP8qaIkW",
-    description: "Group of rows on the project Sync page for files without a sync",
-  },
   viaAutomation: {
     defaultMessage: "Automation",
     id: "y/6bvIG3s3",
@@ -84,11 +74,6 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "No folder",
     id: "J9+213lxmp",
     description: "Read by screen readers for the dash that stands where a sync has no folder set",
-  },
-  fileCount: {
-    defaultMessage: "{count, plural, one {# file} other {# files}}",
-    id: "SqXN8RigzD",
-    description: "How many files of the project came from one place",
   },
   pullRequest: {
     defaultMessage: "Pull request",
@@ -226,11 +211,6 @@ export const sourcesTableMessages = defineMessages({
     id: "kjkVAjwQev",
     description: "The sync only sends translations back",
   },
-  lastAdded: {
-    defaultMessage: "Added {time}",
-    id: "cuBpL1wLBh",
-    description: "When the last file was added, such as Added 2 hours ago",
-  },
   seeWhy: {
     defaultMessage: "See why",
     id: "beXglGAC9y",
@@ -361,5 +341,16 @@ export const sourcesTableMessages = defineMessages({
     defaultMessage: "Ask an admin",
     id: "sJtZF8QyuD",
     description: "In place of the Reconnect button for people who may not connect accounts",
+  },
+  files: {
+    defaultMessage: "Files",
+    id: "naG2BTUogx",
+    description: "Column on the project Sync page: how many files came from here",
+  },
+  lastUpdate: {
+    defaultMessage: "Last update",
+    id: "zIF0OZnBsA",
+    description:
+      "Column on the project Sync page: when content last came in, or files were last added",
   },
 });

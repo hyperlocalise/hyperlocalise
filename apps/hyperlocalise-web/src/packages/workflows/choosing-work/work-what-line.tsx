@@ -347,7 +347,7 @@ function FileChecklist({
           textTone="subtle"
           width="auto"
         >
-          <Spinner size="xs" />
+          <Spinner size="sm" />
           <FormattedMessage {...messages.filesPickedLoading} />
         </Row>
       ) : matching.length === 0 ? (
@@ -480,7 +480,7 @@ function LocaleChecklist({
           textTone="subtle"
           width="auto"
         >
-          <Spinner size="xs" />
+          <Spinner size="sm" />
           <FormattedMessage {...messages.languagesLoading} />
         </Row>
       ) : listed.length > 0 ? (
@@ -790,7 +790,7 @@ function LanguagesChoices({
               onChange={(groupId) => onChange({ mode: languages.mode, groupId })}
             />
           ) : groupsLoading ? (
-            <Spinner size="xs" />
+            <Spinner size="sm" />
           ) : (
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.groupNone} />
@@ -946,7 +946,7 @@ function WorkWhatCount({
         width="auto"
         aria-live="polite"
       >
-        <Spinner size="xs" />
+        <Spinner size="sm" />
         <FormattedMessage {...messages.countLoading} />
       </Row>
     );

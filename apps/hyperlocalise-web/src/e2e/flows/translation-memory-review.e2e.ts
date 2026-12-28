@@ -23,6 +23,7 @@ import { deleteMemoryEntriesDialogMessages } from "@/packages/memories/deleting-
 import { memoryEntryReviewMessages } from "@/packages/memories/describing-entries/memory-entry-review.messages";
 import { workspaceMemoryEntriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/workspace-memory-entries.messages";
 import { memoryEntrySheetMessages } from "@/packages/memories/editing-entries/memory-entry-sheet.messages";
+import { memoryEntryHistoryMessages } from "@/packages/memories/editing-entries/tracing-changes/memory-entry-history.messages";
 import { replaceInMemoryDialogMessages } from "@/packages/memories/replacing-text/replace-in-memory-dialog.messages";
 import { placeholderCheckMessages } from "@/packages/memories/editing-entries/checking-placeholders/placeholder-check.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
@@ -96,7 +97,7 @@ import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/sa
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { chooseProperty } from "../helpers/property-menu";
 import { deleteDialog } from "../helpers/delete-dialog";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const pageMessages = {
@@ -112,6 +113,7 @@ const listMessages = {
   ...workspaceMemoryEntriesMessages,
 };
 const detailMessages = memoryEntrySheetMessages;
+const historyMessages = memoryEntryHistoryMessages;
 const replaceMessages = replaceInMemoryDialogMessages;
 const placeholderMessages = placeholderCheckMessages;
 const stateMessages = memoryEntryReviewMessages;
@@ -324,7 +326,9 @@ describe("translation memory entries", () => {
       await dialog
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
-      await textField(dialog, uiText(addMemoryEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await textField(dialog, optionalName(addMemoryEntryDialogMessages.keyLabel)).fill(
+        "home.greeting",
+      );
       await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
       await page
         .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })
@@ -885,17 +889,15 @@ describe("translation memory entries", () => {
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
       await waitForResult(page, uiText(listMessages.bulkApproved, { count: 1 }));
 
-      // The history is the details' only list, oldest first.
+      // The history is the details' only list, newest first.
       const reopened = await openEntryDetails(page, "Save changes");
       await vi.waitFor(async () => {
         const history = await reopened.getByRole("listitem").allInnerTexts();
         expect(history).toEqual([
-          expect.stringContaining(uiText(detailMessages.eventCreated)),
-          expect.stringContaining(uiText(detailMessages.eventUpdated)),
-          expect.stringContaining(uiText(detailMessages.eventReviewed)),
+          expect.stringContaining(uiText(historyMessages.reviewed, { name })),
+          expect.stringContaining(uiText(historyMessages.updated, { name })),
+          expect.stringContaining(uiText(historyMessages.version, { version: 1 })),
         ]);
-        expect(history[1]).toContain(name);
-        expect(history[2]).toContain(name);
       }, SAVED);
       const events = await db
         .select({
@@ -987,6 +989,11 @@ describe("translation memory entries", () => {
         { sourceText: "Basket", targetText: "Panier" },
       ]);
       const { userId } = await localIds(identity);
+      const [person] = await db
+        .select({ firstName: schema.users.firstName, lastName: schema.users.lastName })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId));
+      const name = [person?.firstName, person?.lastName].filter(Boolean).join(" ");
       const entryId = entryIds[0]!;
       const auth = await openMemoryPage(page, slug, memory.id);
       const entryUrl = goSvcOrgUrl(
@@ -1006,7 +1013,7 @@ describe("translation memory entries", () => {
       const details = await openEntryDetails(page, "Basket");
       const restoreFirst = details
         .getByRole("listitem")
-        .filter({ hasText: uiText(detailMessages.eventCreated) })
+        .filter({ hasText: uiText(historyMessages.version, { version: 1 }) })
         .getByRole("button", { name: uiText(detailMessages.restoreVersion), exact: true });
       await restoreFirst.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await changedWords(details, "del")).toEqual(["Panier"]);
@@ -1049,7 +1056,7 @@ describe("translation memory entries", () => {
         { version: 3, targetText: "Sac" },
       ]);
       await details
-        .getByText(uiText(detailMessages.eventRestored, { version: 1 }), { exact: true })
+        .getByText(uiText(historyMessages.restored, { name, version: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

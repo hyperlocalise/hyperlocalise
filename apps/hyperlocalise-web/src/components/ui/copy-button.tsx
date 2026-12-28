@@ -42,11 +42,25 @@ const ICON_CLASS =
   "col-start-1 row-start-1 transition-[opacity,scale] duration-feedback ease-out-quint motion-reduce:transition-none";
 const HIDDEN_ICON_CLASS = "opacity-0 motion-safe:scale-75";
 
-/** The copy icon, which turns into a tick for a moment. */
-function CopyStateIcon({ copied, ...props }: { copied: boolean; "data-icon"?: "inline-start" }) {
+/** The copy icon, or `children` in its place, which turns into a tick for a moment. */
+export function CopyStateIcon({
+  copied,
+  children,
+  ...props
+}: {
+  copied: boolean;
+  /** Another icon, for a button that opens the menu the text was copied from. */
+  children?: React.ReactNode;
+  "data-icon"?: "inline-start";
+}) {
+  const idleClassName = cn(ICON_CLASS, copied && HIDDEN_ICON_CLASS);
   return (
     <span aria-hidden="true" className="inline-grid" {...props}>
-      <CopyIcon className={cn(ICON_CLASS, copied && HIDDEN_ICON_CLASS)} />
+      {children ? (
+        <span className={cn("inline-grid", idleClassName)}>{children}</span>
+      ) : (
+        <CopyIcon className={idleClassName} />
+      )}
       <CheckIcon className={cn(ICON_CLASS, !copied && HIDDEN_ICON_CLASS)} />
     </span>
   );

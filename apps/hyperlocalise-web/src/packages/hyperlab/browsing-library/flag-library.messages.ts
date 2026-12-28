@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const flagLibraryMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Flags",
+    id: "dbXJa6Tjr+",
+    description: "Names the list of flags for screen readers",
+  },
   flagsEmptyTitle: {
     defaultMessage: "No flags yet",
     id: "eSoP3VgfaM",

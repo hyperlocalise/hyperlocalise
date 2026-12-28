@@ -17,10 +17,10 @@ import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/p
 import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { PlusIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, type MessageDescriptor, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
 import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
@@ -35,9 +35,13 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { useIsMac } from "@/hooks/use-is-mac";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   useContentEditorTmSearch,
@@ -76,31 +80,6 @@ type SearchState =
     }
   | { status: "error"; query: string };
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Marks every case-insensitive occurrence of `phrase` in `text`. */
-export function highlightPhrase(text: string, phrase: string): ReactNode {
-  const needle = phrase.trim();
-  if (!needle) {
-    return text;
-  }
-  const parts = text.split(new RegExp(`(${escapeRegExp(needle)})`, "giu"));
-  if (parts.length === 1) {
-    return text;
-  }
-  return parts.map((part, index) =>
-    index % 2 === 1 ? (
-      <mark key={index} className="rounded-sm bg-warning-muted px-0.5 text-foreground">
-        {part}
-      </mark>
-    ) : (
-      part
-    ),
-  );
-}
-
 function SearchResultRow({
   target,
   source,
@@ -127,7 +106,7 @@ function SearchResultRow({
 }) {
   const hasTarget = target.trim() !== "";
 
-  const highlight = (text: string) => highlightPhrase(text, query);
+  const matcher = useMemo(() => phraseMatcher(query), [query]);
 
   return (
     <Box
@@ -149,7 +128,9 @@ function SearchResultRow({
             dir="auto"
             lang={contentLang(targetLocale)}
           >
-            <MessageText text={target} renderText={scope === "source" ? undefined : highlight} />
+            <SearchMatchProvider matcher={scope === "source" ? null : matcher}>
+              <MessageText text={target} />
+            </SearchMatchProvider>
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
         ) : (
@@ -165,7 +146,9 @@ function SearchResultRow({
           dir="auto"
           lang={contentLang(sourceLocale)}
         >
-          <MessageText text={source} renderText={scope === "target" ? undefined : highlight} />
+          <SearchMatchProvider matcher={scope === "target" ? null : matcher}>
+            <MessageText text={source} />
+          </SearchMatchProvider>
         </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
@@ -190,7 +173,7 @@ function SearchResultRow({
                   }
                 }}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon />
                 <FormattedMessage {...messages.insert} />
               </Button>
             ) : null}
@@ -259,7 +242,8 @@ function SearchResults({
   onInsert?: (text: string) => void;
 }) {
   const intl = useIntl();
-  const formatDate = (value: string) => intl.formatDate(value, { dateStyle: "medium" });
+  const formatDate = (value: string) =>
+    formatRelativeTimestamp(value, intl, undefined, { inSentence: true });
 
   return (
     <Rows spacing="1.5u">
@@ -413,6 +397,19 @@ const FILTER_LABELS = {
   tm: messages.filterTm,
   glossary: messages.filterGlossary,
 } satisfies Record<ContentEditorDetailsSearchFilter, unknown>;
+
+/** Where each choice of results comes from, for a search that finds nothing. */
+const SEARCHED = {
+  all: messages.searchedAll,
+  context: messages.searchedContext,
+  tm: messages.searchedTm,
+  glossary: messages.searchedGlossary,
+  tmPanel: messages.searchedTmAndProject,
+  glossaryPanel: messages.searchedGlossary,
+} satisfies Record<
+  ContentEditorDetailsSearchFilter | `${ContentEditorTmSearchPanel}Panel`,
+  MessageDescriptor
+>;
 
 function ContentEditorTmSearchForm({
   tmSearch,
@@ -569,9 +566,19 @@ function ContentEditorTmSearchForm({
         </Text>
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) === 0 ? (
-        <Text size="xsmall" tone="subtlest" role="status">
-          <FormattedMessage {...messages.noResults} values={{ query: state.query }} />
-        </Text>
+        <NothingFound
+          things="matches"
+          size="compact"
+          query={state.query}
+          searched={<FormattedMessage {...SEARCHED[panel ? (`${panel}Panel` as const) : filter]} />}
+          isFiltered={!panel && filter !== "all"}
+          onClearSearch={() => {
+            setQuery("");
+            void runSearch("", scope);
+            inputRef.current?.focus();
+          }}
+          onClearFilters={() => setFilter("all")}
+        />
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) > 0 ? (
         <SearchResults

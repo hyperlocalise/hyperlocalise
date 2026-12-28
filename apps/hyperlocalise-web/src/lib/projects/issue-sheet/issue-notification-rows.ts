@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { IntlShape } from "@formatjs/intl";
-import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { vendorHomePath } from "@/api/auth/vendor-access";
@@ -61,13 +61,15 @@ export type NotificationRow = {
   organizationId: string;
   organizationSlug: string | null;
   organizationName: string;
-  /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks and AI credit. */
+  /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks, AI credit and plan requests. */
   projectId: string | null;
   projectName: string | null;
   glossaryId: string | null;
   approvalRequestId: string | null;
   issueId: string | null;
   jobId: string | null;
+  /** The languages of the job, when it is about one. */
+  jobLocales: string[] | null;
   translationCommentId: string | null;
   type: IssueNotificationType;
   payload: {
@@ -80,10 +82,12 @@ export type NotificationRow = {
     queryId?: string;
     translationKeyId?: string;
     targetLocale?: string | null;
+    targetLocales?: string[];
     errorsChange?: number;
     stringCount?: number;
     proposalCount?: number;
     openJobCount?: number;
+    planFeatureId?: string;
     wordCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
@@ -198,6 +202,7 @@ function subjectKind(row: NotificationRow): EmailNotificationSubjectKind {
   if (row.type === "guideline_source_failed") return "guideline";
   if (row.type === "project_due_soon" || row.type === "project_overdue") return "project";
   if (row.type === "ai_credit_low" || row.type === "ai_credit_used_up") return "aiCredit";
+  if (row.type === "plan_change_requested") return "plan";
   if (row.type === "webhook_stopped") return "webhook";
   if (row.type === "content_sync_failed") return "contentSync";
   return "qa";
@@ -237,10 +242,17 @@ function subjectGroupKey(row: NotificationRow, kind: EmailNotificationSubjectKin
       return `guideline:${row.id}`;
     case "project":
     case "aiCredit":
+    case "plan":
     case "webhook":
     case "contentSync":
       return `${kind}:${row.id}`;
   }
+}
+
+/** The language of the string it is about, else those of the job. */
+function languagesOf({ payload, jobLocales }: NotificationRow): string[] {
+  if (payload.targetLocale) return [payload.targetLocale];
+  return payload.targetLocales ?? jobLocales ?? [];
 }
 
 export function toEmailItem(
@@ -265,11 +277,14 @@ export function toEmailItem(
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
     actionHref: actionUrl(row, organizationSlug),
+    projectName: row.projectName,
+    targetLocales: languagesOf(row),
     excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
     openJobCount: row.payload.openJobCount ?? null,
+    planFeatureId: row.payload.planFeatureId ?? null,
     wordCount: row.payload.wordCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
@@ -297,6 +312,9 @@ export async function loadNotificationRows(
       approvalRequestId: schema.issueNotifications.approvalRequestId,
       issueId: schema.issueNotifications.issueId,
       jobId: schema.issueNotifications.jobId,
+      jobLocales: sql<
+        string[] | null
+      >`case when jsonb_typeof(${schema.jobs.inputPayload} -> 'targetLocales') = 'array' then ${schema.jobs.inputPayload} -> 'targetLocales' end`,
       translationCommentId: schema.issueNotifications.translationCommentId,
       type: schema.issueNotifications.type,
       payload: schema.issueNotifications.payload,
@@ -329,6 +347,7 @@ export async function loadNotificationRows(
       eq(schema.userPreferences.userId, schema.issueNotifications.recipientUserId),
     )
     .leftJoin(schema.projects, eq(schema.projects.id, schema.issueNotifications.projectId))
+    .leftJoin(schema.jobs, eq(schema.jobs.id, schema.issueNotifications.jobId))
     .leftJoin(actorUsers, eq(schema.issueNotifications.actorUserId, actorUsers.id))
     .where(inArray(schema.issueNotifications.id, notificationIds));
 
@@ -398,6 +417,7 @@ export async function partitionByProjectAccess(
         (await recipientIsOperator(row, database))) ||
       ((row.type === "ai_credit_low" ||
         row.type === "ai_credit_used_up" ||
+        row.type === "plan_change_requested" ||
         row.type === "webhook_stopped") &&
         (await recipientIsOperator(row, database, { adminOnly: true }))) ||
       (row.projectId !== null &&

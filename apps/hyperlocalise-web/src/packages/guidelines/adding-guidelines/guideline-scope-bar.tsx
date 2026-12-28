@@ -84,7 +84,7 @@ function ScopePill({
       <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" tone="content" size="inherit">
         {value}
       </Text>
-      <CaretDownIcon className="size-3.5 text-muted-foreground" />
+      <CaretDownIcon className="text-muted-foreground" />
     </PopoverTrigger>
   );
 }

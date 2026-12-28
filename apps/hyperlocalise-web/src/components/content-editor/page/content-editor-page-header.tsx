@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
 import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
 import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
@@ -43,12 +44,15 @@ import { useIsMac } from "@/hooks/use-is-mac";
 import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
 import type { ContentEditorPageActions } from "./content-editor-page-shell";
 
+/** Where the strings were opened from: the project's Files page or a job. */
+export type ContentEditorPageBack = { to: "files" | "job"; href: string };
+
 export const ContentEditorPageHeader = observer(function ContentEditorPageHeader({
-  backHref,
+  back,
   actions,
   headerTrailing,
 }: {
-  backHref: string;
+  back?: ContentEditorPageBack;
   actions: ContentEditorPageActions;
   headerTrailing?: ReactNode;
 }) {
@@ -73,7 +77,11 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
       paddingY="1u"
     >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
-        {page.showFileSidebar ? (
+        {back ? <BackLink back={back} iconOnly={page.showFileSidebar} /> : null}
+
+        {/* Wide panels have their own rail to close and open the files. This narrower layout, in a
+            window wide enough for the files, has none. */}
+        {page.showFileSidebar && workspace.viewInputs.isCompact ? (
           <Box hideBelow="large">
             <ContentEditorPanelToggle
               pressed={!ui.filesPanelCollapsed}
@@ -84,31 +92,11 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
               )}
               shortcut="toggleFilesPanel"
               isMac={isMac}
-              icon={<SidebarSimpleIcon className="size-4 text-foreground" />}
+              icon={<SidebarSimpleIcon className="size-4 text-foreground rtl:-scale-x-100" />}
               onToggle={() => ui.toggleFilesPanel()}
             />
           </Box>
         ) : null}
-
-        <Box
-          tagName="nav"
-          aria-label={intl.formatMessage(messages.backToFilesLabel)}
-          display="flex"
-          flexSize="fixed"
-          alignY="center"
-          spacing="0.5u"
-          textSize="small"
-        >
-          <Link
-            href={backHref}
-            className="rounded-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {intl.formatMessage(messages.backToFiles)}
-          </Link>
-          <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
-            /
-          </Text>
-        </Box>
 
         {showFilePicker ? (
           <Box minWidth="0" hideAbove="large">
@@ -146,6 +134,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
             targetLocales={page.targetLocales}
             selectedTargetLocale={page.targetLocale}
             onTargetLocaleChange={actions.onLocaleChange}
+            progress={page.localeProgress}
           />
         ) : page.showFileSidebar && !showFilePicker ? (
           <Skeleton shape="control" height={8} width={32} hideBelow="large" />
@@ -186,6 +175,31 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
     </Box>
   );
 });
+
+/**
+ * The way out of the editor. Beside a files panel only narrow windows show it, as an icon: wide ones
+ * have the job in the breadcrumbs, and the Files page in the panel's menu.
+ */
+function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: boolean }) {
+  const intl = useIntl();
+  const label = intl.formatMessage(back.to === "job" ? messages.backToJob : messages.backToFiles);
+  const icon = <BackIcon className="size-4" aria-hidden />;
+  if (!iconOnly) {
+    return (
+      <Button variant="ghost" size="sm" render={<Link href={back.href} />}>
+        {icon}
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <Box hideAbove="large">
+      <Button variant="ghost" size="icon-sm" aria-label={label} render={<Link href={back.href} />}>
+        {icon}
+      </Button>
+    </Box>
+  );
+}
 
 /** A header button that shows or hides a side panel, with its shortcut in the tooltip. */
 function ContentEditorPanelToggle({

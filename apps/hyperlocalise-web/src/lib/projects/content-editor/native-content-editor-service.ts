@@ -127,8 +127,12 @@ function isUnfilteredCatKeyQuery(pagination: {
     !pagination.search &&
     (!pagination.queueFilter || pagination.queueFilter === "all") &&
     !pagination.queueFilterQualifier &&
-    // How the search matches words changes nothing without a search.
-    isCatQueueFilterEmpty({ ...pagination.advancedFilter, wholeWord: undefined })
+    // How the search matches changes nothing without a search.
+    isCatQueueFilterEmpty({
+      ...pagination.advancedFilter,
+      wholeWord: undefined,
+      regex: undefined,
+    })
   );
 }
 
@@ -354,7 +358,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
             sourceFileId: sourceFile.id,
             targetDownloadPath: translationDownloadPath,
           })
-        : documentFormat === "markdown" || documentFormat === "mdx"
+        : documentFormat === "markdown" || documentFormat === "mdx" || documentFormat === "txt"
           ? {
               ...publicDocumentView(
                 await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),

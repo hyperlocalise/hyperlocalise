@@ -241,7 +241,6 @@ function Dictate({
 
   const label = intl.formatMessage(isRecording ? messages.stop : messages.dictate);
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  const iconSize = look === "icon" ? "size-3.5" : "size-3";
   const isIcon = look !== "labelled";
 
   return (
@@ -268,7 +267,7 @@ function Dictate({
       >
         {isRecording ? (
           <>
-            <StopCircleIcon className={iconSize} weight="fill" aria-hidden />
+            <StopCircleIcon weight="fill" aria-hidden />
             {isIcon ? null : label}
             <Text tagName="span" size="inherit" numeric="tabular" aria-hidden>
               {time}
@@ -276,7 +275,7 @@ function Dictate({
           </>
         ) : (
           <>
-            <MicrophoneIcon className={iconSize} aria-hidden />
+            <MicrophoneIcon aria-hidden />
             {isIcon ? null : label}
           </>
         )}

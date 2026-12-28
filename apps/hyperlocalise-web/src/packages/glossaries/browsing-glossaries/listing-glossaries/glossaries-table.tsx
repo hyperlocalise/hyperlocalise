@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Row } from "@/components/ui/layout/row";
 import { LockedMark } from "@/components/ui/locked";
@@ -24,6 +25,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListLinks, type GlossaryListRow } from "../glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
@@ -38,6 +40,8 @@ export function useGlossariesTableColumns(
       id: "name",
       label: intl.formatMessage(glossariesTableMessages.nameColumn),
       primary: true,
+      sortValue: (glossary) => glossary.name,
+      loadingShape: "identity",
       cell: (glossary) => <GlossaryNameCell glossary={glossary} renderLink={links.glossary} />,
     },
     {
@@ -64,19 +68,10 @@ export function useGlossariesTableColumns(
       ),
     },
     {
-      id: "terms",
-      label: intl.formatMessage(glossariesTableMessages.termsLabel),
-      width: "narrow",
-      numeric: true,
-      cell: (glossary) => glossary.termCountLabel,
-    },
-    {
       id: "languages",
       label: intl.formatMessage(glossariesTableMessages.languagesLabel),
-      width: "wide",
-      cell: (glossary) => (
-        <LanguageList locales={glossaryLocales(glossary)} show="code" limit={3} />
-      ),
+      ...LANGUAGES_COLUMN_SIZE,
+      cell: (glossary) => <LanguageList locales={glossaryLocales(glossary)} collapses />,
     },
     {
       id: "projects",
@@ -94,18 +89,34 @@ export function useGlossariesTableColumns(
       },
     },
     {
+      id: "terms",
+      label: intl.formatMessage(glossariesTableMessages.termsLabel),
+      width: "narrow",
+      numeric: true,
+      cell: (glossary) => glossary.termCountLabel,
+    },
+    {
       id: "updated",
       label: intl.formatMessage(glossariesTableMessages.updatedColumn),
+      kind: "date",
       width: "medium",
       cell: (glossary) => {
         if (!glossary.updatedAtIso) return null;
         const time = <RelativeTime value={glossary.updatedAtIso} />;
         if (!glossary.updatedBy) return time;
-        return (
+        const updatedBy = (
           <FormattedMessage
             {...glossariesTableMessages.updatedBy}
             values={{ time, name: glossary.updatedBy }}
           />
+        );
+        return (
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text tagName="span" size="inherit" lineClamp={1} />}>
+              {updatedBy}
+            </TooltipTrigger>
+            <TooltipContent>{updatedBy}</TooltipContent>
+          </Tooltip>
         );
       },
     },
@@ -124,14 +135,15 @@ function GlossaryNameCell({
   glossary: GlossaryListRow;
   renderLink: GlossaryListLinks["glossary"];
 }) {
+  const label = <SearchMatch text={glossary.name} />;
   const name = glossary.detailId ? (
-    renderLink({ glossaryId: glossary.detailId, children: glossary.name })
+    renderLink({ glossaryId: glossary.detailId, children: label })
   ) : glossary.externalUrl ? (
     <a href={glossary.externalUrl} target="_blank" rel="noreferrer">
-      {glossary.name}
+      {label}
     </a>
   ) : (
-    glossary.name
+    label
   );
 
   return (

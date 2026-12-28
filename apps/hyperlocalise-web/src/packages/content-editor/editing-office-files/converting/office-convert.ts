@@ -22,6 +22,7 @@ import {
   officeMimeTypeForViewer,
 } from "@/packages/content-editor/editing-office-files/office-mime";
 import { applyPptxTextEdits, extractPptxSlideTexts, type PptxSlideText } from "./pptx-text";
+import { readableWorkbook } from "./readable-workbook";
 import { isErr } from "@/lib/primitives/result/results";
 
 /** The PowerPoint file a pptx snapshot was read from, with the text of each of its slides. */
@@ -175,9 +176,12 @@ async function fetchAssetFile(src: string, filename: string): Promise<File> {
 
 async function importXlsxFile(file: File): Promise<IWorkbookData> {
   const { default: LuckyExcel } = await import("@inno76/univer-import-export");
+  const content = await readableWorkbook(new Uint8Array(await file.arrayBuffer()));
+  // The importer reads a file by its name, and refuses .xls.
+  const readable = new File([toArrayBuffer(content)], file.name.replace(/\.xls$/i, ".xlsx"));
   return await new Promise<IWorkbookData>((resolve, reject) => {
     void LuckyExcel.transformExcelToUniver(
-      file,
+      readable,
       (workbook) => {
         resolve(workbook);
       },

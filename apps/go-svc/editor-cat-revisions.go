@@ -5,13 +5,16 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
+	"github.com/hyperlocalise/hyperlocalise/internal/translationundo"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -404,6 +407,12 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 		}
 	}
+	if err := translationundo.RefuseActiveJob(r.Context(), tx, actor.OrganizationID, operationID); err != nil {
+		if failure, ok := errors.AsType[*operations.Failure](err); ok {
+			return nil, 0, editorCatFailure(409, failure.Code, failure.Message)
+		}
+		return nil, 0, err
+	}
 
 	keyIDs := make([]string, 0, len(members))
 	keysByLocale := map[string][]string{}
@@ -435,13 +444,21 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		return nil, 0, err
 	}
 	restored, skippedChanged, skippedLocked, skippedSourceReview := 0, 0, 0, 0
+	skipped := make([]editorCatSkippedString, 0)
+	skip := func(member operationMember, reason string) {
+		if len(skipped) < editorCatMaxSkippedStrings {
+			skipped = append(skipped, editorCatSkippedString{ExternalStringID: member.keyID, TargetLocale: member.targetLocale, Reason: reason})
+		}
+	}
 	for _, member := range members {
 		if lockedByLocale[member.targetLocale][canonicalEditorCatID(member.keyID)] {
 			skippedLocked++
+			skip(member, "locked")
 			continue
 		}
 		if waiting[canonicalEditorCatID(member.keyID)] {
 			skippedSourceReview++
+			skip(member, "source_review")
 			continue
 		}
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, member.keyID, member.targetLocale)
@@ -457,6 +474,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		}
 		if latest.operationID != operationID {
 			skippedChanged++
+			skip(member, "changed")
 			continue
 		}
 		target := editorCatRestoreTarget{status: "draft", provenance: before.Provenance}
@@ -485,6 +503,14 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 			restored++
 		}
 	}
+	if err := describeEditorCatSkippedStrings(r.Context(), tx, project.ID, skipped); err != nil {
+		return nil, 0, err
+	}
+	if jobID, ok := strings.CutPrefix(operationID, editorCatTranslatedByJobPrefix); ok && restored > 0 {
+		if err := insertJobUndoneEvent(r.Context(), tx, actor, project.ID, jobID, restored, skippedChanged+skippedLocked+skippedSourceReview); err != nil {
+			return nil, 0, err
+		}
+	}
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
@@ -496,6 +522,7 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		"skippedChangedCount":      skippedChanged,
 		"skippedLockedCount":       skippedLocked,
 		"skippedSourceReviewCount": skippedSourceReview,
+		"skippedStrings":           skipped,
 	}, 200, nil
 }
 

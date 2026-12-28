@@ -10,6 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  SLACK_DOTS,
+  slackFacts,
+  slackLanguage,
+  type SlackTone,
+} from "@/lib/agents/slack/slack-look";
+
 import type { WorkspaceOrchestratorSession } from "./context";
 
 function asString(value: unknown): string | null {
@@ -52,125 +59,124 @@ export function resolveNotificationOutcome(
   return "completed";
 }
 
-function formatStatusLabel(outcome: ReturnType<typeof resolveNotificationOutcome>): string {
-  const labels: Record<ReturnType<typeof resolveNotificationOutcome>, string> = {
-    completed: "SUCCEEDED",
-    failed: "FAILED",
-    skipped: "SKIPPED",
-    cancelled: "CANCELLED",
-  };
-  return labels[outcome];
+export type RunOutcome = ReturnType<typeof resolveNotificationOutcome>;
+
+/** What a message says about a run besides what the run knows itself. */
+export type RunMessageContext = {
+  workspaceName: string;
+  /** The automation with its runs, or null when it can't be linked. */
+  automationUrl: string | null;
+  projectName: string | null;
+  sourceFilename: string | null;
+};
+
+export const RUN_OUTCOMES: Record<RunOutcome, { tone: SlackTone; label: string }> = {
+  completed: { tone: "green", label: "Automation done" },
+  failed: { tone: "red", label: "Automation failed" },
+  skipped: { tone: "grey", label: "Automation skipped" },
+  cancelled: { tone: "grey", label: "Automation cancelled" },
+};
+
+const CONTENT_SERVICES: Record<string, string> = {
+  braze: "Braze",
+  customer_io: "Customer.io",
+  google_drive: "Google Drive",
+  hubspot: "HubSpot",
+  intercom: "Intercom",
+  iterable: "Iterable",
+  loops: "Loops",
+  mailchimp: "Mailchimp",
+  notion: "Notion",
+  sanity: "Sanity",
+  storyblok: "Storyblok",
+  webflow: "Webflow",
+  zendesk: "Zendesk",
+};
+
+const RUN_ERRORS: Record<string, string> = {
+  native_tms_job_missing: "The job it made can't be found any more.",
+  github_repository_automation_job_poll_timeout: "GitHub didn't finish in time.",
+  github_repository_automation_job_not_found: "The GitHub job it started can't be found any more.",
+};
+
+/** Why a run failed, in words. Tools write a code such as `braze_import_failed`, or a sentence. */
+export function describeRunError(error: string): string {
+  const known = RUN_ERRORS[error];
+  if (known) return known;
+  const [, service, step] = /^(\w+?)_(import|push)_failed$/.exec(error) ?? [];
+  const name = service && CONTENT_SERVICES[service];
+  if (name) {
+    return step === "import"
+      ? `Couldn't import the content from ${name}.`
+      : `Couldn't send the translations to ${name}.`;
+  }
+  if (!/^[a-z0-9_]+$/.test(error)) return error;
+  const words = error.replaceAll("_", " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 }
 
-function buildNativeTmsSummary(session: WorkspaceOrchestratorSession): string | null {
+export type RunSummary = {
+  outcome: RunOutcome;
+  name: string;
+  why: string | null;
+  /** What happens now. */
+  next: string | null;
+  sourceFilename: string | null;
+  locales: string[];
+  projectName: string | null;
+};
+
+export function summarizeRun(
+  session: WorkspaceOrchestratorSession,
+  context: RunMessageContext | null = null,
+): RunSummary {
   const createdJob = session.stepResults.create_native_tms_job;
-  if (!createdJob) {
-    return null;
-  }
-
-  const outcome = resolveNotificationOutcome(session);
-  const lines = [`**${session.automation.name}** ${outcome}`, ""];
-
-  const jobId = asString(createdJob.jobId);
-  if (jobId) {
-    lines.push(`- **Job:** \`${jobId}\``);
-  }
-
-  const sourceFileId = asString(createdJob.sourceFileId);
-  if (sourceFileId) {
-    lines.push(`- **Source file:** \`${sourceFileId}\``);
-  }
-
-  const sourceFileVersionId = asString(createdJob.sourceFileVersionId);
-  if (sourceFileVersionId) {
-    lines.push(`- **Version:** \`${sourceFileVersionId}\``);
-  }
-
-  const locales = asStringArray(createdJob.targetLocales);
-  if (locales.length === 1) {
-    lines.push(`- **Locale:** ${locales[0]}`);
-  } else if (locales.length > 1) {
-    lines.push("- **Locales:**");
-    for (const locale of locales) {
-      lines.push(`  - ${locale}`);
-    }
-  }
-
-  const assignResult = session.stepResults.assign_translate_with_agent;
-  if (assignResult && assignResult.enqueued === true) {
-    lines.push("- **Next:** Assigned to Translate with agent; localisation enqueued");
-  }
-
-  if (session.terminalError) {
-    lines.push(`- **Error:** ${session.terminalError}`);
-  }
-
-  return lines.join("\n");
+  const { message, code } = session.run.error ?? {};
+  const error = session.terminalError ?? asString(message) ?? asString(code);
+  return {
+    outcome: resolveNotificationOutcome(session),
+    name: session.automation.name,
+    why: error ? describeRunError(error) : null,
+    next:
+      session.stepResults.assign_translate_with_agent?.enqueued === true
+        ? "The agent is translating it now."
+        : null,
+    sourceFilename: context?.sourceFilename ?? null,
+    locales: asStringArray(createdJob?.targetLocales),
+    projectName: context?.projectName ?? null,
+  };
 }
 
-export function buildOrchestratorRunSummaryMessage(session: WorkspaceOrchestratorSession) {
-  const githubAgentResult = session.stepResults.use_github_repository;
-  const githubDigest =
-    githubAgentResult && typeof githubAgentResult.digest === "string"
-      ? githubAgentResult.digest.trim()
-      : null;
-  const gitlabAgentResult = session.stepResults.use_gitlab_repository;
-  const gitlabDigest =
-    gitlabAgentResult && typeof gitlabAgentResult.digest === "string"
-      ? gitlabAgentResult.digest.trim()
-      : null;
-  const bitbucketAgentResult = session.stepResults.use_bitbucket_repository;
-  const bitbucketDigest =
-    bitbucketAgentResult && typeof bitbucketAgentResult.digest === "string"
-      ? bitbucketAgentResult.digest.trim()
-      : null;
-  const crowdinSummary = asString(session.stepResults.use_crowdin?.summary);
+/** What the run itself wrote for people to read, in Markdown. It goes out as it is. */
+export function runDigest(session: WorkspaceOrchestratorSession): string | null {
+  const { stepResults } = session;
+  return (
+    asString(stepResults.use_github_repository?.digest) ??
+    asString(stepResults.use_gitlab_repository?.digest) ??
+    asString(stepResults.use_bitbucket_repository?.digest) ??
+    asString(stepResults.use_crowdin?.summary)
+  );
+}
 
-  if (githubDigest) {
-    return githubDigest;
-  }
+/** The message about a run in Markdown, for when neither the agent nor a tool wrote one. */
+export function buildOrchestratorRunSummaryMessage(
+  session: WorkspaceOrchestratorSession,
+  context: RunMessageContext | null = null,
+): string {
+  const digest = runDigest(session);
+  if (digest) return digest;
 
-  if (gitlabDigest) {
-    return gitlabDigest;
-  }
-
-  if (bitbucketDigest) {
-    return bitbucketDigest;
-  }
-
-  if (crowdinSummary) {
-    return crowdinSummary;
-  }
-
-  const nativeTmsSummary = buildNativeTmsSummary(session);
-  if (nativeTmsSummary) {
-    return nativeTmsSummary;
-  }
-
-  const outcome = resolveNotificationOutcome(session);
-  const statusLabel = formatStatusLabel(outcome);
-  const lines = [
-    `**${session.automation.name}** finished`,
-    "",
-    `- **Status:** ${statusLabel}`,
-    `- **Trigger:** ${session.run.triggerSource}`,
-  ];
-
-  const githubResult = session.stepResults.run_github_workflows;
-  if (githubResult) {
-    lines.push(`- **GitHub:** \`${JSON.stringify(githubResult)}\``);
-  }
-
-  const contentfulResult = session.stepResults.run_contentful_translation;
-  if (contentfulResult) {
-    lines.push(`- **Contentful:** \`${JSON.stringify(contentfulResult)}\``);
-  }
-
-  if (session.terminalError) {
-    lines.push(`- **Error:** ${session.terminalError}`);
-  } else if (session.run.error) {
-    lines.push(`- **Error:** \`${JSON.stringify(session.run.error)}\``);
-  }
-
-  return lines.join("\n");
+  const { outcome, name, why, next, sourceFilename, locales, projectName } = summarizeRun(
+    session,
+    context,
+  );
+  const { tone, label } = RUN_OUTCOMES[outcome];
+  const facts = slackFacts([
+    sourceFilename && `\`${sourceFilename.replaceAll("`", "'")}\``,
+    ...locales.map((locale) => slackLanguage(locale)),
+    projectName,
+  ]);
+  return [`${SLACK_DOTS[tone]} **${label}:** ${name}`, why, next, facts]
+    .filter(Boolean)
+    .join("\n\n");
 }

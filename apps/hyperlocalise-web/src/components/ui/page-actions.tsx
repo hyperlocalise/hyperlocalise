@@ -21,6 +21,28 @@ import { cn } from "@/lib/primitives/cn";
 /** The bar's element, `null` until it is on the page. `undefined` outside `PageActionsArea`. */
 const PageActionsBarContext = createContext<HTMLElement | null | undefined>(undefined);
 
+const IsInertContext = createContext(false);
+
+/** Keeps the buttons of a page that can't be used yet out of reach, also in the bar of a phone. */
+export function InertPageActions({ children }: { children: ReactNode }) {
+  return <IsInertContext value={true}>{children}</IsInertContext>;
+}
+
+/**
+ * For a part of a page that stays mounted while it is hidden, such as a section of settings. Its
+ * buttons leave the bar of a phone meanwhile, which `hidden` on the part itself can't do.
+ */
+export function PageActionsWhileShown({
+  shown,
+  children,
+}: {
+  shown: boolean;
+  children: ReactNode;
+}) {
+  const bar = useContext(PageActionsBarContext);
+  return <PageActionsBarContext value={shown ? bar : undefined}>{children}</PageActionsBarContext>;
+}
+
 /** Gives the page inside it a bar at the bottom of a phone, which `PageActions` fills. */
 export function PageActionsArea({ children }: { children: ReactNode }) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
@@ -28,11 +50,11 @@ export function PageActionsArea({ children }: { children: ReactNode }) {
     <PageActionsBarContext value={bar}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {children}
-        {/* A bar for selected rows takes its place. */}
+        {/* A bar for selected rows or for unsaved changes takes its place. */}
         <div
           ref={setBar}
           data-slot="page-actions-bar"
-          className="shrink-0 border-t border-border bg-background px-4 py-2.5 sm:hidden not-has-data-main-action:hidden [:has([data-slot=selection-bar])~&]:hidden"
+          className="shrink-0 border-t border-border bg-background px-4 py-2.5 sm:hidden not-has-data-main-action:hidden [:has([data-slot=selection-bar],[data-slot=save-bar])~&]:hidden"
         />
       </div>
     </PageActionsBarContext>
@@ -47,11 +69,13 @@ export function PageActionsArea({ children }: { children: ReactNode }) {
 export function PageActions({ children }: { children: ReactNode }) {
   const bar = useContext(PageActionsBarContext);
   const isPhone = useIsPhone();
+  const isInert = useContext(IsInertContext);
   if (isPhone && bar) {
     return createPortal(
       <div
         data-slot="page-actions"
         data-main-action
+        inert={isInert}
         className="flex flex-wrap items-center gap-2 *:h-11 *:min-w-11 *:max-w-full *:justify-center *:w-auto *:rounded-lg *:text-sm *:last:grow empty:hidden"
       >
         {children}

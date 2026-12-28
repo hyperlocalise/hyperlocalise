@@ -137,6 +137,8 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const saveMutation = useMutation({
     mutationKey: SAVE_PREFERENCES_MUTATION_KEY,
     scope: { id: "user-preferences" },
+    // Losing one with the tab costs no work, so it is not counted as an unsaved edit.
+    meta: { isPersonsWork: false },
     mutationFn: async (patch: Partial<UserPreferences>) => {
       // Loads the account when that failed before: defaults sent in its place would replace every
       // other preference the person has.
@@ -147,7 +149,13 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       });
       const latest =
         parseUserPreferences(confirmed.preferences) ?? buildDefaultUserPreferences(locale);
-      return client.account.updatePreferences({ ...latest, ...patch });
+      return client.account.updatePreferences({
+        ...latest,
+        ...patch,
+        // The server keeps what isn't sent. This browser may have older ones than another.
+        tableRowSize: patch.tableRowSize,
+        tableLayouts: patch.tableLayouts,
+      });
     },
     onSuccess: async (account) => {
       // A load that started before this save could otherwise put the old preferences back.

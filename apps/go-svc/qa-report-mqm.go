@@ -69,7 +69,7 @@ var qaMqmSubcategoriesByDimension = map[string][]string{
 // does not carry its own.
 var qaCheckDimensions = map[string]string{
 	"not_localized": "accuracy", "whitespace_only": "accuracy", "same_as_source": "accuracy",
-	"numbers_mismatch": "accuracy", "quality_estimate": "accuracy",
+	"numbers_mismatch": "accuracy", "quality_estimate": "accuracy", "unedited_match": "accuracy",
 	"glossary_violation": "terminology",
 	"spelling":           "linguistic_conventions", "punctuation_mismatch": "linguistic_conventions",
 	"character_case_mismatch": "linguistic_conventions", "grammar": "linguistic_conventions",

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The canvas runs left to right in every language. */
 import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
@@ -637,7 +638,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
       {hasIssue ? (
         <Tooltip>
           <TooltipTrigger render={<span className="absolute top-2 right-2 text-destructive" />}>
-            <WarningCircleIcon className="size-3.5" />
+            <WarningCircleIcon className="size-4" />
             <VisuallyHidden>{intl.formatMessage(messages.stepHasIssue)}</VisuallyHidden>
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(messages.stepHasIssue)}</TooltipContent>
@@ -905,7 +906,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
               : null}
           </Text>
           <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/step:text-primary">
-            <PencilSimpleIcon aria-hidden className="size-3" />
+            <PencilSimpleIcon aria-hidden className="size-3.5" />
             {intl.formatMessage(summaryMessages.editSettings)}
           </span>
         </div>
@@ -914,7 +915,7 @@ export function StepCard({ id, data, selected }: NodeProps<VisualWorkflowRfNode>
           aria-hidden
           className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
         >
-          <PencilSimpleIcon className="size-3" />
+          <PencilSimpleIcon className="size-3.5" />
           {intl.formatMessage(summaryMessages.editSettings)}
         </span>
       )}

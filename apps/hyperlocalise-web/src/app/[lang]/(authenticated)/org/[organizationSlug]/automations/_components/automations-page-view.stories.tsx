@@ -15,6 +15,7 @@ import { http, HttpResponse } from "msw";
 import { expect, within, waitFor } from "storybook/test";
 
 import { automationsFixture, createVisualWorkflowSummary } from "./automations.fixture";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { AutomationsPageView } from "./automations-page-view";
 import { AutomationsSavedViews } from "./automations-saved-views";
 
@@ -83,7 +84,6 @@ export const Default: Story = {
 
     await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByRole("button", { name: "Save" })).toBeInTheDocument();
     await expect(await body.findByText("acme/app")).toBeInTheDocument();
     await expect(await body.findByLabelText("Enable Auto-review")).toBeInTheDocument();
   },
@@ -95,7 +95,6 @@ export const AutoReviewSaved: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole("switch", { name: "Enable Auto-review" }));
-    await userEvent.click(body.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(body.getByText("Saved")).toBeVisible());
   },
 };
@@ -107,7 +106,7 @@ export const Loading: Story = {
   },
   play: async ({ canvas }) => {
     const loadingRegion = canvas.getByLabelText("Loading automations");
-    await expect(loadingRegion.children).toHaveLength(5);
+    await expect(loadingRegion.children).toHaveLength(3);
   },
 };
 
@@ -297,5 +296,20 @@ export const ProjectScoped: Story = {
       "href",
       "/org/acme/projects/project-1/automations/create",
     );
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <AutomationsPageView {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "h2", "input", "a[href*=create]"],
+      loadedText: "Release localisation check",
+    });
   },
 };

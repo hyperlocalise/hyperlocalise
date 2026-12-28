@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import {
   hyperlabAbExperimentDetail,
@@ -84,7 +84,6 @@ const meta = {
     visitorTest: null,
     packComparison: null,
     activity: null,
-    listLink: sampleLink,
     renderIssueLink: renderSentenceLink,
     renderPackLink: (pack, label) => <a href={`#${pack.distributionId}`}>{label}</a>,
     renderAudienceLink: () => sampleLink,
@@ -99,8 +98,36 @@ export const Default: Story = {
     await expect(
       canvas.getByRole("heading", { name: "Japan checkout headline" }),
     ).toBeInTheDocument();
-    await userEvent.click(canvas.getAllByRole("switch")[0]!);
+    await userEvent.click(canvas.getByRole("checkbox", { name: /on for this version$/ }));
+    await expect(updateFlag).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(updateFlag).toHaveBeenCalled());
+  },
+};
+
+/** Changes on two tabs are saved together. */
+export const NotSaved: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: /on for this version$/ }));
+    await userEvent.click(canvas.getByRole("tab", { name: "Audience and traffic" }));
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " 2");
+    const bar = within(canvas.getByRole("region", { name: "Unsaved changes" }));
+    await waitFor(() => expect(bar.getByText("2 unsaved changes")).toBeVisible());
+    await expect(canvas.getAllByText("Not saved")).toHaveLength(1);
+  },
+};
+
+/** The mistake is on another tab, so Save changes opens it. */
+export const MistakeOnAnotherTab: Story = {
+  play: async ({ canvas, userEvent }) => {
+    updateFlag.mockClear();
+    await userEvent.click(canvas.getByRole("tab", { name: "Audience and traffic" }));
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Name" }));
+    await userEvent.click(canvas.getByRole("tab", { name: "Versions" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(await canvas.findByText("Enter a name.")).toBeInTheDocument();
+    await expect(canvas.getByText("1 field to fix")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByRole("textbox", { name: "Name" })).toHaveFocus());
   },
 };
 

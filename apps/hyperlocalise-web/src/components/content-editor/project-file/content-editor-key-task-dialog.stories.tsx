@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { createJobDialogMswHandlers } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog-msw-handlers";
 
@@ -64,9 +64,10 @@ type Story = StoryObj<typeof meta>;
 export const NewTask: Story = {
   play: async ({ userEvent }) => {
     const create = await screen.findByRole("button", { name: "Create job" });
-    await expect(create).toBeDisabled();
+    await userEvent.click(create);
+    await waitFor(() => expect(screen.getByText("Enter a title.")).toBeVisible());
     await userEvent.type(screen.getByLabelText("Title"), "Review checkout");
-    await expect(create).toBeEnabled();
+    await expect(screen.queryByText("Enter a title.")).not.toBeInTheDocument();
     await expect(screen.getByText("24 strings. Hidden ones are left out.")).toBeInTheDocument();
   },
 };

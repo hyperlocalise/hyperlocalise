@@ -53,7 +53,7 @@ const FIELD_MESSAGES = {
   both: messages.fieldBoth,
 } satisfies Record<(typeof FIELDS)[number], unknown>;
 const FIELD_ICONS = {
-  target: <TranslateIcon aria-hidden className="size-3.5" />,
+  target: <TranslateIcon aria-hidden className="size-4" />,
   source: <TextTIcon aria-hidden className="size-3.5" />,
   both: <ColumnsIcon aria-hidden className="size-3.5" />,
 } satisfies Record<(typeof FIELDS)[number], ReactNode>;
@@ -236,6 +236,8 @@ export function ReplaceInMemoryDialog({
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       showDescription
+      // Closing loses only what was looked for.
+      hasChanges={false}
       failure={
         failed ? (
           <FailureNotice
@@ -350,7 +352,7 @@ export function ReplaceInMemoryDialog({
             {
               value: EVERY_LOCALE,
               label: intl.formatMessage(messages.allLocales),
-              icon: <TranslateIcon aria-hidden className="size-3.5" />,
+              icon: <TranslateIcon aria-hidden className="size-4" />,
             },
             ...locales.map((option) => ({
               value: option,

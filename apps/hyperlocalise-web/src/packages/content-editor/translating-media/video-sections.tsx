@@ -106,7 +106,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
                   />
                 }
               >
-                <VideoIcon className="size-3" aria-hidden />
+                <VideoIcon aria-hidden />
                 <FormattedMessage
                   {...(treatAsVideo
                     ? translatingMediaMessages.treatAsText
@@ -127,7 +127,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateVideo} />
             </Button>
           ) : null}
@@ -184,6 +184,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
         ) : (
           <ContentEditorVideoPreview
             src={previewSrc}
+            sound="translation"
             emptyLabel={intl.formatMessage(translatingMediaMessages.videoTargetEmpty)}
           />
         )}
@@ -197,7 +198,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
               pending={isBusy}
               onClick={onRegenerate}
             >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+              <ArrowClockwiseIcon aria-hidden data-icon="inline-start" />
               <FormattedMessage {...translatingMediaMessages.regenerateVideo} />
             </Button>
           ) : null}

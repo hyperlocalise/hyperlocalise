@@ -23,6 +23,8 @@ import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Text, TypographyMuted } from "@/components/ui/typography";
+import { EmptyDescription } from "@/components/ui/empty";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import type {
   Conversation,
@@ -184,25 +186,25 @@ export const InboxList = memo(function InboxList({
               paddingX="1.5u"
               paddingY="2u"
             >
-              <TypographyMuted>
-                <FormattedMessage
-                  {...(filtersActive && isFilteredEmpty
-                    ? hasMoreNotifications
-                      ? inboxListMessages.filterEmptyHasMore
-                      : inboxListMessages.filterEmpty
-                    : inboxNotificationsMessages.empty)}
-                />
-              </TypographyMuted>
               {filtersActive && isFilteredEmpty ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
-                >
-                  <FormattedMessage {...inboxListMessages.clearFilters} />
-                </Button>
-              ) : null}
+                <NothingFound
+                  things="inbox"
+                  size="compact"
+                  isFiltered
+                  onClearFilters={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
+                  details={
+                    hasMoreNotifications ? (
+                      <EmptyDescription>
+                        <FormattedMessage {...inboxListMessages.filterEmptyHasMore} />
+                      </EmptyDescription>
+                    ) : null
+                  }
+                />
+              ) : (
+                <TypographyMuted>
+                  <FormattedMessage {...inboxNotificationsMessages.empty} />
+                </TypographyMuted>
+              )}
               {hasMoreNotifications ? (
                 <InboxLoadMoreNotifications
                   disabled={isLoadingMoreNotifications}
