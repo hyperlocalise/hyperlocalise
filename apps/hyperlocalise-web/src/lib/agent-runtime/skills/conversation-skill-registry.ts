@@ -16,6 +16,7 @@ import type { ToolSet } from "ai";
 import { getAgentManifest, type AgentSkillDocument } from "@/agents/_runtime/loader";
 import { createCheckCrowdinProgressTool } from "@/agents/_runtime/shared-tools/check_crowdin_progress";
 import { createReactTool } from "@/agents/_runtime/shared-tools/react";
+import { createSuggestPictureWordsTool } from "@/agents/_runtime/shared-tools/suggest-picture-words";
 import { createSearchCrowdinGlossaryTool } from "@/agents/_runtime/shared-tools/search_crowdin_glossary";
 import { createSearchNativeGlossaryTool } from "@/agents/_runtime/shared-tools/search_native_glossary";
 import { createTranslateStringTool } from "@/agents/_runtime/shared-tools/translate_string";
@@ -98,6 +99,7 @@ const conversationSkillToolFactories: Record<string, ConversationSkillToolFactor
   find_project_strings: (toolContext) => createFindProjectStringsTool(toolContext),
   raise_query: (toolContext) => createRaiseQueryTool(toolContext),
   react: () => createReactTool(),
+  suggest_picture_words: () => createSuggestPictureWordsTool(),
 };
 
 function parseCommaSeparated(value: string | undefined): string[] {

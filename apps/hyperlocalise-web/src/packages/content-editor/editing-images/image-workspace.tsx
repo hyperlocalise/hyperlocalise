@@ -57,7 +57,15 @@ import { ContentEditorImageEditStore } from "./image-edit-store";
 import { imageEditMessages } from "./image-edit.messages";
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { type ImageTextLayers, type ImageTextRegion } from "@/lib/projects/files/image-text-layers";
+import { AgentWordChange } from "@/packages/content-editor/asking-the-agent/agent-word-change";
+import { AskAgent } from "@/packages/content-editor/asking-the-agent/ask-agent";
+import { useAgentWords } from "@/packages/content-editor/asking-the-agent/use-agent-words";
+import type { PictureAgent } from "@/packages/content-editor/asking-the-agent/word-changes";
+import type {
+  ImageTextLayers,
+  ImageTextRegion,
+  ImageTextRegionTranslation,
+} from "@/lib/projects/files/image-text-layers";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { ImageTextConflictError, type ImageTextRequests } from "./image-text-requests";
 import {
@@ -65,7 +73,6 @@ import {
   ImageTextList,
   ImageTextSummary,
   imageTextFieldId,
-  type ImageTextListProps,
 } from "./image-text-list";
 import { imageTextState, longerThanOriginal } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
@@ -89,6 +96,8 @@ type ImageWorkspaceProps = {
   languages?: StudioLanguages;
   /** How much room the picture gets. */
   views?: StudioViews;
+  /** Whom to ask for other words. */
+  agent?: PictureAgent;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** Runs a targeted AI edit (markup, comment, erase, remove background) on the localised image. */
@@ -293,6 +302,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       if (!mountedRef.current) return;
       setPreviewOutdated(false);
       setChangedIds(NOTHING_CHANGED);
+      // The new picture has them.
+      agentWords.keepAll();
       props.onDirtyChange(false);
     } catch (cause) {
       if (mountedRef.current) {
@@ -341,32 +352,54 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     else void runEdit(drawing);
   }
 
-  function editRegion(id: string, update: (region: ImageTextRegion) => Partial<ImageTextRegion>) {
+  function editRegions(
+    ids: string[],
+    update: (region: ImageTextRegion) => Partial<ImageTextRegion>,
+  ) {
     if (!layers) return;
     setLayers({
       ...layers,
       regions: layers.regions.map((region) =>
-        region.id === id ? { ...region, ...update(region) } : region,
+        ids.includes(region.id) ? { ...region, ...update(region) } : region,
       ),
     });
-    setChangedIds((current) => new Set(current).add(id));
+    setChangedIds((current) => new Set([...current, ...ids]));
     setDirty(true);
     setSaved(false);
     props.onDirtyChange(true);
   }
-  const editTranslation: ImageTextListProps["onTranslationChange"] = (id, change) =>
-    editRegion(id, ({ translations }) => ({
-      translations: {
-        ...translations,
-        [props.targetLocale]: {
-          ...(translations[props.targetLocale] ?? { text: "", instructions: "" }),
-          ...change,
-          // What was read in the image was compared with the wording before this change.
-          status: undefined,
-          targetText: undefined,
-        },
+  const withTranslation = (
+    { translations }: ImageTextRegion,
+    change: Partial<Pick<ImageTextRegionTranslation, "text" | "instructions">>,
+  ): Partial<ImageTextRegion> => ({
+    translations: {
+      ...translations,
+      [props.targetLocale]: {
+        ...(translations[props.targetLocale] ?? { text: "", instructions: "" }),
+        ...change,
+        // What was read in the image was compared with the wording before this change.
+        status: undefined,
+        targetText: undefined,
       },
-    }));
+    },
+  });
+  const agentWords = useAgentWords({
+    agent: props.agent,
+    texts: (layers?.regions ?? []).map((region, index) => ({
+      id: region.id,
+      number: index + 1,
+      source: region.text,
+      translation: region.translations[props.targetLocale]?.text ?? "",
+      isPicked: region.id === selected?.id,
+    })),
+    canChange: Boolean(layers) && !busy && !conflict,
+    onChange: (words) => {
+      const texts = new Map(words.map(({ id, text }) => [id, text]));
+      editRegions([...texts.keys()], (region) =>
+        withTranslation(region, { text: texts.get(region.id) }),
+      );
+    },
+  });
   function openText(id: string, byPointer: boolean) {
     setSelectedId(id);
     const field = document.getElementById(imageTextFieldId(listId, id));
@@ -777,8 +810,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   disabled={busy}
                   stateOf={stateOf}
                   onSelect={setSelectedId}
-                  onTextChange={(id, text) => editRegion(id, () => ({ text }))}
-                  onTranslationChange={editTranslation}
+                  onTextChange={(id, text) => editRegions([id], () => ({ text }))}
+                  onTranslationChange={(id, change) =>
+                    editRegions([id], (region) => withTranslation(region, change))
+                  }
                   onNext={(id) => openText(id, false)}
                   onLeave={(id) => {
                     const frame = document.getElementById(textFrameId(listId, id));
@@ -786,6 +821,15 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     if (frame) frame.focus();
                     else document.getElementById(imageTextFieldId(listId, id))?.blur();
                   }}
+                  agentChangeOf={(id, number) => (
+                    <AgentWordChange
+                      words={agentWords}
+                      id={id}
+                      number={number}
+                      locale={props.targetLocale}
+                      disabled={busy}
+                    />
+                  )}
                 />
                 {props.canEdit ? (
                   <Box paddingX="2u" paddingY="1.5u">
@@ -818,6 +862,14 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   )}
                 </Rows>
               </Box>
+            ) : null}
+            {props.agent && props.canEdit && selected ? (
+              <AskAgent
+                agent={props.agent}
+                words={agentWords}
+                pickedNumber={(layers?.regions.indexOf(selected) ?? 0) + 1}
+                disabled={busy || conflict}
+              />
             ) : null}
             {props.canEdit ? (
               <NextStep

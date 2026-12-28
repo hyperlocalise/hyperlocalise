@@ -52,6 +52,7 @@ const initialLayers: ImageTextLayers = {
 };
 const sourceSrc = "/api/orgs/acme/projects/project_1/assets/file_source";
 const baseProps = {
+  segmentId: "picture",
   sourceSrc,
   targetSrc: "/localised.png",
   sourceLocale: "en",

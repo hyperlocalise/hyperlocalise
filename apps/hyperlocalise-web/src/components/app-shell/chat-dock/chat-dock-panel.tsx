@@ -207,7 +207,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       }
 
       // Read now: the person may move to another row before the message is saved.
-      const pageContext = store.pageContext;
+      const pageContext = store.messageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
       if (!tab.isPending && streamController.isStreaming(tab.id)) {

@@ -13,9 +13,14 @@
 import { http, HttpResponse } from "msw";
 import { segmentKeyText } from "@/packages/strings/describing-strings/string-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import {
+  AppShellStoreProvider,
+  useAppShellStore,
+} from "@/components/app-shell/store/app-shell-store-context";
+import { pictureAgentMswHandlers } from "@/components/content-editor/file-view/picture-agent-msw-handlers";
 import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
@@ -524,6 +529,54 @@ export const PictureWideView: Story = {
     await waitFor(() => expect(languages).not.toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: /^Show panels/ }));
     await waitFor(() => expect(languages).toBeVisible());
+  },
+};
+
+/** The bar at the bottom of the real page names the workspace, which turns the chat on. */
+function StoryWithChat({ children }: { children: ReactNode }) {
+  const { chatDock } = useAppShellStore();
+  useLayoutEffect(() => chatDock.setOrganizationSlug("story"), [chatDock]);
+  return children;
+}
+
+/** The web chat's agent changes the words of a picture, from the line under them. */
+export const PictureAgent: Story = {
+  args: { ...PictureLanguages.args, initialSelectedSourcePath: "onboarding/walkthrough.mp4" },
+  parameters: {
+    ...PictureLanguages.parameters,
+    msw: {
+      handlers: [
+        ...pictureAgentMswHandlers,
+        ...contentEditorPictureLanguagesMswHandlers,
+        ...contentEditorActivityLogMswHandlers,
+        ...contentEditorGlossaryConceptsMswHandlers,
+        ...contentEditorMultilingualStoryMswHandlers,
+      ],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <AppShellStoreProvider defaultNavigationGroups={[]}>
+        <StoryWithChat>
+          <Story />
+        </StoryWithChat>
+      </AppShellStoreProvider>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add text manually" }));
+    await userEvent.type(canvas.getByRole("textbox", { name: "Source text 1" }), "Get started");
+    const translation = canvas.getByRole("textbox", { name: /^Exact replacement 1/ });
+    await userEvent.type(translation, "Bắt đầu sử dụng ngay hôm nay");
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Ask the agent to change the words" }),
+      "Make text 1 shorter{Enter}",
+    );
+    await expect(await canvas.findByText("Text 1 is shorter now.")).toBeVisible();
+    await waitFor(() => expect(translation).toHaveValue("Bắt đầu ngay"));
+    await expect(canvas.getByRole("button", { name: "Open chat" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Undo, text 1" }));
+    await expect(translation).toHaveValue("Bắt đầu sử dụng ngay hôm nay");
   },
 };
 

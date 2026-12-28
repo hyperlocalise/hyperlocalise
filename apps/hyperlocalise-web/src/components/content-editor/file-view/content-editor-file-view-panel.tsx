@@ -214,6 +214,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onEditImage,
   pictureLanguages,
   pictureViews,
+  canAskAgent,
   selectionAi,
   documentAssistant,
   className,
@@ -251,6 +252,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   pictureLanguages?: StudioLanguages;
   /** How much room an image or a video gets. */
   pictureViews?: StudioViews;
+  /** Whether people can ask the agent about the words of an image or a video. */
+  canAskAgent?: boolean;
   className?: string;
   /** Edits a generated Office file through its segments instead of the file itself. */
   officeSegments?: ContentEditorOfficeSegmentFieldsConfig;
@@ -681,6 +684,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         {viewerId === "image" ? (
           <ContentEditorWorkspaceImage
             key={`${segment.id}:${sourceSrc}:${segment.targetLocale}`}
+            segmentId={segment.id}
+            canAskAgent={canAskAgent}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             sourceLocale={segment.sourceLocale}
@@ -702,6 +707,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         ) : viewerId === "video" ? (
           <ContentEditorWorkspaceVideo
             key={`${segment.id}:${sourceSrc}:${segment.targetLocale}`}
+            segmentId={segment.id}
+            canAskAgent={canAskAgent}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             sourceLocale={segment.sourceLocale}

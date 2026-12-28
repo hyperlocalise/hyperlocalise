@@ -55,7 +55,7 @@ export function TextNumber({
     // oxlint-disable-next-line hyperlocalise/no-raw-html -- a mark with its own shape and colors, not text
     <span
       className={cn(
-        "flex h-5 min-w-5 shrink-0 items-center justify-center gap-0.5 rounded-full px-1.5 text-xs font-semibold tabular-nums",
+        "flex h-5 min-w-5 shrink-0 items-center justify-center gap-0.5 rounded-full px-1.5 text-xs font-medium tabular-nums",
         state === "mismatch"
           ? "bg-destructive-solid text-destructive-foreground"
           : mayNotFit
