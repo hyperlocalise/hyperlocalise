@@ -345,6 +345,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       approveSource: bulkActions.onBulkApproveSource,
       editLabels: bulkActions.onBulkEditTags,
       createTask: bulkActions.onBulkCreateTask,
+      shareUrlOf: controller.resolvedBuildSegmentShareUrl,
     };
 
     return (
