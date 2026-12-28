@@ -36,6 +36,8 @@ const PICTURE_ID = "rId3";
 /** One centimetre, in the unit of drawings. */
 const PICTURE_SIZE = 360_000;
 const OLE_HEADER_SIZE = 512;
+/** The description of the picture in a Word file made by `wordFile`. */
+export const PICTURE_DESCRIPTION = "A map";
 const PICTURE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
@@ -52,7 +54,7 @@ const run = (text: string, properties = "") =>
   `<w:r>${properties}<w:t xml:space="preserve">${text}</w:t></w:r>`;
 
 const picture = `<w:r><w:drawing><wp:inline>
-<wp:extent cx="${PICTURE_SIZE}" cy="${PICTURE_SIZE}"/><wp:docPr id="1" name="Picture 1" descr="A map"/>
+<wp:extent cx="${PICTURE_SIZE}" cy="${PICTURE_SIZE}"/><wp:docPr id="1" name="Picture 1" descr="${PICTURE_DESCRIPTION}"/>
 <a:graphic><a:graphicData uri="${DRAWING}/picture"><pic:pic>
 <pic:nvPicPr><pic:cNvPr id="1" name="map.png"/><pic:cNvPicPr/></pic:nvPicPr>
 <pic:blipFill><a:blip r:embed="${PICTURE_ID}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
@@ -137,6 +139,13 @@ export function lockedWordFile() {
     Buffer.alloc(OLE_HEADER_SIZE),
     Buffer.from("EncryptedPackage", "utf16le"),
   ]);
+}
+
+/** What a screen reader reads aloud for each picture of a Word file. */
+export async function readPictureDescriptions(content: Uint8Array) {
+  const zip = await JSZip.loadAsync(content);
+  const xml = await zip.file("word/document.xml")!.async("string");
+  return [...xml.matchAll(/<wp:docPr\b[^>]* descr="([^"]*)"/g)].map(([, text]) => text);
 }
 
 /** The paragraphs of a Word file made by `wordFile`, in order, and the parts that lay it out. */

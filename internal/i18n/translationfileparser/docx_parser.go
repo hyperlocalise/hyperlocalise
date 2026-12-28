@@ -65,6 +65,12 @@ func (p DOCXParser) ParseWithContext(content []byte) (map[string]string, map[str
 
 // ReadDOCXEntries lists a document's paragraphs with text, in part order.
 func ReadDOCXEntries(content []byte) ([]OOXMLEntry, error) {
+	return ReadDOCXEntriesWithOptions(content, OfficeImportOptions{})
+}
+
+// ReadDOCXEntriesWithOptions is ReadDOCXEntries that also lists alternative texts when opts asks
+// for them, each at its place among the paragraphs.
+func ReadDOCXEntriesWithOptions(content []byte, opts OfficeImportOptions) ([]OOXMLEntry, error) {
 	pkg, err := openOOXMLPackage(content, docxFormat)
 	if err != nil {
 		return nil, err
@@ -75,17 +81,21 @@ func ReadDOCXEntries(content []byte) ([]OOXMLEntry, error) {
 	}
 	var entries []OOXMLEntry
 	for _, part := range parts {
-		_, paragraphs, err := scanDOCXPart(part)
+		root, paragraphs, err := scanDOCXPart(part)
 		if err != nil {
 			return nil, err
+		}
+		if opts.AltText {
+			entries = append(entries, ooxmlPartEntriesWithAltText(part.ooxmlPart, root, paragraphs, part.location)...)
+			continue
 		}
 		entries = append(entries, ooxmlPartEntries(part.name, paragraphs)...)
 	}
 	return entries, nil
 }
 
-// MarshalDOCX writes values into a copy of template. Paragraphs without a
-// value keep their source text, and every other part is carried over.
+// MarshalDOCX writes values into a copy of template. Paragraphs and
+// alternative texts without a value keep their source text, and every other part is carried over.
 func MarshalDOCX(template []byte, values map[string]string) ([]byte, error) {
 	return marshalDOCX(template, values, "")
 }

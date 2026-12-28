@@ -84,6 +84,7 @@
 - One entry per paragraph, keyed `<part>#<index>`: `word/document.xml#12`, `ppt/slides/slide3.xml#4`. The index counts every paragraph in the part, including empty ones.
 - Word reads the main document, then headers, footers, footnotes, and endnotes. Tracked deletions are dropped and tracked insertions are kept. PowerPoint reads slides in presentation order; notes, layouts, masters, charts, and diagrams are not entries.
 - An entry's text uses the formatting that covers most of the paragraph. Other formatting, links, and non-text objects become `\x1eHLOXPH_<hex>_<n>\x1f` placeholders, and the entry context asks the model to keep them.
+- `ReadDOCXEntriesWithOptions` and `ReadPPTXEntriesWithOptions` also list the alternative text of pictures, shapes, charts, and tables when `OfficeImportOptions.AltText` is set, keyed as `word/document.xml#alt:3` or `word/document.xml#alt:3:title`. Writing needs no option.
 - `MarshalDOCX(template, values)` and `MarshalPPTX(template, values)` rebuild only paragraphs whose value differs from the source, reading formatting from the template. Other parts are copied without recompression.
 - Rules are mirrored in `apps/hyperlocalise-web/src/lib/translation/ooxml`; `testdata/ooxml` goldens are shared by both test suites.
 

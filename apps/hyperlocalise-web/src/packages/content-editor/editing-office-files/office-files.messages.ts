@@ -117,6 +117,18 @@ export const officeFilesMessages = defineMessages({
     id: "MM2Ni9bZuS",
     description: "Label for one editable paragraph of a Word or PowerPoint file",
   },
+  officeAltText: {
+    defaultMessage: "Picture description",
+    id: "8NUekXkA3m",
+    description:
+      "Label for the editable alternative text of a picture, shape, chart or table in a Word or PowerPoint file",
+  },
+  officeAltTextTitle: {
+    defaultMessage: "Picture title",
+    id: "MMvyGCyUUp",
+    description:
+      "Label for the editable title that a picture, shape, chart or table in a Word or PowerPoint file has beside its alternative text",
+  },
   officeGroupPage: {
     defaultMessage: "Page {number}",
     id: "eoEHqDK2SZ",
