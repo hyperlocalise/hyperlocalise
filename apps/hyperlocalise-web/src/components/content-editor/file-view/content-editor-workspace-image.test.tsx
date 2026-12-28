@@ -160,10 +160,10 @@ describe("image workspace", () => {
     const user = userEvent.setup();
     show({ onRegenerate });
     await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
-    await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
+    await user.click(screen.getByRole("button", { name: "Update image" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Uses 1 text layer/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Save & regenerate" }));
+    await user.click(within(dialog).getByRole("button", { name: "Update image" }));
     await waitFor(() => expect(onRegenerate).toHaveBeenCalledTimes(1));
     expect(steps).toEqual(["save", "generate"]);
     expect(savedBody?.regions[0].translations.fr.text).toBe("Plus près");
@@ -196,9 +196,9 @@ describe("image workspace", () => {
     const user = userEvent.setup();
     show({ onRegenerate });
     await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
-    await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
+    await user.click(screen.getByRole("button", { name: "Update image" }));
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Update image" }),
     );
 
     expect(
@@ -228,9 +228,9 @@ describe("image workspace", () => {
     const user = userEvent.setup();
     show({ onRegenerate });
     await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
-    await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
+    await user.click(screen.getByRole("button", { name: "Update image" }));
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Update image" }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -262,9 +262,9 @@ describe("image workspace", () => {
     const user = userEvent.setup();
     show({ onRegenerate });
     await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
-    await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
+    await user.click(screen.getByRole("button", { name: "Update image" }));
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Update image" }),
     );
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toBeInTheDocument();
     expect(onRegenerate).not.toHaveBeenCalled();

@@ -59,6 +59,14 @@ const meta = {
   title: "Packages/Content editor/Editing images/Image Workspace",
   component: ContentEditorImageWorkspace,
   parameters: { layout: "fullscreen" },
+  // As high as the window, like in the app.
+  decorators: [
+    (Story) => (
+      <div className="flex h-dvh flex-col">
+        <Story />
+      </div>
+    ),
+  ],
   argTypes: {
     textRequestsFor: {
       control: { type: "inline-radio" },

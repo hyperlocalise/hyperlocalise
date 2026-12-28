@@ -22,9 +22,20 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, Title } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { StageFit } from "@/packages/content-editor/arranging-pictures/picture-studio";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
+
+/** Which of the two videos it is, and its language. */
+export function VideoTitle({ title, locale }: { title: string; locale: string }) {
+  return (
+    <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
+      {`${title} · `}
+      <Language locale={locale} />
+    </Title>
+  );
+}
 
 /** One of the two videos with its title, and what is drawn over the picture. */
 export function VideoStage({
@@ -32,6 +43,7 @@ export function VideoStage({
   src,
   title,
   locale,
+  showsTitle,
   className,
   isLoading = false,
   isMuted,
@@ -50,6 +62,8 @@ export function VideoStage({
   src: string | null;
   title: string;
   locale: string;
+  /** The title is over the video only while two of them are next to each other. */
+  showsTitle: boolean;
   className?: string;
   isLoading?: boolean;
   isMuted: boolean;
@@ -70,26 +84,14 @@ export function VideoStage({
   return (
     // oxlint-disable-next-line hyperlocalise/no-raw-html -- its place in the grid depends on the view
     <section
-      className={cn("min-w-0 overflow-hidden border border-border-faint bg-card", className)}
+      className={cn("flex min-h-0 min-w-0 flex-col bg-muted-opaque", className)}
       aria-label={title}
     >
-      <Box
-        display="flex"
-        flexWrap="wrap"
-        alignY="center"
-        alignX="spaceBetween"
-        spacing="1u"
-        border="bottom"
-        paddingX="2u"
-        paddingY="1.5u"
-      >
-        <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
-          {`${title} · `}
-          <Text tagName="span" size="inherit" weight="regular">
-            <Language locale={locale} />
-          </Text>
-        </Title>
-      </Box>
+      {showsTitle ? (
+        <Box border="bottom" borderTone="faint" background="surface" paddingX="2u" paddingY="1u">
+          <VideoTitle title={title} locale={locale} />
+        </Box>
+      ) : null}
       {isLoading ? (
         <Skeleton
           role="status"
@@ -99,47 +101,36 @@ export function VideoStage({
         />
       ) : src ? (
         <>
-          {/* The space around the picture is for the numbers above the frames. */}
-          {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- wider room than Box gives on phones */}
-          <div className="bg-muted-faint px-4 py-6 sm:px-6">
-            {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- has the shape of the video */}
-            <div
-              className="relative mx-auto w-full"
-              style={{
-                aspectRatio: ratio,
-                maxWidth: `calc(max(16rem, 100dvh - 30rem) * ${ratio})`,
+          <StageFit ratio={ratio}>
+            <video
+              ref={videoRef}
+              src={src}
+              playsInline
+              preload="metadata"
+              muted={isMuted}
+              aria-label={title}
+              className="block size-full"
+              onClick={onPlayPause}
+              onLoadedMetadata={(event) => {
+                const video = event.currentTarget;
+                if (video.videoWidth && video.videoHeight) {
+                  setRatio(video.videoWidth / video.videoHeight);
+                }
+                if (Number.isFinite(video.duration)) {
+                  onDuration?.(video.duration);
+                  video.currentTime = Math.min(startTime, video.duration);
+                }
               }}
-            >
-              <video
-                ref={videoRef}
-                src={src}
-                playsInline
-                preload="metadata"
-                muted={isMuted}
-                aria-label={title}
-                className="block size-full"
-                onClick={onPlayPause}
-                onLoadedMetadata={(event) => {
-                  const video = event.currentTarget;
-                  if (video.videoWidth && video.videoHeight) {
-                    setRatio(video.videoWidth / video.videoHeight);
-                  }
-                  if (Number.isFinite(video.duration)) {
-                    onDuration?.(video.duration);
-                    video.currentTime = Math.min(startTime, video.duration);
-                  }
-                }}
-                onLoadedData={onFrameReady}
-                onPlay={() => onPlayingChange(true)}
-                onPause={() => onPlayingChange(false)}
-                onTimeUpdate={(event) => onTimeChange(event.currentTarget.currentTime)}
-                onError={onError}
-              />
-              {overlay ? (
-                <div className="pointer-events-none absolute inset-0 isolate">{overlay}</div>
-              ) : null}
-            </div>
-          </div>
+              onLoadedData={onFrameReady}
+              onPlay={() => onPlayingChange(true)}
+              onPause={() => onPlayingChange(false)}
+              onTimeUpdate={(event) => onTimeChange(event.currentTarget.currentTime)}
+              onError={onError}
+            />
+            {overlay ? (
+              <div className="pointer-events-none absolute inset-0 isolate">{overlay}</div>
+            ) : null}
+          </StageFit>
           {hasFailed ? (
             <Alert intent="destructive" announce="urgent">
               <WarningCircleIcon aria-hidden />
