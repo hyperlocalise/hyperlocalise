@@ -896,7 +896,7 @@ func editorCatNFCTextSQL(textExpr string) string {
 // regular expression is matched by searchEditorCatKeysByPattern.
 func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
 	if query.pattern != nil {
-		return searchEditorCatKeysByPattern(ctx, tx, organizationID, projectID, query, sourceFileID)
+		return searchEditorCatKeysByPattern(ctx, tx, organizationID, projectID, query, sourceFileID, editorCatPatternSearchTimeout)
 	}
 	// The unit separator joins the parts of the key text, so a match never spans two of them.
 	search := strings.ReplaceAll(query.search, "\x1f", "")

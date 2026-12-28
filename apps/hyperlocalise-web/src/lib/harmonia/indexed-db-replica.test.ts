@@ -15,6 +15,7 @@ import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { KeySchema, TranslationSchema } from "./gen/harmonia/v1/entities_pb";
+import { RejectedSchema } from "./gen/harmonia/v1/mutation_pb";
 import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica, SAVED_BY_ONE_TAB_MS } from "./indexed-db-replica";
 import {
@@ -217,6 +218,40 @@ describe("IndexedDbReplica", () => {
     expect([queue.clientId, queue.counter]).toEqual([clientId, BigInt(1)]);
     const ids = (await other.queue(owner)).edits.map(({ mutation }) => mutation.mutationId);
     expect(ids).toEqual([waiting.mutation.mutationId]);
+  });
+
+  // HL-2644: the tab that made the queue again had not seen the other one's last edit.
+  it("keeps the edits of every tab that had read the queue before it was cleared", async () => {
+    const edit = (text: string) =>
+      pendingEdit(scope, {
+        case: "saveTranslation",
+        value: { keyId: text, locale: "fr", text },
+      } as never);
+    const [refused, both, unseen, first, later] = ["r", "both", "unseen", "first", "later"].map(
+      edit,
+    );
+    const other = new IndexedDbReplica();
+    await replica.enqueue(owner, refused);
+    const rejection = create(RejectedSchema);
+    await replica.settle(owner, refused.mutation.mutationId, { rejection });
+    await replica.enqueue(owner, both);
+    const { clientId } = await other.queue(owner);
+    await replica.enqueue(owner, unseen);
+    await new Promise((resolve) => (indexedDB.deleteDatabase("harmonia").onsuccess = resolve));
+
+    await other.enqueue(owner, first);
+    await replica.enqueue(owner, later);
+    for (const tab of [replica, other]) {
+      const queue = await tab.queue(owner);
+      expect(queue.edits.map(({ mutation }) => [mutation.mutationId, mutation.counter])).toEqual(
+        [both, first, unseen, later].map(({ mutation }, index) => [
+          mutation.mutationId,
+          BigInt(index + 2),
+        ]),
+      );
+      expect([queue.clientId, queue.counter]).toEqual([clientId, BigInt(5)]);
+      expect(queue.rejected).toHaveLength(1);
+    }
   });
 
   it("does not bring back edits that another tab retired", async () => {

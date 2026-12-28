@@ -51,9 +51,19 @@ const heading = { ...emailText, fontWeight: 600, margin: "16px 0 4px", color: un
 const paragraph = { ...emailText, margin: "0 0 12px", color: undefined };
 const list = { ...paragraph, paddingLeft: 20 };
 
-/** The message can quote pull requests and web pages, so it gets no HTML and no pictures. */
+/**
+ * The message can quote pull requests and web pages, so it gets no HTML, no pictures and no link that
+ * hides where it leads: `[text](address)` becomes `text (address)`. An address on its own is a link.
+ */
 function safeMarkdown(message: string) {
-  return message.replaceAll("<", "&lt;").replaceAll("![", "[");
+  return (
+    message
+      .replaceAll("<", "&lt;")
+      .replaceAll("![", "[")
+      .replaceAll(/\[([^[\]]+)\]\((https?:\/\/[^\s()]+)\)/g, "$1 ($2)")
+      // Every other way to write one, such as with a title or a reference, stays as it was typed.
+      .replaceAll(/\]([(:])/g, "] $1")
+  );
 }
 
 /** What an automation did, sent to the people its email tool names. */

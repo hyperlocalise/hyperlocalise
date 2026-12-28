@@ -15,12 +15,13 @@
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
+import { isCatDeferredToApp, isSearchPatternTooSlow } from "@/lib/go-svc/go-svc-error";
 import { CAT_QUEUE_GC_TIME, installEditorCacheBudget } from "./content-editor-cache-budget";
 import {
   hashKey,
   useInfiniteQuery,
   useQueryClient,
+  type QueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -89,6 +90,16 @@ import {
 type ContentEditorFilePagination = NonNullable<
   ProjectFileContentEditorResponse["contentEditorFile"]["pagination"]
 >;
+
+/** Asks again as usual, except for a search that took too long: it only keeps the service busy. */
+function retryUnlessTooSlow(queryClient: QueryClient) {
+  return (failureCount: number, error: Error) => {
+    if (isSearchPatternTooSlow(error)) return false;
+    const usual = queryClient.getDefaultOptions().queries?.retry ?? 3;
+    if (typeof usual === "function") return usual(failureCount, error);
+    return typeof usual === "number" ? failureCount < usual : usual;
+  };
+}
 
 /** How often a list that could not be read is asked for again while its rows stay on screen. */
 const KEPT_ROWS_RETRY_MS = 30_000;
@@ -483,6 +494,7 @@ export function useContentEditorSegmentQuery(input: {
   >({
     queryKey: baseQueryKey,
     enabled: input.enabled !== false && Boolean(input.targetLocale) && Boolean(input.sourcePath),
+    retry: retryUnlessTooSlow(queryClient),
     placeholderData: (previousData, previousQuery) => {
       if (
         previousData === undefined ||

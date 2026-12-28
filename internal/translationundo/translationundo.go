@@ -182,19 +182,26 @@ func check(ctx context.Context, db operations.DB, request Request) error {
 	case protected:
 		return refusal(CodeProtectedBranch)
 	}
-	return checkJob(ctx, db, request, "")
+	return checkJob(ctx, db, request.OrganizationID, request.UndoneID, "")
+}
+
+// RefuseActiveJob returns an *operations.Failure with CodeJobActive while the job that wrote the
+// operation is at work. Every undo asks this in the transaction that puts translations back, before
+// it locks any string. A retry of the job, or its last step, then waits for the transaction.
+func RefuseActiveJob(ctx context.Context, tx pgx.Tx, organizationID, undoneID string) error {
+	return checkJob(ctx, tx, organizationID, undoneID, "for share")
 }
 
 // checkJob refuses while the job that wrote the translations is at work: it would write again what
 // was just undone. With lock "for share" a retry of the job waits for the transaction.
-func checkJob(ctx context.Context, db operations.DB, request Request, lock string) error {
-	jobID, ok := strings.CutPrefix(request.UndoneID, jobPrefix)
+func checkJob(ctx context.Context, db operations.DB, organizationID, undoneID, lock string) error {
+	jobID, ok := strings.CutPrefix(undoneID, jobPrefix)
 	if !ok {
 		return nil
 	}
 	var status string
 	err := db.QueryRow(ctx, `select status::text from jobs where id = $1 and organization_id = $2 `+lock,
-		jobID, request.OrganizationID).Scan(&status)
+		jobID, organizationID).Scan(&status)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		// A deleted job writes nothing more, and its translations can still be undone.
@@ -269,7 +276,7 @@ func run(ctx context.Context, pool DB, request Request, undoID string, finish fu
 // earlier try put back.
 func undoPage(ctx context.Context, tx pgx.Tx, request Request, undoID string, page []member) (Result, error) {
 	var counts Result
-	if err := checkJob(ctx, tx, request, "for share"); err != nil {
+	if err := RefuseActiveJob(ctx, tx, request.OrganizationID, request.UndoneID); err != nil {
 		return counts, err
 	}
 	keyIDs, locales := make([]string, len(page)), make([]string, len(page))
