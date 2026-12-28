@@ -169,8 +169,8 @@ func (s *Strategy) ParseSource(path string, content []byte, sourceLocale string)
 }
 
 // ParseSourceWithImportOptions is ParseSource for a file with import filters. A file whose
-// own filters are active (JSON or JSONC with JSON filters, HTML with HTML filters, or a
-// workbook with an Excel column scheme) is read as ingest reads it, so a run translates the
+// own filters are active (JSON or JSONC with JSON filters, HTML with HTML filters, a
+// workbook with an Excel column scheme, or a document with alternative text) is read as ingest reads it, so a run translates the
 // strings ingest stored under the same keys, each with its context and character limit as
 // translator context. Every other file is read by ParseSource.
 func (s *Strategy) ParseSourceWithImportOptions(path string, content []byte, sourceLocale string, opts ImportOptions) (map[string]string, map[string]string, error) {
@@ -206,6 +206,8 @@ func activeImportOptionsForPath(path string, opts ImportOptions) (ImportOptions,
 		return ImportOptions{HTML: opts.HTML}, opts.HTML.active()
 	case ".xlsx":
 		return ImportOptions{Excel: opts.Excel}, opts.Excel.active() || opts.Excel.HeadersFooters
+	case ".docx", ".pptx":
+		return ImportOptions{Office: opts.Office}, opts.Office.AltText
 	default:
 		return ImportOptions{}, false
 	}
@@ -290,7 +292,7 @@ func (s *Strategy) ParseIngestEntriesWithSourceLocale(path string, content []byt
 }
 
 // ParseIngestEntriesWithOptions is ParseIngestEntriesWithSourceLocale plus
-// per-file HTML, JSON, and Excel import filters.
+// per-file HTML, JSON, Excel, and Office import filters.
 func (s *Strategy) ParseIngestEntriesWithOptions(
 	path string,
 	content []byte,
@@ -378,11 +380,11 @@ func (s *Strategy) parseIngestEntriesWithOptions(
 			return entries, nil
 		}
 	case ".docx", ".pptx":
-		read := ReadDOCXEntries
+		read := ReadDOCXEntriesWithOptions
 		if ext == ".pptx" {
-			read = ReadPPTXEntries
+			read = ReadPPTXEntriesWithOptions
 		}
-		entries, err := read(content)
+		entries, err := read(content, opts.Office)
 		if err != nil {
 			return nil, fmt.Errorf("translation file parser: parse %q: %w", path, err)
 		}

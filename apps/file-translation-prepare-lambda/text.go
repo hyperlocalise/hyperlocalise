@@ -212,6 +212,8 @@ func importSettingsActive(sourcePath string, options translationfileparser.Impor
 		columns := excel.Columns
 		return excel.FirstLineContainsHeader != nil || columns.Identifier != nil || columns.Source != nil ||
 			columns.Context != nil || columns.MaxLength != nil || len(columns.Targets) > 0 || excel.HeadersFooters
+	case "docx", "pptx":
+		return options.Office.AltText
 	}
 	return false
 }

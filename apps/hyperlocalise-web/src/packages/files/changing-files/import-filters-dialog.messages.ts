@@ -195,6 +195,17 @@ export const importFiltersDialogMessages = defineMessages({
     id: "FTB4Bjndzk",
     description: "Checkbox: translate the page headers and footers of an Excel file",
   },
+  officeAltTextLabel: {
+    defaultMessage: "Picture descriptions",
+    id: "x7AOuPdJrG",
+    description: "Label for the alternative text of pictures in a Word or PowerPoint file",
+  },
+  officeAltTextHint: {
+    defaultMessage: "Translate the alternative text of pictures, shapes, charts and tables",
+    id: "RQeVbCNHCr",
+    description:
+      "Checkbox: translate the alternative text that screen readers read aloud in a Word or PowerPoint file",
+  },
   excelColumnPlaceholder: {
     defaultMessage: "Auto",
     id: "+QwpaztRql",

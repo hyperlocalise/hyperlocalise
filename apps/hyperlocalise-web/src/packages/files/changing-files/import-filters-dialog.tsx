@@ -177,7 +177,7 @@ export function ImportFiltersDialog({
 
   function checkboxRow(
     current: ImportSettingsDraft,
-    field: "htmlIcu" | "jsonIcu" | "jsonHtml" | "headersFooters",
+    field: "htmlIcu" | "jsonIcu" | "jsonHtml" | "headersFooters" | "altText",
     label: typeof messages.icuSubfilterLabel,
     text: typeof messages.icuSubfilterHint,
   ) {
@@ -376,6 +376,9 @@ export function ImportFiltersDialog({
             </>
           ) : null}
           {kind === "excel" ? excelRows(draft) : null}
+          {kind === "office"
+            ? checkboxRow(draft, "altText", messages.officeAltTextLabel, messages.officeAltTextHint)
+            : null}
         </Box>
       )}
     </FormDialog>

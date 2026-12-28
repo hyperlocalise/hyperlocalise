@@ -1,0 +1,146 @@
+{
+  "entries": [
+    {
+      "key": "word/document.xml#0",
+      "text": "Find us on \u001eHLOXPH_6130_0\u001f the map.",
+      "context": "Word body\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps.",
+      "inlineTags": {
+        "HLOXPH_6130_0": "\u003cdrawing/\u003e"
+      }
+    },
+    {
+      "key": "word/document.xml#alt:0",
+      "text": "A map of the office",
+      "context": "Word body, Picture 1, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:2",
+      "text": "Terms \u0026 \"rules\" for \u003cguests\u003e\n\nTwo pages",
+      "context": "Word body, Picture 2, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:2:title",
+      "text": "The guest's \"rules\"",
+      "context": "Word body, Picture 2, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:10",
+      "text": "An arrow to the exit",
+      "context": "Word body, Arrow 6, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#4",
+      "text": "Exit",
+      "context": "Word text box"
+    },
+    {
+      "key": "word/document.xml#alt:13",
+      "text": "A cat",
+      "context": "Word body, Cat, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:14",
+      "text": "A dog",
+      "context": "Word body, Dog, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:15",
+      "text": "An old drawing",
+      "context": "Word body, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:16:title",
+      "text": "Opening hours",
+      "context": "Word body, table, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:17",
+      "text": "When each office is open",
+      "context": "Word body, table, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#8",
+      "text": "Monday",
+      "context": "Word table cell"
+    },
+    {
+      "key": "word/header1.xml#alt:0",
+      "text": "Company logo",
+      "context": "Word header, Picture 1, alternative text\nRead aloud to people who cannot see it."
+    }
+  ],
+  "translatedEntries": [
+    {
+      "key": "word/document.xml#0",
+      "text": "Trouvez-nous \u001eHLOXPH_6130_0\u001f sur la carte.",
+      "context": "Word body\nPreserve every placeholder token matching \\x1eHLOXPH_…\\x1f exactly (do not translate, remove, or rename them). Text between an opening and a closing token keeps that formatting, so move the pair with the words it wraps.",
+      "inlineTags": {
+        "HLOXPH_6130_0": "\u003cdrawing/\u003e"
+      }
+    },
+    {
+      "key": "word/document.xml#alt:0",
+      "text": "Un plan du bureau",
+      "context": "Word body, Picture 1, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:2",
+      "text": "« Règles » \u0026 \"termes\" pour \u003cinvités\u003e\n\nDeux\tpages",
+      "context": "Word body, Picture 2, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:2:title",
+      "text": "Les \"règles\" de l'invité",
+      "context": "Word body, Picture 2, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:10",
+      "text": "Une flèche vers la sortie",
+      "context": "Word body, Arrow 6, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#4",
+      "text": "Sortie",
+      "context": "Word text box"
+    },
+    {
+      "key": "word/document.xml#alt:13",
+      "text": "A cat",
+      "context": "Word body, Cat, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:14",
+      "text": "Un chien",
+      "context": "Word body, Dog, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:15",
+      "text": "Un vieux dessin",
+      "context": "Word body, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:16:title",
+      "text": "Heures d'ouverture",
+      "context": "Word body, table, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#alt:17",
+      "text": "Quand chaque bureau est ouvert",
+      "context": "Word body, table, alternative text\nRead aloud to people who cannot see it."
+    },
+    {
+      "key": "word/document.xml#8",
+      "text": "Monday",
+      "context": "Word table cell"
+    },
+    {
+      "key": "word/header1.xml#alt:0",
+      "text": "Logo de l'entreprise",
+      "context": "Word header, Picture 1, alternative text\nRead aloud to people who cannot see it."
+    }
+  ],
+  "translatedParts": {
+    "word/document.xml": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?\u003e\n\u003cw:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"\u003e\u003cw:body\u003e\u003cw:p\u003e\u003cw:r\u003e\u003cw:t xml:space=\"preserve\"\u003eTrouvez-nous \u003c/w:t\u003e\u003c/w:r\u003e\u003cw:r\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"1\" name=\"Picture 1\" descr=\"Un plan du bureau\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\" descr=\"Un plan du bureau\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003c/w:r\u003e\u003cw:r\u003e\u003cw:t xml:space=\"preserve\"\u003e sur la carte.\u003c/w:t\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:p\u003e\u003cw:r\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"2\" name=\"Picture 2\" descr=\"« Règles » \u0026amp; \u0026quot;termes\u0026quot; pour \u0026lt;invités\u0026gt;\u0026#10;\u0026#10;Deux\u0026#9;pages\" title=\"Les \u0026quot;règles\u0026quot; de l'invité\" /\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:p\u003e\u003cw:r\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"3\" name=\"Picture 3\" descr=\"C:\\Photos\\front door.JPG\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"4\" name=\"Picture 4\" descr=\"\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"5\" name=\"Picture 5\" descr=\"2026\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:p\u003e\u003cw:r\u003e\u003cmc:AlternateContent\u003e\u003cmc:Choice Requires=\"wps\"\u003e\u003cw:drawing\u003e\u003cwp:anchor\u003e\u003cwp:docPr id=\"6\" name=\"Arrow 6\" descr=\"Une flèche vers la sortie\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"\u003e\u003cwps:wsp\u003e\u003cwps:txbx\u003e\u003cw:txbxContent\u003e\u003cw:p\u003e\u003cw:r\u003e\u003cw:t xml:space=\"preserve\"\u003eSortie\u003c/w:t\u003e\u003c/w:r\u003e\u003c/w:p\u003e\u003c/w:txbxContent\u003e\u003c/wps:txbx\u003e\u003c/wps:wsp\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:anchor\u003e\u003c/w:drawing\u003e\u003c/mc:Choice\u003e\u003cmc:Fallback\u003e\u003cw:pict\u003e\u003cv:rect id=\"Arrow 6\" o:spid=\"_x0000_s1026\" alt=\"Une flèche vers la sortie\" style=\"width:1pt\"\u003e\u003cv:textbox\u003e\u003cw:txbxContent\u003e\u003cw:p\u003e\u003cw:r\u003e\u003cw:t xml:space=\"preserve\"\u003eSortie\u003c/w:t\u003e\u003c/w:r\u003e\u003c/w:p\u003e\u003c/w:txbxContent\u003e\u003c/v:textbox\u003e\u003c/v:rect\u003e\u003c/w:pict\u003e\u003c/mc:Fallback\u003e\u003c/mc:AlternateContent\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:p\u003e\u003cw:r\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:docPr id=\"7\" name=\"Group 7\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"\u003e\u003cwpg:wgp\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"8\" name=\"Cat\" descr=\"A cat\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"9\" name=\"Dog\" descr=\"Un chien\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/wpg:wgp\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:p\u003e\u003cw:r\u003e\u003cw:pict\u003e\u003cv:shapetype id=\"_x0000_t75\"/\u003e\u003cv:shape id=\"_x0000_i1025\" type=\"#_x0000_t75\" style='width:1pt' alt=\"Un vieux dessin\"\u003e\u003cv:imagedata r:id=\"rId9\" o:title=\"old\"/\u003e\u003c/v:shape\u003e\u003c/w:pict\u003e\u003c/w:r\u003e\u003c/w:p\u003e\n\u003cw:tbl\u003e\u003cw:tblPr\u003e\u003cw:tblW w:w=\"0\" w:type=\"auto\"/\u003e\u003cw:tblCaption w:val=\"Heures d'ouverture\"/\u003e\u003cw:tblDescription w:val=\"Quand chaque bureau est ouvert\"/\u003e\u003c/w:tblPr\u003e\u003cw:tr\u003e\u003cw:tc\u003e\u003cw:p\u003e\u003cw:r\u003e\u003cw:t\u003eMonday\u003c/w:t\u003e\u003c/w:r\u003e\u003c/w:p\u003e\u003c/w:tc\u003e\u003c/w:tr\u003e\u003c/w:tbl\u003e\u003cw:sectPr/\u003e\u003c/w:body\u003e\u003c/w:document\u003e\n",
+    "word/header1.xml": "\u003c?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?\u003e\n\u003cw:hdr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"\u003e\u003cw:p\u003e\u003cw:r\u003e\u003cw:drawing\u003e\u003cwp:inline\u003e\u003cwp:extent cx=\"1\" cy=\"1\"/\u003e\u003cwp:docPr id=\"1\" name=\"Picture 1\" descr=\"Logo de l'entreprise\"/\u003e\u003ca:graphic\u003e\u003ca:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"\u003e\u003cpic:pic\u003e\u003cpic:nvPicPr\u003e\u003cpic:cNvPr id=\"0\" name=\"map.png\"/\u003e\u003cpic:cNvPicPr/\u003e\u003c/pic:nvPicPr\u003e\u003c/pic:pic\u003e\u003c/a:graphicData\u003e\u003c/a:graphic\u003e\u003c/wp:inline\u003e\u003c/w:drawing\u003e\u003c/w:r\u003e\u003c/w:p\u003e\u003c/w:hdr\u003e\n"
+  }
+}

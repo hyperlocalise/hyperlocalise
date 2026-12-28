@@ -130,6 +130,12 @@ func (s *Service) flushOutputForTarget(targetPath string, output stagedOutput, k
 			return nil, err
 		}
 	}
+	if isOfficeDocumentPath(targetPath) && output.importSettings != "" {
+		values, err = s.loadExistingOfficeTarget(targetPath, output.importSettings)
+		if err != nil {
+			return nil, err
+		}
+	}
 	stagedEntries := output.entries
 	if strings.TrimSpace(output.srxSpec) != "" {
 		joined, joinErr := s.joinStagedSRXOutput(output, values)
@@ -199,11 +205,41 @@ func (s *Service) loadExistingXLSXTarget(path, sourceLocale, targetLocale, impor
 	return values, nil
 }
 
-// loadExistingOutputTarget is loadExistingTargetWithWarnings, reading an Excel target as
-// loadExistingXLSXTarget does.
+func isOfficeDocumentPath(path string) bool {
+	ext := strings.ToLower(filepath.Ext(path))
+	return ext == ".docx" || ext == ".pptx"
+}
+
+// loadExistingOfficeTarget reads the translations a Word or PowerPoint target already holds
+// through the mapping's import settings, so alternative texts translated by an earlier run are
+// kept. A missing target holds none.
+func (s *Service) loadExistingOfficeTarget(path, importSettings string) (map[string]string, error) {
+	target, err := s.readProjectFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return map[string]string{}, nil
+		}
+		return nil, fmt.Errorf("flush outputs: read Office target %q: %w", path, err)
+	}
+	importOptions, err := s.loadImportOptions(importSettings)
+	if err != nil {
+		return nil, fmt.Errorf("flush outputs: %w", err)
+	}
+	values, _, err := s.newParser().ParseSourceWithImportOptions(path, target, "", importOptions)
+	if err != nil {
+		return nil, fmt.Errorf("flush outputs: parse Office target %q: %w", path, err)
+	}
+	return values, nil
+}
+
+// loadExistingOutputTarget is loadExistingTargetWithWarnings, reading an Excel, Word, or
+// PowerPoint target through the mapping's import settings.
 func (s *Service) loadExistingOutputTarget(path, sourceLocale, targetLocale, importSettings string) (map[string]string, error) {
 	if strings.EqualFold(filepath.Ext(path), ".xlsx") {
 		return s.loadExistingXLSXTarget(path, sourceLocale, targetLocale, importSettings)
+	}
+	if isOfficeDocumentPath(path) && importSettings != "" {
+		return s.loadExistingOfficeTarget(path, importSettings)
 	}
 	entries, _, err := s.loadExistingTargetWithWarnings(path, targetLocale)
 	return entries, err

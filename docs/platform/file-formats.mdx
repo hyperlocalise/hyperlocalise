@@ -151,6 +151,21 @@ or adds one.
 **Download translations** returns a copy of the source file with ready
 translations in place. Untranslated paragraphs keep their source text.
 
+### Picture descriptions
+
+Pictures, shapes, charts, and tables can carry alternative text, which screen
+readers read aloud to people who cannot see them. It is not translated until you
+ask for it. Open the file's **Import filters** and check **Translate the
+alternative text of pictures, shapes, charts and tables**. Each description then
+becomes a segment beside the paragraphs around the picture, with a key such as
+`word/document.xml#alt:3` or `ppt/slides/slide3.xml#alt:5`.
+
+- The segment's context names the slide or Word part and the object.
+- The title that older Office versions ask for is a segment of its own.
+- Descriptions without letters, and names of image files such as `IMG_0412.jpg`,
+  are left out.
+- Pictures without a description stay without one.
+
 ## PDF documents
 
 Native projects split each `.pdf` upload into one segment per text block on
