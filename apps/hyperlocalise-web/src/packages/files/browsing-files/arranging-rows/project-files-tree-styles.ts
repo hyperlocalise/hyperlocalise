@@ -15,6 +15,9 @@ import type { CSSProperties } from "react";
 /** `lines`: the status and folder below the name, for a narrow panel. `columns`: a table of files. */
 export type ProjectFilesTreeLayout = "lines" | "columns";
 
+/** What a search found, in the look of `SearchMatch`. */
+export const SEARCH_HIGHLIGHT = "files-tree-search-match";
+
 export const TREE_ROW_HEIGHT_PX: Record<ProjectFilesTreeLayout, number> = {
   lines: 40,
   columns: 32,
@@ -47,6 +50,7 @@ const PARTS_BEFORE_COLUMNS = 4;
  * apart, still shows. The menu button stays inside the row, on the side where the row ends.
  */
 const SHARED_CSS = `
+::highlight(${SEARCH_HIGHLIGHT}) { background-color: var(--search-match); color: var(--search-match-foreground); }
 [data-item-section="content"] { gap: 0; }
 [data-item-section="content"] > :first-child:not([data-item-section]) { display: none; }
 [data-item-section="decoration"] { flex: 1 1 100%; justify-content: flex-start; text-align: start; color: var(--foreground); }

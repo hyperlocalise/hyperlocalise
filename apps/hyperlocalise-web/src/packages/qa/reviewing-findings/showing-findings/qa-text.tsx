@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { contentLang } from "@/lib/i18n/content-language";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import {
@@ -22,6 +22,8 @@ import {
 } from "@/packages/strings/showing-messages/message-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { drawSearchMatches } from "@/components/ui/search-match";
+import { clipRanges, type SearchRange } from "@/components/ui/search-match-ranges";
 import { cn } from "@/lib/primitives/cn";
 
 import { qaMessages as m } from "../qa.messages";
@@ -50,9 +52,17 @@ export function QaText({
   const intl = useIntl();
   const matchingTokens = [...new Set(tokens)].filter(Boolean).sort((a, b) => b.length - a.length);
   const nbspLabel = intl.formatMessage(m.nbsp);
-  const markWords = (piece: string) =>
-    splitAtTokens(piece, matchingTokens).map((chunk, index) =>
-      chunk.highlight ? (
+  const markWords = (piece: string, _key: string, matches: readonly SearchRange[]) => {
+    let end = 0;
+    return splitAtTokens(piece, matchingTokens).map((chunk, index) => {
+      const start = end;
+      end += chunk.text.length;
+      const characters = drawSearchMatches(chunk.text, clipRanges(matches, start, end), (part) => (
+        <Fragment key={part.start}>
+          {renderQaChars(chunk.text.slice(part.start, part.end), visibleWhitespace, nbspLabel)}
+        </Fragment>
+      ));
+      return chunk.highlight ? (
         <mark
           key={index}
           className={cn(
@@ -60,14 +70,15 @@ export function QaText({
             TOKEN_MARK[tone],
           )}
         >
-          {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
+          {characters}
         </mark>
       ) : (
         <Text tagName="span" size="inherit" key={index}>
-          {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
+          {characters}
         </Text>
-      ),
-    );
+      );
+    });
+  };
   return (
     <p
       dir="auto"

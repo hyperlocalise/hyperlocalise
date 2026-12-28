@@ -22,6 +22,8 @@ import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-gro
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import type { NothingFoundSearch } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -118,31 +120,33 @@ export function IssuesPageView({
 
       {filterBar}
 
-      <WorkspaceIssueGroupedList
-        organizationSlug={organizationSlug}
-        issues={issues}
-        editing={editing}
-        summary={summary}
-        activeStatus={activeStatus}
-        showProject
-        detailScope="organization"
-        isLoading={isLoading}
-        isError={isError}
-        isFetchingMore={isFetchingMore}
-        hasMore={hasMore}
-        onLoadMore={onLoadMore}
-        selectionEnabled={selectionEnabled}
-        isIssueSelected={isIssueSelected}
-        selectionDisabled={selectionDisabled}
-        disableInlineEdits={disableInlineEdits}
-        onIssueSelectionChange={onIssueSelectionChange}
-        newIssueId={newIssueId}
-        onIssueActivate={onIssueRowClick}
-        loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
-        loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
-        empty={<IssueListEmpty nothingFound={nothingFound} locales={locales} />}
-        error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
-      />
+      <SearchMatchProvider matcher={wordsMatcher(nothingFound?.query ?? "")}>
+        <WorkspaceIssueGroupedList
+          organizationSlug={organizationSlug}
+          issues={issues}
+          editing={editing}
+          summary={summary}
+          activeStatus={activeStatus}
+          showProject
+          detailScope="organization"
+          isLoading={isLoading}
+          isError={isError}
+          isFetchingMore={isFetchingMore}
+          hasMore={hasMore}
+          onLoadMore={onLoadMore}
+          selectionEnabled={selectionEnabled}
+          isIssueSelected={isIssueSelected}
+          selectionDisabled={selectionDisabled}
+          disableInlineEdits={disableInlineEdits}
+          onIssueSelectionChange={onIssueSelectionChange}
+          newIssueId={newIssueId}
+          onIssueActivate={onIssueRowClick}
+          loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
+          loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
+          empty={<IssueListEmpty nothingFound={nothingFound} locales={locales} />}
+          error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
+        />
+      </SearchMatchProvider>
 
       {canEditIssues ? bulkActionBar : null}
     </PageShell>

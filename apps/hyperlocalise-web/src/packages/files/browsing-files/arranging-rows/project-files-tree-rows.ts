@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { splitFilePath } from "@/components/ui/file-path";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 import type { BrowsedFile } from "../browsed-file";
 
@@ -72,9 +73,5 @@ export function arrangeProjectFiles<File extends BrowsedFile>(
 
 /** Whether a search finds a file: every word is somewhere in its path. */
 export function matchesProjectFileSearch(sourcePath: string, query: string) {
-  const path = sourcePath.toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => path.includes(word));
+  return matchesWords(query, [sourcePath]);
 }

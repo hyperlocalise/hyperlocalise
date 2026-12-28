@@ -14,6 +14,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 
 import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { IssueGroupedList } from "./issue-grouped-list";
@@ -210,6 +212,47 @@ export const Error: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Failed to load")).toBeInTheDocument();
+  },
+};
+
+/** The words that a search found, and where they are when the row doesn't show them. */
+export const SearchMatches: Story = {
+  args: {
+    issues: [
+      listedIssueFixture({ title: "Checkout button is too long in German" }),
+      listedIssueFixture({
+        id: "issue_2",
+        identifier: "WEB-2",
+        title: "Which form of address do we use here?",
+        description: "This is the button people press at the end, below the checkout summary.",
+      }),
+      listedIssueFixture({
+        id: "issue_3",
+        identifier: "WEB-3",
+        title: "Source string needs context",
+        sourcePath: "apps/web/messages/checkout.json",
+      }),
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <SearchMatchProvider matcher={wordsMatcher("button checkout")}>
+        <Story />
+      </SearchMatchProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const marks = Array.from(
+      canvasElement.querySelectorAll("mark[data-slot=search-match]"),
+      (mark) => mark.textContent,
+    );
+    await expect(marks).toEqual(["Checkout", "button", "button", "checkout", "checkout"]);
+    const places = Array.from(
+      canvasElement.querySelectorAll("[data-slot=match-place]"),
+      (place) => place.textContent,
+    );
+    await expect(places[0]).toContain("In description");
+    await expect(places[1]).toContain("In file");
   },
 };
 

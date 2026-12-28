@@ -21,6 +21,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useIntl } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -281,14 +282,9 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       const rows = body.glossaries.map((glossary: TmsProviderLiveGlossary) =>
         mapLiveTmsProviderGlossaryToListRow(glossary, activeTmsProvider!.providerKind, intl),
       );
-      const normalizedSearch = filters.searchQuery.trim().toLowerCase();
-      const filtered = rows.filter((row) => {
-        if (normalizedSearch) {
-          const haystack = [row.name, row.description, row.id].join(" ").toLowerCase();
-          if (!haystack.includes(normalizedSearch)) return false;
-        }
-        return true;
-      });
+      const filtered = rows.filter((row) =>
+        matchesWords(filters.searchQuery, [row.name, row.description, row.id]),
+      );
 
       return {
         liveRows: filtered,

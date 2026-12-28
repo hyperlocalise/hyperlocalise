@@ -15,6 +15,7 @@
 import { FormattedMessage } from "react-intl";
 
 import { RowName, RowProblem } from "@/components/ui/row-name";
+import { SearchMatch } from "@/components/ui/search-match";
 
 import { jobListMessages as messages } from "../job-list.messages";
 import { isUrgentJob } from "../job-order";
@@ -37,12 +38,13 @@ export function JobRowName({
   renderJobLink: JobLinkRenderer;
 }) {
   const failure = jobFailureSummary(job);
+  const name = <SearchMatch text={job.name} />;
   return (
     <RowName
       name={
         job.detailHref
-          ? renderJobLink({ href: job.detailHref, kind: "card", children: job.name })
-          : job.name
+          ? renderJobLink({ href: job.detailHref, kind: "card", children: name })
+          : name
       }
       fullName={job.name}
       mark={isUrgentJob(job) ? <JobUrgentBadge job={job} /> : null}

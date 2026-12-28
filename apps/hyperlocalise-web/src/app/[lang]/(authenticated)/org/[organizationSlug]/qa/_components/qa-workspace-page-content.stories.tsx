@@ -283,7 +283,9 @@ export const SearchFindings: Story = {
     await expect(search).toHaveFocus();
     await userEvent.type(search, "PAY_now");
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
-    await expect(canvas.getByText("checkout.pay_now")).toBeInTheDocument();
+    await expect(canvas.getByText("pay_now", { selector: "mark" }).parentElement).toHaveTextContent(
+      "checkout.pay_now",
+    );
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
 
     await userEvent.clear(search);

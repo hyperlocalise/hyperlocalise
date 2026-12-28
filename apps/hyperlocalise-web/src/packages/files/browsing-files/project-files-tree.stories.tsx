@@ -15,6 +15,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ProjectFilesTree } from "./project-files-tree";
 import { ALL_FILE_CAPABILITIES, createBrowsedFile } from "./browsed-file.fixture";
+import { SEARCH_HIGHLIGHT } from "./arranging-rows/project-files-tree-styles";
 
 const files = [
   createBrowsedFile({ latestJob: { status: "running" } }),
@@ -158,6 +159,8 @@ export const SearchFiles: Story = {
       const root = canvasElement.querySelector("file-tree-container")?.shadowRoot;
       void expect(root?.querySelector('[data-source-path="marketing/pricing.json"]')).toBeTruthy();
       void expect(root?.querySelector('[data-source-path="marketing/home.json"]')).toBeFalsy();
+      const marks = Array.from(CSS.highlights.get(SEARCH_HIGHLIGHT) ?? [], String);
+      void expect(marks).toEqual(["pricing"]);
     });
   },
 };

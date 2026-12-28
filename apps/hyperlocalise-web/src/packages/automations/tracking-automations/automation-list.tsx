@@ -25,6 +25,8 @@ import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { NothingFound, type NothingFoundSearch } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 
@@ -216,93 +218,98 @@ export function AutomationList({
     : AUTOMATION_LIST_GRID_CLASS;
 
   return (
-    <Box borderRadius="panel" border="standard">
-      <div
-        className={`${gridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
-      >
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.columnAutomation} />
-        </Text>
-        {showProject ? (
+    <SearchMatchProvider matcher={wordsMatcher(nothingFound?.query ?? "")}>
+      <Box borderRadius="panel" border="standard">
+        <div
+          className={`${gridClass} hidden border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground sm:grid`}
+        >
           <Text tagName="span" size="inherit">
-            <FormattedMessage {...messages.columnProject} />
+            <FormattedMessage {...messages.columnAutomation} />
           </Text>
-        ) : null}
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.columnType} />
-        </Text>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.columnStatus} />
-        </Text>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.columnLastRun} />
-        </Text>
-      </div>
-      {isLoading ? (
-        <AutomationListSkeleton showProject={showProject} rows={loadingRows} />
-      ) : error ? (
-        <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
-          <TypographyP tone="critical" size="small" weight="medium">
-            <FormattedMessage {...messages.loadError} />
-          </TypographyP>
-          <TypographyP size="xsmall" tone="subtle">
-            {error instanceof Error
-              ? error.message
-              : intl.formatMessage(messages.loadErrorFallback)}
-          </TypographyP>
-        </Box>
-      ) : automations.length === 0 ? (
-        <NothingFound things="automations" {...nothingFound} />
-      ) : (
-        automations.map((automation) => (
-          <Fragment key={`${automation.type}:${automation.id}`}>
-            {renderLink({
-              href: automation.href,
-              className: cn(
-                gridClass,
-                "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent-muted",
-              ),
-              children: (
-                <>
-                  <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
-                    <AutomationIconTile colorSeed={automation.id}>
-                      {automation.triggerIcon}
-                    </AutomationIconTile>
-                    <Box minWidth="0">
-                      <Text lineClamp={1} size="small" weight="medium">
-                        {automation.name}
-                      </Text>
-                      <Text lineClamp={1} size="xsmall" tone="subtle">
-                        {automation.summary}
-                      </Text>
+          {showProject ? (
+            <Text tagName="span" size="inherit">
+              <FormattedMessage {...messages.columnProject} />
+            </Text>
+          ) : null}
+          <Text tagName="span" size="inherit">
+            <FormattedMessage {...messages.columnType} />
+          </Text>
+          <Text tagName="span" size="inherit">
+            <FormattedMessage {...messages.columnStatus} />
+          </Text>
+          <Text tagName="span" size="inherit">
+            <FormattedMessage {...messages.columnLastRun} />
+          </Text>
+        </div>
+        {isLoading ? (
+          <AutomationListSkeleton showProject={showProject} rows={loadingRows} />
+        ) : error ? (
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
+            <TypographyP tone="critical" size="small" weight="medium">
+              <FormattedMessage {...messages.loadError} />
+            </TypographyP>
+            <TypographyP size="xsmall" tone="subtle">
+              {error instanceof Error
+                ? error.message
+                : intl.formatMessage(messages.loadErrorFallback)}
+            </TypographyP>
+          </Box>
+        ) : automations.length === 0 ? (
+          <NothingFound things="automations" {...nothingFound} />
+        ) : (
+          automations.map((automation) => (
+            <Fragment key={`${automation.type}:${automation.id}`}>
+              {renderLink({
+                href: automation.href,
+                className: cn(
+                  gridClass,
+                  "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent-muted",
+                ),
+                children: (
+                  <>
+                    <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
+                      <AutomationIconTile colorSeed={automation.id}>
+                        {automation.triggerIcon}
+                      </AutomationIconTile>
+                      <Box minWidth="0">
+                        <Text lineClamp={1} size="small" weight="medium">
+                          <SearchMatch text={automation.name} />
+                        </Text>
+                        <Text lineClamp={1} size="xsmall" tone="subtle">
+                          {automation.summary}
+                        </Text>
+                      </Box>
+                    </Row>
+                    {showProject ? (
+                      <Box tagName="span" minWidth="0" hideBelow="small" display="block">
+                        <AutomationProjectCell
+                          automation={automation}
+                          projectNames={projectNames}
+                        />
+                      </Box>
+                    ) : null}
+                    <Box tagName="span" hideBelow="small" display="block">
+                      <AutomationTypeLabel type={automation.type} />
                     </Box>
-                  </Row>
-                  {showProject ? (
-                    <Box tagName="span" minWidth="0" hideBelow="small" display="block">
-                      <AutomationProjectCell automation={automation} projectNames={projectNames} />
+                    <Text tagName="span" size="inherit">
+                      <AutomationStatusBadge status={automation.status} />
+                    </Text>
+                    <Box
+                      tagName="span"
+                      textSize="small"
+                      textTone="subtle"
+                      hideBelow="small"
+                      display="block"
+                    >
+                      <LastRun automation={automation} now={now} />
                     </Box>
-                  ) : null}
-                  <Box tagName="span" hideBelow="small" display="block">
-                    <AutomationTypeLabel type={automation.type} />
-                  </Box>
-                  <Text tagName="span" size="inherit">
-                    <AutomationStatusBadge status={automation.status} />
-                  </Text>
-                  <Box
-                    tagName="span"
-                    textSize="small"
-                    textTone="subtle"
-                    hideBelow="small"
-                    display="block"
-                  >
-                    <LastRun automation={automation} now={now} />
-                  </Box>
-                </>
-              ),
-            })}
-          </Fragment>
-        ))
-      )}
-    </Box>
+                  </>
+                ),
+              })}
+            </Fragment>
+          ))
+        )}
+      </Box>
+    </SearchMatchProvider>
   );
 }
