@@ -297,6 +297,9 @@ func runExport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Reg
 		contentType, ext = tbxContentType, "tbx"
 		if leftOut > 0 {
 			counts["picturesLeftOut"] = leftOut
+			if err := persistImportDiagnostics(ctx, pool, runID, []interchangeImportDiagnostic{picturesLeftOutDiagnostic(leftOut)}); err != nil {
+				return err
+			}
 			servicelog.NoteContext(ctx, "pictures_left_out", leftOut)
 		}
 	} else if body, contentType, ext, err = encodeDocument(format, glossary, concepts); err != nil {

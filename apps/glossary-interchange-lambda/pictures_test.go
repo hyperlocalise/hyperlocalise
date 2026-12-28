@@ -137,6 +137,14 @@ func TestImportPicturesOfOtherTools(t *testing.T) {
 		object("fid-svg", base64.StdEncoding.EncodeToString([]byte("<svg/>"))) +
 		object("fid-broken", "%%%") +
 		`</refObjectList></back></text></martif>`
+	previewID := f.importFile(t, "tbx", "preview", []byte(body))
+	leftOut := map[string]string{}
+	for _, picture := range f.preview(t, previewID).Pictures {
+		leftOut[picture.Term] = picture.Code
+	}
+	require.Equal(t, map[string]string{"Drawing": "picture_unsupported", "Gone": "picture_missing", "Broken": "picture_unsupported"}, leftOut)
+	require.Equal(t, 0, f.state(t, previewID).Counts["skipped"], "the concepts are imported")
+
 	runID := f.importFile(t, "tbx", "merge", []byte(body))
 	require.Equal(t, []string{"picture_missing", "picture_unsupported", "picture_unsupported"}, f.reportCodes(t, runID))
 	figures := f.figures(t)
@@ -159,6 +167,7 @@ func TestExportReportsPicturesLeftOut(t *testing.T) {
 	require.NoError(t, f.process(t, exportID, "export"))
 	state := f.state(t, exportID)
 	require.Equal(t, 1, state.Counts["picturesLeftOut"])
+	require.Equal(t, []string{"pictures_left_out"}, f.reportCodes(t, exportID))
 	file := f.readObject(t, *state.ResultKey)
 	require.Contains(t, string(file), base64.StdEncoding.EncodeToString(content))
 
@@ -168,4 +177,19 @@ func TestExportReportsPicturesLeftOut(t *testing.T) {
 	counts, err := json.Marshal(state.Counts)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"concepts":2,"terms":3,"picturesLeftOut":1}`, string(counts))
+}
+
+// Hundreds of entries can show one picture of the file. Each must not hold its own copy.
+func TestPictureOfManyConceptsIsDecodedOnce(t *testing.T) {
+	encoded := base64.StdEncoding.EncodeToString(pngBytes(t, 30))
+	pictures := map[string]*string{"fid": &encoded}
+	entry := tbxEntry{Descrips: []tbxDescrip{{Type: "figure", Target: "fid"}}}
+	var first, second interchangeConcept
+	applyTBXFigure(&first, entry, pictures)
+	applyTBXFigure(&second, entry, pictures)
+
+	decoder := pictureDecoder{}
+	a, b := decoder.decode(*first.Picture), decoder.decode(*second.Picture)
+	require.Empty(t, a.code)
+	require.Same(t, &a.picture.Content[0], &b.picture.Content[0])
 }

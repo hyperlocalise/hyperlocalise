@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
 	"unicode"
 
@@ -146,6 +147,29 @@ func (p documentPicture) decode() (picture glossarypicture.Picture, code, messag
 	}
 }
 
+// decodedPicture is what documentPicture.decode returned, with the picture's checksum.
+type decodedPicture struct {
+	picture                 glossarypicture.Picture
+	checksum, code, message string
+}
+
+// pictureDecoder decodes each picture of a document once, because many concepts can show the same
+// one.
+type pictureDecoder map[*string]decodedPicture
+
+func (d pictureDecoder) decode(p documentPicture) decodedPicture {
+	if decoded, ok := d[p.Encoded]; ok {
+		return decoded
+	}
+	var decoded decodedPicture
+	decoded.picture, decoded.code, decoded.message = p.decode()
+	if decoded.code == "" {
+		decoded.checksum = decoded.picture.SHA256()
+	}
+	d[p.Encoded] = decoded
+	return decoded
+}
+
 // resolvePictures sets each concept's figure to a stored picture of the glossary where the file has
 // one. A picture that the glossary already has keeps its id, so importing an unchanged file changes
 // nothing. The others are returned for storePictures; until then their figure is an id that names
@@ -160,19 +184,19 @@ func resolvePictures(ctx context.Context, db glossarypicture.DB, organizationID,
 			Concept: c.ID, Field: "figure", SourceRow: c.SourceRow, TermText: c.PrimaryTerm,
 		})
 	}
-	pictures := map[int]glossarypicture.Picture{}
+	decoder, pictures := pictureDecoder{}, map[int]decodedPicture{}
 	var ids, checksums []string
 	for i := range concepts {
 		c := &concepts[i]
 		if c.Picture != nil {
-			picture, code, message := c.Picture.decode()
+			decoded := decoder.decode(*c.Picture)
 			c.Picture = nil
-			if code != "" {
-				leaveOut(c, code, message)
+			if decoded.code != "" {
+				leaveOut(c, decoded.code, decoded.message)
 				continue
 			}
-			pictures[i] = picture
-			checksums = append(checksums, picture.SHA256())
+			pictures[i] = decoded
+			checksums = append(checksums, decoded.checksum)
 		}
 		if glossarypicture.IsFileID(c.Figure) {
 			ids = append(ids, c.Figure)
@@ -193,14 +217,14 @@ func resolvePictures(ctx context.Context, db glossarypicture.DB, organizationID,
 	addedAt := map[string]int{}
 	for i := range concepts {
 		c := &concepts[i]
-		picture, inFile := pictures[i]
+		decoded, inFile := pictures[i]
 		if !inFile {
 			if glossarypicture.IsFileID(c.Figure) && checksumByID[c.Figure] == "" {
 				leaveOut(c, "picture_missing", "The picture belongs to another glossary and is not in the file. The concept was imported without it.")
 			}
 			continue
 		}
-		checksum := picture.SHA256()
+		checksum := decoded.checksum
 		if checksumByID[c.Figure] == checksum {
 			continue
 		}
@@ -212,7 +236,7 @@ func resolvePictures(ctx context.Context, db glossarypicture.DB, organizationID,
 		if !ok {
 			at = len(added)
 			addedAt[checksum] = at
-			added = append(added, newPicture{picture: picture})
+			added = append(added, newPicture{picture: decoded.picture})
 		}
 		added[at].concepts = append(added[at].concepts, i)
 		c.Figure = "file_" + uuid.NewString()
@@ -233,6 +257,14 @@ func storePictures(ctx context.Context, db glossarypicture.DB, objects *objectst
 		}
 	}
 	return nil
+}
+
+// picturesLeftOutDiagnostic tells the export's report that the file lacks some of the pictures.
+func picturesLeftOutDiagnostic(leftOut int) interchangeImportDiagnostic {
+	return interchangeImportDiagnostic{
+		Severity: "warning", Code: "pictures_left_out", Field: "figure",
+		Message: fmt.Sprintf("Pictures left out of the file: %d. A file holds up to 15 MB of pictures, and a picture that is no longer stored can't be exported.", leftOut),
+	}
 }
 
 // encodeTBXWithPictures also returns how many pictures did not fit in the file.

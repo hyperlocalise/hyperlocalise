@@ -192,9 +192,10 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 	for _, c := range concepts {
 		termCount += len(c.Terms)
 	}
-	pictureBytes := 0
+	pictureBytes, counted := 0, map[string]bool{}
 	for _, concept := range concepts {
-		if concept.Picture != nil {
+		if id := stringOrEmpty(concept.Figure); concept.Picture != nil && !counted[id] {
+			counted[id] = true
 			pictureBytes += base64.StdEncoding.EncodedLen(len(concept.Picture.Content)) + 250
 		}
 	}

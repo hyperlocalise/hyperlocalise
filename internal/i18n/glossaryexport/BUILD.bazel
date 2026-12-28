@@ -20,5 +20,8 @@ go_test(
         "glossaryexport_test.go",
     ],
     embed = [":glossaryexport"],
-    deps = ["@com_github_xuri_excelize_v2//:excelize"],
+    deps = [
+        "//internal/glossarypicture",
+        "@com_github_xuri_excelize_v2//:excelize",
+    ],
 )

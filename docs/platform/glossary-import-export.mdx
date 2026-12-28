@@ -64,9 +64,9 @@ TBX exports keep each term's status, forbidden flag, and review status, and impo
 
 ### Pictures
 
-TBX files carry the [pictures of concepts](/platform/knowledge/glossaries#add-a-picture-to-a-concept) inside the file, so they survive a round trip and reach other tools that read TBX pictures. One file holds up to 15 MB of pictures; the ones beyond that are left out, and their concepts are exported without a picture.
+TBX files carry the [pictures of concepts](/platform/knowledge/glossaries#add-a-picture-to-a-concept) inside the file, so they survive a round trip and reach other tools that read TBX pictures. One file holds up to 15 MB of pictures; the ones beyond that are left out, and their concepts are exported without a picture. The export's report says how many.
 
-An import stores the PNG, JPEG and WebP pictures of up to 5 MB that it finds in the file. Its report lists a picture that is missing, too large or of another type, and the concept is imported without it. CSV and XLSX files don't carry pictures.
+An import stores the PNG, JPEG and WebP pictures of up to 5 MB that it finds in the file. The preview and the report list each picture that is missing, too large or of another type, and the concept is imported without it. CSV and XLSX files don't carry pictures.
 
 New terms take the glossary's default matching settings when the file does not say whether to match case. When someone who can manage the glossary imports a file or copies a glossary from a TMS, new terms are approved at once and work right away, unless the file gives another review status or, in TBX, marks them as new. When someone who can edit the glossary but not manage it imports a file, the new terms are added as proposals for review. If the glossary does not accept proposals, they cannot import into it.
 

@@ -17,7 +17,7 @@ import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactElement, type ReactNode } from "react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -172,7 +172,12 @@ export function GlossaryImportReview({
         <>
           <PreviewCounts run={run} />
           <PreviewChanges rows={preview.rows} />
-          {preview.skipped.length > 0 ? <PreviewSkipped skipped={preview.skipped} /> : null}
+          {preview.skipped.length > 0 ? (
+            <PreviewSkipped title={messages.skippedTitle} skipped={preview.skipped} />
+          ) : null}
+          {preview.pictures?.length ? (
+            <PreviewSkipped title={messages.picturesTitle} skipped={preview.pictures} />
+          ) : null}
           {preview.truncated ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.truncated} />
@@ -408,12 +413,19 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   );
 }
 
-function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"] }) {
+/** What the import leaves out of the file, and why. */
+function PreviewSkipped({
+  title,
+  skipped,
+}: {
+  title: MessageDescriptor;
+  skipped: GlossaryImportPreview["skipped"];
+}) {
   const intl = useIntl();
   return (
     <Box tagName="section" display="grid" spacing="1.5u">
       <Title tagName="h2" typographyRole="section-title">
-        <FormattedMessage {...messages.skippedTitle} />
+        <FormattedMessage {...title} />
       </Title>
       <PreviewTable
         headers={[
