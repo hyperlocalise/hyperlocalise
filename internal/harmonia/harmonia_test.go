@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/Masterminds/semver/v3"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -143,6 +144,15 @@ func TestCheckHello(t *testing.T) {
 	rejected := policy.CheckHello(hello(iris, "1.0.0", ProtocolVersion))
 	if got := rejected.GetUpdateRequired().GetMinimumClientVersion(); got != "1.40.0" {
 		t.Fatalf("minimum client version = %q, want 1.40.0", got)
+	}
+}
+
+// CheckHello skips a minimum it cannot read, which would let every client in.
+func TestMinimumClientVersionsAreVersions(t *testing.T) {
+	for kind, minimum := range CurrentVersionPolicy().MinimumClientVersions {
+		if _, err := semver.StrictNewVersion(minimum); err != nil {
+			t.Errorf("minimum for %s is %q: %v", kind, minimum, err)
+		}
 	}
 }
 

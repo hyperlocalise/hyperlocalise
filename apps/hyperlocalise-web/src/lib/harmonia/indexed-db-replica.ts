@@ -24,6 +24,7 @@ import {
   type Replica,
   editText,
   emptyCache,
+  restoreQueue,
   scopeKey,
   settleQueue,
   supersedes,
@@ -391,13 +392,15 @@ export class IndexedDbReplica implements Replica {
         const known = this.lastQueues.get(last);
         // Made from this tab's copy when the browser cleared its storage. That copy can lack edits
         // of other tabs, so it gets another `storedId`, which tells them to put theirs back.
-        queue = request.result ?? {
-          clientId: crypto.randomUUID(),
-          counter: BigInt(0),
-          edits: [],
-          ...structuredClone(known),
-          storedId: crypto.randomUUID(),
-        };
+        queue = request.result
+          ? restoreQueue(request.result)
+          : {
+              clientId: crypto.randomUUID(),
+              counter: BigInt(0),
+              edits: [],
+              ...structuredClone(known),
+              storedId: crypto.randomUUID(),
+            };
         // The browser cleared its storage, and another tab has made a new queue since. The edits
         // that wait are only here. The server does not repeat one it already has.
         const isCleared =
