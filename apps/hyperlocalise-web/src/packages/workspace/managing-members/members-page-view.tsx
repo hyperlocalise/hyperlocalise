@@ -12,324 +12,41 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PersonAvatar } from "@/components/ui/person-avatar";
-import { NoValue, ValueLoadError } from "@/components/ui/no-value";
 import { useState, type ReactElement, type ReactNode } from "react";
-import {
-  ChartBarIcon,
-  IdentificationBadgeIcon,
-  PlusIcon,
-  SignOutIcon,
-  UserMinusIcon,
-} from "@phosphor-icons/react";
+import { ClockIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { RowMenu, RowMenuButton } from "@/components/ui/row-menu";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
-import { Text } from "@/components/ui/typography";
-
+import { ListTable } from "@/components/ui/grouped-table";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { Text } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 
 import { ChangeRoleDialog } from "./change-role-dialog";
 import { InviteMemberDialog, type InviteMemberInput } from "./invite-member-dialog";
 import { membersPageContentMessages } from "./members-page-view.messages";
 import {
-  getMembershipStatusLabel,
   getRoleDescription,
   getRoleLabel,
-  type MembersListMember,
-  type MembersSettingsIntl,
   type InviteTeam,
+  type MembersListMember,
   type WorkspaceRole,
 } from "./members";
+import {
+  memberMenuItems,
+  memberPlace,
+  useMembersColumns,
+  type MembersLastActive,
+  type MembersProjectAccess,
+} from "./members-table";
 import { WorkspaceRoleSelect } from "./workspace-role-select";
-
-function StatusText({
-  status,
-  intl,
-}: {
-  status: MembersListMember["status"];
-  intl: MembersSettingsIntl;
-}) {
-  const isPending = status === "invited";
-
-  return (
-    <Text tagName="span" size="small" weight="medium" tone={isPending ? "warn" : "positive"}>
-      {getMembershipStatusLabel(status ?? "active", intl)}
-    </Text>
-  );
-}
-
-function RoleText({ role, intl }: { role: WorkspaceRole; intl: MembersSettingsIntl }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Text tagName="span" display="block" lineClamp={1} size="small" tone="content">
-            {getRoleLabel(role, intl)}
-          </Text>
-        }
-      />
-      <TooltipContent side="bottom" align="start">
-        {getRoleDescription(role, intl)}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-/** Last active, for people who manage members: loaded only when they ask for it. */
-export type MembersLastActive = {
-  status: "hidden" | "loading" | "loaded" | "error";
-  byWorkosUserId: Record<string, string>;
-  onShow: () => void;
-};
-
-/** How many projects each member sees, for people who manage members. */
-export type MembersProjectAccess = {
-  status: "loading" | "loaded" | "error";
-  byWorkosUserId: Record<string, { allProjects: boolean; projectCount: number }>;
-  onOpen: (member: MembersListMember) => void;
-  onRetry: () => void;
-};
-
-function MemberProjects({
-  projectAccess,
-  member,
-}: {
-  projectAccess: MembersProjectAccess;
-  member: MembersListMember;
-}) {
-  const intl = useIntl();
-  if (projectAccess.status === "loading") {
-    return <Skeleton height={4} width={16} />;
-  }
-  if (projectAccess.status === "error") {
-    return <ValueLoadError onRetry={projectAccess.onRetry} />;
-  }
-  const summary = projectAccess.byWorkosUserId[member.workosUserId];
-  if (!summary) {
-    return <NoValue label={intl.formatMessage(membersPageContentMessages.noProjects)} />;
-  }
-  if (summary.allProjects) {
-    return (
-      <Text tagName="span" size="small" tone="subtle">
-        <FormattedMessage {...membersPageContentMessages.allProjects} />
-      </Text>
-    );
-  }
-  return (
-    <Button
-      type="button"
-      variant="link"
-      underline="always"
-      weight="regular"
-      aria-label={intl.formatMessage(membersPageContentMessages.projectCountLabel, {
-        count: summary.projectCount,
-        name: member.displayName,
-      })}
-      onClick={() => projectAccess.onOpen(member)}
-    >
-      <FormattedMessage
-        {...membersPageContentMessages.projectCount}
-        values={{ count: summary.projectCount }}
-      />
-    </Button>
-  );
-}
-
-function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
-  const intl = useIntl();
-  return (
-    <Row spacing="0.5u" alignY="center" width="auto">
-      <FormattedMessage {...membersPageContentMessages.columnLastActive} />
-      {lastActive.status === "hidden" || lastActive.status === "error" ? (
-        <Text tagName="span" size="inherit" aria-hidden>
-          ·
-        </Text>
-      ) : null}
-      {lastActive.status === "hidden" || lastActive.status === "error" ? (
-        <Button
-          type="button"
-          variant="link"
-          size="xs"
-          tone="muted"
-          weight="regular"
-          aria-label={intl.formatMessage(membersPageContentMessages.showLastActiveLabel)}
-          onClick={lastActive.onShow}
-        >
-          {lastActive.status === "error" ? (
-            <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
-          ) : (
-            <FormattedMessage {...membersPageContentMessages.showLastActive} />
-          )}
-        </Button>
-      ) : null}
-      {lastActive.status === "loading" ? <Spinner size="xs" /> : null}
-    </Row>
-  );
-}
-
-function MembersTableHeader({
-  lastActive,
-  projectAccess,
-}: {
-  lastActive: MembersLastActive | null;
-  projectAccess: MembersProjectAccess | null;
-}) {
-  return (
-    <TableHeader>
-      <TableRow>
-        <TableHead>
-          <FormattedMessage {...membersPageContentMessages.columnMember} />
-        </TableHead>
-        <TableHead width="narrow">
-          <FormattedMessage {...membersPageContentMessages.columnStatus} />
-        </TableHead>
-        <TableHead width="compact">
-          <FormattedMessage {...membersPageContentMessages.columnRole} />
-        </TableHead>
-        {projectAccess ? (
-          <TableHead width="narrow">
-            <FormattedMessage {...membersPageContentMessages.columnProjects} />
-          </TableHead>
-        ) : null}
-        {lastActive ? (
-          <TableHead width="compact">
-            <LastActiveHeader lastActive={lastActive} />
-          </TableHead>
-        ) : null}
-        <TableHead width="icon" align="end" hideLabel>
-          <FormattedMessage {...membersPageContentMessages.columnActions} />
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function MemberLastActive({
-  lastActive,
-  workosUserId,
-}: {
-  lastActive: MembersLastActive;
-  workosUserId: string;
-}) {
-  const intl = useIntl();
-  if (lastActive.status !== "loaded") {
-    return (
-      <>
-        {/* The header holds the Show button; on small screens it is hidden, so each row has one. */}
-        {lastActive.status === "hidden" || lastActive.status === "error" ? (
-          <Box tagName="span" hideAbove="medium">
-            <Button type="button" variant="link" size="xs" onClick={lastActive.onShow}>
-              {lastActive.status === "error" ? (
-                <FormattedMessage {...membersPageContentMessages.lastActiveFailed} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.showLastActive} />
-              )}
-            </Button>
-          </Box>
-        ) : null}
-        {lastActive.status === "loading" ? <Skeleton height={4} width={16} /> : null}
-      </>
-    );
-  }
-  const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
-  if (!lastActiveAt) {
-    return (
-      <Text tagName="span" size="small" tone="subtle">
-        <FormattedMessage {...membersPageContentMessages.noRecentActivity} />
-      </Text>
-    );
-  }
-  return (
-    <time dateTime={lastActiveAt} className="text-sm text-muted-foreground">
-      {intl.formatDate(lastActiveAt, { dateStyle: "medium" })}
-    </time>
-  );
-}
-
-/** What people can do with a member, or null when there is nothing. */
-function memberMenuItems({
-  contributionsLink,
-  member,
-  onChangeRole,
-  onRemove,
-  onLeave,
-}: {
-  /** Opens what this person did, for people who have joined. */
-  contributionsLink: (userId: string) => ReactElement;
-  member: MembersListMember;
-  onChangeRole: (member: MembersListMember) => void;
-  onRemove: (member: MembersListMember) => void;
-  /** Set on the signed-in person's own row. */
-  onLeave?: () => void;
-}) {
-  const canUpdateRole = member.canUpdateRole === true;
-  const canRemove = member.canRemove === true;
-  const isPending = (member.status ?? "active") === "invited";
-  const contributions = member.userId && !isPending ? contributionsLink(member.userId) : null;
-  const hasFirstGroup = contributions !== null || canUpdateRole;
-
-  if (!hasFirstGroup && !canRemove && !onLeave) return null;
-
-  return (
-    <>
-      {contributions ? (
-        <DropdownMenuItem render={contributions}>
-          <ChartBarIcon />
-          <FormattedMessage {...membersPageContentMessages.viewContributions} />
-        </DropdownMenuItem>
-      ) : null}
-      {canUpdateRole ? (
-        <DropdownMenuItem onClick={() => onChangeRole(member)}>
-          <IdentificationBadgeIcon />
-          <FormattedMessage {...membersPageContentMessages.changeRole} />
-        </DropdownMenuItem>
-      ) : null}
-      {hasFirstGroup && (canRemove || onLeave) ? <DropdownMenuSeparator /> : null}
-      {canRemove ? (
-        <DropdownMenuItem variant="destructive" onClick={() => onRemove(member)}>
-          <UserMinusIcon />
-          {isPending ? (
-            <FormattedMessage {...membersPageContentMessages.revokeInvitationMenu} />
-          ) : (
-            <FormattedMessage {...membersPageContentMessages.removeMemberMenu} />
-          )}
-        </DropdownMenuItem>
-      ) : null}
-      {onLeave ? (
-        <DropdownMenuItem variant="destructive" onClick={onLeave}>
-          <SignOutIcon />
-          <FormattedMessage {...membersPageContentMessages.leaveWorkspaceMenu} />
-        </DropdownMenuItem>
-      ) : null}
-    </>
-  );
-}
-
-/** Where a `DoneMark` shows in the list: beside a member's name, or beside their role. */
-export function memberPlace(email: string, part: "name" | "role" = "name") {
-  return `${part}:${email.toLowerCase()}`;
-}
 
 export function MembersPageView({
   navigation,
@@ -428,6 +145,9 @@ export function MembersPageView({
             done?.markAt(memberPlace(member.email, "role")),
         );
 
+  const table = useTableLayout("members");
+  const columns = useMembersColumns({ done, removedMarkAt, lastActive, projectAccess });
+
   return (
     <PageShell data-testid="page-members">
       {navigation}
@@ -454,13 +174,7 @@ export function MembersPageView({
         aria-label={intl.formatMessage(membersPageContentMessages.sectionAriaLabel)}
         minWidth="0"
       >
-        {isLoading ? (
-          <Box paddingY="4u">
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...membersPageContentMessages.loading} />
-            </Text>
-          </Box>
-        ) : loadError ? (
+        {loadError ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
@@ -469,7 +183,7 @@ export function MembersPageView({
               {loadError}
             </Text>
           </Box>
-        ) : members.length === 0 ? (
+        ) : !isLoading && members.length === 0 ? (
           <Box display="flex" flexDirection="column" spacing="1u" paddingY="5u">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
@@ -479,163 +193,92 @@ export function MembersPageView({
             </Text>
           </Box>
         ) : (
-          <Rows spacing="3u">
-            <Box
-              role="group"
-              aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
-              display="flex"
-              flexWrap="wrap"
-              minWidth="0"
-              alignY="center"
+          <Rows spacing="1.5u">
+            <Row
               spacing="1u"
-              border="bottom"
-              paddingY="1.5u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
             >
               <Box
-                tagName="span"
-                paddingEnd="0.5u"
-                textSize="xsmall"
-                textWeight="medium"
-                textTone="subtle"
+                role="group"
+                aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
+                display="flex"
+                flexWrap="wrap"
+                minWidth="0"
+                alignY="center"
+                spacing="1u"
               >
-                <FormattedMessage {...membersPageContentMessages.filterRole} />
-              </Box>
-              <Button
-                type="button"
-                variant="pill"
-                size="compact"
-                aria-pressed={activeRoleFilter === "all"}
-                onClick={() => setSelectedRole("all")}
-              >
-                <FormattedMessage {...membersPageContentMessages.allRoles} />
-              </Button>
-              {roleOptions.map((role) => (
+                <Box
+                  tagName="span"
+                  paddingEnd="0.5u"
+                  textSize="xsmall"
+                  textWeight="medium"
+                  textTone="subtle"
+                >
+                  <FormattedMessage {...membersPageContentMessages.filterRole} />
+                </Box>
                 <Button
-                  key={role}
                   type="button"
                   variant="pill"
                   size="compact"
-                  aria-pressed={activeRoleFilter === role}
-                  onClick={() => setSelectedRole(role)}
+                  aria-pressed={activeRoleFilter === "all"}
+                  onClick={() => setSelectedRole("all")}
                 >
-                  {getRoleLabel(role, intl)}
+                  <FormattedMessage {...membersPageContentMessages.allRoles} />
                 </Button>
-              ))}
-            </Box>
-            <Table layout="fixed" rowHover stackBelow="medium">
-              <MembersTableHeader lastActive={lastActive} projectAccess={projectAccess} />
-              <TableBody>
-                {filteredMembers.map((member) => {
-                  const status = member.status ?? "active";
-                  const removedMark = removedMarkAt?.(member.email);
-
-                  return (
-                    <RowMenu
-                      key={member.email}
-                      label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
-                        name: member.displayName,
-                      })}
-                      disabled={isRemoving || isUpdatingRole}
-                      items={
-                        removedMark
-                          ? null
-                          : memberMenuItems({
-                              contributionsLink,
-                              member,
-                              onChangeRole: onEditingMemberChange,
-                              onRemove: onRemovingMemberChange,
-                              onLeave: member.isCurrentUser ? onLeaveWorkspace : undefined,
-                            })
-                      }
-                    >
-                      <TableRow flash={Boolean(done?.markAt(memberPlace(member.email)))}>
-                        <TableRowHeader>
-                          <Row spacing="1.5u" alignY="center" minWidth="0">
-                            <PersonAvatar
-                              userId={member.userId ?? member.workosUserId}
-                              name={member.displayName}
-                              avatarUrl={member.avatarUrl}
-                              size="default"
-                            />
-                            <Rows spacing="0.5u" minWidth="0">
-                              <Row
-                                spacing="1u"
-                                spacingY="0.5u"
-                                alignY="center"
-                                wrap="wrap"
-                                constrainChildren={false}
-                              >
-                                <Text lineClamp={1} size="small" weight="medium" tone="content">
-                                  {member.displayName}
-                                  {member.isCurrentUser ? (
-                                    <>
-                                      {" · "}
-                                      <FormattedMessage {...membersPageContentMessages.youBadge} />
-                                    </>
-                                  ) : null}
-                                </Text>
-                                {removedMark ?? done?.markAt(memberPlace(member.email))}
-                              </Row>
-                              <Text lineClamp={1} size="small" tone="subtle">
-                                {member.email}
-                              </Text>
-                            </Rows>
-                          </Row>
-                        </TableRowHeader>
-
-                        <TableCell
-                          label={<FormattedMessage {...membersPageContentMessages.columnStatus} />}
-                        >
-                          <StatusText status={status} intl={intl} />
-                        </TableCell>
-
-                        <TableCell
-                          label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
-                        >
-                          <Row
-                            spacing="1u"
-                            spacingY="0.5u"
-                            alignY="center"
-                            wrap="wrap"
-                            constrainChildren={false}
-                          >
-                            <RoleText role={member.role} intl={intl} />
-                            {done?.markAt(memberPlace(member.email, "role"))}
-                          </Row>
-                        </TableCell>
-
-                        {projectAccess ? (
-                          <TableCell
-                            label={
-                              <FormattedMessage {...membersPageContentMessages.columnProjects} />
-                            }
-                          >
-                            <MemberProjects projectAccess={projectAccess} member={member} />
-                          </TableCell>
-                        ) : null}
-
-                        {lastActive ? (
-                          <TableCell
-                            label={
-                              <FormattedMessage {...membersPageContentMessages.columnLastActive} />
-                            }
-                          >
-                            <MemberLastActive
-                              lastActive={lastActive}
-                              workosUserId={member.workosUserId}
-                            />
-                          </TableCell>
-                        ) : null}
-
-                        <TableCell align="end">
-                          <RowMenuButton />
-                        </TableCell>
-                      </TableRow>
-                    </RowMenu>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                {roleOptions.map((role) => (
+                  <Button
+                    key={role}
+                    type="button"
+                    variant="pill"
+                    size="compact"
+                    aria-pressed={activeRoleFilter === role}
+                    onClick={() => setSelectedRole(role)}
+                  >
+                    {getRoleLabel(role, intl)}
+                  </Button>
+                ))}
+              </Box>
+              <Box display="flex" alignY="center" spacing="1u" flexSize="fixed">
+                {lastActive?.status === "hidden" || lastActive?.status === "error" ? (
+                  <Button type="button" variant="quiet" size="compact" onClick={lastActive.onShow}>
+                    <ClockIcon data-icon="inline-start" />
+                    <FormattedMessage
+                      {...(lastActive.status === "error"
+                        ? membersPageContentMessages.lastActiveFailed
+                        : membersPageContentMessages.showLastActive)}
+                    />
+                  </Button>
+                ) : null}
+                <TableColumnsMenu columns={columns} table={table} />
+              </Box>
+            </Row>
+            <ListTable
+              ariaLabel={intl.formatMessage(membersPageContentMessages.sectionAriaLabel)}
+              columns={columns}
+              table={table}
+              isLoading={isLoading}
+              rows={filteredMembers}
+              getRowId={(member) => member.email}
+              isNewRow={(member) => Boolean(done?.markAt(memberPlace(member.email)))}
+              rowMenu={(member) => ({
+                label: intl.formatMessage(membersPageContentMessages.actionsForMember, {
+                  name: member.displayName,
+                }),
+                disabled: isRemoving || isUpdatingRole,
+                items: removedMarkAt?.(member.email)
+                  ? null
+                  : memberMenuItems({
+                      contributionsLink,
+                      member,
+                      onChangeRole: onEditingMemberChange,
+                      onRemove: onRemovingMemberChange,
+                      onLeave: member.isCurrentUser ? onLeaveWorkspace : undefined,
+                    }),
+              })}
+            />
           </Rows>
         )}
       </Box>

@@ -229,7 +229,9 @@ function ActionEntry({
       title={(who) =>
         locales ? (
           <FormattedMessage
-            {...messages.jobRetriedLanguages}
+            {...(type === "job_undone"
+              ? messages.jobUndoneLanguages
+              : messages.jobRetriedLanguages)}
             values={{
               name: who,
               languages: intl.formatList(

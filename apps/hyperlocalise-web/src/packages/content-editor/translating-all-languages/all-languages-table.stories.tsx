@@ -14,8 +14,10 @@
  */
 import type { CSSProperties } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fireEvent, fn, screen, waitFor, within } from "storybook/test";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+
+import { ContentEditorRowMenuProvider } from "@/packages/content-editor/editing-side-by-side/row-context-menu";
 
 import type {
   ContentEditorAllLanguagesConfig,
@@ -223,5 +225,72 @@ export const OpenCell: Story = {
     await expect(
       await canvas.findByRole("textbox", { name: "Edit schedule.messages.0 in French" }),
     ).toBeVisible();
+  },
+};
+
+/** What people who manage strings can do from a right-click on a row. */
+const withRowMenu: Decorator = (Story) => (
+  <ContentEditorRowMenuProvider
+    value={{
+      getCheckedSegmentIds: () => new Set(["key-0"]),
+      checkForRowMenu: fn(),
+      releaseRowMenu: fn(),
+      clearChecked: fn(),
+      approve: fn(),
+      hide: fn(),
+      lock: fn(),
+      editLabels: fn(),
+      createTask: fn(),
+      shareUrlOf: () => "https://example.com/string",
+    }}
+  >
+    <Story />
+  </ContentEditorRowMenuProvider>
+);
+
+/**
+ * A right-click on a translation opens the menu of its string. Approve and Lock are for the language
+ * that the page is on, French here, so another language leaves them out.
+ */
+export const RightClick: Story = {
+  args: {
+    onAddToIssueSheet: fn(),
+    onOpenInLanguage: fn(),
+    segments: [
+      {
+        id: "key-0",
+        key: "schedule.messages.0",
+        index: 1,
+        sourceText: sourceStrings[0]!,
+        targetText: translations.fr![0]!,
+        sourceLocale: "en",
+        targetLocale: "fr",
+        status: "needs_review",
+      },
+    ],
+  },
+  decorators: [withRowMenu],
+  play: async ({ canvas, args, userEvent }) => {
+    await fireEvent.contextMenu(await canvas.findByRole("button", { name: /in French/ }));
+    const french = await screen.findByRole("menu", { name: "String actions" });
+    await waitFor(() =>
+      expect(within(french).getByRole("menuitem", { name: /^Approve Needs review/ })).toBeVisible(),
+    );
+    await expect(within(french).getByRole("menuitem", { name: "Lock string" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    await fireEvent.contextMenu(canvas.getByRole("button", { name: /in German/ }));
+    const german = await screen.findByRole("menu", { name: "String actions" });
+    await waitFor(() =>
+      expect(within(german).getByRole("menuitem", { name: "Labels…" })).toBeVisible(),
+    );
+    await expect(within(german).queryByRole("menuitem", { name: /^Approve/ })).toBeNull();
+    await expect(within(german).queryByRole("menuitem", { name: "Lock string" })).toBeNull();
+    await userEvent.click(within(german).getByRole("menuitem", { name: "Open in German" }));
+    await expect(args.onOpenInLanguage).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "key-0" }),
+      "de",
+    );
   },
 };

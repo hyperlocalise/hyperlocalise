@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
@@ -22,6 +22,7 @@ import {
   listedIssuesFixture,
   listedIssuesSummaryFixture,
   assignableMembersFixture,
+  storyIssueEditing,
 } from "./listed-issues.fixture";
 
 const meta = {
@@ -52,6 +53,10 @@ const meta = {
         onChange={fn()}
       />
     ),
+    renderMenuLink: ({ issue, to }) =>
+      to === "query" || issue.targetLocale ? (
+        <a href={`#${issue.identifier}${to === "editor" ? "-editor" : ""}`} />
+      ) : null,
     isLoading: false,
     isError: false,
     empty: "No issues",
@@ -70,6 +75,56 @@ export const MultiStatus: Story = {
     await expect(canvas.getByText("Resolved")).toBeInTheDocument();
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvasElement.querySelector("table")).toBeNull();
+  },
+};
+
+const onSetStatus = fn();
+
+/**
+ * A right-click on a query opens its menu, and so does the button at the end of its row. People who
+ * edit queries change its status, assignee, priority and type from it.
+ */
+export const RightClick: Story = {
+  args: { editing: storyIssueEditing(listedIssuesFixture, { onSetStatus }) },
+  play: async ({ canvas }) => {
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target: canvas.getByText("Source string needs context"),
+    });
+    const menu = await screen.findByRole("menu", {
+      name: "Actions for Source string needs context",
+    });
+    await waitFor(() =>
+      expect(within(menu).getByRole("menuitem", { name: /Assignee Otto Klein/ })).toBeVisible(),
+    );
+    await expect(within(menu).getByRole("menuitem", { name: /Priority P1/ })).toBeVisible();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /Status Open/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Resolved" }));
+    await expect(onSetStatus).toHaveBeenCalledWith("resolved");
+  },
+};
+
+/** On a selected query the menu changes every selected query, and says how many. */
+export const RightClickOnSelected: Story = {
+  args: {
+    selectionEnabled: true,
+    isIssueSelected: ({ id }) => ["issue_1", "issue_2", "issue_3"].includes(id),
+    // Each project has its own people.
+    editing: storyIssueEditing(listedIssuesFixture, {
+      selectedIds: ["issue_1", "issue_2", "issue_3"],
+      people: null,
+    }),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.pointer({
+      keys: "[MouseRight]",
+      target: canvas.getByText("Source string needs context"),
+    });
+    const menu = await screen.findByRole("menu", { name: "Actions for 3 selected queries" });
+    await waitFor(() => expect(within(menu).getByText("3 selected queries")).toBeVisible());
+    await expect(within(menu).getByRole("menuitem", { name: /Status Mixed/ })).toBeVisible();
+    await expect(within(menu).queryByRole("menuitem", { name: /Assignee/ })).toBeNull();
+    await expect(within(menu).queryByRole("menuitem", { name: "Open query" })).toBeNull();
   },
 };
 

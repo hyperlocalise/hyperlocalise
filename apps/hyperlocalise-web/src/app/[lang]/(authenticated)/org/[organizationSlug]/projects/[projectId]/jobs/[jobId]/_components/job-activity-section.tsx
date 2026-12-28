@@ -46,6 +46,7 @@ export function JobActivitySection({
   activity,
   failureNotice,
   canUndo = false,
+  undoLarge,
 }: {
   failureNotice?: ComponentProps<typeof JobFailureNotice> | null;
   organizationSlug: string;
@@ -54,6 +55,7 @@ export function JobActivitySection({
   activity: JobActivity;
   /** For managers, who may put back what the job wrote. */
   canUndo?: boolean;
+  undoLarge?: Parameters<typeof useUndoJob>[0]["undoLarge"];
 }) {
   const membersQuery = useAssignableIssueMembersQuery({ organizationSlug, projectId });
 
@@ -70,6 +72,7 @@ export function JobActivitySection({
     projectId,
     jobId: job.id,
     enabled: canUndo && !isJobStatusActive(job.status),
+    undoLarge,
   });
   const latest = items ? latestWorkItem(items) : undefined;
   const failedRun =
