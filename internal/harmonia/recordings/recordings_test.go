@@ -31,7 +31,7 @@ func TestRecordedClientsAreStillUnderstood(t *testing.T) {
 			messages, err := recording.Messages()
 			require.NoError(t, err)
 			require.NotNil(t, messages[0].GetHello())
-			require.Nil(t, harmonia.VersionPolicy{}.CheckHello(messages[0].GetHello()))
+			require.Nil(t, harmonia.CurrentVersionPolicy().CheckHello(messages[0].GetHello()))
 			for i, message := range messages {
 				require.NotNil(t, message.GetBody(), "frame %d", i)
 				require.Empty(t, UnknownFields(message), "frame %d", i)

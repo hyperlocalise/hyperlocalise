@@ -2,7 +2,7 @@
 // working for installed copies. apps/hyperlocalise-web/scripts/record-harmonia-client.ts makes the
 // files by running a released client.
 //
-// Never edit or replace a file: its bytes stand for builds that people still run.
+// Never edit, replace or delete a file: its bytes stand for builds that people still run.
 package recordings
 
 import (

@@ -60,7 +60,7 @@ func recordedClients(t *testing.T, replace map[string]string) map[string]recorde
 func TestHarmoniaAcceptsRecordedClients(t *testing.T) {
 	for name, client := range recordedClients(t, nil) {
 		t.Run(name, func(t *testing.T) {
-			require.Nil(t, harmonia.VersionPolicy{}.CheckHello(client.hello))
+			require.Nil(t, harmonia.CurrentVersionPolicy().CheckHello(client.hello))
 			require.NotEmpty(t, client.edits)
 			for _, mutation := range client.edits {
 				require.NotNil(t, mutation.GetIntent(), "mutation %d", mutation.GetCounter())

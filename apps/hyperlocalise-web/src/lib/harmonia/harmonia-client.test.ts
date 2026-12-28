@@ -124,12 +124,12 @@ const session = vi.fn(async (refresh: boolean) => ({
   ...owner,
   token: refresh ? "fresh" : "first",
 }));
-function client(person = owner) {
+function client(person = owner, signIn = session) {
   const instance = new HarmoniaClient({
     owner: person,
     version: "1.0.0",
     baseUrl: "https://api.example.org",
-    session: async (refresh) => ({ ...(await session(refresh)), ...person }),
+    session: signIn,
     replica: new IndexedDbReplica(),
     onError: errors,
     onRejected: rejected,
@@ -1457,7 +1457,10 @@ it.each([
 ])("sends the edits that %s left in the browser", async (_name, recorded) => {
   const person = { userId: "ada", organizationId: "org-1" };
   await storeRecordedQueue(person, recorded);
-  const instance = client(person);
+  const instance = client(
+    person,
+    vi.fn(async () => ({ ...person, token: "first" })),
+  );
   await instance.start();
   const socket = sockets.at(-1)!;
   await vi.waitFor(() => expect(socket.sent[0]?.case).toBe("hello"));

@@ -11,8 +11,10 @@ import (
 const ProtocolVersion = harmoniav1.ProtocolVersion_PROTOCOL_VERSION_1
 
 // minimumClientVersions are the oldest versions the service accepts, such as "1.40.0". A kind that
-// is not listed has no minimum. Iris installs updates only on restart, so raise a minimum only when
-// old builds would corrupt data, not to push a feature.
+// is not listed has no minimum.
+//
+// Keep this empty: every released version must be able to connect, and a test fails when a minimum
+// refuses a recorded one. It is here only for a build that would corrupt data.
 //
 // A prerelease counts as older than its release: 1.0.0 refuses 1.0.0-rc.2. The web app always sends
 // WEB_CLIENT_VERSION (harmonia-provider.tsx), so change that first: a web minimum above it refuses

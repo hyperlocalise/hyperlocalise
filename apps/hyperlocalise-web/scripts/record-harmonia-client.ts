@@ -103,6 +103,7 @@ const addComment = (commentId: string, text: string, parentId?: string): EditInt
   value: { ...comment, commentId, text, parentId },
 });
 const irisEdits: [Scope, EditIntent][] = [
+  // oxlint-disable-next-line hyperlocalise/save-states-its-base -- Older clients leave it out, and the server must still take that.
   [file, { case: "saveTranslation", value: { keyId: KEY, locale: "fr", text: "Bonjour" } }],
   [
     file,

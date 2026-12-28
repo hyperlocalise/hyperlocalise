@@ -38,16 +38,16 @@ jobs:
           # The breaking-change check reads the base commit's schema from git.
           fetch-depth: 0
 
-      # A recording stands for builds that people still run. New files are fine, and a dropped version's
-      # file may go, but a changed one would hide that the version broke.
+      # A recording stands for builds that people still run. Every released version must be able to
+      # connect, so new files are fine, but none may change or go.
       - name: Check that recorded clients are unchanged
         run: |
-          changed="$(git diff --no-renames --diff-filter=MT --name-only "${BASE_SHA}...HEAD" -- \
+          changed="$(git diff --no-renames --diff-filter=MTD --name-only "${BASE_SHA}...HEAD" -- \
             'internal/harmonia/recordings/*.binpb' \
             apps/go-svc/testdata/harmonia-queues \
             apps/hyperlocalise-web/src/lib/harmonia/recorded-queues)"
           if [ -n "$changed" ]; then
-            echo "::error::Recorded Harmonia clients must not change. Restore these files, and keep the server able to read them:"
+            echo "::error::Recorded Harmonia clients must not change or be deleted. Restore these files, and keep the server able to read them:"
             echo "$changed"
             exit 1
           fi
