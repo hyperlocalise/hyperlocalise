@@ -81,8 +81,6 @@ export function TextSetting({
   /** Shows the text without a field. `locked` adds a padlock, where a `LockedNote` says why. */
   viewOnly?: "plain" | "locked";
 }) {
-  const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
-  const leaveAfterPress = useLeaveAfterPress(setting.leave);
   const errorId = `${id}-error`;
   const hasNote = Boolean(setting.error || setting.failure || note);
 
@@ -103,10 +101,83 @@ export function TextSetting({
     );
   }
 
+  return (
+    <SettingsItem
+      control={multiline ? "below" : "field"}
+      htmlFor={id}
+      label={label}
+      description={description}
+      done={setting.done}
+      note={
+        hasNote ? (
+          <Rows spacing="1u">
+            <FieldError id={errorId}>{setting.error}</FieldError>
+            {setting.failure}
+            {note}
+          </Rows>
+        ) : null
+      }
+    >
+      {icon}
+      <TextSettingField
+        id={id}
+        label={label}
+        setting={setting}
+        multiline={multiline}
+        font={font}
+        textKind={textKind}
+        autoComplete={autoComplete}
+        errorId={errorId}
+      />
+    </SettingsItem>
+  );
+}
+
+/**
+ * The field of a `TextSetting` on its own, for text that isn't a row of settings, such as the label
+ * of an item in a list. Show the setting's `error`, `failure` and `done` beside it.
+ */
+export function TextSettingField({
+  id,
+  label,
+  hasLabel = true,
+  setting,
+  multiline = false,
+  font,
+  textKind = "text",
+  autoComplete = "off",
+  placeholder,
+  maxLength,
+  errorId,
+  describedBy,
+}: {
+  id?: string;
+  /** The name of the setting, for the buttons, and for the field without a label of its own. */
+  label: string;
+  /** Off when no `label` on the page names the field. */
+  hasLabel?: boolean;
+  setting: TextSettingState;
+  multiline?: boolean;
+  font?: "mono";
+  textKind?: "text" | "code";
+  autoComplete?: HTMLInputAutoCompleteAttribute;
+  placeholder?: string;
+  maxLength?: number;
+  /** The element that shows `setting.error`. */
+  errorId?: string;
+  /** The element that explains the field. */
+  describedBy?: string;
+}) {
+  const fieldRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const leaveAfterPress = useLeaveAfterPress(setting.leave);
+
   const fieldProps = {
     ref: fieldRef,
     id,
     value: setting.value,
+    placeholder,
+    maxLength,
+    font,
     // Not disabled, which would take the keyboard out of the field while it saves.
     readOnly: setting.isSaving,
     autoComplete,
@@ -116,7 +187,9 @@ export function TextSetting({
       spellCheck: false,
     }),
     "aria-invalid": setting.error ? true : undefined,
-    "aria-describedby": setting.error ? errorId : undefined,
+    "aria-label": hasLabel ? undefined : label,
+    "aria-describedby":
+      [describedBy, setting.error ? errorId : null].filter(Boolean).join(" ") || undefined,
     onChange: (event: { target: { value: string } }) => setting.change(event.target.value),
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (isComposing(event)) return;
@@ -147,46 +220,28 @@ export function TextSetting({
   ) : null;
 
   return (
-    <SettingsItem
-      control={multiline ? "below" : "field"}
-      htmlFor={id}
-      label={label}
-      description={description}
-      done={setting.done}
-      note={
-        hasNote ? (
-          <Rows spacing="1u">
-            <FieldError id={errorId}>{setting.error}</FieldError>
-            {setting.failure}
-            {note}
-          </Rows>
-        ) : null
-      }
+    <InputGroup
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) leaveAfterPress();
+      }}
     >
-      {icon}
-      <InputGroup
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) leaveAfterPress();
-        }}
-      >
-        {multiline ? (
-          <>
-            <InputGroupTextarea {...fieldProps} />
-            {/* Always there, so that the rows below stay in place when the buttons appear. */}
-            <InputGroupAddon align="block-end" keepsRoom>
-              <Box display="flex" width="full" alignX="end" alignY="center" spacing="0.5u">
-                {actions}
-              </Box>
-            </InputGroupAddon>
-          </>
-        ) : (
-          <>
-            <InputGroupInput {...fieldProps} font={font} enterKeyHint="done" />
-            {actions ? <InputGroupAddon align="inline-end">{actions}</InputGroupAddon> : null}
-          </>
-        )}
-      </InputGroup>
-    </SettingsItem>
+      {multiline ? (
+        <>
+          <InputGroupTextarea {...fieldProps} />
+          {/* Always there, so that the rows below stay in place when the buttons appear. */}
+          <InputGroupAddon align="block-end" keepsRoom>
+            <Box display="flex" width="full" alignX="end" alignY="center" spacing="0.5u">
+              {actions}
+            </Box>
+          </InputGroupAddon>
+        </>
+      ) : (
+        <>
+          <InputGroupInput {...fieldProps} enterKeyHint="done" />
+          {actions ? <InputGroupAddon align="inline-end">{actions}</InputGroupAddon> : null}
+        </>
+      )}
+    </InputGroup>
   );
 }
 

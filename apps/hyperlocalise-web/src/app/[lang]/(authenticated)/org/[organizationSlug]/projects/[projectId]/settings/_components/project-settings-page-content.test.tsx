@@ -88,12 +88,24 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 // Stands in for the panel, which keeps its own draft and only reports whether it has changes.
-vi.mock("./project-issue-templates-panel", () => ({
-  ProjectIssueTemplatesPanel: ({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) => (
+vi.mock("./project-placeholder-patterns-settings", () => ({
+  ProjectPlaceholderPatternsSettings: ({
+    onDirtyChange,
+  }: {
+    onDirtyChange?: (dirty: boolean) => void;
+  }) => (
     <button type="button" onClick={() => onDirtyChange?.(true)}>
-      Change issue template
+      Change patterns
     </button>
   ),
+}));
+
+vi.mock("./project-issue-templates-panel", () => ({
+  ProjectIssueTemplatesPanel: () => null,
+}));
+
+vi.mock("./project-pretranslation-settings", () => ({
+  ProjectPretranslationSettings: () => null,
 }));
 
 vi.mock("@/packages/projects/editing-project-settings/project-native-connect-cli-panel", () => ({
@@ -688,12 +700,16 @@ describe("ProjectSettingsPageContent leave guard", () => {
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
   });
 
-  it("asks when only the issue templates have unsaved changes", async () => {
+  it("keeps unsaved placeholder patterns while another section is on screen", async () => {
+    const user = userEvent.setup();
     renderSettings();
     await screen.findByRole("heading", { name: "General" });
 
-    // The panel stays mounted but hidden while another section is on screen.
-    fireEvent.click(screen.getByRole("button", { name: "Change issue template", hidden: true }));
+    await openSection(user, "Content editor");
+    await user.click(screen.getByRole("button", { name: "Change patterns" }));
+    await openSection(user, "General");
+
+    expect(screen.getByRole("button", { name: "Change patterns", hidden: true })).not.toBeVisible();
 
     expect(fireEvent.click(screen.getByRole("link", { name: "Projects" }))).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();

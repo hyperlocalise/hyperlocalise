@@ -40,7 +40,7 @@ const FOUNDATION = [
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/components\/people-menu\//,
-  /^src\/hooks\/use-(action|after-reload|bulk-run|edited-value|file-progress|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|changes-in-turn|edited-value|file-progress|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
   /^src\/lib\/primitives\//,
   // The `lang` of a text, and which languages need it larger.
   /^src\/lib\/i18n\/content-language$/,

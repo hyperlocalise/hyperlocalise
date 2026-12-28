@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -24,10 +24,9 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
+import { useChangesInTurn } from "@/hooks/use-changes-in-turn";
 import {
   issueSheetTemplateLabel,
   issueSheetTemplates,
@@ -47,16 +46,6 @@ export type QueryTemplateConfig = {
 
 const NO_TEMPLATE_VALUE = "__no_template__";
 
-function assigneeMapsEqual(left: Record<string, string>, right: Record<string, string>): boolean {
-  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-  for (const key of keys) {
-    if ((left[key] ?? null) !== (right[key] ?? null)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 function isUnchangedStaleAssignee(
   serverBinding: QueryTemplateConfig["assigneeByTemplate"][number] | undefined,
   userId: string,
@@ -64,24 +53,16 @@ function isUnchangedStaleAssignee(
   return Boolean(serverBinding && !serverBinding.assignable && serverBinding.userId === userId);
 }
 
-function issueSheetTemplateDraftIsDirty(
-  config: QueryTemplateConfig,
-  defaultTemplateKey: string | null,
-  assigneeByTemplate: Record<string, string>,
-): boolean {
-  if (defaultTemplateKey !== config.defaultTemplateKey) {
-    return true;
-  }
+/** The settings as one request sends them. */
+type TemplateSettings = {
+  defaultTemplateKey: string | null;
+  /** Keeps someone who left, so that the picker can say so. */
+  assigneeByTemplate: Record<string, string>;
+};
 
-  // Compare stored bindings as-is. The draft keeps a no-longer-assignable userId so the picker
-  // can flag it; that match is not an edit. Deleting the key (clearing the assignee) is.
-  const serverMap = Object.fromEntries(
-    config.assigneeByTemplate.map((binding) => [binding.templateKey, binding.userId]),
-  );
-  return !assigneeMapsEqual(assigneeByTemplate, serverMap);
-}
+const DEFAULT_TEMPLATE_PLACE = "default";
 
-/** The templates for the queries of a project. They save together. */
+/** The templates for the queries of a project. Each is saved when it is chosen. */
 export function QueryTemplatesPanel({
   config,
   isLoading,
@@ -90,7 +71,6 @@ export function QueryTemplatesPanel({
   areMembersLoading,
   onRetry,
   onSave,
-  onDirtyChange,
 }: {
   config: QueryTemplateConfig | undefined;
   isLoading: boolean;
@@ -98,67 +78,68 @@ export function QueryTemplatesPanel({
   members: AssignableIssueMember[];
   areMembersLoading: boolean;
   onRetry: () => void;
-  onSave: (input: {
-    defaultTemplateKey: string | null;
-    assigneeByTemplate: Record<string, string>;
-  }) => Promise<unknown>;
-  onDirtyChange?: (dirty: boolean) => void;
+  /** Resolves once the page has the new settings. */
+  onSave: (settings: TemplateSettings) => Promise<unknown>;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
   const done = useDoneMark();
 
-  // Draft mirrors the PUT body shape directly. Re-synced from the server whenever config's
-  // identity changes (including after this panel's own save). Sync during render so the
-  // first committed frame never compares an empty draft to stored bindings.
-  const [syncedConfig, setSyncedConfig] = useState<QueryTemplateConfig | null>(null);
-  const [defaultTemplateKey, setDefaultTemplateKey] = useState<string | null>(null);
-  const [assigneeByTemplate, setAssigneeByTemplate] = useState<Record<string, string>>({});
+  const [failedPlace, setFailedPlace] = useState<string | null>(null);
 
-  if (config && config !== syncedConfig) {
-    setSyncedConfig(config);
-    setDefaultTemplateKey(config.defaultTemplateKey);
-    setAssigneeByTemplate(
-      Object.fromEntries(
-        config.assigneeByTemplate.map((binding) => [binding.templateKey, binding.userId]),
+  const saved = useMemo<TemplateSettings>(
+    () => ({
+      defaultTemplateKey: config?.defaultTemplateKey ?? null,
+      assigneeByTemplate: Object.fromEntries(
+        (config?.assigneeByTemplate ?? []).map((binding) => [binding.templateKey, binding.userId]),
       ),
-    );
-  }
-
-  const isDirty = useMemo(() => {
-    if (!config) {
-      return false;
-    }
-    return issueSheetTemplateDraftIsDirty(config, defaultTemplateKey, assigneeByTemplate);
-  }, [assigneeByTemplate, config, defaultTemplateKey]);
-
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
-
+    }),
+    [config],
+  );
   const serverBindingByTemplate = new Map(
     (config?.assigneeByTemplate ?? []).map((binding) => [binding.templateKey, binding]),
   );
-
-  const save = useAction({
-    onStart: failure.clear,
-    run: (_input: undefined) =>
-      onSave({
-        defaultTemplateKey,
-        // Never re-send a binding that's still exactly the stale (no-longer-assignable) value the
-        // picker displays as "unassigned" — the draft state keeps it around only so isStale can
-        // detect it, but sending it back unchanged means the server rejects the same departed user
-        // again, blocking a save that never touched this field.
-        assigneeByTemplate: Object.fromEntries(
-          Object.entries(assigneeByTemplate).filter(
-            ([templateKey, userId]) =>
-              !isUnchangedStaleAssignee(serverBindingByTemplate.get(templateKey), userId),
-          ),
+  const changes = useChangesInTurn(saved, (settings) =>
+    onSave({
+      ...settings,
+      // The server refuses someone who left, which would stop a change to another setting.
+      assigneeByTemplate: Object.fromEntries(
+        Object.entries(settings.assigneeByTemplate).filter(
+          ([templateKey, userId]) =>
+            !isUnchangedStaleAssignee(serverBindingByTemplate.get(templateKey), userId),
         ),
-      }),
-    onDone: () => done.show(intl.formatMessage(doneMarkMessages.saved)),
-    onFail: (_input, error) => failure.show(intl.formatMessage(messages.saveError), error),
+      ),
+    }),
+  );
+  const { defaultTemplateKey, assigneeByTemplate } = changes.value;
+
+  type Change = { place: string; edit: (settings: TemplateSettings) => TemplateSettings };
+  const saving = useAction({
+    onStart: failure.clear,
+    run: ({ edit }: Change) => changes.change(edit),
+    onDone: (_result, { place }) => done.show(intl.formatMessage(doneMarkMessages.saved), place),
+    onFail: (change, error) => {
+      setFailedPlace(change.place);
+      failure.show(intl.formatMessage(messages.saveError), error, {
+        label: intl.formatMessage(messages.tryAgain),
+        onClick: () => saving.start(change),
+      });
+    },
   });
+  const failureAt = (place: string) => (failedPlace === place ? failure.notice : null);
+
+  function changeAssignee(templateKey: string, userId: string | null) {
+    saving.start({
+      place: templateKey,
+      edit: (settings) => {
+        const { [templateKey]: _last, ...others } = settings.assigneeByTemplate;
+        return {
+          ...settings,
+          assigneeByTemplate: userId ? { ...others, [templateKey]: userId } : others,
+        };
+      },
+    });
+  }
 
   const heading = (
     <PageHeader
@@ -201,14 +182,21 @@ export function QueryTemplatesPanel({
           control="select"
           htmlFor="default-issue-template"
           label={<FormattedMessage {...messages.defaultTemplateLabel} />}
+          done={done.markAt(DEFAULT_TEMPLATE_PLACE)}
+          note={failureAt(DEFAULT_TEMPLATE_PLACE)}
         >
           <Select
             value={defaultTemplateKey ?? NO_TEMPLATE_VALUE}
             items={templateItems}
-            onValueChange={(value) =>
-              setDefaultTemplateKey(!value || value === NO_TEMPLATE_VALUE ? null : value)
-            }
-            disabled={isLoading || save.isPending}
+            onValueChange={(value) => {
+              const key = !value || value === NO_TEMPLATE_VALUE ? null : value;
+              if (key === defaultTemplateKey) return;
+              saving.start({
+                place: DEFAULT_TEMPLATE_PLACE,
+                edit: (settings) => ({ ...settings, defaultTemplateKey: key }),
+              });
+            }}
+            disabled={isLoading}
           >
             <SelectTrigger id="default-issue-template" variant="ghost" tone="subtle">
               {defaultTemplateKey
@@ -229,57 +217,38 @@ export function QueryTemplatesPanel({
       <SettingsSection title={<FormattedMessage {...messages.assigneeByTemplateLabel} />}>
         {issueSheetTemplates.map((template) => {
           const serverBinding = serverBindingByTemplate.get(template.key);
-          const draftUserId = assigneeByTemplate[template.key] ?? null;
-          // Stale only while the draft still matches the exact binding the server flagged as
-          // no-longer-assignable — picking any member from the (already-filtered-to-assignable)
-          // picker below replaces it and clears this.
+          const assigneeId = assigneeByTemplate[template.key] ?? null;
+          // Until somebody else is chosen.
           const isStale = Boolean(
-            draftUserId && isUnchangedStaleAssignee(serverBinding, draftUserId),
+            assigneeId && isUnchangedStaleAssignee(serverBinding, assigneeId),
           );
 
           return (
-            <SettingsItem key={template.key} label={issueSheetTemplateLabel(intl, template.key)}>
+            <SettingsItem
+              key={template.key}
+              label={issueSheetTemplateLabel(intl, template.key)}
+              done={done.markAt(template.key)}
+              note={failureAt(template.key)}
+            >
               {isStale ? (
                 <Badge variant="outline">
                   <FormattedMessage {...messages.staleAssigneeBadge} />
                 </Badge>
               ) : null}
               <IssueAssigneePicker
-                value={isStale ? null : draftUserId}
+                value={isStale ? null : assigneeId}
                 members={members}
                 isLoading={areMembersLoading}
-                disabled={save.isPending}
+                disabled={isLoading}
                 size="sm"
-                onChange={(userId) =>
-                  setAssigneeByTemplate((current) => {
-                    const next = { ...current };
-                    if (userId) {
-                      next[template.key] = userId;
-                    } else {
-                      delete next[template.key];
-                    }
-                    return next;
-                  })
-                }
+                onChange={(userId) => {
+                  if (userId !== assigneeId) changeAssignee(template.key, userId);
+                }}
               />
             </SettingsItem>
           );
         })}
       </SettingsSection>
-
-      <Box display="flex" alignX="end" border="top" paddingTop="2u">
-        <Button
-          type="button"
-          pending={save.isPending}
-          done={done.labelAt()}
-          pendingLabel={<FormattedMessage {...messages.saving} />}
-          disabled={isLoading || !isDirty}
-          onClick={() => save.start(undefined)}
-        >
-          <FormattedMessage {...messages.saveButton} />
-        </Button>
-      </Box>
-      {failure.notice}
     </Rows>
   );
 }
