@@ -779,7 +779,7 @@ function NavigationGroupItems({
                 ) : null}
               </SidebarMenuButton>
               {liveLabel ? (
-                <SidebarMenuBadge appearance={dotLabel ? "dot" : "count"}>
+                <SidebarMenuBadge appearance={dotLabel ? "dot" : "errors"}>
                   {dotLabel ? null : (
                     <Text tagName="span" size="inherit" aria-hidden>
                       {formatNavigationCount(qaErrors)}
