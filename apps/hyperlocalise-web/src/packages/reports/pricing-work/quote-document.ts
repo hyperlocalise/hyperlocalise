@@ -54,6 +54,7 @@ export function quoteDocument(intl: IntlShape, estimate: CostEstimateReport, quo
   ) => escapeHtml(intl.formatMessage(descriptor, values));
   const day = (value: string) =>
     escapeHtml(
+      // oxlint-disable-next-line hyperlocalise/one-date-look -- A printed letter writes the month in full.
       intl.formatDate(`${value}T00:00:00Z`, {
         day: "numeric",
         month: "long",

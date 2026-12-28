@@ -55,6 +55,7 @@ import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { isService, serviceName } from "@/packages/projects/tracking-syncs/content-source";
+import { formatDayAndTime } from "@/lib/time-zone/format-timestamp";
 
 import {
   isStringComment,
@@ -213,13 +214,7 @@ export function formatNewDueDate(
   previousDueAt: string | null | undefined,
   intl: IntlShape,
 ) {
-  const format = (value: string) =>
-    intl.formatDate(value, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
+  const format = (value: string) => formatDayAndTime(value, intl);
   return previousDueAt && Date.parse(previousDueAt) !== Date.parse(dueAt)
     ? intl.formatMessage(messages.nowDueWas, {
         dueAt: format(dueAt),

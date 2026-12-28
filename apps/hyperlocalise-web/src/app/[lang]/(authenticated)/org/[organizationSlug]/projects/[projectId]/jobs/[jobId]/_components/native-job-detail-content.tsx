@@ -133,6 +133,7 @@ import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.
 import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import { ModelName } from "@/components/model-picker/model-name";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 import { jobModelConnection, JobLanguageModels } from "./job-language-models";
 import { readJobLanguageModels, readJobModel } from "./job-model";
 import {
@@ -1386,7 +1387,7 @@ function answerProperties(job: JobDetailRecord, intl: IntlShape) {
       label: intl.formatMessage(taskAnswerMessages.answerLabel),
       value: job.ownerAcceptedAt
         ? intl.formatMessage(taskAnswerMessages.answerAccepted, {
-            date: intl.formatDate(job.ownerAcceptedAt, { month: "short", day: "numeric" }),
+            date: formatDay(job.ownerAcceptedAt, intl),
           })
         : intl.formatMessage(taskAnswerMessages.answerPending),
     });

@@ -71,6 +71,7 @@ export function KeywordAnalysis({
                 estimated={!sample}
                 points={history.map(({ month, volume }) => ({
                   label: intl.formatDate(monthDate(month), { month: "short", timeZone: "UTC" }),
+                  // oxlint-disable-next-line hyperlocalise/one-date-look -- A month without a day.
                   title: intl.formatDate(monthDate(month), fullMonth),
                   value: volume,
                 }))}

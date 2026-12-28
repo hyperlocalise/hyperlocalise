@@ -79,6 +79,7 @@ import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import { QaProjectsTable } from "@/packages/qa/following-scans/qa-projects-table";
 import { QaWorkspaceOverview } from "@/packages/qa/following-scans/qa-workspace-overview";
 import { summarizeWorkspaceQa } from "@/packages/qa/following-scans/qa-workspace-summary";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -365,10 +366,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
                         qaScanMessages.lastCompleted,
                         {
-                          date: intl.formatDate(selectedReport.lastSuccessfulAt, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
+                          date: formatTimestamp(selectedReport.lastSuccessfulAt, intl),
                         },
                       )}`
                     : intl.formatMessage(qaScanMessages.failedNoResults)}

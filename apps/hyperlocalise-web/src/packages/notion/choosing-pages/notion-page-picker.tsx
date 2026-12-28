@@ -120,7 +120,9 @@ export function NotionPageList({
                   <FormattedMessage
                     {...messages.edited}
                     values={{
-                      time: <RelativeTime value={page.lastEditedAt} showTooltip={false} />,
+                      time: (
+                        <RelativeTime inSentence value={page.lastEditedAt} showTooltip={false} />
+                      ),
                     }}
                   />
                 </Text>

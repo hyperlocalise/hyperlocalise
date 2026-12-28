@@ -22,6 +22,7 @@ import type { MemoryImport } from "../memory-import";
 import { memoryImportReportMessages as messages } from "../memory-import-report.messages";
 import type { MemoryImportOutcome } from "../memory-import-review";
 import { ImportStatusBadge } from "./import-status-badge";
+import { ExactTime } from "@/components/ui/relative-time";
 
 function MetadataItem({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
@@ -96,18 +97,14 @@ export function ImportDetails({
             {memoryImport.actorDisplayName || intl.formatMessage(messages.systemActor)}
           </MetadataItem>
           <MetadataItem label={<FormattedMessage {...messages.started} />}>
-            {intl.formatDate(new Date(memoryImport.createdAt), {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+            <ExactTime value={memoryImport.createdAt} />
           </MetadataItem>
           <MetadataItem label={<FormattedMessage {...messages.completedAt} />}>
-            {memoryImport.completedAt
-              ? intl.formatDate(new Date(memoryImport.completedAt), {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })
-              : intl.formatMessage(messages.unknown)}
+            {memoryImport.completedAt ? (
+              <ExactTime value={memoryImport.completedAt} />
+            ) : (
+              intl.formatMessage(messages.unknown)
+            )}
           </MetadataItem>
           <MetadataItem label={<FormattedMessage {...messages.filename} />}>
             {filename}

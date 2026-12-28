@@ -35,6 +35,7 @@ import {
 } from "@/packages/reports/filtering-reports/reports-url-state";
 
 import { reportsLayoutMessages as messages } from "./reports-layout.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 const GROUP_LABELS = {
   overview: messages.groupOverview,
@@ -198,12 +199,7 @@ function ReportsStatus({
       <Text tagName="span" size="inherit">
         {startedAt
           ? intl.formatMessage(messages.recordingSince, {
-              date: intl.formatDate(startedAt, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                timeZone: "UTC",
-              }),
+              date: formatFullDay(startedAt.slice(0, 10), intl),
             })
           : intl.formatMessage(messages.notRecording)}
       </Text>

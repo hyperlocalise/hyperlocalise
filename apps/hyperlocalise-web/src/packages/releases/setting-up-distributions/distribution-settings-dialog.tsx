@@ -39,6 +39,7 @@ import type {
 } from "@/packages/releases/browsing-distributions/distribution";
 import { DISTRIBUTION_FORMAT_MESSAGES } from "@/packages/releases/browsing-distributions/distribution-formats";
 import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   DistributionDestinationMenu,
@@ -355,10 +356,7 @@ export function DistributionSettingsDialog({
             <>
               <OptionRow label={<FormattedMessage {...messages.publishedReleased} />}>
                 <PropertyPill disabled icon={<ReleasesIcon />}>
-                  {intl.formatDate(distribution.latestRelease.releasedAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
+                  {formatTimestamp(distribution.latestRelease.releasedAt, intl)}
                 </PropertyPill>
               </OptionRow>
               <OptionRow label={<FormattedMessage {...messages.publishedFiles} />}>

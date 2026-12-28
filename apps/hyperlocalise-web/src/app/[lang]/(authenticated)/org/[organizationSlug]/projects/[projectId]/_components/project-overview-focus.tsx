@@ -244,7 +244,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.jobFailedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.jobFailedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt, intl),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl, undefined, { inSentence: true }),
         }),
         action: intl.formatMessage(viewOnly ? messages.viewJob : messages.inspectJob),
         primary: !viewOnly,
@@ -254,7 +254,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
         title: intl.formatMessage(messages.retryQueuedTitle, { name: jobTitle(item.job, intl) }),
         subtitle: intl.formatMessage(messages.retryQueuedSubtitle, {
           locales: localeList(getJobTargetLocaleIds(item.job), intl),
-          when: formatRelativeTimestamp(item.job.updatedAt, intl),
+          when: formatRelativeTimestamp(item.job.updatedAt, intl, undefined, { inSentence: true }),
         }),
         action: intl.formatMessage(messages.viewRun),
         primary: false,
@@ -293,7 +293,7 @@ function attentionCopy(item: AttentionItem, viewOnly: boolean, intl: IntlShape) 
           cause ? intl.formatMessage(sourceCauseMessage(cause)) : null,
           lastSyncedAt
             ? intl.formatMessage(sourceStateMessages.lastSyncedAt, {
-                time: formatRelativeTimestamp(lastSyncedAt, intl),
+                time: formatRelativeTimestamp(lastSyncedAt, intl, undefined, { inSentence: true }),
               })
             : intl.formatMessage(sourceStateMessages.nothingSyncedYet),
         ]
@@ -667,7 +667,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: jobLocales(focus.jobs).length,
                 }),
-                when: <RelativeTime value={started} />,
+                when: <RelativeTime inSentence value={started} />,
               }}
             />
           </Description>

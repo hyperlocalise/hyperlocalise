@@ -37,6 +37,7 @@ import { SourceOutcomeBadge, SourceState } from "@/packages/projects/tracking-sy
 import { isSyncProvider, type SavedSync, type SyncRun } from "../content-sync";
 import { contentSyncRunError } from "../content-sync-errors";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
+import { ExactTime } from "@/components/ui/relative-time";
 
 const TRIGGERS = {
   manual: { icon: HandTapIcon, tone: "subtle", message: messages.runManual },
@@ -281,10 +282,7 @@ export function ContentSyncRuns({ runs }: { runs: SyncRun[] }) {
                     <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
                       <RunStatus run={run} />
                       <Text tagName="span" size="small">
-                        {intl.formatDate(run.startedAt, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        })}
+                        <ExactTime value={run.startedAt} />
                       </Text>
                       <Row spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
                         <Text tagName="span" size="small" tone={tone} aria-hidden>
