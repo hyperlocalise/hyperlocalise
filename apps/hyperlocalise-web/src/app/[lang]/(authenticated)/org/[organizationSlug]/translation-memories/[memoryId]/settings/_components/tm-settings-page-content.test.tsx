@@ -50,6 +50,7 @@ const settings: MemorySettings = {
   suggestionMinScore: 50,
   draftPenalty: 0,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [{ locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true }],
 };
 

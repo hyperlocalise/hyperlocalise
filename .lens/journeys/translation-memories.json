@@ -59,6 +59,11 @@
               "who": "Manager"
             },
             {
+              "id": "tm.settings.people",
+              "title": "Choose who sees the people and projects behind matches",
+              "who": "Manager"
+            },
+            {
               "id": "tm.settings.failed",
               "title": "Saving fails, and is tried again",
               "who": "Manager"

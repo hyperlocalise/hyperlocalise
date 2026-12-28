@@ -123,11 +123,11 @@ func TestMemoryEntryListWhere(t *testing.T) {
 
 func TestMemoryEntrySearchWhere(t *testing.T) {
 	mixed := "ABCDEF12-3456-4ABC-8DEF-0123456789AB"
-	where, args := memoryentries.SearchWhere(mixed, 3)
+	where, args := memoryentries.SearchWhere(mixed, false, 3)
 	require.Equal(t, `e.id=$4::uuid or e.external_key=$5 or e.management_search_vector @@ to_tsquery('simple', $6)`, where)
 	require.Equal(t, []any{strings.ToLower(mixed), mixed, "ABCDEF12:* & 3456:* & 4ABC:* & 8DEF:* & 0123456789AB:*"}, args)
 
-	where, args = memoryentries.SearchWhere("&|!", 1)
+	where, args = memoryentries.SearchWhere("&|!", false, 1)
 	require.Equal(t, `e.external_key=$2`, where)
 	require.Equal(t, []any{"&|!"}, args)
 }

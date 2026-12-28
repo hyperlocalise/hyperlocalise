@@ -266,7 +266,11 @@ import {
   type ProjectFileContentEditorQueueFile,
   type UpdateProjectBody,
 } from "./project.schema";
-import { getVisibleTeamIds, hasOrganizationWideProjectAccess } from "@/api/auth/team-access";
+import {
+  buildAccessibleProjectsWhere,
+  getVisibleTeamIds,
+  hasOrganizationWideProjectAccess,
+} from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -1993,6 +1997,12 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 ? { segmentKey: body.key ?? null, context: body.context ?? null }
                 : undefined,
             canReadFallbackLocale,
+            provenanceViewer: {
+              managesMemories: isMemoryWriteAllowed(c.var.auth.membership.role),
+              isVendor: isInVendorTeam(c.var.auth),
+              accessibleProjectsWhere: () =>
+                buildAccessibleProjectsWhere(c.var.auth, { includeGrants: true }),
+            },
           });
           countShownMemoryMatches(
             {

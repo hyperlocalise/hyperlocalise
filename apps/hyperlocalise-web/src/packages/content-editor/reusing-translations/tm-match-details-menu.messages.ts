@@ -56,4 +56,20 @@ export const tmMatchDetailsMessages = defineMessages({
     description:
       "Menu checkbox: show a note on translation memory matches that got the string's own numbers, tags, placeholders or links",
   },
+  person: {
+    defaultMessage: "Who approved or added it",
+    id: "+bvFhASIfs",
+    description:
+      "Menu checkbox: show the name of the person who approved or added each translation memory match",
+  },
+  project: {
+    defaultMessage: "Project",
+    id: "KQ1wsrLrbA",
+    description: "Menu checkbox: show the project that each translation memory match comes from",
+  },
+  changed: {
+    defaultMessage: "Last changed",
+    id: "M7ZRfsbN/Y",
+    description: "Menu checkbox: show the date each translation memory match last changed",
+  },
 });

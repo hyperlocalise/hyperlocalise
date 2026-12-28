@@ -741,6 +741,24 @@ func TestMemoryExportHoldsOnlyTheSelection(t *testing.T) {
 	}
 }
 
+func TestMemoryExportSearchDoesNotFindHiddenNames(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.exec(t, `update memory_entries set metadata='{"externalCreatedBy":"Grace","segmentKey":"cart"}' where memory_id=$1`, f.memoryID)
+
+	for options, found := range map[string]bool{
+		`{"filters":{"search":"grace"}}`:                          true,
+		`{"filters":{"search":"grace"},"hideProvenance":true}`:    false,
+		`{"filters":{"search":"cart"},"hideProvenance":true}`:     true,
+		`{"filters":{"search":"discount"},"hideProvenance":true}`: true,
+	} {
+		attemptID := f.attempt(t, "export", "export", "csv", "", options)
+		require.NoError(t, f.run(t, attemptID, "export"))
+		body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+		require.Equal(t, found, strings.Contains(body, "割引"), options)
+	}
+}
+
 func TestMemoryExportHoldsOnlyTheExportersLanguages(t *testing.T) {
 	f := newMemoryFixture(t)
 	f.seedEntry(t, "en", "ja", "Discount", "割引")

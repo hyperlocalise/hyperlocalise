@@ -364,6 +364,21 @@ export type ContentEditorTmSegmentRef =
       externalSegmentId: string;
     };
 
+/**
+ * Where a memory match comes from. A name is left out when it is not known, or when the memory
+ * hides people and projects from this person.
+ */
+export interface ContentEditorTmMatchProvenance {
+  /** When the entry last changed, as an ISO time. */
+  lastChangedAt?: string;
+  /** Who approved the entry. */
+  approvedBy?: string;
+  /** Who added the entry, when nobody is known to have approved it. */
+  addedBy?: string;
+  /** The project the entry was saved from. */
+  projectName?: string;
+}
+
 export interface ContentEditorTranslationMemoryMatch {
   id: string;
   sourceText: string;
@@ -382,6 +397,7 @@ export interface ContentEditorTranslationMemoryMatch {
   contextLabel?: string;
   /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */
   needsReview?: boolean;
+  provenance?: ContentEditorTmMatchProvenance;
   canEdit?: boolean;
   canDelete?: boolean;
   segmentRef?: ContentEditorTmSegmentRef;
