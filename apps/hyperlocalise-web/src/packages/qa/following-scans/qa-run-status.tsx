@@ -79,45 +79,43 @@ function failureMessage(code: string | null) {
   }
 }
 
+type FailedReport = Pick<ProjectQaReport, "errorCode">;
+
+export const qaFailureKind = ({ errorCode }: FailedReport) =>
+  errorCode === CANCELLED_CODE ? "stopped" : "failed";
+
+/** That a scan failed, or that someone stopped it. `QaFailureReason` has the reason. */
+export function QaFailureBadge({ report }: { report: FailedReport }) {
+  const kind = qaFailureKind(report);
+  return (
+    <StatusBadge status={kind}>
+      <FormattedMessage
+        {...(kind === "stopped" ? qaScanMessages.scanStoppedBadge : qaScanMessages.scanFailed)}
+      />
+    </StatusBadge>
+  );
+}
+
+export function QaFailureReason({ report }: { report: FailedReport }) {
+  return <FormattedMessage {...failureMessage(report.errorCode)} />;
+}
+
 function QaFailureStatus({
   report,
   lastSuccessfulAt,
   lastSuccessfulAction,
   onRetry,
   isRetrying,
-  compact,
 }: {
   report: RunStatusReport;
   lastSuccessfulAt?: string | null;
   lastSuccessfulAction?: ReactNode;
   onRetry?: () => void;
   isRetrying?: boolean;
-  compact?: boolean;
 }) {
   const intl = useIntl();
   const reason = intl.formatMessage(failureMessage(report.errorCode));
   const stopped = report.errorCode === CANCELLED_CODE;
-  if (compact) {
-    return (
-      <Row
-        spacing="1u"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        textSize="small"
-        width="auto"
-      >
-        <StatusBadge status={stopped ? "stopped" : "failed"}>
-          {intl.formatMessage(
-            stopped ? qaScanMessages.scanStoppedBadge : qaScanMessages.scanFailed,
-          )}
-        </StatusBadge>
-        <Text tagName="span" wrapStyle="pretty" tone="subtle" size="inherit">
-          {reason}
-        </Text>
-      </Row>
-    );
-  }
   const attemptedAt = report.startedAt ?? report.createdAt;
   return (
     <section
@@ -343,7 +341,6 @@ export function QaRunStatus({
   isRetrying,
   lastSuccessfulAt,
   lastSuccessfulAction,
-  compact,
   onStop,
   isStopping,
 }: {
@@ -355,7 +352,6 @@ export function QaRunStatus({
   isStopping?: boolean;
   lastSuccessfulAt?: string | null;
   lastSuccessfulAction?: ReactNode;
-  compact?: boolean;
 }) {
   const intl = useIntl();
   if (!report)
@@ -375,17 +371,9 @@ export function QaRunStatus({
         isRetrying={isRetrying}
         lastSuccessfulAt={lastSuccessfulAt}
         lastSuccessfulAction={lastSuccessfulAction}
-        compact={compact}
       />
     );
   if (report.status !== "succeeded") {
-    if (compact) {
-      return (
-        <Box role="status">
-          <QaNotice message={intl.formatMessage(qaScanMessages.running)} />
-        </Box>
-      );
-    }
     return <QaRunningStatus report={report} onStop={onStop} isStopping={isStopping} />;
   }
   const skipped = Object.entries(report.summary.skippedChecksByLocale ?? {})

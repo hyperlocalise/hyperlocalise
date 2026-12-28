@@ -30,11 +30,6 @@ export const domainListMessages = defineMessages({
     id: "q9d2cxIVou",
     description: "Error when the domains list fails to load",
   },
-  loading: {
-    defaultMessage: "Loading domains…",
-    id: "uSp36HVYw0",
-    description: "Loading state for the workspace domains list",
-  },
   emptyTitle: {
     defaultMessage: "No linked domains yet",
     id: "/ga0PCFNu5",
@@ -84,11 +79,6 @@ export const domainListMessages = defineMessages({
     defaultMessage: "Actions",
     id: "oiAmeHPTS8",
     description: "Domains list column of buttons, read out by screen readers only",
-  },
-  openDomain: {
-    defaultMessage: "Open",
-    id: "NBDQ/KtIXb",
-    description: "Open a linked domain home",
   },
   scoreUnavailable: {
     defaultMessage: "No score",
