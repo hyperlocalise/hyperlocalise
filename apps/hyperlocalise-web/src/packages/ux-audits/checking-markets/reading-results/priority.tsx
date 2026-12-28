@@ -18,9 +18,9 @@ import type { UxAuditPriority } from "../ux-audit";
 import { uxAuditMessages as messages } from "../ux-audit.messages";
 
 const ICONS = {
-  fix_first: { icon: WarningOctagonIcon, className: "size-4.5 shrink-0 text-destructive" },
-  fix_soon: { icon: WarningIcon, className: "size-4.5 shrink-0 text-warning" },
-  minor: { icon: InfoIcon, className: "size-4.5 shrink-0 text-muted-foreground" },
+  fix_first: { icon: WarningOctagonIcon, className: "size-4 shrink-0 text-destructive" },
+  fix_soon: { icon: WarningIcon, className: "size-4 shrink-0 text-warning" },
+  minor: { icon: InfoIcon, className: "size-4 shrink-0 text-muted-foreground" },
 } as const satisfies Record<UxAuditPriority, { icon: typeof InfoIcon; className: string }>;
 
 const NAMES: Record<UxAuditPriority, MessageDescriptor> = {

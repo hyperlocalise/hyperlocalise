@@ -139,7 +139,7 @@ function StatusGroupHeader({
       aria-expanded={!collapsed}
       onClick={onToggle}
     >
-      {createElement(chevron, { className: "size-3 text-muted-foreground" })}
+      {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
       <IssueStatusIcon status={status} className="size-3.5" />
       <Text tagName="span" size="inherit">
         {label}

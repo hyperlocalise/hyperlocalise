@@ -978,7 +978,7 @@ function TableGroupRow({
               <Caret
                 aria-hidden
                 className={cn(
-                  "size-3 shrink-0 text-muted-foreground",
+                  "size-3.5 shrink-0 text-muted-foreground",
                   collapsed && "rtl:rotate-180",
                 )}
               />

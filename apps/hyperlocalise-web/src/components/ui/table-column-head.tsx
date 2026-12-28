@@ -385,7 +385,7 @@ export function TableColumnHead({
             )}
           >
             {label}
-            {direction ? <Arrow aria-hidden weight="bold" className="size-3 shrink-0" /> : null}
+            {direction ? <Arrow aria-hidden weight="bold" className="size-3.5 shrink-0" /> : null}
           </button>
         ) : (
           label

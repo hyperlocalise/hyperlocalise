@@ -66,7 +66,7 @@ export function WhatsNewList({
                 <ListItem key={update.id}>
                   <Box display="flex" alignY="start" spacing="1.5u">
                     <IconTile tone={update.tone} align="text">
-                      {createElement(update.icon, { className: "size-4.5" })}
+                      {createElement(update.icon, { className: "size-5" })}
                     </IconTile>
                     <Box
                       display="flex"
