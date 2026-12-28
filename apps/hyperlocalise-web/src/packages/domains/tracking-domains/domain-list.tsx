@@ -17,25 +17,19 @@ import type { ReactElement, ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
 
 import { domainListMessages as messages } from "./domain-list.messages";
 import { DomainPageHeader } from "./domain-page-header";
-import { DomainStatusBadge } from "./domain-status-badge";
+import { DomainStatusBadge, domainStatusSortValue } from "./domain-status-badge";
 import type { TrackedDomain } from "./tracked-domain";
 
 /** Draws the app's link to a domain. */
@@ -63,6 +57,11 @@ export function DomainList({
   renderLink: RenderDomainLink;
 }) {
   const intl = useIntl();
+  const localeNames = (domain: TrackedDomain) =>
+    intl.formatList(
+      domain.locales.map((locale) => locale.label),
+      { type: "unit" },
+    );
   const hasDomains = domains !== null && domains.length > 0;
   const addDomainAction = onAddDomain ? (
     <Button type="button" size="sm" onClick={onAddDomain}>
@@ -71,103 +70,111 @@ export function DomainList({
     </Button>
   ) : undefined;
 
+  const table = useTableLayout("domains");
+  const columns: GroupedTableColumn<TrackedDomain>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.columnDomain),
+      primary: true,
+      sortValue: (domain) => domain.domainKey,
+      cell: (domain) => (
+        <RowName
+          name={renderLink({ domainId: domain.id, children: domain.domainKey })}
+          fullName={domain.domainKey}
+        />
+      ),
+    },
+    {
+      id: "status",
+      label: intl.formatMessage(messages.columnStatus),
+      kind: "status",
+      width: "medium",
+      sortValue: (domain) => domainStatusSortValue(domain.status),
+      cell: (domain) => <DomainStatusBadge status={domain.status} />,
+    },
+    {
+      id: "locales",
+      label: intl.formatMessage(messages.columnLocales),
+      kind: "number",
+      width: "text",
+      minRem: 9,
+      sortValue: (domain) => domain.locales.length,
+      cell: (domain) =>
+        domain.locales.length > 0 ? (
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={<Text tagName="span" size="inherit" display="block" lineClamp={1} />}
+            >
+              {localeNames(domain)}
+            </TooltipTrigger>
+            <TooltipContent>{localeNames(domain)}</TooltipContent>
+          </Tooltip>
+        ) : null,
+    },
+    {
+      id: "score",
+      label: intl.formatMessage(messages.columnScore),
+      numeric: true,
+      width: "narrow",
+      sortValue: (domain) => domain.score,
+      cell: (domain) =>
+        domain.score ?? <NoValue label={intl.formatMessage(messages.scoreUnavailable)} />,
+    },
+  ];
+  if (onEditLocales) {
+    columns.push({
+      id: "actions",
+      label: intl.formatMessage(messages.columnActions),
+      hideLabel: true,
+      actions: true,
+      width: "compact",
+      align: "end",
+      cell: (domain) =>
+        domain.status === "verified" ? (
+          <Button
+            size="xs"
+            variant="outline"
+            type="button"
+            onClick={() => onEditLocales(domain.id)}
+          >
+            <FormattedMessage {...messages.editLocales} />
+          </Button>
+        ) : (
+          <></>
+        ),
+    });
+  }
+
   return (
     <>
       <DomainPageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.pageTitle} />}
-        actions={hasDomains ? addDomainAction : null}
+        actions={
+          hasDomains ? (
+            <>
+              <TableColumnsMenu columns={columns} table={table} />
+              {addDomainAction}
+            </>
+          ) : null
+        }
       />
 
-      {hasDomains ? (
-        <Table
-          frame="card"
-          density="comfortable"
-          stackBelow="medium"
-          rowHover
-          aria-label={intl.formatMessage(messages.pageTitle)}
-        >
-          <TableHeader background="muted">
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.columnDomain} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnLocales} />
-              </TableHead>
-              <TableHead numeric>
-                <FormattedMessage {...messages.columnScore} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.columnStatus} />
-              </TableHead>
-              <TableHead hideLabel>
-                <FormattedMessage {...messages.columnActions} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {domains.map((domain) => (
-              <TableRow key={domain.id}>
-                <TableRowHeader overflow="anywhere">
-                  {renderLink({
-                    domainId: domain.id,
-                    className: "font-medium text-foreground underline-offset-4 hover:underline",
-                    children: domain.domainKey,
-                  })}
-                </TableRowHeader>
-                <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
-                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                    {domain.locales.map((locale) => (
-                      <Badge key={locale.id} variant="secondary">
-                        {locale.label}
-                      </Badge>
-                    ))}
-                  </Row>
-                </TableCell>
-                <TableCell
-                  numeric
-                  tone="subtle"
-                  label={<FormattedMessage {...messages.columnScore} />}
-                >
-                  {domain.score ?? (
-                    <NoValue label={intl.formatMessage(messages.scoreUnavailable)} />
-                  )}
-                </TableCell>
-                <TableCell label={<FormattedMessage {...messages.columnStatus} />}>
-                  <DomainStatusBadge status={domain.status} />
-                </TableCell>
-                <TableCell>
-                  <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
-                    {onEditLocales && domain.status === "verified" ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        type="button"
-                        onClick={() => onEditLocales(domain.id)}
-                      >
-                        <FormattedMessage {...messages.editLocales} />
-                      </Button>
-                    ) : null}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={renderLink({ domainId: domain.id })}
-                    >
-                      <FormattedMessage {...messages.openDomain} />
-                    </Button>
-                  </Row>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      {hasDomains || isLoading ? (
+        <ListTable
+          ariaLabel={intl.formatMessage(messages.pageTitle)}
+          columns={columns}
+          table={table}
+          isLoading={isLoading}
+          rows={domains ?? []}
+          getRowId={(domain) => domain.id}
+        />
       ) : (
         <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-          {isLoading || !domains ? (
+          {!domains ? (
             <Box paddingX="2u" paddingY="3u">
               <Text size="small" tone="subtle">
-                <FormattedMessage {...(isLoading ? messages.loading : messages.loadError)} />
+                <FormattedMessage {...messages.loadError} />
               </Text>
             </Box>
           ) : (

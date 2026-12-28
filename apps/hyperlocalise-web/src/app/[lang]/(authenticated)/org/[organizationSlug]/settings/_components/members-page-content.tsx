@@ -36,10 +36,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
 import { MemberProjectAccessSheet } from "./member-project-access-sheet";
-import {
-  memberPlace,
-  MembersPageView,
-} from "@/packages/workspace/managing-members/members-page-view";
+import { MembersPageView } from "@/packages/workspace/managing-members/members-page-view";
+import { memberPlace } from "@/packages/workspace/managing-members/members-table";
 import {
   resolveMembersPageState,
   type MembersListMember,

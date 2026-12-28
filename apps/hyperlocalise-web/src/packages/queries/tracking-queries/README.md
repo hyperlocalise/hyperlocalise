@@ -4,6 +4,7 @@ Which queries are open and with whom: a list by status, its filters and saved vi
 several at once, and how a query's status, priority and type look. The code calls a query an issue.
 
 - `issue-grouped-list.tsx`: `IssueGroupedList`, the queries by status, with checkboxes when it is given `selectionEnabled`
+- `issue-row-menu.tsx`: `useIssueRowMenu`, the menu of a query from a right-click or its "..." button. `editing` says what it can change
 - `issue-list-toolbar.tsx`: `IssueListToolbar`, the views, search, filters and sort above a list. What it changes is an `IssueListState`, in `issue-list-state.ts`
 - `issue-list-empty.tsx`: `IssueListEmpty`, for a list without queries, or none that match
 - `issue-bulk-action-bar.tsx`: `IssueBulkActionBar`, for the selected queries: assign, status, priority or type

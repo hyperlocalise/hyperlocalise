@@ -116,6 +116,7 @@ DELETE /v1/orgs/{}/figma-connections/{}
 POST /v1/orgs/{}/figma-connections/{}/regenerate-token
 POST /v1/orgs/{}/files
 GET /v1/orgs/{}/files/{}
+GET /v1/orgs/{}/files/{}/download-url
 GET /v1/orgs/{}/github-installation
 GET /v1/orgs/{}/github-installation/repositories
 GET /v1/orgs/{}/gitlab/projects
@@ -138,6 +139,7 @@ DELETE /v1/orgs/{}/glossaries/{}/concepts/{}
 GET /v1/orgs/{}/glossaries/{}/concepts/{}
 PATCH /v1/orgs/{}/glossaries/{}/concepts/{}
 POST /v1/orgs/{}/glossaries/{}/concepts/{}/history/{}/restore
+POST /v1/orgs/{}/glossaries/{}/concepts/{}/history/{}/restore-version
 GET /v1/orgs/{}/glossaries/{}/concepts/{}/history/{}/snapshot
 GET /v1/orgs/{}/glossaries/{}/concepts/{}/terms
 POST /v1/orgs/{}/glossaries/{}/concepts/{}/terms
@@ -384,6 +386,7 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/images/upload
 GET /v1/orgs/{}/projects/{}/files/detail/cat/guidance
 GET /v1/orgs/{}/projects/{}/files/detail/cat/guidance/documents/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/offline-size
+GET /v1/orgs/{}/projects/{}/files/detail/cat/operations/{}
 POST /v1/orgs/{}/projects/{}/files/detail/cat/operations/{}/undo
 GET /v1/orgs/{}/projects/{}/files/detail/cat/queue
 POST /v1/orgs/{}/projects/{}/files/detail/cat/queue/nearby

@@ -30,6 +30,7 @@ import {
 } from "@phosphor-icons/react";
 import { JobsIcon, PadlockIcon, QueriesIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { sharedMaxLength } from "@/packages/strings/describing-strings/shared-max-length";
 import { observer } from "mobx-react-lite";
@@ -104,6 +105,15 @@ export type ContentEditorRowMenuStringActions = {
   approve?: (segmentId: string) => void;
   targetChange?: (segmentId: string, value: string) => void;
   addToIssueSheet?: (segmentId: string) => void;
+  /**
+   * For a row with every language: the translation the menu opened on, or no `locale` when it opened
+   * on the key or the source. The status, the lock and queries are of the string's own
+   * `targetLocale` only, so the menu leaves them out on other languages.
+   */
+  cell?: {
+    locale: string | null;
+    openIn?: (segment: ContentEditorSegment, locale: string) => void;
+  };
 };
 
 /** One row's right-click area. Opening it ticks the row unless it is already ticked. */
@@ -111,17 +121,21 @@ export function ContentEditorRowMenuArea({
   controller,
   segmentId,
   onOpen,
+  outline,
   children,
 }: {
   controller: DropdownMenuController<string>;
   segmentId: string;
   onOpen: (segmentId: string) => void;
+  /** Off when the row marks itself while its parent has `data-open`. */
+  outline?: boolean;
   children: ReactNode;
 }) {
   return (
     <DropdownMenuContextTrigger
       controller={controller}
       payload={segmentId}
+      outline={outline}
       onContextMenuCapture={(event: MouseEvent<HTMLDivElement>) => {
         if (wantsNativeMenu(event)) event.stopPropagation();
       }}
@@ -239,6 +253,8 @@ const RowMenuItems = observer(function RowMenuItems({
   const count = Math.max(checked.size, 1);
   const single = count === 1;
   const segment = row.findSegment(segmentId);
+  const cellLocale = row.cell?.locale ?? null;
+  const isOwnLanguage = !row.cell || cellLocale === segment?.targetLocale;
   const selected = single
     ? segment
       ? [segment]
@@ -259,7 +275,10 @@ const RowMenuItems = observer(function RowMenuItems({
   const label = (descriptor: (typeof messages)[keyof typeof messages]) =>
     intl.formatMessage(descriptor, { count });
 
-  const approve = single && row.approve ? () => row.approve?.(segmentId) : selection.approve;
+  const approveOwn = single && row.approve ? () => row.approve?.(segmentId) : selection.approve;
+  // Ticking a plural row from its menu ticks one form, so only `row.approve` can take them all.
+  const missesPluralForms = single && !row.approve && Boolean(row.pluralFormsOf?.(segmentId));
+  const approve = isOwnLanguage && !missesPluralForms ? approveOwn : undefined;
   const shareUrl = single && segment ? (selection.shareUrlOf?.(segment) ?? null) : null;
   const canEditText =
     single && segment && row.targetChange && !isContentEditorSegmentReadOnly(segment)
@@ -272,16 +291,26 @@ const RowMenuItems = observer(function RowMenuItems({
   const statusValue = status ? <SegmentStatusBadge status={status} /> : undefined;
   const limit = sharedMaxLength(selected);
   const canSplit = Boolean(single && segment && segmentEditing?.canEdit(segment));
-  const canSendBack = Boolean(single && segment && sendBack?.canSendBack(segment));
+  const canSendBack = Boolean(isOwnLanguage && single && segment && sendBack?.canSendBack(segment));
 
-  const openItems =
-    single && segment && !row.isOpen(segmentId) ? (
+  const openIn = row.cell?.openIn;
+  const openItems = row.cell ? (
+    single && segment && cellLocale && openIn ? (
       <RowMenuItem
         icon={<ArrowSquareInIcon aria-hidden />}
-        label={intl.formatMessage(messages.open)}
-        onSelect={() => row.focus(segmentId)}
+        label={intl.formatMessage(messages.openInLanguage, {
+          language: formatLocaleDisplayName(intl, cellLocale),
+        })}
+        onSelect={() => openIn(segment, cellLocale)}
       />
-    ) : null;
+    ) : null
+  ) : single && segment && !row.isOpen(segmentId) ? (
+    <RowMenuItem
+      icon={<ArrowSquareInIcon aria-hidden />}
+      label={intl.formatMessage(messages.open)}
+      onSelect={() => row.focus(segmentId)}
+    />
+  ) : null;
 
   const reviewItems = [
     selection.approveSource && selected.some((item) => item.sourceReviewPending) ? (
@@ -355,7 +384,7 @@ const RowMenuItems = observer(function RowMenuItems({
       : [];
 
   const organiseItems = [
-    selection.lock && anyUnlocked ? (
+    isOwnLanguage && selection.lock && anyUnlocked ? (
       <RowMenuItem
         key="lock"
         icon={<PadlockIcon aria-hidden className="text-warning" />}
@@ -363,7 +392,7 @@ const RowMenuItems = observer(function RowMenuItems({
         onSelect={selection.lock}
       />
     ) : null,
-    selection.unlock && anyLocked ? (
+    isOwnLanguage && selection.unlock && anyLocked ? (
       <RowMenuItem
         key="unlock"
         icon={<OpenPadlockIcon aria-hidden className="text-warning" />}
@@ -417,7 +446,7 @@ const RowMenuItems = observer(function RowMenuItems({
   const followItems =
     single && segment
       ? [
-          row.addToIssueSheet ? (
+          isOwnLanguage && row.addToIssueSheet ? (
             <RowMenuItem
               key="issue"
               icon={<QueriesIcon aria-hidden />}
@@ -434,7 +463,7 @@ const RowMenuItems = observer(function RowMenuItems({
                 openActivity({
                   segmentId,
                   sourcePath: segment.sourcePath,
-                  targetLocale: segment.targetLocale,
+                  targetLocale: cellLocale ?? segment.targetLocale,
                   label: segment.key,
                 })
               }

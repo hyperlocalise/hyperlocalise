@@ -16,6 +16,8 @@ import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueListEmpty } from "@/packages/queries/tracking-queries/issue-list-empty";
+import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
+import type { IssueMenuEditing } from "@/packages/queries/tracking-queries/issue-row-menu";
 import { WorkspaceIssueGroupedList } from "../../_components/workspace-issue-grouped-list";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -43,6 +45,9 @@ export type OrganizationIssue = {
   createdAt: string;
   updatedAt: string;
   priority?: string | null;
+  key?: string | null;
+  segmentId?: string | null;
+  translationKeyId?: string | null;
 };
 
 export function IssuesPageView({
@@ -55,6 +60,7 @@ export function IssuesPageView({
   hasMore,
   filterBar,
   bulkActionBar,
+  editing,
   activeStatus,
   isFiltered = false,
   locales,
@@ -83,6 +89,8 @@ export function IssuesPageView({
   hasMore: boolean;
   filterBar: ReactNode;
   bulkActionBar?: ReactNode;
+  /** What the menu of a query can change. */
+  editing?: (issue: IssueGroupedListItem) => IssueMenuEditing;
   activeStatus?: string;
   /** A view, search or filter narrows the list. */
   isFiltered?: boolean;
@@ -112,6 +120,7 @@ export function IssuesPageView({
       <WorkspaceIssueGroupedList
         organizationSlug={organizationSlug}
         issues={issues}
+        editing={editing}
         summary={summary}
         activeStatus={activeStatus}
         showProject

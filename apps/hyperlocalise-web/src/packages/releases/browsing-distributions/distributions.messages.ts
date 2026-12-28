@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const distributionsMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Distributions",
+    id: "LshJ61iJG3",
+    description: "Accessible name of the list of a project's distributions",
+  },
   title: {
     defaultMessage: "Distributions",
     id: "pkhKfBOFcd",
