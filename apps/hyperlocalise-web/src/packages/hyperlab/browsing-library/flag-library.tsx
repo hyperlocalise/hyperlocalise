@@ -161,15 +161,15 @@ function FlagExperiments({ usage }: { usage: HyperlabUsage }) {
   return (
     <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <Box tagName="span" minWidth="0">
-      <CellText>
-        {first.name}
-        {others.length > 0 ? (
-          <Text tagName="span" size="xsmall" tone="subtlest">
-            {" · "}
-            <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />
-          </Text>
-        ) : null}
-      </CellText>
+        <CellText>
+          {first.name}
+          {others.length > 0 ? (
+            <Text tagName="span" size="xsmall" tone="subtlest">
+              {" · "}
+              <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />
+            </Text>
+          ) : null}
+        </CellText>
       </Box>
       <HyperlabStatusBadge experiment={first} />
     </Row>
