@@ -32,7 +32,6 @@ go_library(
         "//internal/meter",
         "//internal/nativejob",
         "//proto/billing/v1:billing",
-        "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@org_golang_google_protobuf//types/known/timestamppb",
@@ -43,8 +42,8 @@ go_integration_test(
     name = "joblifecycle_test",
     srcs = [
         "aigate_test.go",
-        "billing-end-to-end_test.go",
         "aipolicy_test.go",
+        "billing-end-to-end_test.go",
         "cause_test.go",
         "lifecycle_integration_test.go",
         "lifecycle_test.go",

@@ -40,6 +40,7 @@ const meta = {
     onBulkCreateTask: fn(),
     onBulkEditTags: fn(),
     onBulkEditLimits: fn(),
+    onBulkDeleteComments: fn(),
     onDone: fn(),
   },
 } satisfies Meta<typeof ContentEditorBulkBar>;

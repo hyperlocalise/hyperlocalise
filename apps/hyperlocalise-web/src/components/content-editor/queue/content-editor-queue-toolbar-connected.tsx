@@ -79,6 +79,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkCreateTask,
     onBulkEditTags,
     onBulkEditLimits,
+    onBulkDeleteComments,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
     onImportBilingualFile,
@@ -112,6 +113,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
     onBulkEditLimits?: () => void;
+    onBulkDeleteComments?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
     isDownloadingFilteredView?: boolean;
     onImportBilingualFile?: CatBilingualImportHandler;
@@ -249,6 +251,7 @@ export const ContentEditorQueueToolbarConnected = observer(
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
         onBulkEditLimits={onBulkEditLimits}
+        onBulkDeleteComments={onBulkDeleteComments}
         isBulkActionPending={bulk.isPending}
         bulkAction={bulk.isPending ? bulk.action : null}
         bulkActionLocale={store.showsMultilingual ? store.fileContext.targetLocale : undefined}

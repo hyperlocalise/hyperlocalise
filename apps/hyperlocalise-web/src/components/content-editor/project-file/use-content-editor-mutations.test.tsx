@@ -148,6 +148,7 @@ import {
   ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
 } from "./live-sync/content-editor-live-sync";
+import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
 import { useContentEditorMutations } from "./use-content-editor-mutations";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
@@ -1766,6 +1767,57 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     ).rejects.toThrow();
     await waitFor(() => expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1));
     expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
+  it("deletes comments in batches, and reads them again after a batch fails", async () => {
+    const deleteComments = vi
+      .fn()
+      .mockResolvedValueOnce({ deletedCount: 5 })
+      .mockResolvedValueOnce({ deletedCount: 2 })
+      .mockResolvedValueOnce({ deletedCount: 1 })
+      .mockRejectedValueOnce(new Error("The connection was lost."));
+    const goSvcClient = { cat: { deleteComments } } as unknown as GoSvcClient;
+    const queryClient = new QueryClient();
+    const { result } = renderCatMutations(undefined, goSvcClient, queryClient);
+    const externalStringIds = Array.from({ length: 201 }, (_, index) => `segment-${index + 1}`);
+    const keyOf = (externalStringId: string, targetLocale: string) =>
+      projectFileCatSegmentCommentsQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId,
+        targetLocale,
+      });
+    const { targetLocale } = contentEditorApiTestContext;
+    const isStale = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
+    const ticked = keyOf("segment-201", targetLocale);
+    const others = [keyOf("segment-900", targetLocale), keyOf("segment-201", "ja-JP")];
+    for (const key of [ticked, ...others]) queryClient.setQueryData(key, []);
+    const onProgress = vi.fn();
+
+    await act(async () => {
+      expect(
+        await result.current.deleteComments({ externalStringIds, onlyResolved: true, onProgress }),
+      ).toEqual({ deletedCount: 7 });
+    });
+    expect(deleteComments.mock.calls.map((call) => call[2])).toEqual(
+      [externalStringIds.slice(0, 200), ["segment-201"]].map((ids) => ({
+        sourcePath: contentEditorApiTestContext.sourcePath,
+        targetLocale,
+        externalStringIds: ids,
+        onlyResolved: true,
+      })),
+    );
+    expect(onProgress).toHaveBeenLastCalledWith(201, 201);
+    expect(isStale(ticked)).toBe(true);
+    expect(others.map(isStale)).toEqual([false, false]);
+    expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(externalStringIds);
+
+    queryClient.setQueryData(ticked, []);
+    await act(async () => {
+      await expect(
+        result.current.deleteComments({ externalStringIds, onlyResolved: false }),
+      ).rejects.toThrow();
+    });
+    expect(isStale(ticked)).toBe(true);
   });
 
   it("drops tags the server refuses without touching other cached lists", async () => {

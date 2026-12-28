@@ -340,6 +340,16 @@ const ContentEditorWorkspaceContainerObserver = observer(
             );
           }
         : undefined,
+      onBulkDeleteComments: review?.onDeleteComments
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onDeleteComments?.([...store.queue.checkedSegmentIds], () =>
+              store.clearChecked(),
+            );
+          }
+        : undefined,
     };
 
     const rowMenuSelection: ContentEditorRowMenuSelectionActions = {
@@ -355,6 +365,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       approveSource: bulkActions.onBulkApproveSource,
       editLabels: bulkActions.onBulkEditTags,
       editLimit: bulkActions.onBulkEditLimits,
+      deleteComments: bulkActions.onBulkDeleteComments,
       createTask: bulkActions.onBulkCreateTask,
       shareUrlOf: controller.resolvedBuildSegmentShareUrl,
     };

@@ -495,6 +495,11 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "o2Y08elyIM",
     description: "Activity log event type label for string comments",
   },
+  stringSegmentCommentsDeletedEventType: {
+    defaultMessage: "String Comments Deleted",
+    id: "r8E8CfpEAE",
+    description: "Activity log event type label for deleting the comments on strings",
+  },
   stringSegmentQaFindingIgnoredEventType: {
     defaultMessage: "QA Issue Ignored",
     id: "GILUuurR/X",
@@ -1299,6 +1304,11 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "commented on a string",
     id: "UKiNYTCKL8",
     description: "Action for a string comment activity",
+  },
+  stringSegmentCommentsDeletedAction: {
+    defaultMessage: "deleted comments on strings",
+    id: "YYnkhMFO9O",
+    description: "Action for an activity of deleting the comments on one or several strings",
   },
   stringSegmentQaFindingIgnoredAction: {
     defaultMessage: "ignored a QA issue on a string",

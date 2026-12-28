@@ -134,6 +134,7 @@ Every code path that writes a synced table today, and how it meets the rules. **
 | `setHidden`, `setMaxLength`, `setContentKind`, `setTags`, `setDesignURL` | keys | user | n/a | n/a |
 | `upsertImageUrlTranslation` (`editor-cat-images.go`) | keys, translations | user | Checked on the key id, before the AI call and in the transaction | n/a |
 | `saveComment`, `resolveComment`, `setCommentThreadResolved` | comments | user | n/a | n/a |
+| `deleteCommentsOfStrings` (`editor-cat-delete-comments.go`) | comments | user | n/a | n/a |
 | `setLocked` | segment locks | user | n/a | n/a |
 | `applyFigmaVisualContextSync` (`figma-visual-context.go`) | keys (`design_url`) | system | n/a | n/a |
 | `fillNativeSourceWordCounts` (`project-locale-progress.go`) | keys (`source_word_count`) | Untagged: the version trigger ignores this column, so it logs no change | n/a | n/a |

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { sharedMaxLength } from "@/packages/strings/describing-strings/shared-max-length";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
@@ -45,6 +46,7 @@ import {
 } from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
+import { ContentEditorDeleteCommentsDialog } from "./content-editor-delete-comments-dialog";
 import { ContentEditorKeyLimitDialog } from "./content-editor-key-limit-dialog";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
 import {
@@ -960,6 +962,7 @@ export function ProjectFileContentEditorWorkspace({
     isSavingSourceReview,
     setMaxLength,
     setMaxLengths,
+    deleteComments,
     isSavingMaxLength,
     setSourceText,
     isSavingSourceText,
@@ -1228,6 +1231,24 @@ export function ProjectFileContentEditorWorkspace({
       });
     },
     [contentEditorFile, failures, intl, keyStringIds],
+  );
+  const [commentDeletion, setCommentDeletion] = useState<{
+    stringIds: string[];
+    onDeleted: () => void;
+  } | null>(null);
+  const openDeleteCommentsDialog = useCallback(
+    (segmentIds: string[], onDeleted: () => void) => {
+      const stringIds = keyStringIds(segmentIds);
+      if (stringIds.length === 0) {
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.noCommentStringsTitle),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.noCommentStrings),
+        });
+        return;
+      }
+      setCommentDeletion({ stringIds, onDeleted });
+    },
+    [failures, intl, keyStringIds],
   );
   const glossaryTermsForQaGate = useCallback(
     async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
@@ -2171,8 +2192,9 @@ export function ProjectFileContentEditorWorkspace({
 
   // A merged row stands for several strings, and an edit would change only one of them.
   const canEditKeyDetails = Boolean(editorBehavior?.canEditKeyDetails && isNativeProject);
-  // A limit holds in every language, so it is for people who manage the strings.
-  const canSetKeyLimits = Boolean(
+  // A limit holds in every language, and deleting comments takes them from everyone, so both are
+  // for people who manage the strings.
+  const canManageTickedStrings = Boolean(
     contentEditorFile && isNativeProject && canManageStrings && !taskScoped && catGoSvcClient,
   );
   // The filter menu sets the qualifier and the other fields after this.
@@ -3436,8 +3458,11 @@ export function ProjectFileContentEditorWorkspace({
                                               ...(canEditKeyDetails
                                                 ? { onEditKeyTags: openKeyTagsDialog }
                                                 : {}),
-                                              ...(canSetKeyLimits
-                                                ? { onEditKeyLimits: openKeyLimitDialog }
+                                              ...(canManageTickedStrings
+                                                ? {
+                                                    onEditKeyLimits: openKeyLimitDialog,
+                                                    onDeleteComments: openDeleteCommentsDialog,
+                                                  }
                                                 : {}),
                                             }}
                                             initialSegmentKeyOrId={
@@ -3532,7 +3557,42 @@ export function ProjectFileContentEditorWorkspace({
                       projectId={projectId}
                       segment={linkedIssuesSegment}
                     />
-                    {canSetKeyLimits ? (
+                    {canManageTickedStrings ? (
+                      <ContentEditorDeleteCommentsDialog
+                        open={commentDeletion != null}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setCommentDeletion(null);
+                          }
+                        }}
+                        stringCount={commentDeletion?.stringIds.length ?? 0}
+                        language={formatLocaleDisplayName(intl, targetLocale)}
+                        onDelete={async (onlyResolved, onProgress) => {
+                          if (!commentDeletion) {
+                            return;
+                          }
+                          const { stringIds, onDeleted } = commentDeletion;
+                          const { deletedCount } = await deleteComments({
+                            externalStringIds: stringIds,
+                            onlyResolved,
+                            onProgress,
+                          });
+                          onDeleted();
+                          const nothingDeleted = onlyResolved
+                            ? projectFileCatWorkspaceMessages.noResolvedCommentsToDelete
+                            : projectFileCatWorkspaceMessages.noCommentsToDelete;
+                          failures.results.showOnStrings(stringIds, {
+                            title: intl.formatMessage(
+                              deletedCount > 0
+                                ? projectFileCatWorkspaceMessages.commentsDeleted
+                                : nothingDeleted,
+                              { count: deletedCount },
+                            ),
+                          });
+                        }}
+                      />
+                    ) : null}
+                    {canManageTickedStrings ? (
                       <ContentEditorKeyLimitDialog
                         open={keyLimits != null}
                         onOpenChange={(open) => {

@@ -1391,6 +1391,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Deletes the comments on several native strings in one language for good, or only the resolved
+   * threads. The count has the replies in it. Queries stay.
+   */
+  deleteComments(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      targetLocale: string;
+      externalStringIds: string[];
+      onlyResolved: boolean;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ deletedCount: number }>(
+      catPath(organizationSlug, projectId, "strings", "comments", "delete"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   /** Adds and removes tags on native strings; answers each string's tags after the change. */
   setTags(
     organizationSlug: string,

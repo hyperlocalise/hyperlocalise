@@ -110,6 +110,7 @@ var implementedEventTypes = map[string]string{
 	"string_segment_locked":                  "string_segment",
 	"string_segment_unlocked":                "string_segment",
 	"string_segment_commented":               "string_segment",
+	"string_segment_comments_deleted":        "string_segment",
 	"string_segment_qa_finding_ignored":      "string_segment",
 	"string_segment_qa_finding_reopened":     "string_segment",
 	"string_segment_qa_error_marked":         "string_segment",

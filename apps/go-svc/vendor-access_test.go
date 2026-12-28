@@ -649,6 +649,7 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 			{"lock", http.MethodPost, "/strings/locked", `{` + own + `,` + ids + `,"isLocked":true}`},
 			{"string limit", http.MethodPost, "/segments/" + f.keyID + "/max-length", `{"sourcePath":"` + f.path + `","maxLength":10}`},
 			{"limit of several strings", http.MethodPost, "/strings/max-length", `{"sourcePath":"` + f.path + `",` + ids + `,"maxLength":10}`},
+			{"comments of several strings", http.MethodPost, "/strings/comments/delete", `{` + own + `,` + ids + `,"onlyResolved":false}`},
 			{"tags", http.MethodPost, "/strings/tags", `{"sourcePath":"` + f.path + `",` + ids + `,"addTags":["x"]}`},
 			{"design link", http.MethodPost, "/segments/" + f.keyID + "/design-url", `{"sourcePath":"` + f.path + `","designUrl":"https://example.test"}`},
 			{"context note", http.MethodPost, "/segments/" + f.keyID + "/context", `{"sourcePath":"` + f.path + `","externalStringId":"` + f.keyID + `","context":"Note"}`},
