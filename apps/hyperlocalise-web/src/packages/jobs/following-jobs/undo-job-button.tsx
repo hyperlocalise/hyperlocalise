@@ -22,7 +22,7 @@ import { undoJobButtonMessages as messages } from "./undo-job-button.messages";
 
 /** What an undo of the job would do now. */
 export type UndoableJob = {
-  /** Translations the job wrote. When it is `tooLarge`, the most that can be undone. */
+  /** Translations the job wrote. When it is `tooLarge`, the most that `onUndo` can put back. */
   translationCount: number;
   /** Those that nobody changed since. */
   undoableCount: number;
@@ -34,47 +34,36 @@ export function UndoJobButton({
   job: { translationCount, undoableCount, tooLarge },
   pending = false,
   onUndo,
+  onUndoLarge,
 }: {
   job: UndoableJob;
   pending?: boolean;
   onUndo: () => void;
+  /** Undoes a job that is `tooLarge`, and asks first. Without it, such a job has no button. */
+  onUndoLarge?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   if (undoableCount === 0) return null;
-  const changedSince = translationCount - undoableCount;
-  const trigger = (
-    <Button size="xs" variant="outline" pending={pending}>
-      <ArrowCounterClockwiseIcon data-icon="inline-start" />
-      {tooLarge ? (
-        <FormattedMessage {...messages.undoAll} />
-      ) : (
-        <FormattedMessage {...messages.undo} values={{ count: undoableCount }} />
-      )}
-    </Button>
-  );
   if (tooLarge) {
+    if (!onUndoLarge) return null;
     return (
-      <ConfirmDialog
-        trigger={trigger}
-        title={<FormattedMessage {...messages.tooLargeTitle} />}
-        description={
-          <FormattedMessage
-            {...messages.tooLargeDescription}
-            values={{ limit: translationCount }}
-          />
-        }
-        cancelLabel={<FormattedMessage {...messages.close} />}
-        confirmLabel={<FormattedMessage {...messages.confirm} />}
-        insteadOfConfirm={null}
-        onConfirm={() => {}}
-      />
+      <Button size="xs" variant="outline" pending={pending} onClick={onUndoLarge}>
+        <ArrowCounterClockwiseIcon data-icon="inline-start" />
+        <FormattedMessage {...messages.undoAll} />
+      </Button>
     );
   }
+  const changedSince = translationCount - undoableCount;
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={setOpen}
-      trigger={trigger}
+      trigger={
+        <Button size="xs" variant="outline" pending={pending}>
+          <ArrowCounterClockwiseIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.undo} values={{ count: undoableCount }} />
+        </Button>
+      }
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} values={{ count: undoableCount }} />}
       cancelLabel={<FormattedMessage {...messages.cancel} />}

@@ -268,6 +268,8 @@ func TestUndoOneLanguage(t *testing.T) {
 	require.Equal(t, 1, f.result(f.work(f.scope.Pool, f.start().ID)).RestoredCount)
 	require.Equal(t, "|draft", f.now(keyID, "fr"))
 	require.Equal(t, "Job|needs_review", f.now(keyID, "de"))
+	require.Equal(t, "fr 1 0", f.scan(`
+		select concat_ws(' ', locale, payload->>'restoredCount', payload->>'skippedCount') from job_events where job_id = $1 and type = 'job_undone'`, f.jobID))
 }
 
 func TestUndoRemovesOnlyTheJobsDraftsFromMemories(t *testing.T) {

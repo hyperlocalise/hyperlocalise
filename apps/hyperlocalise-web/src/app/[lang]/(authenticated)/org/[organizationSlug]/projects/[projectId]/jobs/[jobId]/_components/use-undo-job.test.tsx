@@ -27,12 +27,15 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 
 beforeEach(() => vi.clearAllMocks());
 
+const undoLarge = { ask: vi.fn(), isPending: false };
+
 function UndoJob({ enabled }: { enabled: boolean }) {
   const { action, notice } = useUndoJob({
     organizationSlug: "acme",
     projectId: "p1",
     jobId: "job_1",
     enabled,
+    undoLarge,
   });
   return (
     <>
@@ -99,4 +102,16 @@ it("has no button for a job that wrote no translations", async () => {
   renderUndo();
   await vi.waitFor(() => expect(mocks.operation).toHaveBeenCalledOnce());
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("hands a very large job to the undo that asks for the languages", async () => {
+  mocks.operation.mockResolvedValue({
+    translationCount: 1000,
+    undoableCount: 1000,
+    tooLarge: true,
+  });
+  renderUndo();
+  await userEvent.click(await screen.findByRole("button", { name: "Undo translations" }));
+  expect(undoLarge.ask).toHaveBeenCalledOnce();
+  expect(mocks.undoOperation).not.toHaveBeenCalled();
 });

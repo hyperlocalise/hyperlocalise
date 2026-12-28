@@ -256,9 +256,12 @@ export function StringHistory({
       </SegmentedControl>
 
       {visible.length === 0 ? (
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
-        </Text>
+        // With older rows to load, "nothing has changed" would be wrong.
+        entries.length === 0 && onLoadOlder ? null : (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...(entries.length === 0 ? messages.empty : messages.filterEmpty)} />
+          </Text>
+        )
       ) : (
         <Timeline
           items={visible}
