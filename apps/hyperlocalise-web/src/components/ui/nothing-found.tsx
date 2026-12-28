@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FunnelXIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { FunnelXIcon, XIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "./button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty";
+import { EmptyScene } from "./empty-scene";
 import { Row } from "./layout/row";
 import {
   nothingFoundFilterTitles,
@@ -34,7 +35,7 @@ export type NothingFoundSearch = Pick<
 >;
 
 /**
- * Stands in for the rows of a list when a search or filters leave none: what was typed, where it
+ * Stands in for the rows of a list when a search or filters leave none: the unicorn, what was typed, where it
  * looked, and a way out. Show it once the search has answered, never while it runs. For a list that
  * has nothing in it at all, use `Empty`.
  */
@@ -74,16 +75,14 @@ export function NothingFound({
   return (
     <Empty size={size} frame={frame} role="status" data-nothing-found={things}>
       <EmptyHeader>
+        <EmptyScene scene="search" size="small" />
         <EmptyTitle typographyRole="label-title">
-          <Row spacing="1u" alignY="center" alignX="center" width="auto">
-            <MagnifyingGlassIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 wrap-anywhere">
-              <FormattedMessage
-                {...(typed ? nothingFoundTitles : nothingFoundFilterTitles)[things]}
-                values={{ query: typed }}
-              />
-            </span>
-          </Row>
+          <span className="min-w-0 wrap-anywhere">
+            <FormattedMessage
+              {...(typed ? nothingFoundTitles : nothingFoundFilterTitles)[things]}
+              values={{ query: typed }}
+            />
+          </span>
         </EmptyTitle>
         {typed && (where || isFiltered) ? (
           <EmptyDescription>

@@ -177,8 +177,8 @@ export const NoResults: Story = {
     await expect(canvas.getByRole("button", { name: /^Strings.*No strings/ })).toBeInTheDocument();
     // The empty list's own, below the one in the row of active filters.
     await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
+    // What was typed stays.
     await expect(args.onQueryChange).toHaveBeenCalledWith({
-      search: "",
       filter: "all",
       source: "all",
       sourcePath: null,

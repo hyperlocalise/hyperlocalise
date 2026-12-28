@@ -259,10 +259,11 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 - **When a search or filters leave a list empty, it always says so with [`NothingFound`](apps/hyperlocalise-web/src/components/ui/nothing-found.tsx): what was typed, where it looked, and Clear search and Clear filters, each on its own.**
   Clear search keeps the filters and Clear filters keeps the search, because one of them is often enough. Another way out, such as Search in comments, comes first. Show it only once the search has answered: until then the list keeps its loading state. A new kind of list adds its sentences to [`nothing-found.messages.ts`](apps/hyperlocalise-web/src/components/ui/nothing-found.messages.ts).
   Why: people need to know whether the thing isn't there or the search looked somewhere else, and typing everything again costs them time.
-  Not for: a list that has nothing in it yet (`Empty`, with its first action), or menus and pickers, which say it in one line without buttons, because the search field is right above. No unicorn.
+  Not for: a list that has nothing in it yet (`Empty`, with its first action), or menus and pickers, which say it in one line without buttons, because the search field is right above.
   Lint: `hyperlocalise/one-nothing-found`.
   Example: [`nothing-found.stories.tsx`](apps/hyperlocalise-web/src/components/ui/nothing-found.stories.tsx).
-  <!-- 2026-12-28: same request as the marker (HL-2642) -->
+  The unicorn stands above it, beside an empty magnifying glass.
+  <!-- 2026-12-28: same request as the marker (HL-2642), then "not found should have unicorn" -->
 
 - **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
   Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
@@ -483,7 +484,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | --- | --- | --- | --- |
   | The unicorn's face | This is AI | Buttons, menu items, the agent's avatar, the writer of a text | Decoration, automations without AI |
   | The unicorn moving | The agent is working right now | The agent's progress and chat | Loading, saving, uploading, exporting |
-  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export | Empty search results, no access, errors, dialogs, small panels |
+  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export. Also a list where search or filters found nothing | The one line of a menu or picker, no access, errors, dialogs and small panels with nothing in them yet |
   | A place, from the craft landscapes | You arrive somewhere | Setup, invitations, the page of one market, marketing pages | Working screens, billing, beside the unicorn |
   | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
 
@@ -499,10 +500,10 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
   <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->
 
-- **The whole unicorn appears on an empty screen at six moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, and a page that the connection keeps closed (all five with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
+- **The whole unicorn appears on an empty screen at seven moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, a page that the connection keeps closed, and a list where search or filters found nothing (all six with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. The last one is [`NothingFound`](apps/hyperlocalise-web/src/components/ui/nothing-found.tsx), which draws it small, also in a panel or a dialog. Otherwise leave it out in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
-  <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
+  <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up". 2026-12-28: "not found should have unicorn, i thought that's one of the taste rule" -->
 
 - **Outside empty screens the unicorn turns up in three places. The card of the connection sign is one (see the next rule). In the other two it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated.**
   Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
