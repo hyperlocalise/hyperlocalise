@@ -449,7 +449,7 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 				filterSQL += " and " + f + "status = $" + strconv.Itoa(statusN)
 			}
 			if searchN > 0 {
-				filterSQL += " and " + qaFindingSearchSQL(f, searchN)
+				filterSQL += " and " + qaFindingSearchSQL(f, search, searchN)
 			}
 			return filterSQL
 		},

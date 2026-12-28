@@ -408,6 +408,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     onKeepOpen={setKeepsTable}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
                     organizationSlug={organizationSlug}
+                    isFiltered={filtered}
                     findings={findings}
                     total={findingsQuery.data?.pages[0]?.total ?? 0}
                     shownCount={findings.length}

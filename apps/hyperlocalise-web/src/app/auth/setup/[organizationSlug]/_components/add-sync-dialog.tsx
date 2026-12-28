@@ -67,8 +67,8 @@ export function AddSyncDialog({
       content={content}
       draft={draft}
       startWith={startWith}
-      // A new tab, because setup would be gone after leaving this page.
       renderIntegrationsLink={({ children, ...props }) => (
+        // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- Setup would be gone after leaving this page.
         <a href={`/org/${organizationSlug}/integrations`} target="_blank" rel="noopener" {...props}>
           {children}
         </a>

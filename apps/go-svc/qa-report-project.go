@@ -621,7 +621,7 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 				filterSQL.WriteString(" and " + f + fmt.Sprintf(condition.sql, condition.arg))
 			}
 			if searchN > 0 {
-				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, searchN))
+				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, search, searchN))
 			}
 			return filterSQL.String()
 		},

@@ -543,6 +543,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                         organizationSlug={organizationSlug}
                         projectId={projectId}
                         findings={findings}
+                        isFiltered={filtered}
                         total={detail.data?.pages[0]?.total ?? 0}
                         shownCount={findings.length}
                         canPromote={canReview}

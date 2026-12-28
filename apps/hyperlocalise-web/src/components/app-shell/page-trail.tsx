@@ -35,6 +35,11 @@ function isReopened() {
   return type === "reload" || type === "back_forward";
 }
 
+function referrerPath() {
+  const referrer = URL.parse(document.referrer);
+  return referrer?.origin === window.location.origin ? referrer.pathname : undefined;
+}
+
 /**
  * Keeps the trail of this tab in step with the address, and puts people back where they were on a
  * page when they return to it. The page's scroll area carries `data-page-scroll`.
@@ -56,8 +61,8 @@ export function PageTrail({ userId }: { userId: string }) {
     if (isFirstRef.current) {
       isFirstRef.current = false;
       const saved = storage()?.getItem(storageKey);
-      if (saved) trail.restore(saved);
       isHistoryMove = isReopened();
+      if (saved) trail.restore(saved, isHistoryMove ? undefined : referrerPath());
     }
 
     const place = trail.arrive(pathname, search, isHistoryMove);

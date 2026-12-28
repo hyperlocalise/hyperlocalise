@@ -120,6 +120,12 @@ describe("TrailStore", () => {
     open(reloaded, JOB, true);
     expect(reloaded.origin?.href).toBe(MY_JOBS);
 
+    // The same after a link that loads the page in full.
+    const loaded = new TrailStore();
+    loaded.restore(trailOf(MY_JOBS).serialize(), MY_JOBS);
+    open(loaded, JOB);
+    expect(loaded.origin?.href).toBe(MY_JOBS);
+
     reloaded.restore("not JSON");
     expect(reloaded.origin).toBeNull();
   });

@@ -31,7 +31,7 @@ export type PageVisit = {
   kept?: Record<string, string>;
 };
 
-type SavedTrail = { pages: [string, PageVisit][] };
+type SavedTrail = { pages: [string, PageVisit][]; current: string | null };
 
 const MAX_PAGES = 60;
 
@@ -158,13 +158,16 @@ export class TrailStore {
   }
 
   serialize(): string {
-    const saved: SavedTrail = { pages: [...this.pages] };
+    const saved: SavedTrail = { pages: [...this.pages], current: this.current };
     return JSON.stringify(saved);
   }
 
-  restore(text: string) {
+  /** `referrer` is the page whose link loaded this one in full, if any, so that it still counts. */
+  restore(text: string, referrer?: string) {
     try {
-      this.pages = new Map((JSON.parse(text) as SavedTrail).pages);
+      const saved = JSON.parse(text) as SavedTrail;
+      this.pages = new Map(saved.pages);
+      this.current = referrer && pagePathOf(referrer) === saved.current ? saved.current : null;
     } catch {
       this.pages = new Map();
     }

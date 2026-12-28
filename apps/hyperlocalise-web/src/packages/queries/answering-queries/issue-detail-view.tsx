@@ -17,7 +17,7 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { FailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
   ArrowSquareOutIcon,
@@ -120,6 +120,7 @@ export const IssueDetailView = observer(function IssueDetailView({
   deletion,
   banner,
   contentEditorHref = null,
+  contentEditorLink,
   discussion,
   statusPanel,
 }: {
@@ -155,6 +156,8 @@ export const IssueDetailView = observer(function IssueDetailView({
   banner?: ReactNode;
   /** Where its string opens in the Content Editor: the main button on a phone. */
   contentEditorHref?: string | null;
+  /** The app's own link to `contentEditorHref`, so that the editor opens without a reload. */
+  contentEditorLink?: ReactElement;
   /** Who follows the query and what they say: `IssueWatchControl` and `IssueCommentThread`. */
   discussion: ReactNode;
   /** The fields every query has: `IssueStatusPanel`. */
@@ -556,14 +559,10 @@ export const IssueDetailView = observer(function IssueDetailView({
             <FormattedMessage {...messages.comment} />
           </Button>
           {contentEditorHref ? (
-            <Button
-              render={
-                <a href={contentEditorHref} target="_blank" rel="noopener noreferrer">
-                  <TranslateIcon />
-                  <FormattedMessage {...statusPanelMessages.openInEditor} />
-                </a>
-              }
-            />
+            <Button render={contentEditorLink ?? <a href={contentEditorHref} />}>
+              <TranslateIcon />
+              <FormattedMessage {...statusPanelMessages.openInEditor} />
+            </Button>
           ) : null}
         </PageActions>
       ) : null}
