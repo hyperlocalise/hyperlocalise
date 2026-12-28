@@ -159,7 +159,7 @@ func TestEditorCatPageAfterAStringFindsMatchesFarAway(t *testing.T) {
 func TestEditorCatPageAfterAStringOfACommonSearch(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	seedLargeProject(t, scope, 2*editorCatSearchProbeLimit)
-	for _, search := range []string{"search=settings", "search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`)} {
+	for _, search := range []string{"search=settings", "search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`), "search=settings&queueAdvanced=" + url.QueryEscape(`{"regex":true}`)} {
 		query := "sourcePath=*&limit=20&" + search
 		want := editorCatQueuePage(t, api, scope, query+"&offset=20")
 		first := editorCatQueuePage(t, api, scope, query)

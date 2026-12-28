@@ -39,6 +39,8 @@ export function ContentEditorStringsToolbar({
   tagSearch,
   wholeWord,
   onWholeWordChange,
+  regex,
+  onRegexChange,
   filterMenu,
   viewMenu,
   moreMenu,
@@ -70,6 +72,7 @@ export function ContentEditorStringsToolbar({
   isQueueLoading = false,
   isDownloadingFilteredView = false,
   isImportingBilingualFile = false,
+  copyTranslationProgress,
 }: {
   /** The person's saved views, before the search. */
   savedViews?: ReactNode;
@@ -83,6 +86,8 @@ export function ContentEditorStringsToolbar({
   /** The search finds whole words only. */
   wholeWord?: boolean;
   onWholeWordChange?: (wholeWord: boolean) => void;
+  regex?: boolean;
+  onRegexChange?: (regex: boolean) => void;
   filterMenu?: ReactNode;
   viewMenu?: ReactNode;
   moreMenu?: ReactNode;
@@ -129,6 +134,8 @@ export function ContentEditorStringsToolbar({
   isQueueLoading?: boolean;
   isDownloadingFilteredView?: boolean;
   isImportingBilingualFile?: boolean;
+  /** The strings read so far while the whole translation is being copied. */
+  copyTranslationProgress?: { completed: number; total?: number } | null;
 }) {
   const intl = useIntl();
   const canEnterSelectionMode = Boolean(onSelectionModeChange);
@@ -226,6 +233,8 @@ export function ContentEditorStringsToolbar({
               tagSearch={tagSearch}
               wholeWord={wholeWord}
               onWholeWordChange={onWholeWordChange}
+              regex={regex}
+              onRegexChange={onRegexChange}
             />
           ) : null}
 
@@ -245,6 +254,13 @@ export function ContentEditorStringsToolbar({
                 : fileProgressMessages.preparingDownload)}
             />
           }
+        />
+      ) : null}
+      {copyTranslationProgress ? (
+        <OperationProgress
+          layout="inline"
+          label={<FormattedMessage {...fileProgressMessages.copying} />}
+          {...copyTranslationProgress}
         />
       ) : null}
       <ViewToolbarControls>

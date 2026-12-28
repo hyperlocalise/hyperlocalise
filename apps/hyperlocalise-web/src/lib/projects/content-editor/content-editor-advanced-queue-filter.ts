@@ -201,6 +201,8 @@ export const contentEditorAdvancedQueueFilterSchema = z
     match: z.literal("any").optional(),
     /** The search finds whole words only. Not a filter, but it goes where the filters go. */
     wholeWord: z.boolean().optional(),
+    /** The search is a regular expression. Kept here for the same reason; only go-svc reads it. */
+    regex: z.boolean().optional(),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
   })
@@ -256,8 +258,8 @@ export function advancedQueueFilterSupportsSourceText(providerKind: string | nul
   return providerKind == null || providerKind === "native";
 }
 
-/** Only native projects search with our own rule for words. */
-export function queueSearchSupportsWholeWords(providerKind: string | null | undefined) {
+/** Only native projects search with our own rules for whole words and regular expressions. */
+export function queueSearchSupportsMatchOptions(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
 }
 
@@ -327,6 +329,7 @@ export function compactAdvancedQueueFilter(
   }
   if (filter.match && Object.keys(compacted).length > 0) compacted.match = filter.match;
   if (filter.wholeWord) compacted.wholeWord = true;
+  if (filter.regex) compacted.regex = true;
   if (filter.jobId) compacted.jobId = filter.jobId;
 
   return compacted;
@@ -506,7 +509,11 @@ export function besideChosenQuickFilter(
 export function advancedQueueFilterScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
 ): ContentEditorAdvancedQueueFilter | undefined {
-  const scope = compactAdvancedQueueFilter({ jobId: filter?.jobId, wholeWord: filter?.wholeWord });
+  const scope = compactAdvancedQueueFilter({
+    jobId: filter?.jobId,
+    wholeWord: filter?.wholeWord,
+    regex: filter?.regex,
+  });
   return isCatQueueFilterEmpty(scope) ? undefined : scope;
 }
 
@@ -524,6 +531,7 @@ export function withoutShownScope(
   const rest = { ...filter };
   delete rest.jobId;
   delete rest.wholeWord;
+  delete rest.regex;
   if (tagsShown) {
     delete rest.includeLabelIds;
     delete rest.includeLabelMode;

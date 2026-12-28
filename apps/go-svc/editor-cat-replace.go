@@ -140,6 +140,20 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if !regex {
 		expr = regexp.QuoteMeta(find)
 	}
+	pattern, err := compileEditorCatFindPattern(expr, matchCase)
+	if err != nil {
+		return nil, err
+	}
+	replace = norm.NFC.String(replace)
+	if regex {
+		replace = editorCatReplaceTemplate(replace)
+	}
+	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+}
+
+// compileEditorCatFindPattern compiles a regular expression that a person typed. It ignores case
+// unless matchCase is set.
+func compileEditorCatFindPattern(expr string, matchCase bool) (*regexp.Regexp, error) {
 	if !matchCase {
 		expr = "(?i)" + expr
 	}
@@ -147,11 +161,7 @@ func newEditorCatReplaceMatcher(find, replace string, matchCase, wholeWord, rege
 	if err != nil {
 		return nil, editorCatFailure(400, "invalid_find_pattern", "The regular expression is not valid.")
 	}
-	replace = norm.NFC.String(replace)
-	if regex {
-		replace = editorCatReplaceTemplate(replace)
-	}
-	return &editorCatReplaceMatcher{pattern: pattern, replace: replace, regex: regex, wholeWord: wholeWord}, nil
+	return pattern, nil
 }
 
 // apply returns text with every match replaced and how many matches there were. Empty matches

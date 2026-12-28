@@ -68,6 +68,11 @@ function namesTranslatedByAuthor(filters: ContentEditorQueueActiveFilters) {
   return author?.kind === "member" || author?.kind === "job";
 }
 
+function searchMessage(advanced: ContentEditorAdvancedQueueFilter | undefined) {
+  if (advanced?.regex) return messages.activeRegexSearch;
+  return advanced?.wholeWord ? messages.activeWholeWordSearch : messages.activeSearch;
+}
+
 /** The name of the quick filter's option, or undefined to name the filter alone. */
 function qualifierName(
   intl: IntlShape,
@@ -116,12 +121,7 @@ export function describeContentEditorQueueFilters(
   }
   const search = filters.search.trim();
   if (search) {
-    lines.push(
-      intl.formatMessage(
-        filters.queueAdvanced?.wholeWord ? messages.activeWholeWordSearch : messages.activeSearch,
-        { search },
-      ),
-    );
+    lines.push(intl.formatMessage(searchMessage(filters.queueAdvanced), { search }));
   }
   const tags = filters.tagsShown ? (filters.queueAdvanced?.includeLabelIds ?? []) : [];
   if (tags.length > 0) {
