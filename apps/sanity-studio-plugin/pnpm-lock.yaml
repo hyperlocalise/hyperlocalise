@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  semver@5: 5.7.3
+  semver@5: 7.8.6
   semver@6: 6.3.2
   semver@7: 7.8.6
   fast-uri: 3.1.9
@@ -5406,10 +5406,6 @@ packages:
 
   scrollmirror@1.2.4:
     resolution: {integrity: sha512-UkEHHOV6j5cE3IsObQRK6vO4twSuhE4vtLD4UmX+doHgrtg2jRwXkz4O6cz0jcoxK5NGU7rFjyvLcWHzw7eQ5A==}
-
-  semver@5.7.3:
-    resolution: {integrity: sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==}
-    hasBin: true
 
   semver@6.3.2:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
@@ -10871,7 +10867,7 @@ snapshots:
   make-dir@2.1.0:
     dependencies:
       pify: 4.0.1
-      semver: 5.7.3
+      semver: 7.8.6
 
   math-intrinsics@1.1.0: {}
 
@@ -11787,8 +11783,6 @@ snapshots:
       compute-scroll-into-view: 3.2.2
 
   scrollmirror@1.2.4: {}
-
-  semver@5.7.3: {}
 
   semver@6.3.2: {}
 
