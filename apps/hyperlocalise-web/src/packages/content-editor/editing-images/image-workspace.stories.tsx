@@ -113,7 +113,7 @@ export const ChangedText: Story = {
     await expect(canvas.getByText("1 needs update")).toBeVisible();
     await userEvent.keyboard("Jetzt starten{Escape}");
     await expect(
-      canvas.getByRole("button", { name: "Select text layer 2: Needs update" }),
+      canvas.getByRole("button", { name: "Select text layer 2: Needs update, May not fit" }),
     ).toHaveFocus();
     await expect(canvas.getByText("2 need update")).toBeVisible();
   },

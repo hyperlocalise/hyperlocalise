@@ -39,6 +39,7 @@ export function ImageCanvas({
   peekSrc,
   peeking = false,
   stateOf,
+  mayNotFit,
   frameIds,
 }: {
   src: string;
@@ -61,6 +62,8 @@ export function ImageCanvas({
   peeking?: boolean;
   /** Where each text stands. Leave it out for the original. */
   stateOf?: (region: ImageTextRegion) => ImageTextState | null;
+  /** Whether its translation is much longer than the original. */
+  mayNotFit?: (region: ImageTextRegion) => boolean;
   /** Gives the frames ids, for the one image people come back to from the list. */
   frameIds?: string;
 }) {
@@ -163,6 +166,7 @@ export function ImageCanvas({
                 number: index + 1,
                 bounds: region.bounds,
                 state: stateOf?.(region) ?? null,
+                mayNotFit: mayNotFit?.(region),
               }))}
               selectedId={selectedId}
               frameIds={frameIds}
