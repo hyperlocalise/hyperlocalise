@@ -19,12 +19,13 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   AiCostLine,
   AiCostWarning,
-  ChangePlanButton,
+  aiCreditWayOut,
   isOutOfCredit,
   isShortOfCredit,
   StartAnyway,
   type AiCost,
 } from "@/components/ui/ai-cost";
+import { PlanWayOutButton } from "@/components/ui/plan-limit";
 import { Button } from "@/components/ui/button";
 import { LockedNote } from "@/components/ui/locked";
 import { Box } from "@/components/ui/layout/box";
@@ -744,7 +745,7 @@ export function ContentEditorVideoWorkspace(props: {
                 </>
               ) : null}
               {props.aiCost && isOutOfCredit(props.aiCost) && !generating ? (
-                <ChangePlanButton cost={props.aiCost} />
+                <PlanWayOutButton wayOut={aiCreditWayOut(props.aiCost)} />
               ) : props.onRegenerate ? (
                 <Button
                   variant={targetSrc && !needsVersion ? "outline" : "default"}

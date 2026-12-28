@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { billingSettingsContentMessages } from "@/packages/workspace/viewing-billing/billing.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { upgradePlanButtonMessages } from "@/components/billing/upgrade-plan-button.messages";
+import { planLimitMessages } from "@/components/ui/plan-limit.messages";
 import {
   AUTUMN_API_PATH_PREFIX,
   ORGANIZATION_SLUG_HEADER,
@@ -132,7 +132,7 @@ describe("billing", () => {
     await setWorkspacePlan(project.organizationId, "free");
     await page.goto(chatUrl, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await page
-      .getByText(uiText(upgradePlanButtonMessages.upgradePlan), { exact: true })
+      .getByText(uiText(planLimitMessages.changePlan), { exact: true })
       .first()
       .waitFor({ state: "visible", timeout: 30_000 });
     expect(await composer.count()).toBe(0);

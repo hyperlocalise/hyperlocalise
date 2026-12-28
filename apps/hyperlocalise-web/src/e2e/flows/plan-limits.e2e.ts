@@ -24,7 +24,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newAutomationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { integrationsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
-import { featureTeaserRegistry } from "@/components/feature-teaser/feature-teaser-registry";
+import { automationsBenefitMessages } from "@/components/plan-feature-page/plan-feature-page.messages";
 import { db, schema } from "@/lib/database/client";
 import { contentfulConnectionPanelMessages as contentfulMessages } from "@/packages/integrations/connecting-content-systems/contentful-connection-panel.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
@@ -181,7 +181,7 @@ describe("plan limits", () => {
         timeout: 60_000,
       });
       await page
-        .getByText(uiText(featureTeaserRegistry.automations.earlyAccessTitle), { exact: true })
+        .getByText(uiText(automationsBenefitMessages.benefit1), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await page.getByTestId("page-automation-new").count()).toBe(0);

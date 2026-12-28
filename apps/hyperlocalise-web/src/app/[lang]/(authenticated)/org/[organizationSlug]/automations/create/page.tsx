@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { canUseWorkspaceAutomationAssistant } from "@/lib/agents/workspace-automation-assistant-access";
 import { getMergedWorkspaceAutomationTemplates } from "@/lib/agents/workspace-automation-templates.server";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
@@ -47,7 +47,7 @@ async function CreateAutomationPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" />;
+    return <PlanFeaturePage feature="automations" organizationSlug={organizationSlug} />;
   }
 
   // Someone who cannot create workflows is told who can, whatever the plan.

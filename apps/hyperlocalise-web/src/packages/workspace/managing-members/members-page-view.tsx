@@ -25,6 +25,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 import { useTableLayout } from "@/components/ui/use-table-layout";
@@ -57,6 +58,7 @@ export function MembersPageView({
   removedMarkAt,
   assignableRoles,
   canInvite,
+  seats,
   lastActive = null,
   projectAccess = null,
   isLoading,
@@ -94,6 +96,8 @@ export function MembersPageView({
   removedMarkAt?: (email: string) => ReactNode;
   assignableRoles: WorkspaceRole[];
   canInvite: boolean;
+  /** The seats that are left. Null while it is not known. */
+  seats?: PlanLimitProps | null;
   /** Null hides the column: only people who manage members see it. */
   lastActive?: MembersLastActive | null;
   /** Null hides the column: only people who manage members see it. */
@@ -160,10 +164,12 @@ export function MembersPageView({
               <FormattedMessage {...membersPageContentMessages.rolePermissions} />
             </Button>
             {canInvite ? (
-              <Button type="button" onClick={() => onInviteOpenChange(true)}>
-                <PlusIcon />
-                <FormattedMessage {...membersPageContentMessages.inviteMember} />
-              </Button>
+              <PlanLimitedAction planLimit={seats}>
+                <Button type="button" onClick={() => onInviteOpenChange(true)}>
+                  <PlusIcon />
+                  <FormattedMessage {...membersPageContentMessages.inviteMember} />
+                </Button>
+              </PlanLimitedAction>
             ) : null}
           </>
         }
@@ -291,6 +297,7 @@ export function MembersPageView({
         isLoadingTeams={isLoadingTeams}
         teamsLoadError={teamsLoadError}
         seesEveryTeam={seesEveryTeam}
+        seats={seats}
         onOpenChange={onInviteOpenChange}
         onInvite={onInvite}
         onInvited={onInvited}

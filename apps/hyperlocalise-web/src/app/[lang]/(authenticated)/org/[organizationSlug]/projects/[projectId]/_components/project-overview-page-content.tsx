@@ -22,7 +22,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { PlanButton } from "@/components/billing/plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -498,7 +498,7 @@ export function ProjectOverviewPageContentView({
       agentProgress={agentProgress}
       aiAccess={aiAccess}
       selectingLanguages={selection.active}
-      upgradeAction={<UpgradePlanButton organizationSlug={organizationSlug} size="default" />}
+      upgradeAction={<PlanButton organizationSlug={organizationSlug} size="default" />}
       onAttentionAction={onAttentionAction}
       onTranslateAll={translateAll}
       onChooseLanguages={() => onSelectionChange({ active: true, selected: new Set() })}

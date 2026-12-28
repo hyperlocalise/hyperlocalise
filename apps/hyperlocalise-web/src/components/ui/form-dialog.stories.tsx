@@ -203,7 +203,7 @@ const AI_CREDIT = {
   leftUsd: 14.3,
   grantedUsd: 50,
   resetAt: Date.UTC(2027, 0, 1, 12),
-  changePlanHref: "/org/acme/settings/billing/plans",
+  wayOut: { can: "change", href: "/org/acme/settings/billing/plans" },
 } as const;
 
 /** A dialog that starts AI work says what it costs and what is left. */

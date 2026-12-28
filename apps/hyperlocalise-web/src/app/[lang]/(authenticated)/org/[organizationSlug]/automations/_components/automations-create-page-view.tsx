@@ -12,14 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlowArrowIcon } from "@phosphor-icons/react";
 import { useMemo, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { MissingPlanFeature } from "@/components/billing/plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { Section } from "@/components/ui/section";
 import type { WorkspaceAutomationTemplate } from "@/lib/agents/workspace-automation-templates";
 import {
@@ -50,6 +52,7 @@ export function AutomationsCreatePageView({
   organizationSlug,
   projectId,
   templates,
+  automationLimit,
   assistant,
   workflowAccess,
   creatingWorkflow = false,
@@ -61,6 +64,8 @@ export function AutomationsCreatePageView({
   organizationSlug: string;
   projectId?: string;
   templates: WorkspaceAutomationTemplate[];
+  /** The automations that are left on the plan. Null while it is not known. */
+  automationLimit?: PlanLimitProps | null;
   assistant?: AutomationsPageAssistant;
   workflowAccess: AutomationWorkflowAccess;
   creatingWorkflow?: boolean;
@@ -81,11 +86,21 @@ export function AutomationsCreatePageView({
       ),
     [automationsBasePath, templates],
   );
-  const upgradeButton = <UpgradePlanButton organizationSlug={organizationSlug} />;
+  const planNotice = (
+    <MissingPlanFeature
+      organizationSlug={organizationSlug}
+      feature="automation_workflow"
+      icon={<FlowArrowIcon />}
+      variant="outline"
+    />
+  );
 
   return (
     <PageShell data-testid="page-automations-create">
-      <PageHeader title={intl.formatMessage(messages.pageTitle)} />
+      <PageHeader
+        title={intl.formatMessage(messages.pageTitle)}
+        actions={<PlanLimitedAction planLimit={automationLimit} />}
+      />
 
       <Box
         display="flex"
@@ -123,7 +138,7 @@ export function AutomationsCreatePageView({
             agentHref={`${automationsBasePath}/new`}
             renderLink={renderAutomationLink}
             workflowAccess={workflowAccess}
-            upgradeButton={upgradeButton}
+            planNotice={planNotice}
             creatingWorkflow={creatingWorkflow && creatingTemplateId === null}
             disabled={creatingWorkflow}
             createFailure={creatingTemplateId === null ? createFailure : null}
@@ -142,7 +157,7 @@ export function AutomationsCreatePageView({
                     templateIds: VISUAL_WORKFLOW_TEMPLATE_IDS,
                     recommendedId: RECOMMENDED_VISUAL_WORKFLOW_TEMPLATE_ID,
                     access: workflowAccess,
-                    upgradeButton,
+                    planNotice,
                     creatingTemplateId: creatingWorkflow ? creatingTemplateId : null,
                     failure: createFailure
                       ? { templateId: creatingTemplateId, notice: createFailure }

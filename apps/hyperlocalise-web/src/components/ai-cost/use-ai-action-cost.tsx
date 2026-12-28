@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { FormattedMessage } from "react-intl";
 
+import { useAiCreditWayOut } from "@/components/billing/use-plan-limits";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { NumberSource } from "@/components/ui/estimate";
 import { Text } from "@/components/ui/typography";
@@ -56,6 +57,7 @@ export function useAiActionCostIn(
     },
     enabled: isAsked,
   });
+  const wayOut = useAiCreditWayOut(organizationSlug ?? "", query.data?.estimate);
   if (!isAsked) return null;
   if (query.data?.ownKey) {
     const { provider } = query.data.ownKey;
@@ -63,7 +65,7 @@ export function useAiActionCostIn(
   }
   if (query.data?.estimate) {
     return aiCostFromAnswer(query.data.estimate, {
-      organizationSlug,
+      wayOut,
       details:
         query.data.estimate.amounts?.costUsd == null ? (
           <Text size="small">

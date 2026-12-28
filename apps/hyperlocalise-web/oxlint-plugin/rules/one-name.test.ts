@@ -23,12 +23,14 @@ describe("hyperlocalise/one-name", () => {
   it("reports words that were replaced", () => {
     expect(lint(RULE, text("Ask a question"))).toHaveLength(1);
     expect(lint(RULE, text("Open Editor"))).toHaveLength(1);
+    expect(lint(RULE, text("Upgrade your plan to add more seats"))).toHaveLength(1);
     expect(lint(RULE, text("Loading issue…"), undefined, QUERIES)).toHaveLength(1);
   });
 
   it("allows the right names", () => {
     expect(lint(RULE, text("New query"))).toEqual([]);
     expect(lint(RULE, text("Open editor"))).toEqual([]);
+    expect(lint(RULE, text("Change plan"))).toEqual([]);
   });
 
   it("reports locale and segment, except where they mean something else", () => {

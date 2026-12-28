@@ -473,7 +473,6 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           projectAiDisabledBy={aiDisabledBy}
           variant="ghost"
           size="sm"
-          className="w-full justify-start rounded-xl"
         >
           {action}
         </AiFeatureAction>

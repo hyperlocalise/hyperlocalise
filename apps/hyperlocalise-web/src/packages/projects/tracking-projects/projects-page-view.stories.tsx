@@ -15,6 +15,7 @@ import { useState } from "react";
 import { PlugIcon } from "@phosphor-icons/react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { askAdminFixture, planLimitFixture } from "@/components/ui/plan-limit.fixture";
 import {
   customFieldsFixture,
   customFieldValuesFixture,
@@ -102,6 +103,27 @@ export const SortedAcrossSources: Story = {
 
 /** Only our own projects, with a way to connect a TMS. */
 export const WithoutTms: Story = { args: { tms: noTms } };
+
+const noProjectsLeft = { kind: "projects", used: 5, limit: 5 } as const;
+
+/** Once no project is left on the plan, the way out takes the place of New project. */
+export const NoProjectsLeft: Story = {
+  args: { projectLimit: planLimitFixture(noProjectsLeft) },
+  parameters: { phone: { firstRow: "tbody tr" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/No projects left on Starter/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Change plan" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "New project" })).not.toBeInTheDocument();
+  },
+};
+
+/** The same for people who can't change the plan. */
+export const NoProjectsLeftAskAnAdmin: Story = {
+  args: { projectLimit: planLimitFixture(noProjectsLeft, askAdminFixture()) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Ask an admin" })).toBeVisible();
+  },
+};
 
 export const FirstVisit: Story = {
   args: { tms: noTms, nativeProjects: [] },
