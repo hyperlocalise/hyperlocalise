@@ -30,26 +30,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "9vZyzaMOrZ",
     description: "Button to open the project in the TMS it comes from, when its name is unknown",
   },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "r8NvhQi+Bk",
-    description: "Save button label while project settings are saving",
-  },
-  saveGeneralSettings: {
-    defaultMessage: "Save general settings",
-    id: "2jv2+F2ZiK",
-    description: "Label of the button that saves the general project settings",
-  },
-  saveStyleGuideSettings: {
-    defaultMessage: "Save style guide",
-    id: "Yx0nstgZoB",
-    description: "Label of the button that saves the style guide of a project",
-  },
-  saveLocalesSettings: {
-    defaultMessage: "Save languages",
-    id: "TfdNlIBeIx",
-    description: "Label of the button that saves the languages of a project",
-  },
   loading: {
     defaultMessage: "Loading project settings...",
     id: "YwhxAul31F",
@@ -180,6 +160,11 @@ export const projectSettingsPageContentMessages = defineMessages({
     defaultMessage: "Target languages",
     id: "3dtUwBWLJd",
     description: "Label of the target languages of the project",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "dk+9qofAKe",
+    description: "Button beside a failure that saves the chosen project languages again",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the project settings",

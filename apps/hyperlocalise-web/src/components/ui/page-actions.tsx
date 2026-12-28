@@ -28,6 +28,21 @@ export function InertPageActions({ children }: { children: ReactNode }) {
   return <IsInertContext value={true}>{children}</IsInertContext>;
 }
 
+/**
+ * For a part of a page that stays mounted while it is hidden, such as a section of settings. Its
+ * buttons leave the bar of a phone meanwhile, which `hidden` on the part itself can't do.
+ */
+export function PageActionsWhileShown({
+  shown,
+  children,
+}: {
+  shown: boolean;
+  children: ReactNode;
+}) {
+  const bar = useContext(PageActionsBarContext);
+  return <PageActionsBarContext value={shown ? bar : undefined}>{children}</PageActionsBarContext>;
+}
+
 /** Gives the page inside it a bar at the bottom of a phone, which `PageActions` fills. */
 export function PageActionsArea({ children }: { children: ReactNode }) {
   const [bar, setBar] = useState<HTMLElement | null>(null);

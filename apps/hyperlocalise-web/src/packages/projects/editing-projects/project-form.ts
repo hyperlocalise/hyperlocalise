@@ -197,6 +197,36 @@ export function validateProjectForm(
   return errors;
 }
 
+/** What to enter instead in one text field of a project's settings, or null when it is right. */
+export function projectTextProblem(
+  field: "name" | "identifier" | "description" | "translationContext",
+  value: string,
+  intl: ProjectFormIntl,
+): string | null {
+  const values = { ...createEmptyProjectForm(), [field]: value };
+  const errors = validateProjectForm(values, {
+    requireLocales: false,
+    requireIdentifier: true,
+    intl,
+  });
+  return errors[field] ?? null;
+}
+
+/** What to choose instead in a project's languages. Empty when they are right. */
+export function projectLocalesProblems(
+  locales: ProjectLocales,
+  intl: ProjectFormIntl,
+): Pick<ProjectFormErrors, keyof ProjectLocales> {
+  const { sourceLocale, targetLocales } = validateProjectForm(
+    { ...createEmptyProjectForm(), ...locales },
+    { intl },
+  );
+  return {
+    ...(sourceLocale ? { sourceLocale } : {}),
+    ...(targetLocales ? { targetLocales } : {}),
+  };
+}
+
 export function projectFormHasErrors(errors: ProjectFormErrors) {
   return Object.keys(errors).length > 0;
 }
@@ -255,7 +285,9 @@ function buildMetadataPayload(values: ProjectFormValues): ProjectMetadataPayload
   };
 }
 
-function buildLocalePayload(values: ProjectFormValues) {
+export type ProjectLocales = Pick<ProjectFormValues, "sourceLocale" | "targetLocales">;
+
+export function toProjectLocalesPayload(values: ProjectLocales) {
   const normalized = normalizeProjectLocales({
     sourceLocale: values.sourceLocale,
     targetLocales: values.targetLocales,
@@ -309,7 +341,7 @@ export function toProjectPayload(
     }
     return {
       ...editPayload,
-      ...buildLocalePayload(values),
+      ...toProjectLocalesPayload(values),
     };
   }
 
@@ -319,7 +351,7 @@ export function toProjectPayload(
 
   return {
     ...payload,
-    ...buildLocalePayload(values),
+    ...toProjectLocalesPayload(values),
     ...(values.templateId ? { templateId: values.templateId } : {}),
     ...(values.dueAt ? { dueAt: values.dueAt } : {}),
     ...(values.customFields && Object.keys(values.customFields).length > 0
@@ -355,8 +387,6 @@ export function toProjectChanges(
   );
   return changes.length > 0 ? (Object.fromEntries(changes) as ProjectUpdatePayload) : null;
 }
-
-export type ProjectSettingsSection = "general" | "styleGuide" | "locales";
 
 function normalizedText(value: string | undefined) {
   return (value ?? "").trim();
@@ -425,165 +455,17 @@ function projectFormFieldIsDirty(
   return normalizedText(values[field]) !== normalizedText(baseline[field]);
 }
 
+export function projectLocalesEqual(left: ProjectLocales, right: ProjectLocales) {
+  const code = (locale: string) => canonicalizeLocale(locale) ?? locale.trim();
+  return (
+    code(left.sourceLocale) === code(right.sourceLocale) &&
+    projectFormLocalesEqual(left.targetLocales, right.targetLocales)
+  );
+}
+
 /** Whether closing the form would lose something the user entered. */
 export function projectFormIsDirty(values: ProjectFormValues, baseline: ProjectFormValues) {
   return PROJECT_FORM_FIELDS.some((field) => projectFormFieldIsDirty(field, values, baseline));
-}
-
-export function projectSettingsSectionIsDirty(
-  section: ProjectSettingsSection,
-  values: ProjectFormValues,
-  baseline: ProjectFormValues,
-  options?: { identifierOnly?: boolean },
-) {
-  switch (section) {
-    case "general":
-      if (options?.identifierOnly) {
-        return projectFormFieldIsDirty("identifier", values, baseline);
-      }
-      return (
-        projectFormFieldIsDirty("name", values, baseline) ||
-        projectFormFieldIsDirty("identifier", values, baseline) ||
-        projectFormFieldIsDirty("description", values, baseline)
-      );
-    case "styleGuide":
-      return projectFormFieldIsDirty("translationContext", values, baseline);
-    case "locales":
-      return (
-        projectFormFieldIsDirty("sourceLocale", values, baseline) ||
-        projectFormFieldIsDirty("targetLocales", values, baseline)
-      );
-  }
-}
-
-const PROJECT_SETTINGS_SECTION_FIELDS: Record<ProjectSettingsSection, (keyof ProjectFormValues)[]> =
-  {
-    general: ["name", "identifier", "description"],
-    styleGuide: ["translationContext"],
-    locales: ["sourceLocale", "targetLocales"],
-  };
-
-export function validateProjectSettingsSection(
-  section: ProjectSettingsSection,
-  values: ProjectFormValues,
-  options?: { requireIdentifier?: boolean; intl?: ProjectFormIntl },
-): ProjectFormErrors {
-  const allErrors = validateProjectForm(values, {
-    requireLocales: section === "locales",
-    requireIdentifier: section === "general" && (options?.requireIdentifier ?? true),
-    intl: options?.intl,
-  });
-  const errors: ProjectFormErrors = {};
-
-  for (const field of PROJECT_SETTINGS_SECTION_FIELDS[section]) {
-    const message = allErrors[field];
-    if (message) {
-      errors[field] = message;
-    }
-  }
-
-  return errors;
-}
-
-export function mergeProjectSettingsSectionErrors(
-  current: ProjectFormErrors,
-  section: ProjectSettingsSection,
-  nextErrors: ProjectFormErrors,
-): ProjectFormErrors {
-  const next = { ...current };
-
-  for (const field of PROJECT_SETTINGS_SECTION_FIELDS[section]) {
-    if (nextErrors[field]) {
-      next[field] = nextErrors[field];
-    } else {
-      delete next[field];
-    }
-  }
-
-  return next;
-}
-
-export function toProjectSectionPayload(
-  values: ProjectFormValues,
-  section: ProjectSettingsSection,
-  options?: { identifierOnly?: boolean },
-): ProjectUpdatePayload {
-  switch (section) {
-    case "general": {
-      const identifier = values.identifier.trim().toUpperCase();
-      if (options?.identifierOnly) {
-        return identifier ? { identifier } : {};
-      }
-      return {
-        name: values.name.trim(),
-        description: values.description.trim(),
-        ...(identifier ? { identifier } : {}),
-      };
-    }
-    case "styleGuide":
-      return {
-        translationContext: values.translationContext.trim(),
-      };
-    case "locales":
-      return buildLocalePayload(values);
-  }
-}
-
-export function applyProjectSettingsSection(
-  current: ProjectFormValues,
-  saved: ProjectFormValues,
-  section: ProjectSettingsSection,
-): ProjectFormValues {
-  switch (section) {
-    case "general":
-      return {
-        ...current,
-        name: saved.name.trim(),
-        identifier: saved.identifier.trim().toUpperCase(),
-        description: saved.description.trim(),
-      };
-    case "styleGuide":
-      return {
-        ...current,
-        translationContext: saved.translationContext.trim(),
-      };
-    case "locales":
-      return {
-        ...current,
-        sourceLocale: saved.sourceLocale,
-        targetLocales: [...saved.targetLocales],
-      };
-  }
-}
-
-export function reconcileProjectForm(
-  current: ProjectFormValues,
-  baseline: ProjectFormValues,
-  project: EditableProject,
-): { values: ProjectFormValues; baseline: ProjectFormValues } {
-  const nextBaseline = createProjectSettingsForm(project);
-
-  return {
-    baseline: nextBaseline,
-    values: {
-      name: projectFormFieldIsDirty("name", current, baseline) ? current.name : nextBaseline.name,
-      identifier: projectFormFieldIsDirty("identifier", current, baseline)
-        ? current.identifier
-        : nextBaseline.identifier,
-      description: projectFormFieldIsDirty("description", current, baseline)
-        ? current.description
-        : nextBaseline.description,
-      translationContext: projectFormFieldIsDirty("translationContext", current, baseline)
-        ? current.translationContext
-        : nextBaseline.translationContext,
-      sourceLocale: projectFormFieldIsDirty("sourceLocale", current, baseline)
-        ? current.sourceLocale
-        : nextBaseline.sourceLocale,
-      targetLocales: projectFormFieldIsDirty("targetLocales", current, baseline)
-        ? current.targetLocales
-        : nextBaseline.targetLocales,
-    },
-  };
 }
 
 export function projectFormRequiresLocales(mode: "create" | "edit", source: ProjectSource) {

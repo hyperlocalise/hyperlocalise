@@ -9,7 +9,7 @@ The general settings of a workspace.
 
 ```tsx
 <GeneralSettingsView
-  workspace={<WorkspaceSettingsFormView name={name} slug={slug} onSave={save} {...rest} />}
+  workspace={<WorkspaceSettingsFormView canUpdateWorkspace name={name} slug={slug} />}
   sampleData={<SampleWorkspace projects={projects} onAdd={add} onRemove={remove} {...rest} />}
 />
 ```

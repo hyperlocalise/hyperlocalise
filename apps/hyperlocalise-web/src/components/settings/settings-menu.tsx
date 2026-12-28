@@ -106,11 +106,14 @@ export function SettingsMenu<Id extends string>({
                   {renderItem(item.id, {
                     "aria-current": isActive ? "page" : undefined,
                     className: cn(
-                      "flex min-h-9 max-md:min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-start text-base outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                      "relative flex min-h-9 max-md:min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-start text-base outline-none touch-manipulation select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                       isStrip && "shrink-0 whitespace-nowrap md:shrink md:whitespace-normal",
+                      // In the corner on a phone, so that the items after it stay in place.
+                      isStrip &&
+                        "max-md:[&>[data-slot=status-dot]]:absolute max-md:[&>[data-slot=status-dot]]:end-1 max-md:[&>[data-slot=status-dot]]:top-1.5",
                       isActive
                         ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-                        : "text-sidebar-foreground hover:bg-sidebar-accent",
+                        : "text-sidebar-foreground hover:bg-sidebar-accent active:bg-sidebar-accent",
                     ),
                     children: (
                       <>

@@ -107,7 +107,6 @@ import {
   addTargetLocale,
   openLocaleSettings,
   readTargetLocales,
-  saveLocalesButton,
   targetLocalesField,
 } from "../helpers/project-locales";
 import {
@@ -636,7 +635,7 @@ describe("adding a language to a translated project", () => {
       expect(await frenchOption.count()).toBe(1);
       expect(await frenchOption.getAttribute("aria-checked")).toBe("true");
       await page.keyboard.press("Escape");
-      expect(await saveLocalesButton(page).isDisabled()).toBe(true);
+      expect(await readTargetLocales(projectId)).toEqual([FRENCH]);
 
       const patchLocales = (targetLocales: string[]) =>
         orgRequest(authorization, project.organizationSlug, "PATCH", `/projects/${projectId}`, {
