@@ -31,9 +31,11 @@ import {
 import { SettingsItem } from "@/components/settings/settings-item";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
+import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { apiClient } from "@/lib/api-client-instance";
 import {
   hyperlocaliseImageModelId,
@@ -139,7 +141,10 @@ export function AiEnginePageContent({
       ) : !settings ? (
         <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
-        <>
+        <ViewOnlyFields when={!settings.canManage}>
+          {settings.canManage ? null : (
+            <LockedNote kind="viewOnly">{t(messages.viewOnly)}</LockedNote>
+          )}
           <DefaultModels
             tasks={capabilities.map((id) => ({
               id,
@@ -154,7 +159,7 @@ export function AiEnginePageContent({
                 machineTranslation={id === "translation"}
                 label={label}
                 value={settings.preferences[id]}
-                disabled={!settings.canManage || isSaving}
+                disabled={isSaving}
                 open={openPicker === id}
                 onOpenChange={(open) => setOpenPicker(open ? id : undefined)}
                 onChange={(choice) => {
@@ -188,7 +193,7 @@ export function AiEnginePageContent({
                 showCaret
                 label={label}
                 value={translationModelFor(settings.preferences, locale)}
-                disabled={!settings.canManage || isSaving}
+                disabled={isSaving}
                 open={openPicker === `language:${locale}`}
                 onOpenChange={(open) => setOpenPicker(open ? `language:${locale}` : undefined)}
                 onChange={(choice) => choice && onChange(choice)}
@@ -235,7 +240,7 @@ export function AiEnginePageContent({
               }}
             />
           )}
-        </>
+        </ViewOnlyFields>
       )}
     </main>
   );
