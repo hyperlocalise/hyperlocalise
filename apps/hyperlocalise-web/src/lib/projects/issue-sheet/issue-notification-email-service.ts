@@ -14,7 +14,7 @@ import { and, asc, eq, inArray, isNull, lte, min } from "drizzle-orm";
 import { render } from "@react-email/render";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
-import { brandLogomarkEmailSrc } from "@/lib/brand/brand-assets";
+import { EMAIL_IMAGES_PATH } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
 import { env } from "@/lib/env";
@@ -69,8 +69,8 @@ type EmailEnqueueError = {
   message: string;
 };
 
-export function brandLogoUrl(): string {
-  return `${publicAppOrigin()}${brandLogomarkEmailSrc}`;
+export function emailImagesUrl(): string {
+  return `${publicAppOrigin()}${EMAIL_IMAGES_PATH}`;
 }
 
 export function unsubscribeUrl(organizationSlug: string): string {
@@ -506,15 +506,19 @@ export class IssueNotificationEmailService {
       }),
     );
     const isVendor = sendable[0]!.recipientIsVendor;
+    const now = new Date();
     const emailProps = {
       notifications: items,
+      workspaceName: rows[0]!.organizationName,
+      daily: emailFormat === "daily" && items.length > 1,
+      now,
       reader,
       inboxUrl: isVendor ? vendorHomeUrl(organizationSlug) : inboxUrl(organizationSlug),
       inboxLabel: isVendor ? openMyJobsLabel(intl) : openInboxLabel(intl),
       unsubscribeUrl: isVendor
         ? `${vendorHomeUrl(organizationSlug)}${VENDOR_TASK_UPDATES_HASH}`
         : unsubscribeUrl(organizationSlug),
-      brandLogoUrl: brandLogoUrl(),
+      imagesUrl: emailImagesUrl(),
     };
 
     try {
@@ -525,7 +529,7 @@ export class IssueNotificationEmailService {
         recipientUserId: rows[0]!.recipientUserId,
         emailFormat,
         to: recipientEmail,
-        subject: copy.subject(items),
+        subject: copy.subject(items, now),
         html,
         text,
         notificationIds: sendable.map((row) => row.id),

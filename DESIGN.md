@@ -514,6 +514,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`integrations-overview.stories.tsx`](apps/hyperlocalise-web/src/packages/integrations/browsing-integrations/integrations-overview.stories.tsx).
   <!-- 2026-12-25: "Integration setting is also ugly and doesn't have good taste" -->
 
+- **Everything we send outside the app shares one look, the facts card: what happened with its icon and color, the name of the thing, each fact on its own line, and one button that names what it opens. Build emails from [`email-parts.tsx`](apps/hyperlocalise-web/src/emails/parts/email-parts.tsx).**
+  An email with several updates puts "Needs you" first and "Other" after it, by the Inbox's own rule. The last line says why the person gets the email, only when we know, and links to where they can change or stop it.
+  Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.
+  Why: a translator reads these on a phone between other work, and in the old emails late work looked like everything else.
+  Example: [`issue-inbox-notifications-email.stories.tsx`](apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.stories.tsx).
+  <!-- 2026-12-28: chose "A. Facts card" from three mock-ups (HL-2641) -->
+
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**

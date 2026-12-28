@@ -372,14 +372,14 @@ describe("notifications outside the Inbox", () => {
       );
       expect(anaEmails!.map(({ subject }) => subject)).toEqual(["New job for you: Whole cart"]);
       expect(benEmails!.map(({ subject }) => subject)).toEqual(["New job for you: Only the total"]);
-      for (const body of [anaEmails![0]!.html, anaEmails![0]!.text]) {
-        expect(body).toContain("7 words, due Jan 5, 8:00 AM UTC");
-      }
+      const [anaEmail, benEmail] = [anaEmails![0]!, benEmails![0]!];
+      expect(anaEmail.text).toContain("7 words, due Jan 5, 8:00 AM UTC");
+      expect(anaEmail.html).toContain("Jan 5, 8:00 AM UTC");
+      expect(anaEmail.html).toContain("German (Germany)");
       // Without a due date, it says only how much there is to do.
-      for (const body of [benEmails![0]!.html, benEmails![0]!.text]) {
-        expect(body).toContain("4 words");
-        expect(body).not.toContain("due");
-      }
+      expect(benEmail.text).toContain("4 words");
+      expect(benEmail.text).not.toContain("due");
+      expect(benEmail.html).not.toContain(">Due<");
     },
     TEST_TIMEOUT_MS,
   );
