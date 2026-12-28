@@ -140,6 +140,43 @@ export const InlineTags: Story = {
   },
 };
 
+/** Finds strings by how close the memory match was that filled them: a band, or typed scores. */
+export const MemoryMatch: Story = {
+  render: () => <Filters initial={{ filter: "all" }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Memory match" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Fuzzy · 85–94%" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Fuzzy · 85–94%/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
+/** Typed scores apply once both can be scores, and in either order. */
+export const MemoryMatchScores: Story = {
+  render: () => (
+    <Filters initial={{ filter: "all", advanced: { memoryMatchFrom: 85, memoryMatchTo: 94 } }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: /Fuzzy · 85–94%/ }));
+    const from = await screen.findByRole("textbox", { name: "From" });
+    const to = screen.getByRole("textbox", { name: "To" });
+    await expect(from).toHaveValue("85");
+    await expect(to).toHaveValue("94");
+    await userEvent.clear(from);
+    await userEvent.type(from, "9");
+    await expect(from).toBeInvalid();
+    await userEvent.type(from, "9");
+    await userEvent.clear(to);
+    await userEvent.type(to, "80{Enter}");
+    await expect(await screen.findByRole("menuitemradio", { name: "80–99%" })).toBeChecked();
+    await expect(await canvas.findByRole("button", { name: /80–99%/, hidden: true })).toBeVisible();
+  },
+};
+
 /** Finds strings by the words in their comments, in the same menu as With comments. */
 export const WordsInComments: Story = {
   render: () => <Filters initial={{ filter: "all" }} />,

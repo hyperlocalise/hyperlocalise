@@ -25,6 +25,7 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
@@ -521,6 +522,37 @@ export function nativeQueueFilterTimeZone(value: string | undefined) {
   }
 }
 
+/**
+ * Keeps the strings that a job filled from the translation memory with a match of these scores.
+ * Mirrors go-svc `searchEditorCatMemoryMatches`, which says when a score still counts.
+ */
+function nativeMemoryMatchSql(
+  input: NativeQueueFilterInput,
+  { from = 1, to = IN_CONTEXT_MEMORY_MATCH_SCORE }: { from?: number; to?: number },
+) {
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  return sql`exists (
+    select 1 from ${translations}
+    left join lateral (
+      select r.origin, r.source_job_id from project_translation_revisions r
+      where r.translation_id = ${translations.id} and r.origin <> 'human'
+      order by r.created_at desc, r.id desc
+      limit 1
+    ) made on true
+    left join file_translation_segments s
+      on s.job_id = coalesce(made.source_job_id, ${translations.sourceJobId})
+      and s.locale = ${translations.targetLocale} and s.key = ${keys.key}
+    left join translation_job_key_inputs i
+      on i.job_id = coalesce(made.source_job_id, ${translations.sourceJobId})
+      and i.translation_key_id = ${keys.id} and i.target_locale = ${translations.targetLocale}
+    where ${translationMatchSql(input)}
+      and ${translations.origin} in ('memory', 'human') and trim(${translations.text}) != ''
+      and coalesce(made.origin, ${translations.origin}) = 'memory'
+      and coalesce(s.tm_score, (i.input->>'memoryMatchScore')::int) between ${from} and ${to}
+  )`;
+}
+
 type NativeQueueFilterInput = {
   organizationId: string;
   projectId: string;
@@ -670,6 +702,14 @@ export function nativeQueueFilterCondition(input: NativeQueueFilterInput) {
     }
     add(nativeNumbersSql(advanced.numbers));
     add(nativeInlineTagsSql(advanced.inlineTags));
+    if (advanced.memoryMatchFrom || advanced.memoryMatchTo) {
+      add(
+        nativeMemoryMatchSql(input, {
+          from: advanced.memoryMatchFrom,
+          to: advanced.memoryMatchTo,
+        }),
+      );
+    }
 
     if (advanced.translationStatus === "untranslated") {
       add(

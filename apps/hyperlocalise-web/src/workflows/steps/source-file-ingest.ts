@@ -126,6 +126,23 @@ export async function extractWorkbookWithHeadersFootersStep(input: {
   });
 }
 
+/** Reads a Word or PowerPoint file, or a translated copy of it, with its picture descriptions. */
+export async function extractOfficeWithAltTextStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+  importSettings: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readOfficeWithAltText } = await import("@/lib/projects/files/office-alt-text");
+  return readOfficeWithAltText({
+    content: await getStoredFileContentStep(input.storedFileId, input.organizationId),
+    sourcePath: input.sourcePath,
+    importSettings: input.importSettings,
+  });
+}
+
 /** Returns "scanned_pdf" for a PDF of scanned pages, which has no text for the CLI to extract. */
 export async function extractSourceIngestEntriesStep(
   sandboxId: string,
@@ -305,6 +322,7 @@ export async function extractOfficeSourceEntriesStep(input: {
   storedFileId: string;
   sourcePath: string;
   excelImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").ExcelImportSettings;
+  officeImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").OfficeImportSettings;
 }): Promise<ProjectSourceStringEntry[]> {
   "use step";
   const { loadProjectOfficeSourceEntries } =

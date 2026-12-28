@@ -56,14 +56,25 @@ const NAMED_PARTS: Readonly<Record<string, OfficeSegmentGroupKind>> = {
 const XLSX_SHEET_SEPARATOR = "!";
 const PDF_PAGE_BLOCK_KEY = /^page-(\d+)#(\d+)$/;
 
-/** Word and PowerPoint keys are `<part>.xml#<paragraph>`; workbook keys never name a part. */
-function partKey(key: string): { part: string; paragraph: number } | null {
+const PART_POSITION = /^(?:(\d+)|alt:\d+(:title)?)$/;
+
+type PartPosition = { paragraph: number } | { altText: "description" | "title" };
+
+/**
+ * Word and PowerPoint keys are `<part>.xml#<paragraph>`, or `<part>.xml#alt:<n>` for a picture's
+ * description and `<part>.xml#alt:<n>:title` for its title; workbook keys never name a part.
+ */
+function partKey(key: string): { part: string; position: PartPosition } | null {
   const hashIndex = key.lastIndexOf("#");
   const part = key.slice(0, hashIndex);
-  const paragraph = Number(key.slice(hashIndex + 1));
-  return hashIndex > 0 && part.endsWith(".xml") && Number.isInteger(paragraph)
-    ? { part, paragraph }
-    : null;
+  const match = PART_POSITION.exec(key.slice(hashIndex + 1));
+  if (hashIndex <= 0 || !part.endsWith(".xml") || !match) return null;
+  return {
+    part,
+    position: match[1]
+      ? { paragraph: Number(match[1]) + 1 }
+      : { altText: match[2] ? "title" : "description" },
+  };
 }
 
 /** Groups a segment key by the slide, document part, or sheet it was extracted from. */
@@ -96,17 +107,17 @@ export function officeSegmentGroup(key: string): OfficeSegmentGroup {
   return { id: "other", kind: "other" };
 }
 
-/** Cell address for sheet keys, otherwise the 1-based paragraph number. */
+/** Cell address for sheet keys, otherwise the 1-based paragraph number or which picture text. */
 export function officeSegmentPosition(
   key: string,
-): { cell: string } | { paragraph: number } | { block: number } | null {
+): { cell: string } | { block: number } | PartPosition | null {
   const pdfMatch = PDF_PAGE_BLOCK_KEY.exec(key);
   if (pdfMatch) {
     return { block: Number.parseInt(pdfMatch[2]!, 10) };
   }
   const parsed = partKey(key);
   if (parsed) {
-    return { paragraph: parsed.paragraph + 1 };
+    return parsed.position;
   }
   const separator = key.lastIndexOf(XLSX_SHEET_SEPARATOR);
   return separator > 0 ? { cell: key.slice(separator + 1) } : null;

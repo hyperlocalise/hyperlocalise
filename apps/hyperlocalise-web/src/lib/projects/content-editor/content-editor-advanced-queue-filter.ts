@@ -18,6 +18,7 @@ import {
   translationOrigins,
 } from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
@@ -141,6 +142,14 @@ const isoDateOrPeriodSchema = z
   )
   .optional();
 
+/** A memory match's score in percent. An exact match in context has the highest. */
+const memoryMatchScoreSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(IN_CONTEXT_MEMORY_MATCH_SCORE)
+  .optional();
+
 export const contentEditorAdvancedQueueFilterLabelLimit = 50;
 
 function capLabelIds(ids: readonly string[]) {
@@ -174,6 +183,12 @@ export const contentEditorAdvancedQueueFilterSchema = z
      * only. The tags people give a string are the labels above.
      */
     inlineTags: z.enum(contentEditorPresenceFilters).optional(),
+    /**
+     * Only the strings that a job filled from the translation memory with a match of this score,
+     * both ends included (native projects).
+     */
+    memoryMatchFrom: memoryMatchScoreSchema,
+    memoryMatchTo: memoryMatchScoreSchema,
     translationStatus: z.enum(contentEditorTranslationStatuses).optional(),
     approvalStatus: z.enum(contentEditorApprovalStatuses).optional(),
     qaIssues: z.enum(contentEditorPresenceFilters).optional(),
@@ -263,6 +278,11 @@ export function advancedQueueFilterSupportsSourceText(providerKind: string | nul
   return providerKind == null || providerKind === "native";
 }
 
+/** Only jobs on native projects keep the score of the memory match they filled a string with. */
+export function advancedQueueFilterSupportsMemoryMatch(providerKind: string | null | undefined) {
+  return providerKind == null || providerKind === "native";
+}
+
 /** Only native projects search with our own rules for whole words and regular expressions. */
 export function queueSearchSupportsMatchOptions(providerKind: string | null | undefined) {
   return providerKind == null || providerKind === "native";
@@ -316,6 +336,8 @@ export function compactAdvancedQueueFilter(
   if (filter.repetitions) compacted.repetitions = filter.repetitions;
   if (filter.numbers) compacted.numbers = filter.numbers;
   if (filter.inlineTags) compacted.inlineTags = filter.inlineTags;
+  if (filter.memoryMatchFrom) compacted.memoryMatchFrom = filter.memoryMatchFrom;
+  if (filter.memoryMatchTo) compacted.memoryMatchTo = filter.memoryMatchTo;
   if (filter.translationStatus) compacted.translationStatus = filter.translationStatus;
   if (filter.approvalStatus) compacted.approvalStatus = filter.approvalStatus;
   if (filter.qaIssues) compacted.qaIssues = filter.qaIssues;
@@ -566,6 +588,7 @@ export function countAdvancedQueueFilterFields(
     compacted.repetitions,
     compacted.numbers,
     compacted.inlineTags,
+    compacted.memoryMatchFrom || compacted.memoryMatchTo,
     compacted.translationStatus,
     compacted.approvalStatus,
     compacted.qaIssues || compacted.qaIssueType,

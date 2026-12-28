@@ -105,6 +105,8 @@ export function wholeFileMatchesAdvancedQueueFilter(
     { on: filter.repetitions, matches: filter.repetitions === "not_repeated" },
     { on: filter.numbers, matches: filter.numbers === "not_only" },
     { on: filter.inlineTags, matches: filter.inlineTags === "without" },
+    // Memory matches fill strings.
+    { on: filter.memoryMatchFrom || filter.memoryMatchTo, matches: false },
     {
       on: filter.translationStatus,
       matches: wholeFileTranslationMatches(subject.hasTarget, filter.translationStatus),

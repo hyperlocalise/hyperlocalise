@@ -41,6 +41,8 @@ export type ImportSettingsDraft = {
   firstLineContainsHeader: boolean | null | undefined;
   /** The text at the top and bottom of each printed page of an Excel file. */
   headersFooters: boolean;
+  /** The descriptions of pictures in a Word or PowerPoint file. */
+  altText: boolean;
   htmlIcu: boolean;
   jsonHtml: boolean;
   jsonIcu: boolean;
@@ -108,6 +110,7 @@ export function importSettingsDraft(
     })),
     firstLineContainsHeader: excel.firstLineContainsHeader,
     headersFooters: excel.headersFooters ?? false,
+    altText: settings.office?.altText ?? false,
     htmlIcu: html.icuSubfilter,
     jsonHtml: json.htmlSubfilter,
     jsonIcu: json.icuSubfilter,
@@ -128,7 +131,7 @@ function listProblem(schema: z.ZodType, list: string[]): ImportSettingsProblem |
 /** The settings to save, with what people have to put right first for a file of this `kind`. */
 export function readImportSettingsDraft(
   draft: ImportSettingsDraft,
-  kind: "html" | "json" | "excel",
+  kind: "html" | "json" | "excel" | "office",
 ): { settings: RepositorySourceFileImportSettings; problems: ImportSettingsProblems } {
   const problems: ImportSettingsProblems = {};
   const list = (field: NameList) => names(draft.lists[field]);
@@ -165,6 +168,7 @@ export function readImportSettingsDraft(
       },
       ...(draft.headersFooters ? { headersFooters: true } : {}),
     },
+    ...(draft.altText ? { office: { altText: true } } : {}),
   };
 
   const targets: Record<string, number> = {};

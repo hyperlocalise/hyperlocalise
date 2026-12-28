@@ -39,6 +39,7 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
     expect(wholeFileMatchesAdvancedQueueFilter(image, { numbers: "not_only" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { inlineTags: "with" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { inlineTags: "without" })).toBe(true);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { memoryMatchFrom: 50 })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { visibility: "hidden" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { visibility: "visible" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { translationStatus: "untranslated" })).toBe(

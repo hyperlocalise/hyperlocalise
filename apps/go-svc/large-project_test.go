@@ -119,6 +119,7 @@ var editorListRequests = []struct{ name, query string }{
 	{"filter by not only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"not_only"}`)},
 	{"filter by inline tags", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"inlineTags":"with"}`)},
 	{"filter by no inline tags", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"inlineTags":"without"}`)},
+	{"filter by memory match", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"memoryMatchFrom":85,"memoryMatchTo":94}`)},
 	{"match any filter", "sourcePath=*&queueFilter=untranslated&queueAdvanced=" + url.QueryEscape(`{"match":"any","comments":"with","statuses":["needs_review"],"qaIssues":"with"}`)},
 }
 

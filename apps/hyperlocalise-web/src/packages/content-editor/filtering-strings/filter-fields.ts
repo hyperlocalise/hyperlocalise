@@ -24,6 +24,12 @@ import {
   type ContentEditorQueueStatus,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
+import {
+  memoryMatchBandRange,
+  memoryMatchRange,
+  selectedMemoryMatchBand,
+  type MemoryMatchRange,
+} from "./memory-match-range";
 import type { ContentEditorQueueFilter } from "./queue-filter";
 
 /**
@@ -79,6 +85,7 @@ export type ContentEditorQueueFilterField =
   | "repetitions"
   | "numbers"
   | "inline_tags"
+  | "memory_match"
   | "translation_status"
   | "approval_status"
   | "screenshots"
@@ -101,6 +108,7 @@ const advancedKeys: Partial<
   repetitions: ["repetitions"],
   numbers: ["numbers"],
   inline_tags: ["inlineTags"],
+  memory_match: ["memoryMatchFrom", "memoryMatchTo"],
   translation_status: ["translationStatus"],
   approval_status: ["approvalStatus"],
   screenshots: ["screenshots"],
@@ -294,6 +302,7 @@ export function selectedQueueFilterValues(
     repetitions: one(advanced.repetitions),
     numbers: one(advanced.numbers),
     inline_tags: one(advanced.inlineTags),
+    memory_match: selectedMemoryMatchBand(memoryMatchRange(advanced)),
     translation_status: one(advanced.translationStatus),
     approval_status: one(advanced.approvalStatus),
     screenshots: one(advanced.screenshots),
@@ -304,6 +313,17 @@ export function selectedQueueFilterValues(
 export function countQueueFilterFields(filters: ContentEditorQueueFilters) {
   return Object.values(selectedQueueFilterValues(filters)).filter((values) => values.length > 0)
     .length;
+}
+
+/** Finds strings by the score of the memory match a job filled them with. No score takes it off. */
+export function setMemoryMatchFilter(
+  filters: ContentEditorQueueFilters,
+  { from, to }: MemoryMatchRange,
+): ContentEditorQueueFilters {
+  return setAdvancedQueueFilter(filters, "memory_match", {
+    memoryMatchFrom: from,
+    memoryMatchTo: to,
+  });
 }
 
 /** Looks for a text in the comments. An empty one takes the field off. */
@@ -379,6 +399,8 @@ export function toggleQueueFilterValue(
       return setAdvancedQueueFilter(filters, field, {
         inlineTags: value as ContentEditorAdvancedQueueFilter["inlineTags"],
       });
+    case "memory_match":
+      return setMemoryMatchFilter(filters, memoryMatchBandRange(value));
     case "translation_status":
       return setAdvancedQueueFilter(filters, field, {
         translationStatus: value as ContentEditorAdvancedQueueFilter["translationStatus"],

@@ -21,7 +21,10 @@ import {
   isBilingualDocumentFilename,
   isXliffFilename,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
+import {
+  readsExcelHeadersFooters,
+  readsOfficeAltText,
+} from "@/lib/projects/files/source-file-import-settings-schema";
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
@@ -31,6 +34,7 @@ import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
+  extractOfficeWithAltTextStep,
   extractWorkbookWithHeadersFootersStep,
   loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
@@ -181,6 +185,18 @@ async function extractAndImport(event: TranslationFileImportEventData) {
     const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
       await import("@/lib/projects/files/hl-entries");
     return importAndRecord(event, entriesByStoredKey(hlEntriesPayloadToStringMap(workbookEntries)));
+  }
+
+  if (importSettings && readsOfficeAltText(parsePath, importSettings)) {
+    const officeEntries = await extractOfficeWithAltTextStep({
+      organizationId: event.organizationId,
+      storedFileId: event.storedFileId,
+      sourcePath: parsePath,
+      importSettings,
+    });
+    const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
+      await import("@/lib/projects/files/hl-entries");
+    return importAndRecord(event, entriesByStoredKey(hlEntriesPayloadToStringMap(officeEntries)));
   }
 
   let sandboxId: string | null = null;

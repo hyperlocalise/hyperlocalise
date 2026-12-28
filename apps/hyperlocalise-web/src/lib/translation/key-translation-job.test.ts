@@ -700,6 +700,23 @@ describe("key jobs and the project's pre-translation settings", () => {
     });
     expect(result.translated).toEqual({ "fr-FR": 3, "de-DE": 3 });
     expect(result.memory).toEqual({ "fr-FR": 2 });
+    // The editor filters by the scores of the matches.
+    const kept = await db
+      .select()
+      .from(schema.translationJobKeyInputs)
+      .where(
+        and(
+          eq(schema.translationJobKeyInputs.jobId, job.jobId),
+          eq(schema.translationJobKeyInputs.targetLocale, "fr-FR"),
+        ),
+      );
+    expect(
+      Object.fromEntries(kept.map(({ translationKeyId, input }) => [translationKeyId, input])),
+    ).toEqual({
+      [ids.exact!]: { memoryMatchScore: 100 },
+      [ids.fuzzy!]: { memoryMatchScore: 85 },
+      [ids.none!]: expect.not.objectContaining({ memoryMatchScore: expect.anything() }),
+    });
     // Reports tells the memory's work from the model's.
     const memoryWork = mocks.recordCompletions.mock.calls
       .map(([call]) => call as { targetLocale: string; source: string; sourceEntries: object })

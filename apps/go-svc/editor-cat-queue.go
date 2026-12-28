@@ -209,6 +209,8 @@ type editorCatQueueQuery struct {
 	// repetitionMatches are the keys whose source text repeats, when the filter asks about
 	// Repetitions. queueScope reads them.
 	repetitionMatches []pgtype.UUID
+	// memoryMatches are the keys a memory match of the asked score filled. queueScope reads them.
+	memoryMatches []pgtype.UUID
 	// nearby are the only strings a search has to look in, when pageAfter reads them for a page.
 	nearby []pgtype.UUID
 	// textCollation is the PostgreSQL collation that a sort by text follows. listKeys and
@@ -1061,6 +1063,12 @@ func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editor
 	if filter := query.advancedFilter; filter != nil && filter.Repetitions != "" {
 		files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
 		if query.repetitionMatches, err = searchEditorCatRepetitions(ctx, tx, files, query.targetLocale); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
+	if query.advancedFilter.asksForMemoryMatch() {
+		files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
+		if query.memoryMatches, err = searchEditorCatMemoryMatches(ctx, tx, files, query); err != nil {
 			return editorCatQueueScope{}, err
 		}
 	}
