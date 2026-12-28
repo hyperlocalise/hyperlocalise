@@ -7,6 +7,7 @@ The page of one experiment: its versions, its audience and traffic, and its acti
 - `experiment-activity.tsx`: `HyperlabExperimentActivity`, who changed what
 
 Inside: `changing-variants` (versions, their flags and strings), `changing-traffic` (name, dates,
-audience and split) and `changing-status` (start, stop, archive, delete).
+audience and split), `changing-status` (start, stop, archive, delete) and `saving-changes` (sends
+every change of the page at once).
 
 The unsaved changes are in `HyperlabExperimentStore`, in `running-experiments`.

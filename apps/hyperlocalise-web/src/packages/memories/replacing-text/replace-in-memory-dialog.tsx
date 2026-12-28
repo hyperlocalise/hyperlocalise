@@ -236,6 +236,8 @@ export function ReplaceInMemoryDialog({
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       showDescription
+      // Closing loses only what was looked for.
+      hasChanges={false}
       failure={
         failed ? (
           <FailureNotice

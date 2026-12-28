@@ -96,7 +96,7 @@ describe("ProjectDialog", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onOpenChange).not.toHaveBeenCalled();
     const confirm = await screen.findByRole("alertdialog");
-    await user.click(within(confirm).getByRole("button", { name: "Discard changes" }));
+    await user.click(within(confirm).getByRole("button", { name: "Discard" }));
 
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });

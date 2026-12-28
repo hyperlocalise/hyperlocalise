@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
 import { useSearchParams } from "next/navigation";
@@ -44,7 +45,7 @@ import {
 } from "@/packages/qa/reviewing-findings/qa-export-menu";
 import {
   QaFindingsSkeleton,
-  QaNoMatches,
+  QaNoFindings,
 } from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
 import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
 import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
@@ -80,6 +81,9 @@ import {
 } from "@/lib/qa/qa-scorecard";
 import { workspaceQaReportsQueryKey } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import { QaProjectUiStoreProvider, useQaProjectUiStore } from "../store/qa-project-store-context";
@@ -155,6 +159,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const severity = pageStore.severity;
   const status = pageStore.status;
   const search = pageStore.search.text;
+  useKeptFilters("qa-findings", { locale, checkType, severity, status, search }, (kept) =>
+    pageStore.restoreFilters(kept),
+  );
   /** The last finding was just handled, and the list still says so. */
   const [keepsTable, setKeepsTable] = useState(false);
   const selectedRunId = pageStore.selectedRunId;
@@ -523,34 +530,43 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   {detail.isSuccess && findings.length === 0 && !keepsTable && isClean ? (
                     <QaCleanScan />
                   ) : detail.isSuccess && findings.length === 0 && !keepsTable ? (
-                    <QaNoMatches
-                      message={intl.formatMessage(
-                        report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
-                      )}
-                      onClear={filtered ? () => pageStore.clearFindingFilters() : undefined}
-                    />
+                    filtered || report.findingCount > 0 ? (
+                      <NothingFound
+                        things="findings"
+                        frame="dashed"
+                        query={pageStore.search.text}
+                        isFiltered={pageStore.hasFilters}
+                        onClearSearch={() => pageStore.search.clear()}
+                        onClearFilters={() => pageStore.clearFindingFilters({ keepSearch: true })}
+                      />
+                    ) : (
+                      <QaNoFindings message={intl.formatMessage(m.clean)} />
+                    )
                   ) : null}
                   {findings.length || keepsTable ? (
                     <Box entrance="fade" pending={detail.isPlaceholderData}>
-                      <WorkspaceQaFindingsTable
-                        showsOpenOnly={status === "open"}
-                        onKeepOpen={setKeepsTable}
-                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
-                        organizationSlug={organizationSlug}
-                        projectId={projectId}
-                        findings={findings}
-                        total={detail.data?.pages[0]?.total ?? 0}
-                        shownCount={findings.length}
-                        canPromote={canReview}
-                        canSendToIssueTracker={canSendToIssueTracker}
-                        promoteScope="project"
-                        onOpenCheckSetting={(check) => pageStore.settings.open(check)}
-                        hasMore={detail.hasNextPage}
-                        isLoadingMore={detail.isFetchingNextPage}
-                        onLoadMore={() => {
-                          void detail.fetchNextPage();
-                        }}
-                      />
+                      <SearchMatchProvider matcher={phraseMatcher(search)}>
+                        <WorkspaceQaFindingsTable
+                          showsOpenOnly={status === "open"}
+                          onKeepOpen={setKeepsTable}
+                          key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                          organizationSlug={organizationSlug}
+                          projectId={projectId}
+                          findings={findings}
+                          isFiltered={filtered}
+                          total={detail.data?.pages[0]?.total ?? 0}
+                          shownCount={findings.length}
+                          canPromote={canReview}
+                          canSendToIssueTracker={canSendToIssueTracker}
+                          promoteScope="project"
+                          onOpenCheckSetting={(check) => pageStore.settings.open(check)}
+                          hasMore={detail.hasNextPage}
+                          isLoadingMore={detail.isFetchingNextPage}
+                          onLoadMore={() => {
+                            void detail.fetchNextPage();
+                          }}
+                        />
+                      </SearchMatchProvider>
                     </Box>
                   ) : null}
                   <Text size="xsmall" tone="subtle">

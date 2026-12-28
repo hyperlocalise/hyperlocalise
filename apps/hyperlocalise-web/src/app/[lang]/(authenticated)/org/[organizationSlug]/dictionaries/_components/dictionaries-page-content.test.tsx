@@ -222,6 +222,6 @@ describe("DictionariesPageContent", () => {
     await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(await screen.findByPlaceholderText("Name or description…"), "product");
     expect(screen.queryByText("Brand names")).not.toBeInTheDocument();
-    expect(screen.getByText("Product terms")).toBeInTheDocument();
+    expect(screen.getByText("Product", { selector: "mark" })).toBeInTheDocument();
   });
 });

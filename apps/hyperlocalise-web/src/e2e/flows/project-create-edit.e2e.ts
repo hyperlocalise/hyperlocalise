@@ -30,6 +30,7 @@ import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { dueDateMessages } from "@/components/ui/due-date.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
+import { nothingFoundMessages, nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -533,10 +534,10 @@ describe("creating, editing and finding projects", () => {
 
       await search.fill("no project has this name");
       await projectLink(page, checkout.projectName).waitFor({ state: "hidden" });
-      // The button is the part of the message inside <clear>.
-      const clearLabel = /<clear>(.+)<\/clear>/.exec(
-        String(projectsPageViewMessages.noSearchResults.defaultMessage),
-      )![1]!;
+      await page
+        .getByText(uiText(nothingFoundTitles.projects, { query: "no project has this name" }))
+        .waitFor();
+      const clearLabel = uiText(nothingFoundMessages.clearSearch);
       // The search field has a clear button with the same name, which shows only an icon.
       await page
         .getByRole("button", { name: clearLabel, exact: true })
@@ -740,19 +741,19 @@ describe("creating, editing and finding projects", () => {
       const { organizationId } = await localIds(identity);
       const typed = "Not saved E2E";
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(projectDialogMessages.discardTitle),
+        name: uiText(formDialogMessages.discardTitle),
       });
 
       await openProjects(page, slug);
       const dialog = await openCreateDialog(page);
       await nameField(dialog).fill(typed);
       await page.keyboard.press("Escape");
-      await button(confirm, projectDialogMessages.keepEditing).click();
+      await button(confirm, formDialogMessages.keepEditing).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await nameField(dialog).inputValue()).toBe(typed);
 
       await button(dialog, formDialogMessages.cancel).click();
-      await button(confirm, projectDialogMessages.discard).click();
+      await button(confirm, formDialogMessages.discard).click();
       await confirm.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectNames(organizationId)).toEqual([]);

@@ -41,6 +41,8 @@ import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-s
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
 import { PageHeaderTitle } from "@/components/ui/page-header";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
@@ -165,7 +167,7 @@ export function IssueSheetPageContent({
           searchDraft={searchDraft}
           onSearchDraftChange={setSearchDraft}
           onStateChange={updateState}
-          onClearFilters={clearFilters}
+          onClearFilters={() => clearFilters()}
           savedViews={savedViews}
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
@@ -210,37 +212,48 @@ export function IssueSheetPageContent({
         >
           {({ bulkActionBar, editing, isPending }) => (
             <>
-              <WorkspaceIssueGroupedList
-                organizationSlug={organizationSlug}
-                issues={listIssues}
-                editing={canEditIssues ? editing : undefined}
-                summary={data?.summary}
-                activeStatus={state.status}
-                isLoading={issueSheetQuery.isLoading}
-                isError={issueSheetQuery.isError}
-                selectionEnabled={canEditIssues}
-                isIssueSelected={(issue) => selection.isIssueSelected(issue)}
-                selectionDisabled={isPending}
-                disableInlineEdits={!canEditIssues || selection.someSelected || isPending}
-                onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
-                newIssueId={created.labelAt("query") ? createdIssueId : null}
-                onIssueActivate={(issue) => {
-                  router.push(
-                    buildIssueDetailHref({
-                      organizationSlug,
-                      projectId,
-                      issueId: issue.identifier,
-                    }),
-                  );
-                }}
-                empty={
-                  <IssueListEmpty
-                    isFiltered={isIssueListFiltered(state)}
-                    locales={projectQuery.data?.targetLocales ?? []}
-                  />
-                }
-                error={<FormattedMessage {...messages.loadIssuesError} />}
-              />
+              <SearchMatchProvider matcher={wordsMatcher(state.search)}>
+                <WorkspaceIssueGroupedList
+                  organizationSlug={organizationSlug}
+                  issues={listIssues}
+                  editing={canEditIssues ? editing : undefined}
+                  summary={data?.summary}
+                  activeStatus={state.status}
+                  isLoading={issueSheetQuery.isLoading}
+                  isError={issueSheetQuery.isError}
+                  selectionEnabled={canEditIssues}
+                  isIssueSelected={(issue) => selection.isIssueSelected(issue)}
+                  selectionDisabled={isPending}
+                  disableInlineEdits={!canEditIssues || selection.someSelected || isPending}
+                  onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+                  newIssueId={created.labelAt("query") ? createdIssueId : null}
+                  onIssueActivate={(issue) => {
+                    router.push(
+                      buildIssueDetailHref({
+                        organizationSlug,
+                        projectId,
+                        issueId: issue.identifier,
+                      }),
+                    );
+                  }}
+                  empty={
+                    <IssueListEmpty
+                      nothingFound={
+                        isIssueListFiltered(state)
+                          ? {
+                              query: state.search,
+                              isFiltered: isIssueListFiltered({ ...state, search: "" }),
+                              onClearSearch: () => setSearchDraft(""),
+                              onClearFilters: () => clearFilters({ keepSearch: true }),
+                            }
+                          : null
+                      }
+                      locales={projectQuery.data?.targetLocales ?? []}
+                    />
+                  }
+                  error={<FormattedMessage {...messages.loadIssuesError} />}
+                />
+              </SearchMatchProvider>
               {canEditIssues ? bulkActionBar : null}
             </>
           )}

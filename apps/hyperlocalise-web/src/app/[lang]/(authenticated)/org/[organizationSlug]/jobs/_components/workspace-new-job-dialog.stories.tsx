@@ -350,7 +350,8 @@ export const ProofreaderTranslates: Story = {
     await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await expect(await screen.findByRole("alert")).toHaveTextContent(/review their own work/);
-    await expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
+    await expect(await screen.findByText(/^\d+ fields? to fix$/)).toBeInTheDocument();
   },
 };
 

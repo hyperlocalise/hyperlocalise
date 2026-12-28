@@ -17,12 +17,14 @@ import { defineMessages } from "react-intl";
 export const appShellBreadcrumbMessages = defineMessages({
   back: {
     defaultMessage: "Back",
-    id: "UPh8IU4vYz",
-    description: "Label of the arrow to the page above, on a phone, while its name loads",
+    id: "gj/SoyYNQ4",
+    description:
+      "Label of the arrow to the page someone came from or the page above, while its name loads",
   },
   backTo: {
     defaultMessage: "Back to {name}",
-    id: "kAwRk4m93G",
-    description: "Label of the arrow to the page above on a phone. {name} is that page",
+    id: "beLVA2VGxY",
+    description:
+      "Label of the button to the page someone came from, or on a phone to the page above. {name} is that page",
   },
 });

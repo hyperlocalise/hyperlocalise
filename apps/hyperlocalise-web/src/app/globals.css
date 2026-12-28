@@ -1357,6 +1357,20 @@ code:not([dir]) {
   }
 }
 
+/* The row that was opened, when someone comes back to its list (components/app-shell). Color only, so
+   it stays on under reduced motion. */
+@keyframes came-back {
+  0%,
+  40% {
+    background-color: var(--primary-muted);
+  }
+}
+/* Cells that stay in view have a color of their own, which would cover the row's. */
+[data-came-back],
+[data-came-back] > td {
+  animation: came-back 1.6s ease-out;
+}
+
 /* Document editor canvas (packages/documents/editing-documents). */
 .document-editor-content {
   font-size: 1rem;

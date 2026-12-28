@@ -109,7 +109,6 @@ export function ContentEditorKeyLimitDialog({
       submitLabel={
         <FormattedMessage {...(isEmpty && canRemove ? messages.remove : messages.save)} />
       }
-      submitDisabled={isEmpty && !canRemove}
       pending={isSaving}
       onSubmit={() => void save()}
     >
@@ -124,6 +123,7 @@ export function ContentEditorKeyLimitDialog({
         <OptionInput
           label={intl.formatMessage(messages.label)}
           value={draft}
+          required={canRemove ? undefined : intl.formatMessage(messages.limitRequired)}
           autoFocus
           inputMode="numeric"
           placeholder={intl.formatMessage(lengthLimitMessages.maxLengthInputPlaceholder)}

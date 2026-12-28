@@ -29,14 +29,14 @@ describe("TranslationMemoriesPageStore", () => {
       projectFilter: "all",
       ...filters,
     });
-    expect(new TranslationMemoriesPageStore().hasActiveFilters(false)).toBe(false);
+    expect(new TranslationMemoriesPageStore().hasOtherFilters(false)).toBe(false);
   });
 
   it("ignores the sync filter for lists read live", () => {
     const store = new TranslationMemoriesPageStore();
     store.changeFilters({ syncFilter: "error" });
-    expect(store.hasActiveFilters(true)).toBe(false);
-    expect(store.hasActiveFilters(false)).toBe(true);
+    expect(store.hasOtherFilters(true)).toBe(false);
+    expect(store.hasOtherFilters(false)).toBe(true);
   });
 
   it("drops the filters that no workspace memory can match when only those are shown", () => {
@@ -60,7 +60,15 @@ describe("TranslationMemoriesPageStore", () => {
     expect(store.filters).toMatchObject({ projectFilter: "project_docs", tmsProjectFilter: "" });
 
     store.resetProjectSelection();
-    expect(store.hasActiveFilters(false)).toBe(false);
+    expect(store.hasOtherFilters(false)).toBe(false);
+  });
+
+  it("clears the filters and keeps the search", () => {
+    const store = new TranslationMemoriesPageStore();
+    store.changeFilters({ searchQuery: "brand", accessFilter: "view" });
+    store.clearFilters({ keepSearch: true });
+    expect(store.hasOtherFilters(false)).toBe(false);
+    expect(store.filters.searchQuery).toBe("brand");
   });
 
   it("clears the search and every filter together", () => {
@@ -74,11 +82,11 @@ describe("TranslationMemoriesPageStore", () => {
       accessFilter: "view",
       draftsOnly: true,
     });
-    expect(store.hasActiveFilters(false)).toBe(true);
+    expect(store.hasOtherFilters(false)).toBe(true);
 
     store.clearFilters();
     expect(store.filters).toEqual(new TranslationMemoriesPageStore().filters);
-    expect(store.hasActiveFilters(false)).toBe(false);
+    expect(store.hasOtherFilters(false)).toBe(false);
   });
 
   it("tracks import-dialog chrome and resets after a successful submit", () => {

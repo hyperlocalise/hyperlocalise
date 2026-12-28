@@ -74,6 +74,20 @@ export const Edited: Story = {
   },
 };
 
+/** Everything that is wrong at once, with the cursor in the first field. */
+export const Mistakes: Story = {
+  render: Edited.render,
+  play: async ({ args, canvas, userEvent }) => {
+    const folder = canvas.getByRole("textbox", { name: "Repository folder" });
+    await userEvent.clear(folder);
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Project folder" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(await canvas.findByText("2 fields to fix")).toBeInTheDocument();
+    await waitFor(() => expect(folder).toHaveFocus());
+    await expect(args.onSave).not.toHaveBeenCalled();
+  },
+};
+
 /** The token can read this repository but not send translations back to it. */
 export const PullOnly: Story = {
   args: {

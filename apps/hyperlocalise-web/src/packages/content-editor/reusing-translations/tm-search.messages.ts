@@ -80,12 +80,30 @@ export const contentEditorTmSearchMessages = defineMessages({
     id: "dMM0KUAI+r",
     description: "Shown while the translation memory search runs",
   },
-  noResults: {
-    defaultMessage:
-      "Nothing in the translation memory, glossaries or translations contains “{query}”.",
-    id: "rmASIUIzDU",
-    description:
-      "Shown when the translation memory search finds nothing; {query} is the search text",
+  searchedAll: {
+    defaultMessage: "Searched the translation memory, glossaries and this project’s translations.",
+    id: "MYsqHQFitY",
+    description: "Under a search in the editor that found nothing, says where it looked",
+  },
+  searchedContext: {
+    defaultMessage: "Searched this project’s translations.",
+    id: "o2ZIMfcZnh",
+    description: "Under a search in the editor that found nothing, says where it looked",
+  },
+  searchedTm: {
+    defaultMessage: "Searched the translation memory.",
+    id: "LNMdx7IuF8",
+    description: "Under a search in the editor that found nothing, says where it looked",
+  },
+  searchedTmAndProject: {
+    defaultMessage: "Searched the translation memory and this project’s translations.",
+    id: "vLjzDRyOW9",
+    description: "Under a search in the editor that found nothing, says where it looked",
+  },
+  searchedGlossary: {
+    defaultMessage: "Searched the glossaries.",
+    id: "1YVRNbXKaa",
+    description: "Under a search in the editor that found nothing, says where it looked",
   },
   failed: {
     defaultMessage: "Couldn't search the translation memory. Try again.",

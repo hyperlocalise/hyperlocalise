@@ -387,16 +387,17 @@ describe("creating a job from files with steps picked by hand", () => {
       const team = await ensureDefaultWorkspaceTeam(organizationId);
       await uploadSources(page, project, [CHECKOUT]);
 
-      // With no file or no language, Create stays off.
+      // With no file or no language, Create says what to choose.
       const dialog = await openCreateJobDialog(page, project, []);
       await fillTitle(dialog, "Checkout copy");
-      expect(await submitButton(dialog).isDisabled()).toBe(true);
+      await submitButton(dialog).click();
+      await dialog.getByText(uiText(createJobDialogMessages.filesRequired)).waitFor();
       await dialog.getByRole("checkbox", { name: CHECKOUT.name, exact: true }).check();
-      expect(await submitButton(dialog).isEnabled()).toBe(true);
       await pickLocales(page, dialog, []);
-      expect(await submitButton(dialog).isDisabled()).toBe(true);
+      await submitButton(dialog).click();
+      await dialog.getByText(uiText(createJobDialogMessages.localesRequired)).waitFor();
+      expect(await readJobs(projectId)).toEqual([]);
       await pickLocales(page, dialog, PICKED_LOCALES);
-      expect(await submitButton(dialog).isEnabled()).toBe(true);
 
       await pickProofreader(
         page,
@@ -485,7 +486,7 @@ describe("creating a job from files with steps picked by hand", () => {
       await dialog
         .getByText(uiText(createJobDialogMessages.reviewerTranslates), { exact: true })
         .waitFor({ state: "visible" });
-      expect(await submitButton(dialog).isDisabled()).toBe(true);
+      await submitButton(dialog).click();
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toEqual([]);
 

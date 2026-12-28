@@ -42,11 +42,22 @@ export class QaProjectUiStore {
   }
 
   get isFiltered() {
-    return hasQaFindingFilters(this) || this.search.text !== "";
+    return this.hasFilters || this.search.text !== "";
+  }
+
+  /** Whether anything other than the search narrows the findings. */
+  get hasFilters() {
+    return hasQaFindingFilters(this);
   }
 
   setFilter(key: keyof QaFindingFilterState, value: string) {
     this[key] = value;
+  }
+
+  restoreFilters({ search, ...filters }: QaFindingFilterState & { search: string }) {
+    Object.assign(this, filters);
+    this.search.setDraft(search);
+    this.search.commit();
   }
 
   setLocale(locale: string) {
@@ -69,13 +80,13 @@ export class QaProjectUiStore {
     applyQaFindingFocus(this, filter);
   }
 
-  clearFindingFilters() {
+  clearFindingFilters({ keepSearch = false } = {}) {
     const empty = emptyQaFindingFilters();
     this.locale = empty.locale;
     this.checkType = empty.checkType;
     this.severity = empty.severity;
     this.status = empty.status;
-    this.search.clear();
+    if (!keepSearch) this.search.clear();
   }
 
   selectLatestRun() {

@@ -127,6 +127,11 @@ const savedCopies = (page: Page) =>
     const count = (database: string, store: string) =>
       new Promise<number>((resolve, reject) => {
         const opening = indexedDB.open(database);
+        // Signing out deletes the copies' database. Do not make an empty one in its place.
+        opening.onupgradeneeded = () => {
+          opening.transaction?.abort();
+          resolve(0);
+        };
         opening.onerror = () => reject(opening.error);
         opening.onsuccess = () => {
           if (!opening.result.objectStoreNames.contains(store)) {
@@ -143,7 +148,7 @@ const savedCopies = (page: Page) =>
         };
       });
     return {
-      files: await count("harmonia", "scopes"),
+      files: await count("harmonia-rows", "scopes"),
       lists: await count("content-editor", "queues"),
     };
   });

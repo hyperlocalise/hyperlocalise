@@ -687,10 +687,11 @@ export function StepSettings({
             <TextField
               id="vw-http-idempotency"
               label={intl.formatMessage({
-                defaultMessage: "Provider idempotency header (optional)",
-                id: "DCJppnaACE",
+                defaultMessage: "Provider idempotency header",
+                id: "uuclRe/1ka",
                 description: "HTTP provider supported idempotency header name",
               })}
+              optional
               value={config.idempotencyHeader ?? ""}
               onChange={(value) =>
                 onChangeConfig({ ...config, idempotencyHeader: value || undefined })
@@ -1027,6 +1028,7 @@ export function StepSettings({
             <TextField
               id="vw-merge-timeout"
               label={intl.formatMessage(settingUpStepsMessages.mergeTimeoutMs)}
+              optional
               value={config.timeoutMs === undefined ? "" : String(config.timeoutMs)}
               onChange={(value) =>
                 onChangeConfig({
@@ -1182,6 +1184,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-stop-reason"
               label={intl.formatMessage(settingUpStepsMessages.stopReason)}
+              optional
               value={config.reason ?? ""}
               onChange={(reason) => onChangeConfig({ ...config, reason: reason || undefined })}
             />
@@ -2361,7 +2364,8 @@ export function StepSettings({
             />
             <TextField
               id="vw-file-write-source"
-              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileIdOptional)}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
+              optional
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
               invalid={invalidFields.has("sourceFileId")}
@@ -2605,6 +2609,7 @@ export function StepSettings({
             <TextField
               id="vw-human-approval-artifact-reference"
               label={intl.formatMessage(messages.humanApprovalArtifactReference)}
+              optional
               value={config.artifactReference ?? ""}
               {...connectedInputProps("artifactReference")}
               onChange={(value) =>
@@ -2614,6 +2619,7 @@ export function StepSettings({
             <TextField
               id="vw-human-approval-job-reference"
               label={intl.formatMessage(messages.humanApprovalJobReference)}
+              optional
               value={config.jobReference ?? ""}
               {...connectedInputProps("jobReference")}
               onChange={(value) => onChangeConfig({ ...config, jobReference: value || undefined })}
@@ -2919,6 +2925,7 @@ export function StepSettings({
             <WorkflowMessageField
               id="vw-issue-description"
               label={intl.formatMessage(settingUpStepsMessages.issueDescription)}
+              optional
               value={config.description}
               nodes={nodes}
               {...connectedInputProps("description")}
@@ -3259,6 +3266,7 @@ export function StepSettings({
               label={intl.formatMessage(
                 settingUpStepsMessages.createTranslationJobContextOverrides,
               )}
+              optional
               description={intl.formatMessage(messages.createTranslationJobContextOverridesHint)}
               value={config.contextOverrides}
               {...connectedInputProps("contextOverrides")}
@@ -3685,6 +3693,7 @@ export function StepSettings({
           <TextField
             id="vw-list-files-path-prefix"
             label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
+            optional
             description={intl.formatMessage(messages.listFilesPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3696,6 +3705,7 @@ export function StepSettings({
           <TextField
             id="vw-promote-target-locale"
             label={intl.formatMessage(settingUpStepsMessages.promoteTargetLocale)}
+            optional
             description={intl.formatMessage(messages.promoteTargetLocaleHint)}
             value={config.targetLocale}
             {...connectedInputProps("targetLocale")}
@@ -3707,6 +3717,7 @@ export function StepSettings({
           <TextField
             id="vw-review-work-path-prefix"
             label={intl.formatMessage(settingUpStepsMessages.listFilesPathPrefix)}
+            optional
             description={intl.formatMessage(messages.listReviewWorkPathPrefixHint)}
             value={config.pathPrefix}
             {...connectedInputProps("pathPrefix")}
@@ -3754,6 +3765,7 @@ export function StepSettings({
             <TextField
               id="vw-update-job-title"
               label={intl.formatMessage(settingUpStepsMessages.updateJobTitle)}
+              optional
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -3791,11 +3803,8 @@ export function StepSettings({
             ) : null}
             <TextField
               id="vw-localization-source-file"
-              label={intl.formatMessage(
-                config.kind === "action.check_progress" || config.kind === "action.run_qa"
-                  ? settingUpStepsMessages.localizationSourceFileIdOptional
-                  : settingUpStepsMessages.localizationSourceFileId,
-              )}
+              label={intl.formatMessage(settingUpStepsMessages.localizationSourceFileId)}
+              optional={config.kind === "action.check_progress" || config.kind === "action.run_qa"}
               value={config.sourceFileId ?? ""}
               {...connectedInputProps("sourceFileId")}
               onChange={(value) => onChangeConfig({ ...config, sourceFileId: value })}
@@ -3817,6 +3826,7 @@ export function StepSettings({
           <TextField
             id="vw-run-qa-job"
             label={intl.formatMessage(settingUpStepsMessages.runQaJobId)}
+            optional
             description={intl.formatMessage(messages.runQaJobHint)}
             value={config.jobId ?? ""}
             {...connectedInputProps("jobId")}
@@ -4024,6 +4034,7 @@ export function StepSettings({
             <TextField
               id="vw-create-task-title"
               label={intl.formatMessage(settingUpStepsMessages.createTaskTitle)}
+              optional
               value={config.title}
               {...connectedInputProps("title")}
               onChange={(value) => onChangeConfig({ ...config, title: value })}
@@ -4065,6 +4076,7 @@ export function StepSettings({
           <TextField
             id="vw-check-progress-job"
             label={intl.formatMessage(settingUpStepsMessages.checkProgressJobId)}
+            optional
             description={intl.formatMessage(messages.checkProgressHint)}
             value={config.jobId}
             {...connectedInputProps("jobId")}
@@ -4110,11 +4122,8 @@ export function StepSettings({
         config.kind === "action.tms_get_translations" ? (
           <TextField
             id="vw-tms-jobs"
-            label={intl.formatMessage(
-              config.kind === "action.tms_check_progress"
-                ? settingUpStepsMessages.tmsJobIdsOptional
-                : settingUpStepsMessages.tmsJobIds,
-            )}
+            label={intl.formatMessage(settingUpStepsMessages.tmsJobIds)}
+            optional={config.kind === "action.tms_check_progress"}
             description={
               config.kind === "action.tms_check_progress"
                 ? intl.formatMessage(messages.tmsProgressHint)
@@ -4169,6 +4178,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-tms-job-description"
               label={intl.formatMessage(settingUpStepsMessages.tmsJobDescription)}
+              optional
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4177,6 +4187,7 @@ export function StepSettings({
               <TextField
                 id="vw-tms-assignees"
                 label={intl.formatMessage(settingUpStepsMessages.tmsAssigneeIds)}
+                optional
                 value={config.assigneeIds}
                 {...connectedInputProps("assigneeIds")}
                 onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
@@ -4219,11 +4230,8 @@ export function StepSettings({
             />
             <TextField
               id="vw-crowdin-files"
-              label={intl.formatMessage(
-                config.kind === "action.crowdin_check_progress"
-                  ? settingUpStepsMessages.crowdinFileIdsOptional
-                  : settingUpStepsMessages.crowdinFileIds,
-              )}
+              label={intl.formatMessage(settingUpStepsMessages.crowdinFileIds)}
+              optional={config.kind === "action.crowdin_check_progress"}
               value={config.fileIds}
               {...connectedInputProps("fileIds")}
               onChange={(value) => onChangeConfig({ ...config, fileIds: value })}
@@ -4296,6 +4304,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-assignees"
               label={intl.formatMessage(settingUpStepsMessages.crowdinAssigneeIds)}
+              optional
               value={config.assigneeIds}
               {...connectedInputProps("assigneeIds")}
               onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
@@ -4310,6 +4319,7 @@ export function StepSettings({
             <TextAreaField
               id="vw-crowdin-task-description"
               label={intl.formatMessage(settingUpStepsMessages.crowdinTaskDescription)}
+              optional
               value={config.description}
               {...connectedInputProps("description")}
               onChange={(value) => onChangeConfig({ ...config, description: value })}
@@ -4377,6 +4387,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-tasks"
               label={intl.formatMessage(settingUpStepsMessages.crowdinTaskIds)}
+              optional
               description={intl.formatMessage(messages.crowdinProgressHint)}
               value={config.taskIds}
               {...connectedInputProps("taskIds")}
@@ -4386,6 +4397,7 @@ export function StepSettings({
             <TextField
               id="vw-crowdin-pre-translation"
               label={intl.formatMessage(settingUpStepsMessages.crowdinPreTranslationId)}
+              optional
               value={config.preTranslationId}
               {...connectedInputProps("preTranslationId")}
               onChange={(value) => onChangeConfig({ ...config, preTranslationId: value })}
@@ -5662,7 +5674,8 @@ function AssignmentRuleRow({
           />
           <TextField
             id={`${idPrefix}-name`}
-            label={intl.formatMessage(messages.pickAssigneeRuleNameOptional)}
+            label={intl.formatMessage(messages.pickAssigneeRuleName)}
+            optional
             value={rule.name}
             placeholder={intl.formatMessage(messages.pickAssigneeRuleNamePlaceholder)}
             onChange={(name) => onChange({ ...rule, name })}
@@ -6849,6 +6862,7 @@ function ContractFieldList({
 function TextField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   placeholder,
@@ -6860,6 +6874,8 @@ function TextField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -6876,6 +6892,7 @@ function TextField({
       <WorkflowBoundField
         id={id}
         label={label}
+        optional={optional}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -6888,7 +6905,9 @@ function TextField({
   }
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Input
         id={id}
         value={value}
@@ -6910,6 +6929,7 @@ function TextField({
 function TextAreaField({
   id,
   label,
+  optional = false,
   value,
   onChange,
   placeholder,
@@ -6920,6 +6940,8 @@ function TextAreaField({
 }: {
   id: string;
   label: string;
+  /** People can leave it empty. */
+  optional?: boolean;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -6934,6 +6956,7 @@ function TextAreaField({
       <WorkflowBoundField
         id={id}
         label={label}
+        optional={optional}
         value={value}
         onChange={onChange}
         placeholder={placeholder}
@@ -6946,7 +6969,9 @@ function TextAreaField({
   }
   return (
     <Box display="grid" spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} optional={optional}>
+        {label}
+      </Label>
       <Textarea
         id={id}
         value={value}

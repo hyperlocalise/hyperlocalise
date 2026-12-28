@@ -17,11 +17,11 @@ import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LockedNote } from "@/components/ui/locked";
-import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { SaveForm } from "@/components/ui/save-form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
@@ -53,6 +53,7 @@ import { HyperlabTrafficTab } from "./changing-traffic/traffic-tab";
 import { AddVariantDialog } from "./changing-variants/add-variant-dialog";
 import { HyperlabVariantCard, type RenderPackLink } from "./changing-variants/variant-card";
 import type { ExperimentChanges } from "./experiment-changes";
+import { useSaveExperiment } from "./saving-changes/use-save-experiment";
 import { experimentPageMessages as messages } from "./experiment-page.messages";
 
 const EMPTY_VARIANTS: HyperlabVariant[] = [];
@@ -131,6 +132,9 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
     return map;
   }, [assignments.data]);
 
+  const { save, failure, done: saved } = useSaveExperiment(store, changes, onReload);
+  const mistakes = { variants: store.versionMistakes, traffic: store.trafficMistakes };
+
   const lists = [loadedFlags, assignments, loadedDistributions];
   const failedList = lists.find((list) => list.error !== null);
 
@@ -156,6 +160,7 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
             versionCount={variants.length}
             hasUnsavedChanges={store.isDirty}
             onChanged={async () => {
+              failure.clear();
               store.discardChanges();
               await onReload();
             }}
@@ -166,7 +171,31 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
         ) : null
       }
     >
-      <Rows spacing="2u">
+      <SaveForm
+        spacing="2u"
+        changes={store.changed.size}
+        isWrong={mistakes.variants + mistakes.traffic > 0}
+        mistakesElsewhere={
+          (tab === "variants" ? 0 : mistakes.variants) + (tab === "traffic" ? 0 : mistakes.traffic)
+        }
+        onWrong={() => {
+          if (
+            tab === "traffic"
+              ? mistakes.traffic === 0
+              : tab !== "variants" || mistakes.variants === 0
+          ) {
+            setTab(mistakes.variants > 0 ? "variants" : "traffic");
+          }
+        }}
+        onSave={() => save.start(undefined)}
+        onDiscard={() => {
+          failure.clear();
+          store.discardChanges();
+        }}
+        pending={save.isPending}
+        done={saved.labelAt()}
+        failure={failure.notice}
+      >
         {detail.error ? <HyperlabLoadError error={detail.error} onRetry={detail.onRetry} /> : null}
         {detail.isPending ? <HyperlabLoadingRows /> : null}
         {experiment ? (
@@ -211,21 +240,6 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
                 error={failedList.error}
                 onRetry={() => lists.forEach((list) => list.onRetry())}
               />
-            ) : null}
-            {store.isDirty ? (
-              <Row spacing="1u" alignY="center">
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.unsavedChanges} />
-                </TypographyP>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => store.discardChanges()}
-                >
-                  <FormattedMessage {...messages.discardChanges} />
-                </Button>
-              </Row>
             ) : null}
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
               <TabsList variant="line">
@@ -297,13 +311,11 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
                 <ViewOnlyFields when={!canEdit}>
                   <HyperlabTrafficTab
                     store={store}
-                    changes={changes}
                     audiences={audiences}
                     renderAudienceLink={renderAudienceLink}
                     experiment={experiment}
                     variants={variants}
                     canEdit={canEdit}
-                    onReload={onReload}
                   />
                 </ViewOnlyFields>
               </TabsContent>
@@ -311,7 +323,7 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
             </Tabs>
           </>
         ) : null}
-      </Rows>
+      </SaveForm>
     </HyperlabPageShell>
   );
 });

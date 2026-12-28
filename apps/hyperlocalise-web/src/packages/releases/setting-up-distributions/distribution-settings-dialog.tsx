@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { BranchesIcon, ReleasesIcon } from "@/components/ui/app-icons";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FileLabel } from "@/components/ui/file-label";
@@ -104,7 +103,6 @@ export function DistributionSettingsDialog({
   const [draft, setDraft] = useState<DistributionSettingsDraft>(saved);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false);
 
   const isRevoked = distribution.revokedAt !== null;
   const isEditable = canManage && !isRevoked;
@@ -133,21 +131,6 @@ export function DistributionSettingsDialog({
     setSaveError(null);
   }
 
-  function requestClose(nextOpen: boolean) {
-    if (nextOpen) {
-      onOpenChange(true);
-      return;
-    }
-    if (isSaving) {
-      return;
-    }
-    if (isDirty) {
-      setIsDiscardOpen(true);
-      return;
-    }
-    onOpenChange(false);
-  }
-
   async function handleSave() {
     setIsSaving(true);
     setSaveError(null);
@@ -168,8 +151,6 @@ export function DistributionSettingsDialog({
     intl.formatMessage(DISTRIBUTION_FORMAT_MESSAGES[format]);
 
   const invalid = !isDraftValid(draft);
-  const nameError =
-    draft.name.trim() === "" ? intl.formatMessage(createMessages.nameRequired) : undefined;
   const filesError =
     draft.fileIds.length === 0 ? intl.formatMessage(createMessages.filesRequired) : null;
   const localesError =
@@ -181,7 +162,10 @@ export function DistributionSettingsDialog({
     <>
       <FormDialog
         open={open}
-        onOpenChange={requestClose}
+        onOpenChange={(nextOpen) => {
+          if (nextOpen || !isSaving) onOpenChange(nextOpen);
+        }}
+        hasChanges={isDirty}
         title={<FormattedMessage {...messages.title} />}
         description={
           <FormattedMessage
@@ -233,10 +217,12 @@ export function DistributionSettingsDialog({
         }
         submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...messages.save} />}
-        submitDisabled={!isDirty || invalid}
+        submitDisabled={!isDirty}
         pending={isSaving}
         closeOnly={isEditable ? undefined : <FormattedMessage {...messages.close} />}
-        onSubmit={() => void handleSave()}
+        onSubmit={() => {
+          if (!invalid) void handleSave();
+        }}
       >
         {canManage || isRevoked ? null : (
           <LockedNote kind="viewOnly">
@@ -279,7 +265,7 @@ export function DistributionSettingsDialog({
             placeholder={intl.formatMessage(fieldMessages.nameLabel)}
             value={draft.name}
             disabled={fieldsDisabled}
-            error={nameError}
+            required={intl.formatMessage(createMessages.nameRequired)}
             onValueChange={(name) => update({ name })}
           />
           <OptionRow
@@ -386,20 +372,6 @@ export function DistributionSettingsDialog({
           )}
         </OptionSection>
       </FormDialog>
-
-      <ConfirmDialog
-        open={isDiscardOpen}
-        onOpenChange={setIsDiscardOpen}
-        title={<FormattedMessage {...messages.discardTitle} />}
-        description={<FormattedMessage {...messages.discardDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
-        confirmLabel={<FormattedMessage {...messages.discard} />}
-        destructive
-        onConfirm={() => {
-          setIsDiscardOpen(false);
-          onOpenChange(false);
-        }}
-      />
     </>
   );
 }

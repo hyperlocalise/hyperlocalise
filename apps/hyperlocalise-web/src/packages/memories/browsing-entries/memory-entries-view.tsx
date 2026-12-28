@@ -36,6 +36,9 @@ import type { SelectionResultState } from "@/components/ui/selection-result";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { NothingFound, type NothingFoundSearch } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { DeleteMemoryEntryDialog } from "@/packages/memories/deleting-entries/delete-memory-entry-dialog";
@@ -129,6 +132,7 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
   usage,
   filters,
   isFiltered,
+  nothingFound,
   onFiltersChange,
   pageKey,
   paging,
@@ -166,6 +170,8 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
   filters: Pick<MemoryEntryFilters, "sourceLocale" | "targetLocale" | "sort" | "sortDir">;
   /** Whether a search, a review view or a filter narrows the list. */
   isFiltered: boolean;
+  /** What was searched for, and the ways out when it leaves no entry. */
+  nothingFound?: NothingFoundSearch;
   onFiltersChange: (patch: Partial<MemoryEntryFilters>) => void;
   /** Names the filters and page on screen. */
   pageKey: string;
@@ -289,27 +295,31 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
       {query.error !== null ? <LoadError title={query.error} onRetry={query.onRetry} /> : null}
 
       {query.isSuccess && deletedRow.rows.length === 0 ? (
-        <Empty frame="outline">
-          <EmptyHeader>
-            <EmptyDescription>
-              <FormattedMessage {...(isFiltered ? messages.empty : messages.emptyNoFilters)} />
-            </EmptyDescription>
-          </EmptyHeader>
-          {!isFiltered && emptyActions ? (
-            <EmptyContent>
-              <Row
-                spacing="1u"
-                alignX="center"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-              >
-                {emptyActions}
-              </Row>
-            </EmptyContent>
-          ) : null}
-        </Empty>
+        isFiltered ? (
+          <NothingFound things="entries" frame="outline" {...nothingFound} />
+        ) : (
+          <Empty frame="outline">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...messages.emptyNoFilters} />
+              </EmptyDescription>
+            </EmptyHeader>
+            {emptyActions ? (
+              <EmptyContent>
+                <Row
+                  spacing="1u"
+                  alignX="center"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  {emptyActions}
+                </Row>
+              </EmptyContent>
+            ) : null}
+          </Empty>
+        )
       ) : null}
 
       {query.isSuccess && deletedRow.rows.length > 0 ? (
@@ -327,23 +337,25 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
               </TypographyP>
             </Box>
           ) : null}
-          <MemoryEntriesTable
-            {...table}
-            entries={deletedRow.rows}
-            listRef={listRef}
-            selection={
-              canSelectEntries
-                ? {
-                    isSelected: (entryId) =>
-                      chosen.isEveryMatch || selection.selectedEntryIds.includes(entryId),
-                    all: allSelected,
-                    onSelectAll: selectVisible,
-                    onSelect: select,
-                    disabled: busy,
-                  }
-                : undefined
-            }
-          />
+          <SearchMatchProvider matcher={phraseMatcher(nothingFound?.query ?? "")}>
+            <MemoryEntriesTable
+              {...table}
+              entries={deletedRow.rows}
+              listRef={listRef}
+              selection={
+                canSelectEntries
+                  ? {
+                      isSelected: (entryId) =>
+                        chosen.isEveryMatch || selection.selectedEntryIds.includes(entryId),
+                      all: allSelected,
+                      onSelectAll: selectVisible,
+                      onSelect: select,
+                      disabled: busy,
+                    }
+                  : undefined
+              }
+            />
+          </SearchMatchProvider>
         </Rows>
       ) : null}
 

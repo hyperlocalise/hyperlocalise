@@ -460,6 +460,8 @@ export const SettingsDiscardOnCancel: Story = {
       "When someone runs it",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    const question = within(await body.findByRole("alertdialog"));
+    await userEvent.click(question.getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     dialog = within(await body.findByRole("dialog"));

@@ -57,6 +57,8 @@ type TriggerSettingsProps = {
   onChange: (next: WorkspaceAutomationFormState) => void;
   organizationSlug: string;
   repositories: GithubRepositoryOption[];
+  /** Changed since the automation was saved. */
+  unsaved?: boolean;
 };
 
 const GITHUB_EVENTS = {
@@ -266,6 +268,7 @@ function useTriggerParts({
                       />
                     ),
                     link: (
+                      // oxlint-disable-next-line hyperlocalise/own-pages-same-tab -- The chat is tried beside changes that are not saved yet.
                       <Link
                         href={buildWorkspaceAutomationWebChatHref({
                           organizationSlug,
@@ -316,6 +319,7 @@ export function TriggerSettings(props: TriggerSettingsProps) {
       }
       error={errors.trigger}
       disabled={disabled}
+      unsaved={props.unsaved}
       onSelect={(trigger) => onChange(selectTrigger(form, trigger, repositories))}
     />
   );

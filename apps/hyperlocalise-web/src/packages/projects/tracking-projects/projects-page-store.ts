@@ -18,6 +18,7 @@ import type { ProjectListRow } from "./project-list";
 import { splitPinned } from "./pinned-projects";
 import { PROJECTS_PAGE_SIZE } from "./projects-table";
 import { recordRecentProjectVisit, resolveRecentProjects } from "./recent-projects";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 export type ProjectSourceFilter = "all" | "tms" | "native";
 export type ProjectsView = "list" | "table";
@@ -56,16 +57,9 @@ export class ProjectsPageStore {
     projects: readonly T[],
     fieldText?: (project: T) => string,
   ): T[] {
-    const query = this.searchQuery.trim().toLowerCase();
-    if (!query) {
-      return [...projects];
-    }
-
-    return projects.filter((project) => {
-      return [project.name, project.id, fieldText?.(project) ?? ""].some((text) =>
-        text.toLowerCase().includes(query),
-      );
-    });
+    return projects.filter((project) =>
+      matchesWords(this.searchQuery, [project.name, project.id, fieldText?.(project)]),
+    );
   }
 
   setSearchQuery(searchQuery: string) {
@@ -85,6 +79,16 @@ export class ProjectsPageStore {
   setSourceFilter(sourceFilter: ProjectSourceFilter) {
     this.sourceFilter = sourceFilter;
     this.resetPagination();
+  }
+
+  /** Shows the list as it was left, with as many projects. */
+  restoreList(
+    list: Pick<ProjectsPageStore, "searchQuery" | "sourceFilter" | "tableView" | "visibleCount">,
+  ) {
+    this.searchQuery = list.searchQuery;
+    this.sourceFilter = list.sourceFilter;
+    this.tableView = list.tableView;
+    this.visibleCount = list.visibleCount;
   }
 
   resetPagination() {

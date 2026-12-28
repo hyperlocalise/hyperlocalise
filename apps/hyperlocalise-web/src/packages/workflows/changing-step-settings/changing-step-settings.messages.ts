@@ -696,13 +696,13 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Human Approval prompt field",
   },
   humanApprovalArtifactReference: {
-    defaultMessage: "Artifact reference (optional)",
-    id: "NCCUCBym5a",
+    defaultMessage: "Artifact reference",
+    id: "yD5hjxlKpf",
     description: "Human Approval protected artifact reference field",
   },
   humanApprovalJobReference: {
-    defaultMessage: "Job reference (optional)",
-    id: "JHWc0sKhNb",
+    defaultMessage: "Job reference",
+    id: "pFwvdo3TPC",
     description: "Human Approval job reference field",
   },
   humanApprovalDeadline: {
@@ -1078,8 +1078,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Target locale help on the create translation job step",
   },
   createTranslationJobContextOverridesHint: {
-    defaultMessage: "Optional bounded JSON object with translation context overrides.",
-    id: "kk28w+hjbt",
+    defaultMessage: "A JSON object with changes to the translation context.",
+    id: "kODNj+ujKu",
     description: "Context override help on the create translation job step",
   },
   createTaskStepTranslate: {
@@ -1739,9 +1739,9 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8EkdWZQMfv",
     description: "Hint under the people of a Pick assignee rule that lists nobody",
   },
-  pickAssigneeRuleNameOptional: {
-    defaultMessage: "Name (optional)",
-    id: "LKyA0dG5KX",
+  pickAssigneeRuleName: {
+    defaultMessage: "Name",
+    id: "QV3HwBd3kC",
     description: "Pick assignee rule field: a label for the rule, shown in run results",
   },
   pickAssigneeEveryoneElseHint: {

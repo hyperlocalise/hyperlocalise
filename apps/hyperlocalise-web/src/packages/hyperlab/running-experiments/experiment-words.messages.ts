@@ -31,8 +31,8 @@ export const experimentWordsMessages = defineMessages({
   },
   flagEnabledLabel: {
     defaultMessage: "{flag} on for this version",
-    id: "0+RE5QzdLh",
-    description: "Accessible name of the switch that turns one flag on for a version",
+    id: "aGR1JzirSq",
+    description: "Accessible name of the checkbox that turns one flag on for a version",
   },
   removeFlag: {
     defaultMessage: "Remove",
@@ -105,8 +105,8 @@ export const experimentWordsMessages = defineMessages({
     description: "Button that gives every version the same share",
   },
   variantAudienceHint: {
-    defaultMessage: "Optional. Use this when each version should reach a different group.",
-    id: "3+7H4nfe8E",
+    defaultMessage: "Use this when each version should reach a different group.",
+    id: "oEZAP+WmrV",
     description: "Hint for variant-level audience",
   },
   allocated: {

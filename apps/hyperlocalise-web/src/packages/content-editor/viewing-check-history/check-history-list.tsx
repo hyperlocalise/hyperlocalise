@@ -26,6 +26,8 @@ import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { EmptyDescription } from "@/components/ui/empty";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { QaSegmentHistoryRun } from "./check-history-page";
 import type { QaRunSource } from "./check-history-page";
@@ -404,9 +406,19 @@ export function CheckHistory({
     body = (
       <Rows spacing="2u">
         {visible.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.emptyFiltered} />
-          </Text>
+          <NothingFound
+            things="checks"
+            size="compact"
+            isFiltered
+            onClearFilters={() => setFilter("all")}
+            details={
+              history.hasMore ? (
+                <EmptyDescription>
+                  <FormattedMessage {...messages.olderNotLoaded} />
+                </EmptyDescription>
+              ) : null
+            }
+          />
         ) : (
           visible.map((version) => (
             <VersionGroup

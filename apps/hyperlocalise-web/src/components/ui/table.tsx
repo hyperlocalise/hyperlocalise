@@ -1031,17 +1031,29 @@ function TableStateRow({
   tone = "content",
   align = "start",
   compact = false,
+  children,
 }: {
   colSpan: number;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactNode;
+  /** Its own content instead of a title, such as `NothingFound`. */
+  children?: React.ReactNode;
   tone?: "content" | "critical";
   align?: "start" | "center";
   /** Tighter padding for a row shown below existing rows. */
   compact?: boolean;
 }) {
   const role = useTableRole("cell");
+  if (children) {
+    return (
+      <TableRow>
+        <td role={role} colSpan={colSpan} data-slot="table-state" className="p-0">
+          {children}
+        </td>
+      </TableRow>
+    );
+  }
   return (
     <TableRow>
       <td

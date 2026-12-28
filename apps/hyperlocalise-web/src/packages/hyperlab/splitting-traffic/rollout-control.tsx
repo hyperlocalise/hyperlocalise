@@ -29,11 +29,16 @@ export function HyperlabRolloutControl({
   value,
   onChange,
   label,
+  unsaved,
+  invalid,
 }: {
   id: string;
   value: number;
   onChange: (next: number) => void;
   label?: ReactNode;
+  /** Changed on a page that isn't saved yet. */
+  unsaved?: boolean;
+  invalid?: boolean;
 }) {
   const intl = useIntl();
   const viewOnly = useViewOnly();
@@ -50,7 +55,7 @@ export function HyperlabRolloutControl({
   }
   return (
     <Field>
-      <FieldLabel id={`${id}-label`} htmlFor={id}>
+      <FieldLabel id={`${id}-label`} htmlFor={id} unsaved={unsaved}>
         {label ?? <FormattedMessage {...messages.rolloutLabel} />}
       </FieldLabel>
       <Row spacing="1.5u" alignY="center">
@@ -73,6 +78,7 @@ export function HyperlabRolloutControl({
             value={percent}
             onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
             inputMode="decimal"
+            aria-invalid={invalid || undefined}
             aria-labelledby={`${id}-label ${id}-unit`}
           />
         </Field>

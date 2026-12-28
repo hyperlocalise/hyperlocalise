@@ -50,6 +50,7 @@ export const Default: Story = {
       expect(within(dialog).getByText(/^Enter a link to an image/)).toBeVisible(),
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   },
 };

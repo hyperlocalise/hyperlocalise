@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
 import { RowMenuButton } from "@/components/ui/row-menu";
+import { SearchMatch } from "@/components/ui/search-match";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListLinks, type MemoryListRow } from "../memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
@@ -38,9 +39,8 @@ function MemoryNameCell({
   isDeleted: boolean;
   mark: ReactNode;
 }) {
-  const name = isDeleted
-    ? memory.name
-    : links.memory({ memoryId: memory.id, children: memory.name });
+  const label = <SearchMatch text={memory.name} />;
+  const name = isDeleted ? label : links.memory({ memoryId: memory.id, children: label });
 
   return (
     <ResourceIdentity

@@ -17,7 +17,6 @@ import { Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { PadlockIcon } from "@/components/ui/app-icons";
-import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -110,20 +109,6 @@ export function ReleasesFirstUse({
       </EmptyHeader>
       {action ? <EmptyContent>{action}</EmptyContent> : null}
     </Empty>
-  );
-}
-
-export function ReleasesNoMatches({ onClear }: { onClear: () => void }) {
-  return (
-    <ReleasesEmpty
-      title={<FormattedMessage {...messages.noMatchesTitle} />}
-      description={<FormattedMessage {...messages.noMatchesDescription} />}
-      action={
-        <Button type="button" size="sm" variant="outline" onClick={onClear}>
-          <FormattedMessage {...messages.clearFilters} />
-        </Button>
-      }
-    />
   );
 }
 

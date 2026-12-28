@@ -50,11 +50,6 @@ export const fillingInFieldsMessages = defineMessages({
     id: "22zpH8ZVV2",
     description: "Error when a required custom field is empty",
   },
-  required: {
-    defaultMessage: "(required)",
-    id: "2SzF37hPy3",
-    description: "Said after the name of a required custom field, for screen readers",
-  },
   choose: {
     defaultMessage: "Choose…",
     id: "2xO+wyLqjr",

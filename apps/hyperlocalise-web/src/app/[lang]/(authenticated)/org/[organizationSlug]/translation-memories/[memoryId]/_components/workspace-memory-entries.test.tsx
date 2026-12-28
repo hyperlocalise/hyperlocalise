@@ -289,7 +289,7 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByText("No entries match this search.")).toBeInTheDocument();
+      expect(screen.getByText("No TM entries match “invoice”")).toBeInTheDocument();
     });
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
       "acme",
@@ -481,13 +481,13 @@ describe("WorkspaceMemoryEntries", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
 
     resolveStale?.(jsonResponse(createPage([createEntry({ sourceText: "Stale checkout" })])));
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
     expect(screen.queryByText("Stale checkout")).not.toBeInTheDocument();
   });

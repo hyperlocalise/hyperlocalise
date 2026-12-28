@@ -29,6 +29,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   GlossaryCategoryBadge,
@@ -192,7 +193,7 @@ export function GlossaryActivityFeed({
         <ViewToolbarActiveFilters
           filters={activeFilters}
           onRemove={(field) => filters.setFilter(field, null)}
-          onClearAll={filters.clear}
+          onClearAll={() => filters.clear()}
           variant="page"
         />
         {exportFailure ? <Box paddingTop="1.5u">{exportFailure}</Box> : null}
@@ -217,20 +218,28 @@ export function GlossaryActivityFeed({
           onRetry={unavailable ? undefined : onRetry}
         />
       ) : events.length === 0 ? (
-        <Empty size="compact" frame="dashed">
-          <EmptyHeader>
-            <EmptyTitle>
-              <FormattedMessage
-                {...(filters.hasFilters ? messages.noMatches : feedMessages.emptyTitle)}
-              />
-            </EmptyTitle>
-            {filters.hasFilters ? null : (
+        filters.hasFilters ? (
+          <NothingFound
+            things="activity"
+            size="compact"
+            frame="dashed"
+            query={filters.search}
+            isFiltered={filters.hasOtherFilters}
+            onClearSearch={() => filters.setSearch("")}
+            onClearFilters={() => filters.clear({ keepSearch: true })}
+          />
+        ) : (
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyTitle>
+                <FormattedMessage {...feedMessages.emptyTitle} />
+              </EmptyTitle>
               <EmptyDescription>
                 <FormattedMessage {...feedMessages.emptyDescription} />
               </EmptyDescription>
-            )}
-          </EmptyHeader>
-        </Empty>
+            </EmptyHeader>
+          </Empty>
+        )
       ) : (
         <Box display="grid" spacing="3u">
           {restarted ? (

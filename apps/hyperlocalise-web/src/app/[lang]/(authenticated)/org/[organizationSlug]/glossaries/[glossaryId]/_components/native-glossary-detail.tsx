@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import {
   resolveProjectIcon,
   type ProjectIcon,
@@ -112,6 +113,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const store = useGlossaryDetailPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
+  useKeptFilters("concepts", store.concepts.place, (kept) => store.concepts.returnTo(kept));
 
   const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 

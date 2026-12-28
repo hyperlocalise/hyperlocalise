@@ -16,12 +16,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ContextMenuOpenContext, FileTreeRowDecorationContext } from "@pierre/trees";
 import { FileTree as PierreFileTree, useFileTree } from "@pierre/trees/react";
 import "@pierre/trees/web-components";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { wantsNativeMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
-import { TypographyP } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { cn } from "@/lib/primitives/cn";
 import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
 import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -38,6 +38,7 @@ import {
 } from "./arranging-rows/project-files-tree-decoration";
 import type { BrowsedFile, FileProgress } from "./browsed-file";
 import type { FileActions } from "./file-actions";
+import { useTreeSearchMarks } from "./arranging-rows/use-tree-search-marks";
 import { ProjectFileTreeContextMenu } from "./project-file-tree-context-menu";
 import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
@@ -223,6 +224,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   fillHeight = false,
   fileProgress = NO_FILE_PROGRESS,
   searchQuery,
+  onClearSearch,
   collapsedFoldersStorageKey,
   fileSends,
   fileReceipts,
@@ -258,6 +260,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   doneLabelAt?: (sourcePath: string) => string | null;
   /** Filters rows from a field of the caller. Leave it out to get one above the list. */
   searchQuery?: string;
+  /** Empties the caller's search field, offered when nothing matches. */
+  onClearSearch?: () => void;
   /** Read once: give the tree another `key` to change it. `ProjectFilesTable` does. */
   layout?: ProjectFilesTreeLayout;
 }) {
@@ -489,6 +493,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     },
   });
 
+  useTreeSearchMarks(containerRef, query);
+
   const isSearchEmpty = query !== "" && rows.size === 0;
 
   const { preserveCollapsedFolders } = useProjectFilesTreeCollapsedFolders(
@@ -561,9 +567,12 @@ export function ProjectFilesTree<File extends BrowsedFile>({
         />
       )}
       {isSearchEmpty ? (
-        <TypographyP role="status" size="small" tone="subtle" alignment="center">
-          <FormattedMessage {...messages.searchEmpty} />
-        </TypographyP>
+        <NothingFound
+          things="files"
+          size="compact"
+          query={query}
+          onClearSearch={hasExternalSearch ? onClearSearch : () => setOwnSearchQuery("")}
+        />
       ) : null}
       <Box minHeight="0" width="full" flexSize="grow" hidden={isSearchEmpty}>
         <PierreFileTree

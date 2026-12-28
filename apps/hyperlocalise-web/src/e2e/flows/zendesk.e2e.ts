@@ -61,7 +61,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import {
   ACCOUNT,
   approveFileTranslations,
@@ -186,7 +186,9 @@ describe("Zendesk", () => {
       expect(await readConnections(project.organizationId)).toEqual([]);
 
       await field(panelMessages.clientSecretLabel).fill(helpCenter.clientSecret);
-      await field(panelMessages.brandLabel).fill(ZENDESK_BRAND);
+      await settings
+        .getByLabel(optionalName(panelMessages.brandLabel), { exact: true })
+        .fill(ZENDESK_BRAND);
       await save.click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toMatchObject([

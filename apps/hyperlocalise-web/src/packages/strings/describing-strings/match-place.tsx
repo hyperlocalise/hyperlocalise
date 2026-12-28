@@ -20,11 +20,18 @@ import { Text } from "@/components/ui/typography";
 
 import { matchPlaceMessages as messages } from "./match-place.messages";
 
-/** Texts of a string that the search reads too, but the row doesn't show. */
-export type HiddenStringTexts = { translation?: string; context?: string };
+/** Texts of a string, or of a query about one, that the search reads too but the row doesn't show. */
+export type HiddenStringTexts = {
+  translation?: string;
+  context?: string;
+  description?: string;
+  path?: string;
+};
+
+const PLACES = ["translation", "context", "description", "path"] as const;
 
 /**
- * Where a search found a string, when none of the texts that the row shows has the words: "In
+ * Where a search found a row, when none of the texts that the row shows has the words: "In
  * context", and that text from shortly before them. Undefined when a shown text has them, so it can
  * take the place of something else.
  */
@@ -36,7 +43,7 @@ export function useMatchPlace(
   const matcher = useSearchMatcher();
   if (!matcher || shown.some((text) => matcher(text).length > 0)) return undefined;
   const hidden = readHidden();
-  for (const place of ["translation", "context"] as const) {
+  for (const place of PLACES) {
     const text = hidden[place]?.trim().replace(/\s+/g, " ");
     const matches = text ? matcher(text) : [];
     if (text && matches.length > 0) return { place, excerpt: searchExcerpt(text, matches) };

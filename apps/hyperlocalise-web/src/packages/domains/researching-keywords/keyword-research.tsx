@@ -45,6 +45,9 @@ import {
 import { RowName } from "@/components/ui/row-name";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 
 import { keywordIdeasCsv, type KeywordSort } from "./keyword-filters";
 import type { KeywordCatalog, KeywordIdea } from "./keyword-idea";
@@ -157,7 +160,7 @@ export const KeywordResearch = observer(function KeywordResearch({
               }}
             >
               <Text tagName="span" size="inherit" weight="medium" lineClamp={1}>
-                {row.keyword}
+                <SearchMatch text={row.keyword} />
               </Text>
             </Button>
           }
@@ -217,248 +220,262 @@ export const KeywordResearch = observer(function KeywordResearch({
         spacing="2u"
         alignY="start"
       >
-        <Rows spacing="2u" minWidth="0">
-          {active ? (
-            <Box
-              tagName="section"
-              aria-label={active.keyword}
-              border="standard"
-              borderRadius="medium"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <Row
-                spacing="3u"
-                spacingY="1.5u"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
+        <SearchMatchProvider matcher={phraseMatcher(store.search)}>
+          <Rows spacing="2u" minWidth="0">
+            {active ? (
+              <Box
+                tagName="section"
+                aria-label={active.keyword}
+                border="standard"
+                borderRadius="medium"
+                paddingX="2u"
+                paddingY="1.5u"
               >
-                <Box minWidth="0">
-                  <Rows spacing="0.5u" align="start">
-                    <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
-                      {active.keyword}
-                    </Title>
-                    <Badge variant="outline">{formatKeywordIntent(intl, active.intent)}</Badge>
-                  </Rows>
-                </Box>
-                <dl className="flex flex-wrap gap-4">
-                  {metrics.map(({ field, label }) => (
-                    <Box key={field}>
-                      <dt className="text-xs text-muted-foreground">{t(label)}</dt>
-                      <dd className="mt-1 text-sm font-medium tabular-nums">
-                        {metric(active, field) ?? <NoValue />}
-                      </dd>
-                    </Box>
-                  ))}
-                </dl>
-              </Row>
-            </Box>
-          ) : null}
-          <Rows spacing="1u" minWidth="0">
-            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
-              <Button
-                size="sm"
-                variant="outline"
-                aria-expanded={store.showFilters}
-                aria-controls="keyword-filters"
-                onClick={() => store.toggleFilters()}
-              >
-                {t(messages.filters)}
-                {activeFilterCount ? ` (${activeFilterCount})` : ""}
-              </Button>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {t(messages.results, { count: rows.length })}
-              </Text>
-              {done.markAt()}
-              <Row spacing="1u" pushToEnd alignY="center" width="auto">
+                <Row
+                  spacing="3u"
+                  spacingY="1.5u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
+                  <Box minWidth="0">
+                    <Rows spacing="0.5u" align="start">
+                      <Title tagName="h2" breakBehavior="word" typographyRole="card-title">
+                        {active.keyword}
+                      </Title>
+                      <Badge variant="outline">{formatKeywordIntent(intl, active.intent)}</Badge>
+                    </Rows>
+                  </Box>
+                  <dl className="flex flex-wrap gap-4">
+                    {metrics.map(({ field, label }) => (
+                      <Box key={field}>
+                        <dt className="text-xs text-muted-foreground">{t(label)}</dt>
+                        <dd className="mt-1 text-sm font-medium tabular-nums">
+                          {metric(active, field) ?? <NoValue />}
+                        </dd>
+                      </Box>
+                    ))}
+                  </dl>
+                </Row>
+              </Box>
+            ) : null}
+            <Rows spacing="1u" minWidth="0">
+              <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
                 <Button
                   size="sm"
-                  variant="ghost"
-                  disabled={!rows.length}
-                  onClick={() => exportCsv(rows)}
+                  variant="outline"
+                  aria-expanded={store.showFilters}
+                  aria-controls="keyword-filters"
+                  onClick={() => store.toggleFilters()}
                 >
-                  {t(messages.export)}
+                  {t(messages.filters)}
+                  {activeFilterCount ? ` (${activeFilterCount})` : ""}
                 </Button>
-                <TableColumnsMenu columns={columns} table={table} />
-              </Row>
-            </Box>
-            {store.showFilters ? (
-              <Box
-                id="keyword-filters"
-                border="standard"
-                borderRadius="panel"
-                background="faint"
-                padding="2u"
-              >
-                <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
-                  {(
-                    [
-                      "include",
-                      "exclude",
-                      "minVolume",
-                      "maxVolume",
-                      "minKd",
-                      "maxKd",
-                      "minCpc",
-                      "maxCpc",
-                    ] as const
-                  ).map((name) => (
-                    <Field key={name}>
-                      <FieldLabel htmlFor={`keyword-${name}`}>{t(messages[name])}</FieldLabel>
-                      <Input
-                        id={`keyword-${name}`}
-                        type={name === "include" || name === "exclude" ? "text" : "number"}
-                        min={0}
-                        step={name.endsWith("Cpc") ? "0.01" : "1"}
-                        value={store.filters[name]}
-                        onChange={(event) => store.patchFilter(name, event.target.value)}
-                      />
-                    </Field>
-                  ))}
-                  <Field>
-                    <FieldLabel htmlFor="keyword-intent">{t(shared.columnIntent)}</FieldLabel>
-                    <Select
-                      value={store.filters.intent}
-                      items={[
-                        { value: "all", label: t(messages.allIntents) },
-                        ...(
-                          ["informational", "commercial", "transactional", "navigational"] as const
-                        ).map((intent) => ({
-                          value: intent,
-                          label: formatKeywordIntent(intl, intent),
-                        })),
-                      ]}
-                      onValueChange={(value) => {
-                        if (value) store.patchFilter("intent", value);
-                      }}
-                    >
-                      <SelectTrigger id="keyword-intent">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">{t(messages.allIntents)}</SelectItem>
-                          {(
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  {t(messages.results, { count: rows.length })}
+                </Text>
+                {done.markAt()}
+                <Row spacing="1u" pushToEnd alignY="center" width="auto">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={!rows.length}
+                    onClick={() => exportCsv(rows)}
+                  >
+                    {t(messages.export)}
+                  </Button>
+                  <TableColumnsMenu columns={columns} table={table} />
+                </Row>
+              </Box>
+              {store.showFilters ? (
+                <Box
+                  id="keyword-filters"
+                  border="standard"
+                  borderRadius="panel"
+                  background="faint"
+                  padding="2u"
+                >
+                  <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
+                    {(
+                      [
+                        "include",
+                        "exclude",
+                        "minVolume",
+                        "maxVolume",
+                        "minKd",
+                        "maxKd",
+                        "minCpc",
+                        "maxCpc",
+                      ] as const
+                    ).map((name) => (
+                      <Field key={name}>
+                        <FieldLabel htmlFor={`keyword-${name}`}>{t(messages[name])}</FieldLabel>
+                        <Input
+                          id={`keyword-${name}`}
+                          type={name === "include" || name === "exclude" ? "text" : "number"}
+                          min={0}
+                          step={name.endsWith("Cpc") ? "0.01" : "1"}
+                          value={store.filters[name]}
+                          onChange={(event) => store.patchFilter(name, event.target.value)}
+                        />
+                      </Field>
+                    ))}
+                    <Field>
+                      <FieldLabel htmlFor="keyword-intent">{t(shared.columnIntent)}</FieldLabel>
+                      <Select
+                        value={store.filters.intent}
+                        items={[
+                          { value: "all", label: t(messages.allIntents) },
+                          ...(
                             [
                               "informational",
                               "commercial",
                               "transactional",
                               "navigational",
                             ] as const
-                          ).map((intent) => (
-                            <SelectItem key={intent} value={intent}>
-                              {formatKeywordIntent(intl, intent)}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Box display="flex" alignY="end">
-                    <Button
-                      variant="ghost"
-                      size="sm"
+                          ).map((intent) => ({
+                            value: intent,
+                            label: formatKeywordIntent(intl, intent),
+                          })),
+                        ]}
+                        onValueChange={(value) => {
+                          if (value) store.patchFilter("intent", value);
+                        }}
+                      >
+                        <SelectTrigger id="keyword-intent">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="all">{t(messages.allIntents)}</SelectItem>
+                            {(
+                              [
+                                "informational",
+                                "commercial",
+                                "transactional",
+                                "navigational",
+                              ] as const
+                            ).map((intent) => (
+                              <SelectItem key={intent} value={intent}>
+                                {formatKeywordIntent(intl, intent)}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Box display="flex" alignY="end">
+                      <Button
+                        variant="ghost"
+                        size="sm"
 
-                      onClick={() => store.clearFilters()}
-                    >
-                      {t(messages.clear)}
-                    </Button>
-                  </Box>
-                </Grid>
-              </Box>
+                        onClick={() => store.clearFilters()}
+                      >
+                        {t(messages.clear)}
+                      </Button>
+                    </Box>
+                  </Grid>
+                </Box>
+              ) : null}
+              <GroupedTable
+                ariaLabel={t(shared.columnKeyword)}
+                columns={columns}
+                table={table}
+                showGroupHeaders={false}
+                groups={[
+                  {
+                    id: "keywords",
+                    title: t(shared.columnKeyword),
+                    count: rows.length,
+                    items: rows,
+                    query: { isLoading: false, isError: false, isSuccess: true, error: null },
+                    emptyTitle: t(shared.emptyDescription),
+                    isFiltered: !(live && keywords.length === 0 && !store.search),
+                    noResults: (
+                      <NothingFound
+                        things="keywords"
+                        size="compact"
+                        query={store.search}
+                        isFiltered={store.activeFilterCount > 0}
+                        onClearSearch={() => controller.reset()}
+                        onClearFilters={() => store.clearFilters()}
+                      />
+                    ),
+                    emptyAction: (
+                      <Button size="sm" variant="outline" onClick={() => controller.reset()}>
+                        {t(messages.resetSearch)}
+                      </Button>
+                    ),
+                  },
+                ]}
+                getRowId={({ id }) => id}
+                isCurrentRow={({ id }) => id === active?.id}
+                onPhones="columns"
+                // The controller exports, saves and opens the first keyword in this order too.
+                serverSort={{
+                  columnIds: columns.map(({ id }) => id),
+                  sort: { columnId: store.sort.field, descending: store.sort.direction === "desc" },
+                  onSortChange: (sort) =>
+                    store.setSort(
+                      sort && {
+                        field: sort.columnId as KeywordSort["field"],
+                        direction: sort.descending ? "desc" : "asc",
+                      },
+                    ),
+                }}
+                selection={{
+                  selectedIds: new Set(store.selected),
+                  onSelect: (ids, selected) => {
+                    for (const id of ids) store.toggleSelected(id, selected);
+                  },
+                  label: ({ keyword }) => t(shared.selectKeyword, { keyword }),
+                  allLabel: t(messages.selectAll),
+                }}
+              />
+            </Rows>
+            {live && rows.length > 0 ? (
+              <NumberSource kind="estimated">{t(messages.numbersSource)}</NumberSource>
             ) : null}
-            <GroupedTable
-              ariaLabel={t(shared.columnKeyword)}
-              columns={columns}
-              table={table}
-              showGroupHeaders={false}
-              groups={[
-                {
-                  id: "keywords",
-                  title: t(shared.columnKeyword),
-                  count: rows.length,
-                  items: rows,
-                  query: { isLoading: false, isError: false, isSuccess: true, error: null },
-                  emptyTitle: t(
-                    live && keywords.length === 0 && !store.search
-                      ? shared.emptyDescription
-                      : messages.noMatches,
-                  ),
-                  emptyAction: (
-                    <Button size="sm" variant="outline" onClick={() => controller.reset()}>
-                      {t(messages.resetSearch)}
-                    </Button>
-                  ),
-                },
-              ]}
-              getRowId={({ id }) => id}
-              isCurrentRow={({ id }) => id === active?.id}
-              onPhones="columns"
-              // The controller exports, saves and opens the first keyword in this order too.
-              serverSort={{
-                columnIds: columns.map(({ id }) => id),
-                sort: { columnId: store.sort.field, descending: store.sort.direction === "desc" },
-                onSortChange: (sort) =>
-                  store.setSort(
-                    sort && {
-                      field: sort.columnId as KeywordSort["field"],
-                      direction: sort.descending ? "desc" : "asc",
-                    },
-                  ),
-              }}
-              selection={{
-                selectedIds: new Set(store.selected),
-                onSelect: (ids, selected) => {
-                  for (const id of ids) store.toggleSelected(id, selected);
-                },
-                label: ({ keyword }) => t(shared.selectKeyword, { keyword }),
-                allLabel: t(messages.selectAll),
-              }}
-            />
+            <SelectionBar
+              count={selectedRows.length}
+              total={rows.length}
+              onSelectAll={() => store.setSelectedIds(rows.map((row) => row.id))}
+              onClear={() => store.clearSelection()}
+              busy={store.isSaving}
+              failure={saveFailure.notice}
+              result={saveResult}
+            >
+              <SelectionBarAction
+                icon={<BookmarkIcon />}
+                onClick={() => {
+                  saveFailure.clear();
+                  saveResult.clear();
+                  void controller.saveSelected(catalog, "keywords");
+                }}
+              >
+                {t(shared.save)}
+              </SelectionBarAction>
+              <SelectionBarAction
+                icon={<ChartLineUpIcon />}
+                tone="success"
+                onClick={() => {
+                  saveFailure.clear();
+                  saveResult.clear();
+                  void controller.saveSelected(catalog, "ranks");
+                }}
+              >
+                {t(shared.sendToRanks)}
+              </SelectionBarAction>
+              <SelectionBarAction
+                icon={<DownloadSimpleIcon />}
+                onClick={() => exportCsv(selectedRows)}
+              >
+                {t(messages.exportSelected)}
+              </SelectionBarAction>
+            </SelectionBar>
           </Rows>
-          {live && rows.length > 0 ? (
-            <NumberSource kind="estimated">{t(messages.numbersSource)}</NumberSource>
-          ) : null}
-          <SelectionBar
-            count={selectedRows.length}
-            total={rows.length}
-            onSelectAll={() => store.setSelectedIds(rows.map((row) => row.id))}
-            onClear={() => store.clearSelection()}
-            busy={store.isSaving}
-            failure={saveFailure.notice}
-            result={saveResult}
-          >
-            <SelectionBarAction
-              icon={<BookmarkIcon />}
-              onClick={() => {
-                saveFailure.clear();
-                saveResult.clear();
-                void controller.saveSelected(catalog, "keywords");
-              }}
-            >
-              {t(shared.save)}
-            </SelectionBarAction>
-            <SelectionBarAction
-              icon={<ChartLineUpIcon />}
-              tone="success"
-              onClick={() => {
-                saveFailure.clear();
-                saveResult.clear();
-                void controller.saveSelected(catalog, "ranks");
-              }}
-            >
-              {t(shared.sendToRanks)}
-            </SelectionBarAction>
-            <SelectionBarAction
-              icon={<DownloadSimpleIcon />}
-              onClick={() => exportCsv(selectedRows)}
-            >
-              {t(messages.exportSelected)}
-            </SelectionBarAction>
-          </SelectionBar>
-        </Rows>
+        </SearchMatchProvider>
         <KeywordAnalysis
           keyword={active}
           sample={!live}

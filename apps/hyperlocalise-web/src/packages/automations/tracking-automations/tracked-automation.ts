@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 /** The two ways to build an automation: an agent that works out the steps, or drawn steps. */
 export type AutomationType = "agent" | "workflow";
@@ -90,14 +91,11 @@ export function resolveAutomationProjectLabel(
 export function filterAutomations<
   T extends Pick<TrackedAutomation, "name" | "projectId" | "status" | "type">,
 >(automations: readonly T[], filters: AutomationFilters, projectNames?: ProjectNames): T[] {
-  const query = filters.query.trim().toLocaleLowerCase();
-  const matchesQuery = (automation: T) => {
-    if (!query || automation.name.toLocaleLowerCase().includes(query)) {
-      return true;
-    }
-    const projectName = automation.projectId ? projectNames?.get(automation.projectId) : undefined;
-    return Boolean(projectName?.toLocaleLowerCase().includes(query));
-  };
+  const matchesQuery = (automation: T) =>
+    matchesWords(filters.query, [
+      automation.name,
+      automation.projectId ? projectNames?.get(automation.projectId) : undefined,
+    ]);
 
   return automations.filter(
     (automation) =>

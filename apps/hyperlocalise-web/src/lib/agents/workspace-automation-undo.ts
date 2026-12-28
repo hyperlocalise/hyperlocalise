@@ -14,6 +14,7 @@ import type { UndoStackOptions } from "@/lib/undo-stack/undo-stack";
 
 import {
   workspaceAutomationFormHasChanges,
+  type WorkspaceAutomationFormPart,
   type WorkspaceAutomationFormState,
 } from "./workspace-automation-view-model";
 
@@ -125,6 +126,38 @@ export function diffWorkspaceAutomationFormFields(
 ): WorkspaceAutomationFormField[] {
   const keys = new Set([...fieldsOf(before), ...fieldsOf(after)]);
   return [...keys].filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+}
+
+const TRIGGER_ALSO_USES: Partial<
+  Record<WorkspaceAutomationFormState["triggerMode"], ReadonlySet<WorkspaceAutomationFormField>>
+> = {
+  github: new Set(["githubInstallationRepositoryId"]),
+  contentful: new Set(["contentfulConnectionId", "contentfulContentTypeIds"]),
+  google_drive: new Set(["googleDriveFolderIds", "googleDriveFileIds"]),
+};
+
+function partOfField(
+  field: WorkspaceAutomationFormField,
+  triggerMode: WorkspaceAutomationFormState["triggerMode"],
+): WorkspaceAutomationFormPart {
+  if (TRIGGER_ALSO_USES[triggerMode]?.has(field)) return "trigger";
+  const group = FIELD_GROUPS[field];
+  if (group === "schedule" || group === "sync") return "trigger";
+  return group === undefined || group === "settings" ? "tools" : group;
+}
+
+/** The parts of the form that differ from what is saved. Empty when a save has nothing to do. */
+export function changedWorkspaceAutomationFormParts(
+  current: WorkspaceAutomationFormState,
+  saved: WorkspaceAutomationFormState,
+): ReadonlySet<WorkspaceAutomationFormPart> {
+  return new Set(
+    workspaceAutomationFormHasChanges(current, saved)
+      ? diffWorkspaceAutomationFormFields(saved, current).map((field) =>
+          partOfField(field, current.triggerMode),
+        )
+      : [],
+  );
 }
 
 /**

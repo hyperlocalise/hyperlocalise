@@ -68,6 +68,22 @@ export function wordsMatcher(query: string): SearchMatcher | null {
   return patternMatcher(new RegExp(pattern, "giu"));
 }
 
+/**
+ * Whether texts hold every word that was typed, in any order: how lists of named things search.
+ * `texts` is all that the list searches of one row.
+ */
+export function matchesWords(
+  query: string,
+  texts: readonly (string | null | undefined)[],
+): boolean {
+  const searched = texts.join("\n").normalize("NFC").toLocaleLowerCase();
+  return query
+    .normalize("NFC")
+    .toLocaleLowerCase()
+    .split(/\s+/)
+    .every((word) => searched.includes(word));
+}
+
 /** The ranges within a part of a text, as positions in that part. */
 export function clipRanges(
   ranges: readonly SearchRange[],

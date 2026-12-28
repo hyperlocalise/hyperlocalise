@@ -42,6 +42,8 @@ import {
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { SearchMatch } from "@/components/ui/search-match";
+import { StringMatchPlace } from "@/packages/strings/describing-strings/match-place";
 
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import {
@@ -73,6 +75,8 @@ export type IssueGroupedListItem = {
   updatedAt: string;
   priority?: string | null;
   issueType?: string;
+  /** What it asks, for a search that found it there. */
+  description?: string | null;
   /** Where its string is. */
   sourcePath?: string | null;
   segmentId?: string | null;
@@ -201,6 +205,7 @@ function IssueListRow({
     <>
       <RowMenu {...menu}>
         <div
+          data-list-row={issue.id}
           data-selected={selected || undefined}
           className={cn(
             ROW_MENU_OPEN_CLASS_NAME,
@@ -220,12 +225,12 @@ function IssueListRow({
                 className: "line-clamp-3 text-foreground hover:underline",
                 onClick: stopPropagation,
                 onKeyDown: stopPropagation,
-                children: issue.title,
+                children: <SearchMatch text={issue.title} />,
               })}
               <Box display="flex" alignY="center" spacing="1u" textSize="xsmall" textTone="subtle">
                 <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
                 <Text tagName="span" font="mono" size="inherit" numeric="tabular">
-                  {issue.identifier}
+                  <SearchMatch text={issue.identifier} />
                 </Text>
                 {/* The narrow panel lists one language's queries, so only these need a mark. */}
                 {isForAllLanguages(issue) ? (
@@ -261,29 +266,40 @@ function IssueListRow({
                   className="shrink-0 max-sm:mt-0.5"
                 />
                 <Box minWidth="0" flexSize="grow" overflow="hidden">
-                  {renderIssueLink({
-                    issue,
-                    className:
-                      "text-foreground hover:underline max-sm:line-clamp-2 max-sm:font-medium sm:block sm:truncate",
-                    onClick: stopPropagation,
-                    onKeyDown: stopPropagation,
-                    children: (
-                      <>
-                        <Box tagName="span" paddingEnd="1u" hideBelow="small">
-                          <Text
-                            tagName="span"
-                            font="mono"
-                            size="xsmall"
-                            numeric="tabular"
-                            tone="subtle"
-                          >
-                            {issue.identifier}
-                          </Text>
-                        </Box>
-                        {issue.title}
-                      </>
-                    ),
-                  })}
+                  <Row spacing="1u" alignY="center" collapseBelow="small">
+                    <Box minWidth="0">
+                      {renderIssueLink({
+                        issue,
+                        className:
+                          "text-foreground hover:underline max-sm:line-clamp-2 max-sm:font-medium sm:block sm:truncate",
+                        onClick: stopPropagation,
+                        onKeyDown: stopPropagation,
+                        children: (
+                          <>
+                            <Box tagName="span" paddingEnd="1u" hideBelow="small">
+                              <Text
+                                tagName="span"
+                                font="mono"
+                                size="xsmall"
+                                numeric="tabular"
+                                tone="subtle"
+                              >
+                                <SearchMatch text={issue.identifier} />
+                              </Text>
+                            </Box>
+                            <SearchMatch text={issue.title} />
+                          </>
+                        ),
+                      })}
+                    </Box>
+                    <StringMatchPlace
+                      shown={[issue.identifier, issue.title, issue.projectName ?? ""]}
+                      hidden={{
+                        description: issue.description ?? undefined,
+                        path: issue.sourcePath ?? undefined,
+                      }}
+                    />
+                  </Row>
                 </Box>
                 <RecordLineDetails>
                   <RecordLineFacts>
@@ -295,7 +311,7 @@ function IssueListRow({
                         numeric="tabular"
                         tone="subtle"
                       >
-                        {issue.identifier}
+                        <SearchMatch text={issue.identifier} />
                       </Text>
                     </Box>
                     {issue.targetLocale ? (
@@ -314,7 +330,7 @@ function IssueListRow({
                             "min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline sm:hidden md:inline md:max-w-[7rem]",
                           onClick: stopPropagation,
                           onKeyDown: stopPropagation,
-                          children: issue.projectName,
+                          children: <SearchMatch text={issue.projectName} />,
                         })
                       : null}
                   </RecordLineFacts>

@@ -35,6 +35,7 @@ export function HyperlabPackSelect({
   distributions,
   current,
   value,
+  unsaved,
   onChange,
   disabled,
 }: {
@@ -42,6 +43,8 @@ export function HyperlabPackSelect({
   distributions: readonly HyperlabOtaDistribution[];
   current?: HyperlabVariantOta | null;
   value: string;
+  /** Changed on a page that isn't saved yet. */
+  unsaved?: boolean;
   onChange: (distributionId: string) => void;
   disabled?: boolean;
 }) {
@@ -59,7 +62,7 @@ export function HyperlabPackSelect({
 
   return (
     <Field>
-      <FieldLabel htmlFor={id}>
+      <FieldLabel htmlFor={id} unsaved={unsaved}>
         <FormattedMessage {...messages.variantOtaTitle} />
       </FieldLabel>
       {items.length === 1 ? (

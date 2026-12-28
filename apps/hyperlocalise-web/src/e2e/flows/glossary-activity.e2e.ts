@@ -248,7 +248,7 @@ function searchBox(page: Page) {
 }
 
 function emptyHistory(page: Page) {
-  return page.getByText(uiText(activityMessages.noMatches), { exact: true });
+  return page.locator('[data-nothing-found="activity"]');
 }
 
 /** The Definition field of the concept page. */

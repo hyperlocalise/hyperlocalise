@@ -461,7 +461,7 @@ export function TmsProviderCredentialPanel({
 
         {isCrowdinPatMode ? (
           <Field density="compact">
-            <FieldLabel htmlFor={baseUrlFieldId}>
+            <FieldLabel htmlFor={baseUrlFieldId} optional>
               {intl.formatMessage(tmsProviderCredentialPanelMessages.apiBaseUrlLabel)}
             </FieldLabel>
             <FieldDescription>{getTmsBaseUrlGuidance(intl, providerKind)}</FieldDescription>
@@ -562,8 +562,8 @@ export function TmsProviderCredentialPanel({
             />
             <CollapsibleContent paddingTop="0.5u">
               <Field density="compact">
-                <FieldLabel htmlFor={baseUrlFieldId}>
-                  {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlOptionalLabel)}
+                <FieldLabel htmlFor={baseUrlFieldId} optional>
+                  {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlLabel)}
                 </FieldLabel>
                 <FieldDescription>{getTmsBaseUrlGuidance(intl, providerKind)}</FieldDescription>
                 <Input

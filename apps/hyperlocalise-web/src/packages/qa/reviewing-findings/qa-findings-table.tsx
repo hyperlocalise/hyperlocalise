@@ -105,6 +105,7 @@ import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { QaText, type FindingTone } from "./showing-findings/qa-text";
 import { qaGuidelineMessages } from "./qa-guideline.messages";
 import { ExactTime } from "@/components/ui/relative-time";
+import { SearchMatch } from "@/components/ui/search-match";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
   projectName?: string;
@@ -282,6 +283,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore,
   onKeepOpen,
   showsOpenOnly = false,
+  openId,
+  onOpenChange,
 }: {
   findings: QaFindingRow[];
   total: number;
@@ -304,6 +307,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onLoadMore?: () => void;
   /** Called with true while the table shows a result or an Undo, so keep it even when no finding is left. */
   onKeepOpen?: (keepOpen: boolean) => void;
+  /** The finding whose details are open. Pass it with `onOpenChange` to keep it in the address. */
+  openId?: string | null;
+  onOpenChange?: (id: string | null) => void;
 }) {
   const intl = useIntl();
   const bulkFailure = useFailureNotice();
@@ -325,7 +331,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     failure.show(intl.formatMessage(message));
   };
   const [store] = useState(() => new QaFindingsTableStore());
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [ownActiveId, setOwnActiveId] = useState<string | null>(null);
+  const activeId = openId === undefined ? ownActiveId : openId;
+  const setActiveId = onOpenChange ?? setOwnActiveId;
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<{ id: string; top: number } | null>(null);
@@ -764,7 +772,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 font="mono"
                 breakBehavior="anywhere"
               >
-                {finding.key}
+                <SearchMatch text={finding.key} />
               </Text>
               {finding.projectName ? (
                 <Text tagName="span" size="inherit" breakBehavior="anywhere">
@@ -1071,7 +1079,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         ) : null}
         <DescriptionList layout="inline" labelWidth="narrow">
           <DescriptionItem label={intl.formatMessage(originalMessages.key)} mono>
-            {finding.key}
+            <SearchMatch text={finding.key} />
           </DescriptionItem>
           {finding.sourcePath ? (
             <DescriptionItem label={intl.formatMessage(originalMessages.file)} mono>

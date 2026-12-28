@@ -15,6 +15,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
+import { matchesWords } from "@/components/ui/search-match-ranges";
 
 /** Rows per page in the overview language table; more than this pages. */
 export const PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE = 8;
@@ -216,15 +217,9 @@ export function filterLanguageRows(
   rows: readonly LanguageRowModel[],
   input: { query: string; filter: LanguageStatusFilter },
 ): LanguageRowModel[] {
-  const query = input.query.trim().toLowerCase();
   return rows
     .filter((row) => languageStatusMatchesFilter(row.status, input.filter))
-    .filter(
-      (row) =>
-        !query ||
-        row.label.toLowerCase().includes(query) ||
-        row.row.locale.toLowerCase().includes(query),
-    )
+    .filter((row) => matchesWords(input.query, [row.label, row.row.locale]))
     .toSorted(compareByName);
 }
 

@@ -12,7 +12,13 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { clipRanges, phraseMatcher, searchExcerpt, wordsMatcher } from "./search-match-ranges";
+import {
+  clipRanges,
+  matchesWords,
+  phraseMatcher,
+  searchExcerpt,
+  wordsMatcher,
+} from "./search-match-ranges";
 import type { SearchMatcher } from "./search-match-ranges";
 
 function found(matcher: SearchMatcher | null, text: string) {
@@ -79,5 +85,17 @@ describe("searchExcerpt", () => {
 
   it("cuts between two characters where a text has no spaces", () => {
     expect(excerpt("😀".repeat(40) + "審査", "審査")).toBe("…" + "😀".repeat(7) + "審査");
+  });
+});
+
+describe("matchesWords", () => {
+  it("finds every word in any order, also in different texts", () => {
+    expect(matchesWords("german checkout", ["Checkout page", "German"])).toBe(true);
+    expect(matchesWords("german  CHECK", ["Checkout page", null, "German"])).toBe(true);
+    expect(matchesWords("german cart", ["Checkout page", "German"])).toBe(false);
+  });
+
+  it("lets every row through while nothing is typed", () => {
+    expect(matchesWords("  ", ["Checkout page"])).toBe(true);
   });
 });

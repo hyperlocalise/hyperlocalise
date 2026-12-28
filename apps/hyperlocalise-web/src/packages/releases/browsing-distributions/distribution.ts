@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { matchesWords } from "@/components/ui/search-match-ranges";
+
 export type DistributionFormat = "json" | "android_xml" | "ios_strings";
 
 export type Distribution = {
@@ -88,7 +90,6 @@ export function filterDistributions(
   distributions: readonly Distribution[],
   filters: DistributionFilters,
 ): Distribution[] {
-  const query = filters.query.trim().toLocaleLowerCase();
   return distributions.filter((distribution) => {
     if (filters.status !== "all" && distributionStatus(distribution) !== filters.status) {
       return false;
@@ -96,15 +97,12 @@ export function filterDistributions(
     if (filters.format !== "all" && distribution.format !== filters.format) {
       return false;
     }
-    if (!query) {
-      return true;
-    }
-    return [
+    return matchesWords(filters.query, [
       distribution.name,
       distribution.publicHash,
       distribution.branchName,
-      distribution.destinationName ?? "",
-    ].some((value) => value.toLocaleLowerCase().includes(query));
+      distribution.destinationName,
+    ]);
   });
 }
 

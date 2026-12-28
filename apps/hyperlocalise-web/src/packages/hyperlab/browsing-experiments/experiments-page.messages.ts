@@ -68,20 +68,4 @@ export const experimentsPageMessages = defineMessages({
     id: "Qm9DAwcOWQ",
     description: "List column: how visitors are split",
   },
-  noMatchesTitle: {
-    defaultMessage: "No experiments match",
-    id: "voguCCmoRb",
-    description: "Empty state when no experiment fits the chosen view and project",
-  },
-  noMatchesBody: {
-    defaultMessage:
-      "Try another view or project. Experiments that only use flags are listed under all workspace experiments.",
-    id: "j3itQdys8Z",
-    description: "Empty state hint. A flag-only experiment uses no string distribution",
-  },
-  showAll: {
-    defaultMessage: "Show all",
-    id: "CiZWy9vc6H",
-    description: "Button that clears the view and project",
-  },
 });

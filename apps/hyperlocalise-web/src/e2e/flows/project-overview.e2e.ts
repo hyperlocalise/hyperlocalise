@@ -396,7 +396,7 @@ describe("project overview", () => {
       await expectOrder([SPANISH]);
       await search.fill(JAPANESE);
       await expectOrder([JAPANESE]);
-      await overviewButton(page, languagesMessages.clearSearch).click();
+      await search.fill("");
       await expectOrder(all);
 
       // Languages that are equally far stay in order of their names.

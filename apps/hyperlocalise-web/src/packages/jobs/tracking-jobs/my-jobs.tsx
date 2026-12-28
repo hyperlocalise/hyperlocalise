@@ -44,6 +44,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchMatch } from "@/components/ui/search-match";
 import { cn } from "@/lib/primitives/cn";
 
 import { compareUrgentFirst } from "./job-order";
@@ -228,6 +229,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
           rowAccentClassName(job),
         )}
         data-job-id={job.id}
+        data-list-row={job.id}
       >
         <Box minWidth="0" flexSize="grow">
           <TitleLink context={context} job={job}>
@@ -240,7 +242,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
                 tone="content"
                 size="inherit"
               >
-                {job.name}
+                <SearchMatch text={job.name} />
               </Text>
               <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
                 <JobStatusText job={job} />
@@ -289,6 +291,7 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: MyJob 
           ROW_MENU_OPEN_CLASS_NAME,
         )}
         data-job-id={job.id}
+        data-list-row={job.id}
       >
         <JobStatusIcon job={job} />
         <Column alignY="center">
@@ -529,7 +532,8 @@ function MyJobsNotice({ children }: { children: ReactNode }) {
 type TabPanelProps = {
   error?: unknown;
   extraError?: unknown;
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isExtraLoading?: boolean;
   isLoading: boolean;
   jobs: MyJob[];
@@ -543,7 +547,7 @@ type TabPanelProps = {
 function MyJobsTabPanel({
   error,
   extraError,
-  hasFilters,
+  nothingFound,
   isExtraLoading = false,
   isLoading,
   jobs,
@@ -596,10 +600,10 @@ function MyJobsTabPanel({
         </MyJobsNotice>
       ) : null}
       {jobs.length === 0 ? (
-        hasFilters ? (
-          <MyJobsNotice>
-            <FormattedMessage {...messages.emptyFiltered} />
-          </MyJobsNotice>
+        nothingFound ? (
+          <Box borderRadius="panel" border="standard" background="surface">
+            {nothingFound}
+          </Box>
         ) : (
           <Empty frame="dashed">
             <EmptyHeader>
@@ -714,26 +718,28 @@ function AvailableJobsCard({
               paddingY="1u"
             >
               <Column alignY="center">
-                {detailHref
-                  ? context.renderJobLink({
-                      href: detailHref,
-                      kind: "title",
-                      children: (
-                        <Row
-                          tagName="span"
-                          spacing="0.5u"
-                          alignY="center"
-                          constrainChildren={false}
-                          width="auto"
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {job.name}
-                          </Text>
-                          <JobUrgentBadge job={job} />
-                        </Row>
-                      ),
-                    })
-                  : job.name}
+                {detailHref ? (
+                  context.renderJobLink({
+                    href: detailHref,
+                    kind: "title",
+                    children: (
+                      <Row
+                        tagName="span"
+                        spacing="0.5u"
+                        alignY="center"
+                        constrainChildren={false}
+                        width="auto"
+                      >
+                        <Text tagName="span" lineClamp={1} size="inherit">
+                          <SearchMatch text={job.name} />
+                        </Text>
+                        <JobUrgentBadge job={job} />
+                      </Row>
+                    ),
+                  })
+                ) : (
+                  <SearchMatch text={job.name} />
+                )}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
                   {job.subtitle}
                   {dueDate ? (
@@ -763,7 +769,7 @@ export function MyJobs({
   assignedJobs,
   availableJobs = [],
   createdJobs,
-  hasFilters,
+  nothingFound,
   isAssignedLoading,
   isCreatedLoading,
   isTmsLoading = false,
@@ -781,7 +787,8 @@ export function MyJobs({
   /** Unclaimed tasks you may claim. */
   availableJobs?: MyJob[];
   createdJobs: MyJob[];
-  hasFilters: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   isAssignedLoading: boolean;
   isCreatedLoading: boolean;
   isTmsLoading?: boolean;
@@ -813,7 +820,7 @@ export function MyJobs({
     ? (tab ?? localTab ?? defaultTab ?? "assigned")
     : "assigned";
   const menuOf = useJobRowMenu({ renderJobLink });
-  const shared = { hasFilters, now, renderError, renderJobLink, menuOf };
+  const shared = { nothingFound, now, renderError, renderJobLink, menuOf };
   const assignedPanel = (
     <MyJobsTabPanel
       {...shared}

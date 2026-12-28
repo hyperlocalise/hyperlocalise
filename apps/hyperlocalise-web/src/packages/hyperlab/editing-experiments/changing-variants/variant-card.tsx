@@ -50,8 +50,6 @@ import { variantCardMessages as messages } from "./variant-card.messages";
 /** What a card marks as done. A flag that was just added is marked by its own id. */
 const NAME_PLACE = "name";
 
-const PACK_PLACE = "pack";
-
 const assignmentKey = (assignment: HyperlabAssignment) => assignment.id;
 
 /** Links to the distribution whose strings a version delivers. */
@@ -207,6 +205,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                     removal.start({
                       send: async () => {
                         await changes.removeVariant(variant.id);
+                        for (const { id } of assignments) store.forgetFlag(id);
                         // Before the reload, which takes this card away.
                         onDeleted();
                       },
@@ -226,19 +225,11 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
               id={`hyperlab-pack-${variant.id}`}
               distributions={distributions}
               current={ota}
-              value={ota?.distributionId ?? ""}
-              disabled={isBusy}
-              onChange={(distributionId) => {
-                if (distributionId !== (ota?.distributionId ?? "")) {
-                  change.start({
-                    send: () => changes.setPack(variant.id, distributionId || null),
-                    onDone: saved(PACK_PLACE),
-                  });
-                }
-              }}
+              value={store.variantPack(variant)}
+              unsaved={store.changed.has(`pack:${variant.id}`)}
+              onChange={(distributionId) => store.setVariantPack(variant.id, distributionId)}
             />
-            {done.markAt(PACK_PLACE)}
-            {ota ? (
+            {ota && !store.changed.has(`pack:${variant.id}`) ? (
               <Row spacing="1u" alignY="center">
                 {ota.revoked ? (
                   <Badge variant="destructive">

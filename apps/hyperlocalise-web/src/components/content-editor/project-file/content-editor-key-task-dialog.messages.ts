@@ -176,15 +176,15 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     id: "lincX8J//p",
     description: "Placeholder of the new job's description",
   },
-  needTitle: {
-    defaultMessage: "Add a title to create the job.",
-    id: "AjydSeAZDx",
-    description: "Beside the buttons while the new job has no title",
+  titleRequired: {
+    defaultMessage: "Enter a title.",
+    id: "+QvtjPxmNi",
+    description: "Error when a job is created in the editor without a title",
   },
-  needLanguage: {
+  languageRequired: {
     defaultMessage: "Choose at least one target language.",
-    id: "ECx4hsCluf",
-    description: "Beside the buttons while no language is chosen",
+    id: "2O5UXWm6At",
+    description: "Error when a job is created in the editor without a language",
   },
   stringCount: {
     defaultMessage: "{count, plural, one {# string} other {# strings}}",
@@ -228,5 +228,10 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     defaultMessage: "Search jobs…",
     id: "C9cUx1w0aH",
     description: "Placeholder of the search in the list of open jobs",
+  },
+  taskRequired: {
+    defaultMessage: "Choose a job.",
+    id: "IDwTKStr0b",
+    description: "Error when strings are added to an open job and none is chosen",
   },
 });

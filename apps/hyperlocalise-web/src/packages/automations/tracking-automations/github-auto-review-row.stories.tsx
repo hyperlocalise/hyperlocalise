@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import { GithubAutoReviewRow } from "./github-auto-review-row";
 
@@ -30,7 +30,7 @@ const meta = {
       ],
     },
     isLoading: false,
-    onSave: async () => {},
+    onSave: fn(async () => {}),
     renderIntegrationsLink: (label) => <a href="#integrations">{label}</a>,
   },
 } satisfies Meta<typeof GithubAutoReviewRow>;
@@ -48,6 +48,65 @@ export const Settings: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("acme/app")).toBeInTheDocument();
     await expect(body.queryByText("acme/old-app")).not.toBeInTheDocument();
+  },
+};
+
+/** The switches save at once, and the prompt with Save in its field. */
+export const EachSaved: Story = {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("switch", { name: "acme/app" }));
+    await waitFor(() => expect(body.getByText("Saved")).toBeVisible());
+    await expect(args.onSave).toHaveBeenLastCalledWith({
+      enabled: true,
+      additionalPrompt: "Focus on ICU message syntax.",
+      githubInstallationRepositoryIds: [],
+    });
+    const prompt = body.getByRole("textbox", { name: "Additional prompt" });
+    await userEvent.clear(prompt);
+    await userEvent.type(prompt, "Check dates.");
+    await userEvent.click(body.getByRole("button", { name: "Save Additional prompt" }));
+    await waitFor(() =>
+      expect(args.onSave).toHaveBeenLastCalledWith({
+        enabled: true,
+        additionalPrompt: "Check dates.",
+        githubInstallationRepositoryIds: [],
+      }),
+    );
+  },
+};
+
+/** Closing asks first while a prompt is typed and not saved. */
+export const AsksBeforeClosing: Story = {
+  tags: ["!autodocs"],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.type(await body.findByRole("textbox", { name: "Additional prompt" }), " More");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await body.findByRole("button", { name: "Keep editing" }));
+    await waitFor(() =>
+      expect(body.getByRole("textbox", { name: "Additional prompt" })).toHaveValue(
+        "Focus on ICU message syntax. More",
+      ),
+    );
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await body.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+  },
+};
+
+export const SaveFailed: Story = {
+  args: { onSave: fn(() => Promise.reject(new Error("GitHub is not connected."))) },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Configure" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const enabled = await body.findByRole("switch", { name: "Enable Auto-review" });
+    await userEvent.click(enabled);
+    await expect(await body.findByText("GitHub is not connected.")).toBeVisible();
+    await expect(enabled).toBeChecked();
+    await expect(body.getByRole("button", { name: "Try again" })).toBeVisible();
   },
 };
 

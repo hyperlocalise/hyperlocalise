@@ -256,6 +256,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`search-match.stories.tsx`](apps/hyperlocalise-web/src/components/ui/search-match.stories.tsx), and Search Matches in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx).
   <!-- 2026-12-28: chose "A. Marker" from three mock-ups (HL-2642) -->
 
+- **When a search or filters leave a list empty, it always says so with [`NothingFound`](apps/hyperlocalise-web/src/components/ui/nothing-found.tsx): what was typed, where it looked, and Clear search and Clear filters, each on its own.**
+  Clear search keeps the filters and Clear filters keeps the search, because one of them is often enough. Another way out, such as Search in comments, comes first. Show it only once the search has answered: until then the list keeps its loading state. A new kind of list adds its sentences to [`nothing-found.messages.ts`](apps/hyperlocalise-web/src/components/ui/nothing-found.messages.ts).
+  Why: people need to know whether the thing isn't there or the search looked somewhere else, and typing everything again costs them time.
+  Not for: a list that has nothing in it yet (`Empty`, with its first action), or menus and pickers, which say it in one line without buttons, because the search field is right above.
+  Lint: `hyperlocalise/one-nothing-found`.
+  Example: [`nothing-found.stories.tsx`](apps/hyperlocalise-web/src/components/ui/nothing-found.stories.tsx).
+  The unicorn stands above it, beside an empty magnifying glass.
+  <!-- 2026-12-28: same request as the marker (HL-2642), then "not found should have unicorn" -->
+
 - **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
   Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
   Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).
@@ -475,7 +484,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | --- | --- | --- | --- |
   | The unicorn's face | This is AI | Buttons, menu items, the agent's avatar, the writer of a text | Decoration, automations without AI |
   | The unicorn moving | The agent is working right now | The agent's progress and chat | Loading, saving, uploading, exporting |
-  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export | Empty search results, no access, errors, dialogs, small panels |
+  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage (also in the card of the connection sign), a long export. Also a list where search or filters found nothing | The one line of a menu or picker, no access, errors, dialogs and small panels with nothing in them yet |
   | A place, from the craft landscapes | You arrive somewhere | Setup, invitations, the page of one market, marketing pages | Working screens, billing, beside the unicorn |
   | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
 
@@ -491,10 +500,10 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
   <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->
 
-- **The whole unicorn appears on an empty screen at six moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, and a page that the connection keeps closed (all five with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
+- **The whole unicorn appears on an empty screen at seven moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, page not found, a page that the connection keeps closed, and a list where search or filters found nothing (all six with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. The last one is [`NothingFound`](apps/hyperlocalise-web/src/components/ui/nothing-found.tsx), which draws it small, also in a panel or a dialog. Otherwise leave it out in small panels, pickers and dialogs, when one part of a page fails to load, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
-  <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
+  <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up". 2026-12-28: "not found should have unicorn, i thought that's one of the taste rule" -->
 
 - **Outside empty screens the unicorn turns up in three places. The card of the connection sign is one (see the next rule). In the other two it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated.**
   Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
@@ -542,6 +551,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **On a settings page each setting is saved by itself. A switch, a choice or a list is saved at once and says "Saved" beside its name. Text is an open field that gets ✕ and ✓ inside it once it changes, for Cancel and Save: Enter saves, Escape puts the saved text back.** A long form whose fields belong together, such as a sync, an automation, an experiment or a flag, is saved as a whole, and its on and off choices are checkboxes. A dialog keeps its one button at the bottom. A page saves in one of these ways, never two.
+  The long form is a [`SaveForm`](apps/hyperlocalise-web/src/components/ui/save-form.tsx) around the whole page. One bar stays in view with the number of unsaved changes, Discard and Save changes, and each changed field says "Not saved" beside its name: one mark is one change. Nothing else on the page is a solid button while the bar is there. Adding or removing a whole thing, such as a version of an experiment, still happens at once, because it asks in its own dialog.
   Use [`TextSetting`](apps/hyperlocalise-web/src/components/settings/text-setting.tsx) with `useTextSetting`. A list of several choices is saved when it closes, and when its save fails it shows what is saved again, with a Try again. A list or group that is saved as a whole goes through [`useChangesInTurn`](apps/hyperlocalise-web/src/hooks/use-changes-in-turn.ts), so two quick changes don't undo each other. For a text in a row that has no label, use `TextSettingField`. A page with text that isn't saved asks before people leave it.
   Why: a choice is easy to change back, but half a name is not a name, and people should not have to look for the button that belongs to what they changed.
   Example: [`general-settings.tsx`](apps/hyperlocalise-web/src/packages/projects/editing-project-settings/general-settings.tsx) and the stories of [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
@@ -549,8 +559,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A field turns red only when people are done with it: a wrong text when they leave the field, an empty one when they press the button. The message goes as soon as the text is right.** It says what to enter ("Enter a project name."), not that something is required or invalid, and the help text stays. What people typed is never taken away, also when the server refuses it: its reason shows at that field.
   Why: a warning while someone still types is noise, and putting the old value back beside an error hides what was wrong with the new one.
-  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx).
+  In a dialog the button can always be pressed. It then shows every mistake at once, counts them beside itself ("2 fields to fix"), and moves the cursor to the first. It is off only while something loads, or when there is nothing to send. Give a field `required="Enter a name."`, and a [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx) `missing` for a choice that isn't made. The dialog does the rest.
+  Example: the Wrong and Refused stories in [`text-setting.stories.tsx`](apps/hyperlocalise-web/src/components/settings/text-setting.stories.tsx), and Fields To Fix in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
   <!-- 2026-12-28: same request, shown in a mock-up before the "ok" -->
+
+- **A field that can stay empty says "Optional" in grey after its name. Nothing marks the fields that are needed: no red star, no "(required)".** The word is not in the name, the help or the placeholder. Where every field can stay empty, none says so.
+  Use `optional` on [`FieldLabel`](apps/hyperlocalise-web/src/components/ui/field.tsx), [`Label`](apps/hyperlocalise-web/src/components/ui/label.tsx) or [`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx). It is part of the name, so screen readers say it too.
+  Why: most fields are needed, so a star on each says little, and red is for mistakes. A word in brackets had a different look in every form.
+  Lint: `hyperlocalise/one-optional-mark`.
+  Example: the Optional story in [`field.stories.tsx`](apps/hyperlocalise-web/src/components/ui/field.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" (HL-2640) -->
+
+- **A dialog asks before it closes when people typed something in it: "Discard your changes?", with Keep editing and Discard. A dialog with nothing new in it closes at once.** A search is not something to lose.
+  `FormDialog` notices typed text by itself. Tell it with `hasChanges` when people choose more than they type, and give it `false` when closing loses nothing.
+  Why: Escape and a click beside the dialog are easy to hit by accident, and what was typed can't be brought back.
+  Example: Asks Before Closing in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx).
+  <!-- 2026-12-28: same request, shown in a mock-up before the "ok" (HL-2640) -->
 
 - **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.
@@ -743,6 +767,41 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Lint: `hyperlocalise/require-format-locale`.
   Example: [`plan-usage.ts`](apps/hyperlocalise-web/src/lib/billing/plan-usage.ts).
   <!-- 2026-12-23: same request as the rule above -->
+
+## Finding your way
+
+- **The path in the header ends with the page people are on. A page has no "Back to …" link of its own.**
+  Each page of the app has its icon there, and a thing with a name, such as a job, shows that name.
+  Why: the path says where a page lives and how to go up, on every page in the same place.
+  How: [`app-shell-title.ts`](apps/hyperlocalise-web/src/components/app-shell/app-shell-title.ts) makes the path from the address. A page adds its own name with `useAppShellBreadcrumbAppend`.
+  <!-- 2026-12-28: "one rule for page paths, the back button, and what opens in a side panel, a dialog or a new page"; "A. Path, and where you came from" -->
+
+- **People who came from a page that is not in the path get a button back to it before the path, such as "← My Jobs". On a phone, the one arrow leads there.**
+  Why: someone who works through My Jobs wants the next one of their jobs, not the project's list.
+  How: nothing to do for a new page. [`trail-store.ts`](apps/hyperlocalise-web/src/components/app-shell/store/trail-store.ts) knows the pages of the tab.
+  <!-- 2026-12-28: same request as the path -->
+
+- **Going back brings a list back as people left it: its filters, its scroll position, and the row they opened. Opening it from the navigation starts it afresh.**
+  Why: finding the place again after every row is most of the work in a long list.
+  How: write the filters to the address, or pass them to [`useKeptFilters`](apps/hyperlocalise-web/src/components/app-shell/store/use-kept-filters.ts). An element that scrolls instead of the page carries `data-page-scroll`.
+  <!-- 2026-12-28: same request as the path -->
+
+- **What opens where depends on what people do there.**
+
+  | They want to                                | It opens                                 | Its own link | Closes with    |
+  | ------------------------------------------- | ---------------------------------------- | ------------ | -------------- |
+  | Change one value                            | A menu, where the value is               | No           | Esc            |
+  | Make, choose or confirm one thing           | A dialog                                 | No           | Esc            |
+  | Go through a list, one row after another    | A side panel beside the list, with J and K | Yes        | Esc or Back    |
+  | Work in a thing that has a name             | A page                                   | Yes          | The path, Back |
+  | Read another website                        | A new tab                                | Yes          |                |
+
+  A page of the app never opens in a new tab, unless people would lose work that is not saved.
+  Why: the same action then behaves the same everywhere, and a new tab has no way back.
+  Lint: `hyperlocalise/own-pages-same-tab`.
+  How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
+  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  <!-- 2026-12-28: same request as the path -->
 
 ## Progress and waiting
 

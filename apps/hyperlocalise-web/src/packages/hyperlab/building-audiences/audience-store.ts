@@ -48,14 +48,6 @@ function cloneDraft(draft: AudienceDraft): AudienceDraft {
   return JSON.parse(JSON.stringify(draft)) as AudienceDraft;
 }
 
-function draftsEqual(left: AudienceDraft, right: AudienceDraft) {
-  return (
-    left.name === right.name &&
-    left.description === right.description &&
-    JSON.stringify(left.group) === JSON.stringify(right.group)
-  );
-}
-
 export class HyperlabAudienceStore {
   name = "";
   description = "";
@@ -73,8 +65,25 @@ export class HyperlabAudienceStore {
     makeAutoObservable<this, "source">(this, { source: false }, { autoBind: true });
   }
 
+  get nameDirty() {
+    return this.name !== this.saved.name;
+  }
+
+  get descriptionDirty() {
+    return this.description !== this.saved.description;
+  }
+
+  get rulesDirty() {
+    return JSON.stringify(this.group) !== JSON.stringify(this.saved.group);
+  }
+
+  /** How many parts of the audience differ from what is saved. */
+  get changeCount() {
+    return Number(this.nameDirty) + Number(this.descriptionDirty) + Number(this.rulesDirty);
+  }
+
   get isDirty() {
-    return !draftsEqual(this.currentDraft, this.saved);
+    return this.changeCount > 0;
   }
 
   get currentDraft(): AudienceDraft {
@@ -154,6 +163,10 @@ export class HyperlabAudienceStore {
   markSaved(sent: AudienceDraft, audience: HyperlabAudience) {
     this.saved = cloneDraft(sent);
     this.setBase(audience);
+  }
+
+  discard() {
+    this.load(this.saved);
   }
 
   clear() {

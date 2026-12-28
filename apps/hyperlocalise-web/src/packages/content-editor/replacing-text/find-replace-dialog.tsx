@@ -341,6 +341,8 @@ export function ContentEditorFindReplaceDialog({
           />
         }
         showDescription
+        // Closing loses only what was looked for.
+        hasChanges={false}
         failure={
           failure ? (
             <FailureNotice title={intl.formatMessage(failure)} onDismiss={() => setFailure(null)} />

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
@@ -66,6 +67,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
   const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
   const router = useOrgRouter();
   const pageStore = useDictionariesPageStore();
+  useKeptFilters("dictionaries", pageStore.searchQuery, (kept) => pageStore.setSearchQuery(kept));
   const { client: goSvcClient } = useGoSvcClient();
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
   useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: canWriteDictionaries });

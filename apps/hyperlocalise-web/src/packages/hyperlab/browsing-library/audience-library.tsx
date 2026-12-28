@@ -119,6 +119,7 @@ export function HyperlabAudienceLibrary({
   return (
     <HyperlabLibrary
       listId="hyperlab-audiences"
+      things="audiences"
       ariaLabel={intl.formatMessage(messages.tableLabel)}
       items={audiences.data}
       projectId={projectId}

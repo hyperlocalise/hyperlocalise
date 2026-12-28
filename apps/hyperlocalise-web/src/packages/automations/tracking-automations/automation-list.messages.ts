@@ -83,16 +83,6 @@ export const automationListMessages = defineMessages({
     id: "mxeQQYVS7G",
     description: "Type of automation whose steps are drawn on a canvas",
   },
-  noMatches: {
-    defaultMessage: "No automations match these filters.",
-    id: "yfNXwfVcU8",
-    description: "Shown when the automations list filters or search hide every row",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "SKbYojGGbi",
-    description: "Button that resets the search and filters on the automations list",
-  },
   lastRunNever: {
     defaultMessage: "Never",
     id: "Uo4rwaI5U9",

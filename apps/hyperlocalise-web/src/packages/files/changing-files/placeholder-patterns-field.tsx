@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
+import { useMistake } from "@/components/ui/use-form-mistakes";
 import {
   extractCustomPlaceholderSpans,
   MAX_PLACEHOLDER_PATTERN_LENGTH,
@@ -95,6 +96,7 @@ export function PlaceholderPatternsField({
   const sampleFieldId = useId();
   const [sampleText, setSampleText] = useState("");
   const draft = useMemo(() => readPlaceholderPatternsText(text), [text]);
+  useMistake(draft.invalid && showErrors);
   const sampleMatches = useMemo(
     () =>
       draft.invalid || !sampleText ? [] : extractCustomPlaceholderSpans(sampleText, draft.patterns),

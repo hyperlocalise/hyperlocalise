@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import {
@@ -21,6 +22,7 @@ import {
   AppShellHeaderStoryFrame,
   appShellStoryUser,
 } from "./app-shell.stories.fixture";
+import { useAppShellStore } from "./store/app-shell-store-context";
 import {
   useAppShellBreadcrumbAppend,
   useAppShellBreadcrumbOverride,
@@ -112,6 +114,61 @@ export const JobPath: Story = {
       await canvas.findByRole("link", { name: "Winter sale, German", current: "page" }),
     ).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Jobs" })).toBeVisible();
+  },
+};
+
+function CameFrom({ pathname, name }: { pathname: string; name: string }) {
+  const { trail } = useAppShellStore();
+  useState(() => {
+    trail.arrive(pathname, "", false);
+    trail.setName(name);
+    trail.arrive(JOB_PATHNAME, "", false);
+  });
+  return <OpenJob />;
+}
+
+/** People who opened the job from another page get a button back to it. */
+export const JobPathFromMyJobs: Story = {
+  parameters: JobPath.parameters,
+  render: () => (
+    <AppShellHeaderStoryFrame>
+      <CameFrom pathname={`/org/${APP_SHELL_STORY_ORGANIZATION_SLUG}/my-jobs`} name="My Jobs" />
+    </AppShellHeaderStoryFrame>
+  ),
+  play: async ({ canvas }) => {
+    const back = await canvas.findByRole("link", { name: "Back to My Jobs" });
+    await expect(back).toBeVisible();
+    await expect(back).toHaveAttribute(
+      "href",
+      expect.stringContaining(`/org/${APP_SHELL_STORY_ORGANIZATION_SLUG}/my-jobs`),
+    );
+    await expect(canvas.getByRole("link", { name: "Projects" })).toBeVisible();
+  },
+};
+
+export const JobPathFromLongQuery: Story = {
+  parameters: JobPath.parameters,
+  render: () => (
+    <AppShellHeaderStoryFrame>
+      <CameFrom
+        pathname={`/org/${APP_SHELL_STORY_ORGANIZATION_SLUG}/issues/query_1`}
+        name="Does “Treuepunkte” also cover points from partner shops in Austria?"
+      />
+    </AppShellHeaderStoryFrame>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByRole("link", { name: /^Back to Does/ })).toBeVisible();
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
+  },
+};
+
+/** On a phone the one arrow leads to where people came from, not to the page above. */
+export const JobPathFromMyJobsOnPhone: Story = {
+  ...JobPathFromMyJobs,
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Back to My Jobs" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Projects" })).not.toBeInTheDocument();
   },
 };
 

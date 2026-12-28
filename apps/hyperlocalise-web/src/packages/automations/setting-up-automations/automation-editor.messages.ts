@@ -542,9 +542,8 @@ export const automationEditorMessages = defineMessages({
     description: "Button that cancels attaching a risky skill",
   },
   instructionsWithSkillsPlaceholder: {
-    defaultMessage:
-      "Optional. Add anything specific to your team: tone, report format, what to ignore.",
-    id: "kzwi13YrTF",
+    defaultMessage: "Add anything specific to your team: tone, report format, what to ignore.",
+    id: "NMajUs6n4w",
     description: "Placeholder for the automation instructions textarea when a skill is attached",
   },
   suggestionsLabel: {
@@ -758,11 +757,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Active",
     id: "ibTu9Z1u2B",
     description: "Status toggle label when the automation is active",
-  },
-  statusPaused: {
-    defaultMessage: "Paused",
-    id: "Zm6E60imOZ",
-    description: "Status toggle label when the automation is paused",
   },
   toolCount: {
     defaultMessage: "{count, plural, one {# tool} other {# tools}}",

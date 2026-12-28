@@ -205,6 +205,7 @@ export default defineConfig({
       "hyperlocalise/no-success-toast": "error",
       "hyperlocalise/dialog-shape": "error",
       "hyperlocalise/file-kind-icon": "error",
+      "hyperlocalise/own-pages-same-tab": "error",
       "hyperlocalise/person-avatar": "error",
       "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-choice-control": "error",
@@ -237,6 +238,8 @@ export default defineConfig({
       "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/one-date-look": "error",
+      "hyperlocalise/one-nothing-found": "error",
+      "hyperlocalise/one-optional-mark": "error",
       "hyperlocalise/one-search-mark": "error",
       "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
@@ -262,6 +265,16 @@ export default defineConfig({
           "**/*.{stories,test,browser}.{ts,tsx}",
         ],
         rules: { "hyperlocalise/one-search-mark": "off" },
+      },
+      {
+        // The shared sentences.
+        files: ["src/components/ui/nothing-found.messages.ts"],
+        rules: { "hyperlocalise/one-nothing-found": "off" },
+      },
+      {
+        // The shared word.
+        files: ["src/components/ui/optional-mark.messages.ts"],
+        rules: { "hyperlocalise/one-optional-mark": "off" },
       },
       {
         // The shared functions, and pages, emails and checks that write dates their own way.
@@ -298,6 +311,7 @@ export default defineConfig({
         rules: {
           "hyperlocalise/no-hand-made-side-panel": "off",
           "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/own-pages-same-tab": "off",
           "hyperlocalise/no-wide-fixed-width": "off",
           "hyperlocalise/no-hand-made-list-table": "off",
           "hyperlocalise/table-phone-layout": "off",

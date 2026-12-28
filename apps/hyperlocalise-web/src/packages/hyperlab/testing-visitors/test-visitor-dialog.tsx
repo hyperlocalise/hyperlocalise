@@ -132,10 +132,11 @@ function VisitorDialog({
       title={<FormattedMessage {...messages.testTitle} />}
       description={<FormattedMessage {...messages.testBody} />}
       showDescription
+      // A test saves nothing, so closing loses nothing.
+      hasChanges={false}
       failure={check.error ? <HyperlabLoadError size="compact" error={check.error} /> : null}
       progress={answer ? <VisitorResult {...answer} /> : null}
       submitLabel={<FormattedMessage {...messages.runTest} />}
-      submitDisabled={!visitorId.trim()}
       pending={check.isPending}
       onSubmit={startCheck}
     >
@@ -149,6 +150,7 @@ function VisitorDialog({
           label={intl.formatMessage(messages.visitorIdLabel)}
           icon={<PersonIcon />}
           value={visitorId}
+          required={intl.formatMessage(messages.visitorIdRequired)}
           maxLength={255}
           spellCheck={false}
           autoCapitalize="off"
@@ -157,6 +159,7 @@ function VisitorDialog({
       </OptionRow>
       <OptionRow
         label={<FormattedMessage {...messages.visitorLocaleLabel} />}
+        optional
         help={<FormattedMessage {...messages.visitorLocaleHint} />}
       >
         <OptionInput
