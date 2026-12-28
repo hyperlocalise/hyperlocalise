@@ -38,6 +38,12 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     description:
       "In the editor's empty string list, quotes the search that is on when it finds whole words only",
   },
+  activeRegexSearch: {
+    defaultMessage: "Regular expression: “{search}”",
+    id: "sMp3HJuTLb",
+    description:
+      "In the editor's empty string list, quotes the search that is on when it is a regular expression",
+  },
   activeStatuses: {
     defaultMessage: "Status: {statuses}",
     id: "7ERKW4ht/P",

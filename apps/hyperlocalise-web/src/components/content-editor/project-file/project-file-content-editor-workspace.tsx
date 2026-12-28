@@ -542,6 +542,7 @@ export function ProjectFileContentEditorWorkspace({
     setQueueFilterQualifier,
     queueAdvanced,
     setQueueAdvanced,
+    listAdvanced,
     debouncedSearch,
     isSearchPending,
     pagination,
@@ -740,7 +741,7 @@ export function ProjectFileContentEditorWorkspace({
       queueSort,
       search.trim(),
       queueFilterQualifier ?? null,
-      serializeAdvancedQueueFilter(queueAdvanced) ?? null,
+      serializeAdvancedQueueFilter(listAdvanced) ?? null,
       isGrouped,
     ]),
     opensLink: linkedSearchActive,
@@ -763,7 +764,7 @@ export function ProjectFileContentEditorWorkspace({
     search,
     debouncedSearch,
     queueFilterQualifier,
-    queueAdvanced,
+    queueAdvanced: listAdvanced,
     dropSegmentLink: leftSegmentLink,
   });
 
@@ -800,7 +801,7 @@ export function ProjectFileContentEditorWorkspace({
           queueFilter: toServerQueueFilterForExport(queueFilter),
           queueSort,
           queueFilterQualifier,
-          queueAdvanced,
+          queueAdvanced: listAdvanced,
           externalResourceId,
           resourceType,
           sourcePaths: sourcePathsFilter,
@@ -841,7 +842,7 @@ export function ProjectFileContentEditorWorkspace({
       queueFilter,
       queueSort,
       queueFilterQualifier,
-      queueAdvanced,
+      listAdvanced,
       resourceType,
       sourceLocale,
       sourcePath,
@@ -3012,7 +3013,7 @@ export function ProjectFileContentEditorWorkspace({
         search: debouncedSearch,
         queueFilter: toServerQueueFilterForExport(queueFilter),
         queueFilterQualifier,
-        queueAdvanced: advancedQueueFilterRequestParam(queueAdvanced) ?? undefined,
+        queueAdvanced: advancedQueueFilterRequestParam(listAdvanced) ?? undefined,
       });
     const options = withCatBranch(branch);
     return {
@@ -3050,7 +3051,7 @@ export function ProjectFileContentEditorWorkspace({
     isNativeProject,
     organizationSlug,
     projectId,
-    queueAdvanced,
+    listAdvanced,
     queueFilter,
     queueFilterQualifier,
     refreshAfterReplace,

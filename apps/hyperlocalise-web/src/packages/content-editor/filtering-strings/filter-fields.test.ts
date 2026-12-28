@@ -240,14 +240,18 @@ describe("queue filter fields", () => {
     });
   });
 
-  it("does not count whole words as a filter, and keeps them when filters are cleared", () => {
+  it("does not count how the search matches as a filter, and keeps it when filters are cleared", () => {
     const filters: ContentEditorQueueFilters = {
       filter: "hidden",
-      advanced: { wholeWord: true, jobId: "job_1" },
+      advanced: { wholeWord: true, regex: true, jobId: "job_1" },
     };
     expect(countQueueFilterFields(filters)).toBe(1);
     expect(queueFilterMatch(filters)).toBeNull();
-    expect(clearQueueFilters(filters).advanced).toEqual({ wholeWord: true, jobId: "job_1" });
+    expect(clearQueueFilters(filters).advanced).toEqual({
+      wholeWord: true,
+      regex: true,
+      jobId: "job_1",
+    });
   });
 
   it("takes a value off when it is chosen again", () => {

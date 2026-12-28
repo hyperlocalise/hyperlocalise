@@ -74,6 +74,7 @@ export function useContentEditorTagSearch({
   onQueueAdvancedChange,
   knownTags = NO_TAGS,
   tagsPending = false,
+  plainText = false,
 }: {
   enabled: boolean;
   search: string;
@@ -84,6 +85,8 @@ export function useContentEditorTagSearch({
   knownTags?: readonly string[];
   /** The tags are still loading. */
   tagsPending?: boolean;
+  /** The search is a regular expression, in which `tag:` is text like any other. */
+  plainText?: boolean;
 }) {
   const intl = useIntl();
   const listboxId = useId();
@@ -120,7 +123,8 @@ export function useContentEditorTagSearch({
   }
 
   function onInputChange(value: string) {
-    if (!active) {
+    if (!active || plainText) {
+      setPending(null);
       onSearchChange?.(value);
       return;
     }
