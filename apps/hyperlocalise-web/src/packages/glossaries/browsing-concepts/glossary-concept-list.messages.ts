@@ -70,6 +70,17 @@ export const glossaryConceptListMessages = defineMessages({
     id: "vcVWqwoukd",
     description: "Concepts table column header for the concept's review state",
   },
+  updatedColumn: {
+    defaultMessage: "Modified",
+    id: "I0L6lwmaqL",
+    description: "Concepts table column header for when the concept last changed",
+  },
+  termWithStatus: {
+    defaultMessage: "{term} ({status})",
+    id: "uIUia1yJgQ",
+    description:
+      "A glossary term and how it may be used, such as Log in (Forbidden), in a list of terms",
+  },
   actionsColumn: {
     defaultMessage: "Actions",
     id: "a2kevV3FGM",

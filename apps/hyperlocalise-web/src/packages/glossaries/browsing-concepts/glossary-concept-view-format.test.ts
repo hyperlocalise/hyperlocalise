@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { EMPTY_CONCEPT_FILTERS } from "./concept-list-store";
+import { DEFAULT_CONCEPT_SORT } from "./concept-sort";
 import { glossaryConceptViewFormat } from "./glossary-concept-view-format";
 
 const format = glossaryConceptViewFormat(["en", "fr"]);
@@ -20,7 +21,7 @@ const nothing = {
   search: "",
   usageStatus: "",
   filters: EMPTY_CONCEPT_FILTERS,
-  sort: "asc",
+  sort: DEFAULT_CONCEPT_SORT,
 } as const;
 
 describe("glossaryConceptViewFormat", () => {
@@ -30,7 +31,7 @@ describe("glossaryConceptViewFormat", () => {
       search: "cart",
       usageStatus: "deprecated",
       filters: { ...EMPTY_CONCEPT_FILTERS, locale: "fr", modified: "7d" },
-      sort: "desc",
+      sort: { columnId: "language:fr", descending: true },
     } as const;
     const saved = format.write(state);
     expect(saved).toEqual({
@@ -38,7 +39,8 @@ describe("glossaryConceptViewFormat", () => {
       modified: "7d",
       search: "cart",
       usageStatus: "deprecated",
-      sort: "desc",
+      sort: "language:fr",
+      sortDir: "desc",
     });
     expect(format.read(saved)).toEqual(state);
   });
@@ -46,6 +48,13 @@ describe("glossaryConceptViewFormat", () => {
   it("ignores values the list doesn't know", () => {
     expect(format.read({ gender: "gone", modified: 7, usageStatus: "old", later: true })).toEqual(
       nothing,
+    );
+  });
+
+  it("opens views from before every heading sorted, and forgets a language that is gone", () => {
+    expect(format.read({ sort: "desc" })?.sort).toEqual({ columnId: "source", descending: true });
+    expect(format.read({ sort: "language:ja", sortDir: "desc" })?.sort).toEqual(
+      DEFAULT_CONCEPT_SORT,
     );
   });
 

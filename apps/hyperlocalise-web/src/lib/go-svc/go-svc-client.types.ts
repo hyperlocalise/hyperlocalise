@@ -543,7 +543,9 @@ export type GlossaryConceptPageQuery = {
   modifiedFrom?: string;
   modifiedTo?: string;
   includeArchived?: boolean;
-  sort?: "created_at" | "updated_at" | "primary_term";
+  sort?: "created_at" | "updated_at" | "primary_term" | "term" | "review_status";
+  /** The language to sort by. Only for the sort `term`, which needs it. */
+  sortLocale?: string;
   sortDir?: "asc" | "desc";
 };
 

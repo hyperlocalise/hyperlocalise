@@ -63,6 +63,8 @@ export type TableControlledColumn = ArrangedColumn & {
   /** Shows figures at the end of the column. */
   numeric?: boolean;
   kind?: TableColumnKind;
+  /** For a column that another menu of the list shows and hides, such as one for each language. */
+  onHide?: () => void;
 };
 
 /** The words of each kind for a menu: from the start, then the other way round. */
@@ -174,7 +176,8 @@ export function useTableColumnControls<C extends TableControlledColumn>({
   };
 
   const hide = (column: TableControlledColumn) => {
-    onLayoutChange({ hidden: [...layout.hidden, column.id] });
+    if (column.onHide) column.onHide();
+    else onLayoutChange({ hidden: [...layout.hidden, column.id] });
     setAnnouncement(intl.formatMessage(messages.hiddenColumn, { name: tableColumnName(column) }));
   };
 

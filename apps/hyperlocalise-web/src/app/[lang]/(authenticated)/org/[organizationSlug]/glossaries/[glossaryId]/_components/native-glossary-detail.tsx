@@ -42,6 +42,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { conceptSortQuery } from "@/packages/glossaries/browsing-concepts/concept-sort";
 import { GlossaryConceptList } from "@/packages/glossaries/browsing-concepts/glossary-concept-list";
 import { useConceptBulkActions } from "@/packages/glossaries/browsing-concepts/use-concept-bulk-actions";
 import { GlossaryHeader } from "@/packages/glossaries/editing-glossaries/glossary-header";
@@ -74,7 +75,7 @@ import {
 } from "../store/glossary-detail-store-context";
 import { parseGlossaryDetailTab } from "../store/glossary-detail-page-store";
 
-const CONCEPT_PAGE_SIZE = 10;
+const CONCEPT_PAGE_SIZE = 50;
 
 export function NativeGlossaryDetail({
   organizationSlug,
@@ -153,8 +154,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       try {
         return (await goSvcClient.glossary.concepts.page(organizationSlug, glossaryId, {
           limit: CONCEPT_PAGE_SIZE,
-          sort: "primary_term",
-          sortDir: store.concepts.sort,
+          ...conceptSortQuery(store.concepts.sort),
           includeArchived: false,
           ...(store.concepts.search.trim() ? { search: store.concepts.search.trim() } : {}),
           ...(store.concepts.filters.locale ? { locale: store.concepts.filters.locale } : {}),
