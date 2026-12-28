@@ -20,7 +20,9 @@ import {
   type EditsState,
   type ScopeView,
 } from "./harmonia-client";
-import { IndexedDbReplica } from "./indexed-db-replica";
+import { HARMONIA_DATABASE, IndexedDbReplica } from "./indexed-db-replica";
+import irisQueue from "./recorded-queues/iris-1.0.0-rc.2.json";
+import webQueue from "./recorded-queues/web-2026-12-27.json";
 import { pendingEdit } from "./replica";
 import {
   ClientMessageSchema,
@@ -122,12 +124,12 @@ const session = vi.fn(async (refresh: boolean) => ({
   ...owner,
   token: refresh ? "fresh" : "first",
 }));
-function client() {
+function client(person = owner) {
   const instance = new HarmoniaClient({
-    owner,
+    owner: person,
     version: "1.0.0",
     baseUrl: "https://api.example.org",
-    session,
+    session: async (refresh) => ({ ...(await session(refresh)), ...person }),
     replica: new IndexedDbReplica(),
     onError: errors,
     onRejected: rejected,
@@ -1426,4 +1428,125 @@ it("does not keep the parts of a large file in the browser", async () => {
   await vi.waitFor(() => expect(listener.mock.lastCall?.[0].status).toBe("live"));
   const stored = await new IndexedDbReplica().load(owner, stringsScope("a"));
   expect(stored.cursor).toBe("");
+});
+
+/** Puts a queue in the browser as a released version of the app stored it. */
+async function storeRecordedQueue(person: typeof owner, recorded: unknown) {
+  await new IndexedDbReplica().queue(person); // creates the database
+  const queue = JSON.parse(JSON.stringify(recorded), (_key, value) =>
+    typeof value?.$bigint === "string" ? BigInt(value.$bigint) : value,
+  );
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open(HARMONIA_DATABASE);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const tx = request.result.transaction("queues", "readwrite");
+      tx.objectStore("queues").put(queue, [person.userId, person.organizationId]);
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => {
+        request.result.close();
+        resolve();
+      };
+    };
+  });
+}
+
+it.each([
+  ["iris-1.0.0-rc.2", irisQueue],
+  ["web-2026-12-27", webQueue],
+])("sends the edits that %s left in the browser", async (_name, recorded) => {
+  const person = { userId: "ada", organizationId: "org-1" };
+  await storeRecordedQueue(person, recorded);
+  const instance = client(person);
+  await instance.start();
+  const socket = sockets.at(-1)!;
+  await vi.waitFor(() => expect(socket.sent[0]?.case).toBe("hello"));
+  socket.welcome(person.userId);
+  let answered = 0;
+  for (const [index, { mutation }] of recorded.edits.entries()) {
+    // An edit goes once the scope it belongs to has loaded.
+    await vi.waitFor(() => {
+      for (const { subscriptionId } of socket.messages("subscribe").slice(answered)) {
+        answered++;
+        socket.reply({
+          case: "snapshot",
+          value: { subscriptionId, cursor: "c1", complete: true },
+        });
+      }
+      expect(socket.messages("push")).toHaveLength(index + 1);
+    });
+    const [sent] = socket.messages("push")[index].mutations;
+    expect(sent.mutationId).toBe(mutation.mutationId);
+    expect(sent.intent.case).toBe(mutation.intent.case);
+    socket.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId: sent.mutationId,
+            counter: sent.counter,
+            outcome: { case: "applied", value: { version: BigInt(index + 1) } },
+          },
+        ],
+      },
+    });
+  }
+  await vi.waitFor(async () =>
+    expect((await new IndexedDbReplica().queue(person)).edits).toHaveLength(0),
+  );
+  expect(errors).not.toHaveBeenCalled();
+  expect(rejected).not.toHaveBeenCalled();
+});
+
+const updateRequired = { code: ErrorCode.UPDATE_REQUIRED, message: "Update the app" };
+
+async function expectEditsToWait(instance: HarmoniaClient) {
+  await vi.waitFor(() =>
+    expect(edits.mock.lastCall?.[0]).toMatchObject({
+      connection: "offline",
+      isUpdateRequired: true,
+    }),
+  );
+  expect(errors.mock.lastCall?.[0]).toMatchObject(updateRequired);
+  await instance.saveTranslation(scope, "b", "later", BigInt(0));
+  const connections = sockets.length;
+  instance.wake();
+  await instance.start();
+  expect(sockets).toHaveLength(connections);
+  const { edits: waiting } = await new IndexedDbReplica().queue(owner);
+  expect(waiting.map(({ mutation }) => mutation.intent.value)).toMatchObject([
+    { keyId: "a", text: "first" },
+    { keyId: "b", text: "later" },
+  ]);
+}
+
+it("keeps edits, and takes more, once the server asks for a newer app", async () => {
+  const instance = client();
+  const listener = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(scope, listener);
+  await instance.saveTranslation(scope, "a", "first", BigInt(0));
+  await instance.start();
+  const socket = sockets.at(-1)!;
+  await vi.waitFor(() => expect(socket.sent[0]?.case).toBe("hello"));
+  socket.reply({ case: "error", value: updateRequired });
+  await expectEditsToWait(instance);
+  expect(listener.mock.lastCall?.[0].status).toBe("unavailable");
+});
+
+it("keeps edits when the server asks for a newer app over HTTP", async () => {
+  const message = { body: { case: "error" as const, value: updateRequired } };
+  const fetcher = vi.fn(async (_url: string, _init: RequestInit) => {
+    const reply = create(PushResponseSchema, { message });
+    return new Response(new Uint8Array(toBinary(PushResponseSchema, reply)));
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  await instance.saveTranslation(scope, "a", "first", BigInt(0));
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  await expectEditsToWait(instance);
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

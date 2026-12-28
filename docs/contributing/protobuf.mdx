@@ -109,14 +109,30 @@ Raise a minimum only when old builds would corrupt data. Users of Iris must rest
 
 ### How long a version is supported
 
-- The server replays queues from every protocol version whose recorded queue is in `apps/go-svc/testdata/harmonia-queues`. An offline queue has no age limit, so a version is not dropped for being old.
-- Dropping a version takes a raised minimum first. Delete its recorded queue only in a later change, when no client below the minimum still connects (`harmonia_connection_rejected`, `code` `UPDATE_REQUIRED`).
+- The server supports every released version with a recording (see below). An offline queue has no age limit, so a version is not dropped for being old.
+- Dropping a version takes a raised minimum first. Delete its recordings only in a later change, when no client below the minimum still connects (`harmonia_connection_rejected`, `code` `UPDATE_REQUIRED`).
+- A client below the minimum stops connecting and reports `isUpdateRequired` with its edits. It still takes new edits and stores them. The updated app sends them all.
 
-### Recorded queues
+### Recorded clients
 
-Each `.binpb` file is a `PushRequest` as a client of that version sent it. CI decodes every file and applies it against the current server (`harmonia-compatibility_test.go`), so a change that breaks an old queue fails.
+Recordings hold what a released client really sends and stores. CI replays each one against the current code, so a change that breaks an installed client fails:
 
-Never edit or regenerate a recorded file: its bytes stand for builds that are already installed. Add a new file when a released client starts to send a new intent, field or protocol version. Use the fixed ids from the test, which it replaces with real ones.
+| Recording | What CI checks |
+| --- | --- |
+| `internal/harmonia/recordings/*.binpb`: every frame of one connection | The schema still knows every field. The gateway answers each frame. go-svc applies every edit, once. |
+| `apps/hyperlocalise-web/src/lib/harmonia/recorded-queues/*.json`: the edits as the browser stored them | The current client loads and sends them all. |
+| `apps/go-svc/testdata/harmonia-queues/protocol-1.binpb`: one `PushRequest`, from before the other two | go-svc applies every edit, once. |
+
+Record a release when a client first sends a new message, edit, field or kind of scope:
+
+1. In `apps/hyperlocalise-web/scripts/record-harmonia-client.ts`, add what the client now sends to its session.
+2. Run the script with the released tag or the deployed commit. The comment at its top has the commands. It runs the client from that revision and writes both files. Then run `make gazelle`.
+3. Add the stored queue to the test in `harmonia-client.test.ts`.
+4. Take the edit or scope off `notSent` in `internal/harmonia/recordings/recordings_test.go`.
+
+A new edit or kind of scope fails `TestRecordingsCoverTheProtocol` until it is recorded or on that list.
+
+Never edit or replace a recording: its bytes stand for builds that are already installed. CI refuses a changed file.
 
 ## Cursors
 

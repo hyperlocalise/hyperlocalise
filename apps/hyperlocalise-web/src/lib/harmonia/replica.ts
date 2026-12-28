@@ -10,7 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import {
+  create,
+  type DescField,
+  type DescMessage,
+  isMessage,
+  type MessageInitShape,
+} from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import {
   CommentSchema,
@@ -35,8 +41,13 @@ import {
   type SourceImportStatus,
   type Translation,
 } from "./gen/harmonia/v1/entities_pb";
-import { type Mutation, MutationSchema, type Rejected } from "./gen/harmonia/v1/mutation_pb";
-import { type Scope, ScopeKind } from "./gen/harmonia/v1/subscribe_pb";
+import {
+  type Mutation,
+  MutationSchema,
+  type Rejected,
+  RejectedSchema,
+} from "./gen/harmonia/v1/mutation_pb";
+import { type Scope, ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import type { Delta } from "./gen/harmonia/v1/delta_pb";
 
 export type Owner = { userId: string; organizationId: string };
@@ -319,6 +330,46 @@ export function supersedes(edit: Pending, refused: Pending) {
     (edit.mutation.intent.case === "saveTranslation" ||
       refused.mutation.intent.case === "setTranslationStatus")
   );
+}
+
+/** The messages that a field holds. */
+function messagesIn(field: DescField, value: unknown): unknown[] {
+  if (!value) return [];
+  if (field.fieldKind === "list") return value as unknown[];
+  return field.fieldKind === "map" ? Object.values(value) : [value];
+}
+
+/**
+ * Adds the fields that a stored message lacks, because the app that stored it did not have them yet.
+ * Encoding fails without them. Fields that this version does not know stay as they are.
+ */
+function addMissingFields(schema: DescMessage, message: unknown) {
+  if (!isMessage(message, schema)) return;
+  const values = message as unknown as Record<string, unknown>;
+  for (const [name, value] of Object.entries(create(schema))) values[name] ??= value;
+  for (const member of schema.members) {
+    let field: DescField | undefined;
+    let value = values[member.localName];
+    if (member.kind === "oneof") {
+      const chosen = value as { case?: string; value?: unknown };
+      field = member.fields.find(({ localName }) => localName === chosen.case);
+      value = chosen.value;
+    } else {
+      field = member;
+    }
+    if (!field?.message) continue;
+    for (const nested of messagesIn(field, value)) addMissingFields(field.message, nested);
+  }
+}
+
+/** Makes a queue that an older version of the app stored one that this version can send. */
+export function restoreQueue(queue: Queue): Queue {
+  for (const edit of [...queue.edits, ...(queue.rejected ?? [])]) {
+    addMissingFields(ScopeSchema, edit.scope);
+    addMissingFields(MutationSchema, edit.mutation);
+  }
+  for (const { rejection } of queue.rejected ?? []) addMissingFields(RejectedSchema, rejection);
+  return queue;
 }
 
 /** Takes the first edit off the queue, as {@link Replica.settle} does. */

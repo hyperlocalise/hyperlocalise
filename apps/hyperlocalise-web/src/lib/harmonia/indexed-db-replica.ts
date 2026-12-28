@@ -22,6 +22,7 @@ import {
   type Replica,
   editText,
   emptyCache,
+  restoreQueue,
   scopeKey,
   settleQueue,
   supersedes,
@@ -205,11 +206,9 @@ export class IndexedDbReplica implements Replica {
       const request = store.get(key);
       tx.onabort = () => reject(tx.error);
       request.onsuccess = () => {
-        const queue: Queue = request.result ?? {
-          clientId: crypto.randomUUID(),
-          counter: BigInt(0),
-          edits: [],
-        };
+        const queue: Queue = request.result
+          ? restoreQueue(request.result)
+          : { clientId: crypto.randomUUID(), counter: BigInt(0), edits: [] };
         change?.(queue);
         if (change || !request.result) store.put(queue, key);
         tx.oncomplete = () => resolve(queue);

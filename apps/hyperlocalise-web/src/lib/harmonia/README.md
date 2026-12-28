@@ -83,6 +83,13 @@ of its strings under one operation id, which the activity log undoes together.
 A refused edit with text of its own, or a refused `setTranslationStatus`, stays in the browser until
 the person changes that string again or calls `dismiss`. A new status never clears refused text.
 
+When the server no longer takes this version of the app, `onEdits` reports `isUpdateRequired` with
+`connection: "offline"`. The client stops connecting, but still takes edits and stores them. They go
+out after the update.
+
+The browser can hold edits that an older version of the app stored. `restoreQueue` adds the message
+fields that version did not have, since encoding fails without them.
+
 An edit is based on the version the person saw. When one of their own edits to a string is confirmed,
 the edits queued behind it for that string move to the new version, so text saved and then approved
 offline is approved. Someone else's change still refuses both.
