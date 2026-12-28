@@ -128,12 +128,6 @@
             {
               "id": "term.import.smartling",
               "title": "Copy a Smartling glossary",
-              "bugs": [
-                {
-                  "ticket": "HL-2429",
-                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
-                }
-              ],
               "who": "Manager"
             }
           ]
