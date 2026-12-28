@@ -1,10 +1,14 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 )
 
@@ -76,7 +80,8 @@ func TestEditorCatQueueSearchesByPattern(t *testing.T) {
 func TestEditorCatRefusesAnInvalidSearchPattern(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	mustEditorCatSourceFile(t, scope, "a.json")
-	for _, search := range []string{`(open`, `[a-`, `a**`, `(?=ahead)`, strings.Repeat("(a{1000}){1000}", 2)} {
+	// The last one is valid, but matching it could take minutes.
+	for _, search := range []string{`(open`, `[a-`, `a**`, `(?=ahead)`, strings.Repeat("(a{1000}){1000}", 2), strings.Repeat(".{0,999}", 32)} {
 		query := editorCatFilterQuery("a.json", "", map[string]any{"regex": true})
 		query.Set("search", search)
 		for _, path := range []string{"queue", "queue/next-untranslated"} {
@@ -85,4 +90,41 @@ func TestEditorCatRefusesAnInvalidSearchPattern(t *testing.T) {
 			require.Contains(t, rec.Body.String(), "invalid_find_pattern")
 		}
 	}
+}
+
+func TestEditorCatPatternSizeLimit(t *testing.T) {
+	for _, find := range []string{`^.{0,1000}$`, `^.{1000,}$`, `(\p{L}+\s?){5,20}`} {
+		_, err := compileEditorCatFindPattern(find, false)
+		require.NoError(t, err, find)
+	}
+}
+
+func TestEditorCatPatternSearchStopsWhenItTakesTooLong(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+	pattern, err := compileEditorCatFindPattern("hello", false)
+	require.NoError(t, err)
+	query := editorCatQueueQuery{targetLocale: "fr", pattern: pattern}
+	search := func(ctx context.Context, timeout time.Duration) ([]pgtype.UUID, error) {
+		tx, err := scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(t.Context()) }()
+		return searchEditorCatKeysByPattern(ctx, tx, scope.OrganizationID, scope.ProjectID, query, &fileID, timeout)
+	}
+
+	matches, err := search(t.Context(), time.Minute)
+	require.NoError(t, err)
+	require.Len(t, matches, 1)
+
+	_, err = search(t.Context(), time.Nanosecond)
+	failure, ok := errors.AsType[*editorCatError](err)
+	require.True(t, ok, "%v", err)
+	require.Equal(t, "search_pattern_too_slow", failure.Code)
+
+	// The person typed on, which is not a slow search.
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err = search(ended, time.Minute)
+	require.ErrorIs(t, err, context.Canceled)
 }

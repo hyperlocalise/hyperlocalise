@@ -296,6 +296,8 @@ export class HarmoniaClient {
       this.publish(sub);
     }
     this.closed = true;
+    for (const { scope } of this.subscriptions.values())
+      this.options.replica.release?.(this.options.owner, scope);
     this.subscriptions.clear();
     this.queue = undefined;
   }
@@ -307,9 +309,16 @@ export class HarmoniaClient {
     const current = this.subscriptions.get(key);
     if (current) return current;
     const cache = isStored(scope)
-      ? await this.options.replica.load(this.options.owner, scope)
+      ? await this.options.replica.load(this.options.owner, scope).catch((error) => {
+          // Rows that cannot be read are read from the server.
+          this.options.onError(error);
+          return emptyCache();
+        })
       : emptyCache();
-    if (this.closed) throw new Error("Harmonia closed");
+    if (this.closed) {
+      this.options.replica.release?.(this.options.owner, scope);
+      throw new Error("Harmonia closed");
+    }
     const sub: Subscription = {
       scope,
       cache,
@@ -522,6 +531,7 @@ export class HarmoniaClient {
       if (this.connection?.ready)
         this.connection.send({ case: "unsubscribe", value: { subscriptionId: sub.id } });
       this.subscriptions.delete(key);
+      this.options.replica.release?.(this.options.owner, sub.scope);
     }
   }
 

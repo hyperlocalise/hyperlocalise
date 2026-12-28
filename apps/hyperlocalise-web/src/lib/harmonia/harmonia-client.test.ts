@@ -961,6 +961,17 @@ it("settles an edit and stays connected when the browser cannot store the rows",
   expect(sockets).toHaveLength(1);
 });
 
+it("reads a file from the server when the browser cannot read its copy", async () => {
+  const lost = new DOMException("Lost", "UnknownError");
+  vi.spyOn(IndexedDbReplica.prototype, "load").mockRejectedValue(lost);
+  const instance = client();
+  const { last } = follow(instance);
+  sendSnapshot(await connect(instance), [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last()).toMatchObject({ status: "live" }));
+  expect(last().rows.get("a")?.text).toBe("A");
+  expect(errors).toHaveBeenCalledWith(lost);
+});
+
 it("goes on with the next edit when the browser cannot take a confirmed one off the queue", async () => {
   const instance = client();
   const { last } = follow(instance);

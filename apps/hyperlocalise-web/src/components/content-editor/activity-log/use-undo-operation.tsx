@@ -11,11 +11,12 @@
  * Version 2.0 or later.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useSelectionResult } from "@/components/ui/selection-result";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { undoTranslationsMessages } from "@/packages/jobs/completing-jobs/undo-translations-dialog.messages";
 import {
   undoSelectionResult,
   UndoResultNotice,
@@ -23,6 +24,13 @@ import {
 
 import { refreshChangedTranslations } from "./refresh-changed-translations";
 import { undoOperationMessages as messages } from "./undo-operation.messages";
+
+function failureReason(error: unknown, intl: IntlShape) {
+  if (!(error instanceof GoSvcClientError)) return undefined;
+  if (error.code === "cat_operation_too_large") return intl.formatMessage(messages.tooLarge);
+  if (error.code === "job_active") return intl.formatMessage(undoTranslationsMessages.jobActive);
+  return undefined;
+}
 
 /** Undoes everything a job, an import or a change to many strings wrote, and says what it did. */
 export function useUndoOperation({
@@ -59,12 +67,7 @@ export function useUndoOperation({
     },
     onSuccess: (result) => done.show(undoSelectionResult(intl, result)),
     onError: (error) =>
-      failure.show(
-        intl.formatMessage(messages.failed),
-        error instanceof GoSvcClientError && error.code === "cat_operation_too_large"
-          ? intl.formatMessage(messages.tooLarge)
-          : undefined,
-      ),
+      failure.show(intl.formatMessage(messages.failed), failureReason(error, intl)),
     onSettled: () =>
       Promise.all([
         refreshChangedTranslations(queryClient, { organizationSlug, projectId }),

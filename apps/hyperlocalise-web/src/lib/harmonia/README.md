@@ -139,6 +139,22 @@ person or workspace opens. Use `SignOutLink` for every link that signs out: it a
 work before it ends live sync. Edits that were not sent
 stay until the same person is back in that workspace.
 
+The rows are in the database `harmonia-rows`, apart from the unsent edits in `harmonia`, because it is
+deleted as a whole: Firefox and Safari leave rows that are only cleared in their files. Signing out
+deletes the database of the saved lists, `content-editor`, for the same reason.
+
+The web app keeps up to `MAX_WEB_ROWS_BYTES` of rows, 100 MB counted by `chunkBytes`. When a file does
+not fit, those opened longest ago are removed, but never one that a tab has open: each tab holds a
+[lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) for its open files. A file that does
+not fit even then is not stored, and is read from the server the next time. Unsent edits do not count
+and are never removed. Without `maxBytes` a replica has no limit. Where people choose what to keep, as
+in Iris, `exempt` names the scopes that do not count and always stay. [The measurements](../../../scripts/harmonia-replica-bench/README.md) say where
+100 MB comes from.
+
+The browser can clear its storage while the app is open. The databases are then opened again on their
+next use, the edits that wait are put back from memory, and an open file is stored again with its next
+change.
+
 ## Who else is here
 
 Pass a third argument to `subscribe` to get the other people in the scope, each with the string

@@ -121,6 +121,11 @@ export type RejectedEdit = Pending & {
 export type Outcome = { version: bigint } | { rejection: Rejected };
 export type EditIntent = NonNullable<MessageInitShape<typeof MutationSchema>["intent"]>;
 export type Queue = {
+  /**
+   * Stays the same for as long as the queue is stored. Another one means that the browser cleared
+   * its storage. Missing in queues stored before this existed.
+   */
+  storedId?: string;
   clientId: string;
   counter: bigint;
   edits: Pending[];
@@ -154,6 +159,12 @@ export function scopeKey(scope: Scope) {
   if (userId) parts.push(userId);
   if (keyIds?.length) parts.push(keyIds.join());
   return JSON.stringify(parts);
+}
+
+/** Whether a {@link scopeKey} is of a whole file in one language. Every other scope has more parts. */
+export function isWholeFileKey(key: string) {
+  const parts: unknown[] = JSON.parse(key);
+  return parts.length === 5 && parts[3] !== "";
 }
 
 /** The most strings that one scope can name. The server refuses more. */
@@ -215,6 +226,8 @@ export const isStored = ({ kind }: Scope) =>
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
   store(owner: Owner, scope: Scope, cache: Cache): Promise<void>;
+  /** Says that a loaded scope is no longer open, so that its rows can make room for others. */
+  release?(owner: Owner, scope: Scope): void;
   /** Forgets a scope's rows, for one the owner may no longer read. */
   remove(owner: Owner, scope: Scope): Promise<void>;
   queue(owner: Owner): Promise<Queue>;
