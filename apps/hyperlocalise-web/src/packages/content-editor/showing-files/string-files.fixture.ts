@@ -39,6 +39,55 @@ export const SAMPLE_JSON = JSON.stringify(
   2,
 );
 
+/** Exported from a web page: a heading, inline codes, HTML as text and one string not translated. */
+export const SAMPLE_XLIFF = `<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file original="guide.html" source-language="en" target-language="fr" datatype="html"><body>
+    <trans-unit id="1" restype="x-h1"><source>Travel guide</source><target>Guide de voyage</target></trans-unit>
+    <trans-unit id="2"><source>Welcome to the <g id="1" ctype="bold">harbour city</g>. Read the <bpt id="2">&lt;a href="/terms"&gt;</bpt>terms<ept id="2">&lt;/a&gt;</ept> before you start.</source><target>Bienvenue dans la <g id="1" ctype="bold">ville portuaire</g>. Lisez les <bpt id="2">&lt;a href="/terms"&gt;</bpt>conditions<ept id="2">&lt;/a&gt;</ept> avant de commencer.</target></trans-unit>
+    <trans-unit id="3"><source>&lt;h2&gt;Bring&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Water&lt;/li&gt;&lt;li&gt;A &lt;em&gt;hat&lt;/em&gt;&lt;/li&gt;&lt;/ul&gt;</source><target>&lt;h2&gt;À prendre&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;De l'eau&lt;/li&gt;&lt;li&gt;Un &lt;em&gt;chapeau&lt;/em&gt;&lt;/li&gt;&lt;/ul&gt;</target></trans-unit>
+    <trans-unit id="4"><source>Your ferry leaves at <x id="TIME" equiv-text="{{time}}"/>.</source><target>Votre ferry part à <x id="TIME" equiv-text="{{time}}"/>.</target></trans-unit>
+    <trans-unit id="5"><source>See you soon.</source></trans-unit>
+  </body></file>
+</xliff>`;
+
+/** A page of a manual, with a list, a table and a tag of the writer's own. */
+export const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<topic id="guide">
+  <title>Guide de voyage</title>
+  <shortdesc>Bienvenue dans la <b>ville portuaire</b>.</shortdesc>
+  <body>
+    <section>
+      <title>À prendre</title>
+      <ol><li>De l'eau</li><li>Un <i>chapeau</i><ul><li>de paille</li></ul></li></ol>
+    </section>
+    <section>
+      <title>Tarifs</title>
+      <table><thead><row><entry>Billet</entry><entry>Prix</entry></row></thead>
+        <tbody><row><entry>Pass journée</entry><entry>20 €</entry></row></tbody></table>
+    </section>
+    <openingHours>De 9 h à 18 h</openingHours>
+  </body>
+</topic>`;
+
+export const ANDROID_XML = `<resources>
+  <string name="nav_home">L\\'accueil</string>
+  <plurals name="tickets"><item quantity="one">%d billet</item><item quantity="other">%d billets</item></plurals>
+</resources>`;
+
+/** Two files, XLIFF 2 segments, a namespace prefix, right-to-left text and a word that never ends. */
+export const WORST_XLIFF = `<x:xliff version="2.0" xmlns:x="urn:oasis:names:tc:xliff:document:2.0" srcLang="en" trgLang="ar">
+  <x:file id="f1" original="content/marketing/very/deep/${"folder/".repeat(12)}page.html"><x:unit id="u1">
+    <x:segment><x:source>First <x:pc id="1" subType="xlf:b">bold</x:pc>.</x:source><x:target>أولاً <x:pc id="1" subType="xlf:b">غامق</x:pc>.</x:target></x:segment>
+    <x:ignorable><x:source> </x:source></x:ignorable>
+    <x:segment><x:source>Second.</x:source></x:segment>
+  </x:unit></x:file>
+  <x:file id="f2"><x:unit id="u2"><x:segment><x:source>${LONG_WORD.repeat(4)}</x:source><x:target>${LONG_WORD.repeat(4)}</x:target></x:segment></x:unit></x:file>
+</x:xliff>`;
+
+export const longXml = (paragraphs: number) =>
+  `<doc>${Array.from({ length: paragraphs }, (_, index) => `<p>Paragraph ${index}</p>`).join("")}</doc>`;
+
 /** Many columns, long and empty cells, markup, four scripts and an emoji made of several parts. */
 export const WORST_CSV = [
   "key,en,de,ar,vi,ja,max_length,screenshot_url,notes_for_translator_and_reviewer",

@@ -17,12 +17,12 @@ function fileExtension(filename: string) {
 }
 
 /** How a file made of strings is shown. A format that has no look of its own shows its text. */
-export type StringFileView = "table" | "subtitles" | "picture" | "text";
+export type StringFileView = "table" | "subtitles" | "picture" | "document" | "text";
 
 /** A browser can't draw a much taller page. The rest is in the file. */
 export const SHOWN_ROWS_LIMIT = 50_000;
 /** Reading more takes long enough to notice. */
-const SHOWN_CHARACTERS_LIMIT = 4_000_000;
+export const SHOWN_CHARACTERS_LIMIT = 4_000_000;
 
 export function stringFileView(filename: string): StringFileView {
   switch (fileExtension(filename)) {
@@ -35,6 +35,15 @@ export function stringFileView(filename: string): StringFileView {
       return "subtitles";
     case "svg":
       return "picture";
+    case "xml":
+    case "resx":
+    case "resw":
+    case "xlf":
+    case "xlif":
+    case "xliff":
+    case "sdlxliff":
+    case "mqxliff":
+      return "document";
     default:
       return "text";
   }
@@ -42,7 +51,7 @@ export function stringFileView(filename: string): StringFileView {
 
 export type Shown<Row> = { rows: Row[]; isCut: boolean };
 
-function firstRows<Row>(rows: Row[], isTextCut: boolean): Shown<Row> {
+export function firstRows<Row>(rows: Row[], isTextCut: boolean): Shown<Row> {
   return {
     rows: rows.slice(0, SHOWN_ROWS_LIMIT),
     isCut: isTextCut || rows.length > SHOWN_ROWS_LIMIT,
