@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/start-end-classes -- The canvas runs left to right in every language. */
 import { Box } from "@/components/ui/layout/box";
 import { readWorkflowPath } from "@/lib/visual-workflows/runtime/bindings";
 import { BroadcastIcon, PencilSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";

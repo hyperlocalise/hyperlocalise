@@ -444,6 +444,18 @@ func TestFinishCountsOnlyWhatTheProjectTookFromTheJob(t *testing.T) {
 			},
 			[]string{"fr-FR a ai", "fr-FR b ai"},
 		},
+		// The project leaves such a translation as it is, but the job did the work.
+		"an earlier job saved the same text": {
+			func(t *testing.T, f *finishFixture, ids map[string]string) {
+				earlierJobID := f.jobID + "_earlier"
+				f.change(t, `insert into jobs (id, organization_id, kind, input_payload, status) values ($1, $2, 'translation', '{}', 'succeeded')`, earlierJobID, f.orgID)
+				f.change(t, `insert into project_translations
+                    (organization_id, project_id, translation_key_id, target_locale, text, status, provenance, origin, source_job_id, updated_at)
+                    values ($1, $2, $3, 'fr-FR', 'Bonjour', 'needs_review', 'translation_job', 'machine', $4, now() - interval '1 hour')`,
+					f.orgID, f.projectID, ids["a"], earlierJobID)
+			},
+			[]string{"fr-FR a ai", "fr-FR b ai"},
+		},
 		"one was locked": {
 			func(t *testing.T, f *finishFixture, ids map[string]string) {
 				f.change(t, `insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)

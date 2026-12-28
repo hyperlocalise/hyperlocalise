@@ -102,6 +102,13 @@ export function WorkspaceIssueActions({
       <WorkspaceIssueBulkActionBar
         organizationSlug={organizationSlug}
         selectedCount={selection.selectedCount}
+        locales={[
+          ...new Set(
+            issues
+              .filter((issue) => selection.isIssueSelected(issue))
+              .flatMap(({ targetLocale }) => targetLocale ?? []),
+          ),
+        ]}
         loadedCount={issues.length}
         hasMore={hasMore}
         selectedProjectIds={selection.selectedProjectIds}

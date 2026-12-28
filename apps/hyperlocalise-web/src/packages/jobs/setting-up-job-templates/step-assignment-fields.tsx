@@ -27,7 +27,7 @@ import {
   type TaskAudienceChoices,
   type TaskAudienceEntry,
 } from "@/packages/jobs/completing-jobs/task-audience-list";
-import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import { peopleGroups } from "@/packages/workspace/choosing-people/people-options";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu } from "@/components/ui/property-menu";
@@ -78,6 +78,7 @@ export function StepAssignmentFields({
   value,
   onChange,
   options,
+  locales,
   modes,
   disabled,
   error,
@@ -86,6 +87,8 @@ export function StepAssignmentFields({
   value: JobTemplateAssignmentDraft;
   onChange: (next: JobTemplateAssignmentDraft) => void;
   options: StepAssigneeOptions;
+  /** The languages of the job. A template on its own has none. */
+  locales?: readonly string[];
   modes: readonly JobTemplateAssignmentMode[];
   disabled?: boolean;
   error?: JobTemplateAssignmentDraftError;
@@ -161,25 +164,13 @@ export function StepAssignmentFields({
             loading={options.loading}
             error={loadError}
             disabled={disabled}
-            groups={[
-              {
-                id: "people",
-                options: options.choices.people.map(
-                  ({ id, name, email, userId, avatarUrl, availability }) => ({
-                    value: id,
-                    label: name,
-                    description: email,
-                    note: <AvailabilityBadge periods={availability} />,
-                    keywords: email ? [email] : undefined,
-                    icon: (
-                      <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
-                    ),
-                    checked: id === value.workosUserId,
-                    onSelect: () => update({ workosUserId: id }),
-                  }),
-                ),
-              },
-            ]}
+            width="xl"
+            groups={peopleGroups(intl, {
+              people: options.choices.people,
+              locales,
+              isChecked: (id) => id === value.workosUserId,
+              onSelect: (workosUserId) => update({ workosUserId }),
+            })}
           />
         </OptionRow>
       ) : null}
@@ -212,6 +203,7 @@ export function StepAssignmentFields({
               roles: shownRoles(row),
             }))}
             choices={options.choices}
+            locales={locales}
             roleIcons={WORKSPACE_ROLE_ICONS}
             max={MAX_AUDIENCE_ROWS}
             loading={options.loading}

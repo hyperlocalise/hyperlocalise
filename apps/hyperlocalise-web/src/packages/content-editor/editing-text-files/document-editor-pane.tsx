@@ -12,14 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
-import {
-  CaretDownIcon,
-  CodeIcon,
-  TextTIcon,
-  TranslateIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { CodeIcon, TextTIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { Alert } from "@/components/ui/alert";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor } from "@tiptap/core";
@@ -723,10 +718,7 @@ export function ContentEditorDocumentEditorPane({
                   {" "}
                   <Collapsible open={propertiesOpen} onOpenChange={setPropertiesOpen}>
                     <CollapsibleTrigger render={<Button variant="quiet" size="xs" flushStart />}>
-                      <CaretDownIcon
-                        data-icon="inline-start"
-                        className={cn("transition-transform", !propertiesOpen && "-rotate-90")}
-                      />
+                      <DisclosureIcon data-icon="inline-start" open={propertiesOpen} />
                       {intl.formatMessage(paneMessages.documentDetails)}
                     </CollapsibleTrigger>
                     <CollapsibleContent paddingTop="1u">

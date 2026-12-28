@@ -886,6 +886,8 @@ type Comment struct {
 	// True when a query tracks this review issue. The editor shows the query
 	// instead of the comment.
 	LinkedToQuery bool `protobuf:"varint,18,opt,name=linked_to_query,json=linkedToQuery,proto3" json:"linked_to_query,omitempty"`
+	// When the author last changed the text. Unset if they never did.
+	EditedAt      *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=edited_at,json=editedAt,proto3" json:"edited_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1044,6 +1046,13 @@ func (x *Comment) GetLinkedToQuery() bool {
 		return x.LinkedToQuery
 	}
 	return false
+}
+
+func (x *Comment) GetEditedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EditedAt
+	}
+	return nil
 }
 
 // SegmentLock blocks edits to a key in one locale.
@@ -2295,7 +2304,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\x15source_review_pending\x18\x15 \x01(\bR\x13sourceReviewPending\x1a=\n" +
 	"\x0fInlineTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa1\x05\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xda\x05\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -2320,7 +2329,8 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"authorName\x12(\n" +
 	"\x10resolved_by_name\x18\x10 \x01(\tR\x0eresolvedByName\x12\x16\n" +
 	"\x06status\x18\x11 \x01(\tR\x06status\x12&\n" +
-	"\x0flinked_to_query\x18\x12 \x01(\bR\rlinkedToQuery\"\xcc\x01\n" +
+	"\x0flinked_to_query\x18\x12 \x01(\bR\rlinkedToQuery\x127\n" +
+	"\tedited_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\beditedAt\"\xcc\x01\n" +
 	"\vSegmentLock\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -2542,24 +2552,25 @@ var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	22, // 19: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
 	22, // 20: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
 	22, // 21: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
-	22, // 22: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
-	22, // 23: harmonia.v1.JobStatus.updated_at:type_name -> google.protobuf.Timestamp
-	22, // 24: harmonia.v1.QaScanStatus.updated_at:type_name -> google.protobuf.Timestamp
-	21, // 25: harmonia.v1.Query.values:type_name -> harmonia.v1.Query.ValuesEntry
-	22, // 26: harmonia.v1.Query.created_at:type_name -> google.protobuf.Timestamp
-	22, // 27: harmonia.v1.Query.updated_at:type_name -> google.protobuf.Timestamp
-	22, // 28: harmonia.v1.Query.resolved_at:type_name -> google.protobuf.Timestamp
-	22, // 29: harmonia.v1.QueryReply.created_at:type_name -> google.protobuf.Timestamp
-	22, // 30: harmonia.v1.QueryReply.updated_at:type_name -> google.protobuf.Timestamp
-	15, // 31: harmonia.v1.QueryReply.agent_answer:type_name -> harmonia.v1.QueryAgentAnswer
-	22, // 32: harmonia.v1.QueryAgentAnswer.updated_at:type_name -> google.protobuf.Timestamp
-	17, // 33: harmonia.v1.GlossaryConcept.sources:type_name -> harmonia.v1.GlossarySourceTerm
-	18, // 34: harmonia.v1.GlossaryConcept.targets:type_name -> harmonia.v1.GlossaryTargetTerm
-	35, // [35:35] is the sub-list for method output_type
-	35, // [35:35] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	22, // 22: harmonia.v1.Comment.edited_at:type_name -> google.protobuf.Timestamp
+	22, // 23: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
+	22, // 24: harmonia.v1.JobStatus.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 25: harmonia.v1.QaScanStatus.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 26: harmonia.v1.Query.values:type_name -> harmonia.v1.Query.ValuesEntry
+	22, // 27: harmonia.v1.Query.created_at:type_name -> google.protobuf.Timestamp
+	22, // 28: harmonia.v1.Query.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 29: harmonia.v1.Query.resolved_at:type_name -> google.protobuf.Timestamp
+	22, // 30: harmonia.v1.QueryReply.created_at:type_name -> google.protobuf.Timestamp
+	22, // 31: harmonia.v1.QueryReply.updated_at:type_name -> google.protobuf.Timestamp
+	15, // 32: harmonia.v1.QueryReply.agent_answer:type_name -> harmonia.v1.QueryAgentAnswer
+	22, // 33: harmonia.v1.QueryAgentAnswer.updated_at:type_name -> google.protobuf.Timestamp
+	17, // 34: harmonia.v1.GlossaryConcept.sources:type_name -> harmonia.v1.GlossarySourceTerm
+	18, // 35: harmonia.v1.GlossaryConcept.targets:type_name -> harmonia.v1.GlossaryTargetTerm
+	36, // [36:36] is the sub-list for method output_type
+	36, // [36:36] is the sub-list for method input_type
+	36, // [36:36] is the sub-list for extension type_name
+	36, // [36:36] is the sub-list for extension extendee
+	0,  // [0:36] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_entities_proto_init() }

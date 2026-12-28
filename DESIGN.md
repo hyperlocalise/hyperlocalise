@@ -188,6 +188,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
+- **Comments and replies look the same everywhere: no boxes, and a thin line that joins the pictures of one thread. Use [`Comment`](apps/hyperlocalise-web/src/components/ui/comment.tsx) and its parts, and write with [`CommentComposer`](apps/hyperlocalise-web/src/packages/documents/commenting/comment-composer.tsx).**
+  Every comment of a thread starts at the same edge. Its first line has the name, how long ago it was, and at the end the actions: Resolve as a word on the first comment, the rest in a menu. A comment that mentions the reader has a pale blue ground. A resolved thread folds to one row that says who resolved it, but a thread that someone resolves stays open until they leave. ⌘ Enter or Ctrl Enter sends, and text that could not be sent stays in the box. Between comments, [`CommentEvent`](apps/hyperlocalise-web/src/components/ui/comment.tsx) says what else happened, such as a new status, in small text.
+  A mention has a color by what it is: the reader is solid blue, other people pale blue, a team or everyone pale blue with an icon, the agent pink with the unicorn, and a query grey with its icon.
+  Why: translators and reviewers read comments in narrow panels all day, where boxes in boxes leave little room for the text, and they first look for what is meant for them.
+  Not for: a query itself, which is the card in the rule above, or a chat with the agent (`Message`).
+  Example: the Threads story in [`comments-section.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/commenting-on-strings/comments-section.stories.tsx).
+  <!-- 2026-12-28: "Work on 2-5 separately", about one look for comments and mentions, then chose "A. One line" (HL-2632) -->
+
 - **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
   Why: translators scan long lists all day. They find a color or a shape before they read, and the word confirms it.
   Not for: prose, form labels, and columns where every row would have the same icon.
@@ -485,6 +493,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Right Click and Right Click On Selected stories in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "Work on a design language for a right click panel across the app, including web and desktop. Can exist in many places not just editor", then chose "A. Values" from three mock-ups, approved with "Write all" (HL-2629) -->
 
+- **A list to choose a person from says who can do the work and who has time. The first line is the name and the flags of the languages they have worked in, the second their open jobs, what is overdue or due soon, and their time off. People who have worked in the languages of the work come first, whoever has the least to do before the others, and people who are away last. Typing a language finds who knows it.**
+  Give a `PropertyMenu` the groups of [`peopleGroups`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-options.tsx) and the `locales` of the work, or use `PeopleMenu` for several people. Leave out what is not known, never guess it. Someone who is away can still be chosen.
+  Why: a list of names leaves people to remember who speaks what and to ask who is free.
+  Not for: a filter over people already shown in a list.
+  Example: the stories of [`people-menu.stories.tsx`](apps/hyperlocalise-web/src/packages/workspace/choosing-people/people-menu.stories.tsx).
+  <!-- 2026-12-28: "A. Two lines", chosen from three looks -->
+
 - **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
   Why: short rows are quicker to scan, and the icon already says which field it is.
   <!-- 2026-12-23: three screenshots of Linear's issue sidebar with "here is what i expect", approved with "write all" -->
@@ -553,8 +568,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).
   <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
-- **The text in an image or a video is edited in a list beside the picture, with every text and its translation open at once. Each text has a number, and its frame on the picture has the same number and status color. In a video, so has its mark on a small timeline below the player. Picking a frame or a mark puts the cursor in its row. Never put the editor on top of the picture, the rows below it, or the text on timeline tracks.**
-  Why: "we want to show as much as possible at glance". An editor on the picture covers what people are checking, and rows below it take the picture out of view.
+- **The text in an image or a video is edited in a list beside the picture, with every text and its translation open at once. Each text has a number ([`TextNumber`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/text-number.tsx)), and its frame on the picture has the same number in the same color. In a video, so has its mark on a small timeline below the player. Frames are thin and without color, and only what needs work stands out: amber always means that the words may not fit, red that the picture shows other words, and blue is the picked text. Picking a frame or a mark puts the cursor in its row. Never put the editor on top of the picture, the rows below it, or the text on timeline tracks.**
+  Why: "we want to show as much as possible at glance". An editor on the picture covers what people are checking, and rows below it take the picture out of view. A strong color on every frame hides the ones that need work.
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 

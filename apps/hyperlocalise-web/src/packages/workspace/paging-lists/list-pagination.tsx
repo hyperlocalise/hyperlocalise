@@ -14,9 +14,9 @@
  */
 import { listPaginationMessages } from "./list-pagination.messages";
 
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
@@ -58,7 +58,7 @@ export function ListPagination<T>({
           disabled={page.page <= 1}
           onClick={() => onPageChange(page.page - 1)}
         >
-          <CaretLeftIcon className="rtl:rotate-180" />
+          <PreviousIcon />
         </Button>
         <Button
           type="button"
@@ -68,7 +68,7 @@ export function ListPagination<T>({
           disabled={page.page >= page.pageCount}
           onClick={() => onPageChange(page.page + 1)}
         >
-          <CaretRightIcon className="rtl:rotate-180" />
+          <NextIcon />
         </Button>
       </Row>
     </Row>

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PersonChoice } from "@/packages/workspace/choosing-people/person-choice";
 import { FolderIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
@@ -260,11 +261,35 @@ export const renderStoryJobLink: JobLinkRenderer = ({
   );
 };
 
-export const storyPeople = [
-  { id: "user_mina", name: "Mina Chen", email: "mina@acme.test" },
-  { id: "user_otto", name: "Otto Berg", email: "otto@acme.test" },
-  { id: "user_lena", name: "Lena Ruiz", email: "lena@acme.test" },
-  { id: "user_tomas", name: "Tomás Almeida", email: "tomas@acme.test" },
+export const storyPeople: PersonChoice[] = [
+  {
+    id: "user_mina",
+    name: "Mina Chen",
+    email: "mina@acme.test",
+    languages: ["fr-FR"],
+    workload: { openJobs: 6, dueSoonJobs: 2, overdueJobs: 1 },
+  },
+  {
+    id: "user_otto",
+    name: "Otto Berg",
+    email: "otto@acme.test",
+    languages: ["de-DE", "nl-NL"],
+    workload: { openJobs: 2, dueSoonJobs: 0, overdueJobs: 0 },
+  },
+  {
+    id: "user_lena",
+    name: "Lena Ruiz",
+    email: "lena@acme.test",
+    languages: ["es-ES"],
+    workload: { openJobs: 0, dueSoonJobs: 0, overdueJobs: 0 },
+  },
+  {
+    id: "user_tomas",
+    name: "Tomás Almeida",
+    email: "tomas@acme.test",
+    languages: ["pt-BR"],
+    workload: { openJobs: 4, dueSoonJobs: 1, overdueJobs: 0 },
+  },
 ];
 
 const WORST_CASE_NAMES = [
@@ -307,6 +332,7 @@ export function storyJobEditing(
                   name: job.assigneeNames[0],
                 }
               : null,
+          locales: job.locales,
           dueAt: job.dueDate,
           urgent: job.urgent ?? false,
           cancellable: !isClosedJobStatus(job.status),

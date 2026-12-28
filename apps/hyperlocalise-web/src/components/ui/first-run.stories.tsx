@@ -10,14 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-  TranslateIcon,
-  UsersIcon,
-} from "@phosphor-icons/react";
-import { GlossariesIcon } from "@/components/ui/app-icons";
+import { CheckIcon, MagnifyingGlassIcon, TranslateIcon, UsersIcon } from "@phosphor-icons/react";
+import { ForwardIcon, GlossariesIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
@@ -40,7 +34,7 @@ function TermsPreview() {
         renderRow={({ source, target }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={delay} />
             <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3 text-foreground" />

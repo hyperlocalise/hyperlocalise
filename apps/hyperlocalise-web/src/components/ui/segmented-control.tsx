@@ -112,6 +112,7 @@ function SegmentedControl<Value extends string>({
         className={segmentedControlVariants({ variant, size })}
       >
         {variant === "tray" ? (
+          // oxlint-disable-next-line hyperlocalise/start-end-classes -- It moves to a measured place.
           <SDK.SegmentedControlIndicator className="absolute top-0 left-0 -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) translate-x-(--segmented-control-indicator-left) translate-y-(--segmented-control-indicator-top) rounded-md bg-background shadow-resting dark:bg-input/30 transition-[translate,width,height] duration-move ease-out-quint not-data-visible:hidden group-data-instant/segmented-control:transition-none data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
         ) : null}
         {children}

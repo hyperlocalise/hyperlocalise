@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AssignableIssueMember } from "./issue-assignee-picker";
+import type { AssignableIssueMember } from "./issue-assignee-options";
 import type { IssueGroupedListItem } from "./issue-grouped-list";
 import type { IssueMenuEditing } from "./issue-row-menu";
 
@@ -102,9 +102,23 @@ export const assignableMembersFixture = [
     email: "mina@example.com",
     displayName: "Mina Chen",
     isCurrentUser: true,
+    languages: ["zh-CN", "fr-FR"],
+    workload: { openJobs: 3, dueSoonJobs: 1, overdueJobs: 0 },
   }),
-  member({ userId: "user_otto", email: "otto@example.com", displayName: "Otto Klein" }),
-  member({ userId: "user_lea", email: "lea@example.com", displayName: "" }),
+  member({
+    userId: "user_otto",
+    email: "otto@example.com",
+    displayName: "Otto Klein",
+    languages: ["de-DE", "nl-NL"],
+    workload: { openJobs: 9, dueSoonJobs: 0, overdueJobs: 2 },
+  }),
+  member({
+    userId: "user_lea",
+    email: "lea@example.com",
+    displayName: "",
+    languages: [],
+    workload: { openJobs: 0, dueSoonJobs: 0, overdueJobs: 0 },
+  }),
 ];
 
 /** What the menu of a query can change, for `editing`. */

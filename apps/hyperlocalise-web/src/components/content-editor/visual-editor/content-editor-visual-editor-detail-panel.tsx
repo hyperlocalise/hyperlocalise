@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
-import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorWorkspaceAiRecommendation } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";
@@ -189,7 +189,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasPreviousSegment}
             aria-label={intl.formatMessage(stringHeaderMessages.previousSegmentAria)}
           >
-            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+            <BackIcon className="size-4" />
           </Button>
           <Button
             variant="ghost"
@@ -198,7 +198,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasNextSegment}
             aria-label={intl.formatMessage(stringHeaderMessages.nextSegmentAria)}
           >
-            <ArrowRightIcon className="size-4 rtl:rotate-180" />
+            <ForwardIcon className="size-4" />
           </Button>
         </Box>
       </Box>

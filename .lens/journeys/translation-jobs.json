@@ -127,7 +127,19 @@
       "title": "AI translates",
       "steps": [
         { "id": "ai.progress", "title": "Watch its progress, language by language", "who": "Manager" },
-        { "id": "ai.done", "title": "AI finishes every language, and the next step opens", "who": "System" },
+        {
+          "id": "ai.done",
+          "title": "AI finishes every language, and the next step opens",
+          "who": "System",
+          "steps": [
+            {
+              "id": "ai.undo",
+              "title": "Undo everything that a job translated, in one language or all",
+              "who": "Manager",
+              "missing": "No test yet."
+            }
+          ]
+        },
         {
           "id": "ai.partly",
           "title": "AI finishes, but leaves some strings untranslated",
@@ -383,6 +395,12 @@
           "id": "manage.file",
           "title": "The file is moved or deleted while a job is open",
           "who": "Manager"
+        },
+        {
+          "id": "manage.history",
+          "title": "See who changed what on a job, with the old and the new value",
+          "who": "Manager",
+          "missing": "No test yet."
         }
       ]
     },

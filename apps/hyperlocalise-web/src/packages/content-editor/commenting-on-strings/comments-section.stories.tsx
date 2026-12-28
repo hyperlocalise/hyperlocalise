@@ -14,13 +14,13 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { MentionReaderProvider } from "@/packages/documents/editing-markdown/mention-reader";
 import type {
   ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorCommentMentionComposer } from "./comment-box";
 import { ContentEditorCommentThreadsProvider } from "./comment-threads-context";
 import { ContentEditorEditorCommentsSection } from "./comments-section";
 import {
@@ -147,7 +147,7 @@ export const EmptyRaiseIssue: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Comments")).toBeInTheDocument();
     await expect(
-      canvas.getByText("No comments yet. Add a note for reviewers or translators."),
+      canvas.getByText("No comments yet. Ask about this string, or leave a note for the reviewer."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: "Issue" })).toBeInTheDocument();
 
@@ -175,7 +175,8 @@ export const WithCommentsAndIssues: Story = {
       canvas.getByText("Is “Social:” meant as a section label or a form field?"),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Resolve" })).toBeInTheDocument();
-    await expect(canvas.getAllByText("Issue")).toHaveLength(3);
+    await expect(canvas.getAllByText("Issue")).toHaveLength(2);
+    await expect(canvas.getByText("Resolved issue")).toBeInTheDocument();
 
     const issueSheetButton = canvas.getByRole("button", { name: "Manage queries" });
     await expect(issueSheetButton).toBeInTheDocument();
@@ -224,7 +225,7 @@ export const CommentOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("tab", { name: "Issue" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add comment" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Comment" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Manage queries" })).not.toBeInTheDocument();
   },
 };
@@ -328,6 +329,8 @@ export const RaiseIssueInteraction: Story = {
   },
 };
 
+const MINA = "11111111-1111-4111-8111-111111111111";
+
 const mentions = {
   search: async () => ({
     users: [
@@ -358,13 +361,19 @@ export const Threads: Story = {
     supportsIssueComments: false,
     initialSegment: createCatEditorCommentsSegment({
       comments: [
-        { ...contentEditorEditorCommentsFixture[0]!, id: "tone", canResolve: true },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone",
+          text: `Too long for the button. [@Mina Translator](mention:user:${MINA}) can it fit in 20 characters?`,
+          canResolve: true,
+        },
         {
           ...contentEditorEditorCommentsFixture[0]!,
           id: "tone-reply",
           parentId: "tone",
-          text: "Done, it now matches the landing page.",
+          text: "Done, it now matches the landing page. [@German reviewers](mention:team:de) please look again.",
           author: "Mina Translator",
+          authorUserId: MINA,
         },
         {
           ...contentEditorEditorCommentsFixture[0]!,
@@ -379,21 +388,95 @@ export const Threads: Story = {
   },
   decorators: [
     (Story) => (
-      <ContentEditorCommentThreadsProvider
-        value={{ mentions, following, onReopenComment: reopenComment, canResolve: () => true }}
-      >
-        <Story />
-      </ContentEditorCommentThreadsProvider>
+      <MentionReaderProvider userId={MINA}>
+        <ContentEditorCommentThreadsProvider
+          value={{
+            writer: { userId: MINA, name: "Mina Translator" },
+            mentions,
+            following,
+            imagesFor: () => ({ upload: async () => ({ url: "/images/claude.png" }) }),
+            onReopenComment: reopenComment,
+            canResolve: () => true,
+          }}
+        >
+          <Story />
+        </ContentEditorCommentThreadsProvider>
+      </MentionReaderProvider>
     ),
   ],
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText("Resolved by Alex Reviewer")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /Resolved by Alex Reviewer/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Reopen" }));
     await expect(reopenComment).toHaveBeenCalledWith(
       createCatEditorCommentsSegment().id,
       "length",
       { targetLocale: "ja-JP" },
     );
+  },
+};
+
+const changing = {
+  edit: fn(async () => {}),
+  delete: fn(async (_segmentId: string, _commentId: string, onDeleted: () => void) => onDeleted()),
+};
+
+/** People change and delete what they wrote. A manager can delete anyone's comment. */
+export const Changing: Story = {
+  args: {
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone",
+          author: "Mina Translator",
+          authorUserId: MINA,
+          canEdit: true,
+          canDelete: true,
+        },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone-reply",
+          parentId: "tone",
+          text: "The landing page says “Follow us”.",
+          editedAt: "2026-06-10T09:40:00.000Z",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{
+          writer: { userId: MINA, name: "Mina Translator" },
+          mentions,
+          changing,
+          onReopenComment: reopenComment,
+          canResolve: () => true,
+        }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const body = within(document.body);
+    const choose = async (name: string) => {
+      // Only the person's own comment has a menu.
+      await userEvent.click(await canvas.findByRole("button", { name: "More actions" }));
+      await userEvent.click(await body.findByRole("menuitem", { name }));
+      await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
+    };
+    await expect(canvas.getByText(/edited/)).toBeVisible();
+    await choose("Edit");
+    await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await expect(changing.edit).toHaveBeenCalledOnce();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await choose("Delete");
+    await expect(await body.findByText(/Its reply is deleted too/)).toBeVisible();
+    await userEvent.click(body.getByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(canvas.getByText("Comment deleted")).toBeVisible());
+    await expect(canvas.queryByText("The landing page says “Follow us”.")).not.toBeInTheDocument();
   },
 };
 
@@ -423,17 +506,21 @@ export const Following: Story = {
     ),
   ],
   play: async ({ canvas, userEvent }) => {
-    await expect(await canvas.findByRole("button", { name: "Unfollow" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Follow" }));
+    const body = within(document.body);
+    const menus = await canvas.findAllByRole("button", { name: "More actions" });
+    await expect(canvas.getByText("You can read and follow, but not reply.")).toBeVisible();
+    await userEvent.click(menus[1]!);
+    await userEvent.click(await body.findByRole("menuitem", { name: "Follow" }));
     await expect(following.set).toHaveBeenLastCalledWith(
       createCatEditorCommentsSegment().id,
       "length",
       true,
       undefined,
     );
-    await waitFor(() =>
-      expect(canvas.getAllByRole("button", { name: "Unfollow" })).toHaveLength(2),
-    );
+    await waitFor(() => expect(body.queryByRole("menu")).not.toBeInTheDocument());
+    await userEvent.click(menus[1]!);
+    const unfollow = await body.findByRole("menuitem", { name: "Unfollow" });
+    await waitFor(() => expect(unfollow).toBeVisible());
   },
 };
 
@@ -493,20 +580,6 @@ export const Pictures: Story = {
     await userEvent.keyboard("Like this?");
     await canvas.findByText("Like this?");
     await expect(canvas.getByRole("img", { name: "New" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add comment" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Comment" })).toBeEnabled();
   },
-};
-
-/** Typing @ in the box suggests people in the project. */
-export const CommentBox: Story = {
-  render: () => (
-    <div className="max-w-xl bg-background p-8 text-foreground">
-      <ContentEditorCommentMentionComposer
-        mentions={mentions}
-        value=""
-        onChange={fn()}
-        placeholder="Add a comment. Type @ to mention someone."
-      />
-    </div>
-  ),
 };

@@ -667,7 +667,7 @@ export const LoadingLayout: Story = {
     return (
       <>
         <button
-          className="fixed bottom-0 right-0 z-50 w-24 bg-background text-xs"
+          className="fixed end-0 bottom-0 z-50 w-24 bg-background text-xs"
           onClick={() => setWorst(!worst)}
         >
           {worst ? "Demo data" : "Worst case"}

@@ -12,10 +12,11 @@
  */
 "use client";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
 import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -111,7 +112,7 @@ export function ReleaseComparison({
   return (
     <Rows tagName="article" spacing="2u" data-testid="release-comparison">
       <Button type="button" size="sm" variant="ghost" width="content" onClick={onBack}>
-        <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+        <BackIcon data-icon="inline-start" />
         <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
       </Button>
       {comparison ? (

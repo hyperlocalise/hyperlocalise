@@ -1,5 +1,5 @@
 {
-  "id": "30753d78-1514-47ad-a9d8-e945749f6dd5",
+  "id": "d645914f-f3ac-4e6b-ae7f-6a6af848697f",
   "prevId": "478f7eeb-d4b7-4a78-aa2d-302be10fe27a",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -29602,6 +29595,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "edited_at": {
+          "name": "edited_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",

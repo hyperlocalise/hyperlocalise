@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   CheckIcon,
   FolderSimpleIcon,
   PlusIcon,
@@ -23,7 +22,7 @@ import {
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { PadlockIcon } from "@/components/ui/app-icons";
+import { ForwardIcon, PadlockIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -52,7 +51,7 @@ function GlossaryPreview() {
         renderRow={({ source, target, kept }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ForwardIcon className="size-3 shrink-0 text-muted-foreground" />
             <FirstRunLine width={target} delay={kept ? undefined : delay} />
             <FirstRunMark delay={delay}>
               {kept ? (

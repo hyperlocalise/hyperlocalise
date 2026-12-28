@@ -59,7 +59,7 @@ import { ContentEditorVideoInspector } from "./video-inspector";
 import type { VideoRefinementRequests } from "./video-refinement-requests";
 import { VideoStage } from "./video-stage";
 import { videoSourceFieldId } from "./video-text-list";
-import { inTimeOrder, isAtMoment, videoTextState } from "./video-text-state";
+import { inTimeOrder, isAtMoment, videoTextLonger, videoTextState } from "./video-text-state";
 import { VideoTimeline } from "./video-timeline";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
@@ -413,6 +413,7 @@ export function ContentEditorVideoWorkspace(props: {
                         number: draft.elements.indexOf(element) + 1,
                         bounds: element.bounds,
                         state: source ? null : stateOf(element),
+                        mayNotFit: videoTextLonger(element) !== null,
                       },
                     ]
                   : [],
@@ -536,6 +537,7 @@ export function ContentEditorVideoWorkspace(props: {
               heard={displaySource || compare.held ? "original" : "translation"}
               onHeardChange={(heard) => changeView(heard === "original" ? "source" : "target")}
               elements={draft.elements}
+              selectedId={selectedId}
               stateOf={stateOf}
               onSeek={seek}
               onPlayPause={togglePlaying}
@@ -580,7 +582,6 @@ export function ContentEditorVideoWorkspace(props: {
                   sourceLocale: props.sourceLocale,
                   targetLocale,
                   selectedId,
-                  time,
                   stateOf,
                   onSelect: selectText,
                   onChange: (id, change) =>

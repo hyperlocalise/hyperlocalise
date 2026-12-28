@@ -14,18 +14,14 @@
  */
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircleIcon,
-  BookOpenIcon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, BookOpenIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, StatusChip } from "@/components/marketing/use-case/use-case-mock-kit";
 import type { MockStatus } from "@/components/marketing/use-case/use-case-story-types";
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -129,7 +125,7 @@ function Connector({
         )}
       >
         <FormattedMessage {...messages.importLabel} />
-        <ArrowRightIcon aria-hidden className="size-3" weight="bold" />
+        <ForwardIcon aria-hidden className="size-3" weight="bold" />
       </span>
       <div className="relative h-px w-full bg-[repeating-linear-gradient(90deg,currentColor_0_4px,transparent_4px_8px)] text-foreground/30">
         <AnimatePresence>
@@ -162,7 +158,7 @@ function Connector({
             pushing ? "text-foreground" : "text-foreground/45",
           )}
         >
-          <ArrowLeftIcon aria-hidden className="size-3" weight="bold" />
+          <BackIcon aria-hidden className="size-3" weight="bold" />
           <FormattedMessage {...messages.pushLabel} />
         </span>
       ) : null}
@@ -288,7 +284,7 @@ export function IntegrationSyncVisual({
                   <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <motion.span
                       className={cn(
-                        "absolute inset-y-0 left-0 rounded-full",
+                        "absolute inset-y-0 start-0 rounded-full",
                         status === "done"
                           ? "bg-success-solid"
                           : status === "warn"

@@ -82,6 +82,11 @@ type Comment struct {
 	ResolvedBy *string `json:"resolvedBy,omitempty"`
 	// Whether the person asking may resolve or reopen it.
 	CanResolve bool `json:"canResolve"`
+	// When its author last changed the text. Null if they never did.
+	EditedAt *string `json:"editedAt"`
+	// Whether the person asking may change or delete it.
+	CanEdit   bool `json:"canEdit"`
+	CanDelete bool `json:"canDelete"`
 }
 
 func (api *Editor) RequireTranslationKey(r *http.Request, actor Actor, project Project, sourcePath, externalStringID string) (string, error) {
@@ -677,6 +682,9 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 	return result, 200, nil
 }
 
+// maxCommentLength is in bytes.
+const maxCommentLength = 16384
+
 type CommentInput struct {
 	SourcePath       string  `json:"sourcePath"`
 	TargetLocale     string  `json:"targetLocale"`
@@ -699,7 +707,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		return nil, 0, Failure(403, "forbidden", "Insufficient permissions")
 	}
 	text := Trim(body.Text)
-	if text == "" || len(text) > 16384 {
+	if text == "" || len(text) > maxCommentLength {
 		return nil, 0, Failure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	target, err := api.RequireCommentTarget(r, actor, project, Trim(body.SourcePath), body.ExternalStringID)
@@ -751,7 +759,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	}
 	comment.AuthorUserID = &actor.UserID
 	comment.ParentCommentID = parentID
-	comment.CanResolve = actor.CanResolveComment(comment.Type, comment.AuthorUserID, parentID, locale)
+	actor.SetCommentRights(&comment, locale)
 	comment.MentionedUserIDs = mentionedUserIDs
 	createdAt := FormatGlossaryTime(created)
 	comment.CreatedAt = &createdAt

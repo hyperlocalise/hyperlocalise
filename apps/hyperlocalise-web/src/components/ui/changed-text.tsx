@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { Fragment, useMemo, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 import { diffWords, type WordDiffPart } from "@/lib/primitives/diff-words";
 
@@ -73,9 +73,9 @@ export function ChangedText({
         <Mark kind="removed" isolate>
           {renderText(oldText)}
         </Mark>
-        <ArrowRightIcon
+        <ForwardIcon
           aria-hidden
-          className="mx-1.5 inline size-3 align-baseline text-muted-foreground rtl:rotate-180"
+          className="mx-1.5 inline size-3 align-baseline text-muted-foreground"
         />
         <Mark kind="added" isolate>
           {renderText(newText)}

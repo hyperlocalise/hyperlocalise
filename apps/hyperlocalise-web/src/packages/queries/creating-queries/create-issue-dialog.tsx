@@ -71,10 +71,8 @@ import { Language } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
-import {
-  IssueAssigneePicker,
-  type AssignableIssueMember,
-} from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import {
   issuePriorityValues,
   issueStatusLabel,
@@ -900,6 +898,7 @@ export function CreateIssueDialog({
                   <IssueAssigneePicker
                     value={assigneeUserId}
                     members={project.members}
+                    locales={targetLocale ? [targetLocale] : undefined}
                     isLoading={project.isLoadingMembers}
                     disabled={createIssue.isPending}
                     onChange={(userId) => {

@@ -11,10 +11,11 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CaretRightIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -293,7 +294,7 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
                         disabled={!nextCursor || isFetching}
                         onClick={() => store.goToNextPage(nextCursor)}
                       >
-                        <CaretRightIcon data-icon="inline-start" />
+                        <NextIcon data-icon="inline-start" />
                         <FormattedMessage {...messages.nextPage} />
                       </Button>
                     </Row>

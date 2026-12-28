@@ -19,8 +19,10 @@ import { useRecountContentEditorFile } from "@/components/content-editor/file-pr
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
 import {
   ContentEditorCommentThreadsProvider,
+  type ContentEditorCommentChanging,
   type ContentEditorThreadFollowing,
 } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -581,6 +583,7 @@ export function ProjectFileContentEditorWorkspace({
   const liveRows = contentEditorFile?.segments;
   const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
   const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
+  const liveCanManage = contentEditorFile?.canManageStrings ?? false;
   useLayoutEffect(() => {
     liveSync?.configure({
       organizationSlug,
@@ -598,6 +601,7 @@ export function ProjectFileContentEditorWorkspace({
         taskScoped,
         canEdit: liveCanEdit,
         canApprove: liveCanApprove,
+        canManage: liveCanManage,
       },
     });
   }, [
@@ -609,6 +613,7 @@ export function ProjectFileContentEditorWorkspace({
     isGrouped,
     liveCanApprove,
     liveCanEdit,
+    liveCanManage,
     liveRows,
     liveSync,
     organizationSlug,
@@ -956,6 +961,8 @@ export function ProjectFileContentEditorWorkspace({
     uploadCommentImage,
     listFollowedThreads,
     setThreadFollowed,
+    editComment,
+    deleteComment,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1930,6 +1937,14 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const currentUser = useOptionalAppShellSession()?.currentUser;
+  const commentWriter = useMemo(
+    () =>
+      currentUser
+        ? { userId: currentUser.id, name: currentUser.name, avatarUrl: currentUser.avatarUrl }
+        : null,
+    [currentUser],
+  );
   const uploadCommentImageRef = useRef(uploadCommentImage);
   uploadCommentImageRef.current = uploadCommentImage;
   const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
@@ -1948,10 +1963,32 @@ export function ProjectFileContentEditorWorkspace({
     }),
     [],
   );
+  const changeCommentsRef = useRef({ editComment, deleteComment });
+  changeCommentsRef.current = { editComment, deleteComment };
+  const commentChanging = useMemo<ContentEditorCommentChanging>(
+    () => ({
+      edit: (segmentId, commentId, input, options) =>
+        changeCommentsRef.current.editComment({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          ...input,
+          ...options,
+        }),
+      delete: (segmentId, commentId, onDeleted, options) =>
+        changeCommentsRef.current.deleteComment({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          onDeleted,
+          ...options,
+        }),
+    }),
+    [],
+  );
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
+            writer: commentWriter,
             mentions: commentMentions,
             imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
               upload: (image: File) =>
@@ -1959,6 +1996,7 @@ export function ProjectFileContentEditorWorkspace({
             }),
             onReopenComment: handleReopenComment,
             following: threadFollowing,
+            changing: commentChanging,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
@@ -1966,7 +2004,9 @@ export function ProjectFileContentEditorWorkspace({
         : null,
     [
       canEditFile,
+      commentChanging,
       commentMentions,
+      commentWriter,
       handleReopenComment,
       isNativeProject,
       taskScoped,

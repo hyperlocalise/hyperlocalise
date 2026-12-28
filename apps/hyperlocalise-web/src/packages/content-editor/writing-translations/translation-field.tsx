@@ -891,7 +891,7 @@ export function ContentEditorTargetEditor({
           "[&_.cat-mf-markup-chip::before]:font-mono [&_.cat-mf-markup-chip::before]:leading-normal",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
-          "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
+          "[&_.tiptap_p.is-editor-empty:first-child::before]:float-start",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
           // Only the box is grey. A locked translation stays dark, because people still read it.

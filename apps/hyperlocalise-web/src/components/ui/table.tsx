@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NextIcon } from "@/components/ui/app-icons";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import * as React from "react";
-import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon } from "@phosphor-icons/react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
@@ -946,7 +947,7 @@ function TableGroupRow({
   children: React.ReactNode;
 }) {
   const role = useTableRole("rowheader");
-  const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
+  const Caret = collapsed ? NextIcon : CaretDownIcon;
   const label = (
     <>
       <span className="min-w-0 break-words">{children}</span>
@@ -975,13 +976,7 @@ function TableGroupRow({
               data-slot="table-group-label"
               className="touch-area relative flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <Caret
-                aria-hidden
-                className={cn(
-                  "size-3 shrink-0 text-muted-foreground",
-                  collapsed && "rtl:rotate-180",
-                )}
-              />
+              <Caret aria-hidden className="size-3 shrink-0 text-muted-foreground" />
               {label}
             </button>
           ) : (

@@ -57,6 +57,7 @@ export function TaskAudienceDialog({
   choices = NO_CHOICES,
   choicesLoading = false,
   choicesFailed = false,
+  locales,
   roleIcons,
   pending,
   failure,
@@ -72,6 +73,8 @@ export function TaskAudienceDialog({
   };
   /** The people and teams of the workspace. */
   choices?: TaskAudienceChoices;
+  /** The languages of the task. */
+  locales?: readonly string[];
   choicesLoading?: boolean;
   choicesFailed?: boolean;
   /** The icon that the app shows for each role. */
@@ -163,6 +166,7 @@ export function TaskAudienceDialog({
             <TaskAudienceList
               value={audience}
               choices={choices}
+              locales={locales}
               roleIcons={roleIcons}
               max={MAX_ENTRIES}
               loading={choicesLoading}

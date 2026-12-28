@@ -38,6 +38,18 @@
               "id": "document.preview.arabic",
               "title": "Arabic runs from right to left",
               "who": "Translator"
+            },
+            {
+              "id": "document.preview.xml",
+              "title": "Read an XML or XLIFF file as people will read it",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
+            {
+              "id": "document.preview.others",
+              "title": "Tables, subtitles, drawings and animations",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         }

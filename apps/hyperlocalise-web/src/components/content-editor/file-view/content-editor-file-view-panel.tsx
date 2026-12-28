@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { useFileProgress } from "@/hooks/use-file-progress";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -26,14 +27,7 @@ import type { DocumentAssistantServices } from "@/packages/documents/editing-doc
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  DotsThreeIcon,
-  UploadSimpleIcon,
-  EyeIcon,
-  EyeSlashIcon,
-} from "@phosphor-icons/react";
+import { DotsThreeIcon, UploadSimpleIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
@@ -512,7 +506,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasPreviousSegment || !onPrevious}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.previousFileAria)}
                 >
-                  <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+                  <BackIcon aria-hidden />
                 </Button>
                 <Button
                   variant="outline"
@@ -521,7 +515,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasNextSegment || !onNext}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.nextFileAria)}
                 >
-                  <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
+                  <ForwardIcon aria-hidden />
                 </Button>
               </Row>
             </Column>

@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import type { ReactElement, ReactNode } from "react";
-import { ArrowLeftIcon, CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text } from "@/components/ui/typography";
@@ -136,7 +137,7 @@ export function RolePermissionsPageView({
 
       <Rows spacing="2u">
         <Button render={membersLink} variant="quiet" size="sm" width="content">
-          <ArrowLeftIcon />
+          <BackIcon />
           <FormattedMessage {...messages.backToMembers} />
         </Button>
 

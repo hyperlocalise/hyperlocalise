@@ -574,7 +574,7 @@ export function WorkflowTemplateEditor({
           "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
           "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:ring-[3px] has-[[aria-invalid=true]]:ring-inset has-[[aria-invalid=true]]:ring-destructive/20",
           "[&_.tiptap]:outline-none [&_.tiptap_p]:leading-6",
-          "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none [&_.tiptap_p.is-editor-empty:first-child::before]:float-left [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
+          "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none [&_.tiptap_p.is-editor-empty:first-child::before]:float-start [&_.tiptap_p.is-editor-empty:first-child::before]:h-0 [&_.tiptap_p.is-editor-empty:first-child::before]:text-muted-foreground [&_.tiptap_p.is-editor-empty:first-child::before]:content-[attr(data-placeholder)]",
           multiline
             ? "min-h-16 py-2 [&_.tiptap]:min-h-11 [&_.tiptap]:whitespace-pre-wrap"
             : "py-1.5 [&_.tiptap]:overflow-x-auto [&_.tiptap]:whitespace-pre [&_.tiptap]:[scrollbar-width:none]",

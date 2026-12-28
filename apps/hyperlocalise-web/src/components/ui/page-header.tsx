@@ -12,9 +12,9 @@
  */
 import type { Icon } from "@phosphor-icons/react";
 // Server components render this file, and the package's main entry needs React context.
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { createElement, type ReactElement, type ReactNode } from "react";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { cn } from "@/lib/primitives/cn";
 
 import { Badge } from "./badge";
@@ -113,7 +113,7 @@ export function PageHeader(props: PageHeaderProps) {
     <header data-slot="page-header" className="flex flex-col gap-3">
       {back ? (
         <Button variant="ghost" size="sm" width="content" flushStart render={back.link}>
-          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+          <BackIcon data-icon="inline-start" />
           {back.label}
         </Button>
       ) : null}

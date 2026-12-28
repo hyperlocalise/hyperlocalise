@@ -14,8 +14,9 @@
  */
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { ArrowRightIcon, LinkBreakIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon, LinkIcon, PlusIcon } from "@phosphor-icons/react";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -262,7 +263,7 @@ export function ContentEditorLinkedQueriesDialog({
                 </Box>
                 <Row spacing="0" width="auto" constrainChildren={false}>
                   <Button size="sm" variant="ghost" render={<a href={queryHref(issue.id)} />}>
-                    <ArrowRightIcon data-icon="inline-start" />
+                    <ForwardIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.openIssue} />
                   </Button>
                   {isUnlinked(issue.id) ? (
