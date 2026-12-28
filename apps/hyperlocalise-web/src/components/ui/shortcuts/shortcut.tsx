@@ -130,7 +130,7 @@ export const ShortcutHint = observer(function ShortcutHint({
       data-slot="shortcut-hint"
       data-shortcut-hint={keys}
       className={cn(
-        "pointer-events-none absolute z-popover inline-flex h-4 w-fit min-w-4 items-center justify-center rounded-sm bg-foreground px-1 font-mono text-2xs leading-none font-medium whitespace-nowrap text-background shadow-resting ring-1 ring-background select-none",
+        "pointer-events-none absolute z-popover inline-flex h-4 w-fit min-w-4 items-center justify-center rounded-sm bg-tooltip px-1 font-mono text-2xs leading-none font-medium whitespace-nowrap text-tooltip-foreground shadow-resting ring-1 ring-background select-none",
         PLACEMENT_CLASS[placement],
         hideAbove && hideAboveClassNames[hideAbove],
       )}

@@ -741,6 +741,11 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`workspace-navigation-previews.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/navigation-previews/workspace-navigation-previews.tsx).
   <!-- 2026-12-24: a screenshot of Linear's rail with "preview popup with info - like popover when hover a rail icon to show quick glance info", approved with "write all" -->
 
+- **A tooltip and a shortcut hint are slate blue (`bg-tooltip`) with white words, never black or white. A plain count on an icon is grey (`bg-count`) with dark numbers, and a count of errors is red. Text inside a tooltip takes the tooltip's own color.**
+  Why: black was the harshest thing on the page, and a white tooltip is hard to see on a white page.
+  Example: [`tooltip.tsx`](apps/hyperlocalise-web/src/components/ui/tooltip.tsx) and [`panel-badge.tsx`](apps/hyperlocalise-web/src/packages/content-editor/arranging-panels/panel-badge.tsx).
+  <!-- 2026-12-29: "badge and tooltip in black background is slightly unfriendly", then "white on white is hard to see", then chose "E. Slate blue" (HL-2653) -->
+
 - **News about the product waits until people ask for it. A change goes in the What's new list with a dot on its button, only for the roles whose work it changes, and never in the Inbox. A new page also carries a "New" mark in the menu until people open it, for 14 days at most. The card with a picture is for a big launch: only on Overview, and not in someone's first week.**
 - **A first visit starts with the work, not with questions or a tour. A slim bar names a few real actions, each ticks only when it has really happened, the next one is tinted, and people can hide the bar for good. `FirstStringsBar` in the Content Editor is the model.**
   Why: a card over the page stops people in the middle of a string, and news in the Inbox hides the work that waits for them.
