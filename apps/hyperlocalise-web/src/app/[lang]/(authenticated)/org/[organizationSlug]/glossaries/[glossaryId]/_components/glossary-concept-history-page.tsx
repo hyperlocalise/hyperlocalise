@@ -31,13 +31,14 @@ import {
   GlossaryCompareVersionsDialog,
   type ComparedVersions,
 } from "@/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog";
+import type { GlossaryWayBack } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
 import { glossaryConceptHistoryMessages as messages } from "@/packages/glossaries/tracking-glossary-changes/glossary-concept-history.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
 const PAGE_SIZE = 50;
 
-/** Every change to one concept and its terms, with a way to undo each one. */
+/** Every change to one concept and its terms, with the way back from each one. */
 export function GlossaryConceptHistoryPage({
   organizationSlug,
   glossaryId,
@@ -118,14 +119,12 @@ export function GlossaryConceptHistoryPage({
     isLoading: conceptQuery.isLoading,
   });
 
-  const restore = async (eventId: string) => {
+  const restore = async (eventId: string, way: GlossaryWayBack) => {
+    const change = [organizationSlug, glossaryId, conceptId, eventId] as const;
     try {
-      await goSvcClient.glossary.concepts.historyRestore(
-        organizationSlug,
-        glossaryId,
-        conceptId,
-        eventId,
-      );
+      await (way === "version"
+        ? goSvcClient.glossary.concepts.historyRestoreVersion(...change)
+        : goSvcClient.glossary.concepts.historyRestore(...change));
     } catch (error) {
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed)), {
         cause: error,

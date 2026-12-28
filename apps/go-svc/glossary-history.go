@@ -477,9 +477,13 @@ type glossaryHistoryEventRow struct {
 	Changes           json.RawMessage `json:"changes"`
 	Attributes        json.RawMessage `json:"attributes"`
 	// ConceptExists says whether the concept can still be opened.
-	ConceptExists bool   `json:"conceptExists"`
-	Restorable    bool   `json:"restorable"`
-	OccurredAt    string `json:"occurredAt"`
+	ConceptExists bool `json:"conceptExists"`
+	// Restorable says whether this change can be taken back.
+	Restorable bool `json:"restorable"`
+	// VersionRestorable says whether the values this change made can be put back, because they are
+	// not the current ones. Only set in the history of one concept.
+	VersionRestorable bool   `json:"versionRestorable"`
+	OccurredAt        string `json:"occurredAt"`
 }
 
 func (api *glossaryAPI) queryGlossaryHistory(ctx context.Context, where string, args []any, limit int) ([]glossaryHistoryEventRow, error) {
@@ -535,6 +539,11 @@ func (api *glossaryAPI) pageGlossaryHistory(r *http.Request, g glossaryRecord) (
 	hasMore := len(events) > limit
 	if hasMore {
 		events = events[:limit]
+	}
+	if conceptID := trimGlossaryInput(r.URL.Query().Get("conceptId")); conceptID != "" {
+		if err := api.markRestorableGlossaryVersions(r.Context(), g, conceptID, events); err != nil {
+			return nil, 0, err
+		}
 	}
 	var nextCursor any
 	if hasMore && len(events) > 0 {
