@@ -15,20 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesHeaderMessages = defineMessages({
-  projectFilesTitle: {
-    defaultMessage: "Project files",
-    id: "uoCjhyUZ2p",
-    description: "Title of the project files tree panel",
-  },
   loading: {
-    defaultMessage: "Loading…",
-    id: "dvQ8V/bntk",
-    description: "Short loading status under the project files tree panel title",
-  },
-  couldNotLoad: {
-    defaultMessage: "Couldn't load files",
-    id: "6D93qcY2Es",
-    description: "Status under the project files tree panel title when loading fails",
+    defaultMessage: "Loading files…",
+    id: "l3no2eM157",
+    description: "Title above the project's files while they load",
   },
   fileCount: {
     defaultMessage: "{count, plural, one {# file} other {# files}}",
@@ -39,5 +29,25 @@ export const projectFilesHeaderMessages = defineMessages({
     defaultMessage: "{count, plural, one {#+ file} other {#+ files}}",
     id: "FKtF++TJXJ",
     description: "Count when more project files are available beyond the loaded page",
+  },
+  left: {
+    defaultMessage:
+      "{count, plural, one {<n>#</n> <l>string left</l>} other {<n>#</n> <l>strings left</l>}}",
+    id: "WDmg590ri1",
+    description:
+      "How many strings of all the project's files are still to translate, above the list",
+  },
+  toReview: {
+    defaultMessage:
+      "{count, plural, one {<n>#</n> <l>to review</l>} other {<n>#</n> <l>to review</l>}}",
+    id: "eqwMxfsN2q",
+    description:
+      "How many translated strings of all the project's files wait for approval, above the list",
+  },
+  approved: {
+    defaultMessage:
+      "{count, plural, one {<n>#</n> <l>approved</l>} other {<n>#</n> <l>approved</l>}}",
+    id: "XYnD0DVYXq",
+    description: "How many strings of all the project's files are approved, above the list",
   },
 });

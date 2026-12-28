@@ -71,6 +71,26 @@ export function arrangeProjectFiles<File extends BrowsedFile>(
   );
 }
 
+/** How many rows the files and their folders take while every folder is open. */
+export function countTreeRows(files: readonly BrowsedFile[]) {
+  const rows = arrangeProjectFiles(files);
+  const childrenOf = new Map<string, Set<string>>();
+  for (const treePath of rows.keys()) {
+    const parts = treePath.split("/");
+    for (let depth = 1; depth < parts.length; depth += 1) {
+      const folder = parts.slice(0, depth).join("/");
+      const isFolder = depth < parts.length - 1;
+      const children = childrenOf.get(folder) ?? new Set();
+      childrenOf.set(folder, children.add(`${parts[depth]}${isFolder ? "/" : ""}`));
+    }
+  }
+  // The tree puts a folder that only holds another folder on the row of that one.
+  const folders = [...childrenOf.values()].filter(
+    (children) => children.size > 1 || ![...children][0]?.endsWith("/"),
+  );
+  return rows.size + folders.length;
+}
+
 /** Whether a search finds a file: every word is somewhere in its path. */
 export function matchesProjectFileSearch(sourcePath: string, query: string) {
   return matchesWords(query, [sourcePath]);

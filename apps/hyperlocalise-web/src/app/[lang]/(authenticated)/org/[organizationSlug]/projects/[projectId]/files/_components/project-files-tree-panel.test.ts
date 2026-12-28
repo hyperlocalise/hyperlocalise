@@ -99,7 +99,9 @@ describe("project files browser capacity", () => {
       organizationSlug: "acme",
       projectId: "proj_1",
       selectedSourcePath: "file-0000.json",
-      onSelectSourcePath: vi.fn(),
+      searchQuery: "",
+      onClearSearch: vi.fn(),
+      onOpenFile: vi.fn(),
     };
     const { rerender } = render(createElement(ProjectFilesTreePanel, props), {
       wrapper: ContentEditorTestProviders,
@@ -123,7 +125,9 @@ describe("project files browser capacity", () => {
         organizationSlug: "acme",
         projectId: "proj_1",
         selectedSourcePath: null,
-        onSelectSourcePath: vi.fn(),
+        searchQuery: "",
+        onClearSearch: vi.fn(),
+        onOpenFile: vi.fn(),
         branch: "main",
         locale: "de-DE",
       }),

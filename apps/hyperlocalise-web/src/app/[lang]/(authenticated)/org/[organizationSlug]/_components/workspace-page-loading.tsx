@@ -43,9 +43,13 @@ export function WorkspacePageLoading() {
 
   if (parseContentEditorRoute(pathname)) {
     return (
-      <PageShell layout="panes" aria-busy="true">
-        <ContentEditorCompactWorkspaceSkeleton />
-      </PageShell>
+      <EarlyPage
+        fallback={
+          <PageShell layout="panes" aria-busy="true">
+            <ContentEditorCompactWorkspaceSkeleton />
+          </PageShell>
+        }
+      />
     );
   }
 

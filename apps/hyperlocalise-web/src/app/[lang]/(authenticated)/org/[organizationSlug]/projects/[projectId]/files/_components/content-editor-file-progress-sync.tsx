@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { useQuery } from "@tanstack/react-query";
 
@@ -54,7 +54,8 @@ export const ContentEditorFileProgressSync = observer(function ContentEditorFile
 
   const page = store.page;
   const data = enabled ? progressQuery.data : undefined;
-  useEffect(() => {
+  // Before paint, so that files that were counted already show it from their first moment.
+  useLayoutEffect(() => {
     page.setFileProgress(data);
   }, [data, page]);
 

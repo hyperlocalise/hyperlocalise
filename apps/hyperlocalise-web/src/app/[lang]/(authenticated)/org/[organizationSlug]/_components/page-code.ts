@@ -15,6 +15,20 @@
 import { stripAppLocalePrefix } from "@/components/app-shell/navigation-config";
 import { setPageCodeLoader } from "@/lib/navigation/page-code";
 
+/** The content editor is the one page below another that opens early. */
+export const FILE_EDITOR_SECTION = "files/content-editor";
+
+type EditorComponent =
+  typeof import("../projects/[projectId]/files/_components/project-file-content-editor-loading").ProjectFileContentEditorEarly;
+
+let readyEditor: EditorComponent | null = null;
+
+/**
+ * The early editor when its code is here. A lazy component always waits a moment the first time, even
+ * then, and the list of files can only travel to a page that shows at once.
+ */
+export const getReadyFileEditor = () => readyEditor;
+
 /** The code of each page that `EarlyPage` can show. */
 export const pageCode = {
   automations: () =>
@@ -63,6 +77,13 @@ export const pageCode = {
     import("../projects/[projectId]/files/_components/project-files-page-content").then((page) => ({
       default: page.ProjectFilesPageContent,
     })),
+  projectFileEditor: () =>
+    import("../projects/[projectId]/files/_components/project-file-content-editor-loading").then(
+      (page) => {
+        readyEditor = page.ProjectFileContentEditorEarly;
+        return { default: page.ProjectFileContentEditorEarly };
+      },
+    ),
   projectOverview: () =>
     import("../projects/[projectId]/_components/project-overview-page-content").then((page) => ({
       default: page.ProjectOverviewPageContent,
@@ -109,6 +130,7 @@ const CODE_OF_PROJECT_PAGE: Record<string, () => Promise<unknown>> = {
   reports: () => pageCode.reports(),
   branches: () => pageCode.projectBranches(),
   files: () => pageCode.projectFiles(),
+  [FILE_EDITOR_SECTION]: () => pageCode.projectFileEditor(),
   "": () => pageCode.projectOverview(),
   qa: () => pageCode.projectQa(),
   "issue-sheet": () => pageCode.projectQueries(),
@@ -121,6 +143,10 @@ const CODE_OF_PROJECT_PAGE: Record<string, () => Promise<unknown>> = {
 export function readOrgPagePath(pathname: string) {
   const [, , organizationSlug, section = "", projectId, projectSection = "", ...rest] =
     stripAppLocalePrefix(pathname).replace(/\/$/, "").split("/");
+  const deeper = [projectSection, ...rest].join("/");
+  if (section === "projects" && deeper === FILE_EDITOR_SECTION) {
+    return { organizationSlug, section, projectId, projectSection: deeper, isDeeper: false };
+  }
   return { organizationSlug, section, projectId, projectSection, isDeeper: rest.length > 0 };
 }
 

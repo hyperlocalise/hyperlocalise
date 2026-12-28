@@ -25,7 +25,13 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SearchField } from "@/components/ui/search-field";
+import { moveWithFilesList } from "@/components/app-shell/files-and-editor-transition";
+import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -37,17 +43,16 @@ import {
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
 
-import {
-  ProjectPageShell,
-  ProjectSectionHeader,
-  useProjectPageQuery,
-} from "../../_components/project-page-shell";
+import { pageCode } from "../../../../_components/page-code";
+import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
 import { ProjectFileActionDialogs } from "./project-file-action-dialogs";
 import { ProjectFileDeleteDialog } from "./project-file-delete-dialog";
 import { ProjectFileMoveDialog } from "./project-file-move-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
 import type { StartedTranslationImport } from "@/packages/files/importing-translations/translation-import-results";
 import type { FileActions } from "@/packages/files/browsing-files/file-actions";
+import type { OpenFileOptions } from "@/packages/files/browsing-files/project-files-tree";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
 import { AddFilesButton } from "@/packages/files/uploading-files/add-files-button";
 import { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
@@ -69,6 +74,23 @@ import {
 } from "../store/project-files-store-context";
 
 const FILE_ACCEPT = getSupportedSourceUploadAccept();
+/**
+ * The editor is large. With its code here, its files panel is there in the same moment as a click, so
+ * this list can turn into it.
+ */
+function loadContentEditorCode() {
+  const load = () => {
+    // The pages themselves ask for the same code again if this fails.
+    pageCode.projectFileEditor().catch(() => {});
+    import("./project-file-content-editor-page-content").catch(() => {});
+  };
+  const timer = window.setTimeout(load, CODE_DELAY_MS);
+  return () => window.clearTimeout(timer);
+}
+
+/** Long enough for this page to ask for its own files first. */
+const CODE_DELAY_MS = 300;
+
 const EMPTY_LOCALES: readonly string[] = [];
 
 function ProjectFileDialogHost({
@@ -285,6 +307,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     [pathname, router, searchParams],
   );
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchLabel = intl.formatMessage(projectFilesTreeMessages.searchFiles);
   const aiDisabledBy = useProjectAiDisabledBy({ organizationSlug, projectId });
   // What was just done to a file, on its row. A place of "" is the title of the list.
   const fileDone = useDoneMark();
@@ -314,9 +338,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const projectSourceLocale = projectQuery.data?.sourceLocale ?? "en";
 
   const openFailure = useFailureNotice();
-  const { show: showOpenFailure } = openFailure;
+  const { show: showOpenFailure, clear: clearOpenFailure } = openFailure;
   const openFileInCat = useCallback(
-    async (sourcePath: string) => {
+    async (sourcePath: string, { inNewTab }: OpenFileOptions = { inNewTab: false }) => {
+      clearOpenFailure();
       const file = resolvedFiles.find((entry) => entry.sourcePath === sourcePath);
       if (!file) {
         return;
@@ -335,6 +360,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       );
       const targetLocale = targetLocaleResolution.targetLocale;
       if (!canOpenProjectFileContentEditor(file) || !targetLocale) {
+        // Its row stays marked, under the reason.
+        setSelectedSourcePath(sourcePath);
         showOpenFailure(
           intl.formatMessage(messages.openFileFailed, {
             filename: sourcePath.split("/").pop() || sourcePath,
@@ -367,11 +394,19 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         selectedBranch,
         targetLocales,
       );
-      if (href) {
-        router.push(href);
+      if (!href) return;
+      if (inNewTab) {
+        window.open(localizeOrgHref(href, pathname), "_blank", "noopener");
+        return;
       }
+      // Going back marks the file they opened, in the list as they left it.
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("sourcePath", sourcePath);
+      window.history.replaceState(null, "", `${pathname}?${params.toString()}`);
+      moveWithFilesList("editor", () => router.push(localizeOrgHref(href, pathname)));
     },
     [
+      clearOpenFailure,
       highlightLocale,
       intl,
       organizationSlug,
@@ -380,15 +415,41 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       refetchProject,
       resolvedFiles,
       router,
+      searchParams,
+      pathname,
       selectedBranch,
+      setSelectedSourcePath,
       showOpenFailure,
     ],
   );
-
-  const selectedFileForTree = useMemo(
-    () => resolvedFiles.find((file) => file.sourcePath === selectedSourcePath) ?? null,
-    [resolvedFiles, selectedSourcePath],
+  /** Fetches the editor for a file that the pointer rests on, so that a click opens it at once. */
+  const prepareFile = useCallback(
+    (sourcePath: string) => {
+      const file = resolvedFiles.find((entry) => entry.sourcePath === sourcePath);
+      if (!file || !canOpenProjectFileContentEditor(file) || !projectTargetLocales) return;
+      const href = buildProjectFileContentEditorHref(
+        organizationSlug,
+        projectId,
+        file,
+        highlightLocale,
+        selectedBranch,
+        projectTargetLocales,
+      );
+      if (href) router.prefetch(localizeOrgHref(href, pathname), { kind: "full" });
+    },
+    [
+      highlightLocale,
+      organizationSlug,
+      pathname,
+      projectId,
+      projectTargetLocales,
+      resolvedFiles,
+      router,
+      selectedBranch,
+    ],
   );
+  useEffect(loadContentEditorCode, []);
+
   const nativeSourcePaths = useMemo(
     () => resolvedFiles.filter((entry) => !entry.provider).map((entry) => entry.sourcePath),
     [resolvedFiles],
@@ -408,34 +469,6 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     },
     onImportsStarted: (initialImports) => setImportDialog({ initialImports }),
   });
-  const contentEditorOpenHint = selectedFileForTree
-    ? (() => {
-        const targetLocaleResolution = resolveProjectFileContentEditorTargetLocaleResolution(
-          selectedFileForTree,
-          highlightLocale,
-          projectTargetLocales,
-        );
-        const targetLocale = targetLocaleResolution.targetLocale;
-        if (targetLocale) {
-          if (
-            targetLocaleResolution.status === "fallback" &&
-            targetLocaleResolution.requestedLocale &&
-            targetLocaleResolution.requestedLocale !== targetLocale
-          ) {
-            return intl.formatMessage(messages.localeFallbackHint, {
-              requestedLocale: targetLocaleResolution.requestedLocale,
-              targetLocale,
-            });
-          }
-
-          return intl.formatMessage(messages.openContentEditorHint, { targetLocale });
-        }
-
-        // Until the project is loaded, its languages are not known.
-        return projectQuery.isLoading ? null : intl.formatMessage(messages.noTargetLocale);
-      })()
-    : null;
-
   const dialogRequest = pageStore.dialogRequest;
   const [translationAsSourceFile, setTranslationAsSourceFile] = useState<ProjectFileRecord | null>(
     null,
@@ -477,7 +510,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           {action}
         </AiFeatureAction>
       ),
-      onViewStrings: (file) => openFileInCat(file.sourcePath),
+      onViewStrings: (file) => void openFileInCat(file.sourcePath),
       onTranslateFile: (file) => openFileDialog(file, "translate"),
       onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
@@ -603,8 +636,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         canApprove={canApproveImports}
       />
       <ProjectPageShell>
-        <ProjectSectionHeader
-          section={intl.formatMessage(messages.sectionTitle)}
+        <PageHeader
+          title={intl.formatMessage(messages.sectionTitle)}
           actions={
             projectCapabilities.canUploadFiles && !isBranchMissing ? (
               <>
@@ -629,7 +662,48 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
               </>
             ) : null
           }
-        />
+        >
+          {isBranchMissing ? null : (
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <Column minWidth="12rem" maxWidth="22rem">
+                <SearchField
+                  size="sm"
+                  value={searchQuery}
+                  onValueChange={setSearchQuery}
+                  label={searchLabel}
+                  placeholder={searchLabel}
+                />
+              </Column>
+              {progressLocale ? (
+                <LocaleMenu
+                  name={intl.formatMessage(messages.progressLanguage)}
+                  value={showsAllLanguages ? null : progressLocale}
+                  locales={projectTargetLocales ?? EMPTY_LOCALES}
+                  all={
+                    canShowAllLanguages
+                      ? {
+                          label: intl.formatMessage(messages.allLanguages),
+                          onSelect: () => setHighlightLocale(ALL_LANGUAGES),
+                        }
+                      : undefined
+                  }
+                  icon={<GlobeIcon />}
+                  onValueChange={setHighlightLocale}
+                  showCaret
+                />
+              ) : projectQuery.isLoading ? (
+                <Skeleton height={7} width={40} />
+              ) : null}
+              <ProjectFilesBranchFilter
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                selectedBranch={selectedBranch}
+                onSelectedBranchChange={setSelectedBranch}
+                allowAllBranches={isProviderProject}
+              />
+            </Row>
+          )}
+        </PageHeader>
         {isBranchMissing ? (
           <BranchNotFound
             branch={selectedBranch}
@@ -641,74 +715,27 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             {canUploadFiles && filesToUpload.files.length > 0 ? (
               <FilesToUpload {...filesToUpload} />
             ) : null}
-            <Box
-              tagName="section"
-              display="flex"
-              minHeight="frame"
-              flexDirection="column"
-              overflow="hidden"
-              borderRadius="medium"
-              border="standard"
-              background="muted"
-            >
-              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
-                <ProjectFilesTreePanel
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  selectedSourcePath={selectedSourcePath}
-                  onSelectSourcePath={(sourcePath) => {
-                    setSelectedSourcePath(sourcePath);
-                    openFailure.clear();
-                  }}
-                  onLoadedFilesChange={setLoadedFiles}
-                  onActivateFile={openFileInCat}
-                  contentEditorOpenHint={contentEditorOpenHint}
-                  fileActions={treeFileActions}
-                  branch={selectedBranch}
-                  canUploadSources={canUploadSources}
-                  uploadedMark={fileDone.markAt()}
-                  doneLabelAt={fileDone.labelAt}
-                  deletedFile={
-                    deletedFile && fileDone.labelAt(deletedFile.sourcePath) ? deletedFile : null
-                  }
-                  locale={showsAllLanguages ? ALL_LANGUAGES : progressLocale}
-                  headerActions={
-                    <>
-                      {progressLocale ? (
-                        <LocaleMenu
-                          name={intl.formatMessage(messages.progressLanguage)}
-                          value={showsAllLanguages ? null : progressLocale}
-                          locales={projectTargetLocales ?? EMPTY_LOCALES}
-                          all={
-                            canShowAllLanguages
-                              ? {
-                                  label: intl.formatMessage(messages.allLanguages),
-                                  onSelect: () => setHighlightLocale(ALL_LANGUAGES),
-                                }
-                              : undefined
-                          }
-                          icon={<GlobeIcon />}
-                          onValueChange={setHighlightLocale}
-                          showCaret
-                        />
-                      ) : null}
-                      <ProjectFilesBranchFilter
-                        organizationSlug={organizationSlug}
-                        projectId={projectId}
-                        selectedBranch={selectedBranch}
-                        onSelectedBranchChange={setSelectedBranch}
-                        allowAllBranches={isProviderProject}
-                      />
-                    </>
-                  }
-                />
-                {openFailure.notice ? (
-                  <Box flexSize="fixed" padding="1.5u">
-                    {openFailure.notice}
-                  </Box>
-                ) : null}
-              </Box>
-            </Box>
+            <ProjectFilesTreePanel
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              selectedSourcePath={selectedSourcePath}
+              searchQuery={searchQuery}
+              onClearSearch={() => setSearchQuery("")}
+              onLoadedFilesChange={setLoadedFiles}
+              onOpenFile={openFileInCat}
+              onNearFile={prepareFile}
+              openFailure={openFailure.notice}
+              fileActions={treeFileActions}
+              branch={selectedBranch}
+              canUploadSources={canUploadSources}
+              uploadedMark={fileDone.markAt()}
+              doneLabelAt={fileDone.labelAt}
+              deletedFile={
+                deletedFile && fileDone.labelAt(deletedFile.sourcePath) ? deletedFile : null
+              }
+              locale={showsAllLanguages ? ALL_LANGUAGES : progressLocale}
+              isLocaleLoading={projectQuery.isLoading}
+            />
           </>
         )}
       </ProjectPageShell>
