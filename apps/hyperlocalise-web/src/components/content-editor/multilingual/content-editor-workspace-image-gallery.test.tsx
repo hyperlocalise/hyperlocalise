@@ -25,6 +25,10 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-config";
 import { ContentEditorWorkspaceImageGallery } from "./content-editor-workspace-image-gallery";
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
   prepareImageEdit: vi.fn(),

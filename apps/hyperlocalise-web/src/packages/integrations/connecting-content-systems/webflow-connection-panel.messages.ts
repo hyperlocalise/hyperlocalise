@@ -26,9 +26,9 @@ export const webflowConnectionPanelMessages = defineMessages({
     description: "Error toast when saving the Webflow connection fails.",
   },
   saveLimitReached: {
-    id: "UkPonG/OHc",
     defaultMessage:
-      "Integration limit reached for your current plan. Remove an unused integration or upgrade, then try again.",
+      "Your plan's integration limit is reached. Remove another integration or change the plan to connect Webflow.",
+    id: "8vp25bzpIB",
     description:
       "Error toast when saving the Webflow connection fails because the workspace integration limit is reached.",
   },

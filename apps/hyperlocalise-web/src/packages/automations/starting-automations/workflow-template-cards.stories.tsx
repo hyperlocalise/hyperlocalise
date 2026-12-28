@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FlowArrowIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { Button } from "@/components/ui/button";
+import { PlanFeatureNotice } from "@/components/ui/plan-limit";
 
 import { WorkflowTemplateCards } from "./workflow-template-cards";
 
@@ -24,7 +25,15 @@ const meta = {
     templateIds: ["mtpe-on-upload", "tep-on-upload", "ai-translate-qa-gate", "translate-in-tms"],
     recommendedId: "mtpe-on-upload",
     access: "available",
-    upgradeButton: <Button>Upgrade plan</Button>,
+    planNotice: (
+      <PlanFeatureNotice
+        feature="automation_workflow"
+        icon={<FlowArrowIcon />}
+        plan="Starter"
+        neededPlan="Growth"
+        wayOut={{ can: "change", href: "/org/acme/settings/billing" }}
+      />
+    ),
     creatingTemplateId: null,
     disabled: false,
     onCreate: () => {},

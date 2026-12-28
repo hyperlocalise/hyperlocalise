@@ -21,6 +21,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogText } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { OptionRow } from "@/components/ui/option-row";
+import type { PlanLimitProps } from "@/components/ui/plan-limit";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { parseEmails } from "@/lib/primitives/parse-emails";
 import { runBulk } from "@/lib/primitives/run-bulk/run-bulk";
@@ -45,6 +46,7 @@ export function InviteMemberDialog({
   isLoadingTeams,
   teamsLoadError,
   seesEveryTeam,
+  seats,
   onOpenChange,
   onInvite,
   onInvited,
@@ -57,6 +59,8 @@ export function InviteMemberDialog({
   teamsLoadError: string | null;
   /** Whether people with this role see every team, so that they don't need to join one. */
   seesEveryTeam: (role: WorkspaceRole) => boolean;
+  /** The seats that are left. Null while it is not known. */
+  seats?: PlanLimitProps | null;
   onOpenChange: (open: boolean) => void;
   onInvite: (input: InviteMemberInput) => Promise<unknown>;
   /** Some people were invited, also when others weren't. */
@@ -83,6 +87,7 @@ export function InviteMemberDialog({
   const { emails, invalid } = parseEmails(text);
   // Others can see every team, so they don't need one.
   const needsTeam = !seesEveryTeam(role);
+  const seatsLeft = seats?.limit.limit == null ? null : seats.limit.limit - seats.limit.used;
   const team = teams.find(({ id }) => id === (chosenTeamId ?? defaultTeamId));
 
   async function send() {
@@ -133,6 +138,15 @@ export function InviteMemberDialog({
       submitDisabled={needsTeam && (isLoadingTeams || teamsLoadError !== null)}
       pending={isSending}
       failure={failure.notice}
+      planLimit={seats}
+      warning={
+        seatsLeft !== null && seatsLeft > 0 && emails.length > seatsLeft && !isSending ? (
+          <FormattedMessage
+            {...messages.tooMany}
+            values={{ people: emails.length, seats: seatsLeft }}
+          />
+        ) : null
+      }
       note={
         emails.length > 1 ? (
           <FormattedMessage {...messages.people} values={{ count: emails.length }} />

@@ -18,6 +18,7 @@ import { sampleAiCost } from "./ai-cost.fixture";
 import { Button } from "./button";
 import { Estimate, NumberSource } from "./estimate";
 import { Row } from "./layout/row";
+import { askAdminFixture } from "./plan-limit.fixture";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { Text } from "./typography";
 
@@ -29,7 +30,7 @@ const credit = (change: Partial<AiCreditBefore> = {}): AiCreditBefore => ({
   leftUsd: 14.3,
   grantedUsd: 50,
   resetAt: RENEWS,
-  changePlanHref: PLANS,
+  wayOut: { can: "change", href: PLANS },
   ...change,
 });
 
@@ -109,11 +110,16 @@ export const NoneLeftForOthers: Story = {
   args: {
     cost: {
       state: "ready",
-      credit: { level: "none", enough: false, resetAt: RENEWS },
+      credit: {
+        level: "none",
+        enough: false,
+        resetAt: RENEWS,
+        wayOut: askAdminFixture({ askedAt: new Date().toISOString() }),
+      },
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Ask an admin to change the plan/)).toBeVisible();
+    await expect(canvas.getByText("Mina Chen was just asked.")).toBeVisible();
   },
 };
 

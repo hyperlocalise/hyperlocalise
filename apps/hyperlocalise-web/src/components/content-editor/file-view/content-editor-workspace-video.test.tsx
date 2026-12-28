@@ -25,6 +25,10 @@ import { ContentEditorFileViewPanel } from "@/components/content-editor/file-vie
 import { createCatVideoFileWorkspaceState } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
 
 /** What the server answers for the refinements of the video, before any test changes it. */
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 function answerWith(refinements: VideoRefinements = EMPTY_VIDEO_REFINEMENTS) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PUT") {

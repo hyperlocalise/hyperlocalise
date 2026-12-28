@@ -189,6 +189,48 @@ export type WorkspaceResourceUsage = {
   integrations: number;
 };
 
+/** What the workspace's plan counts, and what an admin can be asked for more of. */
+export type PlanLimitFeature =
+  | "seats"
+  | "projects"
+  | "automations"
+  | "integrations"
+  | "guideline_checks";
+/** What a plan has or doesn't have. */
+export type PlanGatedFeature =
+  | "ai_features"
+  | "guidelines"
+  | "queries-board"
+  | "automations"
+  | "automation_workflow";
+export type PlanRequestFeature = PlanLimitFeature | PlanGatedFeature | "ai_tokens";
+
+export type PlanRequest = {
+  featureId: string;
+  askedAt: string;
+  byReader: boolean;
+  askedByName: string | null;
+};
+
+export type WorkspacePlanLimits = {
+  plan: { id: string; name: string };
+  canChangePlan: boolean;
+  /** The people who can change the plan. Someone without a name is left out. */
+  adminNames: string[];
+  limits: {
+    featureId: string;
+    used: number;
+    /** Null when there is none. 0 when the plan doesn't have the feature. */
+    limit: number | null;
+    resetsAt: number | null;
+    nextPlan: { id: string; name: string; limit: number | null } | null;
+  }[];
+  /** The smallest plan with each feature. Empty when the plans can't be read. */
+  featurePlans: Partial<Record<string, { id: string; name: string }>>;
+  /** Asked in the last days. Nobody can ask for the same again until then. */
+  requests: PlanRequest[];
+};
+
 export type DictionaryRecord = {
   id: string;
   organizationId: string;

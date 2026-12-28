@@ -386,7 +386,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | -------------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
   | There is enough credit                 | The cost and what is left            | Starts the work                                                  |
   | It may cost more than what is left     | The same in amber, and a warning     | "Start anyway"                                                   |
-  | No credit is left                      | "No AI credit left" and when it renews | "Change plan", for people who can. Others read whom to ask     |
+  | No credit is left                      | "No AI credit left" and when it renews | "Change plan", or "Ask an admin" for people who can't change it |
   | It runs on the workspace's own key     | "Billed to your OpenAI key"          | Starts the work                                                  |
   | The cost is not known                  | "Cost isn't known yet"               | Starts the work                                                  |
   | The person can't see billing           | "Enough AI credit left", no amounts  | Starts the work                                                  |
@@ -401,6 +401,26 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: a cost of $0.00 when it is only unknown, or a dialog of its own that says that the credit ran out.
   Example: the AI Work stories in [`form-dialog.stories.tsx`](apps/hyperlocalise-web/src/components/ui/form-dialog.stories.tsx), and every case in [`ai-cost.stories.tsx`](apps/hyperlocalise-web/src/components/ui/ai-cost.stories.tsx).
   <!-- 2026-12-25: "Work on all" about showing AI cost before it runs, then chose "B. Beside the button" from three mock-ups (HL-2507) -->
+
+- **A button that uses one of what the plan counts says how many are left, and once none is, the way out takes its place. Give a `FormDialog` the `planLimit`, or put [`PlanLimitedAction`](apps/hyperlocalise-web/src/components/ui/plan-limit.tsx) around another button. `usePlanLimit` gives you the props.**
+
+  | The plan                          | The line says                                                          | The button                                        |
+  | --------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+  | Has some left                     | "3 of 5 seats left" and a blue bar                                     | Does its work                                     |
+  | Is 80% used                       | The same in amber                                                      | Does its work                                     |
+  | Has none left                     | "No seats left on Starter" in red, and what the next plan has          | "Change plan", or "Ask an admin"                  |
+  | Has less than is used             | "7 seats used, Starter has 5", and that nothing is taken away          | "Change plan", or "Ask an admin"                  |
+  | Doesn't have it                   | "Integrations come with Starter", not in red, because nothing is wrong | "Change plan", or "Ask an admin"                  |
+  | Has no limit, or isn't known      | Nothing                                                                | Does its work                                     |
+
+  Only admins can change the plan. Everyone else asks one, which sends an Inbox message, and then reads who was asked instead of the button. [`usePlanWayOut`](apps/hyperlocalise-web/src/components/billing/use-plan-limits.ts) knows which of the two a person gets, so never link to Billing by hand.
+  A page of a feature that isn't in the plan is a [`PlanFeaturePage`](apps/hyperlocalise-web/src/components/plan-feature-page/plan-feature-page.tsx), and a box or card is a [`MissingPlanFeature`](apps/hyperlocalise-web/src/components/billing/plan-button.tsx). Both name the plan that has it.
+  Lint: `hyperlocalise/one-name`, which stops "Upgrade plan".
+
+  Why: people filled in a form and were refused only when they sent it, and translators got a button to a page they can't open.
+  Not for: a limit that isn't about the plan, such as the size of a file.
+  Example: every case in [`plan-limit.stories.tsx`](apps/hyperlocalise-web/src/components/ui/plan-limit.stories.tsx).
+  <!-- 2026-12-28: chose "A, with Ask an admin" from three mock-ups (HL-2638) -->
 
 - **Every chart can be read without pointing at it: a scale from 0, a legend with each part's total and share, and the last date always named. Use the charts in `components/ui`: [`BarChart`](apps/hyperlocalise-web/src/components/ui/bar-chart.tsx), [`LineChart`](apps/hyperlocalise-web/src/components/ui/line-chart.tsx), [`RankedBars`](apps/hyperlocalise-web/src/components/ui/ranked-bars.tsx), [`SplitBar`](apps/hyperlocalise-web/src/components/ui/split-bar.tsx) and [`Sparkline`](apps/hyperlocalise-web/src/components/ui/sparkline.tsx).**
   - Colors: blue, teal, purple, pink and brown, in that order, and grey for "Other". Every pair is easy to tell apart, also with color blindness, so a series keeps its color when others are left out. Red, amber and green mean a status, such as open errors, and never a series.

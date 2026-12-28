@@ -21,6 +21,7 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
+import { planLimitsQueryKey, usePlanLimit } from "@/components/billing/use-plan-limits";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
@@ -120,6 +121,10 @@ export function MembersPageContent({
   const inviteTeams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
 
+  const seats = usePlanLimit(organizationSlug, "seats", { enabled: canInvite });
+  const refreshSeats = () =>
+    queryClient.invalidateQueries({ queryKey: planLimitsQueryKey(organizationSlug) });
+
   const inviteMember = async (input: InviteMemberInput) => {
     try {
       await goSvcClient.member.invite(organizationSlug, input);
@@ -128,6 +133,9 @@ export function MembersPageContent({
         goSvcErrorMessage(error, intl.formatMessage(membersPageContentMessages.inviteFailed)),
         { cause: error },
       );
+    } finally {
+      // Also when it was refused: the last seat can have gone meanwhile.
+      void refreshSeats();
     }
   };
 
@@ -186,6 +194,7 @@ export function MembersPageContent({
         );
       }
       setRemovingMember(null);
+      void refreshSeats();
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
     },
     onError: (error) => {
@@ -223,6 +232,7 @@ export function MembersPageContent({
         removedMarkAt={removed.markAt}
         assignableRoles={assignableRoles}
         canInvite={canInvite}
+        seats={seats}
         lastActive={
           canInvite
             ? {

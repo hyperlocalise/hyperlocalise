@@ -14,7 +14,7 @@ import { notFound } from "next/navigation";
 
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { visualWorkflowIdParamSchema } from "@/api/routes/visual-workflow/visual-workflow.schema";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { canUseWorkspaceAutomationAssistant } from "@/lib/agents/workspace-automation-assistant-access";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
@@ -62,7 +62,7 @@ async function VisualWorkflowEditorPageLoader({
   ]);
 
   if (!automationsEnabled) {
-    return <FeatureTeaserPage feature="automations" />;
+    return <PlanFeaturePage feature="automations" organizationSlug={organizationSlug} />;
   }
 
   if (!visualWorkflowsEnabled) {

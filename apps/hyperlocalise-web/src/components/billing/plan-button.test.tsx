@@ -12,21 +12,28 @@
  */
 // @vitest-environment happy-dom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
 
-import { UpgradePlanButton } from "./upgrade-plan-button";
+import { PlanButton } from "./plan-button";
 
-describe("UpgradePlanButton", () => {
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
+describe("PlanButton", () => {
   it("links to the workspace available plans section", () => {
     render(
       <IntlProvider locale="en" messages={{}}>
-        <UpgradePlanButton organizationSlug="acme" />
+        <QueryClientProvider client={new QueryClient()}>
+          <PlanButton organizationSlug="acme" />
+        </QueryClientProvider>
       </IntlProvider>,
     );
 
-    expect(screen.getByRole("link", { name: "Upgrade plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Change plan" })).toHaveAttribute(
       "href",
       "/org/acme/settings/billing#available-plans",
     );

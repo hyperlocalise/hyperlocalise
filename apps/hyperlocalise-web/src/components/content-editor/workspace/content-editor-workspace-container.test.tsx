@@ -40,6 +40,10 @@ import { createContentEditorLayoutPreset } from "@/packages/content-editor/arran
 import { contentEditorLayoutStorageKey } from "@/packages/content-editor/arranging-panels/layout-model";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 async function waitForTargetEditor() {
   return waitFor(() =>
     document.querySelector('[aria-label="Target translation"][contenteditable="true"]'),

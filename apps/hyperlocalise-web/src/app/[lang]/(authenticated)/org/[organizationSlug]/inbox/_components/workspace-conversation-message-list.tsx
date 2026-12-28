@@ -17,7 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { PlanButton } from "@/components/billing/plan-button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
@@ -48,7 +48,12 @@ export function WorkspaceConversationMessageList({
           <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...aiCreditExhaustedMessages.exhausted} />
           </Text>
-          <UpgradePlanButton organizationSlug={organizationSlug} variant="outline" size="xs" />
+          <PlanButton
+            organizationSlug={organizationSlug}
+            feature="ai_tokens"
+            variant="outline"
+            size="xs"
+          />
         </Rows>
       }
       onRenderError={reportReplyError}

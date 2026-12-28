@@ -224,24 +224,6 @@ export async function getAutumnWorkspaceBooleanFeatureEnabled(
   });
 }
 
-export async function requireAutumnWorkspaceBooleanFeature(
-  featureId: AutumnBooleanFeatureId,
-  auth: Pick<AppAuthContext, "activeOrganization" | "user">,
-) {
-  const enabled = await getAutumnWorkspaceBooleanFeatureEnabled(featureId, auth);
-
-  if (enabled) {
-    return;
-  }
-
-  const organizationSlug = auth.activeOrganization.slug;
-  if (organizationSlug) {
-    redirect(`/org/${organizationSlug}/dashboard?reason=${WORKSPACE_FEATURE_UNAVAILABLE_REASON}`);
-  }
-
-  redirect("/auth/select-organization");
-}
-
 export async function resolveWorkspaceVisualMockFlag(input: {
   organizationId: string;
   localUserId: string;
