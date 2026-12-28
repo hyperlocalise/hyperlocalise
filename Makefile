@@ -238,7 +238,7 @@ bench-database: ## run the editor, file list, jobs list, Harmonia, public API, Q
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
-	go test -run '^$$' -bench '^BenchmarkDatabase' -benchtime=5x -count=3 -timeout=30m ./internal/projectmemory
+	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=5x -count=3 -timeout=30m ./internal/projectmemory ./internal/filetranslation/projecttm
 
 
 # Use a database you can drop: this fills it, and deleting 1,000,000 strings afterwards took over 13 minutes.

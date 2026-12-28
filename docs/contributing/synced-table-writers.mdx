@@ -185,7 +185,7 @@ Every write runs in `withNativeProject`, which tags the API key's user.
 | Source file ingest, `reconcileSourceFileTranslationKeys`, `settleUnchangedSourceFile` | keys, translations | system, with the uploader's id | Skipped for the needs-review rule. HTML trim and carry do not check | Applied |
 | Repository sync hide and unhide (`execute-gitlab-content-sync.ts`) | keys | system | n/a | n/a |
 | `importApprovedTranslationsFromEntries` (file, bilingual and integration imports) | translations | user, or system | Checked for a person's upload; not for integrations | n/a |
-| `persistFileJobTranslations` | translations | agent | Checked in each batch's transaction | n/a |
+| `persistFileJobTranslations` | translations, only those that change | agent | Checked in each batch's transaction | n/a |
 | `lockApprovedTranslations` (job auto-lock of exact matches) | segment locks | system | n/a | n/a |
 | `persistStringJobTranslations` | translations | agent | Checked in the transaction | n/a |
 | `persistKeyJobTranslations` (`key-translation-job.ts`) | translations, and segment locks as system | agent | Checked | n/a |
