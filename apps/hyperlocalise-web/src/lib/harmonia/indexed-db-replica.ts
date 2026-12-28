@@ -102,6 +102,16 @@ export function rowsOfOthers(owner: Owner) {
   return [IDBKeyRange.upperBound(lower, true), IDBKeyRange.lowerBound(upper, true)];
 }
 
+type ReplicaOptions = {
+  /** The scopes opened longest ago make room for new ones above this. Without it nothing does. */
+  maxBytes?: number;
+  /**
+   * Says which scopes do not count and always stay, by their `scopeKey`, as files that a person
+   * chose to keep. Asked once for every save.
+   */
+  exempt?: () => (key: string) => boolean;
+};
+
 /** Adds the edits of a queue that is no longer stored to the one that took its place. */
 function putBack(queue: Queue, lost: Queue) {
   const ids = new Set(queue.edits.map(({ mutation }) => mutation.mutationId));
@@ -118,6 +128,7 @@ export class IndexedDbReplica implements Replica {
   private readonly queues: BrowserDatabase;
   private readonly rows: BrowserDatabase;
   private readonly maxBytes: number;
+  private readonly exempt: NonNullable<ReplicaOptions["exempt"]>;
   /**
    * What is stored of the caches this replica loaded or stored, by their `keys`: a new snapshot
    * has other maps, and is stored whole.
@@ -133,12 +144,9 @@ export class IndexedDbReplica implements Replica {
   /** The scopes that are open here, with what tells the other tabs that they no longer are. */
   private readonly opened = new Map<string, () => void>();
 
-  /**
-   * With `maxBytes`, the scopes opened longest ago make room for new ones. Leave it out where people
-   * choose what to keep, as in Iris.
-   */
-  constructor(name = HARMONIA_DATABASE, { maxBytes = Infinity }: { maxBytes?: number } = {}) {
-    this.maxBytes = maxBytes;
+  constructor(name = HARMONIA_DATABASE, options: ReplicaOptions = {}) {
+    this.maxBytes = options.maxBytes ?? Infinity;
+    this.exempt = options.exempt ?? (() => () => false);
     this.queues = new BrowserDatabase(name, QUEUE_VERSION, (db) => {
       // Rows can be read again from the server. Unsent edits exist nowhere else.
       for (const store of OLD_ROWS)
@@ -211,7 +219,7 @@ export class IndexedDbReplica implements Replica {
       const scopes = tx.objectStore(SCOPES);
       const stored = tx.objectStore(CHUNKS);
       let fits = true;
-      const save = (header: Header | undefined, others: Map<string[], Header>) => {
+      const save = (header: Header | undefined, others?: Map<string[], Header>) => {
         if (!isOpen()) return;
         const saved = this.saved.get(cache.keys);
         const isOwnSave = saved !== undefined && saved.revision === header?.revision;
@@ -261,16 +269,21 @@ export class IndexedDbReplica implements Replica {
       };
       if (this.maxBytes === Infinity) {
         const header: IDBRequest<Header | undefined> = scopes.get(id);
-        header.onsuccess = () => save(header.result, new Map());
+        header.onsuccess = () => save(header.result);
       } else {
         const ids = scopes.getAllKeys() as IDBRequest<string[][]>;
         const headers: IDBRequest<Header[]> = scopes.getAll();
         headers.onsuccess = () => {
-          const others = new Map(ids.result.map((key, index) => [key, headers.result[index]]));
-          const own = ids.result.find((key) => this.lockName(key) === this.lockName(id));
-          const header = own && others.get(own);
-          if (own) others.delete(own);
-          save(header, others);
+          const isExempt = this.exempt();
+          const others = new Map<string[], Header>();
+          let own: Header | undefined;
+          for (const [index, other] of ids.result.entries()) {
+            const header = headers.result[index];
+            if (this.lockName(other) === this.lockName(id)) own = header;
+            else if (!isExempt(other[2])) others.set(other, header);
+          }
+          // One that is exempt needs no room.
+          save(own, isExempt(id[2]) ? undefined : others);
         };
       }
       return () => fits;
@@ -278,7 +291,12 @@ export class IndexedDbReplica implements Replica {
   }
 
   /** The scopes to remove so that `bytes` fit, the ones used longest ago first. */
-  private leaving(others: Map<string[], Header>, bytes: number, kept?: ReadonlySet<string>) {
+  private leaving(
+    others: Map<string[], Header> | undefined,
+    bytes: number,
+    kept?: ReadonlySet<string>,
+  ) {
+    if (!others) return [];
     let excess = sum([...others.values()].map((header) => header.bytes)) + bytes - this.maxBytes;
     if (excess <= 0) return [];
     if (!kept) return undefined;

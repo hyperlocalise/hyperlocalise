@@ -150,6 +150,12 @@ export function scopeKey(scope: Scope) {
   return JSON.stringify(parts);
 }
 
+/** Whether a {@link scopeKey} is of a whole file in one language. Every other scope has more parts. */
+export function isWholeFileKey(key: string) {
+  const parts: unknown[] = JSON.parse(key);
+  return parts.length === 5 && parts[3] !== "";
+}
+
 /** The most strings that one scope can name. The server refuses more. */
 export const MAX_SCOPE_STRINGS = 500;
 

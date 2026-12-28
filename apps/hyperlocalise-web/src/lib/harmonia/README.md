@@ -140,8 +140,8 @@ The web app keeps up to `MAX_WEB_ROWS_BYTES` of rows, 100 MB counted by `chunkBy
 not fit, those opened longest ago are removed, but never one that a tab has open: each tab holds a
 [lock](https://developer.mozilla.org/docs/Web/API/Web_Locks_API) for its open files. A file that does
 not fit even then is not stored, and is read from the server the next time. Unsent edits do not count
-and are never removed. Without `maxBytes` a replica has no limit, for apps where people choose what to
-keep, such as Iris. [The measurements](../../../scripts/harmonia-replica-bench/README.md) say where
+and are never removed. Without `maxBytes` a replica has no limit. Where people choose what to keep, as
+in Iris, `exempt` names the scopes that do not count and always stay. [The measurements](../../../scripts/harmonia-replica-bench/README.md) say where
 100 MB comes from.
 
 The browser can clear its storage while the app is open. The databases are then opened again on their

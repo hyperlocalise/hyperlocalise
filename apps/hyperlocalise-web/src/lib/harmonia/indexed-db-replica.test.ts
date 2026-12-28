@@ -17,7 +17,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { KeySchema, TranslationSchema } from "./gen/harmonia/v1/entities_pb";
 import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica, SAVED_BY_ONE_TAB_MS } from "./indexed-db-replica";
-import { CACHE_KINDS, type Cache, emptyCache, pendingEdit, scopeKey } from "./replica";
+import {
+  CACHE_KINDS,
+  type Cache,
+  emptyCache,
+  isWholeFileKey,
+  pendingEdit,
+  scopeKey,
+} from "./replica";
 import { CHUNK_ROWS, chunkBytes } from "./scope-chunks";
 
 const owner = { userId: "alice", organizationId: "org" };
@@ -221,6 +228,13 @@ describe("IndexedDbReplica", () => {
     expect([edits.length, rejected?.length]).toEqual([0, 1]);
   });
 
+  it("tells the keys of whole files from those of other scopes", () => {
+    const keyOf = (part: object) => scopeKey(create(ScopeSchema, { ...scope, ...part }));
+    expect(isWholeFileKey(keyOf({}))).toBe(true);
+    expect(isWholeFileKey(keyOf({ kind: ScopeKind.LANGUAGE_RESOURCES }))).toBe(false);
+    expect(isWholeFileKey(keyOf({ kind: ScopeKind.PROJECT_QUERIES, fileId: "" }))).toBe(false);
+  });
+
   it("does not store a file again that was closed by signing out", async () => {
     const cache = file(["a"]);
     await replica.load(owner, scope);
@@ -313,6 +327,17 @@ describe("IndexedDbReplica", () => {
       }
       await tab.store(owner, fileScope("large"), large);
       expect(await kept("one", "large")).toEqual(["one", "large"]);
+    });
+
+    it("neither counts nor removes what is exempt", async () => {
+      const chosen = [fileScope("one"), fileScope("two"), fileScope("three")].map(scopeKey);
+      const exempt = () => (key: string) => chosen.includes(key);
+      const tab = new IndexedDbReplica(undefined, { maxBytes: size * 2, exempt });
+      for (const fileId of ["one", "two", "three", "four", "five", "six"]) await visit(fileId, tab);
+      const files = ["one", "two", "three", "four", "five", "six"];
+      expect(await kept(...files)).toEqual(["one", "two", "three", "five", "six"]);
+      await visit("one", tab);
+      expect(await kept(...files)).toEqual(["one", "two", "three", "five", "six"]);
     });
 
     it("counts what a stored file grows by", async () => {
