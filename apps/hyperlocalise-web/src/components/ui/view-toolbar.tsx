@@ -551,7 +551,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   <TooltipContent>
                     {view.label}
                     {view.description ? (
-                      <Text size="xsmall" tone="subtle" breakBehavior="word">
+                      <Text size="xsmall" tone="inherit" weight="regular" breakBehavior="word">
                         {view.description}
                       </Text>
                     ) : null}
