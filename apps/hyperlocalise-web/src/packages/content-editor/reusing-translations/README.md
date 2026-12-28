@@ -3,6 +3,8 @@
 What the translation memories know about a string.
 
 - `tm-match-list.tsx`, `tm-fragment-list.tsx`: whole matches, and parts of the string
+- `tm-match-details.ts`, `tm-match-details-menu.tsx`: which details of a match people can hide, and the
+  menu to do it. The app keeps the choice and gives it to the list as `hiddenDetails`
 - `tm-match-shortcuts.tsx`: `useContentEditorTmMatchUse`, which uses a match with 1 to 3 and asks
   before a weak one
 - `tm-match-quality.ts`: how good a match is
