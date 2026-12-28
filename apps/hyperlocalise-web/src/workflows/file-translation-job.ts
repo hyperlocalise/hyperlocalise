@@ -71,6 +71,7 @@ import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file
 import {
   excelLocalesWithoutTargetColumn,
   readsWorkbookThroughGoSvc,
+  readsOfficeAltText,
 } from "@/lib/projects/files/source-file-import-settings-schema";
 import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
 import { fileLocaleMemoryChunks } from "@/lib/translation/file-locale-memory-chunks";
@@ -158,6 +159,11 @@ import {
   pdfHlSourceFilename,
   renderPdfTranslationStep,
 } from "./file-translation-pdf";
+import {
+  officeHlSourceFilename,
+  readOfficeWithAltTextStep,
+  renderOfficeTranslationStep,
+} from "./file-translation-office";
 import {
   readWorkbookStringsStep,
   renderWorkbookTranslationStep,
@@ -1753,6 +1759,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       importSettings && readsWorkbookThroughGoSvc(sourceFile.filename, importSettings)
         ? importSettings
         : null;
+    // The same for picture descriptions in Word and PowerPoint files.
+    const altTextSettings =
+      importSettings && readsOfficeAltText(sourceFile.filename, importSettings)
+        ? importSettings
+        : null;
     // Stores each finished language's file and completes the job; both translation paths end here.
     const finishFileTranslation = async (finish: {
       failedLocales: string[];
@@ -1833,6 +1844,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               sourceLocale: parsedInput.sourceLocale,
               targetLocale,
               importSettings: workbookSettings,
+            });
+          } else if (altTextSettings) {
+            translatedContent = await renderOfficeTranslationStep({
+              sandboxId,
+              valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
+              template: sourceContent,
+              sourcePath: sourceFile.filename,
+              untranslatedKeys: untranslatedKeys(targetLocale),
+              targetLocale,
             });
           } else if (bilingualDocument) {
             translatedContent = await renderBilingualDocumentStep({
@@ -1972,15 +1992,22 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     };
 
     stage = "extract";
-    let workbookEntries: HlEntriesPayload | null = null;
+    let officeEntries: HlEntriesPayload | null = null;
     let extracted: Awaited<ReturnType<typeof extractEntriesStep>>;
     if (workbookSettings) {
-      workbookEntries = await readWorkbookStringsStep({
+      officeEntries = await readWorkbookStringsStep({
         content: sourceContent,
         sourceLocale: parsedInput.sourceLocale,
         importSettings: workbookSettings,
       });
-      extracted = { ok: true, entries: hlEntriesPayloadToStringMap(workbookEntries) };
+      extracted = { ok: true, entries: hlEntriesPayloadToStringMap(officeEntries) };
+    } else if (altTextSettings) {
+      officeEntries = await readOfficeWithAltTextStep({
+        content: sourceContent,
+        sourcePath: sourceFile.filename,
+        importSettings: altTextSettings,
+      });
+      extracted = { ok: true, entries: hlEntriesPayloadToStringMap(officeEntries) };
     } else {
       extracted = await extractEntriesStep(
         sandboxId,
@@ -2016,22 +2043,25 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     stage = "prepare";
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
     // translates a JSON copy and the PDF is rendered from its output. A workbook with
-    // import settings the released CLI does not know goes the same way.
+    // import settings the released CLI does not know, or a document with picture descriptions,
+    // goes the same way.
     let hlSourceFilename = inputFilename;
     let hlSourceContent: Buffer | string = sourceContent;
     let hlOutputBaseFilename = sandboxSourceFilename;
-    if (sourceIsPdf || workbookEntries) {
-      hlSourceFilename = workbookEntries
-        ? workbookHlSourceFilename(inputFilename)
-        : pdfHlSourceFilename(inputFilename);
-      hlSourceContent = workbookEntries
-        ? workbookHlSourceContent(workbookEntries)
+    if (sourceIsPdf || officeEntries) {
+      hlSourceFilename = altTextSettings
+        ? officeHlSourceFilename(inputFilename)
+        : officeEntries
+          ? workbookHlSourceFilename(inputFilename)
+          : pdfHlSourceFilename(inputFilename);
+      hlSourceContent = officeEntries
+        ? workbookHlSourceContent(officeEntries)
         : pdfHlSourceContent(sourceEntries);
       hlOutputBaseFilename = hlSourceFilename;
       await writeSourceFileStep(sandboxId, hlSourceFilename, hlSourceContent);
     }
-    // The JSON copy was already read through the workbook's settings.
-    const hlImportSettings = workbookEntries ? null : importSettings;
+    // The JSON copy was already read through the file's settings.
+    const hlImportSettings = officeEntries ? null : importSettings;
     // Strings the project stores for this file that the job's results matched, so a job
     // whose results reach none of them does not report success.
     let projectMatchedKeyCount = 0;
@@ -2675,6 +2705,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               translatedText,
               patterns: placeholderPatterns,
               approvedText: approvedByLocale[targetLocale]?.[key],
+              // `hl run` checks these itself in a document, but not in the JSON copy of one.
+              officeMarkup: Boolean(altTextSettings),
             });
             const retried = (glossaryRetriedKeysByLocale[targetLocale] ??= new Set());
             const outcome = fileTranslationAnswerOutcome({

@@ -152,6 +152,21 @@ export const ExcelSheets: Story = {
   },
 };
 
+export const PowerPoint: Story = {
+  args: { sourcePath: "decks/launch.pptx", settings: saved({}) },
+  play: async ({ args }) => {
+    await userEvent.click(
+      await screen.findByRole("checkbox", {
+        name: "Translate the alternative text of pictures, shapes, charts and tables",
+      }),
+    );
+    await save();
+    await expect(args.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ office: { altText: true } }),
+    );
+  },
+};
+
 export const ExcelSheetsNotLoaded: Story = {
   args: {
     sourcePath: "strings/app.xlsx",

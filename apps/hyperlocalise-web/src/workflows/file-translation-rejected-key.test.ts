@@ -239,6 +239,8 @@ import { translationModelGroupsMetadata } from "@/lib/translation/translation-mo
 
 import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
+import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
+import { readPptxEntries } from "@/lib/translation/ooxml/pptx-deck";
 import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
 import {
   buildXlsxFixture,
@@ -1093,6 +1095,67 @@ describe("a job of a workbook with import settings the released CLI does not kno
         failedLocales: ["de-DE"],
         code: "excel_target_column_missing",
       }),
+    );
+  });
+});
+
+describe("a job of a deck whose picture descriptions are translated", () => {
+  it("translates them with the text and writes both into the deck", async () => {
+    const template = Buffer.from(await ooxmlFixture("pptx-alt-text"));
+    const texts = async (content: Uint8Array) => {
+      const entries = await readPptxEntries(content, { altText: true });
+      if (!entries.ok) throw new Error(entries.error.code);
+      return Object.fromEntries(entries.value.map(({ key, text }) => [key, text]));
+    };
+    const strings = await texts(template);
+    expect(Object.keys(strings).some((key) => key.includes("#alt:"))).toBe(true);
+    Object.assign(sandbox, { refusedBy: null, source: strings, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(strings);
+    getImportSettings.mockResolvedValue({
+      importSettings: {
+        ...defaultRepositorySourceFileImportSettings(),
+        office: { altText: true },
+      },
+    });
+    steps.getStoredFileStep.mockResolvedValueOnce({
+      id: "file_1",
+      filename: "app.pptx",
+      contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      sha256: "hash",
+    });
+    steps.getStoredFileContentStep.mockResolvedValueOnce(template);
+    steps.applyProjectSourceTextStep.mockResolvedValueOnce(template);
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce("decks/app.pptx");
+    steps.claimTranslationJobStep.mockResolvedValue({
+      kind: "claimed",
+      job: {
+        id: "job_1",
+        projectId: "proj_1",
+        type: "file",
+        workflowRunId: "run_1",
+        inputPayload: {
+          sourceFileId: "file_1",
+          fileFormat: "pptx",
+          sourceLocale: "en-US",
+          targetLocales: ["de-DE"],
+        },
+      },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual(
+      Object.keys(strings)
+        .map((key) => `de-DE:${key}`)
+        .toSorted(),
+    );
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as {
+      filename: string;
+      content: Buffer;
+    };
+    expect(stored.filename).toMatch(/\.pptx$/);
+    expect(await texts(stored.content)).toEqual(
+      Object.fromEntries(Object.entries(strings).map(([key, text]) => [key, `[de-DE] ${text}`])),
     );
   });
 });

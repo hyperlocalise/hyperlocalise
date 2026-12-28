@@ -49,6 +49,7 @@ const saved = (): RepositorySourceFileImportSettings => ({
     headersFooters: true,
     skippedSheets: ["Notes "],
   },
+  office: { altText: true },
 });
 
 describe("import settings draft", () => {
@@ -58,7 +59,7 @@ describe("import settings draft", () => {
     expect(["", "3", "IW", "ABC", "É"].map(columnIndex)).toEqual([null, null, null, null, null]);
   });
 
-  it.each(["html", "json", "excel"] as const)("saves what it loaded for %s", (kind) => {
+  it.each(["html", "json", "excel", "office"] as const)("saves what it loaded for %s", (kind) => {
     expect(readImportSettingsDraft(importSettingsDraft(saved()), kind)).toEqual({
       settings: saved(),
       problems: {},

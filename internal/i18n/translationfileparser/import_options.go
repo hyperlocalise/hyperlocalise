@@ -12,9 +12,17 @@ import (
 // ImportOptions are per-file parse filters applied at ingest.
 // The JSON shape is shared with the web app import-settings column.
 type ImportOptions struct {
-	HTML  HTMLImportOptions  `json:"html"`
-	JSON  JSONImportOptions  `json:"json"`
-	Excel ExcelImportOptions `json:"excel"`
+	HTML   HTMLImportOptions   `json:"html"`
+	JSON   JSONImportOptions   `json:"json"`
+	Excel  ExcelImportOptions  `json:"excel"`
+	Office OfficeImportOptions `json:"office"`
+}
+
+// OfficeImportOptions says what is read from Word and PowerPoint files besides their paragraphs.
+type OfficeImportOptions struct {
+	// AltText reads the descriptions of pictures, shapes, charts, and tables that screen
+	// readers read aloud.
+	AltText bool `json:"altText,omitempty"`
 }
 
 // HTMLImportOptions filters HTML files and HTML string values.

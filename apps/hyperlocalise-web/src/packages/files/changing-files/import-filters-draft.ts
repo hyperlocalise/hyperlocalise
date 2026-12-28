@@ -45,6 +45,8 @@ export type ImportSettingsDraft = {
   skippedSheets: readonly string[];
   /** Whether somebody changed them since they were loaded. */
   sheetsEdited: boolean;
+  /** The descriptions of pictures in a Word or PowerPoint file. */
+  altText: boolean;
   htmlIcu: boolean;
   jsonHtml: boolean;
   jsonIcu: boolean;
@@ -115,6 +117,7 @@ export function importSettingsDraft(
     headersFooters: excel.headersFooters ?? false,
     skippedSheets: excel.skippedSheets ?? [],
     sheetsEdited: false,
+    altText: settings.office?.altText ?? false,
     htmlIcu: html.icuSubfilter,
     jsonHtml: json.htmlSubfilter,
     jsonIcu: json.icuSubfilter,
@@ -179,7 +182,7 @@ function listProblem(schema: z.ZodType, list: string[]): ImportSettingsProblem |
  */
 export function readImportSettingsDraft(
   draft: ImportSettingsDraft,
-  kind: "html" | "json" | "excel",
+  kind: "html" | "json" | "excel" | "office",
   sheets: readonly string[] = [],
 ): { settings: RepositorySourceFileImportSettings; problems: ImportSettingsProblems } {
   const problems: ImportSettingsProblems = {};
@@ -218,6 +221,7 @@ export function readImportSettingsDraft(
       ...(draft.headersFooters ? { headersFooters: true } : {}),
       ...(draft.skippedSheets.length > 0 ? { skippedSheets: [...draft.skippedSheets] } : {}),
     },
+    ...(draft.altText ? { office: { altText: true } } : {}),
   };
 
   const targets: Record<string, number> = {};

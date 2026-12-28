@@ -384,6 +384,7 @@ PATCH /v1/orgs/{}/projects/{}/files/detail/cat/comments/{}/resolve
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance
 POST /v1/orgs/{}/projects/{}/files/detail/cat/concordance-search
 POST /v1/orgs/{}/projects/{}/files/detail/cat/document/parse-back
+POST /v1/orgs/{}/projects/{}/files/detail/cat/how-translated
 POST /v1/orgs/{}/projects/{}/files/detail/cat/images/edit
 POST /v1/orgs/{}/projects/{}/files/detail/cat/images/regenerate
 PATCH /v1/orgs/{}/projects/{}/files/detail/cat/images/status
@@ -402,6 +403,7 @@ GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/comments
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/comments/following
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/context
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/design-url
+GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/how-translated
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/join-next
 POST /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/max-length
 GET /v1/orgs/{}/projects/{}/files/detail/cat/segments/{}/questions

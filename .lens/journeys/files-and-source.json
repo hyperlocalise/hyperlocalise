@@ -175,6 +175,11 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.office.alt",
+              "title": "Translate the picture descriptions of Word and PowerPoint files",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.html",
               "title": "HTML and email keep markup, links and tokens",
               "who": "Manager"
