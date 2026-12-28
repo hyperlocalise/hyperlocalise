@@ -94,6 +94,11 @@ func (s *storedFileService) Open(ctx context.Context, record storedFileRecord) (
 	return s.core().Open(ctx, record)
 }
 
+// ReadAll reads a stored file's bytes, at most limit of them when limit is positive.
+func (s *storedFileService) ReadAll(ctx context.Context, record storedFileRecord, limit int64) ([]byte, error) {
+	return s.core().ReadAll(ctx, record, limit)
+}
+
 // Delete removes a stored file's bytes, and succeeds when the object is already gone.
 func (s *storedFileService) Delete(ctx context.Context, record storedFileRecord) error {
 	return s.core().Delete(ctx, record)

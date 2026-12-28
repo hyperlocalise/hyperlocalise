@@ -18,8 +18,8 @@ import type { HlEntriesPayload } from "@/lib/projects/files/hl-entries";
 const hlOutputSchema = z.record(z.string(), z.object({ defaultMessage: z.string() }));
 
 /**
- * The released CLI does not read page headers and footers. It translates a JSON copy of the
- * workbook's strings, and the workbook is written from its output afterwards.
+ * The released CLI does not read page headers and footers, or skip sheets. It translates a JSON
+ * copy of the workbook's strings, and the workbook is written from its output afterwards.
  */
 export function workbookHlSourceFilename(workbookFilename: string): string {
   return workbookFilename.replace(/(?:\.xlsx)?$/i, ".json");
@@ -50,17 +50,16 @@ export function parseWorkbookHlOutputValues(content: Buffer): Record<string, str
   );
 }
 
-/** Reads a workbook's strings with its page headers and footers. */
-export async function readWorkbookWithHeadersFootersStep(input: {
+/** Reads the strings of a workbook whose import settings the released CLI does not know. */
+export async function readWorkbookStringsStep(input: {
   content: Buffer;
   sourceLocale: string | null;
   targetLocale?: string;
   importSettings: CliImportSettings;
 }): Promise<HlEntriesPayload> {
   "use step";
-  const { readWorkbookWithHeadersFooters } =
-    await import("@/lib/projects/files/excel-headers-footers");
-  return readWorkbookWithHeadersFooters(input);
+  const { readWorkbookStrings } = await import("@/lib/projects/files/workbook-strings");
+  return readWorkbookStrings(input);
 }
 
 /** Writes one language's `hl run` JSON output into a copy of the workbook. */

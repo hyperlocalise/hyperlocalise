@@ -21,7 +21,7 @@ import {
   isBilingualDocumentFilename,
   isXliffFilename,
 } from "@/lib/projects/files/bilingual-file-inspection";
-import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
+import { readsWorkbookThroughGoSvc } from "@/lib/projects/files/source-file-import-settings-schema";
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
@@ -31,7 +31,7 @@ import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
-  extractWorkbookWithHeadersFootersStep,
+  extractWorkbookStringsStep,
   loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
   stopSourceIngestSandboxStep,
@@ -170,8 +170,8 @@ async function extractAndImport(event: TranslationFileImportEventData) {
         sourcePath: event.sourcePath,
         branchName: event.branchName,
       });
-  if (importSettings && readsExcelHeadersFooters(parsePath, importSettings)) {
-    const workbookEntries = await extractWorkbookWithHeadersFootersStep({
+  if (importSettings && readsWorkbookThroughGoSvc(parsePath, importSettings)) {
+    const workbookEntries = await extractWorkbookStringsStep({
       organizationId: event.organizationId,
       projectId: event.projectId,
       storedFileId: event.storedFileId,

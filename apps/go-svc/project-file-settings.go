@@ -368,7 +368,12 @@ var (
 	excelLocalePattern  = regexp.MustCompile(`^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$`)
 )
 
-const maxExcelColumnIndex = 255
+const (
+	maxExcelColumnIndex = 255
+	maxSkippedSheets    = 1000
+	// Excel allows 31 characters, other apps more.
+	maxSheetNameLength = 255
+)
 
 type fileImportSettings struct {
 	HTML  htmlImportSettings  `json:"html"`
@@ -396,6 +401,7 @@ type excelImportSettings struct {
 	FirstLineContainsHeader *bool                `json:"firstLineContainsHeader,omitempty"`
 	Columns                 excelImportedColumns `json:"columns"`
 	HeadersFooters          bool                 `json:"headersFooters,omitempty"`
+	SkippedSheets           []string             `json:"skippedSheets,omitempty"`
 }
 
 type excelImportedColumns struct {
@@ -457,5 +463,10 @@ func parseImportSettings(raw []byte) (fileImportSettings, error) {
 		targets[locale] = index
 	}
 	columns.Targets = targets
+	// A sheet's name can start or end with a space, so names are kept as they are.
+	if len(settings.Excel.SkippedSheets) > maxSkippedSheets ||
+		slices.ContainsFunc(settings.Excel.SkippedSheets, func(name string) bool { return name == "" || utf16Length(name) > maxSheetNameLength }) {
+		return fileImportSettings{}, errFileSettings
+	}
 	return settings, nil
 }

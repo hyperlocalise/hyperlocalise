@@ -101,8 +101,8 @@ export async function extractBilingualDocumentEntriesStep(input: {
   return entries;
 }
 
-/** Reads a workbook with its page headers and footers, which the sandbox's `hl` leaves out. */
-export async function extractWorkbookWithHeadersFootersStep(input: {
+/** Reads a workbook whose import settings the sandbox's `hl` does not know. */
+export async function extractWorkbookStringsStep(input: {
   organizationId: string;
   projectId: string;
   storedFileId: string;
@@ -112,13 +112,12 @@ export async function extractWorkbookWithHeadersFootersStep(input: {
 }): Promise<HlEntriesPayload> {
   "use step";
   const { getStoredFileContentStep } = await import("./translation-job");
-  const { readWorkbookWithHeadersFooters } =
-    await import("@/lib/projects/files/excel-headers-footers");
+  const { readWorkbookStrings } = await import("@/lib/projects/files/workbook-strings");
   const [content, sourceLocale] = await Promise.all([
     getStoredFileContentStep(input.storedFileId, input.organizationId),
     getProjectSourceLocaleStep(input),
   ]);
-  return readWorkbookWithHeadersFooters({
+  return readWorkbookStrings({
     content,
     sourceLocale,
     importSettings: input.importSettings,

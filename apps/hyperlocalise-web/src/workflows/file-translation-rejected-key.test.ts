@@ -241,6 +241,7 @@ import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/
 import type { ExcelImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import { loadXlsxWorkbook, readXlsxEntries } from "@/lib/translation/xlsx/xlsx-workbook";
 import {
+  buildXlsxFixture,
   cellLayoutXlsxFixture,
   withXlsxHeadersFooters,
 } from "@/lib/translation/xlsx/xlsx-workbook.fixture";
@@ -952,7 +953,7 @@ describe("a file job whose languages use different models", () => {
   });
 });
 
-describe("a job of a workbook whose page headers and footers are translated", () => {
+describe("a job of a workbook with import settings the released CLI does not know", () => {
   const strings = {
     "Pricing!A1": "Plan",
     "Pricing!B1": "Price",
@@ -961,14 +962,21 @@ describe("a job of a workbook whose page headers and footers are translated", ()
     "Pricing!header:left": "Price list",
   };
 
-  async function setUp(excel: ExcelImportSettings, targetLocales = ["de-DE"]) {
-    const template = Buffer.from(
-      await withXlsxHeadersFooters(cellLayoutXlsxFixture(), {
-        oddHeader: '&L&"Arial,Bold"Price list&R&P',
-      }),
-    );
-    Object.assign(sandbox, { refusedBy: null, source: strings, writesMessages: true });
-    extractWithGoSvc.mockResolvedValue(strings);
+  async function setUp(
+    excel: ExcelImportSettings,
+    targetLocales = ["de-DE"],
+    file?: { template: Buffer<ArrayBuffer>; strings: Record<string, string> },
+  ) {
+    const template =
+      file?.template ??
+      Buffer.from(
+        await withXlsxHeadersFooters(cellLayoutXlsxFixture(), {
+          oddHeader: '&L&"Arial,Bold"Price list&R&P',
+        }),
+      );
+    const source = file?.strings ?? strings;
+    Object.assign(sandbox, { refusedBy: null, source, writesMessages: true });
+    extractWithGoSvc.mockResolvedValue(source);
     getImportSettings.mockResolvedValue({
       importSettings: { ...defaultRepositorySourceFileImportSettings(), excel },
     });
@@ -998,7 +1006,33 @@ describe("a job of a workbook whose page headers and footers are translated", ()
     });
   }
 
-  it("translates them with the cells and writes both into the workbook", async () => {
+  it("leaves a skipped sheet as it is in the file", async () => {
+    const book = Buffer.from(
+      buildXlsxFixture([
+        { name: "Pricing", cells: { A1: "Plan" } },
+        { name: "Notes", cells: { A1: "Ask Ana first" } },
+      ]),
+    );
+    await setUp({ columns: {}, skippedSheets: ["Notes"] }, ["de-DE"], {
+      template: book,
+      strings: { "Pricing!A1": "Plan" },
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toEqual(["de-DE:Pricing!A1"]);
+    const stored = steps.storeOutputFileStep.mock.calls[0]![0] as unknown as { content: Buffer };
+    const workbook = await loadXlsxWorkbook(stored.content);
+    if (!workbook.ok) throw new Error(workbook.error.code);
+    expect(
+      readXlsxEntries(workbook.value, "en-US", "de-DE").map(({ key, text }) => [key, text]),
+    ).toEqual([
+      ["Pricing!A1", "[de-DE] Plan"],
+      ["Notes!A1", "Ask Ana first"],
+    ]);
+  });
+
+  it("translates page headers with the cells and writes both into the workbook", async () => {
     await setUp({ columns: {}, headersFooters: true });
 
     await fileTranslationJobWorkflow(event);
