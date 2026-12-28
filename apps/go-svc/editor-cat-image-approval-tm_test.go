@@ -119,6 +119,9 @@ func TestEditorCatImageApprovalWritesTM(t *testing.T) {
 		))
 		require.Equal(t, 2, f.setStatus(t, "approved"))
 		require.Equal(t, map[string]string{"Summer sale": "Soldes d'été", "Shop now": "Acheter"}, f.memoryPairs(t))
+		var unnamed int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1 and (reviewed_by_user_id is distinct from $2 or reviewed_at is null)`, f.memoryID, f.scope.UserID).Scan(&unnamed))
+		require.Zero(t, unnamed, "each pair names who approved the image")
 	})
 
 	t.Run("skips regions with an empty source or target", func(t *testing.T) {

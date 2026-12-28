@@ -20,6 +20,7 @@ import { db, schema } from "@/lib/database/client";
 import { E2E_BASE_URL, E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionIssueCommentMentionFixture } from "../helpers/issue-sheet-fixture";
+import { chooseMenuItem } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 function issueDetailUrl(input: { organizationSlug: string; projectId: string; issueId: string }) {
@@ -81,13 +82,15 @@ describe("issue comment mentions", () => {
       .getByRole("textbox", { name: uiText(issueDetailPanelMessages.fieldTitle) })
       .waitFor({ state: "visible", timeout: 30_000 });
     const comment = page
-      .getByTestId("issue-comment")
+      .locator("[data-slot=comment]")
       .filter({ hasText: fixture.initialCommentBody });
     await comment.waitFor({ state: "visible", timeout: 30_000 });
 
-    await comment
-      .getByRole("button", { name: uiText(issueCommentMessages.edit), exact: true })
-      .click();
+    await chooseMenuItem(
+      page,
+      comment.getByRole("button", { name: uiText(issueCommentMessages.more), exact: true }),
+      uiText(issueCommentMessages.edit),
+    );
     const editEditor = comment.locator(".ProseMirror");
     await editEditor.click();
     await page.keyboard.press("End");

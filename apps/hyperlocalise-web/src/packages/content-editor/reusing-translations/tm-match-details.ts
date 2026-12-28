@@ -20,6 +20,9 @@ export const CONTENT_EDITOR_TM_MATCH_DETAILS = [
   "kind",
   "penalty",
   "adapted",
+  "person",
+  "project",
+  "changed",
 ] as const;
 
 export type ContentEditorTmMatchDetail = (typeof CONTENT_EDITOR_TM_MATCH_DETAILS)[number];

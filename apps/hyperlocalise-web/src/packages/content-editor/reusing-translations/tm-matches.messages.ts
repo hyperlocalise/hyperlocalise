@@ -74,6 +74,26 @@ export const tmMatchesMessages = defineMessages({
     description:
       "Link under an expanded translation memory match that clamps it to two lines again",
   },
+  matchApprovedBy: {
+    defaultMessage: "Approved by {name}",
+    id: "ptz5y39IVh",
+    description: "On a translation memory match: the person who approved it",
+  },
+  matchAddedBy: {
+    defaultMessage: "Added by {name}",
+    id: "HQ1FndAlDe",
+    description: "On a translation memory match: the person who added it to the memory",
+  },
+  matchProject: {
+    defaultMessage: "Project: {project}",
+    id: "PhqUnUF0lg",
+    description: "On a translation memory match: the name of the project it was saved from",
+  },
+  matchChanged: {
+    defaultMessage: "Changed {date}",
+    id: "GfAi8+nXo/",
+    description: "On a translation memory match: the date it last changed, such as Dec 3, 2026",
+  },
   matchKindContext: {
     defaultMessage: "Context match",
     id: "5H+UdOBSV9",

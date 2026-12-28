@@ -10,6 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  ContentEditorCommentThreadsProvider,
+  type ContentEditorCommentThreads,
+} from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { MentionReaderProvider } from "@/packages/documents/editing-markdown/mention-reader";
+import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
@@ -232,6 +238,85 @@ export const Default: Story = {
       expect(canvas.getByRole("button", { name: /Treat as image/i })).toBeInTheDocument(),
     );
     await expect(await canvas.findByText("https://placehold.co/640x360/png")).toBeInTheDocument();
+  },
+};
+
+const MINA = "11111111-1111-4111-8111-111111111111";
+
+const threadComments: ContentEditorSegmentComment[] = [
+  {
+    id: "fit",
+    type: "comment",
+    status: null,
+    text: `Too long for the card on phones. [@Mina Chen](mention:user:${MINA}) can it be shorter?`,
+    createdAt: "2026-06-10T09:15:00.000Z",
+    locale: "vi",
+    author: "Alex Moreau",
+    authorUserId: "alex",
+  },
+  {
+    id: "fit-reply",
+    type: "comment",
+    status: null,
+    text: "Shorter now. [@Everyone](mention:everyone) please use the same words in the app.",
+    createdAt: "2026-06-10T10:20:00.000Z",
+    locale: "vi",
+    author: "Mina Chen",
+    authorUserId: MINA,
+    parentId: "fit",
+  },
+  {
+    id: "meaning",
+    type: "comment",
+    status: null,
+    text: "Is “review” an approval or a rating?",
+    createdAt: "2026-06-09T14:30:00.000Z",
+    locale: "vi",
+    author: "Mina Chen",
+    authorUserId: MINA,
+    resolvedAt: "2026-06-09T16:00:00.000Z",
+    resolvedBy: "Alex Moreau",
+  },
+];
+
+const commentThreads: ContentEditorCommentThreads = {
+  writer: { userId: MINA, name: "Mina Chen" },
+  mentions: { search: async () => ({ users: [], issues: [] }) },
+  imagesFor: () => ({ upload: async () => ({ url: "/images/claude.png" }) }),
+  following: { list: async () => [], set: async () => {} },
+  onReopenComment: async () => {},
+  canResolve: () => true,
+};
+
+/** The comments of the open string beside the grid, in threads as projects of our own have them. */
+export const CommentsPanel: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: {
+      ...sideBySideArgs.initialState,
+      fileContext: { ...sideBySideArgs.initialState.fileContext, canAddComments: true },
+      segments: sideBySideArgs.initialState.segments.map((segment) =>
+        segment.id === "seg-02" ? { ...segment, comments: threadComments } : segment,
+      ),
+    },
+    review: { ...sideBySideArgs.review, onAddComment: fn(), onResolveComment: fn() },
+  },
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return (
+        <MentionReaderProvider userId={MINA}>
+          <ContentEditorCommentThreadsProvider value={commentThreads}>
+            <Story />
+          </ContentEditorCommentThreadsProvider>
+        </MentionReaderProvider>
+      );
+    },
+  ],
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("tab", { name: /^Comments\b/ }));
+    await expect(await canvas.findByRole("button", { name: "Reply…" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /Resolved by Alex Moreau/ })).toBeVisible();
   },
 };
 
@@ -558,7 +643,7 @@ export const CompactLockedString: Story = {
     // The first string is open from the start, so look at the padlock from another one.
     await userEvent.click(within(sideBySideRows(canvasElement)[4]).getByText(/Thông báo/));
     await waitFor(() => expect(row().dataset.focused).not.toBe("true"));
-    await expect(within(row()).getByRole("img", { name: /locked/ })).toBeInTheDocument();
+    await expect(within(row()).getByRole("img", { name: /^Locked/ })).toBeInTheDocument();
 
     await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
     await waitFor(() => expect(row().dataset.focused).toBe("true"));

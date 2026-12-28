@@ -33,7 +33,7 @@ import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueCustomColumnFieldMessages as messages } from "./issue-custom-column-field.messages";
 import { issueSheetColumnValueString } from "./issue-sheet-column-utils";
 import type { IssueSheetColumn } from "./issue-sheet-column-types";
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 
 export function IssueCustomColumnField({
   column,

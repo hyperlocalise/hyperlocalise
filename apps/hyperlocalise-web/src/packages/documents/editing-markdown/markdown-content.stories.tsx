@@ -16,6 +16,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { Box } from "@/components/ui/layout/box";
 
 import { MarkdownContent, MarkdownPreview } from "./markdown-content";
+import { MentionReaderProvider } from "./mention-reader";
 
 const note = [
   "## Campaign banner",
@@ -53,6 +54,19 @@ export const Default: Story = {
     await expect(await canvas.findByRole("img", { name: "Launch banner" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("link", { name: "@Mai" }));
     await expect(args.onOpenMention).toHaveBeenCalledOnce();
+  },
+};
+
+/** Inside `MentionReaderProvider`, a mention of the person who reads is solid blue. */
+export const MentionsReader: Story = {
+  render: (args) => (
+    <MentionReaderProvider userId="user-1">
+      <MarkdownContent {...args} />
+    </MentionReaderProvider>
+  ),
+  play: async ({ canvas }) => {
+    const mention = await canvas.findByRole("link", { name: "@Mai" });
+    await expect(mention.querySelector("[data-mention-reader]")).toHaveTextContent("@Mai");
   },
 };
 

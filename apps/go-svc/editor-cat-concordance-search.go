@@ -180,7 +180,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	rows, err := api.Pool.Query(ctx, `
         select e.id::text, e.memory_id::text, m.name, e.source_text, e.target_text,
                e.source_locale, e.target_locale, e.provenance, e.updated_at,
-               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''),
+               nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), m.provenance_visibility,
                e.review_status <> 'approved'
         from project_memories pm
         join memories m on m.id = pm.memory_id
@@ -201,11 +201,15 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	for rows.Next() {
 		var entry editorCatTmSearchEntry
 		var updatedAt time.Time
+		var provenanceVisibility string
 		if err := rows.Scan(&entry.ID, &entry.MemoryID, &entry.MemoryName, &entry.SourceText, &entry.TargetText,
-			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName, &entry.NeedsReview); err != nil {
+			&entry.SourceLocale, &entry.TargetLocale, &entry.Provenance, &updatedAt, &entry.ModifiedByName, &provenanceVisibility, &entry.NeedsReview); err != nil {
 			return nil, err
 		}
 		entry.UpdatedAt = formatEditorCatSearchTime(updatedAt)
+		if !seesMemoryProvenance(provenanceVisibility, actor.CanWriteMemories(), actor.IsVendor()) {
+			entry.ModifiedByName = nil
+		}
 		entries = append(entries, entry)
 	}
 	return entries, rows.Err()

@@ -59,7 +59,7 @@ import { IssueSourcePathPicker, type IssueSourceFiles } from "./linking/issue-so
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import { IssueTypeDot } from "@/packages/queries/tracking-queries/issue-type-picker";
-import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 import type { IssueCommentAgentReply } from "./issue-feed";
 import type { IssueCurrentAgentReply } from "./issue-feed";
 
@@ -389,6 +389,7 @@ export function IssueStatusPanel({
                   value={issue.assigneeUserId ?? (issue.assignee ? "" : null)}
                   currentLabel={issue.assignee}
                   members={members}
+                  locales={issue.targetLocale ? [issue.targetLocale] : undefined}
                   isLoading={membersLoading}
                   shortcut={SHORTCUTS.assignee}
                   hint={<ShortcutLine label={changeAssignee} keys={SHORTCUTS.assignee} />}

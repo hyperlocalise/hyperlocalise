@@ -29,19 +29,4 @@ export const issueAssigneeMenuMessages = defineMessages({
     id: "tqrYRTrMPL",
     description: "Placeholder of the search over people a query or job can be given to",
   },
-  agents: {
-    defaultMessage: "Agents",
-    id: "jkHlmLKP4P",
-    description: "Heading over AI agents in the list of people a query can be given to",
-  },
-  agentFindsContext: {
-    defaultMessage: "Finds context",
-    id: "22WMZDF3uo",
-    description: "Beside the AI agent's name in the list of people: what it does when it is chosen",
-  },
-  teamMembers: {
-    defaultMessage: "Team members",
-    id: "WMruLQewRw",
-    description: "Heading over people in the list a query or job can be given to",
-  },
 });

@@ -12,189 +12,164 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PaperPlaneRightIcon } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { PersonAvatar } from "@/components/ui/person-avatar";
+import { CommentReply, CommentReplyButton } from "@/components/ui/comment";
 import { useDoneMark } from "@/components/ui/done-mark";
-import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { CommentComposer } from "@/packages/documents/commenting/comment-composer";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
 
 import type { IssueCommentActions } from "../issue-comment-actions";
-import { useIssueCommentDraft } from "./issue-comment-draft";
 import { issueCommentMessages as messages } from "../issue-comment.messages";
+import { useIssueCommentDraft } from "./issue-comment-draft";
 
-type IssueCommentComposerProps = {
-  actions: IssueCommentActions;
-  issueId: string;
-  parentId?: string | null;
-  replyToName?: string | null;
-  disabled?: boolean;
-  /** Compact footer row inside a root comment card (Linear-style). */
-  variant?: "card" | "inline";
-  onCancel?: () => void;
-};
-
-export function IssueCommentComposer({
+/** What someone writes to a query or in answer to a comment, kept until it is sent. */
+function useNewComment({
   actions,
   issueId,
   parentId = null,
-  replyToName = null,
-  disabled = false,
-  variant = "card",
-  onCancel,
-}: IssueCommentComposerProps) {
+  onSent,
+}: {
+  actions: IssueCommentActions;
+  issueId: string;
+  parentId?: string | null;
+  onSent: () => void;
+}) {
   const intl = useIntl();
-  const { writer } = actions;
-  const {
-    text: value,
-    setText: setValue,
-    restored,
-  } = useIssueCommentDraft({
-    userId: writer.id,
+  const { text, setText, restored } = useIssueCommentDraft({
+    userId: actions.writer.id,
     issueId,
     parentId,
   });
-  const [editorKey, setEditorKey] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const posted = useDoneMark();
+  const [sentCount, setSentCount] = useState(0);
+  const [isSending, setIsSending] = useState(false);
+  const failure = useFailureNotice();
 
-  const displayName = writer.name || intl.formatMessage(messages.unknownAuthor);
-
-  const handleSubmit = useCallback(async () => {
-    const trimmed = value.trim();
-    if (!trimmed || isSubmitting || disabled) {
-      return;
-    }
-    setIsSubmitting(true);
+  async function send() {
+    const body = text.trim();
+    if (!body || isSending) return;
+    failure.clear();
+    setIsSending(true);
     try {
-      const mentions = extractMentionIdsFromMarkdown(trimmed);
+      const { mentionedUserIds, mentionedIssueIds } = extractMentionIdsFromMarkdown(body);
       await actions.onCreate({
-        body: trimmed,
+        body,
         parentId: parentId ?? undefined,
-        mentionedUserIds: mentions.mentionedUserIds,
-        mentionedIssueIds: mentions.mentionedIssueIds,
+        mentionedUserIds,
+        mentionedIssueIds,
       });
-      setValue("");
-      setEditorKey((key) => key + 1);
-      posted.show(intl.formatMessage(messages.posted));
+      setText("");
+      setSentCount((count) => count + 1);
+      onSent();
+    } catch (error) {
+      failure.show(
+        intl.formatMessage(messages.sendFailed),
+        error instanceof Error ? error.message : undefined,
+      );
     } finally {
-      setIsSubmitting(false);
+      setIsSending(false);
     }
-  }, [disabled, intl, actions, isSubmitting, parentId, posted, setValue, value]);
-
-  const placeholder = replyToName
-    ? intl.formatMessage(messages.replyPlaceholder, { name: replyToName })
-    : variant === "inline"
-      ? intl.formatMessage(messages.leaveReplyPlaceholder)
-      : intl.formatMessage(messages.leaveCommentPlaceholder);
-
-  const canSubmit = !disabled && !isSubmitting && Boolean(value.trim());
-
-  if (variant === "inline") {
-    return (
-      <div className="flex items-start gap-2">
-        <PersonAvatar userId={writer.id} name={displayName} avatarUrl={writer.avatarUrl} />
-        <Box minWidth="0" flexSize="grow">
-          <MarkdownEditor
-            key={`${restored}:${editorKey}`}
-            value={value}
-            onChange={setValue}
-            disabled={disabled || isSubmitting}
-            variant="compact"
-            mentions={{ search: actions.searchMentions, onOpen: actions.onOpenMention }}
-            images={actions.images}
-            placeholder={placeholder}
-            className="min-h-6 border-0 bg-transparent p-0 shadow-none"
-          />
-        </Box>
-        <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
-          {posted.markAt()}
-          {onCancel ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="compact"
-              onClick={onCancel}
-              disabled={isSubmitting}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon-compact"
-            shape="pill"
-            tone="muted"
-
-            disabled={!canSubmit}
-            aria-label={intl.formatMessage(messages.send)}
-            onClick={() => void handleSubmit()}
-          >
-            <PaperPlaneRightIcon />
-          </Button>
-        </Box>
-      </div>
-    );
   }
 
-  return (
-    <div
-      data-slot="comment-composer"
-      className="overflow-hidden rounded-xl border border-border bg-card shadow-resting"
-    >
-      <div className="px-3.5 pt-3 pb-1.5">
-        <MarkdownEditor
-          key={`${restored}:${editorKey}`}
-          value={value}
-          onChange={setValue}
-          disabled={disabled || isSubmitting}
-          variant="minimal"
-          mentions={{ search: actions.searchMentions, onOpen: actions.onOpenMention }}
-          images={actions.images}
-          placeholder={placeholder}
-          className="min-h-14 border-0 bg-transparent p-0 shadow-none"
-        />
-      </div>
-      <Box
-        display="flex"
-        alignY="center"
-        alignX="end"
-        spacing="0.5u"
-        paddingX="1.5u"
-        paddingBottom="1u"
-      >
-        {posted.markAt()}
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="compact"
-            selfAlign="start"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon-compact"
-          shape="pill"
-          tone="muted"
+  return {
+    restored,
+    clear: () => {
+      failure.clear();
+      setText("");
+    },
+    /** The text editor reads its value only when it mounts. */
+    composerKey: `${restored}:${sentCount}`,
+    composer: {
+      value: text,
+      onChange: setText,
+      onSend: () => void send(),
+      sending: isSending,
+      failure: failure.notice,
+      mentions: { search: actions.searchMentions, onOpen: actions.onOpenMention },
+      images: actions.images,
+    },
+  };
+}
 
-          disabled={!canSubmit}
-          aria-label={intl.formatMessage(messages.send)}
-          onClick={() => void handleSubmit()}
-        >
-          <PaperPlaneRightIcon />
-        </Button>
-      </Box>
-    </div>
+/** The box at the end of a query, to write a comment that answers no other. */
+export function IssueCommentComposer({
+  actions,
+  issueId,
+  disabled = false,
+}: {
+  actions: IssueCommentActions;
+  issueId: string;
+  disabled?: boolean;
+}) {
+  const intl = useIntl();
+  // Of a long query only the first comments are loaded, so the new one may not show.
+  const posted = useDoneMark();
+  const { composer, composerKey } = useNewComment({
+    actions,
+    issueId,
+    onSent: () => posted.show(intl.formatMessage(messages.posted)),
+  });
+
+  return (
+    <CommentComposer
+      key={composerKey}
+      {...composer}
+      disabled={disabled}
+      sendLabel={<FormattedMessage {...messages.send} />}
+      placeholder={intl.formatMessage(messages.leaveCommentPlaceholder)}
+      mark={posted.markAt()}
+    />
+  );
+}
+
+/** The place to answer a comment, last in its thread. It is open at once if a reply was kept. */
+export function IssueCommentReply({
+  actions,
+  issueId,
+  parentId,
+}: {
+  actions: IssueCommentActions;
+  issueId: string;
+  parentId: string;
+}) {
+  const intl = useIntl();
+  const { writer } = actions;
+  const [opened, setOpened] = useState<boolean | null>(null);
+  const { composer, composerKey, restored, clear } = useNewComment({
+    actions,
+    issueId,
+    parentId,
+    onSent: () => setOpened(false),
+  });
+
+  return (
+    <CommentReply
+      author={{
+        kind: "person",
+        userId: writer.id,
+        name: writer.name,
+        avatarUrl: writer.avatarUrl,
+      }}
+    >
+      {(opened ?? restored > 0) ? (
+        <CommentComposer
+          key={composerKey}
+          {...composer}
+          sendLabel={<FormattedMessage {...messages.sendReply} />}
+          placeholder={intl.formatMessage(messages.leaveReplyPlaceholder)}
+          autoFocus={opened === true}
+          onCancel={() => {
+            clear();
+            setOpened(false);
+          }}
+        />
+      ) : (
+        <CommentReplyButton onClick={() => setOpened(true)}>
+          <FormattedMessage {...messages.reply} />
+        </CommentReplyButton>
+      )}
+    </CommentReply>
   );
 }

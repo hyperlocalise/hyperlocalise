@@ -33,10 +33,8 @@ import {
   issueSheetTemplates,
 } from "@/packages/queries/creating-queries/issue-sheet-templates";
 import { issueSheetTemplateMessages } from "@/packages/queries/creating-queries/issue-sheet-templates.messages";
-import {
-  IssueAssigneePicker,
-  type AssignableIssueMember,
-} from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import { IssueAssigneePicker } from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-options";
 
 import { projectIssueTemplatesPanelMessages as messages } from "./query-templates-panel.messages";
 

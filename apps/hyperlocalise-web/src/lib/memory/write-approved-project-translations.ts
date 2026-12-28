@@ -122,6 +122,8 @@ export async function writeApprovedTranslationsToProjectMemories(
         targetLocale: schema.projectTranslations.targetLocale,
         targetText: schema.projectTranslations.text,
         sourcePath: schema.repositorySourceFiles.sourcePath,
+        reviewedByUserId: schema.projectTranslations.reviewedByUserId,
+        reviewedAt: schema.projectTranslations.reviewedAt,
       })
       .from(schema.projectTranslations)
       .innerJoin(
@@ -152,6 +154,8 @@ export async function writeApprovedTranslationsToProjectMemories(
         targetText: row.targetText,
         provenance: "approved_job",
         reviewStatus: "approved",
+        reviewedByUserId: row.reviewedByUserId,
+        reviewedAt: row.reviewedAt,
         externalKey: `${row.translationKeyId}:${row.targetLocale}`,
         metadata: {
           projectId: input.projectId,
@@ -199,6 +203,10 @@ export async function writeApprovedTranslationsToProjectMemories(
             targetText: sql`excluded.target_text`,
             provenance: sql`excluded.provenance`,
             reviewStatus: sql`excluded.review_status`,
+            // Whoever approved this text also changed the unit, so nobody is named for older text.
+            reviewedByUserId: sql`excluded.reviewed_by_user_id`,
+            reviewedAt: sql`excluded.reviewed_at`,
+            modifiedByUserId: sql`excluded.reviewed_by_user_id`,
             externalKey: sql`excluded.external_key`,
             metadata: sql`excluded.metadata`,
             version: incrementMemoryEntryVersionSql(),

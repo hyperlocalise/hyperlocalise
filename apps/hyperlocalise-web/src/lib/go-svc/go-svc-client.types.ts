@@ -793,6 +793,8 @@ export type MemorySettings = {
   suggestionMinScore: number;
   draftPenalty: number;
   autoAddFromProjects: boolean;
+  /** Who sees the people and projects behind the entries. `workspace` leaves vendors out. */
+  provenanceVisibility: "everyone" | "workspace" | "managers";
   localeFallbacks: MemoryLocaleFallback[];
 };
 
@@ -996,6 +998,8 @@ export type TeamMember = {
 export type TeamSummary = Omit<TeamRecord, "organizationId"> & {
   memberCount: number;
   currentUserRole: TeamMember["role"] | null;
+  /** Languages its people have worked in in the last year, the most words first. */
+  languages?: string[];
 };
 
 export type MemberRole =
@@ -1022,7 +1026,14 @@ export type MemberRecord = {
   canRemove?: boolean;
   /** When they are away or have time, now or within two weeks. */
   availability?: AccountAvailabilityPeriod[];
+  /** Languages they have translated or reviewed into in the last year, the most words first. */
+  languages?: string[];
+  /** Only for people who can give out jobs. */
+  workload?: PersonWorkload;
 };
+
+/** A person's open jobs. Those due within 24 hours are not overdue yet. */
+export type PersonWorkload = { openJobs: number; dueSoonJobs: number; overdueJobs: number };
 
 export type MemberManagement = {
   canInvite: boolean;

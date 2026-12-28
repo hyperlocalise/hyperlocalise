@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const mentioningMessages = defineMessages({
+  mentionSomeone: {
+    defaultMessage: "Mention someone",
+    id: "JqOtCdX68L",
+    description: "Button below a comment box that writes an @ and opens the list of people",
+  },
   mentionEmpty: {
     defaultMessage: "No matching people or queries",
     id: "FvAGrigVuw",

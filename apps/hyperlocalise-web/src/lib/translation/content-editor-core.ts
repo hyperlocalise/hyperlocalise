@@ -47,6 +47,10 @@ import {
 import { filterByGlossaryLocale } from "@/lib/glossary/glossary-term-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import { adaptMemoryTranslation } from "@/lib/translation/adapt-memory-translation";
+import {
+  loadMemoryMatchProvenance,
+  type MemoryProvenanceViewer,
+} from "@/lib/translation/memory-match-provenance";
 import { findMemoryFragments } from "@/lib/translation/memory-fragments";
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { catTranslationMemorySegmentAccess } from "@/lib/translation/content-editor-tm-segment";
@@ -415,6 +419,8 @@ export class ContentEditorConcordanceService {
     sourceContext?: MemoryUnitContext;
     /** Lets matches be borrowed from the fallback languages the person may read. */
     canReadFallbackLocale?: (locale: string) => boolean;
+    /** Who looks at the matches. Without it they don't say where they come from. */
+    provenanceViewer?: MemoryProvenanceViewer;
   }): Promise<ContentEditorSegmentConcordance> {
     if (input.providerKind === "crowdin" || input.providerKind === "lokalise") {
       const project = await projectCredentialLoaders[input.providerKind].loadProjectCredential({
@@ -478,7 +484,19 @@ export class ContentEditorConcordanceService {
     const hasExactMatch = translationMemoryMatches.some(
       (match) => (match.matchScore ?? 0) >= EXACT_MEMORY_MATCH_SCORE,
     );
-    const fragments = hasExactMatch ? [] : await findMemoryFragments(input);
+    const [fragments, provenance] = await Promise.all([
+      hasExactMatch ? [] : findMemoryFragments(input),
+      input.provenanceViewer
+        ? loadMemoryMatchProvenance({
+            organizationId: input.organizationId,
+            projectId: input.projectId,
+            entryIds: translationMemoryMatches
+              .filter((match) => match.matchSource === "synced_database")
+              .map((match) => match.id),
+            viewer: input.provenanceViewer,
+          })
+        : null,
+    ]);
 
     return {
       glossaryTerms: toCatSegmentGlossaryTerms(
@@ -487,9 +505,13 @@ export class ContentEditorConcordanceService {
         forbiddenTargetTerms,
       ),
       glossaryConcepts: toCatGlossaryConcepts(glossaryMatches, input.organizationSlug),
-      translationMemoryMatches: translationMemoryMatches.map((match) =>
-        toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
-      ),
+      translationMemoryMatches: translationMemoryMatches.map((match) => {
+        const from = provenance?.get(match.id);
+        return {
+          ...toCatTranslationMemoryMatch(match, input.sourceText, input.targetLocale),
+          ...(from ? { provenance: from } : {}),
+        };
+      }),
       translationMemoryFragments: fragments.map(({ memoryName, needsReview, ...fragment }) => ({
         ...fragment,
         contextLabel: memoryName,

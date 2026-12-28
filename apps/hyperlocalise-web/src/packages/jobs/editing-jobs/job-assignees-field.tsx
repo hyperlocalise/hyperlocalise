@@ -14,27 +14,17 @@
  */
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useAction } from "@/hooks/use-action";
-import { cn } from "@/lib/primitives/cn";
+import { peopleGroups } from "@/packages/workspace/choosing-people/people-options";
 
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
@@ -74,7 +64,6 @@ export function JobAssigneesField({
   const intl = useIntl();
   const failure = useFailureNotice();
   const done = useDoneMark();
-  const [open, setOpen] = useState(false);
   const [draftSelectedIds, setDraftSelectedIds] = useState(selectedIds);
   const draftSelectedIdsRef = useRef(selectedIds);
   const selectedIdsRef = useRef(selectedIds);
@@ -126,7 +115,6 @@ export function JobAssigneesField({
     }
   };
 
-  const selectedSet = useMemo(() => new Set(draftSelectedIds), [draftSelectedIds]);
   const selectedLabels = useMemo(() => {
     // Without the member list nobody can be called unmatched yet: show the TMS's own names.
     if (!members) return selectedNames;
@@ -148,131 +136,53 @@ export function JobAssigneesField({
 
   return (
     <WithFailureNotice notice={failure.notice} done={done.markAt()}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-
-              disabled={disabled || save.isPending || isLoading}
-              width="full"
-              align="between"
-              weight="regular"
-              height="content"
-              flushStart
-            />
-          }
-        >
-          {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
-          <VisuallyHidden>{triggerAria}</VisuallyHidden>
-          <Text
-            tagName="span"
-            minWidth="0"
-            flexSize="grow"
-            alignment="start"
-            size="small"
-            aria-hidden={selectedLabels.length > 0 ? true : undefined}
+      <PropertyMenu
+        multiple
+        name={intl.formatMessage(messages.triggerAria)}
+        value={fullLabel}
+        empty={selectedLabels.length === 0}
+        trigger={
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={disabled || save.isPending || isLoading}
+            width="full"
+            align="between"
+            weight="regular"
+            height="content"
+            flushStart
           >
-            <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
-          </Text>
-          <CaretDownIcon className="shrink-0 text-muted-foreground" />
-        </PopoverTrigger>
-        <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
-          <Command>
-            <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
-            <CommandList>
-              <CommandGroup>
-                <CommandItem
-                  value="clear-all"
-                  onSelect={() => {
-                    persist([]);
-                    setOpen(false);
-                  }}
-                >
-                  <FormattedMessage {...messages.clearAll} />
-                </CommandItem>
-              </CommandGroup>
-              <CommandSeparator />
-              <CommandGroup>
-                <CommandItems
-                  items={members ?? []}
-                  search={(member) => ({
-                    label: member.displayName || member.username,
-                    keywords: member.role ? [member.username, member.role] : [member.username],
-                  })}
-                >
-                  {(member) => {
-                    const label = member.displayName || member.username;
-                    const checked = selectedSet.has(member.externalUserId);
-                    return (
-                      <CommandItem
-                        key={member.externalUserId}
-                        value={member.externalUserId}
-                        checked={checked}
-                        onSelect={() => {
-                          const next = toggleValue(
-                            draftSelectedIdsRef.current,
-                            member.externalUserId,
-                          );
-                          persist(next);
-                        }}
-                      >
-                        <span
-                          className={cn(
-                            "size-3.5 shrink-0 rounded-sm border border-border",
-                            checked && "bg-primary-solid border-primary",
-                          )}
-                          aria-hidden
-                        />
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          flexSize="grow"
-                          lineClamp={1}
-                          size="inherit"
-                        >
-                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                            {label}
-                          </Text>
-                          {member.role ? (
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="xsmall"
-                              tone="subtle"
-                            >
-                              {member.username} · {member.role}
-                            </Text>
-                          ) : (
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="xsmall"
-                              tone="subtle"
-                            >
-                              {member.username}
-                            </Text>
-                          )}
-                        </Text>
-                      </CommandItem>
-                    );
-                  }}
-                </CommandItems>
-              </CommandGroup>
-            </CommandList>
-            <CommandEmpty>
-              {isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
-            </CommandEmpty>
-          </Command>
-        </PopoverContent>
-      </Popover>
+            {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
+            <VisuallyHidden>{triggerAria}</VisuallyHidden>
+            <Text
+              tagName="span"
+              minWidth="0"
+              flexSize="grow"
+              alignment="start"
+              size="small"
+              aria-hidden={selectedLabels.length > 0 ? true : undefined}
+            >
+              <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
+            </Text>
+            <CaretDownIcon className="shrink-0 text-muted-foreground" />
+          </Button>
+        }
+        width="xl"
+        searchPlaceholder={intl.formatMessage(messages.searchPlaceholder)}
+        emptyMessage={intl.formatMessage(messages.empty)}
+        loading={isLoading}
+        onClear={draftSelectedIds.length > 0 ? () => persist([]) : undefined}
+        groups={peopleGroups(intl, {
+          people: (members ?? []).map(({ externalUserId, username, displayName, role }) => ({
+            id: externalUserId,
+            userId: externalUserId,
+            name: displayName || username,
+            description: role ? `${username} · ${role}` : username,
+          })),
+          isChecked: (id) => draftSelectedIds.includes(id),
+          onSelect: (id) => persist(toggleValue(draftSelectedIdsRef.current, id)),
+        })}
+      />
     </WithFailureNotice>
   );
 }

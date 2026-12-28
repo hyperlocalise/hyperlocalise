@@ -265,6 +265,12 @@
           "steps": [
             { "id": "dev.report.task", "title": "Read the report of one job", "who": "Developer" }
           ]
+        },
+        {
+          "id": "dev.api.pages",
+          "title": "Read a list of millions of rows page by page",
+          "who": "Developer",
+          "missing": "No test yet."
         }
       ]
     },

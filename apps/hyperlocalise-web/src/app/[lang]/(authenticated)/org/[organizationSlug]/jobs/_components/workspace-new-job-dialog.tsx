@@ -28,7 +28,6 @@ import { useSetCustomFieldValues } from "@/components/custom-fields/use-set-cust
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { organizationImages } from "@/lib/files/organization-images";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import type { PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
   PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
@@ -73,7 +72,6 @@ import {
 } from "./create-job-human-steps";
 import { WorkspaceJobTemplateSteps } from "./workspace-job-template-steps";
 import type { JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
-import type { JobReviewer } from "@/packages/jobs/creating-jobs/job-properties";
 import { JobTemplateProperty } from "@/packages/jobs/creating-jobs/job-template-property";
 import {
   NewJobDialog,
@@ -102,7 +100,7 @@ import {
   type FieldDraft,
 } from "@/packages/custom-fields/filling-in-fields/field-draft";
 import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
-import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import type { PersonChoice, TeamChoice } from "@/packages/workspace/choosing-people/person-choice";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -446,7 +444,7 @@ export function WorkspaceNewJobDialog({
       });
   }, [isProviderProject, nativeFilesQuery.data, providerFilesQuery.data]);
 
-  const assigneeOptions = useMemo((): PeopleMenuChoice[] => {
+  const assigneeOptions = useMemo((): PersonChoice[] => {
     if (isProviderProject) {
       return (providerAssigneesQuery.data ?? []).map((member) => ({
         id: member.externalUserId,
@@ -459,8 +457,11 @@ export function WorkspaceNewJobDialog({
     return (nativeAssigneesQuery.data ?? []).map((member) => ({
       id: member.workosUserId,
       name: member.displayName || member.email,
-      description: member.email,
-      note: <AvailabilityBadge periods={member.availability} />,
+      email: member.email,
+      isCurrentUser: member.isCurrentUser,
+      languages: member.languages,
+      workload: member.workload,
+      availability: member.availability,
       userId: member.userId,
       avatarUrl: member.avatarUrl,
     }));
@@ -475,20 +476,15 @@ export function WorkspaceNewJobDialog({
   const splitByWords = canSplitByWords && form.splitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
-  const reviewerOptions = useMemo((): JobReviewer[] => {
-    if (scope !== "all" || splitByWords) {
-      return assigneeOptions;
-    }
-    return [
-      ...assigneeOptions,
-      ...(reviewTeamsQuery.data ?? []).map((team) => ({
-        id: `${REVIEW_TEAM_PREFIX}${team.id}`,
-        name: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
-        isTeam: true,
-        description: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
-      })),
-    ];
-  }, [assigneeOptions, intl, reviewTeamsQuery.data, scope, splitByWords]);
+  const reviewTeams = useMemo((): TeamChoice[] => {
+    if (scope !== "all" || splitByWords) return [];
+    return (reviewTeamsQuery.data ?? []).map((team) => ({
+      id: `${REVIEW_TEAM_PREFIX}${team.id}`,
+      name: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
+      description: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
+      languages: team.languages,
+    }));
+  }, [intl, reviewTeamsQuery.data, scope, splitByWords]);
 
   const filesQuery = isProviderProject ? providerFilesQuery : nativeFilesQuery;
   const assigneesLoading = isProviderProject
@@ -1193,7 +1189,7 @@ export function WorkspaceNewJobDialog({
       }}
       people={{
         options: assigneeOptions,
-        reviewers: reviewerOptions,
+        reviewTeams,
         isLoading: assigneesLoading,
         loadError: assigneesLoadError,
       }}
