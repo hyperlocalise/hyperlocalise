@@ -49,7 +49,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
         zip -j "/workers/${worker%/}.zip" "${worker}"*; \
     done
 
-FROM alpine:3.23
+FROM alpine:3.25
 RUN apk add --no-cache zip
 COPY --from=workers /workers /workers
 # mock-gateway makes its CA when its image is built, so the CA certificate goes into each zip here.
