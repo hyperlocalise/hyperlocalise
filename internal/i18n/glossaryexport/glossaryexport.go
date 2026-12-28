@@ -4,6 +4,8 @@ package glossaryexport
 
 import (
 	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/csv"
 	"encoding/json"
 	"encoding/xml"
@@ -13,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/glossarypicture"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -25,9 +29,11 @@ type Concept struct {
 	Note         string
 	URL          *string
 	Figure       *string
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	Terms        []Term
+	// Picture is the file of a figure that is stored with the glossary, once LoadPictures read it.
+	Picture   *glossarypicture.Picture
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	Terms     []Term
 }
 
 type Term struct {
@@ -49,6 +55,27 @@ type Term struct {
 	ReviewStatus  string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+// LoadPictures reads the files of the concepts' pictures, which only TBX holds. It returns how many
+// it left out (glossarypicture.LoadForExport).
+func LoadPictures(ctx context.Context, db glossarypicture.DB, objects *objectstore.Registry, organizationID, glossaryID string, concepts []Concept) (int, error) {
+	figures := make([]string, 0)
+	for _, concept := range concepts {
+		if concept.Figure != nil {
+			figures = append(figures, *concept.Figure)
+		}
+	}
+	pictures, leftOut, err := glossarypicture.LoadForExport(ctx, db, objects, organizationID, glossaryID, figures)
+	if err != nil {
+		return 0, err
+	}
+	for i := range concepts {
+		if picture, ok := pictures[stringOrEmpty(concepts[i].Figure)]; ok {
+			concepts[i].Picture = &picture
+		}
+	}
+	return leftOut, nil
 }
 
 var CSVHeaders = []string{
@@ -158,13 +185,21 @@ func stringOrEmpty(v *string) string {
 	return *v
 }
 
+// SerializeTBX writes the concepts as TBX-Basic. The pictures that LoadPictures read go inside the
+// document, so it needs no other file.
 func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error) {
 	termCount := 0
 	for _, c := range concepts {
 		termCount += len(c.Terms)
 	}
+	pictureBytes := 0
+	for _, concept := range concepts {
+		if concept.Picture != nil {
+			pictureBytes += base64.StdEncoding.EncodedLen(len(concept.Picture.Content)) + 250
+		}
+	}
 	var b strings.Builder
-	b.Grow(len(concepts)*250 + termCount*150 + 300)
+	b.Grow(len(concepts)*250 + termCount*150 + pictureBytes + 300)
 
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<tbx xmlns="urn:iso:std:iso:30042:ed-2" style="dca" type="TBX-Basic" xml:lang="`)
@@ -193,6 +228,7 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 			b.WriteString(XMLEscape(note))
 			b.WriteString(`</note>` + "\n")
 		}
+		writeTBXFigure(&b, concept)
 		byLocale := make(map[string][]Term, len(concept.Terms))
 		order := make([]string, 0, len(concept.Terms))
 		for _, term := range concept.Terms {
@@ -219,8 +255,64 @@ func SerializeTBX(sourceLocale, name string, concepts []Concept) ([]byte, error)
 		}
 		b.WriteString(`    </conceptEntry>` + "\n")
 	}
-	b.WriteString(`  </body></text>` + "\n</tbx>\n")
+	b.WriteString(`  </body>`)
+	if err := writeTBXPictures(&b, concepts); err != nil {
+		return nil, err
+	}
+	b.WriteString(`</text>` + "\n</tbx>\n")
 	return []byte(b.String()), nil
+}
+
+// writeTBXFigure points a concept to its picture: one of the document's own (writeTBXPictures), or a
+// reference to something elsewhere. A stored picture that is not in the document keeps its id, so
+// that importing the file back into the same glossary keeps the picture.
+func writeTBXFigure(b *strings.Builder, concept Concept) {
+	figure := stringOrEmpty(concept.Figure)
+	switch {
+	case figure == "":
+	case glossarypicture.IsFileID(figure):
+		name := "picture"
+		if concept.Picture != nil {
+			name = concept.Picture.Filename
+		}
+		b.WriteString(`      <descrip type="figure" target="` + XMLEscape(figure) + `">`)
+		b.WriteString(XMLEscape(name))
+		b.WriteString(`</descrip>` + "\n")
+	default:
+		b.WriteString(`      <xref type="xGraphic" target="` + XMLEscape(figure) + `">`)
+		b.WriteString(XMLEscape(figure))
+		b.WriteString(`</xref>` + "\n")
+	}
+}
+
+// writeTBXPictures writes the pictures after the entries, each once, in the order of the concepts.
+func writeTBXPictures(b *strings.Builder, concepts []Concept) error {
+	written := map[string]bool{}
+	for _, concept := range concepts {
+		id, picture := stringOrEmpty(concept.Figure), concept.Picture
+		if picture == nil || written[id] {
+			continue
+		}
+		if len(written) == 0 {
+			b.WriteString("\n" + `  <back><refObjectSec type="binaryData">` + "\n")
+		}
+		written[id] = true
+		b.WriteString(`    <refObject id="` + XMLEscape(id) + `"><item type="codePage">base64</item><item type="format">`)
+		b.WriteString(XMLEscape(picture.ContentType))
+		b.WriteString(`</item><item type="data">`)
+		encoder := base64.NewEncoder(base64.StdEncoding, b)
+		if _, err := encoder.Write(picture.Content); err != nil {
+			return err
+		}
+		if err := encoder.Close(); err != nil {
+			return err
+		}
+		b.WriteString(`</item></refObject>` + "\n")
+	}
+	if len(written) > 0 {
+		b.WriteString(`  </refObjectSec></back>`)
+	}
+	return nil
 }
 
 // TBX-Basic administrativeStatus values (the only ones its DCA schematron allows).

@@ -15,13 +15,16 @@ type tbxTermNote struct {
 }
 
 type tbxDescrip struct {
-	Type string `xml:"type,attr"`
-	Text string `xml:",chardata"`
+	Type   string `xml:"type,attr"`
+	Target string `xml:"target,attr"`
+	Text   string `xml:",chardata"`
 }
 
 type tbxDescripGrp struct {
 	Descrip tbxDescrip `xml:"descrip"`
-	Note    string     `xml:"note"`
+	// An xref is a descrip whose target is outside the document.
+	Xrefs []tbxDescrip `xml:"xref"`
+	Note  string       `xml:"note"`
 }
 
 type tbxTermBag struct {
@@ -53,6 +56,7 @@ type tbxEntry struct {
 	ID          string          `xml:"id,attr"`
 	Descrips    []tbxDescrip    `xml:"descrip"`
 	DescripGrps []tbxDescripGrp `xml:"descripGrp"`
+	Xrefs       []tbxDescrip    `xml:"xref"`
 	Note        string          `xml:"note"`
 	LangSecs    []tbxLang       `xml:"langSec"`
 	LangSets    []tbxLang       `xml:"langSet"`
@@ -63,6 +67,7 @@ func decodeTBX(data []byte) ([]interchangeConcept, []string, error) {
 	var root struct {
 		ConceptEntries []tbxEntry `xml:"text>body>conceptEntry"`
 		TermEntries    []tbxEntry `xml:"text>body>termEntry"`
+		tbxBack
 	}
 	if err := xml.Unmarshal(data, &root); err != nil {
 		return nil, nil, err
@@ -71,8 +76,10 @@ func decodeTBX(data []byte) ([]interchangeConcept, []string, error) {
 	entries = append(entries, root.ConceptEntries...)
 	entries = append(entries, root.TermEntries...)
 	out := make([]interchangeConcept, 0, len(entries))
+	pictures := root.pictures()
 	for _, e := range entries {
 		c := decodeTBXEntry(e)
+		applyTBXFigure(&c, e, pictures)
 		if len(c.Terms) == 0 {
 			continue
 		}
@@ -209,9 +216,6 @@ func applyTBXConceptDescrips(c *interchangeConcept, descrips []tbxDescrip) {
 		case "url", "concept_url", "concepturl":
 			c.URL = value
 			c.Present.URL = true
-		case "figure":
-			c.Figure = value
-			c.Present.Figure = true
 		case "createdbyuserid":
 			c.CreatedByUserID = value
 		}

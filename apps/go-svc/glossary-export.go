@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -40,6 +41,9 @@ func (api *glossaryAPI) exportGlossary(r *http.Request, g glossaryRecord) (any, 
 		contentType = "text/csv; charset=utf-8"
 		filename = slug + ".csv"
 	case "tbx":
+		if err = api.loadGlossaryExportPictures(r.Context(), g, concepts); err != nil {
+			return nil, 0, err
+		}
 		body, err = serializeGlossaryTBX(g, concepts)
 		contentType = "application/xml; charset=utf-8"
 		filename = slug + ".tbx"
@@ -119,6 +123,17 @@ func stringOrEmpty(v *string) string {
 
 func serializeGlossaryCSV(concepts []glossaryExportConcept) ([]byte, error) {
 	return glossaryexport.SerializeCSV(concepts)
+}
+
+func (api *glossaryAPI) loadGlossaryExportPictures(ctx context.Context, g glossaryRecord, concepts []glossaryExportConcept) error {
+	leftOut, err := glossaryexport.LoadPictures(ctx, api.pool, api.objects, g.OrganizationID, g.ID, concepts)
+	if err != nil {
+		return err
+	}
+	if leftOut > 0 {
+		slog.WarnContext(ctx, "glossary_export_pictures_left_out", "glossary_id", g.ID, "pictures", leftOut)
+	}
+	return nil
 }
 
 func serializeGlossaryTBX(g glossaryRecord, concepts []glossaryExportConcept) ([]byte, error) {

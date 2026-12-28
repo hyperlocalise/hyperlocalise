@@ -528,7 +528,11 @@ func (api *glossaryAPI) createConcept(r *http.Request, actor glossaryActor, g gl
 		}
 	}
 
-	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), emptyToNil(payload.Figure.Value), actor.userID, glossaryReviewStatusFor(proposal)))
+	figure := emptyToNil(payload.Figure.Value)
+	if err := checkGlossaryFigure(ctx, tx, g, figure); err != nil {
+		return nil, 0, err
+	}
+	c, err := scanGlossaryConcept(tx.QueryRow(ctx, `insert into glossary_concepts as c (glossary_id, primary_term, subject, definition, translatable, note, url, figure, created_by_user_id, modified_by_user_id, review_status) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10) returning `+glossaryConceptColumns, g.ID, primary, subject, definition, translatable, note, emptyToNil(payload.URL.Value), figure, actor.userID, glossaryReviewStatusFor(proposal)))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -755,6 +759,11 @@ func (api *glossaryAPI) patchConcept(r *http.Request, actor glossaryActor, g glo
 	}
 	nextURL := resolveNullableStringUpdate(payload.URL, current.URL)
 	nextFigure := resolveNullableStringUpdate(payload.Figure, current.Figure)
+	if stringOrEmpty(nextFigure) != stringOrEmpty(current.Figure) {
+		if err := checkGlossaryFigure(ctx, tx, g, nextFigure); err != nil {
+			return nil, 0, err
+		}
+	}
 
 	nextConceptPreview := current
 	nextConceptPreview.PrimaryTerm = nextPrimary
