@@ -66,10 +66,11 @@ describe("what a workspace may write in an email", () => {
     const types = (Object.keys(NOTIFICATION_TYPE_GROUPS) as IssueNotificationType[]).filter(
       isNotificationEmailType,
     );
-    const having = (variable: "actor" | "due" | "project") =>
+    const having = (variable: "actor" | "words" | "due" | "project") =>
       types.filter((type) => emailVariables(type).includes(variable)).toSorted();
 
     expect(list("notificationEmailActorTypes")).toEqual(having("actor"));
+    expect(list("notificationEmailWordsTypes")).toEqual(having("words"));
     expect(list("notificationEmailDueTypes")).toEqual(having("due"));
     expect(list("notificationEmailTypesWithoutProject")).toEqual(
       types.filter((type) => !having("project").includes(type)).toSorted(),

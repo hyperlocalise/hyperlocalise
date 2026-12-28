@@ -106,6 +106,17 @@ export const TypesAVariable: Story = {
   },
 };
 
+/** The word count comes with its unit, as the preview shows. */
+export const WordCount: Story = {
+  args: { saved: [] },
+  play: async ({ userEvent }) => {
+    const sheet = await openSheet();
+    await userEvent.click(await sheet.findByRole("button", { name: "Insert into Subject" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Word count" }));
+    await expect(await sheet.findByText("1,240 words")).toBeInTheDocument();
+  },
+};
+
 /** A mistake says how to fix it, and stops saving and tests. */
 export const WebAddress: Story = {
   args: {

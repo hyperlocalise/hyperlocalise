@@ -40,6 +40,12 @@ export const writingEmailsMessages = defineMessages({
     description:
       "Something filled in for each notification email: the name of the project. Shown as a chip inside the text",
   },
+  variableWords: {
+    defaultMessage: "Word count",
+    id: "vrb3lnc80W",
+    description:
+      "Something filled in for each notification email: how many words the job has, such as 1,240 words. Shown as a chip inside the text",
+  },
   variableDue: {
     defaultMessage: "Due date",
     id: "awtOSw0B9P",

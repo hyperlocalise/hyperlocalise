@@ -38,16 +38,14 @@ import {
   registerContentEditorLiveSync,
 } from "./content-editor-live-registry";
 import {
-  CHANGE_HIGHLIGHT_MS,
   ContentEditorLiveSync,
-  LIVE_FOLLOW_DELAY_MS,
   LIVE_LIST_REFRESH_DELAY_MS,
   LIVE_OPEN_TIMEOUT_MS,
-  MAX_LIVE_FILES,
-  MAX_LIVE_SCOPES,
   ContentEditorUnansweredSaveError,
-  type ContentEditorLiveSyncInput,
 } from "./content-editor-live-sync";
+import type { ContentEditorLiveSyncInput } from "./content-editor-live-file";
+import { LIVE_FOLLOW_DELAY_MS, MAX_LIVE_FILES, MAX_LIVE_SCOPES } from "./content-editor-live-files";
+import { CHANGE_HIGHLIGHT_MS } from "./content-editor-live-translations";
 
 const scope = { organizationSlug: "acme", projectId: "proj_1" };
 const file = { sourcePath: "en.json", externalResourceId: null, resourceType: undefined };

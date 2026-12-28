@@ -179,6 +179,8 @@ type editorCatQueueFile struct {
 
 	// sourceFileID is the queue's one file, when loading its strings looked it up.
 	sourceFileID string
+	// sourceAssetURL is the newest upload of that file, when it is a text file and was kept.
+	sourceAssetURL *string
 }
 
 type editorCatDocumentView struct {
@@ -399,7 +401,7 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 				queue.DocumentView = view
 			}
 		} else if err == nil && queue.sourceFileID != "" {
-			queue.FilePreview, err = api.textFilePreview(r.Context(), actor, project, query, queue.sourceFileID)
+			queue.FilePreview = textFilePreview(actor, project, query, queue.sourceAssetURL)
 		}
 	}
 	if err != nil {
@@ -479,8 +481,10 @@ func editorCatQueueKind(sourcePath string) string {
 func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
 	var messageFormat string
 	var placeholderPatterns []string
+	var storedFileID *string
 	sourceFileID, err := api.readSourceFile(r, actor, project, query.sourcePath,
-		`, message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id"), &messageFormat, &placeholderPatterns)
+		`, message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+`, `+editorCatLatestStoredFileSQL,
+		&messageFormat, &placeholderPatterns, &storedFileID)
 	if err != nil {
 		return editorCatQueueFile{}, err
 	}
@@ -489,12 +493,13 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		return editorCatQueueFile{}, err
 	}
 	keys = api.rewriteHashedHTMLQueueKeys(r, actor, project, query.sourcePath, keys)
-	var lottieSourceURL *string
+	var sourceAssetURL, lottieSourceURL *string
+	if storedFileID != nil && *storedFileID != "" {
+		url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
+		sourceAssetURL = &url
+	}
 	if isEditorCatLottie(query.sourcePath, keys) {
-		lottieSourceURL, err = api.latestSourceAssetURL(r.Context(), actor, project, sourceFileID)
-		if err != nil {
-			return editorCatQueueFile{}, err
-		}
+		lottieSourceURL = sourceAssetURL
 	}
 	pagination := editorCatPagination{
 		Offset:         query.offset,
@@ -507,6 +512,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	}
 	return editorCatQueueFile{
 		sourceFileID:           sourceFileID,
+		sourceAssetURL:         sourceAssetURL,
 		LottieSourceURL:        lottieSourceURL,
 		SourcePath:             query.sourcePath,
 		Filename:               filenameFromSourcePath(query.sourcePath),
@@ -528,7 +534,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 var editorCatLottieTextKey = regexp.MustCompile(`^(?:layers|assets\[\d+\]\.layers)\[\d+\]\.t\.d\.k\[\d+\]\.s\.t$`)
 
 // isEditorCatLottie reports whether a file is a Lottie animation. A .json file is one when all of
-// its strings are animation text, so plain JSON files never look up their source file.
+// its strings are animation text.
 func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
 	switch strings.ToLower(path.Ext(sourcePath)) {
 	case ".lottie":
@@ -542,36 +548,27 @@ func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
 	}
 }
 
-// latestSourceAssetURL is the path of a source file's newest version, or nil when it has none.
-func (api *editorCatAPI) latestSourceAssetURL(ctx context.Context, actor editorCatActor, project editorCatProject, sourceFileID string) (*string, error) {
-	var storedFileID *string
-	err := api.Pool.QueryRow(ctx, `
-        select v.stored_file_id
-        from repository_source_file_versions v
-        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
-        order by v.created_at desc, v.id desc
-        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (storedFileID == nil || *storedFileID == "")) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
-	return &url, nil
-}
+// editorCatLatestStoredFileSQL is the stored file of a source file's newest version, or null when
+// it has none. It is read with the source file, so opening a file does not wait for it separately.
+const editorCatLatestStoredFileSQL = `(
+            select v.stored_file_id
+            from repository_source_file_versions v
+            where v.organization_id = repository_source_files.organization_id
+                and v.project_id = repository_source_files.project_id
+                and v.repository_source_file_id = repository_source_files.id
+            order by v.created_at desc, v.id desc
+            limit 1)`
 
 // textFilePreview points File view at a string file and at the copy the web app writes from its
 // translations. It is nil when the file's upload was not kept.
-func (api *editorCatAPI) textFilePreview(ctx context.Context, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID string) (*editorCatFilePreview, error) {
-	sourceURL, err := api.latestSourceAssetURL(ctx, actor, project, sourceFileID)
-	if err != nil || sourceURL == nil {
-		return nil, err
+func textFilePreview(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceURL *string) *editorCatFilePreview {
+	if sourceURL == nil {
+		return nil
 	}
 	return &editorCatFilePreview{
 		SourceAssetURL: *sourceURL,
 		TargetAssetURL: editorCatGeneratedDownloadPath(actor.OrganizationSlug, project.ID, query.sourcePath, query.targetLocale, query.branch),
-	}, nil
+	}
 }
 
 func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {

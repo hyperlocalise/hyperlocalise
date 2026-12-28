@@ -71,8 +71,8 @@ import {
   ContentEditorRejectedSaveError,
   ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
-  type ContentEditorSettledEdit,
 } from "./live-sync/content-editor-live-sync";
+import type { ContentEditorSettledEdit } from "./live-sync/content-editor-live-conflicts";
 import { ContentEditorOtherTextError } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { rejectionMessage } from "./live-sync/content-editor-rejection-message";
