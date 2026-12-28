@@ -23,6 +23,7 @@ import {
   aiChecksSpelling,
   QA_CUSTOM_CHECK_ID_PREFIX,
 } from "@/packages/qa/setting-checks/qa-policy";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 import type {
   TranslationQaCheckType,
   TranslationQaSeverity,
@@ -47,6 +48,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   whitespace_mismatch: "Leading & trailing spaces",
   custom_check: "Custom check",
   grammar: "Grammar",
+  unedited_match: "Unedited memory match",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -68,6 +70,7 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   whitespace_mismatch: "syntax",
   custom_check: "qa",
   grammar: "qa",
+  unedited_match: "qa",
 };
 
 /** IDs that match go-svc so CAT can dedupe live and scan rows. */
@@ -90,6 +93,7 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   whitespace_mismatch: "format-whitespace-profile",
   custom_check: "qa-custom-check",
   grammar: "qa-grammar",
+  unedited_match: UNEDITED_MATCH_CHECK_ID,
 };
 
 export type TranslationQaFindingLike = {

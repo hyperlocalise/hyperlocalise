@@ -241,6 +241,174 @@ describe("custom checks in a scan", () => {
   });
 });
 
+describe("unedited memory matches in a scan", () => {
+  const SOURCE = "Delete these files";
+  const TEXT = "Supprimer le fichier";
+
+  type StoredString = {
+    key: string;
+    sourceText?: string;
+    text?: string;
+    locale?: string;
+    origin?: "machine" | "memory" | "human";
+    pluralCategory?: string;
+  };
+  type StoredEntry = Partial<typeof schema.memoryEntries.$inferInsert> & { ofProject?: boolean };
+
+  async function scan(input: {
+    strings: StoredString[];
+    entries: StoredEntry[];
+    memory?: Partial<typeof schema.memories.$inferInsert>;
+    matchPenalty?: number;
+  }) {
+    const { organization, user } = await authFixture.createLocalWorkosIdentity();
+    const team = await ensureDefaultWorkspaceTeam(organization.id);
+    const project = await insertProject({
+      organizationId: organization.id,
+      userId: user.id,
+      teamId: team.id,
+      source: "native",
+    });
+    const targetLocales = ["fr-FR", "de-DE"];
+    await db
+      .update(schema.projects)
+      .set({
+        targetLocales,
+        qaCheckPolicy: {
+          ...DEFAULT_QA_POLICY,
+          not_localized: { enabled: false, severity: "error" },
+          unedited_match: {
+            enabled: true,
+            severity: "warning",
+            locales: { "de-de": { enabled: false, severity: "warning" } },
+          },
+        },
+      })
+      .where(eq(schema.projects.id, project.id));
+    for (const { key, sourceText = SOURCE, text = TEXT, locale, ...rest } of input.strings) {
+      const [row] = await db
+        .insert(schema.projectTranslationKeys)
+        .values({
+          organizationId: organization.id,
+          projectId: project.id,
+          key,
+          sourceText,
+          normalizedSourceText: sourceText.toLowerCase(),
+          ...(rest.pluralCategory ? { pluralCategory: rest.pluralCategory } : {}),
+        })
+        .returning();
+      await db.insert(schema.projectTranslations).values({
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: row!.id,
+        targetLocale: locale ?? "fr-FR",
+        text,
+        origin: rest.origin ?? "human",
+      });
+    }
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: organization.id, name: "Memory", ...input.memory })
+      .returning();
+    await db.insert(schema.projectMemories).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      memoryId: memory!.id,
+      matchPenalty: input.matchPenalty ?? 0,
+    });
+    for (const { ofProject, ...entry } of input.entries) {
+      const sourceText = entry.sourceText ?? "Delete this file";
+      await db.insert(schema.memoryEntries).values({
+        memoryId: memory!.id,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        targetText: TEXT,
+        metadata: ofProject ? { projectId: project.id } : {},
+        ...entry,
+        sourceText,
+        normalizedSourceText: sourceText,
+      });
+    }
+
+    const claimed = await claimTranslationQaRun({
+      organizationId: organization.id,
+      projectId: project.id,
+      trigger: "manual",
+      createdByUserId: user.id,
+    });
+    if (!claimed.ok) throw new Error("expected claimed run");
+    await scanTranslationQaPage({
+      runId: claimed.runId,
+      organizationId: organization.id,
+      projectId: project.id,
+      afterKeyId: null,
+    });
+    return db
+      .select({
+        key: schema.translationQaFindings.key,
+        targetLocale: schema.translationQaFindings.targetLocale,
+        checkType: schema.translationQaFindings.checkType,
+        severity: schema.translationQaFindings.severity,
+        message: schema.translationQaFindings.message,
+      })
+      .from(schema.translationQaFindings)
+      .where(eq(schema.translationQaFindings.runId, claimed.runId));
+  }
+
+  it("reports only the string that still has the match's own translation", async () => {
+    const findings = await scan({
+      strings: [
+        { key: "copied", origin: "memory" },
+        { key: "edited", text: "Supprimer les fichiers" },
+        { key: "ai", origin: "machine" },
+        { key: "form", pluralCategory: "few" },
+        { key: "same.source", sourceText: "Delete This File" },
+        // The check is off in German.
+        { key: "german", locale: "de-DE" },
+      ],
+      entries: [{ sourceText: "Delete a file or a folder" }, {}, { targetLocale: "de-DE" }],
+    });
+    expect(findings).toEqual([
+      {
+        key: "copied",
+        targetLocale: "fr-FR",
+        checkType: "unedited_match",
+        severity: "warning",
+        message: expect.stringMatching(/“Delete this file” \(\d\d%\)/),
+      },
+    ]);
+  });
+
+  it.each<[string, Omit<Parameters<typeof scan>[0], "strings">]>([
+    ["is pending review", { entries: [{ reviewStatus: "pending" }] }],
+    ["is for another language", { entries: [{ targetLocale: "fr-CA" }] }],
+    ["is under the memory's lowest score", { entries: [{}], memory: { suggestionMinScore: 95 } }],
+    ["scores too low after the project's penalty", { entries: [{}], matchPenalty: 50 }],
+    ["is in an archived memory", { entries: [{}], memory: { status: "archived" } }],
+  ])("leaves out a match that %s", async (_, input) => {
+    expect(await scan({ strings: [{ key: "copied" }], ...input })).toEqual([]);
+  });
+
+  it("is quiet when the memory has the same translation for this very source", async () => {
+    const strings = [{ key: "copied" }];
+    expect(await scan({ strings, entries: [{}, { sourceText: SOURCE }] })).toEqual([]);
+  });
+
+  it("still reports an approved string, whose own entry came after the match", async () => {
+    const older = new Date("2026-01-01T00:00:00Z");
+    const newer = new Date("2026-01-02T00:00:00Z");
+    const own = { sourceText: SOURCE, ofProject: true };
+    const strings = [{ key: "copied" }];
+    const entries = (match: Date, approved: Date) => [
+      { createdAt: match },
+      { ...own, createdAt: approved },
+    ];
+    expect(await scan({ strings, entries: entries(older, newer) })).toHaveLength(1);
+    // The string came first, so the other one took its translation.
+    expect(await scan({ strings, entries: entries(newer, older) })).toEqual([]);
+  });
+});
+
 describe("run-project-qa-scan claim and reclaim", () => {
   it("rejects missing and non-native projects before claiming a run", async () => {
     const { organization, user } = await authFixture.createLocalWorkosIdentity();

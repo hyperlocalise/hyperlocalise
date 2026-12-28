@@ -29,8 +29,8 @@ const meta = {
     jobId: "job-101",
     title: "Translate the checkout",
     metrics: [
-      { icon: FileIcon, label: "checkout.json" },
-      { icon: CalendarBlankIcon, label: "Updated Jun 15, 2026" },
+      { id: "files", icon: FileIcon, label: "checkout.json" },
+      { id: "updated", icon: CalendarBlankIcon, label: "Updated Jun 15" },
     ],
     properties: [
       { id: "kind", icon: TagIcon, label: "Kind", value: "Translation" },

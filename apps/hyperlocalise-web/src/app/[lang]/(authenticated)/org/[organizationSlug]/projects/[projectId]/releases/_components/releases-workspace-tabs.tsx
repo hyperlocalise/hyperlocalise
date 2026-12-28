@@ -69,6 +69,7 @@ import {
 import { isReleasesAccessDenied, ReleasesLoadFailure } from "./distributions-api";
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 type WorkspaceResource = "experiments" | "audiences" | "flags";
 
@@ -214,10 +215,9 @@ function WorkspaceResourceList<T extends { id: string }>({
 }
 
 function UpdatedCell({ value }: { value: string }) {
-  const intl = useIntl();
   return (
     <HyperlabTableCell>
-      <time dateTime={value}>{intl.formatDate(value, { dateStyle: "medium" })}</time>
+      <RelativeTime value={value} />
     </HyperlabTableCell>
   );
 }

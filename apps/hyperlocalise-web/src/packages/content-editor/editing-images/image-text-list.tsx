@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -90,6 +90,8 @@ export type ImageTextListProps = {
   onNext: (id: string) => void;
   /** Escape in a translation. */
   onLeave: (id: string) => void;
+  /** What the agent changed in a text, under its translation. */
+  agentChangeOf?: (id: string, number: number) => ReactNode;
 };
 
 /**
@@ -110,6 +112,7 @@ export function ImageTextList({
   onTranslationChange,
   onNext,
   onLeave,
+  agentChangeOf,
 }: ImageTextListProps) {
   const intl = useIntl();
 
@@ -189,6 +192,7 @@ export function ImageTextList({
                   onChange={(event) => onTranslationChange(region.id, { text: event.target.value })}
                   onKeyDown={(event) => onTranslationKeyDown(event, index)}
                 />
+                {agentChangeOf?.(region.id, number)}
                 {inImage ? (
                   <Box paddingX="1u">
                     <Text size="small">

@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { DAY_MS, displayTimeZone, zoneOffsetMs } from "@/lib/time-zone/calendar-day";
 import type { VisualNotifySend } from "@/lib/visual-workflows/schema/types";
+import { formatTimeOfDay } from "@/lib/time-zone/format-timestamp";
 
 import { notifySendFieldsMessages as messages } from "./notify-send-fields.messages";
 
@@ -118,7 +119,7 @@ export function NotifySendFields({
         const date = utcHourToday(hourUtc);
         return {
           value: String(hourUtc),
-          label: intl.formatTime(date, { hour: "numeric", minute: "2-digit" }),
+          label: formatTimeOfDay(date, intl),
           order: (date.getTime() + zoneOffsetMs(date.getTime(), timeZone) + DAY_MS) % DAY_MS,
         };
       }).sort((left, right) => left.order - right.order),

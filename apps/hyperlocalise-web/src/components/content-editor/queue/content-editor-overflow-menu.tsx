@@ -33,6 +33,8 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   filterLabel,
   onDownloadFilteredView,
   isDownloadingFilteredView = false,
+  onCopyTranslation,
+  isCopyingTranslation = false,
   onImportBilingualFile,
   isImportingBilingualFile = false,
   findReplace,
@@ -40,6 +42,9 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   filterLabel: string;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
+  /** Copies the whole translation. Takes how many edits on screen aren't saved. */
+  onCopyTranslation?: (unsavedCount: number) => void;
+  isCopyingTranslation?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
   /** Find and replace over the queue; omitted where the queue does not offer it. */
@@ -79,6 +84,12 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
         onFindReplace={findReplace ? () => ui.openChromeDialog("findReplace") : undefined}
         onExport={onDownloadFilteredView ? () => ui.openChromeDialog("export") : undefined}
         isExporting={isDownloadingFilteredView}
+        onCopyTranslation={
+          onCopyTranslation
+            ? () => onCopyTranslation(store.segments.dirtySegmentIds.size)
+            : undefined
+        }
+        isCopyingTranslation={isCopyingTranslation}
         onImport={onImportBilingualFile ? () => ui.openChromeDialog("import") : undefined}
         isImporting={isImportingBilingualFile}
         onShowActivity={activityScope ? () => ui.openChromeDialog("activity") : undefined}

@@ -12,16 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 import { keyWordsMessages } from "../key-words.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export function KeyDate({ value }: { value: string | null }) {
-  const intl = useIntl();
-  return value ? (
-    <time dateTime={value} className="whitespace-nowrap tabular-nums">
-      {intl.formatDate(value, { dateStyle: "medium" })}
-    </time>
-  ) : (
-    <FormattedMessage {...keyWordsMessages.neverUsed} />
+  return (
+    <RelativeTime value={value} fallback={<FormattedMessage {...keyWordsMessages.neverUsed} />} />
   );
 }

@@ -123,7 +123,7 @@ export function TranslationChanges({
                 />
               }
             >
-              <XIcon className="size-3" aria-hidden />
+              <XIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{closeLabel}</TooltipContent>
           </Tooltip>
@@ -134,7 +134,7 @@ export function TranslationChanges({
               {...messages.comparedWith}
               values={{
                 name: compared.actor.displayName,
-                time: <RelativeTime value={compared.createdAt} />,
+                time: <RelativeTime inSentence value={compared.createdAt} />,
               }}
             />
           </Text>

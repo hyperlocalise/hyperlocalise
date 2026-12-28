@@ -1,5 +1,5 @@
 {
-  "id": "3dafa0d3-9615-42d9-94ac-0241cd29b8a0",
+  "id": "dc63dd93-edb5-4eb3-aa91-a83426908c9c",
   "prevId": "d645914f-f3ac-4e6b-ae7f-6a6af848697f",
   "version": "7",
   "dialect": "postgresql",
@@ -3611,13 +3611,6 @@
           "notNull": true,
           "default": false
         },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -6637,6 +6630,27 @@
               "expression": "normalized_source_text",
               "isExpression": false,
               "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_memory_entries_memory_target_md5": {
+          "name": "idx_memory_entries_memory_target_md5",
+          "columns": [
+            {
+              "expression": "memory_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "md5(\"target_text\")",
+              "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],

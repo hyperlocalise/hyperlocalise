@@ -208,6 +208,7 @@ export default defineConfig({
       "hyperlocalise/person-avatar": "error",
       "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-choice-control": "error",
+      "hyperlocalise/icon-size": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -235,6 +236,7 @@ export default defineConfig({
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
+      "hyperlocalise/one-date-look": "error",
       "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",
@@ -247,6 +249,18 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        // The shared functions, and pages, emails and checks that write dates their own way.
+        files: [
+          "src/lib/time-zone/**",
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/components/emails/**",
+          "src/e2e/**",
+        ],
+        rules: { "hyperlocalise/one-date-look": "off" },
+      },
       {
         files: ["**/*.test.{ts,tsx}"],
         rules: { "hyperlocalise/start-end-classes": "off" },
@@ -433,6 +447,7 @@ export default defineConfig({
         ],
         rules: {
           "hyperlocalise/file-kind-icon": "off",
+          "hyperlocalise/icon-size": "off",
           "hyperlocalise/one-icon-per-meaning": "off",
         },
       },

@@ -13,6 +13,8 @@
 import { makeAutoObservable, observableRef, observableShallow } from "mobx";
 import type { UIMessage } from "ai";
 
+import { PictureChatStore, type ChatPicture } from "./picture-chat-store";
+
 import {
   CHAT_DOCK_MAX_CONCURRENT_STREAMS,
   readChatDockState,
@@ -87,6 +89,8 @@ export type ChatDockPageContext = {
   projectName?: string;
   projectSource?: "native" | "external_tms";
   externalProviderKind?: string | null;
+  /** The numbered texts, when the string is an image or a video. */
+  picture?: ChatPicture;
 };
 
 export function resolveChatDockMessageProjectId(input: {
@@ -191,6 +195,8 @@ export class ChatDockStore {
   panelOpen = false;
   hydrated = false;
   pageContext: ChatDockPageContext | null = null;
+  /** What people asked about the images and videos in the content editor. */
+  readonly pictures = new PictureChatStore();
   /**
    * Live stream snapshots keyed by conversation id. Ephemeral — not persisted.
    * Dock tabs mirror these when open; inbox reads them without creating tabs.
@@ -210,6 +216,7 @@ export class ChatDockStore {
       {
         tabs: observableShallow,
         pageContext: observableRef,
+        pictures: false,
         streamsByConversationId: observableRef,
         queuedMessagesByConversationId: observableRef,
         stoppingConversationIds: observableRef,
@@ -220,6 +227,14 @@ export class ChatDockStore {
 
   get activeTab(): ChatDockTab | null {
     return this.tabs.find((tab) => tab.id === this.activeTabId) ?? null;
+  }
+
+  /** The page as it goes with a message: with the open picture, if that is the string in focus. */
+  get messageContext(): ChatDockPageContext | null {
+    const page = this.pageContext;
+    const picture = this.pictures.open;
+    if (!page || !picture || picture.segmentId !== page.segmentId) return page;
+    return { ...page, targetLocale: picture.targetLocale, picture };
   }
 
   get hasTabs() {
@@ -464,6 +479,7 @@ export class ChatDockStore {
 
   setStreamSnapshot(conversationId: string, snapshot: ChatDockStreamSnapshot | null) {
     if (snapshot) {
+      this.pictures.readReply(snapshot);
       this.streamsByConversationId = {
         ...this.streamsByConversationId,
         [conversationId]: snapshot,

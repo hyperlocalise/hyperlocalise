@@ -184,7 +184,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(sideBySideMessages.previousString)}
         >
-          <BackIcon className="size-3.5" />
+          <BackIcon />
         </Button>
         <Column width="3.5rem" alignY="center">
           <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
@@ -202,7 +202,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(sideBySideMessages.nextString)}
         >
-          <ForwardIcon className="size-3.5" />
+          <ForwardIcon />
         </Button>
       </Box>
     </Box>

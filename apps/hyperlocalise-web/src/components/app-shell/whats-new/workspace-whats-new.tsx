@@ -49,7 +49,7 @@ export function WhatsNewItem({
 
   return (
     <DropdownMenuItem onClick={onOpen}>
-      <MegaphoneIcon className="size-4" />
+      <MegaphoneIcon />
       <FormattedMessage {...messages.title} />
       {hasUnread ? (
         <>

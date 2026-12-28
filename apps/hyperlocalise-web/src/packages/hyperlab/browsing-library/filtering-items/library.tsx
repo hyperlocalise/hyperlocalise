@@ -21,7 +21,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageActions } from "@/components/ui/page-actions";
 import { SearchField } from "@/components/ui/search-field";
-import { sortRowsBy } from "@/components/ui/table-column-layout";
+import { TIME_COLUMN_SIZE, sortRowsBy } from "@/components/ui/table-column-layout";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import {
@@ -50,6 +50,7 @@ import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/crea
 
 import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
 
@@ -264,12 +265,8 @@ export function useUpdatedColumn<T extends LibraryItem>(): GroupedTableColumn<T>
     id: "updated",
     label: intl.formatMessage(audienceLibraryMessages.columnUpdated),
     kind: "date",
-    width: "compact",
+    ...TIME_COLUMN_SIZE,
     sortValue: (item) => Date.parse(item.updatedAt),
-    cell: (item) => (
-      <time dateTime={item.updatedAt}>
-        {intl.formatDate(item.updatedAt, { dateStyle: "medium" })}
-      </time>
-    ),
+    cell: (item) => <RelativeTime value={item.updatedAt} />,
   };
 }

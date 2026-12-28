@@ -28,7 +28,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { useRef, useState, type ReactNode } from "react";
-import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { capturesSectionMessages as messages } from "./captures-section.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 const ACCEPTED_CAPTURE_TYPES = ".zip,application/zip,.mp4,video/mp4";
 const VISIBLE_PROBLEMS = 3;
@@ -480,12 +481,12 @@ function CaptureGroupCard({
               {latest.capturedAt ? (
                 <FormattedMessage
                   {...messages.capturedAt}
-                  values={{ date: <FormattedDate value={latest.capturedAt} dateStyle="medium" /> }}
+                  values={{ date: <RelativeTime value={latest.capturedAt} inSentence /> }}
                 />
               ) : (
                 <FormattedMessage
                   {...messages.uploadedAt}
-                  values={{ date: <FormattedDate value={latest.uploadedAt} dateStyle="medium" /> }}
+                  values={{ date: <RelativeTime value={latest.uploadedAt} inSentence /> }}
                 />
               )}
             </Box>
@@ -583,7 +584,7 @@ function CaptureFailureNotice({
       textTone="critical"
     >
       <Row tagName="p" spacing="1u" alignY="center" textWeight="medium">
-        <WarningCircleIcon className="size-4 shrink-0" />
+        <WarningCircleIcon className="size-3.5 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
       </Row>
       {capture.latest ? (

@@ -42,7 +42,7 @@ export function MentionButton({ editor, disabled }: { editor: Editor; disabled: 
               editor.chain().focus().insertContent(text).run();
             }}
           >
-            <AtIcon className="size-4" />
+            <AtIcon />
           </Button>
         }
       />

@@ -176,6 +176,8 @@ Use **Filter queue** and **Search key, source, or translation…** to narrow the
 
 On native projects, select **Whole words only** in the search box to leave out matches inside longer words, so that *cat* doesn't find *catalog*. The button appears once you type.
 
+Next to it, select **Regular expression** (`.*`) to search for a pattern, such as `colou?r` for *color* and *colour*, or `\d+ (days|weeks)`. The search looks at the key, the source, the translation and the context note one by one, so `^` and `$` are the start and the end of each. It ignores upper and lower case; start with `(?-i)` when case matters. An inline tag counts as one character that is no letter, digit or space. Spaces before and after the expression are ignored, so write `\s` for one. Lookahead, lookbehind and backreferences are not supported. While an expression is not valid, the search box says so and the list stays as it was.
+
 Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further.
 
 With two or more filters on, a string must match all of them. On native and Crowdin projects, select **Match all filters** at the start of the row and choose **Match any filter** to show the strings that match at least one. The search box and a job's strings always narrow the list, whichever you choose.
@@ -254,6 +256,17 @@ Each row includes the segment key, source text, target text (empty when untransl
 Exports include up to **5,000** matching segments. If more segments match your filters, the download contains the first 5,000 in queue order and a message says so; narrow filters or search to export a smaller slice.
 
 If nothing matches the current filters, download fails with a message that no segments match.
+
+### Copy the whole translation
+
+Choose **More actions** → **Copy whole translation** to copy every saved translation of the open file as text, for example to paste it into Word or a spell checker. It reads the whole file in its own order, whatever filter or search is on, and puts each string on a new line.
+
+- The text is plain: bold and other formatting of web pages and Office files is left out. Markdown, links, code and variables stay as the source file writes them.
+- Strings without a translation, hidden strings and edits you haven't saved are left out. A message under the toolbar says how many untranslated strings and unsaved edits there were.
+- Translations that nobody has approved yet are copied too.
+- Up to **5,000** strings are read. For a longer file, use [Download translated files](/platform/translation/download).
+
+The action is not there in the list of all files.
 
 ### Import a bilingual file
 

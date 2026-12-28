@@ -104,12 +104,12 @@ const SKIP_ICONS: Record<ContentEditorReplaceSkipReason, ReactNode> = {
 };
 
 const FIND_IN_ICONS: Record<ContentEditorFindIn, ReactNode> = {
-  target: <TranslateIcon aria-hidden className="size-3.5" />,
+  target: <TranslateIcon aria-hidden className="size-4" />,
   source: <TextTIcon aria-hidden className="size-3.5" />,
 };
 
 const SCOPE_ICONS: Record<ContentEditorFindReplaceScope, ReactNode> = {
-  file: <FileTextIcon aria-hidden className="size-3.5" />,
+  file: <FileTextIcon aria-hidden className="size-4" />,
   allFiles: <FilesIcon aria-hidden className="size-3.5" />,
   filtered: <FunnelSimpleIcon aria-hidden className="size-3.5" />,
 };

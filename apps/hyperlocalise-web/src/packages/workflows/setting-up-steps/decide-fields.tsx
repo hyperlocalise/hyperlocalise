@@ -206,7 +206,7 @@ export function DecideFields({
                     })
                   }
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               </Grid>
               <WorkflowBoundField
@@ -258,7 +258,7 @@ export function DecideFields({
             })
           }
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.addInput} />
         </Button>
       </Box>
@@ -310,7 +310,7 @@ export function DecideFields({
             })
           }
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.addQuestion} />
         </Button>
       </Box>
@@ -413,7 +413,7 @@ function DecideQuestionCard({
           disabled={!canRemove}
           onClick={onRemove}
         >
-          <TrashIcon className="size-4" />
+          <TrashIcon />
         </Button>
       </Grid>
       <Text size="small" tone="subtle">
@@ -582,7 +582,7 @@ function DecideQuestionCard({
                   })
                 }
               >
-                <TrashIcon className="size-4" />
+                <TrashIcon />
               </Button>
             </Grid>
           ))}
@@ -612,7 +612,7 @@ function DecideQuestionCard({
               })
             }
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <FormattedMessage {...messages.addOption} />
           </Button>
         </Box>
@@ -653,7 +653,7 @@ function DecideQuestionCard({
                   })
                 }
               >
-                <TrashIcon className="size-4" />
+                <TrashIcon />
               </Button>
             </Grid>
           ))}
@@ -666,7 +666,7 @@ function DecideQuestionCard({
               onChange({ ...question, levels: [...question.levels, { description: "" }] })
             }
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon />
             <FormattedMessage {...messages.addLevel} />
           </Button>
         </Box>

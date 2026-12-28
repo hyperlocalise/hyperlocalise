@@ -68,7 +68,7 @@ export function LanguageMatches({
                   <Language locale={locale} />
                   {match ? (
                     <>
-                      <ForwardIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+                      <ForwardIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                       <Text tagName="span" size="small">
                         {match}
                       </Text>

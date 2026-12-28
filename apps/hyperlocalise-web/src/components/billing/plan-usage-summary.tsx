@@ -40,6 +40,7 @@ import {
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -210,7 +211,7 @@ export function AiCreditFooterControl({
                 {triggerValue}
               </span>
             ) : null}
-            <CaretUpIcon aria-hidden className="size-3 text-muted-foreground" />
+            <CaretUpIcon aria-hidden className="text-muted-foreground" />
           </Button>
         }
       />
@@ -318,10 +319,7 @@ function AiCreditQuickView({
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
-                    date: intl.formatDate(new Date(meter.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(meter.resetAt, intl),
                   }}
                 />
               </Text>
@@ -344,7 +342,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ForwardIcon aria-hidden className="size-3.5" />
+        <ForwardIcon aria-hidden className="size-4" />
       </Link>
     </>
   );

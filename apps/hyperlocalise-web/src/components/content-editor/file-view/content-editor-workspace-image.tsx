@@ -15,6 +15,7 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps } from "react";
+import { observer } from "mobx-react-lite";
 import { readApiResponseError } from "@/lib/api-error";
 import { imageTextLayersSchema } from "@/lib/projects/files/image-text-layers";
 import {
@@ -25,6 +26,7 @@ import { ContentEditorImageWorkspace } from "@/packages/content-editor/editing-i
 import { projectAssetPath } from "./content-editor-project-asset-path";
 import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { useAiRefusal } from "./use-ai-refusal";
+import { usePictureAgent } from "./use-picture-agent";
 
 export function imageTextLayersEndpoint(src: string | null): string | null {
   const path = projectAssetPath(src, window.location.origin);
@@ -60,12 +62,25 @@ function imageTextRequestsFor(src: string | null): ImageTextRequests | null {
 }
 
 /** The image workspace, with the text of project images kept on the server. */
-export function ContentEditorWorkspaceImage(
-  props: Omit<
-    ComponentProps<typeof ContentEditorImageWorkspace>,
-    "textRequestsFor" | "describeRefusal" | "aiCost"
-  >,
-) {
+export const ContentEditorWorkspaceImage = observer(function ContentEditorWorkspaceImage({
+  segmentId,
+  canAskAgent = false,
+  ...props
+}: Omit<
+  ComponentProps<typeof ContentEditorImageWorkspace>,
+  "textRequestsFor" | "describeRefusal" | "aiCost" | "agent"
+> & {
+  /** The string that is this image. */
+  segmentId: string;
+  /** Whether AI may be used for this project's words. */
+  canAskAgent?: boolean;
+}) {
+  const agent = usePictureAgent({
+    kind: "image",
+    segmentId,
+    targetLocale: props.targetLocale,
+    isAllowed: canAskAgent && props.canEdit,
+  });
   const describeRefusal = useAiRefusal();
   const aiCost = useAiActionCost("image", {
     enabled: props.canEdit && Boolean(props.onRegenerate),
@@ -73,9 +88,10 @@ export function ContentEditorWorkspaceImage(
   return (
     <ContentEditorImageWorkspace
       {...props}
+      agent={agent}
       textRequestsFor={imageTextRequestsFor}
       describeRefusal={describeRefusal}
       aiCost={aiCost}
     />
   );
-}
+});

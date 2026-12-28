@@ -152,7 +152,7 @@ export function NotificationGroupsTable({
             {channels.map(({ channel, icon: ChannelIcon, name }) => (
               <TableHead key={channel}>
                 <Box display="flex" alignX="center" alignY="center" spacing="0.5u">
-                  <ChannelIcon aria-hidden size={16} />
+                  <ChannelIcon aria-hidden size={14} />
                   <FormattedMessage {...name} />
                 </Box>
               </TableHead>

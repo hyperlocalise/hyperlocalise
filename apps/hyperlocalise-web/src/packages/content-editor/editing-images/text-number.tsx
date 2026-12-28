@@ -55,7 +55,7 @@ export function TextNumber({
     // oxlint-disable-next-line hyperlocalise/no-raw-html -- a mark with its own shape and colors, not text
     <span
       className={cn(
-        "flex h-5 min-w-5 shrink-0 items-center justify-center gap-0.5 rounded-full px-1.5 text-xs font-semibold tabular-nums",
+        "flex h-5 min-w-5 shrink-0 items-center justify-center gap-0.5 rounded-full px-1.5 text-xs font-medium tabular-nums",
         state === "mismatch"
           ? "bg-destructive-solid text-destructive-foreground"
           : mayNotFit
@@ -67,10 +67,12 @@ export function TextNumber({
                 : "bg-muted text-foreground",
         needsWork && isPicked && "ring-2 ring-primary-solid",
         onPicture && !(needsWork && isPicked) && "ring-1 ring-background",
+        // A phone shows the picture small, and the numbers would cover the texts.
+        onPicture && "max-sm:h-4 max-sm:min-w-4 max-sm:px-1",
       )}
     >
       {children}
-      {Icon ? <Icon aria-hidden className="size-3" /> : null}
+      {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
       {mayNotFit && !onPicture ? (
         <VisuallyHidden>
           <FormattedMessage {...imageTextListMessages.mayNotFit} />

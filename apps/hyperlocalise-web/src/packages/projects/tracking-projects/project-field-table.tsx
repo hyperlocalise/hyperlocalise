@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { NoValue } from "@/components/ui/no-value";
-import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { TIME_COLUMN_SIZE, LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useIntl } from "react-intl";
 
 import { DueDate } from "@/components/ui/due-date";
@@ -86,7 +86,7 @@ export function useProjectFieldTableColumns(
       id: "updated",
       label: intl.formatMessage(messages.updatedLabel),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortable: true,
       render: ({ project }) => <RelativeTime value={project.lastActivityAt} />,
     },

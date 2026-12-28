@@ -235,7 +235,7 @@ export function ActivityLog({
               ))}
             </select>
             <CaretDownIcon
-              size={12}
+              size={14}
               className="shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
@@ -259,7 +259,7 @@ export function ActivityLog({
               <option value="all">{intl.formatMessage(messages.rangeAll)}</option>
             </select>
             <CaretDownIcon
-              size={12}
+              size={14}
               className="shrink-0 text-muted-foreground"
               aria-hidden="true"
             />

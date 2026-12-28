@@ -36,6 +36,7 @@ import {
 } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { ChatIcon, ImportIcon, IntegrationsIcon, JobsIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { CellText } from "@/components/ui/cell-text";
@@ -343,7 +344,7 @@ export function SourcesTable({
     return source?.nextRunAt ? (
       <FormattedMessage
         {...messages.nextRun}
-        values={{ time: <RelativeTime value={source.nextRunAt} /> }}
+        values={{ time: <RelativeTime inSentence value={source.nextRunAt} /> }}
       />
     ) : null;
   };
@@ -500,8 +501,7 @@ export function SourcesTable({
       id: "last-update",
       label: intl.formatMessage(messages.lastUpdate),
       kind: "date",
-      width: "compact",
-      minRem: 8.25,
+      ...TIME_COLUMN_SIZE,
       sortValue: (row) => {
         const last = lastOf(row);
         return last ? Date.parse(last) : null;

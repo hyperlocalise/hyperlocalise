@@ -67,7 +67,7 @@ export const TextTrigger: Story = {
       <Collapsible>
         <CollapsibleTrigger variant="text">
           Show changes
-          <CaretDownIcon className="size-3.5 transition-transform group-aria-expanded:rotate-180" />
+          <CaretDownIcon className="size-4 transition-transform group-aria-expanded:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent paddingTop="1u" spacing="0.5u">
           <Text size="small">Added 12 strings in French.</Text>

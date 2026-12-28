@@ -1052,6 +1052,51 @@ describe("quick filters, search, sort and links in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.search.regex
+  it(
+    "searches with a regular expression, and leaves the list alone while it is not valid",
+    async () => {
+      const { page, identity } = await signIn();
+      const { project, file, seed } = await provisionQuickFilterFixture(identity);
+      await openEditor(page, project, file.sourcePath);
+
+      // The source texts that start with one of two words, and nothing that only contains them.
+      const text = "^(sign|billing) .";
+      const found = seed
+        .filter((string) =>
+          [string.key, string.sourceText, string.frenchText ?? ""].some((value) =>
+            /^(sign|billing) ./i.test(value),
+          ),
+        )
+        .map((string) => string.key);
+      expect(found.length).toBeGreaterThan(1);
+
+      // As plain text, nothing has it.
+      const plain = waitForQueue(page, { search: text });
+      await searchBox(page).fill(text);
+      await expectShown(page, await plain, []);
+
+      const toggle = page.getByRole("button", {
+        name: uiText(stringsToolbarMessages.regex),
+        exact: true,
+      });
+      const matched = waitForQueue(page, { search: text, advanced: { regex: true } });
+      await toggle.click();
+      await expectShown(page, await matched, found);
+      expect(await toggle.getAttribute("aria-pressed")).toBe("true");
+
+      // Half an expression: the box says so, and the strings stay.
+      await searchBox(page).fill("^(sign|billing");
+      await page.getByText(uiText(stringsToolbarMessages.invalidRegex), { exact: true }).waitFor();
+      await expectShownOnPage(page, found);
+
+      const again = waitForQueue(page, { search: text, advanced: { regex: true } });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectShown(page, await again, found);
+    },
+    TIMEOUT,
+  );
+
   // @journey editor.find.nearby
   it(
     "shows the strings around a search result, and opens one of them in a new tab",

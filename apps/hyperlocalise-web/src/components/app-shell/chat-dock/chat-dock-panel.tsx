@@ -207,7 +207,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       }
 
       // Read now: the person may move to another row before the message is saved.
-      const pageContext = store.pageContext;
+      const pageContext = store.messageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
       if (!tab.isPending && streamController.isStreaming(tab.id)) {
@@ -360,7 +360,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ForwardIcon className="size-3.5" />
+                <ForwardIcon />
               </Button>
             ) : null}
             <Button
@@ -383,7 +383,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 store.closeTab(tab.id);
               }}
             >
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           </Row>
         </Box>

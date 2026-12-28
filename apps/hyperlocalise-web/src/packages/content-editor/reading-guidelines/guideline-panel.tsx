@@ -192,7 +192,7 @@ function GuidelineDocumentRow({
               />
             }
           >
-            <DisclosureIcon open={open} className="size-4" aria-hidden />
+            <DisclosureIcon open={open} aria-hidden />
           </CollapsibleTrigger>
           <Box minWidth="0" flexSize="grow" paddingY="0.5u">
             {renderDocumentLink ? (

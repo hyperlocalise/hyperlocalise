@@ -44,6 +44,8 @@ import {
   type WorkspaceRole,
 } from "./members";
 import { membersPageContentMessages } from "./members-page-view.messages";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 const statusKind = (member: MembersListMember) =>
   member.status === "invited" ? "waiting" : "done";
@@ -132,13 +134,10 @@ function MemberLastActive({
   lastActive: MembersLastActive;
   workosUserId: string;
 }) {
-  const intl = useIntl();
   if (lastActive.status === "loading") return <Skeleton height={4} width={16} />;
   const lastActiveAt = lastActive.byWorkosUserId[workosUserId];
   if (!lastActiveAt) return <FormattedMessage {...membersPageContentMessages.noRecentActivity} />;
-  return (
-    <time dateTime={lastActiveAt}>{intl.formatDate(lastActiveAt, { dateStyle: "medium" })}</time>
-  );
+  return <RelativeTime value={lastActiveAt} />;
 }
 
 /** What people can do with a member, or null when there is nothing. */
@@ -300,7 +299,7 @@ export function useMembersColumns({
             id: "last-active",
             label: intl.formatMessage(membersPageContentMessages.columnLastActive),
             kind: "date" as const,
-            width: "compact" as const,
+            ...TIME_COLUMN_SIZE,
             sortValue: (member: MembersListMember) => {
               const at = lastActive.byWorkosUserId[member.workosUserId];
               return at ? Date.parse(at) : null;

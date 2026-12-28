@@ -154,7 +154,7 @@ function GuidelineDetail({
   return source ? (
     <FormattedMessage
       {...guidelineSourceMessages.lastChecked}
-      values={{ time: <RelativeTime value={source.checkedAt} /> }}
+      values={{ time: <RelativeTime inSentence value={source.checkedAt} /> }}
     />
   ) : null;
 }

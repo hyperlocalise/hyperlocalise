@@ -111,7 +111,7 @@ export function GlossaryProposalPanel({
                 ? messages.openGlossaryConcept
                 : messages.openGlossary,
             )}
-            <ForwardIcon className="size-3.5" />
+            <ForwardIcon />
           </Button>
         ) : null}
       </Box>

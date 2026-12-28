@@ -47,7 +47,7 @@ const rootActions = (
       Resolve
     </Button>
     <Button variant="quiet" size="icon-compact" aria-label="More actions">
-      <DotsThreeIcon weight="bold" className="size-4" />
+      <DotsThreeIcon weight="bold" />
     </Button>
   </>
 );

@@ -14,6 +14,7 @@ import type { useIntl } from "react-intl";
 
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
 import type { ReportProject, ReportTask } from "./report-settings";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 type Intl = ReturnType<typeof useIntl>;
 
@@ -61,7 +62,7 @@ export function taskDetails(intl: Intl, task: ReportTask, projects: ReportProjec
   return [
     projects?.find((project) => project.id === task.projectId)?.name,
     taskStatusLabel(intl, task.status),
-    intl.formatDate(task.createdAt, { dateStyle: "medium" }),
+    formatFullDay(task.createdAt, intl),
   ]
     .filter(Boolean)
     .join(" · ");

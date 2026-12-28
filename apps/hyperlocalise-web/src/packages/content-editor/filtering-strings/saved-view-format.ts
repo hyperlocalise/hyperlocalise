@@ -45,6 +45,7 @@ export const contentEditorQueueViewFormat: SavedViewFormat<ContentEditorQueueVie
         jobId: undefined,
         // How the search matches says nothing about a view that has no search.
         wholeWord: search.trim() ? filters.advanced?.wholeWord : undefined,
+        regex: search.trim() ? filters.advanced?.regex : undefined,
       },
     });
     return {

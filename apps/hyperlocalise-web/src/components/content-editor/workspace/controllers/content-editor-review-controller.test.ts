@@ -1830,6 +1830,85 @@ describe("ContentEditorReviewController", () => {
     });
   });
 
+  describe("live unedited match", () => {
+    const row = (id: string, message: string) => ({
+      id,
+      label: "Check",
+      status: "warn" as const,
+      category: "qa" as const,
+      message,
+    });
+    const liveRow = row("qa-unedited-match", "Live.");
+    const scanRow = row("qa-unedited-match", "Scan.");
+    const match = { id: "m", sourceText: "One", targetText: "Un", matchPercent: 80 };
+    type CheckUneditedMatch = NonNullable<ContentEditorWorkspaceServices["checkUneditedMatch"]>;
+
+    async function start(scanChecks: (typeof scanRow)[] = []) {
+      const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+      const checkUneditedMatch = vi.fn<CheckUneditedMatch>((_segment, value) =>
+        value === "Changed" ? null : liveRow,
+      );
+      const ports = {
+        intl,
+        failures,
+        services: {
+          validateFormat: vi.fn().mockResolvedValue([]),
+          runQaChecks: vi.fn().mockResolvedValue(scanChecks),
+          checkUneditedMatch,
+        },
+      };
+      const controller = new ContentEditorReviewController(workspace, ports);
+      controller.start();
+      const messages = () =>
+        workspace.intelligenceState.segmentFormatChecks["seg-01"]?.map((check) => check.message);
+      await vi.waitFor(() => expect(messages()).toEqual(scanChecks.map((check) => check.message)));
+      const setMatches = (translationMemoryMatches: (typeof match)[] | undefined) =>
+        workspace.mergeSegmentIntelligence("seg-01", { translationMemoryMatches });
+      return { workspace, controller, ports, checkUneditedMatch, messages, setMatches };
+    }
+
+    it("shows once the matches load, and goes when they are forgotten", async () => {
+      const { controller, checkUneditedMatch, messages, setMatches } = await start();
+      expect(checkUneditedMatch).not.toHaveBeenCalled();
+      setMatches([match]);
+      expect(messages()).toEqual(["Live."]);
+      setMatches(undefined);
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("goes when the text is changed, and stays when the other checks run again", async () => {
+      const { workspace, controller, messages, setMatches } = await start();
+      setMatches([match]);
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "x");
+      expect(messages()).toEqual(["Live."]);
+      workspace.setTargetText("seg-01", "Changed");
+      await controller.runChecks(workspace.getSegmentView("seg-01")!, "Changed");
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+
+    it("keeps the scan's row, with or without matches", async () => {
+      const { controller, messages, setMatches } = await start([scanRow]);
+      setMatches([match]);
+      expect(messages()).toEqual(["Scan."]);
+      setMatches(undefined);
+      expect(messages()).toEqual(["Scan."]);
+      controller.dispose();
+    });
+
+    it("goes when the check is turned off", async () => {
+      const { controller, ports, messages, setMatches } = await start();
+      setMatches([match]);
+      controller.configure({
+        ...ports,
+        services: { ...ports.services, checkUneditedMatch: undefined },
+      });
+      expect(messages()).toEqual([]);
+      controller.dispose();
+    });
+  });
+
   it("does not run a guideline check for an empty translation", async () => {
     vi.useFakeTimers();
     const validateFormat = vi.fn().mockResolvedValue([]);

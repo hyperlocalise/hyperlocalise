@@ -119,7 +119,7 @@ export function ThreadComment({
                     />
                   }
                 >
-                  <DotsThreeIcon weight="bold" className="size-4" />
+                  <DotsThreeIcon weight="bold" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {following ? (

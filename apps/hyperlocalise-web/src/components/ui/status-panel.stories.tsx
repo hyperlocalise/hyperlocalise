@@ -115,7 +115,7 @@ export const Pills: Story = {
       <StatusPanel phoneLayout="pills" aria-label="Query properties">
         <StatusPanelGroup title="Properties">
           <StatusPanelControl>
-            <PropertyPill icon={<StatusIcon status="waiting" size="small" />}>Open</PropertyPill>
+            <PropertyPill icon={<StatusIcon status="waiting" />}>Open</PropertyPill>
           </StatusPanelControl>
           <StatusPanelControl>
             <PropertyPill icon={<PlusIcon />} empty>

@@ -300,7 +300,7 @@ export function GitHubIntegrationRow({
                   />
                 }
               >
-                <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+                <ArrowClockwiseIcon data-icon="inline-start" />
                 <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
               </TooltipTrigger>
               <TooltipContent>

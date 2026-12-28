@@ -139,7 +139,7 @@ function StateDetail({
   if (!lastSyncedAt) {
     return <FormattedMessage {...messages.nothingSyncedYet} />;
   }
-  const time = <RelativeTime value={lastSyncedAt} />;
+  const time = <RelativeTime inSentence value={lastSyncedAt} />;
   if (status === "synced") {
     return time;
   }

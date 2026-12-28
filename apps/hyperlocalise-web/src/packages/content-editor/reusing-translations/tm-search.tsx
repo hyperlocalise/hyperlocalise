@@ -38,6 +38,7 @@ import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmente
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   useContentEditorTmSearch,
@@ -190,7 +191,7 @@ function SearchResultRow({
                   }
                 }}
               >
-                <PlusIcon className="size-3.5" />
+                <PlusIcon />
                 <FormattedMessage {...messages.insert} />
               </Button>
             ) : null}
@@ -259,7 +260,8 @@ function SearchResults({
   onInsert?: (text: string) => void;
 }) {
   const intl = useIntl();
-  const formatDate = (value: string) => intl.formatDate(value, { dateStyle: "medium" });
+  const formatDate = (value: string) =>
+    formatRelativeTimestamp(value, intl, undefined, { inSentence: true });
 
   return (
     <Rows spacing="1.5u">

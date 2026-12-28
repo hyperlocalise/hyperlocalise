@@ -150,6 +150,8 @@ When some languages of a failed job finished, its panel on the project overview 
 
 A file job can also succeed with some languages missing, for example when the AI provider was busy for a while. Its page then says **Some languages still need translation** and offers **Retry 1 language** (or however many are left). The same job runs again for those languages only, and you pay only for the AI the retry uses. If the retry finishes no language, it is not charged for AI tokens, as with any failed job: the job keeps the languages it had, and you can try again. If you cancel the retry, the job is cancelled but keeps the files it had.
 
+When at most 5% of a language's strings failed, the job also makes a file for that language. The job page shows how many strings are not translated, with a button to download the file. Those strings hold their source text, or are empty in formats such as XLIFF. The language still counts as unfinished: the file is not sent to integrations or listed with the job's finished files. For a file in a project, a retry keeps the translations already saved and sends only the strings that failed to the AI. For a file outside a project, it translates the whole language again.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
 
 ### Clear failures you no longer need

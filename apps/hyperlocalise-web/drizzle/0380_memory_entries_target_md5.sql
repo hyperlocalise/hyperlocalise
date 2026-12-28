@@ -1,0 +1,1 @@
+CREATE INDEX "idx_memory_entries_memory_target_md5" ON "memory_entries" USING btree ("memory_id",md5("target_text"));

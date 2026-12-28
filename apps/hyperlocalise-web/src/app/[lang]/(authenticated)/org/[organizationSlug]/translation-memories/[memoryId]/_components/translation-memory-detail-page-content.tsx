@@ -360,11 +360,11 @@ const TranslationMemoryDetailPageContentView = observer(
                     variant="outline"
                     onClick={() => pageStore.openDialog("import")}
                   >
-                    <UploadSimpleIcon className="size-4" />
+                    <UploadSimpleIcon />
                     <FormattedMessage {...messages.importTmxAction} />
                   </Button>
                   <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
-                    <ColumnsIcon className="size-4" />
+                    <ColumnsIcon />
                     <FormattedMessage {...messages.alignAction} />
                   </Button>
                 </>

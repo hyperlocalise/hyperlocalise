@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 import {
   isQaCheckDismissible,
@@ -29,6 +30,7 @@ const EDITOR_CHECK_TYPES: Record<string, TranslationQaCheckType> = {
   "qa-unreachable-plural-case": "unreachable_plural_case",
   "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
+  [UNEDITED_MATCH_CHECK_ID]: "unedited_match",
 };
 
 /** Pass a locale's policy (`qaPolicyForLocale`): the editor checks one locale at a time. */

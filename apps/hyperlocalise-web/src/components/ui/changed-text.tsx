@@ -75,7 +75,7 @@ export function ChangedText({
         </Mark>
         <ForwardIcon
           aria-hidden
-          className="mx-1.5 inline size-3 align-baseline text-muted-foreground"
+          className="mx-1.5 inline size-icon align-baseline text-muted-foreground"
         />
         <Mark kind="added" isolate>
           {renderText(newText)}

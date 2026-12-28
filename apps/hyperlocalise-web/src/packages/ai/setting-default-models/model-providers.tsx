@@ -25,6 +25,7 @@ import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-d
 import { ProviderLogo, type ModelProvider } from "@/packages/ai/choosing-models/provider-logo";
 
 import { defaultModelsMessages as messages } from "./default-models.messages";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type ModelProviderRow<Id extends ModelProvider = ModelProvider> = {
   id: Id;
@@ -42,7 +43,8 @@ export function ModelProviders<Id extends ModelProvider>({
   /** Opens a provider to connect or manage its key. Left out for people who may not. */
   onOpen?: (provider: Id) => void;
 }) {
-  const { formatMessage: t, formatDate } = useIntl();
+  const intl = useIntl();
+  const { formatMessage: t } = intl;
 
   return (
     <SettingsSection
@@ -74,7 +76,9 @@ export function ModelProviders<Id extends ModelProvider>({
                         connection.keyHint,
                         connection.checkedAt
                           ? t(messages.verified, {
-                              date: formatDate(connection.checkedAt, { dateStyle: "medium" }),
+                              date: formatRelativeTimestamp(connection.checkedAt, intl, undefined, {
+                                inSentence: true,
+                              }),
                             })
                           : t(messages.connected),
                       ]

@@ -51,10 +51,10 @@ function WebhookPreview() {
         renderRow={({ event, payload }, delay) => (
           <>
             <FirstRunLine width={event} />
-            <ForwardIcon className="size-3 shrink-0 text-muted-foreground" />
+            <ForwardIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={payload} delay={delay} />
             <FirstRunMark delay={delay}>
-              <BracketsCurlyIcon weight="bold" className="size-3 text-foreground" />
+              <BracketsCurlyIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}

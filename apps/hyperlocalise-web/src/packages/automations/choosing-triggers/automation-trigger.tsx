@@ -142,7 +142,7 @@ function TriggerMenuItem({
       <option.icon className={TRIGGER_MENU_ICON_CLASS} />
       <FormattedMessage {...option.label} />
       {selected ? (
-        <CheckIcon className="ms-auto size-4" />
+        <CheckIcon className="ms-auto" />
       ) : unavailable ? (
         <DropdownMenuHint>
           <FormattedMessage {...messages.connectFirstShortcut} />
@@ -208,7 +208,7 @@ function TriggerMenu({
           <Box tagName="span" flexSize="grow">
             <FormattedMessage {...group.label} />
           </Box>
-          {options.includes(selected) ? <CheckIcon className="size-4" /> : null}
+          {options.includes(selected) ? <CheckIcon /> : null}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent width="lg">{options.map(renderItem)}</DropdownMenuSubContent>
       </DropdownMenuSub>,
@@ -232,7 +232,7 @@ function TriggerMenu({
         <Text tagName="span" lineClamp={1} size="inherit">
           <FormattedMessage {...selected.label} />
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
+        <CaretDownIcon className="shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent width="md" align="start" sideOffset={4}>
         {entries}

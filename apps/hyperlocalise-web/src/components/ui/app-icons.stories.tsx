@@ -72,6 +72,30 @@ const named = (name: keyof typeof appIcons, meaning: string): Entry => ({
   meaning,
 });
 
+/** The text beside an icon picks its size. Controls size the icons in them, so leave it out there. */
+export const Sizes: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Row spacing="0.5u" alignY="center">
+        <appIcons.JobsIcon className="size-3.5" aria-hidden />
+        <Text size="xsmall">14px, beside 12px text</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-4" aria-hidden />
+        <Text size="small">16px, beside 14px and 16px text</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-5" aria-hidden />
+        <Text size="small">20px, in the side rails and beside a page title</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-6" aria-hidden />
+        <Text size="small">24px, on an empty screen</Text>
+      </Row>
+    </Rows>
+  ),
+};
+
 /** The left menu sets the icon of a feature, and every other place repeats it. */
 export const Features: Story = {
   render: () => (

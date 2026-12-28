@@ -145,7 +145,7 @@ function InputGroupAddon({
         {...withoutLayoutOverrides(props)}
         data-slot="input-group-addon"
         className={cn(
-          "flex shrink-0 items-center text-sm text-muted-foreground [&_svg:not([class*=size-])]:size-3.5",
+          "flex shrink-0 items-center text-sm text-muted-foreground [&_svg:not([class*=size-])]:size-4",
           align === "inline-start" && "order-first",
         )}
       />
@@ -199,7 +199,6 @@ function InputGroupButton({
       data-size={size}
       variant={variant}
       size={INPUT_GROUP_BUTTON_SIZES[size ?? "sm"]}
-      iconSize={size === "icon-xs" ? "medium" : undefined}
     />
   );
 }

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { announce, isComposing } from "@ui-sdk/core";
 import { TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -70,6 +70,8 @@ export type VideoTextListProps = {
   onNext: (id: string) => void;
   /** Escape in a translation. */
   onLeave: (id: string) => void;
+  /** What the agent changed in a text, under its translation. */
+  agentChangeOf?: (id: string, number: number) => ReactNode;
 };
 
 /**
@@ -90,6 +92,7 @@ export function VideoTextList({
   onRestore,
   onNext,
   onLeave,
+  agentChangeOf,
 }: VideoTextListProps) {
   const intl = useIntl();
   const removed = useRemovedRow(elements, elementKey);
@@ -234,6 +237,7 @@ export function VideoTextList({
                   onKeyDown={(event) => onTranslationKeyDown(event, index)}
                 />
               )}
+              {agentChangeOf?.(element.id, number)}
               {longer === null ? null : (
                 <Box paddingX="1u">
                   <Row spacing="0.5u" alignY="start">

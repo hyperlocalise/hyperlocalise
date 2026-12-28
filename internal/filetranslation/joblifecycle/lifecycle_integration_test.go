@@ -577,3 +577,100 @@ func TestAFailedRetryKeepsTheLanguagesTheJobHad(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, string(want), string(job.OutcomePayload))
 }
+
+// incompleteJob is a job whose only file is an incomplete German one, and which someone then
+// retried for its unfinished languages. retryRun holds it.
+func (f fixture) incompleteJob(t *testing.T, store *Store, retryRun string) (jobID string, german IncompleteFile) {
+	t.Helper()
+	ctx := t.Context()
+	jobID = f.seedJob(t, nil)
+	german = IncompleteFile{OutputFile: f.jobOutput(t, jobID, "run_1", "de-DE"), FailedCount: 1, TotalCount: 40}
+	failed := []string{"fr-FR", "de-DE"}
+	_, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "run_1"})
+	require.NoError(t, err)
+	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{
+		JobID: jobID, WorkflowRunID: "run_1",
+		Events: LocaleOutcomeEvents(nil, failed, map[string]LocaleFailure{"de-DE": {Cause: "model_timeout", File: &german}}, nil),
+	}))
+	require.NoError(t, store.Complete(ctx, CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_1", IncompleteFiles: []IncompleteFile{german}, FailedLocales: failed,
+	}))
+	require.Equal(t, []IncompleteFile{german}, f.incompleteFiles(t, jobID))
+	_, err = f.pool.Exec(ctx, `update jobs set status = 'queued', workflow_run_id = null, outcome_payload = null where id = $1`, jobID)
+	require.NoError(t, err)
+	_, err = f.pool.Exec(ctx, `insert into job_events (job_id, organization_id, type, payload)
+        values ($1, $2, 'job_retried', '{"targetLocales":["fr-FR","de-DE"],"previousStatus":"succeeded"}')`, jobID, f.orgID)
+	require.NoError(t, err)
+	_, err = store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: retryRun})
+	require.NoError(t, err)
+	return jobID, german
+}
+
+func (f fixture) incompleteFiles(t *testing.T, jobID string) []IncompleteFile {
+	t.Helper()
+	stored, err := GetStored(t.Context(), f.pool, jobID, f.projectID)
+	require.NoError(t, err)
+	require.Equal(t, "succeeded", stored.Status)
+	var outcome struct {
+		OutputFiles     []OutputFile     `json:"outputFiles"`
+		IncompleteFiles []IncompleteFile `json:"incompleteFiles"`
+	}
+	require.NoError(t, json.Unmarshal(stored.OutcomePayload, &outcome))
+	for _, file := range outcome.OutputFiles {
+		require.NotEqual(t, "de-DE", file.Locale, "an incomplete file is never an output file")
+	}
+	return outcome.IncompleteFiles
+}
+
+func TestARetryThatFailsKeepsAnIncompleteFile(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+	jobID, german := f.incompleteJob(t, store, "run_2")
+	// The retry's own failure, which has no file, comes after the one that does.
+	require.NoError(t, store.RecordEvents(t.Context(), RecordEventsInput{
+		JobID: jobID, WorkflowRunID: "run_2", Events: LocaleOutcomeEvents(nil, []string{"fr-FR", "de-DE"}, nil, nil),
+	}))
+	job, err := store.Fail(t.Context(), FailInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", Code: CodeFileTranslationFailed, Message: "it failed",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "succeeded", job.Status)
+	require.Equal(t, []IncompleteFile{german}, f.incompleteFiles(t, jobID))
+}
+
+func TestARetryThatFinishesALanguageReplacesItsIncompleteFile(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+
+	// French finishes and German does worse: its earlier file stays.
+	jobID, german := f.incompleteJob(t, store, "run_2")
+	french := f.jobOutput(t, jobID, "run_2", "fr-FR")
+	require.NoError(t, store.Complete(t.Context(), CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", OutputFiles: []OutputFile{french}, FailedLocales: []string{"de-DE"},
+	}))
+	require.Equal(t, []IncompleteFile{german}, f.incompleteFiles(t, jobID))
+
+	// German finishes: only its complete file is left.
+	jobID, _ = f.incompleteJob(t, store, "run_2")
+	require.NoError(t, store.Complete(t.Context(), CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2",
+		OutputFiles: []OutputFile{f.jobOutput(t, jobID, "run_2", "de-DE")}, FailedLocales: []string{"fr-FR"},
+	}))
+	stored, err := GetStored(t.Context(), pool, jobID, f.projectID)
+	require.NoError(t, err)
+	require.NotContains(t, string(stored.OutcomePayload), "incompleteFiles")
+}
+
+func TestCancellingARetryKeepsAnIncompleteFile(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+	jobID, german := f.incompleteJob(t, store, "run_2")
+	outcome := map[string]any{}
+	require.NoError(t, pgx.BeginFunc(t.Context(), pool, func(tx pgx.Tx) error {
+		return KeepFilesOnCancel(t.Context(), tx, jobID, outcome)
+	}))
+	require.Equal(t, []IncompleteFile{german}, outcome["incompleteFiles"])
+}

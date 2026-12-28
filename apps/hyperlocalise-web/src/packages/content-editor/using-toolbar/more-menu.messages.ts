@@ -25,6 +25,12 @@ export const contentEditorOverflowMenuMessages = defineMessages({
     id: "cx3+OxbAb3",
     description: "Overflow menu item that opens the filtered export dialog",
   },
+  copyTranslation: {
+    defaultMessage: "Copy whole translation",
+    id: "EP4lY52EHR",
+    description:
+      "Overflow menu item that copies every translation of the open file as text, also those the list doesn't show",
+  },
   importBilingualFile: {
     defaultMessage: "Import bilingual file…",
     id: "cxb+FsoLJb",

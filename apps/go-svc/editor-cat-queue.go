@@ -214,8 +214,10 @@ type editorCatQueueQuery struct {
 	textCollation string
 	// wholeWord leaves out a match of search inside a longer word.
 	wholeWord bool
-	offset    int
-	limit     int
+	// pattern is the search as a regular expression, when it is one. It is nil for a plain search.
+	pattern *regexp.Regexp
+	offset  int
+	limit   int
 	// afterID is the last string of the page before this one, when the reader has it. offset still
 	// says where the page starts, for the lists that cannot start at a string.
 	afterID     pgtype.UUID
@@ -265,9 +267,15 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		return editorCatQueueQuery{}, err
 	}
 	wholeWord := false
-	if advancedFilter != nil && advancedFilter.WholeWord {
-		wholeWord = search != ""
-		advancedFilter.WholeWord = false
+	var pattern *regexp.Regexp
+	if advancedFilter != nil && (advancedFilter.WholeWord || advancedFilter.Regex) {
+		wholeWord = advancedFilter.WholeWord && search != ""
+		if advancedFilter.Regex && search != "" {
+			if pattern, err = compileEditorCatFindPattern(search, false); err != nil {
+				return editorCatQueueQuery{}, err
+			}
+		}
+		advancedFilter.WholeWord, advancedFilter.Regex = false, false
 		advancedFilter = compactEditorCatAdvancedFilter(*advancedFilter)
 	}
 	if advancedFilter != nil {
@@ -295,6 +303,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		targetLocale:         targetLocale,
 		search:               search,
 		wholeWord:            wholeWord,
+		pattern:              pattern,
 		queueFilter:          queueFilter,
 		queueFilterQualifier: queueFilterQualifier,
 		queueSort:            queueSort,
@@ -344,6 +353,7 @@ func (api *editorCatAPI) loadQueue(r *http.Request, actor editorCatActor, projec
 		"has_after", query.afterID.Valid,
 		"has_search", query.search != "",
 		"whole_word", query.wholeWord,
+		"regex", query.pattern != nil,
 		"match_any", query.advancedFilter.matchesAny(),
 		"grouped", query.grouped,
 	)
@@ -883,8 +893,12 @@ func editorCatNFCTextSQL(textExpr string) string {
 // PostgreSQL plans that statement knowing how many there are. It cannot estimate a search well, and
 // could repeat the whole search for every file, or for every string right after an import.
 //
-// A search for whole words also reads the texts it found, and editorCatContainsWord decides.
+// A search for whole words also reads the texts it found, and editorCatContainsWord decides. A
+// regular expression is matched by searchEditorCatKeysByPattern.
 func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, projectID string, query editorCatQueueQuery, sourceFileID *string) ([]pgtype.UUID, error) {
+	if query.pattern != nil {
+		return searchEditorCatKeysByPattern(ctx, tx, organizationID, projectID, query, sourceFileID)
+	}
 	// The unit separator joins the parts of the key text, so a match never spans two of them.
 	search := strings.ReplaceAll(query.search, "\x1f", "")
 	pattern := "%" + escapeEditorCatIlike(search) + "%"
@@ -923,18 +937,7 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 			return matches, nil
 		}
 	}
-	args := []any{organizationID, projectID, pattern, query.targetLocale}
-	scope := `s.branch_name=$5`
-	if sourceFileID != nil {
-		scope = `s.repository_source_file_id=$5`
-		args = append(args, *sourceFileID)
-	} else {
-		args = append(args, query.branch)
-	}
-	if query.nearby != nil {
-		args = append(args, query.nearby)
-		scope += ` and s.id=any($6::uuid[])`
-	}
+	scope, args := editorCatSearchedStringsSQL(query, sourceFileID, []any{organizationID, projectID, pattern, query.targetLocale})
 	rows, err := tx.Query(ctx, `
         select s.id`+allText+`
         from project_translation_keys s
@@ -948,6 +951,24 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 	}
 	matches, _, err := collectEditorCatSearchMatches(rows, word)
 	return matches, err
+}
+
+// editorCatSearchedStringsSQL holds a search that reads the queue's strings, aliased s, to its file
+// or branch, and to the strings near a page when it has them. It adds what it needs to args.
+func editorCatSearchedStringsSQL(query editorCatQueueQuery, sourceFileID *string, args []any) (string, []any) {
+	scope := `s.branch_name=$`
+	if sourceFileID != nil {
+		scope = `s.repository_source_file_id=$`
+		args = append(args, *sourceFileID)
+	} else {
+		args = append(args, query.branch)
+	}
+	scope += strconv.Itoa(len(args))
+	if query.nearby != nil {
+		args = append(args, query.nearby)
+		scope += ` and s.id=any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
+	return scope, args
 }
 
 // collectEditorCatSearchMatches returns the ids of a search's rows and how many rows there were.

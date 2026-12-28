@@ -111,6 +111,7 @@ var editorListRequests = []struct{ name, query string }{
 	{"group and sort by translation", "sourcePath=*&grouped=true&queueSort=target_text_asc"},
 	{"filter by untranslated", "sourcePath=*&queueFilter=untranslated"},
 	{"search whole words", "sourcePath=*&search=settings&queueAdvanced=" + url.QueryEscape(`{"wholeWord":true}`)},
+	{"search a regular expression", "sourcePath=*&search=" + url.QueryEscape(`settings?\b.*\d$`) + "&queueAdvanced=" + url.QueryEscape(`{"regex":true}`)},
 	{"filter by repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"repeated"}`)},
 	{"filter by not repeated", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"repetitions":"not_repeated"}`)},
 	{"filter by only numbers", "sourcePath=*&queueAdvanced=" + url.QueryEscape(`{"numbers":"only"}`)},

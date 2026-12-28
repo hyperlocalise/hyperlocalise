@@ -37,7 +37,11 @@ import { cn } from "@/lib/primitives/cn";
 import type { JobAssignee, JobDetailField, JobEventNames, JobRetryPlan } from "./job-event";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { Language } from "@/components/ui/language";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import {
+  formatFullDay,
+  formatRelativeTimestamp,
+  formatTimestamp,
+} from "@/lib/time-zone/format-timestamp";
 import { percentOf } from "@/lib/primitives/percent-done";
 
 import {
@@ -185,10 +189,8 @@ function formatDueDay(
   to: string | null | undefined,
   intl: IntlShape,
 ) {
-  const day = (time: string) => intl.formatDate(time, { dateStyle: "medium" });
-  return from && to && day(from) === day(to)
-    ? intl.formatDate(value, { dateStyle: "medium", timeStyle: "short" })
-    : day(value);
+  const day = (time: string) => formatFullDay(time, intl);
+  return from && to && day(from) === day(to) ? formatTimestamp(value, intl) : day(value);
 }
 
 function ActionEntry({
@@ -418,7 +420,7 @@ function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
           values={{
             attempt: retry.attempt,
             max: retry.maxAttempts,
-            time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now),
+            time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now, { inSentence: true }),
           }}
         />
       </Text>

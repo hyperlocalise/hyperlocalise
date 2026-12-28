@@ -193,6 +193,26 @@ export const NoWholeWordOfAnyStatus: Story = {
   },
 };
 
+export const NoMatchOfARegularExpression: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ContentEditorQueueEmptyState
+        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        filters={{
+          queueFilter: "all",
+          search: "colou?r",
+          queueAdvanced: { regex: true },
+          tagsShown: true,
+        }}
+        onReset={fn()}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText("Regular expression: “colou?r”")).toBeVisible();
+  },
+};
+
 export const NoStringsWithFilters: Story = {
   render: () => (
     <Box padding="3u">

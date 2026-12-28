@@ -113,6 +113,7 @@ import {
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
 } from "@/packages/screenshots/matching-strings/match-strings-dialog";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { screenshotsPageMessages as messages } from "./screenshots-page.messages";
 
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
@@ -1131,7 +1132,7 @@ function ScreenshotCard({
 }) {
   const intl = useIntl();
   const name = screenshotName(screenshot, intl);
-  const date = intl.formatDate(screenshot.createdAt, { dateStyle: "medium" });
+  const date = formatRelativeTimestamp(screenshot.createdAt, intl, undefined, { inSentence: true });
   const added = screenshot.createdBy?.name
     ? intl.formatMessage(messages.addedBy, { name: screenshot.createdBy.name, date })
     : intl.formatMessage(messages.addedAt, { date });
@@ -1277,7 +1278,7 @@ function ScreenshotCard({
                   />
                 }
               >
-                <Spinner size="xs" />
+                <Spinner size="sm" />
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {matchStatusLabel}
                 </Text>

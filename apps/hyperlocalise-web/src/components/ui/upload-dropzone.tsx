@@ -299,7 +299,7 @@ export function UploadDropzone({
           {!f ? (
             <>
               <span className="upl-icon">
-                <UploadSimpleIcon size={18} weight="regular" />
+                <UploadSimpleIcon size={20} weight="regular" />
               </span>
               <span className="upl-say">
                 <b>{idleLabel}</b> <span>{hintLabel}</span>

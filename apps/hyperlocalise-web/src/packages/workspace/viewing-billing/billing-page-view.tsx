@@ -29,6 +29,7 @@ import { Meter } from "@/components/ui/meter";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import { formatDay, formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import type { AiCredit, BillingPlan, PlanOffer } from "./billing";
 import { billingSettingsContentMessages as messages } from "./billing.messages";
@@ -277,7 +278,7 @@ export function BillingPageView({
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...messages.viewAllInvoices} />
-                <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+                <ArrowSquareOutIcon aria-hidden className="size-4" />
               </button>
             ) : null
           }
@@ -308,10 +309,10 @@ export function BillingPageView({
                           rel="noreferrer"
                           className="hover:underline"
                         >
-                          {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
+                          {formatFullDay(invoice.createdAt, intl)}
                         </a>
                       ) : (
-                        intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
+                        formatFullDay(invoice.createdAt, intl)
                       )}
                     </Text>
                     <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -516,10 +517,7 @@ function BillingAiCreditCard({
                 <FormattedMessage
                   {...messages.resetsOn}
                   values={{
-                    date: intl.formatDate(new Date(credit.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(credit.resetAt, intl),
                   }}
                 />
               </Text>

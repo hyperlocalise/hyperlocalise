@@ -35,7 +35,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Text } from "@/components/ui/typography";
 import { WrittenBy } from "@/components/ui/written-by";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatTimeOfDay, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
 import type {
   ActivityLogActor,
@@ -443,7 +443,7 @@ function TextRow({
         <Collapsible>
           <CollapsibleTrigger variant="text" size="xsmall">
             <FormattedMessage {...messages.edits} values={{ count: entry.saves.length }} />
-            <CaretDownIcon aria-hidden className="size-3 group-aria-expanded:rotate-180" />
+            <CaretDownIcon aria-hidden className="size-3.5 group-aria-expanded:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent paddingTop="1u">
             <List ordered spacing="1.5u">
@@ -451,7 +451,7 @@ function TextRow({
                 <Box key={save.version.id} tagName="li" border="start" paddingStart="1.5u">
                   <Row spacing="1u" alignY="center" align="spaceBetween">
                     <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                      {intl.formatDate(save.version.createdAt, { timeStyle: "short" })}
+                      {formatTimeOfDay(save.version.createdAt, intl)}
                     </Text>
                     {onRestore && !save.isCurrentText ? (
                       <RestoreButton

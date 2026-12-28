@@ -189,7 +189,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasPreviousSegment}
             aria-label={intl.formatMessage(stringHeaderMessages.previousSegmentAria)}
           >
-            <BackIcon className="size-4" />
+            <BackIcon />
           </Button>
           <Button
             variant="ghost"
@@ -198,7 +198,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasNextSegment}
             aria-label={intl.formatMessage(stringHeaderMessages.nextSegmentAria)}
           >
-            <ForwardIcon className="size-4" />
+            <ForwardIcon />
           </Button>
         </Box>
       </Box>

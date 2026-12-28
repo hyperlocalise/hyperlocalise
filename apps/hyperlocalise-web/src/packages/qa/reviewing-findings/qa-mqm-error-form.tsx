@@ -353,7 +353,7 @@ export function QaMqmErrorForm({
                   aria-label={intl.formatMessage(m.clearSelection)}
                   onClick={() => marked.clear()}
                 >
-                  <XIcon aria-hidden className="size-3" />
+                  <XIcon aria-hidden />
                 </Button>
               </span>
             ) : (

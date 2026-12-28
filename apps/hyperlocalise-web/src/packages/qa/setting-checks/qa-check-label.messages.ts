@@ -106,6 +106,12 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: AI check for grammar mistakes in a translation",
     id: "YIQA/M8s0K",
   },
+  unedited_match: {
+    defaultMessage: "Unedited memory match",
+    description:
+      "QA review: check for a translation used from a similar translation memory entry without a change",
+    id: "4O25Uzfohe",
+  },
   reviewer_annotation: {
     defaultMessage: "Marked by a reviewer",
     description: "QA review: an MQM error a reviewer marked by hand in a translation",

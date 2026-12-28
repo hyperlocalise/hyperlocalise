@@ -34,7 +34,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { WrittenBy } from "@/components/ui/written-by";
 import { contentLang } from "@/lib/i18n/content-language";
 import { formatModelName } from "@/lib/models/format-model-name";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatFullDay, formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 
@@ -267,7 +267,7 @@ function WhatAiUsed({
             <NumberSource kind="estimated">
               <FormattedMessage
                 {...messages.qualitySource}
-                values={{ date: intl.formatDate(quality.estimatedAt, { dateStyle: "medium" }) }}
+                values={{ date: formatFullDay(quality.estimatedAt, intl) }}
               />
             </NumberSource>
           </Rows>
@@ -343,7 +343,7 @@ function TermLine({
       >
         {term.source}
       </mark>{" "}
-      <ForwardIcon aria-hidden className="inline size-3 text-muted-foreground" />{" "}
+      <ForwardIcon aria-hidden className="inline size-4 text-muted-foreground" />{" "}
       <Text tagName="span" size="inherit" lang={contentLang(targetLocale)}>
         {term.target}
       </Text>

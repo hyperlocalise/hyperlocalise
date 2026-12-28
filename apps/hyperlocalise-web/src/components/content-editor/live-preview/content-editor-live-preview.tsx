@@ -86,7 +86,7 @@ export const ContentEditorLivePreview = observer(function ContentEditorLivePrevi
           variant="outline"
           onClick={connected ? controller.focus : () => controller.open(site, targetLocale)}
         >
-          <AppWindowIcon className="size-4" data-icon="inline-start" />
+          <AppWindowIcon data-icon="inline-start" />
           <FormattedMessage
             {...(connected
               ? messages.showWindow

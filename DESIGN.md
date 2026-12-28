@@ -216,6 +216,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Features and Statuses stories in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-24: "some icons shouldn't be confusing like question mark for queries, usually it meant for help", then chose "One icon per meaning, everywhere" -->
 
+- **An icon's size follows the text beside it. There are four sizes.**
+
+  | Size | Class      | Where                                                                                  |
+  | ---- | ---------- | -------------------------------------------------------------------------------------- |
+  | 14px | `size-3.5` | Beside 12px text, and in buttons up to 24px high                                       |
+  | 16px | `size-4`   | Beside 14px and 16px text, and in higher buttons, also when the button has only an icon |
+  | 20px | `size-5`   | In the side rails, and beside a page title                                             |
+  | 24px | `size-6`   | The picture on an empty screen or a large tile                                         |
+
+  Buttons, menus, tabs, badges and fields size the icons in them, so an icon there has no size of its own. In a component that goes beside text of any size, `size-icon` picks 14px or 16px from the font size.
+  Why: with sizes two pixels apart and no rule, neighbours never matched, and the smallest icons, such as QA problems, were the hardest to see.
+  Not for: marks inside a circle, a checkbox or an avatar, brand logos and [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx).
+  Lint: `hyperlocalise/icon-size`.
+  Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
+  <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.
@@ -307,6 +323,23 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
   Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
   <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
+
+- **When something happened is how long ago it was today, and its day after that: [`RelativeTime`](apps/hyperlocalise-web/src/components/ui/relative-time.tsx). A record that people look up later, such as a release, an import, an invoice or a run, always has its full date and time: `ExactTime`.**
+
+  | When              | Lists and cards        | Narrow rows and comments (`format="compact"`) |
+  | ----------------- | ---------------------- | -------------------------------- |
+  | Under a minute    | `Now`                  | `now`                            |
+  | Today             | `12 minutes ago`       | `12m`, `3h`                      |
+  | Yesterday         | `Yesterday, 9:20 AM`   | `23h`, `1d`                      |
+  | Earlier           | `Dec 12`               | `2d`, and `Dec 12` after a week  |
+  | In another year   | `Nov 4, 2025`          | `Nov 4, 2025`                    |
+
+  Days are calendar days in the time zone from the person's Preferences. The weekday, full date, time and time zone show on hover. Text that isn't JSX uses the functions in [`format-timestamp.ts`](apps/hyperlocalise-web/src/lib/time-zone/format-timestamp.ts). After other words the first letter stays small, with `inSentence`: "Synced yesterday, 9:20 AM". Name a time zone in the text only when the time isn't in the person's own, as for a Hyperlab experiment. Reports count in UTC days. The month is always a word, because 6/7 is June in one country and July in another.
+  Why: the same moment read "yesterday", "1d", "2 days ago" or "6/7/2026" on different screens, and run steps were in UTC. A translator needs "how fresh is this?" for today and a day to point to for the rest.
+  Not for: a due date, which is a `DueDate`, and a chart's axis.
+  Lint: `hyperlocalise/one-date-look`.
+  Example: the stories in [`relative-time.stories.tsx`](apps/hyperlocalise-web/src/components/ui/relative-time.stories.tsx).
+  <!-- 2026-12-28: chose "A. How long ago, then the day" out of three mock-ups (HL-2631) -->
 
 - **Percent done is a whole number, rounded down: 99.6% reads as 99%, and 100% means nothing is left. Work that has started reads as "<1%", never 0%. Use `percentDone` in a message with a percent sign and `formatPercentDone` elsewhere, both from [`percent-done.ts`](apps/hyperlocalise-web/src/lib/primitives/percent-done.ts).**
   [`Meter`](apps/hyperlocalise-web/src/components/ui/meter.tsx) keeps a gap at its end until everything is done. When the parts of one whole stand side by side, what is left gets the rest, so that they add up to 100%.
@@ -573,6 +606,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx) and [`video-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-text-list.tsx).
   <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype for images, and over "Timeline" and "Scene by scene" for videos; the quote is from 2026-12-24 -->
 
+- **Images and videos are edited on the same screen, [`PictureStudio`](apps/hyperlocalise-web/src/packages/content-editor/arranging-pictures/picture-studio.tsx): the picture fits the middle on a neutral stage, its tools and its time are below it, and its words are beside it and scroll by themselves. One button at the end of the words is the next step, with the same words for both: Localise, Update when changes wait, Regenerate when none do. What went wrong is said above that button. Every language is on the left with a small picture and where it stands, or in a strip above the picture where the screen is narrow, and opening one saves the words first. F gives the picture the room of the other panels, with its own panels as cards on the stage, and H shows it alone. The same elements stay, so a video keeps playing.**
+  Why: people move between images and videos of one campaign, and shouldn't look for the same step in two places.
+  Example: [`image-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-workspace.tsx) and [`video-workspace.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-videos/video-workspace.tsx).
+  <!-- 2026-12-28: "I like studio with the flexibility option for wider focus on the assets", then "Build it, Iris first" (HL-2630) -->
+
+- **The agent works beside a picture, in a line under its words that is at the same place for images and videos ([`AskAgent`](apps/hyperlocalise-web/src/packages/content-editor/asking-the-agent/ask-agent.tsx)). What it changes shows under each text as old and new with Keep and Undo. It only changes the draft: the person saves and updates the picture. A text that someone changed while the agent worked stays theirs, and the agent's words are offered with Use and Dismiss. "Open chat" shows the whole conversation.**
+  <!-- 2026-12-28: "this should allow collaboration ui ux with agent" (HL-2630) -->
 - **Sound looks the same everywhere: the original above a line and its translation below it, on one time scale ([`SoundWave`](apps/hyperlocalise-web/src/components/ui/sound-wave.tsx)). The original is grey and the translation has its speaker's color. What people hear is strong and the other is pale. Amber is what is still heard after the original has ended, with the length in words beside it. A sound on its own is on both sides of the line.**
   Why: translators check whether the new speech starts, pauses and ends with the original, and two waves on one line show that before they press Play.
   - A video on its own is a [`VideoPlayer`](apps/hyperlocalise-web/src/components/ui/video-player.tsx), never the browser's own controls. Other players call `claimPlayback` first.
@@ -650,7 +690,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 
-- **Numbers, dates and lists are written in the app's language, not the browser's. Use `intl.formatNumber` and `intl.formatDate`, or pass `intl.locale` to helpers outside React.**
+- **Numbers, dates and lists are written in the app's language, not the browser's. Use `intl.formatNumber` and, for dates, `RelativeTime` or `ExactTime`, or pass `intl.locale` to helpers outside React.**
   Why: with no locale, someone using the app in German on an English computer sees English dates inside German sentences.
   Lint: `hyperlocalise/require-format-locale`.
   Example: [`plan-usage.ts`](apps/hyperlocalise-web/src/lib/billing/plan-usage.ts).

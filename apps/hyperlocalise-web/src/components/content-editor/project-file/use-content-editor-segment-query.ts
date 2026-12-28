@@ -45,6 +45,7 @@ import {
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { isSearchPattern } from "@/packages/content-editor/filtering-strings/search-pattern";
 import type { NextUntranslatedLookup } from "@/components/content-editor/workspace/controllers/content-editor-navigation-controller";
 import { mergeContentEditorQueuePages } from "@/components/content-editor/queue/merge-content-editor-queue-pages";
 import {
@@ -101,6 +102,19 @@ function useDebouncedValue<T>(value: T, delayMs: number) {
   }, [delayMs, value]);
 
   return debouncedValue;
+}
+
+/**
+ * The search the list is read with. A half-typed regular expression is often no valid one, and the
+ * list then stays as the last valid search left it.
+ */
+function useLastValidSearch(search: string, regex: boolean) {
+  const isValid = useMemo(() => !regex || isSearchPattern(search), [regex, search]);
+  const [last, setLast] = useState({ search: "", regex: false });
+  if (isValid && (last.search !== search || last.regex !== regex)) {
+    setLast({ search, regex });
+  }
+  return isValid ? { search, regex, isValid } : { ...last, isValid };
 }
 
 function toServerQueueFilter(
@@ -213,8 +227,18 @@ export function useContentEditorSegmentQuery(input: {
     setQueueAdvanced(restoredQueue.queueAdvanced);
   }
   const limit = input.pageLimit ?? defaultCatPageLimit;
-  const debouncedSearch = useDebouncedValue(search, 300);
-  const isSearchPending = search !== debouncedSearch;
+  const settledSearch = useDebouncedValue(search, 300);
+  const isSearchPending = search !== settledSearch;
+  const {
+    search: debouncedSearch,
+    regex: listRegex,
+    isValid: isSearchValid,
+  } = useLastValidSearch(settledSearch, Boolean(queueAdvanced?.regex));
+  // What the list is read with. It differs from what is typed only while that is no valid pattern.
+  const listAdvanced = useMemo(
+    () => (isSearchValid ? queueAdvanced : { ...queueAdvanced, regex: listRegex || undefined }),
+    [isSearchValid, listRegex, queueAdvanced],
+  );
   const serverQueueFilter = toServerQueueFilter(queueFilter);
   const discoveredExternalResourceIdRef = useRef<string | null>(input.externalResourceId ?? null);
 
@@ -239,7 +263,7 @@ export function useContentEditorSegmentQuery(input: {
     return input.externalResourceId ?? discoveredExternalResourceIdRef.current;
   }, [input.externalResourceId]);
 
-  const serializedQueueAdvanced = advancedQueueFilterRequestParam(queueAdvanced);
+  const serializedQueueAdvanced = advancedQueueFilterRequestParam(listAdvanced);
   const baseQueryKey = useMemo(
     () =>
       projectFileCatBaseQueryKey({
@@ -693,6 +717,7 @@ export function useContentEditorSegmentQuery(input: {
     setQueueFilterQualifier,
     queueAdvanced,
     setQueueAdvanced,
+    listAdvanced,
     debouncedSearch,
     isSearchPending,
     pagination,

@@ -38,25 +38,15 @@ const DISC_CLASS_NAMES = {
  * The icon that carries a row's only colour, so its text stays neutral. Leave out `label` when the
  * text beside it already says so.
  */
-export function StatusIcon({
-  status,
-  size = "default",
-  label,
-}: {
-  status: StatusPanelStatus;
-  /** `small` is 14px, for a `StatusPanel`. `default` is 16px. */
-  size?: "small" | "default";
-  label?: string;
-}) {
+export function StatusIcon({ status, label }: { status: StatusPanelStatus; label?: string }) {
   const a11y = label
     ? ({ role: "img", "aria-label": label } as const)
     : ({ "aria-hidden": true } as const);
-  const sizeClassName = size === "small" ? "size-3.5" : "size-4";
-  const quietClassName = cn(sizeClassName, "shrink-0 text-subtle-foreground");
+  const quietClassName = "size-4 shrink-0 text-subtle-foreground";
 
   switch (status) {
     case "working":
-      return <AgentLoader label={label} size={size === "small" ? "small" : "medium"} />;
+      return <AgentLoader label={label} />;
     case "waiting":
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
@@ -64,11 +54,11 @@ export function StatusIcon({
     case "passed":
     case "failed":
       return (
+        // oxlint-disable-next-line hyperlocalise/icon-size -- a mark inside a circle
         <span
           {...a11y}
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
-            sizeClassName,
+            "flex size-4 shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
             DISC_CLASS_NAMES[status],
           )}
         >
@@ -263,8 +253,8 @@ export function StatusPanelRow({
           : "max-sm:group-data-phone-pills/pills:rounded-full max-sm:group-data-phone-pills/pills:bg-muted max-sm:group-data-phone-pills/pills:px-3",
       )}
     >
-      <div className="group/line flex min-h-7 items-center gap-2 max-sm:group-data-phone-pills/pills:min-h-9 [&>svg]:size-3.5 [&>svg]:shrink-0">
-        {status ? <StatusIcon status={status} size="small" label={statusLabel} /> : icon}
+      <div className="group/line flex min-h-7 items-center gap-2 max-sm:group-data-phone-pills/pills:min-h-9 [&>svg]:size-4 [&>svg]:shrink-0">
+        {status ? <StatusIcon status={status} label={statusLabel} /> : icon}
         <span className="min-w-0 truncate">{label}</span>
         {detail ? (
           <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
@@ -278,7 +268,7 @@ export function StatusPanelRow({
           {/* Each item draws its own part of the line that ties it to the row's icon. */}
           <ul
             role="list"
-            className="list-none ps-5.5 [&>li]:relative [&>li]:before:absolute [&>li]:before:-start-3.75 [&>li]:before:top-0 [&>li]:before:h-1/2 [&>li]:before:w-2.5 [&>li]:before:rounded-es-md [&>li]:before:border-s [&>li]:before:border-b [&>li]:before:border-border [&>li:not(:last-child)]:after:absolute [&>li:not(:last-child)]:after:-start-3.75 [&>li:not(:last-child)]:after:inset-y-0 [&>li:not(:last-child)]:after:border-s [&>li:not(:last-child)]:after:border-border"
+            className="list-none ps-6 [&>li]:relative [&>li]:before:absolute [&>li]:before:-start-4 [&>li]:before:top-0 [&>li]:before:h-1/2 [&>li]:before:w-2.5 [&>li]:before:rounded-es-md [&>li]:before:border-s [&>li]:before:border-b [&>li]:before:border-border [&>li:not(:last-child)]:after:absolute [&>li:not(:last-child)]:after:-start-4 [&>li:not(:last-child)]:after:inset-y-0 [&>li:not(:last-child)]:after:border-s [&>li:not(:last-child)]:after:border-border"
           >
             {children ?? lastChildren}
           </ul>
@@ -327,7 +317,7 @@ const PHONE_PILL_CLASS_NAME =
   "max-sm:group-data-phone-pills/pills:mx-0 max-sm:group-data-phone-pills/pills:[&_button]:h-9 max-sm:group-data-phone-pills/pills:[&_button]:rounded-full max-sm:group-data-phone-pills/pills:[&_button]:border-border max-sm:group-data-phone-pills/pills:[&_button]:px-3";
 
 const CONTROL_CLASS_NAME =
-  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100 [&_[data-slot=control-failure]]:px-2 [&_[data-slot=control-failure]_button]:h-5";
+  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-4 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100 [&_[data-slot=control-failure]]:px-2 [&_[data-slot=control-failure]_button]:h-5";
 
 /**
  * A row or an item that is a control with 8px of padding at its sides, such as a status `Select`
@@ -429,7 +419,7 @@ export function StatusPanelProperty({
           !labelHidden && "gap-2",
         )}
       >
-        {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
+        {PropertyIcon ? <PropertyIcon aria-hidden className="size-4 shrink-0" /> : null}
         {/* An empty line holds the icon level with the value's first line. */}
         {labelHidden ? (
           <>

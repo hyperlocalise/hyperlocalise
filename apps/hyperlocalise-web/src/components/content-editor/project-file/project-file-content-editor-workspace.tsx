@@ -116,6 +116,8 @@ import {
 import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/changing-strings/send-back";
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
+import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
+import { useCopyWholeTranslation } from "./use-copy-whole-translation";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
 import { useJobReferenceFiles } from "@/components/content-editor/reference-files/use-job-reference-files";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -133,7 +135,9 @@ import {
   type QaCheckPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
 import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
+import type { ContentEditorWorkspaceServices } from "@/components/content-editor/shared/dependencies";
 import { fetchEditorGrammarChecks, type GrammarAnswerCache } from "./content-editor-grammar-checks";
+import { uneditedMatchFormatCheck } from "./content-editor-unedited-match";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
@@ -543,6 +547,7 @@ export function ProjectFileContentEditorWorkspace({
     setQueueFilterQualifier,
     queueAdvanced,
     setQueueAdvanced,
+    listAdvanced,
     debouncedSearch,
     isSearchPending,
     pagination,
@@ -741,7 +746,7 @@ export function ProjectFileContentEditorWorkspace({
       queueSort,
       search.trim(),
       queueFilterQualifier ?? null,
-      serializeAdvancedQueueFilter(queueAdvanced) ?? null,
+      serializeAdvancedQueueFilter(listAdvanced) ?? null,
       isGrouped,
     ]),
     opensLink: linkedSearchActive,
@@ -764,7 +769,7 @@ export function ProjectFileContentEditorWorkspace({
     search,
     debouncedSearch,
     queueFilterQualifier,
-    queueAdvanced,
+    queueAdvanced: listAdvanced,
     dropSegmentLink: leftSegmentLink,
   });
 
@@ -801,13 +806,14 @@ export function ProjectFileContentEditorWorkspace({
           queueFilter: toServerQueueFilterForExport(queueFilter),
           queueSort,
           queueFilterQualifier,
-          queueAdvanced,
+          queueAdvanced: listAdvanced,
           externalResourceId,
           resourceType,
           sourcePaths: sourcePathsFilter,
           batchNativeTargets: isNativeProject,
           // The list shows the linked string alone: export only it, not every search match.
           onlySegment: linkedOnlySegment,
+          branch,
           intl,
         });
         if (truncated) {
@@ -829,6 +835,7 @@ export function ProjectFileContentEditorWorkspace({
       }
     },
     [
+      branch,
       goSvcClient,
       debouncedSearch,
       externalResourceId,
@@ -842,7 +849,7 @@ export function ProjectFileContentEditorWorkspace({
       queueFilter,
       queueSort,
       queueFilterQualifier,
-      queueAdvanced,
+      listAdvanced,
       resourceType,
       sourceLocale,
       sourcePath,
@@ -850,6 +857,23 @@ export function ProjectFileContentEditorWorkspace({
       targetLocale,
     ],
   );
+
+  const wholeTranslation = useCopyWholeTranslation({
+    failures,
+    sourceFileUrl:
+      contentEditorFile?.documentView?.sourceAssetUrl ??
+      contentEditorFile?.filePreview?.sourceAssetUrl,
+    goSvcClient,
+    organizationSlug,
+    projectId,
+    sourcePath,
+    targetLocale,
+    sourceLocale,
+    externalResourceId,
+    resourceType,
+    batchNativeTargets: isNativeProject,
+    branch,
+  });
 
   const handleImportBilingualFile = useCallback(
     async (
@@ -1509,6 +1533,14 @@ export function ProjectFileContentEditorWorkspace({
         signal: options?.signal,
       }),
     [acceptsWord, grammarAnswers, intl, organizationSlug, projectId, qaPolicy],
+  );
+
+  const checkUneditedMatch = useCallback<
+    NonNullable<ContentEditorWorkspaceServices["checkUneditedMatch"]>
+  >(
+    (segment, value, matches, savedOrigin) =>
+      uneditedMatchFormatCheck({ segment, value, matches, savedOrigin, policy: qaPolicy }),
+    [qaPolicy],
   );
 
   const { getScanChecks, runQaChecks } = useCatScanFindings({
@@ -3020,7 +3052,7 @@ export function ProjectFileContentEditorWorkspace({
         search: debouncedSearch,
         queueFilter: toServerQueueFilterForExport(queueFilter),
         queueFilterQualifier,
-        queueAdvanced: advancedQueueFilterRequestParam(queueAdvanced) ?? undefined,
+        queueAdvanced: advancedQueueFilterRequestParam(listAdvanced) ?? undefined,
       });
     const options = withCatBranch(branch);
     return {
@@ -3058,7 +3090,7 @@ export function ProjectFileContentEditorWorkspace({
     isNativeProject,
     organizationSlug,
     projectId,
-    queueAdvanced,
+    listAdvanced,
     queueFilter,
     queueFilterQualifier,
     refreshAfterReplace,
@@ -3409,6 +3441,14 @@ export function ProjectFileContentEditorWorkspace({
                                                 !taskScoped
                                                   ? runGuidelineExplain
                                                   : undefined,
+                                              checkUneditedMatch:
+                                                isNativeProject &&
+                                                qaCheckLevelForLocale(
+                                                  qaPolicy.unedited_match,
+                                                  targetLocale,
+                                                ).enabled
+                                                  ? checkUneditedMatch
+                                                  : undefined,
                                               runGrammarCheck:
                                                 isNativeProject &&
                                                 aiFeaturesAllowed &&
@@ -3589,6 +3629,13 @@ export function ProjectFileContentEditorWorkspace({
                                             referenceFileCount={referenceFilesQuery.data?.length}
                                             onDownloadFilteredView={handleDownloadFilteredView}
                                             isDownloadingFilteredView={isExporting}
+                                            onCopyTranslation={
+                                              targetLocale &&
+                                              !isContentEditorAllFilesSourcePath(sourcePath)
+                                                ? wholeTranslation.copy
+                                                : undefined
+                                            }
+                                            copyTranslationProgress={wholeTranslation.progress}
                                             onImportBilingualFile={
                                               isNativeProject &&
                                               canEditTranslations &&

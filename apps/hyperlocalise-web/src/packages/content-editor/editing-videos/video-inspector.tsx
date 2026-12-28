@@ -84,7 +84,7 @@ export function ContentEditorVideoInspector({
         spacing="0"
         height="fill"
       >
-        <Box paddingX="2u" paddingY="1.5u">
+        <Box paddingX="2u" paddingY="1u">
           <Row
             spacing="1u"
             alignX="spaceBetween"
