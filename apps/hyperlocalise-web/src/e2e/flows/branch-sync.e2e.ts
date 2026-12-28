@@ -12,8 +12,6 @@
  */
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
-
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   approveTranslation,
@@ -118,7 +116,7 @@ describe("syncing a version branch from its parent", () => {
         ...NO_CHANGES,
         changed: 1,
       });
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       expect(await readStrings(projectId, "main")).toEqual(synced);
     },
     TEST_TIMEOUT_MS,
@@ -249,7 +247,7 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       expect(await readStrings(projectId, "main")).toEqual({ ...shown, help });
       expect(await readHiddenKeys(projectId, "main")).toEqual(["help"]);
     },
@@ -286,7 +284,7 @@ describe("syncing a version branch from its parent", () => {
         removed: 2,
       });
       await hideRemovedCheckbox(dialog).click();
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       expect(await readStrings(projectId, "main")).toEqual({ ...onMain, pay });
       expect(await readHiddenKeys(projectId, "main")).toEqual(["help", "promo"]);
     },
@@ -343,7 +341,7 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       expect(await readStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
@@ -366,7 +364,7 @@ describe("syncing a version branch from its parent", () => {
 
       const branchesPage = await openBranchesPage(page, project);
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       expect(await readStrings(projectId, "main")).toEqual(onMain);
     },
     TEST_TIMEOUT_MS,
@@ -431,7 +429,7 @@ describe("syncing a version branch from its parent", () => {
       expect(await requestSync("main")).toBe(404);
 
       const dialog = await openMergeDialog(page, branchesPage, BRANCH, NO_CHANGES);
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
       await syncButton(branchesPage, BRANCH).waitFor({
         state: "detached",
         timeout: PAGE_TIMEOUT_MS,

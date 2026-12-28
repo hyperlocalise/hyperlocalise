@@ -20,6 +20,11 @@ export type VisuallyHiddenProps = Omit<React.HTMLAttributes<HTMLElement>, "class
   tagName?: VisuallyHiddenTagName;
   /** Hides the text only in narrower windows, such as the label of a button that keeps its icon. */
   below?: LayoutBreakpoint;
+  /**
+   * Hides the text only where a table has little room for its columns, such as the word of a badge
+   * whose icon stays. On phones, where a row is a card, the text shows.
+   */
+  inNarrowTable?: boolean;
 };
 
 const belowClassNames = {
@@ -29,12 +34,17 @@ const belowClassNames = {
 } as const satisfies Record<LayoutBreakpoint, string>;
 
 /** Text for screen readers only, such as a label for an icon or a heading for a region. */
-function VisuallyHidden({ tagName: Tag = "span", below, ...props }: VisuallyHiddenProps) {
+function VisuallyHidden({
+  tagName: Tag = "span",
+  below,
+  inNarrowTable,
+  ...props
+}: VisuallyHiddenProps) {
   return (
     <Tag
       data-slot="visually-hidden"
       {...props}
-      className={below ? belowClassNames[below] : "sr-only"}
+      className={inNarrowTable ? "sm:@max-6xl:sr-only" : below ? belowClassNames[below] : "sr-only"}
     />
   );
 }

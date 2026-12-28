@@ -13,16 +13,19 @@ Native projects get **version branches** so you can translate a release without 
 | Upcoming release copy that must not change `main` yet | Create a branch from `main`, upload or translate there |
 | `main` moved forward while you translate | **Sync** on the branch to copy parent changes in |
 | Branch work is ready to ship | **Merge** into the parent branch |
-| Lock a line from new uploads | Turn on **Protect** for that branch |
+| Lock a line from new uploads | Select **Protect** in the branch's menu |
 
 Creating a project also creates its default branch, `main`. `main` is not protected until you turn protection on.
 
 ## Create a branch
 
 1. Open a **native** project → **Branches**.
-2. Enter a **Name** and optional **Title**.
-3. Choose **Copy from** (the parent branch to clone).
-4. Select **Create branch**.
+2. Select **New branch**.
+3. Enter a **Name** and optional **Title**.
+4. Choose **Copy from** (the parent branch to clone).
+5. Select **Create branch**.
+
+To start from another branch, open that branch's menu and select **New branch from** it. **Edit title** in the same menu changes a title later.
 
 Creation copies files, latest file versions, keys, and translations from the parent. Stored file blobs are shared; you do not duplicate upload storage.
 
@@ -36,7 +39,7 @@ Uploads, translation jobs, QA scans, and comments stay on the branch you are vie
 
 ## Sync from the parent
 
-When the parent branch changes, open **Branches**, choose the child branch, and select **Sync**. Use it before you merge long-running work so you see the latest parent state.
+When the parent branch changes, open **Branches** and select **Sync** in the row of the child branch. Use it before you merge long-running work so you see the latest parent state.
 
 Sync brings in what the parent changed since the branch was created or last synced:
 
@@ -54,12 +57,10 @@ When the parent changed the source text of a string, the branch's approved trans
 
 1. Open **Branches** and select **Merge** on the branch you are finishing.
 2. Review the counts for added, changed, conflicted, and removed keys.
-3. Pick a conflict strategy:
-   - **Keep this branch on conflicts** — use the branch's text.
-   - **Keep the parent on conflicts** — keep the parent's text.
+3. When there are conflicts, choose whose text to keep beside **Conflicts**. Each choice names the branch, for example **Keep main's text**, which is chosen at first, or **Keep Checkout's text**.
 
    A key is conflicted when both sides changed its source text, or the same translation, in different ways. When the source text is conflicted, translations changed on the branch follow the same choice as the source text.
-4. If the branch removed strings, choose whether to turn on **Hide strings removed on this branch**. It is off by default, so those strings stay visible on the parent.
+4. If the branch removed strings, choose beside **Removed** whether to hide them on the parent too, for example **Hide them on main too**. It is off by default, so those strings stay visible on the parent.
 5. Select **Merge branch**.
 
 A branch merges into the branch it was copied from, which may not be `main`. A protected parent accepts the merge. Merge or delete the branch's own child branches first.
@@ -71,7 +72,7 @@ A merge brings these to the parent:
 - **Jobs:** the branch's jobs, which then open the parent's files and strings.
 - **History:** translation history, comments, and the issues linked to the branch's strings. The editor's **Activity** panel on the parent shows the branch's edits, approvals and comments.
 
-Removed strings are never deleted from the parent. With **Hide strings removed on this branch** on, they are hidden there and keep their translations. A later upload that has them again shows them again.
+Removed strings are never deleted from the parent. When you choose to hide them, they are hidden there and keep their translations. A later upload that has them again shows them again.
 
 A translation that is locked on the parent keeps its text. When a merge changes source text, the project setting for changed source text decides whether the parent's approved translations go back to review.
 
@@ -87,13 +88,13 @@ Deleting a branch deletes its own screenshots.
 
 ## Protect a branch
 
-Turn on **Protect** on a branch to block new uploads and other writes to that branch's files. A protected branch cannot be deleted either. Use it on `main` when releases should only land through merge from a working branch.
+Open the menu of a branch and select **Protect** to block new uploads and other writes to that branch's files. A protected branch cannot be deleted either. Use it on `main` when releases should only land through merge from a working branch.
 
 **Use translation as source…** and the [send API](/platform/api#use-a-translation-as-another-projects-source) still read and write the default branch, `main`, only. Files on other branches are untouched.
 
 ## Delete a branch
 
-You can delete a branch that is not the default, is not protected, and has no active child branches. Select **Delete** on the branch, then confirm. Deleting removes branch metadata and branch-scoped content, including the branch's screenshots, and cannot be undone. You cannot delete `main`. To delete a protected branch, turn off **Protect** first.
+You can delete a branch that is not the default, is not protected, and has no active child branches. Open the branch's menu, select **Delete**, then confirm. Deleting removes branch metadata and branch-scoped content, including the branch's screenshots, and cannot be undone. You cannot delete `main`. To delete a protected branch, select **Stop protecting** first.
 
 ## CDN and API
 

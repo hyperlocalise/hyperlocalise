@@ -33,10 +33,18 @@ const projectBranch = vi.hoisted(() => ({
   createAndWait: vi.fn(),
   mergeAndWait: vi.fn(),
   syncAndWait: vi.fn(),
+  update: vi.fn(),
 }));
 
+const member = vi.hoisted(() => ({ list: vi.fn() }));
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  usePathname: () => "/en/org/acme/projects/project-1/branches",
+  useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
+}));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { projectBranch }, loading: false }),
+  useGoSvcClient: () => ({ client: { projectBranch, member }, loading: false }),
 }));
 
 const other: ProjectBranch = { ...feature, id: "other", name: "feature-search" };
@@ -63,6 +71,9 @@ function waitUntilAborted(signal: AbortSignal) {
 beforeEach(() => {
   vi.clearAllMocks();
   projectBranch.list.mockResolvedValue({ branches: [main, feature, other], canManage: true });
+  member.list.mockResolvedValue({
+    members: [{ userId: "user_lena", displayName: "Lena Fischer", email: "", avatarUrl: null }],
+  });
   projectBranch.previewMerge.mockResolvedValue({ changes: [] });
 });
 
@@ -79,7 +90,7 @@ it("keeps the merge dialog open until the merge has ended", async () => {
   // Before it starts, Escape closes it.
   const [mergeFeature] = await screen.findAllByRole("button", { name: "Merge" });
   fireEvent.click(mergeFeature!);
-  expect(screen.getByRole("dialog", { name: "Merge feature-checkout" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Merge Checkout into main" })).toBeTruthy();
   pressEscape();
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
@@ -92,7 +103,7 @@ it("keeps the merge dialog open until the merge has ended", async () => {
   expect(screen.getByText("Merging the branch")).toBeTruthy();
   pressEscape();
   await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-  expect(screen.getByRole("dialog", { name: "Merge feature-checkout" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Merge Checkout into main" })).toBeTruthy();
 
   await act(async () => finish());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -104,6 +115,8 @@ it("stops waiting for a new branch when the page is left, and reports no failure
     waitUntilAborted(signal),
   );
   const { unmount } = renderPage();
+  await screen.findAllByRole("button", { name: "Merge" });
+  fireEvent.click(screen.getByRole("button", { name: "New branch" }));
   fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "release" } });
   fireEvent.click(screen.getByRole("button", { name: "Create branch" }));
   await screen.findByText("Creating the branch");
@@ -143,10 +156,58 @@ it("stops waiting for a sync when the page is left", async () => {
   fireEvent.click((await screen.findAllByRole("button", { name: "Sync" }))[0]!);
   const dialog = await screen.findByRole("alertdialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Sync" }));
-  await screen.findByText("Syncing feature-checkout");
+  await screen.findByText("Syncing the branch");
   const { signal } = projectBranch.syncAndWait.mock.calls[0]![4] as { signal: AbortSignal };
   expect(signal.aborted).toBe(false);
 
   unmount();
   expect(signal.aborted).toBe(true);
+});
+
+it("names who made a branch, and links to its files", async () => {
+  projectBranch.list.mockResolvedValue({
+    branches: [main, { ...feature, createdByUserId: "user_lena", createdBy: undefined }],
+    canManage: true,
+  });
+  renderPage();
+  const row = (await screen.findByText("Checkout")).closest("tr")!;
+  await within(row).findByText("Lena Fischer");
+  expect(screen.getByRole("link", { name: "Checkout" }).getAttribute("href")).toContain(
+    "/org/acme/projects/project-1/files?branch=feature-checkout",
+  );
+});
+
+it("doesn't merge before the changes were seen", async () => {
+  projectBranch.previewMerge.mockRejectedValue(new Error("No answer"));
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <IntlProvider locale="en" onError={() => {}}>
+        <TooltipProvider>
+          <ProjectBranchesPageContent organizationSlug="acme" projectId="project-1" canManage />
+        </TooltipProvider>
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click((await screen.findAllByRole("button", { name: "Merge" }))[0]!);
+  await screen.findByText("Couldn't load the changes");
+  expect(screen.getByRole("button", { name: "Merge branch" })).toHaveProperty("disabled", true);
+});
+
+it("shows the padlock at once, and takes it away when the server says no", async () => {
+  let refuse = () => {};
+  projectBranch.update.mockReturnValue(
+    new Promise((_, reject) => {
+      refuse = () => reject(new Error("No"));
+    }),
+  );
+  renderPage();
+  await screen.findAllByRole("button", { name: "Merge" });
+  fireEvent.click(screen.getByRole("button", { name: "Actions for main" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Protect" }));
+  await screen.findByText("Protected");
+  await act(async () => refuse());
+  await screen.findByText("Couldn't change the protection");
+  await waitFor(() => expect(screen.queryByText("Protected")).toBeNull());
 });

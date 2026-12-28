@@ -36,7 +36,7 @@ const PROJECT_PAGES: ProjectPage[] = [
   {
     path: "/branches",
     testId: "page-project-branches",
-    action: branchesPageMessages.createAction,
+    action: branchesPageMessages.newBranch,
   },
   { path: "/qa", testId: "page-project-qa", action: qaProjectMessages.run },
   { path: "/reports", testId: "page-reports" },
