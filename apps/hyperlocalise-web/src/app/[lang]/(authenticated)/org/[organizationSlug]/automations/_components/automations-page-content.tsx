@@ -17,6 +17,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import { usePlanLimit } from "@/components/billing/use-plan-limits";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -138,6 +139,7 @@ export function AutomationsPageContent({
       organizationSlug={organizationSlug}
       projectId={projectId}
       automations={automationsQuery.data ?? []}
+      automationLimit={usePlanLimit(organizationSlug, "automations")}
       visualWorkflows={visualWorkflowsQuery.data ?? []}
       workflowsAvailable={workflowsListed}
       projectNames={projectNames}

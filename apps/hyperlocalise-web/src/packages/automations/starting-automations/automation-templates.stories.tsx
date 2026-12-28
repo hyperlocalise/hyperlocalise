@@ -29,7 +29,7 @@ const meta = {
       templateIds: ["mtpe-on-upload", "tep-on-upload"],
       recommendedId: "mtpe-on-upload",
       access: "available",
-      upgradeButton: null,
+      planNotice: null,
       creatingTemplateId: null,
       disabled: false,
       onCreate: () => {},

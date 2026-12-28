@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
@@ -100,6 +101,7 @@ export function AutomationsPageView({
   organizationSlug,
   projectId,
   automations,
+  automationLimit,
   visualWorkflows = [],
   workflowsAvailable = false,
   projectNames,
@@ -120,6 +122,8 @@ export function AutomationsPageView({
   organizationSlug: string;
   projectId?: string;
   automations: WorkspaceAutomationRecord[];
+  /** The automations that are left on the plan. Null while it is not known. */
+  automationLimit?: PlanLimitProps | null;
   visualWorkflows?: VisualWorkflowRecord[];
   /** Whether this person can see workflows, so the list offers to filter by type. */
   workflowsAvailable?: boolean;
@@ -182,9 +186,9 @@ export function AutomationsPageView({
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={
-          isEmpty
-            ? null
-            : renderActionLink({
+          isEmpty ? null : (
+            <PlanLimitedAction planLimit={automationLimit}>
+              {renderActionLink({
                 href: createHref,
                 kind: "header",
                 children: (
@@ -193,7 +197,9 @@ export function AutomationsPageView({
                     <FormattedMessage {...automationsPageViewMessages.newAutomation} />
                   </>
                 ),
-              })
+              })}
+            </PlanLimitedAction>
+          )
         }
       >
         {isEmpty ? null : <AutomationSearch {...toolbar} />}

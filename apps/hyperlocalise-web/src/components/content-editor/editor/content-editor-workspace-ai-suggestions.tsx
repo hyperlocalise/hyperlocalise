@@ -14,7 +14,7 @@
  */
 import type { ComponentProps } from "react";
 
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { PlanButton } from "@/components/billing/plan-button";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
 import { ContentEditorEditorAiRecommendation } from "@/packages/content-editor/suggesting-translations/ai-recommendation";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -22,11 +22,7 @@ import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/s
 function useUpgradeButton(variant: "ghost" | "outline") {
   const upgradeHref = useAiFeaturesUpgradeHref();
   return upgradeHref ? (
-    <UpgradePlanButton
-      organizationSlug={upgradeHref.organizationSlug}
-      variant={variant}
-      size="xs"
-    />
+    <PlanButton organizationSlug={upgradeHref.organizationSlug} variant={variant} size="xs" />
   ) : undefined;
 }
 

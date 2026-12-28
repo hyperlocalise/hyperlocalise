@@ -18,7 +18,8 @@ import { useIntl } from "react-intl";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { ChatDockEmptyState } from "@/components/app-shell/chat-dock/chat-dock-empty-state";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { MissingPlanFeature } from "@/components/billing/plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import type { ChatTurnControls } from "@/packages/inbox/following-conversations/chat-turn-controls";
@@ -67,7 +68,11 @@ function InboxAiComposer({
     return (
       <Box border="top">
         <Box paddingX="3u" paddingY="1.5u">
-          <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
+          <MissingPlanFeature
+            organizationSlug={organizationSlug}
+            feature="ai_features"
+            icon={<UnicornIcon />}
+          />
         </Box>
       </Box>
     );

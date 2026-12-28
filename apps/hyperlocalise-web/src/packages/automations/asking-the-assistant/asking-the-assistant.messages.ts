@@ -248,10 +248,4 @@ export const askingTheAssistantMessages = defineMessages({
     description:
       "Button that sends the user's description to the assistant to build the automation",
   },
-  aiFeaturesRequired: {
-    defaultMessage: "The assistant needs a plan with AI features.",
-    id: "BcMa5KTy8c",
-    description:
-      "Shown in place of the assistant prompt box when the workspace plan does not include AI features",
-  },
 });

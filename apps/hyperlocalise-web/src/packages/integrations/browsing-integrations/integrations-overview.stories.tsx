@@ -15,6 +15,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
+import { askAdminFixture, planLimitFixture } from "@/components/ui/plan-limit.fixture";
 
 import { ExpandableStory, serviceFixture } from "./connections.fixture";
 import { CollapsibleIntegrationRow, IntegrationRow } from "./integration-row";
@@ -85,6 +86,26 @@ export const Default: Story = {
     const soon = within(canvas.getByRole("region", { name: "Coming soon" }));
     await expect(soon.getByText("Microsoft Teams")).toBeVisible();
     await expect(soon.queryByRole("button")).not.toBeInTheDocument();
+  },
+};
+
+/** Each service has its own Connect, so what is left of the plan is beside the title. */
+export const NearlyUsed: Story = {
+  args: { integrationLimit: planLimitFixture({ kind: "integrations", used: 4, limit: 5 }) },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/1 of 5 integrations left/)).toBeVisible();
+  },
+};
+
+export const NoneLeft: Story = {
+  args: {
+    integrationLimit: planLimitFixture(
+      { kind: "integrations", used: 5, limit: 5 },
+      askAdminFixture(),
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Ask an admin" })).toBeVisible();
   },
 };
 

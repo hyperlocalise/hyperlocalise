@@ -25,6 +25,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorFormatCheckStatusIcon } from "./format-check-status-icon";
+import { useGuidelineLimit } from "./guideline-limit-context";
 import { contentEditorGuidelineCheckMessages } from "./guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "./guideline-check-rules";
 import { rowChecksMessages } from "./row-checks.messages";
@@ -108,6 +109,7 @@ function InlineQaIssue({
   explainingCheckId: string | null;
   onExplain?: (check: ContentEditorFormatCheck) => void;
 }) {
+  const guidelineLimit = useGuidelineLimit(check);
   const presented = presentQaIssue(check);
   const wholeTerm = replacesQaTermAsWholeWord(check);
   const canFix = Boolean(
@@ -154,6 +156,14 @@ function InlineQaIssue({
         ) : null}
       </Row>
     ) : null;
+
+  if (guidelineLimit) {
+    return (
+      <Text tagName="div" size="xsmall" tone="content">
+        {guidelineLimit}
+      </Text>
+    );
+  }
 
   const text = (
     <>

@@ -25,6 +25,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { SearchField } from "@/components/ui/search-field";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,11 +83,14 @@ function InUseSkeleton() {
 export function IntegrationsOverview({
   categories,
   hidesConnections = false,
+  integrationLimit,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
   /** The person may not see what the workspace has connected, so the page can't say it is nothing. */
   hidesConnections?: boolean;
+  /** The integrations that are left on the plan. Null while it is not known. */
+  integrationLimit?: PlanLimitProps | null;
   /** Why connecting a product did not work, for people who come back from it. */
   failure?: { title: string; description: string } | null;
 }) {
@@ -109,6 +113,7 @@ export function IntegrationsOverview({
           title={intl.formatMessage(messages.pageTitle)}
           titleVisibility="visible"
           description={intl.formatMessage(messages.pageDescription)}
+          actions={<PlanLimitedAction planLimit={integrationLimit} />}
           controls={
             <SearchField
               pageSearch

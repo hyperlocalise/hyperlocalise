@@ -20,11 +20,6 @@ export const workflowAccessMessages = defineMessages({
     id: "W2du8IaTWw",
     description: "Shown on the workflow card while a new workflow is being created",
   },
-  workflowUpgradeNote: {
-    defaultMessage: "Workflows come with a higher plan.",
-    id: "rM9rHeG5oE",
-    description: "Note on the workflow card when the plan does not include workflows",
-  },
   workflowRestrictedNote: {
     defaultMessage: "Ask a workspace admin to build a workflow.",
     id: "eyqY+L+ZXJ",

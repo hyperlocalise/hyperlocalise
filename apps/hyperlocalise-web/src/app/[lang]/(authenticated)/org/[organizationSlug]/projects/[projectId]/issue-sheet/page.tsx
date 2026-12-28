@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
-import { requireAutumnWorkspaceBooleanFeature } from "@/lib/flags/workspace-flags";
+import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
 import { pageAccess } from "../../../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
@@ -37,7 +38,9 @@ async function IssueSheetPageLoader({
 }) {
   const { organizationSlug, projectId } = await params;
   const auth = await requireAppAuthContext({ organizationSlug });
-  await requireAutumnWorkspaceBooleanFeature(autumnFeatureIds.queriesBoard, auth);
+  if (!(await getAutumnWorkspaceBooleanFeatureEnabled(autumnFeatureIds.queriesBoard, auth))) {
+    return <PlanFeaturePage feature="queries-board" organizationSlug={organizationSlug} />;
+  }
 
   return (
     <IssueSheetPageContent

@@ -16,13 +16,11 @@ import type { ComponentProps } from "react";
 
 import { AUTOMATION_ASSISTANT_TEXT_MAX_CHARS } from "@/api/routes/workspace-automation/automation-assistant.schema";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
-import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { MissingPlanFeature } from "@/components/billing/plan-button";
 import { Box } from "@/components/ui/layout/box";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
-import {
-  AssistantPrompt,
-  AssistantPromptUpgrade,
-} from "@/packages/automations/asking-the-assistant/assistant-prompt";
+import { AssistantPrompt } from "@/packages/automations/asking-the-assistant/assistant-prompt";
 
 /** The assistant's box, with a notice in its place where the workspace can't use AI. */
 export function AutomationAssistantPrompt({
@@ -45,7 +43,13 @@ export function AutomationAssistantPrompt({
   }
   if (aiFeaturesStatus === "denied") {
     return (
-      <AssistantPromptUpgrade action={<UpgradePlanButton organizationSlug={organizationSlug} />} />
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="2u">
+        <MissingPlanFeature
+          organizationSlug={organizationSlug}
+          feature="ai_features"
+          icon={<UnicornIcon />}
+        />
+      </Box>
     );
   }
   return (

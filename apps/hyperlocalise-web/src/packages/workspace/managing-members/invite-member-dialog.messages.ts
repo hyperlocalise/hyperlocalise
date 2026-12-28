@@ -57,4 +57,11 @@ export const inviteMemberDialogMessages = defineMessages({
     id: "GR/588jRnz",
     description: "Placeholder of the team field of the Invite member dialog",
   },
+  tooMany: {
+    defaultMessage:
+      "{seats, plural, one {Only # of these {people, number} people fits in the plan.} other {Only # of these {people, number} people fit in the plan.}} The others stay in this box.",
+    id: "9dMlh+HFxf",
+    description:
+      "Warning in the dialog that invites people, when more email addresses are entered than there are seats left. 'This box' is the field with their addresses",
+  },
 });

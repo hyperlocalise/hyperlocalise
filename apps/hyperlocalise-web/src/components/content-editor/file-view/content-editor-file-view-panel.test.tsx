@@ -34,6 +34,10 @@ import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
 import { writeCatFileViewSourcePaneVisible } from "@/packages/content-editor/showing-files/file-view-source-pane";
 
 // Presence animation is checked in the browser; these tests verify panel state.
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("motion/react")>()),
   AnimatePresence: ({ children }: { children: ReactNode }) => children,

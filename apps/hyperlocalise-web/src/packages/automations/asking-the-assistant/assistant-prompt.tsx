@@ -13,11 +13,10 @@
  * Version 2.0 or later.
  */
 import { ArrowUpIcon } from "@phosphor-icons/react";
-import { useState, type ReactNode, type Ref } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useState, type Ref } from "react";
+import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import {
   PromptInput,
   PromptInputBody,
@@ -94,28 +93,5 @@ export function AssistantPrompt({
         </Box>
       </PromptInputFooter>
     </PromptInput>
-  );
-}
-
-/** Shown in place of the box on a plan without AI features. */
-export function AssistantPromptUpgrade({ action }: { action: ReactNode }) {
-  return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      alignY="start"
-      spacing="1.5u"
-      borderRadius="panel"
-      border="standard"
-      background="muted"
-      paddingX="2u"
-      paddingY="2u"
-      textSize="small"
-    >
-      <Text tone="subtle" size="inherit">
-        <FormattedMessage {...messages.aiFeaturesRequired} />
-      </Text>
-      {action}
-    </Box>
   );
 }

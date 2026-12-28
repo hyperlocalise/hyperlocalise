@@ -14,7 +14,7 @@ import { and, asc, eq, inArray, isNull, lte, min } from "drizzle-orm";
 import { render } from "@react-email/render";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
+import { brandLogomarkEmailSrc } from "@/lib/brand/brand-assets";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
 import { env } from "@/lib/env";
@@ -70,7 +70,7 @@ type EmailEnqueueError = {
 };
 
 export function brandLogoUrl(): string {
-  return `${publicAppOrigin()}${brandLogomarkSrc}`;
+  return `${publicAppOrigin()}${brandLogomarkEmailSrc}`;
 }
 
 export function unsubscribeUrl(organizationSlug: string): string {

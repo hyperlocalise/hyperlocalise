@@ -27,7 +27,7 @@ var (
 	// planGatedFeatures are the ones a plan has or doesn't have, which people see before they have
 	// them. The value is true for one that is counted, which a plan can also list with none included.
 	planGatedFeatures = map[string]bool{
-		guidelinesFeatureID: false, queriesBoardFeatureID: false, "automations": true, automationWorkflowFeatureID: false,
+		"ai_features": false, guidelinesFeatureID: false, queriesBoardFeatureID: false, "automations": true, automationWorkflowFeatureID: false,
 	}
 )
 

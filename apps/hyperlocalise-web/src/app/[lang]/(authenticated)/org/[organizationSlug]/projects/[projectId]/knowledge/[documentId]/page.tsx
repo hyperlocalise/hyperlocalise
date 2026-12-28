@@ -1,5 +1,5 @@
 import { GuidelineDocumentDetailContent } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/knowledge/_components/guideline-document-detail-content";
-import { FeatureTeaserPage } from "@/components/feature-teaser/feature-teaser-page";
+import { PlanFeaturePage } from "@/components/plan-feature-page/plan-feature-page";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { getAutumnWorkspaceBooleanFeatureEnabled } from "@/lib/flags/workspace-flags";
 import { requireAppCapability } from "@/lib/workos/app-auth";
@@ -30,7 +30,7 @@ async function ProjectGuidelineDocumentLoader({
   );
 
   if (!knowledgeEnabled) {
-    return <FeatureTeaserPage feature="guideline" />;
+    return <PlanFeaturePage feature="guidelines" organizationSlug={organizationSlug} />;
   }
 
   return (

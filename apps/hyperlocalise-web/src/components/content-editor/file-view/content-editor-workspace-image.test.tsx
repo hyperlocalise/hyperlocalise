@@ -22,6 +22,10 @@ import {
 import { ApiResponseError } from "@/lib/api-error";
 import type { ImageTextLayers } from "@/lib/projects/files/image-text-layers";
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 vi.mock("@/packages/content-editor/editing-images/image-edit-canvas", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@/packages/content-editor/editing-images/image-edit-canvas")
