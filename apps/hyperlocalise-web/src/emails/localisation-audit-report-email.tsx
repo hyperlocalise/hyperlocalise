@@ -10,39 +10,38 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  Body,
-  Button,
-  Column,
-  Container,
-  Head,
-  Heading,
-  Hr,
-  Html,
-  Link,
-  Preview,
-  Row,
-  Section,
-  Text,
-} from "react-email";
+import { Text } from "react-email";
 
 import {
   getLocalisationAuditGuideHref,
   getLocalisationAuditResultCopy,
 } from "@/components/marketing/localisation-audit/localisation-audit-page-content";
+import { EMAIL_IMAGES_PATH } from "@/lib/brand/brand-assets";
 import { sanitizeLocalisationAuditFindingUrl } from "@/lib/localisation-audit/finding-url";
 import {
-  emailAuditToneColor,
-  emailAuditToneFill,
   formatDimensionScore,
   scoreTone,
   severityTone,
+  type LocalisationAuditTone,
 } from "@/lib/localisation-audit/score-tone";
 import type {
   LocalisationAuditDimensionScores,
   LocalisationAuditFinding,
 } from "@/lib/localisation-audit/types";
 import { SITE_URL } from "@/lib/seo/site-url";
+
+import { EMAIL_TONES, type EmailIcon, type EmailTone } from "./parts/email-icons";
+import {
+  EMAIL_COLORS,
+  EmailButton,
+  EmailFrame,
+  EmailHeading,
+  EmailHero,
+  EmailLink,
+  emailSmallText,
+  EmailStatus,
+  emailText,
+} from "./parts/email-parts";
 
 export type LocalisationAuditReportEmailProps = {
   domainKey: string;
@@ -66,7 +65,7 @@ function clipEvidence(evidence: string) {
 function formatAuditedDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en", { dateStyle: "medium", timeZone: "UTC" });
+  return date.toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" });
 }
 
 function formatFindingPlainText(
@@ -131,283 +130,153 @@ export function localisationAuditReportEmailText(props: LocalisationAuditReportE
   ].join("\n");
 }
 
+const TONES: Record<LocalisationAuditTone, EmailTone> = {
+  safe: "green",
+  watch: "amber",
+  risk: "red",
+  info: "blue",
+  neutral: "grey",
+};
+
+/** The words of the score beside its color. A score is never neutral or info. */
+const VERDICTS: Record<LocalisationAuditTone, { icon: EmailIcon; status: string }> = {
+  safe: { icon: "web-green", status: "Good" },
+  watch: { icon: "web-amber", status: "Needs work" },
+  risk: { icon: "web-red", status: "Needs a lot of work" },
+  info: { icon: "web-amber", status: "Needs work" },
+  neutral: { icon: "web-amber", status: "Needs work" },
+};
+
+const SEVERITIES: Record<LocalisationAuditFinding["severity"], string> = {
+  critical: "Critical",
+  high: "High",
+  warning: "Warning",
+  medium: "Medium",
+  low: "Low",
+  info: "Info",
+};
+
 export function LocalisationAuditReportEmail(props: LocalisationAuditReportEmailProps) {
-  const preview = `${props.domainKey} scored ${props.score}/100. Open your full localisation audit`;
-  const scoreColor = emailAuditToneColor(scoreTone(props.score));
+  const { domainKey, score, dimensionScores } = props;
+  const imagesUrl = `${SITE_URL}${EMAIL_IMAGES_PATH}`;
+  const findings = props.findings.slice(0, 3);
 
   return (
-    <Html lang="en">
-      <Head />
-      <Preview>{preview}</Preview>
-      <Body style={body}>
-        <Container style={container}>
-          <Heading style={heading}>Your localisation audit is ready</Heading>
-          <Text style={text}>
-            We finished sampling <strong>{props.domainKey}</strong>. It scored{" "}
-            <strong style={{ color: scoreColor }}>{props.score}/100</strong>.
-          </Text>
-          {props.dimensionScores ? (
-            <Section style={dimensionRow}>
-              <Row>
-                <Column style={dimensionColumn}>
-                  <EmailDimensionCircle label="Technical" score={props.dimensionScores.technical} />
-                </Column>
-                <Column style={dimensionColumn}>
-                  <EmailDimensionCircle
-                    label="Linguistic"
-                    score={props.dimensionScores.linguistic}
-                  />
-                </Column>
-                <Column style={dimensionColumn}>
-                  <EmailDimensionCircle
-                    label="Contextual"
-                    score={props.dimensionScores.contextual}
-                  />
-                </Column>
-                <Column style={dimensionColumn}>
-                  <EmailDimensionCircle label="Visual" score={props.dimensionScores.visual} />
-                </Column>
-              </Row>
-            </Section>
-          ) : null}
-          <Text style={muted}>Audited {formatAuditedDate(props.completedAt)}</Text>
-          <Hr style={hr} />
-          <Heading as="h2" style={subheading}>
-            Top findings
-          </Heading>
-          {props.findings.slice(0, 3).map((finding) => {
-            const toneColor = emailAuditToneColor(severityTone(finding.severity));
-            const findingHref = sanitizeLocalisationAuditFindingUrl(finding.url, props.domainKey);
-            return (
-              <Section key={finding.id} style={findingBlock}>
-                <Text style={findingTitle}>
-                  <span style={{ color: toneColor }}>{finding.severity.toUpperCase()}</span>
-                  {" · "}
-                  {finding.title}
-                </Text>
-                <Text style={muted}>{finding.summary}</Text>
-                {finding.where || findingHref ? (
-                  <>
-                    <Text style={detailLabel}>{reportCopy.findingWhereLabel}</Text>
-                    {finding.where ? <Text style={detailBody}>{finding.where}</Text> : null}
-                    {findingHref ? (
-                      <Link href={findingHref} style={findingUrl}>
-                        {findingHref}
-                      </Link>
-                    ) : null}
-                  </>
-                ) : null}
-                {finding.evidence ? (
-                  <>
-                    <Text style={detailLabel}>{reportCopy.findingEvidenceLabel}</Text>
-                    <Text style={evidenceBody}>{clipEvidence(finding.evidence)}</Text>
-                  </>
-                ) : null}
-                {finding.advice ? (
-                  <>
-                    <Text style={detailLabel}>{reportCopy.findingAdviceLabel}</Text>
-                    <Text style={detailBody}>{finding.advice}</Text>
-                  </>
-                ) : null}
-              </Section>
-            );
-          })}
-          <Section style={ctaSection}>
-            <Button href={props.verifyUrl} style={button}>
-              Open full report
-            </Button>
-          </Section>
-          <Text style={muted}>
-            The report stays public at this link, so you can forward it to your team.
-          </Text>
-          <Text style={muted}>
-            <Link href={localisationAuditGuideUrl()} style={link}>
-              How we score localisation audits
-            </Link>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailFrame
+      imagesUrl={imagesUrl}
+      preview={`${domainKey} scored ${score}/100. Open your full localisation audit`}
+      sender="Hyperlocalise"
+      footer={
+        <>
+          You get this because you asked for an audit of {domainKey}. The report is public, so you
+          can forward it. <EmailLink href={localisationAuditGuideUrl()}>How we score</EmailLink>
+        </>
+      }
+    >
+      <EmailHero
+        imagesUrl={imagesUrl}
+        {...VERDICTS[scoreTone(score)]}
+        title={`${domainKey} scored ${score} out of 100`}
+        note={`Audited ${formatAuditedDate(props.completedAt)}`}
+      />
+      {dimensionScores ? <DimensionScores scores={dimensionScores} /> : null}
+      {findings.length > 0 ? <EmailHeading>What to fix first</EmailHeading> : null}
+      {findings.map((finding) => (
+        <Finding key={finding.id} finding={finding} domainKey={domainKey} />
+      ))}
+      <EmailButton href={props.verifyUrl}>Open the full report</EmailButton>
+    </EmailFrame>
+  );
+}
+
+function Finding({ finding, domainKey }: { finding: LocalisationAuditFinding; domainKey: string }) {
+  const { severity, title, summary, where, evidence, advice } = finding;
+  const href = sanitizeLocalisationAuditFindingUrl(finding.url, domainKey);
+  const details = [
+    { label: reportCopy.findingWhereLabel, value: where },
+    { label: reportCopy.findingEvidenceLabel, value: evidence && clipEvidence(evidence) },
+    { label: reportCopy.findingAdviceLabel, value: advice },
+  ].filter(({ value }) => value);
+  return (
+    <div
+      className="hl-line"
+      style={{ borderTop: `1px solid ${EMAIL_COLORS.line}`, padding: "12px 0" }}
+    >
+      <Text style={emailSmallText}>
+        <EmailStatus tone={TONES[severityTone(severity)]}>{SEVERITIES[severity]}</EmailStatus>
+      </Text>
+      <Text className="hl-text" style={{ ...emailText, ...wrap, marginTop: 2, fontWeight: 600 }}>
+        {title}
+      </Text>
+      <Text className="hl-text" style={{ ...emailText, ...wrap }}>
+        {summary}
+      </Text>
+      {href ? (
+        <Text style={{ ...emailSmallText, wordBreak: "break-all" }}>
+          <EmailLink href={href}>{href}</EmailLink>
+        </Text>
+      ) : null}
+      {details.map(({ label, value }) => (
+        <Text key={label} className="hl-text" style={{ ...emailText, ...wrap, marginTop: 6 }}>
+          <strong style={{ fontWeight: 600 }}>{label}:</strong> {value}
+        </Text>
+      ))}
+    </div>
+  );
+}
+
+const wrap = { overflowWrap: "anywhere", wordBreak: "break-word" } as const;
+
+function DimensionScores({ scores }: { scores: LocalisationAuditDimensionScores }) {
+  const dimensions = [
+    { label: "Technical", score: scores.technical },
+    { label: "Linguistic", score: scores.linguistic },
+    { label: "Contextual", score: scores.contextual },
+    { label: "Visual", score: scores.visual },
+  ];
+  return (
+    <table
+      role="presentation"
+      width="100%"
+      cellPadding={0}
+      cellSpacing={0}
+      style={{ borderCollapse: "collapse", tableLayout: "fixed", marginTop: 20 }}
+    >
+      <tbody>
+        <tr>
+          {dimensions.map(({ label, score }) => (
+            <td key={label} style={{ paddingRight: 10, verticalAlign: "top" }}>
+              <Text className="hl-text" style={emailSmallText}>
+                {label}
+              </Text>
+              <Text
+                className="hl-text"
+                style={{ ...emailText, fontSize: 22, lineHeight: "32px", fontWeight: 600 }}
+              >
+                {formatDimensionScore(score)}
+              </Text>
+              <div
+                aria-hidden
+                className="hl-well"
+                style={{ height: 6, borderRadius: 3, backgroundColor: EMAIL_COLORS.well }}
+              >
+                <div
+                  style={{
+                    width: `${score ?? 0}%`,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: EMAIL_TONES[TONES[scoreTone(score)]].strong,
+                  }}
+                />
+              </div>
+            </td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
   );
 }
 
 function localisationAuditGuideUrl() {
   return `${SITE_URL}${getLocalisationAuditGuideHref()}`;
 }
-
-function EmailDimensionCircle({ label, score }: { label: string; score: number | null }) {
-  const tone = scoreTone(score);
-  const color = emailAuditToneColor(tone);
-  const fill = emailAuditToneFill(tone);
-  return (
-    <>
-      <Section
-        style={{
-          ...dimensionCircle,
-          backgroundColor: fill,
-        }}
-      >
-        <Text
-          style={{
-            ...dimensionCircleScore,
-            color,
-            fontSize: score == null ? "13px" : "18px",
-          }}
-        >
-          {formatDimensionScore(score)}
-        </Text>
-      </Section>
-      <Text style={dimensionLabel}>{label}</Text>
-    </>
-  );
-}
-
-const body = {
-  backgroundColor: "#f6f7f9",
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif',
-};
-
-const container = {
-  backgroundColor: "#ffffff",
-  margin: "0 auto",
-  padding: "32px 24px",
-  maxWidth: "560px",
-  borderRadius: "12px",
-};
-
-const heading = {
-  fontSize: "24px",
-  lineHeight: "32px",
-  fontWeight: 600,
-  color: "#111827",
-  margin: "0 0 16px",
-};
-
-const subheading = {
-  fontSize: "16px",
-  lineHeight: "24px",
-  fontWeight: 600,
-  color: "#111827",
-  margin: "0 0 12px",
-};
-
-const text = {
-  fontSize: "15px",
-  lineHeight: "24px",
-  color: "#374151",
-  margin: "0 0 8px",
-};
-
-const muted = {
-  fontSize: "13px",
-  lineHeight: "20px",
-  color: "#6b7280",
-  margin: "0 0 8px",
-};
-
-const dimensionRow = {
-  margin: "16px 0 8px",
-};
-
-const dimensionColumn = {
-  width: "25%",
-  textAlign: "center" as const,
-  verticalAlign: "top" as const,
-};
-
-const dimensionCircle = {
-  width: "56px",
-  height: "56px",
-  borderRadius: "28px",
-  margin: "0 auto",
-  textAlign: "center" as const,
-};
-
-const dimensionCircleScore = {
-  margin: 0,
-  fontSize: "18px",
-  lineHeight: "56px",
-  fontWeight: 600,
-};
-
-const dimensionLabel = {
-  fontSize: "12px",
-  lineHeight: "16px",
-  color: "#6b7280",
-  margin: "8px 0 0",
-  textAlign: "center" as const,
-};
-
-const hr = {
-  borderColor: "#e5e7eb",
-  margin: "20px 0",
-};
-
-const findingBlock = {
-  borderTop: "1px solid #e5e7eb",
-  padding: "12px 0 0",
-  marginBottom: "12px",
-};
-
-const findingTitle = {
-  fontSize: "14px",
-  lineHeight: "20px",
-  fontWeight: 600,
-  color: "#111827",
-  margin: "0 0 4px",
-};
-
-const detailLabel = {
-  fontSize: "11px",
-  lineHeight: "16px",
-  fontWeight: 600,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase" as const,
-  color: "#6b7280",
-  margin: "8px 0 2px",
-};
-
-const detailBody = {
-  fontSize: "13px",
-  lineHeight: "20px",
-  color: "#374151",
-  margin: "0 0 4px",
-};
-
-const evidenceBody = {
-  ...detailBody,
-  fontFamily:
-    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-  whiteSpace: "pre-wrap" as const,
-  wordBreak: "break-word" as const,
-  overflowWrap: "anywhere" as const,
-};
-
-const findingUrl = {
-  color: "#006bff",
-  fontSize: "13px",
-  lineHeight: "20px",
-  wordBreak: "break-all" as const,
-};
-
-const ctaSection = {
-  margin: "24px 0",
-};
-
-const button = {
-  backgroundColor: "#111827",
-  borderRadius: "8px",
-  color: "#ffffff",
-  display: "inline-block",
-  fontSize: "14px",
-  fontWeight: 600,
-  lineHeight: "20px",
-  padding: "12px 18px",
-  textDecoration: "none",
-};
-
-const link = {
-  color: "#006bff",
-  textDecoration: "underline",
-};

@@ -17,6 +17,7 @@ import {
   LocalisationAuditReportEmail,
   localisationAuditReportEmailText,
 } from "./localisation-audit-report-email";
+import { EMAIL_TONES } from "./parts/email-icons";
 
 describe("localisation audit report email", () => {
   it("includes score, findings, and verify link in plain text", () => {
@@ -107,11 +108,12 @@ describe("localisation audit report email", () => {
       }),
     );
 
-    expect(html).toContain("#aa4d00");
-    expect(html).toContain("#ea001d");
-    expect(html).toContain("#107d32");
-    expect(html).toContain("#ecfdec");
-    expect(html).toContain("#ffeeef");
+    expect(html).toContain("Needs work");
+    expect(html).toContain("web-amber.png");
+    expect(html).toContain('style="color:#D3121F;font-weight:600">Critical');
+    for (const { strong } of [EMAIL_TONES.green, EMAIL_TONES.red]) {
+      expect(html).toContain(`background-color:${strong}`);
+    }
     expect(html).toContain("Found here");
     expect(html).toContain("What we saw");
     expect(html).toContain("How to fix it");
