@@ -31,7 +31,6 @@ const meta = {
       sourceLocale: "en",
       targetLocale: "de",
       selectedId: null,
-      time: 0,
       stateOf: videoTextState,
       onSelect: fn(),
       onChange: fn(),

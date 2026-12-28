@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
-import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
+import {
+  longerThanOriginal,
+  type ImageTextState,
+} from "@/packages/content-editor/editing-images/image-text-state";
 
 /**
  * Where the wording of one text stands against the translated video. Nobody reads that video again,
@@ -29,6 +32,11 @@ export function videoTextState(
     : !isChosen;
   if (!isInVideo) return "outdated";
   return isChosen ? "unchecked" : "adapted";
+}
+
+/** How much longer the translation is than the original, or null when it should fit. */
+export function videoTextLonger({ text, replacement, keepOriginal }: VideoTextElement) {
+  return keepOriginal ? null : longerThanOriginal(text, replacement);
 }
 
 export function inTimeOrder(elements: VideoTextElement[]) {

@@ -28,7 +28,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { SoundWave, type HeardSound, type WaveSound } from "@/components/ui/sound-wave";
-import { StatusBadge, STATUS_STYLES } from "@/components/ui/status-badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -36,11 +36,11 @@ import { mediaTime } from "@/lib/primitives/media/media-time";
 import { secondsTooLong } from "@/lib/primitives/media/sound-peaks";
 import { cn } from "@/lib/primitives/cn";
 import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
-import { IMAGE_TEXT_STATUS } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
+import { TextNumber } from "@/packages/content-editor/editing-images/text-number";
 import { videoTimelineMessages as messages } from "./video-timeline.messages";
-import { isAtMoment, markLines, videoMoments } from "./video-text-state";
+import { isAtMoment, markLines, videoMoments, videoTextLonger } from "./video-text-state";
 import { videoWorkspaceMessages } from "./video-workspace.messages";
 
 /** Marks closer than this part of the timeline go on different lines. */
@@ -67,6 +67,7 @@ export function VideoTimeline({
   heard,
   onHeardChange,
   elements,
+  selectedId = null,
   stateOf,
   onSeek,
   onPlayPause,
@@ -88,6 +89,8 @@ export function VideoTimeline({
   onHeardChange: (heard: HeardSound) => void;
   /** In time order, as in the list. */
   elements: VideoTextElement[];
+  /** The text people picked, on the picture or in the list. */
+  selectedId?: string | null;
   stateOf: (element: VideoTextElement) => ImageTextState | null;
   onSeek: (time: number) => void;
   onPlayPause: () => void;
@@ -224,8 +227,15 @@ export function VideoTimeline({
             {moments.map((moment, index) => {
               const states = moment.elements.map(stateOf);
               const state = states.find((each) => each === "outdated") ?? states[0] ?? null;
-              const StateIcon =
-                state === "outdated" ? STATUS_STYLES[IMAGE_TEXT_STATUS.outdated].icon : null;
+              const mayNotFit = moment.elements.some(
+                (element) => videoTextLonger(element) !== null,
+              );
+              const stateNames = [
+                state && imageTextListMessages[state],
+                mayNotFit && imageTextListMessages.mayNotFit,
+              ]
+                .filter((message) => !!message)
+                .map((message) => intl.formatMessage(message));
               const first = intl.formatNumber(moment.first + 1);
               const last = intl.formatNumber(moment.first + moment.elements.length);
               const isRange = moment.elements.length > 1;
@@ -241,31 +251,31 @@ export function VideoTimeline({
                   type="button"
                   data-slot="media-mark"
                   aria-label={
-                    state === null
+                    stateNames.length === 0
                       ? name
                       : intl.formatMessage(messages.markWithState, {
                           mark: name,
-                          state: intl.formatMessage(imageTextListMessages[state]),
+                          state: intl.formatList(stateNames, { type: "unit" }),
                         })
                   }
                   aria-current={isAtMoment(moment.elements[0]!, currentTime) || undefined}
                   onClick={(event) => onOpenText(moment.elements[0]!.id, event.detail > 0)}
                   className={cn(
-                    // oxlint-disable-next-line hyperlocalise/no-outset-state-indicators -- nothing around the timeline clips, and inside a filled mark the outline would not show
-                    "absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center gap-0.5 rounded-sm px-1 text-xs tabular-nums transition-[scale] duration-feedback ease-out-quint motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    state === "outdated"
-                      ? "bg-warning-solid text-warning-foreground"
-                      : "bg-primary-solid text-primary-foreground",
-                    isAtMoment(moment.elements[0]!, currentTime) &&
-                      "ring-2 ring-ring ring-offset-2",
+                    "absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full transition-[scale] duration-feedback ease-out-quint motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-ring",
                   )}
                   style={{
                     left: `clamp(0.5rem, ${position * 100}%, 100% - 0.5rem)`,
                     top: `${lines[index]! * 1.75}rem`,
                   }}
                 >
-                  {isRange ? range : first}
-                  {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
+                  <TextNumber
+                    state={state}
+                    mayNotFit={mayNotFit}
+                    isPicked={moment.elements.some(({ id }) => id === selectedId)}
+                    onPicture
+                  >
+                    {isRange ? range : first}
+                  </TextNumber>
                 </button>
               );
             })}

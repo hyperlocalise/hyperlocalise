@@ -18,7 +18,6 @@ import { TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ProblemIcon } from "@/components/ui/app-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -38,12 +37,10 @@ import {
   imageTextFieldId,
 } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
-import {
-  longerThanOriginal,
-  type ImageTextState,
-} from "@/packages/content-editor/editing-images/image-text-state";
+import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
+import { TextNumber } from "@/packages/content-editor/editing-images/text-number";
 import { videoTextListMessages as messages } from "./video-text-list.messages";
-import { isAtMoment } from "./video-text-state";
+import { videoTextLonger } from "./video-text-state";
 import { videoWorkspaceMessages } from "./video-workspace.messages";
 
 /** The id of the field with the original of one text, to move to it when people add a text. */
@@ -61,8 +58,6 @@ export type VideoTextListProps = {
   sourceLocale: string;
   targetLocale: string;
   selectedId: string | null;
-  /** Where the video stands, in seconds. */
-  time: number;
   disabled: boolean;
   /** Where each text stands, or null while there is no translated video to compare with. */
   stateOf: (element: VideoTextElement) => ImageTextState | null;
@@ -87,7 +82,6 @@ export function VideoTextList({
   sourceLocale,
   targetLocale,
   selectedId,
-  time,
   disabled,
   stateOf,
   onSelect,
@@ -148,9 +142,7 @@ export function VideoTextList({
         const state = stateOf(element);
         const isSelected = element.id === selectedId;
         const timecode = mediaTime(element.timestamp, { tenths: true });
-        const longer = element.keepOriginal
-          ? null
-          : longerThanOriginal(element.text, element.replacement);
+        const longer = videoTextLonger(element);
         const keepId = `${listId}-${element.id}-keep`;
         return (
           <Box
@@ -170,13 +162,9 @@ export function VideoTextList({
             <Rows spacing="1u">
               <Box paddingStart="1u">
                 <Row spacing="1u" alignY="center">
-                  <Badge
-                    variant={isAtMoment(element, time) ? "default" : "secondary"}
-                    size="sm"
-                    numeric="tabular"
-                  >
+                  <TextNumber state={state} mayNotFit={longer !== null} isPicked={isSelected}>
                     {intl.formatNumber(number)}
-                  </Badge>
+                  </TextNumber>
                   <Button
                     size="xs"
                     variant="ghost"
