@@ -198,3 +198,15 @@ func TestDOCXGolden(t *testing.T) {
 func TestPPTXGolden(t *testing.T) {
 	runOOXMLGolden(t, "pptx-basic", ReadPPTXEntries, MarshalPPTX)
 }
+
+func TestDOCXAltTextGolden(t *testing.T) {
+	runOOXMLGolden(t, "docx-alt-text", readAltText(ReadDOCXEntriesWithOptions), MarshalDOCX)
+}
+
+func TestPPTXAltTextGolden(t *testing.T) {
+	runOOXMLGolden(t, "pptx-alt-text", readAltText(ReadPPTXEntriesWithOptions), MarshalPPTX)
+}
+
+func readAltText(read func([]byte, OfficeImportOptions) ([]OOXMLEntry, error)) func([]byte) ([]OOXMLEntry, error) {
+	return func(content []byte) ([]OOXMLEntry, error) { return read(content, OfficeImportOptions{AltText: true}) }
+}

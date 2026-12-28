@@ -12,6 +12,7 @@
  */
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 
+import { applyOoxmlAltTexts, ooxmlPartEntriesWithAltText } from "./ooxml-alt-text";
 import { setOoxmlPackageLanguage } from "./ooxml-language";
 import {
   OOXML_LINE_BREAK,
@@ -21,7 +22,7 @@ import {
   ooxmlPartEntries,
   walkOoxmlParagraphs,
   type OoxmlEntry,
-  type OoxmlEntryFilter,
+  type OoxmlReadOptions,
 } from "./ooxml-paragraph";
 import {
   OOXML_NAMESPACE_DRAWING,
@@ -182,10 +183,10 @@ function writePptxText(out: string[], paragraph: OoxmlParagraph, props: string, 
   });
 }
 
-/** Lists a deck's paragraphs with text, in slide order. */
+/** Lists a deck's paragraphs with text, in slide order, and with `altText` its alternative texts among them. */
 export async function readPptxEntries(
   content: Uint8Array,
-  include?: OoxmlEntryFilter,
+  options: OoxmlReadOptions = {},
 ): Promise<Result<OoxmlEntry[], OoxmlError>> {
   const pkg = await openOoxmlPackage(content, "pptx");
   if (isErr(pkg)) return pkg;
@@ -195,7 +196,17 @@ export async function readPptxEntries(
   for (const [index, slide] of slides.value.entries()) {
     const scanned = scanPptxSlide(slide, index + 1);
     if (isErr(scanned)) return scanned;
-    entries.push(...ooxmlPartEntries(slide.name, scanned.value.paragraphs, include));
+    entries.push(
+      ...(options.altText
+        ? ooxmlPartEntriesWithAltText({
+            part: slide,
+            root: scanned.value.root,
+            paragraphs: scanned.value.paragraphs,
+            location: `Slide ${index + 1}`,
+            include: options.include,
+          })
+        : ooxmlPartEntries(slide.name, scanned.value.paragraphs, options.include)),
+    );
   }
   return ok(entries);
 }
@@ -213,13 +224,16 @@ export async function marshalPptxParts(
   for (const [index, slide] of slides.value.entries()) {
     const scanned = scanPptxSlide(slide, index + 1);
     if (isErr(scanned)) return scanned;
+    const { root } = scanned.value;
+    const renderer = new OoxmlRenderer(slide.content, root);
     const updated = marshalOoxmlPart({
-      renderer: new OoxmlRenderer(slide.content, scanned.value.root),
-      root: scanned.value.root,
+      renderer,
+      root,
       paragraphs: scanned.value.paragraphs,
       partName: slide.name,
       values,
       writeText: writePptxText,
+      altTextsChanged: applyOoxmlAltTexts({ renderer, root, partName: slide.name, values }),
     });
     if (updated !== null) replacements.set(slide.name, updated);
   }
@@ -227,7 +241,7 @@ export async function marshalPptxParts(
 }
 
 /**
- * Writes `values` into a copy of `template`; paragraphs without a value keep their text. With a
+ * Writes `values` into a copy of `template`; texts without a value stay as they are. With a
  * `targetLocale`, the file is also marked as written in it (`setOoxmlPackageLanguage`): its text's
  * language, and right-to-left reading for a right-to-left language.
  */

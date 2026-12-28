@@ -87,6 +87,38 @@ describe("findJobCustomPlaceholderMismatch", () => {
   });
 });
 
+describe("findJobCustomPlaceholderMismatch for Office text", () => {
+  const open = "\u001eHLOXPH_6F30_0\u001f";
+  const close = "\u001eHLOXPH_6330_1\u001f";
+  const input = {
+    sourceText: `Read the ${open}terms${close}.`,
+    patterns: [],
+    officeMarkup: true,
+  };
+
+  it("reports formatting tokens that are lost", () => {
+    expect(
+      findJobCustomPlaceholderMismatch({ ...input, translatedText: `Lisez les ${open}termes.` }),
+    ).toEqual({ missing: [close], extra: [] });
+  });
+
+  it("passes when all are there, or when the file's own reader checks them", () => {
+    expect(
+      findJobCustomPlaceholderMismatch({
+        ...input,
+        translatedText: `${open}Termes${close} à lire.`,
+      }),
+    ).toBeNull();
+    expect(
+      findJobCustomPlaceholderMismatch({
+        ...input,
+        officeMarkup: false,
+        translatedText: "Lisez les termes.",
+      }),
+    ).toBeNull();
+  });
+});
+
 describe("customPlaceholderFeedback", () => {
   it("names the tokens", () => {
     expect(customPlaceholderFeedback({ missing: ["⟦A1⟧"], extra: [] })).toBe(

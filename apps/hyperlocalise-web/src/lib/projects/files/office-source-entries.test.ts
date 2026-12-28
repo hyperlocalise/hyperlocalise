@@ -132,6 +132,49 @@ describe("office source entries", () => {
     expect(entries.value).toEqual({ "home.title": "Accueil" });
   });
 
+  it("reads picture descriptions of a source and its translated copy only when asked", async () => {
+    const sourcePath = "docs/guide.docx";
+    const { stored, storedFile } = await storeOfficeSource({
+      sourcePath,
+      contentType: DOCX_CONTENT_TYPE,
+      content: await ooxmlFixture("docx-alt-text"),
+    });
+    const file = {
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      sourcePath,
+    };
+    const description = "word/document.xml#alt:0";
+    const sourceKeys = async (altText: boolean) => {
+      const entries = await loadProjectOfficeSourceEntries({
+        ...file,
+        storedFileId: storedFile.id,
+        officeImportSettings: { altText },
+      });
+      if (!isOk(entries)) throw new Error(entries.error.code);
+      return entries.value.map((entry) => entry.key);
+    };
+    const targetKeys = async () => {
+      const entries = await loadProjectOfficeTargetEntries({
+        ...file,
+        storedFileId: storedFile.id,
+        targetLocale: "fr-FR",
+      });
+      if (!isOk(entries)) throw new Error(entries.error.code);
+      return Object.keys(entries.value);
+    };
+
+    expect(await sourceKeys(false)).not.toContain(description);
+    expect(await sourceKeys(true)).toContain(description);
+    expect(await targetKeys()).not.toContain(description);
+    await db.insert(schema.repositorySourceFiles).values({
+      ...file,
+      branchName: "main",
+      importSettings: { ...defaultRepositorySourceFileImportSettings(), office: { altText: true } },
+    });
+    expect(await targetKeys()).toContain(description);
+  });
+
   it("reads Excel import settings from the named version branch, not main", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const sourcePath = "copy/strings.xlsx";

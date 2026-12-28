@@ -112,6 +112,29 @@ describe("Office parity with the Go parser", () => {
     await runGolden("pptx-basic", readPptxEntries, applyPptxTranslations);
   });
 
+  it("reads and patches alternative texts like the Go goldens", async () => {
+    await runGolden(
+      "docx-alt-text",
+      (content) => readDocxEntries(content, { altText: true }),
+      applyDocxTranslations,
+    );
+    await runGolden(
+      "pptx-alt-text",
+      (content) => readPptxEntries(content, { altText: true }),
+      applyPptxTranslations,
+    );
+  });
+
+  it("leaves alternative texts out unless they are asked for", async () => {
+    for (const entries of [
+      unwrap(await readDocxEntries(await ooxmlFixture("docx-alt-text"))),
+      unwrap(await readPptxEntries(await ooxmlFixture("pptx-alt-text"))),
+    ]) {
+      expect(entries.length).toBeGreaterThan(0);
+      expect(entries.some((entry) => entry.key.includes("#alt:"))).toBe(false);
+    }
+  });
+
   it("reads non-letter translations only when targets are read as non-empty text", async () => {
     const source = await ooxmlFixture("docx-basic");
     const plain = unwrap(await readDocxEntries(source)).find(
@@ -120,7 +143,7 @@ describe("Office parity with the Go parser", () => {
     const translated = unwrap(await applyDocxTranslations(source, { [plain.key]: "2026" }));
 
     const asSource = unwrap(await readDocxEntries(translated));
-    const asTarget = unwrap(await readDocxEntries(translated, ooxmlNonEmptyText));
+    const asTarget = unwrap(await readDocxEntries(translated, { include: ooxmlNonEmptyText }));
 
     expect(asSource.some((entry) => entry.key === plain.key)).toBe(false);
     expect(asTarget.find((entry) => entry.key === plain.key)?.text).toBe("2026");

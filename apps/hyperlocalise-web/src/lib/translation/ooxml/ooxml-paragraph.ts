@@ -573,6 +573,12 @@ export type OoxmlEntryFilter = (text: string) => boolean;
 /** Translated copies keep any text, so `2026` or `✅` still maps onto a lettered source. */
 export const ooxmlNonEmptyText: OoxmlEntryFilter = (text) => text.trim() !== "";
 
+export type OoxmlReadOptions = {
+  /** Also read the alternative texts of pictures, shapes, charts, and tables. */
+  altText?: boolean;
+  include?: OoxmlEntryFilter;
+};
+
 export function ooxmlPartEntries(
   partName: string,
   paragraphs: OoxmlParagraph[],
@@ -598,7 +604,8 @@ export function ooxmlPartEntries(
 }
 
 /**
- * Regenerates the paragraphs of one part whose translation differs from the source text.
+ * Regenerates the paragraphs of one part whose translation differs from the source text, and
+ * writes the alternative texts already put into the renderer (`applyOoxmlAltTexts`).
  * Returns null when nothing changes, so callers keep the part as is.
  */
 export function marshalOoxmlPart(input: {
@@ -608,8 +615,9 @@ export function marshalOoxmlPart(input: {
   partName: string;
   values: Readonly<Record<string, string>>;
   writeText: OoxmlTextWriter;
+  altTextsChanged: boolean;
 }): string | null {
-  let changed = false;
+  let changed = input.altTextsChanged;
   for (const paragraph of input.paragraphs) {
     const value = input.values[ooxmlEntryKey(input.partName, paragraph.index)];
     if (!value) continue;
