@@ -104,6 +104,8 @@ export function wholeFileMatchesAdvancedQueueFilter(
     // A whole file is neither text that repeats nor a number.
     { on: filter.repetitions, matches: filter.repetitions === "not_repeated" },
     { on: filter.numbers, matches: filter.numbers === "not_only" },
+    // Memory matches fill strings.
+    { on: filter.memoryMatchFrom || filter.memoryMatchTo, matches: false },
     {
       on: filter.translationStatus,
       matches: wholeFileTranslationMatches(subject.hasTarget, filter.translationStatus),

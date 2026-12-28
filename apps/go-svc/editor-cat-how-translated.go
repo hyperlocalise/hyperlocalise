@@ -16,7 +16,7 @@ import (
 
 // How a translation was made: what the AI was given for the string, and what a person should check.
 // A file job keeps it in file_translation_segments and file_translation_chunks, a job on chosen
-// strings in translation_job_key_inputs. Other AI translations keep nothing.
+// strings in translation_job_key_inputs, with the score of a memory match. Other AI translations keep nothing.
 
 // What to check in an AI translation.
 const (
@@ -122,6 +122,8 @@ type editorCatKeyInput struct {
 	StringContext  string                              `json:"stringContext"`
 	Screenshot     bool                                `json:"screenshot"`
 	Retried        bool                                `json:"retried"`
+	// MemoryMatchScore is all that is kept of a string the memory filled: no model saw it.
+	MemoryMatchScore *int `json:"memoryMatchScore"`
 }
 
 type editorCatStoredMatch struct {
@@ -245,6 +247,12 @@ func scanHowTranslated(rows pgx.Rows, locale string, qualityThreshold float64) (
 		how.ProjectContext, how.JobDescription = "", ""
 		if how.Origin == translationorigin.Memory && segmentOrigin == "memory" {
 			how.MemoryMatchPercent = tmScore
+		} else if how.Origin == translationorigin.Memory && inputRaw != nil {
+			var input editorCatKeyInput
+			if err := json.Unmarshal(inputRaw, &input); err != nil {
+				return "", nil, fmt.Errorf("read the memory match of a string: %w", err)
+			}
+			how.MemoryMatchPercent = input.MemoryMatchScore
 		}
 		return id, how, nil
 	}

@@ -21,6 +21,12 @@ import { sql } from "drizzle-orm";
 const CONTEXT_TEXT_LIMIT = 600;
 
 /**
+ * What is kept of one string in one language (`translation_job_key_inputs.input`): what the model
+ * was given, or the score of the memory match that filled it.
+ */
+export type StoredTranslationJobKeyInput = TranslationJobKeyInput | { memoryMatchScore: number };
+
+/**
  * What the model was given for one string in one language (`translation_job_key_inputs.input`).
  * go-svc reads it (`apps/go-svc/editor-cat-how-translated.go`), so change both together. Guideline text is
  * never kept, only which documents were used.
@@ -114,14 +120,15 @@ export function translationJobKeyInput(input: {
 }
 
 /**
- * Keeps what the model saw for the languages a key job saved. The translations are already saved,
- * so a failure here only means the editor says that it wasn't kept.
+ * Keeps what the model saw, or the score of the memory match, for the languages a key job saved.
+ * The translations are already saved, so a failure here only means the editor says that it wasn't
+ * kept.
  */
 export async function recordTranslationJobKeyInputs(input: {
   jobId: string;
   translationKeyId: string;
   targetLocales: string[];
-  inputFor: (targetLocale: string) => TranslationJobKeyInput;
+  inputFor: (targetLocale: string) => StoredTranslationJobKeyInput;
 }) {
   if (input.targetLocales.length === 0) return;
   try {
@@ -141,7 +148,7 @@ export async function recordTranslationJobKeyInputs(input: {
         set: { input: sql`excluded.input`, createdAt: sql`now()` },
       });
   } catch (error) {
-    console.warn("[key-translation-job] what the model saw could not be saved", {
+    console.warn("[key-translation-job] how a string was translated could not be saved", {
       jobId: input.jobId,
       translationKeyId: input.translationKeyId,
       error: safeErrorMessage(error),
