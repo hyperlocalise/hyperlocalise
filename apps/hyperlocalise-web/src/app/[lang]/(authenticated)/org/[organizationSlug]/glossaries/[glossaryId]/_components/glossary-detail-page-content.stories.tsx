@@ -194,7 +194,6 @@ export const ConceptList: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Product terminology" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByRole("link", { name: "Glossaries" })).toBeInTheDocument();
     await expect(await canvas.findByRole("link", { name: "Activity" })).toHaveAttribute(
       "href",
       `/org/acme/glossaries/${glossaryId}?tab=activity`,

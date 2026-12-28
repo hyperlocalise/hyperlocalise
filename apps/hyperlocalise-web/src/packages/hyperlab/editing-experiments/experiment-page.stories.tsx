@@ -84,7 +84,6 @@ const meta = {
     visitorTest: null,
     packComparison: null,
     activity: null,
-    listLink: sampleLink,
     renderIssueLink: renderSentenceLink,
     renderPackLink: (pack, label) => <a href={`#${pack.distributionId}`}>{label}</a>,
     renderAudienceLink: () => sampleLink,

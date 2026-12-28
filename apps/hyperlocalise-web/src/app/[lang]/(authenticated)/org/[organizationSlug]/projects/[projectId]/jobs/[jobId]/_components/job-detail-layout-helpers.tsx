@@ -326,6 +326,20 @@ export function jobDetailTaskProperties(
   return { properties, secondaryProperties };
 }
 
+/** What a job is called, for a path or another page that only names it. */
+export function jobRecordName(job: JobDetailRecord) {
+  return shortJobTitle(
+    job.externalTitle ??
+      getInputPayloadMetadataTitle(job) ??
+      nativeJobSourceFileDisplayLabel({
+        inputPayload: job.inputPayload,
+        sourceFilename: job.sourceFilename,
+        sourcePath: job.sourcePath,
+      }) ??
+      job.id,
+  );
+}
+
 export function jobDetailTaskLayoutFromRecord(
   job: JobDetailRecord,
   intl: IntlShape,

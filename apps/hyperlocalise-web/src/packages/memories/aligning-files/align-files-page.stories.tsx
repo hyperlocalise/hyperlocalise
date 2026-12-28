@@ -56,7 +56,6 @@ const meta = {
     isLoading: false,
     isRetrying: false,
     onRetry: fn(),
-    memoryLink: <a href="#memory" />,
     onAlign: fn(async () => ({ sourceLocale: "en-US", targetLocale: "fr-FR", rows })),
     onImport: fn(async () => undefined),
   },

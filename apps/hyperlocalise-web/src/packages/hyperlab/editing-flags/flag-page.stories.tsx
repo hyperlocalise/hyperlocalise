@@ -26,7 +26,6 @@ import {
   loaded,
   renderNamedLink,
   renderSentenceLink,
-  sampleLink,
   stillLoading,
 } from "@/packages/hyperlab/showing-pages/loaded.fixture";
 import { HyperlabFlagStore } from "./flag-store";
@@ -70,7 +69,6 @@ const meta = {
     onReloadAssignments: fn(async () => {}),
     renderAssignmentDialog: () => null,
     renderIssueLink: renderSentenceLink,
-    listLink: sampleLink,
     renderExperimentLink: renderNamedLink,
   },
 } satisfies Meta<typeof HyperlabFlagPage>;

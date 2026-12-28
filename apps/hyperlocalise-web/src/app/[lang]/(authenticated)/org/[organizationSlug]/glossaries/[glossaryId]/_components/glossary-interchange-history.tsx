@@ -75,7 +75,6 @@ export function GlossaryInterchangeHistory({
       status={loading || query.isPending ? "loading" : query.isError ? "failed" : "ready"}
       onRetry={() => void query.refetch()}
       glossaryName={glossaryQuery.data?.glossary.name}
-      backLink={<OrgNavLink href={glossaryHref} />}
       reportLink={(runId) => <OrgNavLink href={`${glossaryHref}/imports/${runId}`} />}
       hasMore={query.hasNextPage}
       loadingMore={query.isFetchingNextPage}

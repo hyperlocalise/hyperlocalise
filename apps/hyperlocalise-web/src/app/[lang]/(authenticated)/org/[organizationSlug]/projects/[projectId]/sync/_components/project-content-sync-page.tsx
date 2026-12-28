@@ -16,6 +16,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { useUnsavedChangesLeaveGuard } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -80,6 +81,14 @@ export function ProjectContentSyncPage({
     },
     refetchOnWindowFocus: true,
   });
+  const savedSync = syncQuery.data?.sync;
+  useAppShellBreadcrumbAppend({
+    id: "project-sync",
+    label: savedSync
+      ? (savedSync.syncConfig?.resourceKey ?? intl.formatMessage(messages.title))
+      : undefined,
+    isLoading: syncQuery.isLoading,
+  });
   const chosen = draft ?? initialSyncDraft(syncQuery.data?.sync ?? null);
   const connections = useSyncConnections({
     organizationSlug,
@@ -107,7 +116,6 @@ export function ProjectContentSyncPage({
         content={content}
         draft={draft}
         canManage={canManage}
-        backLink={<OrgNavLink href={syncPath} />}
         renderIntegrationsLink={(props) => (
           <OrgNavLink href={`/org/${organizationSlug}/integrations`} {...props} />
         )}

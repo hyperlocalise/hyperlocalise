@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, type ReactElement, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { announce } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -55,7 +55,6 @@ export function ContentSyncPage({
   content,
   draft,
   canManage,
-  backLink,
   renderIntegrationsLink,
   onDraftChange,
   onDirtyChange,
@@ -73,8 +72,6 @@ export function ContentSyncPage({
   /** What people changed and did not save, or null. */
   draft: SyncDraft | null;
   canManage: boolean;
-  /** An empty link to the project's Sync page. */
-  backLink: ReactElement;
   renderIntegrationsLink: RenderIntegrationsLink;
   onDraftChange: (draft: SyncDraft | null) => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -144,7 +141,6 @@ export function ContentSyncPage({
       <PageHeader
         titleVisibility="visible"
         title={saved?.syncConfig?.resourceKey ?? intl.formatMessage(messages.title)}
-        back={{ label: <FormattedMessage {...messages.backToSync} />, link: backLink }}
         badge={
           saved ? (
             <LatestSyncState

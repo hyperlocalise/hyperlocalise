@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
 
 import { RolePermissionsPageView } from "@/packages/workspace/managing-members/role-permissions-page-view";
 
@@ -23,7 +22,6 @@ export function WorkspaceRolePermissions({ organizationSlug }: { organizationSlu
   return (
     <RolePermissionsPageView
       navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
-      membersLink={<Link href={`/org/${organizationSlug}/settings/members`} />}
     />
   );
 }

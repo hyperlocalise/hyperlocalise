@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormattedMessage } from "react-intl";
 
@@ -62,6 +61,7 @@ export function QualityCheckPageContent({
     id: "quality-check",
     label: sampleQuery.data?.sample.checkedJobTitle,
     href: sampleQuery.data ? jobHref(sampleQuery.data.sample.checkedJobId) : undefined,
+    isLoading: sampleQuery.isLoading,
   });
 
   if (sampleQuery.isPending) return <PageShell />;
@@ -128,14 +128,7 @@ export function QualityCheckPageContent({
 
   return (
     <PageShell spacing="3u">
-      <PageHeader
-        titleVisibility="visible"
-        title={<FormattedMessage {...messages.title} />}
-        back={{
-          label: <FormattedMessage {...messages.backToTask} />,
-          link: <Link href={jobHref(sample.checkedJobId)} />,
-        }}
-      />
+      <PageHeader titleVisibility="visible" title={<FormattedMessage {...messages.title} />} />
       {sample.status === "done" ? (
         <Rows spacing="3u">
           <SampleScore result={sample} />

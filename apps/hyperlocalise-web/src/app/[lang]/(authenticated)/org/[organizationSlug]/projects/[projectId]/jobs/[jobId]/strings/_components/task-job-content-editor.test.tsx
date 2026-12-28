@@ -24,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   root: vi.fn(),
 }));
 
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbOverride: () => undefined,
+}));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { job: { get: mocks.getJob } }, loading: false }),
 }));

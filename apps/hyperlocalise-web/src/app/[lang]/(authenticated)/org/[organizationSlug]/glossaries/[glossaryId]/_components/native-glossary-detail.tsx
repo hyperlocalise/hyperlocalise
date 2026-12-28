@@ -488,7 +488,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         }}
         canManage={canManage}
         canContribute={canContribute}
-        backLink={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         menu={
           canManage ? (
             <GlossaryMenu

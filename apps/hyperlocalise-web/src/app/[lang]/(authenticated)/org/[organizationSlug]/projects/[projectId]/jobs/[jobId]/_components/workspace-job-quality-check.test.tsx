@@ -192,11 +192,7 @@ describe("QualityCheckPageContent", () => {
     expect(mocks.checkSampleString).toHaveBeenCalledWith("acme", "job_check", "string_1");
     await userEvent.click(await screen.findByRole("button", { name: "Finish check" }));
     expect(mocks.finishQualitySample).toHaveBeenCalledWith("acme", "job_check");
-    expect(await screen.findByRole("link", { name: "Back to the job" })).toHaveAttribute(
-      "href",
-      "/org/acme/projects/project_1/jobs/job_1",
-    );
-    expect(screen.getByText("Passed")).toBeVisible();
+    expect(await screen.findByText("Passed")).toBeVisible();
   });
 
   it("tells others to wait for the reviewer", async () => {

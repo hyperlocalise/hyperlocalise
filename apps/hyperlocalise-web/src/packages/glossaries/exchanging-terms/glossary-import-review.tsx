@@ -74,7 +74,6 @@ function isReplace(run: GlossaryRun): boolean {
 export function GlossaryImportReview({
   run,
   glossaryName,
-  backLink,
   newImportLink,
   renderRunLink,
   onCommit,
@@ -82,7 +81,6 @@ export function GlossaryImportReview({
   /** A preview run. */
   run: GlossaryRun;
   glossaryName?: string;
-  backLink: ReactElement;
   newImportLink: ReactElement;
   /** A link to the import that a preview became. */
   renderRunLink: (runId: string, props: { className: string; children: ReactNode }) => ReactElement;
@@ -127,10 +125,6 @@ export function GlossaryImportReview({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.backToGlossary} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.reviewTitle} />}
         description={
           <Text tagName="span" size="inherit" breakBehavior="anywhere">

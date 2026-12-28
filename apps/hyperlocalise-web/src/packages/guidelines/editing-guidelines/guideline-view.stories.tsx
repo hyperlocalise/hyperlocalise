@@ -24,7 +24,6 @@ const meta = {
     guideline: exampleGuideline(),
     loading: false,
     onRetry: fn(),
-    backLink: <a href="#guidelines">Guidelines</a>,
     canEdit: true,
     onAlwaysApplyChange: fn(async () => undefined),
     onDownload: async () => undefined,

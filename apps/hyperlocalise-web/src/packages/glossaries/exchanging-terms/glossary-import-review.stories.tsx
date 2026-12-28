@@ -27,7 +27,6 @@ const meta = {
   args: {
     run: previewReportFixture.report,
     glossaryName: "Product terminology",
-    backLink: <a href="/org/acme/glossaries/glossary-1" />,
     newImportLink: <a href="/org/acme/glossaries/glossary-1/imports/new" />,
     renderRunLink: (runId, props) => (
       <a href={`/org/acme/glossaries/glossary-1/imports/${runId}`} {...props} />

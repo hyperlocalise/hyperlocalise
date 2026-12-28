@@ -54,6 +54,10 @@ describe("Content Editor app shell breadcrumb", () => {
       expect(screen.getByRole("button", { name: "Marketing Site" })).toBeTruthy();
       expect(screen.getByText("Content Editor").getAttribute("aria-current")).toBe("page");
       if (section.startsWith("jobs/")) {
+        // On a phone, the arrow leads there too.
+        expect(screen.getByRole("link", { name: "Back to job_1" }).getAttribute("href")).toBe(
+          "/org/acme/projects/proj_1/jobs/job_1",
+        );
         expect(screen.getByRole("link", { name: "job_1" }).getAttribute("href")).toBe(
           "/org/acme/projects/proj_1/jobs/job_1",
         );

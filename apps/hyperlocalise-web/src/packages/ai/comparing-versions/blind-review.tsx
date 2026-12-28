@@ -104,7 +104,6 @@ export function BlindReview({
     <PageShell layout="column" spacing="3u" data-testid="page-blind-review">
       <PageHeader
         titleVisibility="visible"
-        back={{ label: <FormattedMessage {...messages.back} />, link: evalLink }}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.description)}
       />

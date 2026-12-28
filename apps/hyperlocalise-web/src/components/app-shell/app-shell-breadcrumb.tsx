@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -26,8 +27,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text } from "@/components/ui/typography";
 import type { GlossaryResponse } from "@/lib/glossary/glossary-api.schema";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
@@ -35,8 +39,11 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { useProjectPageQuery } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-page-shell";
 
+import { appShellBreadcrumbMessages as messages } from "./app-shell-breadcrumb.messages";
 import {
   getAppShellBreadcrumbs,
   type AppShellBreadcrumb as AppShellBreadcrumbItem,
@@ -268,6 +275,44 @@ function SelectorBreadcrumbCrumbContent({
   return <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />;
 }
 
+function CrumbIcon({ crumb, current }: { crumb: AppShellBreadcrumbItem; current: boolean }) {
+  const Icon = crumb.icon;
+  return Icon ? <Icon aria-hidden weight={current ? "fill" : "regular"} /> : null;
+}
+
+/** On a phone, where the path has no room, one arrow leads to the page above. */
+function PhoneWayUp({
+  parent: { label, href, isLoading },
+  iconOnly,
+}: {
+  parent: AppShellBreadcrumbItem;
+  iconOnly: boolean;
+}) {
+  const intl = useIntl();
+  const showsName = !iconOnly && !isLoading;
+  return (
+    <Box hideAbove="small" minWidth="0">
+      <Button
+        variant="ghost"
+        size={showsName ? "sm" : "icon-sm"}
+        aria-label={
+          isLoading
+            ? intl.formatMessage(messages.back)
+            : intl.formatMessage(messages.backTo, { name: label })
+        }
+        render={<OrgNavLink href={href ?? ""} />}
+      >
+        <BackIcon data-icon="inline-start" />
+        {showsName ? (
+          <Text tagName="span" size="inherit" lineClamp={1}>
+            {label}
+          </Text>
+        ) : null}
+      </Button>
+    </Box>
+  );
+}
+
 export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
   organizationSlug,
 }: AppShellBreadcrumbProps) {
@@ -394,49 +439,85 @@ export const AppShellBreadcrumb = observer(function AppShellBreadcrumb({
       return <Skeleton aria-hidden shape="tile" height={5} width={28} />;
     }
 
-    return <BreadcrumbPage>{crumb.label}</BreadcrumbPage>;
+    return (
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem icon={<CrumbIcon crumb={crumb} current />}>
+            <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    );
   }
+
+  const project = projectQuery.data;
+  const projectIcon =
+    project && projectRoute ? (
+      <ProjectIconTile icon={resolveProjectIcon(project.icon, projectRoute.projectId)} size="2xs" />
+    ) : null;
+
+  const parent = breadcrumbs.slice(0, -1).findLast((crumb) => crumb.href);
+  const page = breadcrumbs.at(-1);
+  const path = (
+    <BreadcrumbList>
+      {breadcrumbs.map((crumb, index) => {
+        const isLast = index === breadcrumbs.length - 1;
+        const selectorKind = resolveSelectorCrumbKind(
+          crumb,
+          index,
+          breadcrumbs,
+          resolvedOrganizationSlug,
+          projectRoute,
+          teamRoute,
+          domainRoute,
+        );
+
+        return (
+          <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
+            {index > 0 ? <BreadcrumbSeparator /> : null}
+            <BreadcrumbItem
+              icon={
+                selectorKind === "project" ? (
+                  projectIcon
+                ) : (
+                  <CrumbIcon crumb={crumb} current={isLast} />
+                )
+              }
+            >
+              {selectorKind ? (
+                <SelectorBreadcrumbCrumbContent
+                  crumb={crumb}
+                  isLast={isLast}
+                  selectorKind={selectorKind}
+                  organizationSlug={resolvedOrganizationSlug}
+                  projectRoute={projectRoute}
+                  teamRoute={teamRoute}
+                  domainRoute={domainRoute}
+                  projectName={projectQuery.data?.name}
+                  teamName={teamQuery.data?.name}
+                  domainName={domainQuery.data?.domainKey}
+                />
+              ) : (
+                <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />
+              )}
+            </BreadcrumbItem>
+          </Fragment>
+        );
+      })}
+    </BreadcrumbList>
+  );
 
   return (
     <Breadcrumb>
-      <BreadcrumbList>
-        {breadcrumbs.map((crumb, index) => {
-          const isLast = index === breadcrumbs.length - 1;
-          const selectorKind = resolveSelectorCrumbKind(
-            crumb,
-            index,
-            breadcrumbs,
-            resolvedOrganizationSlug,
-            projectRoute,
-            teamRoute,
-            domainRoute,
-          );
-
-          return (
-            <Fragment key={`${crumb.href ?? crumb.label}-${index}`}>
-              {index > 0 ? <BreadcrumbSeparator /> : null}
-              <BreadcrumbItem>
-                {selectorKind ? (
-                  <SelectorBreadcrumbCrumbContent
-                    crumb={crumb}
-                    isLast={isLast}
-                    selectorKind={selectorKind}
-                    organizationSlug={resolvedOrganizationSlug}
-                    projectRoute={projectRoute}
-                    teamRoute={teamRoute}
-                    domainRoute={domainRoute}
-                    projectName={projectQuery.data?.name}
-                    teamName={teamQuery.data?.name}
-                    domainName={domainQuery.data?.domainKey}
-                  />
-                ) : (
-                  <BreadcrumbCrumbContent crumb={crumb} isLast={isLast} />
-                )}
-              </BreadcrumbItem>
-            </Fragment>
-          );
-        })}
-      </BreadcrumbList>
+      {parent ? <PhoneWayUp parent={parent} iconOnly={Boolean(page?.icon)} /> : null}
+      {/* A page of the app is named in the path only, while a thing has its name on its page. */}
+      {parent && !page?.icon ? (
+        <Box hideBelow="small" minWidth="0">
+          {path}
+        </Box>
+      ) : (
+        path
+      )}
     </Breadcrumb>
   );
 });
