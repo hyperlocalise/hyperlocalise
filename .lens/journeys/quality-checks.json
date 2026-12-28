@@ -45,6 +45,11 @@
               "id": "qa.check.custom",
               "title": "A check that the team wrote itself",
               "who": "Admin"
+            },
+            {
+              "id": "qa.check.unedited",
+              "title": "A close memory match that nobody edited",
+              "who": "Translator"
             }
           ]
         },

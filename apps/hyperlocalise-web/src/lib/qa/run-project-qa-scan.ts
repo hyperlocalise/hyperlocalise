@@ -93,6 +93,7 @@ import {
   type ScanGuidelineSegment,
 } from "./scan-guideline-check";
 import type { QaPageSegment, QaSegmentResult } from "./qa-validate-report";
+import { findUneditedMatchesInPage } from "./unedited-match-page";
 import { validateQaPageInLambda } from "./validate-page-in-lambda";
 import {
   QaCliUnavailableError,
@@ -167,6 +168,7 @@ type QaScanKeyRow = {
   key: string;
   sourceText: string;
   maxLength: number | null;
+  pluralCategory: string | null;
   sourcePath: string | null;
   messageFormat: MessageFormat | null;
   placeholderPatterns: string[] | null;
@@ -652,6 +654,7 @@ async function scanTranslationQaPageOnce(input: {
       key: schema.projectTranslationKeys.key,
       sourceText: schema.projectTranslationKeys.sourceText,
       maxLength: schema.projectTranslationKeys.maxLength,
+      pluralCategory: schema.projectTranslationKeys.pluralCategory,
       sourcePath: schema.repositorySourceFiles.sourcePath,
       messageFormat: schema.repositorySourceFiles.messageFormat,
       placeholderPatterns: effectivePlaceholderPatternsSql(
@@ -705,6 +708,7 @@ async function scanTranslationQaPageOnce(input: {
             translationKeyId: schema.projectTranslations.translationKeyId,
             targetLocale: schema.projectTranslations.targetLocale,
             text: schema.projectTranslations.text,
+            origin: schema.projectTranslations.origin,
           })
           .from(schema.projectTranslations)
           .where(
@@ -800,6 +804,24 @@ async function scanTranslationQaPageOnce(input: {
     const customResults = policy.custom_check.enabled
       ? await runCustomQaChecks(projectPolicy.custom_check.rules ?? [], segments)
       : [];
+    const uneditedMatches = policy.unedited_match.enabled
+      ? await findUneditedMatchesInPage({
+          projectId: input.projectId,
+          sourceLocale: project.sourceLocale,
+          segments: requests.map(({ key, targetLocale }) => {
+            const translation = translationByKeyLocale.get(
+              `${key.translationKeyId}\0${targetLocale}`,
+            );
+            return {
+              sourceText: key.sourceText,
+              targetText: translation?.text ?? "",
+              targetLocale,
+              origin: translation?.origin ?? null,
+              pluralCategory: key.pluralCategory,
+            };
+          }),
+        })
+      : [];
 
     const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
     const skippedChecksByLocale: Record<string, string[]> = {};
@@ -816,7 +838,19 @@ async function scanTranslationQaPageOnce(input: {
       }
       const { checks, skippedChecks = [] } = result ?? { checks: [], skippedChecks: [] };
       if (skippedChecks.length) skippedChecksByLocale[targetLocale] = skippedChecks;
-      for (const check of [...checks, ...(customResults[index] ?? [])]) {
+      const uneditedMatch = uneditedMatches[index];
+      const ownChecks = uneditedMatch
+        ? [
+            {
+              checkType: "unedited_match",
+              severity: policy.unedited_match.severity,
+              category: "qa",
+              message: uneditedMatch,
+              relatedTokens: [],
+            },
+          ]
+        : [];
+      for (const check of [...checks, ...(customResults[index] ?? []), ...ownChecks]) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
           throw new Error("QA CLI returned an unknown check type");
         }

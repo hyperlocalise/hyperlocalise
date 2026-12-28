@@ -35,6 +35,7 @@ import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
 } from "@/packages/content-editor/working-together/file-save";
+import type { TranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type {
@@ -227,6 +228,16 @@ export interface ContentEditorWorkspaceServices {
     value: string,
     options?: { signal?: AbortSignal },
   ) => Promise<ContentEditorFormatCheck[] | null>;
+  /**
+   * Finds a translation that is still that of a close memory match. `savedOrigin` is who wrote the
+   * text, when it is the saved one.
+   */
+  checkUneditedMatch?: (
+    segment: ContentEditorSegment,
+    value: string,
+    matches: readonly ContentEditorTranslationMemoryMatch[],
+    savedOrigin: TranslationOrigin | undefined,
+  ) => ContentEditorFormatCheck | null;
   /** On-demand Luna explanation for a classifier guideline finding. */
   runGuidelineExplain?: (
     segment: ContentEditorSegment,
