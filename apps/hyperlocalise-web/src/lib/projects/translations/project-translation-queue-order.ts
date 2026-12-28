@@ -12,6 +12,7 @@
  */
 import { asc, desc, sql, type SQL } from "drizzle-orm";
 
+import { nativeInlineTagCountSql } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
 import type { ProjectFileContentEditorQueueSort } from "@/lib/projects/content-editor/queue-filter-schema";
 import * as schema from "@/lib/database/schema";
 
@@ -131,6 +132,10 @@ export function translationKeysQueueOrderBy(input: {
       const direction = sort.endsWith("_desc") ? sql`desc` : sql`asc`;
       return [sql`${value} ${direction} nulls last`, ...fileOrder];
     }
+    case "inline_tags_desc":
+      return [sql`${nativeInlineTagCountSql()} desc`, ...fileOrder];
+    case "inline_tags_asc":
+      return [sql`${nativeInlineTagCountSql()} asc`, ...fileOrder];
     case "created_desc":
       return [desc(schema.projectTranslationKeys.createdAt), ...fileOrder];
     case "created_asc":

@@ -1161,6 +1161,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Task lists: a vendor's own list follows only their tasks and those of a vendor team they
 		// manage. The rule is taskaudience.ManagedTeamEntrySQL, for many people in one query.
 		"../../internal/harmoniaservice/lists.go",
+		// An admin in a vendor team is not asked for a bigger plan.
+		"billing-plan-requests.go",
 		// A lost Notion page's notice leaves out localization managers who are vendors.
 		"guideline-document-sources.go",
 		"issue-sheet-issues.go",

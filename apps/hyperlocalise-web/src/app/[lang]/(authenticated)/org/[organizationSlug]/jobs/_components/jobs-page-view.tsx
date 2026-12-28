@@ -58,7 +58,9 @@ import {
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { WorkspaceMyJobs } from "./workspace-my-jobs";
 import type { JobNumbersOf } from "./use-job-numbers";
-import { useTrackedJobs } from "./use-tracked-jobs";
+import { useJobsDownload } from "./use-jobs-download";
+import type { NativeJobsReader } from "./read-every-job";
+import { useTrackedJobs, useTrackJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -198,6 +200,7 @@ export const JobsPageView = observer(function JobsPageView({
   onStatusFilterChange,
   pageStore,
   planFilters,
+  nativeJobsReader,
   organizationSlug,
   projectId,
   renderError = ({ error }) => <JobsLoadError error={error} />,
@@ -244,6 +247,11 @@ export const JobsPageView = observer(function JobsPageView({
   pageStore?: JobsPageStore;
   /** The filters by language, person, due date and progress. The jobs given here already follow them. */
   planFilters?: JobPlanFilters;
+  /**
+   * Reads the native jobs that the filters match, also those past what one list holds. Without it,
+   * a file has the jobs given here.
+   */
+  nativeJobsReader?: NativeJobsReader;
   organizationSlug: string;
   projectId?: string;
   renderError?: JobsErrorRenderer;
@@ -437,6 +445,28 @@ export const JobsPageView = observer(function JobsPageView({
     onSortChange: (sort: TableSort | null) => pageStore.setListSort(sort),
   };
 
+  const trackJobs = useTrackJobs({
+    buildJobDetailHref: buildDetailHref,
+    organizationSlug,
+    projectId,
+  });
+  const download = useJobsDownload({
+    readJobs: async (onRead) => {
+      if (viewingTms || !nativeJobsReader) {
+        return { jobs: viewingTms ? visibleTmsJobs : visibleNativeJobs, isTooMany: false };
+      }
+      const { jobs, isTooMany } = await nativeJobsReader.readJobs(onRead);
+      return { jobs: filterJobs(jobs), isTooMany };
+    },
+    readNumbers: async (jobIds) =>
+      nativeJobsReader?.readNumbers(jobIds) ?? numbersOf ?? (() => null),
+    trackJobs,
+    showProject: !projectId,
+    fromTms: viewingTms,
+    sort: pageStore?.listSort ?? null,
+    fields: listViewMode === "table" ? shownFields : undefined,
+  });
+
   const renderNativeSection = (
     actions?: Pick<ComponentProps<typeof JobsSection>, "selectionBar" | "editing">,
   ) => (
@@ -455,6 +485,7 @@ export const JobsPageView = observer(function JobsPageView({
       projectId={projectId}
       renderJobLink={renderJobLink}
       {...sorting}
+      download={download}
       selection={nativeSelection}
       title={nativeJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
@@ -495,6 +526,7 @@ export const JobsPageView = observer(function JobsPageView({
       projectId={projectId}
       renderJobLink={renderJobLink}
       {...sorting}
+      download={download}
       title={tmsJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
       view={listViewMode}

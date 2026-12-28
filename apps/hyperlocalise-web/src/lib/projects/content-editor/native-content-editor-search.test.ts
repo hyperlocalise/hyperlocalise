@@ -22,6 +22,7 @@ import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
+import { nativeInlineTagCountSql } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
 import { getNativeProjectContentEditorFile } from "@/lib/projects/content-editor/native-content-editor-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
@@ -269,6 +270,133 @@ describe("native CAT queue search", () => {
     expect(await find({ numbers: "not_only", repetitions: "not_repeated" })).toEqual(
       others.filter((key) => !key.startsWith("price")),
     );
+  });
+
+  it("finds strings by the tags inside them, and counts the tags as go-svc does", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const [sourceFile] = await db
+      .select({ id: schema.repositorySourceFiles.id })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, project.id));
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      entries: [
+        { key: "tag.link", text: '<a href="/a">the <i>guide</i></a>', context: null },
+        { key: "tag.break", text: "One<br/>two", context: null },
+        { key: "tag.quoted", text: `<img alt="1 < 2"/>`, context: null },
+        {
+          key: "tag.formatting",
+          text: "\u001eHLHTPH_AB12_0\u001fSave\u001eHLHTPH_AB12_1\u001f",
+          context: null,
+        },
+        { key: "plain.joined", text: "One\u001eHLJNPH_0_1\u001ftwo", context: null },
+        { key: "plain.other", text: "{name}, 1 < 2 <ada@example.com>", context: null },
+      ],
+    });
+    const find = async (inlineTags: "with" | "without") => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: "",
+        advancedFilter: { inlineTags },
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+    expect(await find("with")).toEqual(["tag.break", "tag.formatting", "tag.link", "tag.quoted"]);
+    expect(await find("without")).toEqual(expect.arrayContaining(["plain.joined", "plain.other"]));
+
+    const counts = await db
+      .select({ key: schema.projectTranslationKeys.key, tags: nativeInlineTagCountSql() })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    expect(Object.fromEntries(counts.map(({ key, tags }) => [key, tags]))).toMatchObject({
+      "tag.link": 4,
+      "tag.break": 1,
+      "tag.quoted": 1,
+      "tag.formatting": 2,
+      "plain.joined": 0,
+      "plain.other": 0,
+    });
+  });
+
+  it("finds strings by the score of the memory match a job filled them with", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const jobId = `job_${randomUUID()}`;
+    await db.insert(schema.jobs).values({
+      id: jobId,
+      organizationId: organization.id,
+      projectId: project.id,
+      kind: "translation",
+      inputPayload: {},
+    });
+    const keys = await db
+      .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id));
+    const fill = async (name: string, score: number, laterOrigin?: "human" | "machine") => {
+      const key = keys.find((it) => it.key === name)!;
+      const row = {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: key.id,
+        targetLocale: "vi-VN",
+        text: "Bản dịch",
+      };
+      const values = { ...row, origin: laterOrigin ?? "memory", sourceJobId: jobId } as const;
+      const [translation] = await db
+        .insert(schema.projectTranslations)
+        .values(values)
+        .onConflictDoUpdate({
+          target: [
+            schema.projectTranslations.translationKeyId,
+            schema.projectTranslations.targetLocale,
+          ],
+          set: values,
+        })
+        .returning({ id: schema.projectTranslations.id });
+      const revision = {
+        ...row,
+        translationId: translation!.id,
+        status: "needs_review",
+        provenance: "agent",
+        actorKind: "job",
+        sourceJobId: jobId,
+      } as const;
+      const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 0, minute));
+      await db
+        .insert(schema.projectTranslationRevisions)
+        .values([
+          { ...revision, origin: "memory", createdAt: at(0) },
+          ...(laterOrigin ? [{ ...revision, origin: laterOrigin, createdAt: at(1) }] : []),
+        ]);
+      await db.insert(schema.translationJobKeyInputs).values({
+        jobId,
+        translationKeyId: key.id,
+        targetLocale: "vi-VN",
+        input: { memoryMatchScore: score },
+      });
+    };
+    await fill("cta.start", 100);
+    await fill("hero.title", 88, "human");
+    await fill("nav.last", 90, "machine");
+    const find = async (advancedFilter: ContentEditorAdvancedQueueFilter) => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: "",
+        advancedFilter,
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+
+    // A score stays when somebody edits the match, and goes when AI replaces it.
+    expect(await find({ memoryMatchFrom: 85, memoryMatchTo: 94 })).toEqual(["hero.title"]);
+    expect(await find({ memoryMatchFrom: 88 })).toEqual(["cta.start", "hero.title"]);
+    expect(await find({ memoryMatchTo: 87 })).toEqual([]);
   });
 
   it("matches any of the filters, within the search", async () => {

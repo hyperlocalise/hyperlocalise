@@ -30,7 +30,9 @@ var (
 		"mentioned", "comment", "comment_resolved", "assigned", "assignee_changed", "status_changed", "source_mistake_raised",
 		"query_answered", "sent_back", "job_declined", "job_late", "glossary_proposal_approved", "glossary_proposal_rejected",
 	}
-	notificationEmailDueTypes = []string{
+	// Emails about a task that is new to its reader. Only these carry its size.
+	notificationEmailWordsTypes = []string{"job_assigned", "job_ready_for_review", "job_opened", "job_available"}
+	notificationEmailDueTypes   = []string{
 		"job_assigned", "job_ready_for_review", "job_opened", "job_available", "job_due_changed",
 		"approval_requested", "approval_due_soon", "project_due_soon", "project_overdue",
 	}
@@ -169,6 +171,8 @@ func isNotificationEmailVariable(emailType, name string) bool {
 		return true
 	case "actor":
 		return slices.Contains(notificationEmailActorTypes, emailType)
+	case "words":
+		return slices.Contains(notificationEmailWordsTypes, emailType)
 	case "due":
 		return slices.Contains(notificationEmailDueTypes, emailType)
 	case "project":

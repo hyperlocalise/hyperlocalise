@@ -51,6 +51,25 @@ describe("officeSegmentGroup", () => {
     expect(officeSegmentPosition("word/document.xml#0")).toEqual({ paragraph: 1 });
   });
 
+  it("keeps a picture's description and title with the text around it", () => {
+    const runs = groupOfficeSegments([
+      { key: "ppt/slides/slide1.xml#0" },
+      { key: "ppt/slides/slide1.xml#alt:5" },
+      { key: "ppt/slides/slide1.xml#alt:5:title" },
+      { key: "ppt/slides/slide2.xml#0" },
+    ]);
+    expect(runs.map((run) => [run.group.number, run.segments.length])).toEqual([
+      [1, 3],
+      [2, 1],
+    ]);
+    expect(officeSegmentPosition("ppt/slides/slide1.xml#alt:5")).toEqual({
+      altText: "description",
+    });
+    expect(officeSegmentPosition("ppt/slides/slide1.xml#alt:5:title")).toEqual({
+      altText: "title",
+    });
+  });
+
   it("groups PDF block keys by page", () => {
     expect(officeSegmentGroup("page-2#5")).toEqual({
       id: "page:2",

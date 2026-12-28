@@ -25,6 +25,7 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
@@ -492,6 +493,23 @@ function nativeNumbersSql(numbers: ContentEditorAdvancedQueueFilter["numbers"]) 
   return numbers === "only" ? onlyNumbers : sql`not ${onlyNumbers}`;
 }
 
+/**
+ * One tag in a text, such as `<b>`, `</b>` or hidden formatting. go-svc's `editorCatInlineTagPattern`
+ * is the same pattern and says what it holds.
+ */
+const INLINE_TAG_PATTERN = String.raw`\u001eHL(?:AD|HT|LQ|MD|OX|UE)PH_[A-Za-z0-9_]+_[0-9]+\u001f|</?[A-Za-z][A-Za-z0-9:._-]*(?:(?=[\s=])(?:[^<>=]|=(?!\s*["'])|=\s*"[^"]*"|=\s*'[^']*')*)?/?>|</?[0-9]+/?>`;
+
+function nativeInlineTagsSql(inlineTags: ContentEditorAdvancedQueueFilter["inlineTags"]) {
+  if (!inlineTags) return undefined;
+  const hasTag = sql`${schema.projectTranslationKeys.sourceText} ~ ${INLINE_TAG_PATTERN}`;
+  return inlineTags === "with" ? hasTag : sql`not ${hasTag}`;
+}
+
+/** The number of tags in a string's source text. */
+export function nativeInlineTagCountSql() {
+  return sql<number>`regexp_count(${schema.projectTranslationKeys.sourceText}, ${INLINE_TAG_PATTERN})`;
+}
+
 /** A valid IANA zone, or UTC. */
 export function nativeQueueFilterTimeZone(value: string | undefined) {
   if (!value) {
@@ -502,6 +520,37 @@ export function nativeQueueFilterTimeZone(value: string | undefined) {
   } catch {
     return "UTC";
   }
+}
+
+/**
+ * Keeps the strings that a job filled from the translation memory with a match of these scores.
+ * Mirrors go-svc `searchEditorCatMemoryMatches`, which says when a score still counts.
+ */
+function nativeMemoryMatchSql(
+  input: NativeQueueFilterInput,
+  { from = 1, to = IN_CONTEXT_MEMORY_MATCH_SCORE }: { from?: number; to?: number },
+) {
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  return sql`exists (
+    select 1 from ${translations}
+    left join lateral (
+      select r.origin, r.source_job_id from project_translation_revisions r
+      where r.translation_id = ${translations.id} and r.origin <> 'human'
+      order by r.created_at desc, r.id desc
+      limit 1
+    ) made on true
+    left join file_translation_segments s
+      on s.job_id = coalesce(made.source_job_id, ${translations.sourceJobId})
+      and s.locale = ${translations.targetLocale} and s.key = ${keys.key}
+    left join translation_job_key_inputs i
+      on i.job_id = coalesce(made.source_job_id, ${translations.sourceJobId})
+      and i.translation_key_id = ${keys.id} and i.target_locale = ${translations.targetLocale}
+    where ${translationMatchSql(input)}
+      and ${translations.origin} in ('memory', 'human') and trim(${translations.text}) != ''
+      and coalesce(made.origin, ${translations.origin}) = 'memory'
+      and coalesce(s.tm_score, (i.input->>'memoryMatchScore')::int) between ${from} and ${to}
+  )`;
 }
 
 type NativeQueueFilterInput = {
@@ -652,6 +701,15 @@ export function nativeQueueFilterCondition(input: NativeQueueFilterInput) {
       add(advanced.repetitions === "repeated" ? repeated : sql`not (${repeated})`);
     }
     add(nativeNumbersSql(advanced.numbers));
+    add(nativeInlineTagsSql(advanced.inlineTags));
+    if (advanced.memoryMatchFrom || advanced.memoryMatchTo) {
+      add(
+        nativeMemoryMatchSql(input, {
+          from: advanced.memoryMatchFrom,
+          to: advanced.memoryMatchTo,
+        }),
+      );
+    }
 
     if (advanced.translationStatus === "untranslated") {
       add(

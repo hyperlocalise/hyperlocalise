@@ -55,6 +55,12 @@ it("keeps any-match and several statuses, and how the search matches only with a
   expect(format.write({ ...all, advanced: { wholeWord: true, regex: true } })).toEqual({});
 });
 
+it("keeps the scores of a memory match", () => {
+  const advanced = { memoryMatchFrom: 85, memoryMatchTo: 94 };
+  const written = format.write({ ...all, advanced });
+  expect(format.read(JSON.parse(JSON.stringify(written)))).toMatchObject({ advanced });
+});
+
 it("writes the same filters the same way, wherever they are held", () => {
   expect(format.write({ ...all, filter: "translated_by", qualifier: "agent" })).toEqual(
     format.write({ ...all, advanced: { translatedBy: "agent" } }),

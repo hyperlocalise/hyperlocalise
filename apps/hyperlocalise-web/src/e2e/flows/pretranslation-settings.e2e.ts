@@ -24,6 +24,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages as filterFieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
 import { pretranslationFieldsMessages } from "@/packages/projects/setting-editor-behavior/pretranslation-fields.messages";
 import { db, schema } from "@/lib/database/client";
@@ -44,7 +45,12 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  editorRow,
+  filterQueue,
   lockString,
+  openContentEditor,
+  queueFilterField,
+  saveDraft,
   SAVED,
   seedTranslations,
   signInMember,
@@ -381,6 +387,62 @@ describe("pre-translation settings", () => {
           fuzzy: fromMemory(MEMORY.fuzzy),
           fresh: fromAi(STRINGS.fresh),
         });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // Jobs on the workflow keep no scores.
+    // @journey editor.find.memory-match
+    it.runIf(pipeline)(
+      "finds the filled strings by how close the match was, also after an edit",
+      async () => {
+        const page = getE2ePage();
+        const project = await addProject(page, identity);
+        await changeSettings(page, project, { memoryThreshold: FUZZY_THRESHOLD });
+        expectSucceeded(await translate(page, project));
+
+        await openContentEditor(page, project, FILE);
+        const expectShown = async (...shown: (keyof typeof STRINGS)[]) => {
+          await vi.waitFor(async () => {
+            const found = [];
+            for (const key of Object.keys(STRINGS) as (keyof typeof STRINGS)[]) {
+              if (await editorRow(page, STRINGS[key]).isVisible()) found.push(key);
+            }
+            expect(found).toEqual(shown);
+          }, SAVED);
+        };
+        await expectShown("exact", "fuzzy", "fresh");
+
+        await filterQueue(
+          page,
+          filterFieldMessages.memoryMatch,
+          uiText(filterFieldMessages.fuzzyMatch85),
+        );
+        await expectShown("fuzzy");
+        // The score says how close the match was, so an edit doesn't change it.
+        await saveDraft(page, editorRow(page, STRINGS.fuzzy), "Ouvrez le rapport mensuel");
+        await vi.waitFor(async () => {
+          expect((await readResults(project.projectId)).fuzzy).toMatchObject({
+            text: "Ouvrez le rapport mensuel",
+            origin: "human",
+          });
+        }, SAVED);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await expectShown("fuzzy");
+
+        const typeScores = (from: string, to: string) =>
+          queueFilterField(page, filterFieldMessages.memoryMatch, async () => {
+            for (const [label, score] of [
+              [filterFieldMessages.matchFromLabel, from],
+              [filterFieldMessages.matchToLabel, to],
+            ] as const) {
+              await page.getByRole("textbox", { name: uiText(label), exact: true }).fill(score);
+            }
+          });
+        await typeScores("100", "101");
+        await expectShown("exact");
+        await typeScores("50", "");
+        await expectShown("exact", "fuzzy");
       },
       TEST_TIMEOUT_MS,
     );

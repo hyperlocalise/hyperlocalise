@@ -1,5 +1,5 @@
 {
-  "id": "ccf34cc3-cfea-4fec-a18e-ccfcae77ea6d",
+  "id": "3ea14a76-185c-4e0c-9218-bade72d7ce0a",
   "prevId": "dc63dd93-edb5-4eb3-aa91-a83426908c9c",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -35215,11 +35208,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\", \"issue_notifications\".\"webhook_endpoint_id\", \"issue_notifications\".\"content_sync_id\") = case when \"issue_notifications\".\"type\" in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up') or (\"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null) then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\", \"issue_notifications\".\"webhook_endpoint_id\", \"issue_notifications\".\"content_sync_id\") = case when \"issue_notifications\".\"type\" in ('project_due_soon', 'project_overdue', 'ai_credit_low', 'ai_credit_used_up', 'plan_change_requested') or (\"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null) then 0 else 1 end"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null or \"issue_notifications\".\"webhook_endpoint_id\" is not null or \"issue_notifications\".\"type\" in ('ai_credit_low', 'ai_credit_used_up')"
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null or \"issue_notifications\".\"webhook_endpoint_id\" is not null or \"issue_notifications\".\"type\" in ('ai_credit_low', 'ai_credit_used_up', 'plan_change_requested')"
         }
       },
       "isRLSEnabled": false

@@ -267,7 +267,9 @@ func TestProjectJobReadsShape(t *testing.T) {
 	f := newProjectJobsFixture(t, "admin")
 	created := time.Date(2026, 1, 2, 3, 4, 5, 123456000, time.UTC)
 	jobID := "job_" + uuid.NewString()
-	_, err := f.scope.Pool.Exec(t.Context(), `
+	_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name = 'Rita', last_name = 'Lopez' where id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	_, err = f.scope.Pool.Exec(t.Context(), `
         insert into jobs (id, organization_id, project_id, created_by_user_id, owner_user_id, assignee_type, kind, status,
             input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at, generation_provenance)
         values ($1, $2, $3, $4, $4, 'user', 'translation', 'failed', '{"sourceText": "Hi", "targetLocales": ["fr"]}',
@@ -305,7 +307,7 @@ func TestProjectJobReadsShape(t *testing.T) {
 
 	rec = f.get(t, f.projectPath(f.scope.ProjectID, ""))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	require.JSONEq(t, `{"jobs":[{`+record+`,"projectName":"Project"}]}`, rec.Body.String())
+	require.JSONEq(t, `{"jobs":[{`+record+`,"projectName":"Project","ownerName":"Rita Lopez"}]}`, rec.Body.String())
 
 	rec = f.get(t, f.projectPath(f.scope.ProjectID, "/"+jobID+"/status"))
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -859,6 +861,77 @@ func TestOrgJobsListSort(t *testing.T) {
 	order, args := jobListOrder(projectActor{role: "translator", vendor: true}, jobListQuery{sort: &jobSort{column: "name"}}, nil)
 	require.Equal(t, jobListOrderSQL(false), order)
 	require.Empty(t, args)
+}
+
+// A download reads every job in steps, however many there are.
+func TestJobsListReadsEveryJobInSteps(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	seeded := make([]string, 0, 7)
+	for range 7 {
+		seeded = append(seeded, mustProjectJob(t, f.scope, projectJobSeed{status: "succeeded"}))
+	}
+	mustProjectJob(t, f.scope, projectJobSeed{status: "queued"})
+
+	for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+		var read []string
+		after := ""
+		for {
+			// A sort does not change the steps.
+			step := decodeProjectJobIDs(t, f.get(t, path+"?status=succeeded&sortField=name&limit=3&after="+after))
+			read = append(read, step...)
+			// Saved between two steps: it is neither skipped nor read twice.
+			_, err := f.scope.Pool.Exec(t.Context(), `update jobs set updated_at = now() where id = $1`, seeded[len(read)%len(seeded)])
+			require.NoError(t, err)
+			if len(step) < 3 {
+				break
+			}
+			after = step[len(step)-1]
+		}
+		require.Len(t, read, len(seeded), path)
+		require.ElementsMatch(t, seeded, read, path)
+	}
+
+	_, err := parseJobListQuery(url.Values{"after": {"job_1", "job_2"}})
+	requireJobQueryIssues(t, err, []jobQueryIssue{{Path: []any{"after"}, Message: "Expected one job id"}})
+}
+
+func TestJobsListNamesTheOwner(t *testing.T) {
+	owners := func(t *testing.T, f projectJobsFixture, path string) map[string]string {
+		t.Helper()
+		rec := f.get(t, path)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Jobs []struct {
+				ID        string `json:"id"`
+				OwnerName string `json:"ownerName"`
+			} `json:"jobs"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		names := map[string]string{}
+		for _, job := range body.Jobs {
+			names[job.ID] = job.OwnerName
+		}
+		return names
+	}
+	seed := func(t *testing.T, f projectJobsFixture) (owned, free string) {
+		t.Helper()
+		_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name = 'Rita', last_name = 'Lopez' where id = $1`, f.scope.UserID)
+		require.NoError(t, err)
+		return mustProjectJob(t, f.scope, projectJobSeed{ownerUserID: &f.scope.UserID}), mustProjectJob(t, f.scope, projectJobSeed{})
+	}
+
+	f := newProjectJobsFixture(t, "admin")
+	owned, free := seed(t, f)
+	for _, path := range []string{"/jobs", "/projects/" + f.scope.ProjectID + "/jobs"} {
+		require.Equal(t, map[string]string{owned: "Rita Lopez", free: ""}, owners(t, f, path), path)
+	}
+
+	// Someone who sees a job only because they have it, not through its project, gets no name.
+	f = newProjectJobsFixture(t, "member")
+	owned, _ = seed(t, f)
+	_, err := f.scope.Pool.Exec(t.Context(), `delete from team_memberships where user_id = $1`, f.scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{owned: ""}, owners(t, f, "/jobs?relationship=assigned"))
 }
 
 func TestOrgJobsListSearchHidesFieldsFromVendors(t *testing.T) {

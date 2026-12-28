@@ -301,7 +301,8 @@ export function OptionCheckbox({
 }: {
   /** Names it for screen readers when `children` alone says too little, such as "Read". */
   label?: string;
-  checked: boolean;
+  /** `indeterminate` is for a checkbox above others, of which only some are ticked. */
+  checked: boolean | "indeterminate";
   disabled?: boolean;
   onCheckedChange: (checked: boolean) => void;
   children: ReactNode;
@@ -311,7 +312,7 @@ export function OptionCheckbox({
   if (viewOnly) {
     return (
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 ps-2">
-        <SwitchValue checked={checked} />
+        <SwitchValue checked={checked === true} />
         <span className="min-w-0 text-pretty wrap-anywhere">{children}</span>
       </span>
     );

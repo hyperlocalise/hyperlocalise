@@ -236,6 +236,16 @@ describe("countAdvancedQueueFilterFields", () => {
     ).toBe(6);
   });
 
+  it("counts the two scores of a memory match once, and drops ones no match can have", () => {
+    const filter = parseAdvancedQueueFilter('{"memoryMatchFrom":85,"memoryMatchTo":94}');
+    expect(filter).toEqual({ memoryMatchFrom: 85, memoryMatchTo: 94 });
+    expect(countAdvancedQueueFilterFields(filter)).toBe(1);
+    expect(countAdvancedQueueFilterFields({ memoryMatchTo: 84 })).toBe(1);
+    expect(
+      parseAdvancedQueueFilter('{"memoryMatchFrom":85.5,"memoryMatchTo":102,"stringType":"icu"}'),
+    ).toEqual({ stringType: "icu" });
+  });
+
   it("leaves out an empty label list", () => {
     expect(countAdvancedQueueFilterFields({ includeLabelIds: [], visibility: "hidden" })).toBe(1);
   });

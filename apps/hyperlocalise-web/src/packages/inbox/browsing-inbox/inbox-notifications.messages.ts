@@ -195,6 +195,12 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where the workspace has no AI credit left, in the inbox list",
   },
+  planRequestType: {
+    defaultMessage: "Bigger plan wanted",
+    id: "wMY54NqzxS",
+    description:
+      "Short label for the notification type where someone asks an admin for a bigger plan, in the inbox list",
+  },
   webhookStoppedType: {
     defaultMessage: "Webhook switched off",
     id: "roUsG6TbBm",
@@ -237,6 +243,11 @@ export const inboxNotificationsMessages = defineMessages({
       "This workspace has used all of its AI credit, so AI features have stopped. Change your plan, or wait for your AI credit to renew.",
     id: "cSfaUxZioZ",
     description: "Inbox panel for admins of a workspace without AI credit",
+  },
+  planRequestPlan: {
+    defaultMessage: "This workspace is on {plan}.",
+    id: "k8Fmnv6802",
+    description: "Inbox panel for admins, under who asks for a bigger plan. plan is its name",
   },
   webhookStoppedPanel: {
     defaultMessage:

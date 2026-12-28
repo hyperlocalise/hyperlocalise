@@ -33,7 +33,14 @@ export const EMAIL_SUBJECT_MAX_LENGTH = 200;
 export const EMAIL_MESSAGE_MAX_LENGTH = 2000;
 
 /** Written as `{{due}}` in a text, and filled in for each email. */
-export type EmailVariable = "recipient" | "title" | "actor" | "project" | "due" | "workspace";
+export type EmailVariable =
+  | "recipient"
+  | "title"
+  | "actor"
+  | "project"
+  | "words"
+  | "due"
+  | "workspace";
 
 /** Emails about something a person did. The others name nobody. */
 const TYPES_WITH_ACTOR: ReadonlySet<IssueNotificationType> = new Set([
@@ -50,6 +57,14 @@ const TYPES_WITH_ACTOR: ReadonlySet<IssueNotificationType> = new Set([
   "job_late",
   "glossary_proposal_approved",
   "glossary_proposal_rejected",
+]);
+
+/** Emails about a task that is new to its reader. Only these carry its size. */
+const TYPES_WITH_WORD_COUNT: ReadonlySet<IssueNotificationType> = new Set([
+  "job_assigned",
+  "job_ready_for_review",
+  "job_opened",
+  "job_available",
 ]);
 
 const TYPES_WITH_DUE_DATE: ReadonlySet<IssueNotificationType> = new Set([
@@ -96,6 +111,7 @@ export function emailVariables(type: IssueNotificationType): EmailVariable[] {
     "title",
     ...(TYPES_WITH_ACTOR.has(type) ? (["actor"] as const) : []),
     ...(TYPES_WITHOUT_PROJECT.has(type) ? [] : (["project"] as const)),
+    ...(TYPES_WITH_WORD_COUNT.has(type) ? (["words"] as const) : []),
     ...(TYPES_WITH_DUE_DATE.has(type) ? (["due"] as const) : []),
     "workspace",
   ];

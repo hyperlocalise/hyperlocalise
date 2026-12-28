@@ -101,8 +101,8 @@ export async function extractBilingualDocumentEntriesStep(input: {
   return entries;
 }
 
-/** Reads a workbook with its page headers and footers, which the sandbox's `hl` leaves out. */
-export async function extractWorkbookWithHeadersFootersStep(input: {
+/** Reads a workbook whose import settings the sandbox's `hl` does not know. */
+export async function extractWorkbookStringsStep(input: {
   organizationId: string;
   projectId: string;
   storedFileId: string;
@@ -112,17 +112,33 @@ export async function extractWorkbookWithHeadersFootersStep(input: {
 }): Promise<HlEntriesPayload> {
   "use step";
   const { getStoredFileContentStep } = await import("./translation-job");
-  const { readWorkbookWithHeadersFooters } =
-    await import("@/lib/projects/files/excel-headers-footers");
+  const { readWorkbookStrings } = await import("@/lib/projects/files/workbook-strings");
   const [content, sourceLocale] = await Promise.all([
     getStoredFileContentStep(input.storedFileId, input.organizationId),
     getProjectSourceLocaleStep(input),
   ]);
-  return readWorkbookWithHeadersFooters({
+  return readWorkbookStrings({
     content,
     sourceLocale,
     importSettings: input.importSettings,
     ...(input.targetLocale ? { targetLocale: input.targetLocale } : {}),
+  });
+}
+
+/** Reads a Word or PowerPoint file, or a translated copy of it, with its picture descriptions. */
+export async function extractOfficeWithAltTextStep(input: {
+  organizationId: string;
+  storedFileId: string;
+  sourcePath: string;
+  importSettings: import("@/lib/projects/files/source-file-import-settings-schema").RepositorySourceFileImportSettings;
+}): Promise<HlEntriesPayload> {
+  "use step";
+  const { getStoredFileContentStep } = await import("./translation-job");
+  const { readOfficeWithAltText } = await import("@/lib/projects/files/office-alt-text");
+  return readOfficeWithAltText({
+    content: await getStoredFileContentStep(input.storedFileId, input.organizationId),
+    sourcePath: input.sourcePath,
+    importSettings: input.importSettings,
   });
 }
 
@@ -305,6 +321,7 @@ export async function extractOfficeSourceEntriesStep(input: {
   storedFileId: string;
   sourcePath: string;
   excelImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").ExcelImportSettings;
+  officeImportSettings?: import("@/lib/projects/files/source-file-import-settings-schema").OfficeImportSettings;
 }): Promise<ProjectSourceStringEntry[]> {
   "use step";
   const { loadProjectOfficeSourceEntries } =

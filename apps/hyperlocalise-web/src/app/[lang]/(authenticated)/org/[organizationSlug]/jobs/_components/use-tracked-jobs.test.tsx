@@ -122,6 +122,15 @@ describe("useTrackedJobs", () => {
     expect(job!.source.name).toBe("Crowdin");
   });
 
+  it("shows who has a job of ours", () => {
+    const [mine, free] = trackJobs([
+      { ...succeededJob, assigneeType: "user", ownerName: "Ada Lovelace" },
+      { ...succeededJob, assigneeType: null },
+    ]);
+    expect(mine!.assigneeNames).toEqual(["Ada Lovelace"]);
+    expect(free!.assigneeNames).toEqual([]);
+  });
+
   it("has no label for a status it doesn't know", () => {
     const [job] = trackJobs([{ ...succeededJob, status: "paused" as JobRow["status"] }]);
     expect(job).toMatchObject({ status: "paused", statusLabel: null });
