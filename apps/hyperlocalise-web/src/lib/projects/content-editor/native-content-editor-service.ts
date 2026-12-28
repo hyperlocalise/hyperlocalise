@@ -354,7 +354,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
             sourceFileId: sourceFile.id,
             targetDownloadPath: translationDownloadPath,
           })
-        : documentFormat === "markdown" || documentFormat === "mdx"
+        : documentFormat === "markdown" || documentFormat === "mdx" || documentFormat === "txt"
           ? {
               ...publicDocumentView(
                 await this.loadDocumentView({ input, sourceFileId: sourceFile.id }),

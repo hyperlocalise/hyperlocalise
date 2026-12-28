@@ -21,7 +21,7 @@ import { ContentEditorPdfFileViewerPane } from "./pdf-file-viewer";
 const meta = {
   title: "Packages/Content editor/Showing files/PDF Viewer",
   component: ContentEditorPdfFileViewerPane,
-  args: { role: "source", src: samplePdfSrc("Terms of service") },
+  args: { role: "source", filename: "terms.pdf", src: samplePdfSrc("Terms of service") },
   render: (args) => (
     <div className="flex h-screen flex-col">
       <ContentEditorPdfFileViewerPane {...args} />
