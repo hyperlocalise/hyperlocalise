@@ -12,62 +12,60 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
-import { Rows } from "@/components/ui/layout/rows";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { TextSettingActions } from "@/components/settings/text-setting";
+import type { TextSettingState } from "@/components/settings/use-text-setting";
 import { Field, FieldError } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import type { ProjectSettingsSectionProps } from "./project-settings-section";
-import { SectionSave } from "./saving-sections/section-save";
+
+const EDITOR_ID = "translation-context";
 
 /** What people and AI should know when they translate a project. */
-export function StyleGuideSettings({
-  values,
-  errors,
-  isSaving,
-  isDirty,
-  done,
-  failure,
-  onChange,
-  onSubmit,
-}: ProjectSettingsSectionProps) {
+export function StyleGuideSettings({ styleGuide }: { styleGuide: TextSettingState }) {
   const intl = useIntl();
+  const label = intl.formatMessage(messages.styleGuideLabel);
 
   return (
-    <Rows spacing="3u">
+    <Rows spacing="4u">
       <PageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.styleGuideTitle} />}
         description={<FormattedMessage {...messages.styleGuideDescription} />}
       />
-      <form onSubmit={onSubmit} className="grid gap-4">
-        <Field density="compact" invalid={Boolean(errors.translationContext)}>
+      <Rows spacing="2u">
+        <Field density="compact" invalid={Boolean(styleGuide.error)}>
           <MarkdownEditor
-            id="translation-context"
-            value={values.translationContext}
-            disabled={isSaving}
-            onChange={(translationContext) => onChange("translationContext", translationContext)}
-            ariaLabel={intl.formatMessage(messages.styleGuideLabel)}
+            id={EDITOR_ID}
+            value={styleGuide.value}
+            disabled={styleGuide.isSaving}
+            onChange={styleGuide.change}
+            ariaLabel={label}
             placeholder={intl.formatMessage(messages.styleGuidePlaceholder)}
             className="[&_.tiptap]:min-h-36"
           />
-          <FieldError
-            errors={
-              errors.translationContext ? [{ message: errors.translationContext }] : undefined
-            }
-          />
+          <FieldError>{styleGuide.error}</FieldError>
         </Field>
-        <SectionSave
-          isSaving={isSaving}
-          done={done}
-          disabled={!isDirty}
-          label={<FormattedMessage {...messages.saveStyleGuideSettings} />}
-        />
-        {failure}
-      </form>
+        {styleGuide.isDirty || styleGuide.done ? (
+          <Box display="flex" alignX="end" alignY="center" spacing="1u">
+            {styleGuide.done}
+            {styleGuide.isDirty ? (
+              <TextSettingActions
+                label={label}
+                setting={styleGuide}
+                size="sm"
+                onDone={() => document.getElementById(EDITOR_ID)?.focus()}
+              />
+            ) : null}
+          </Box>
+        ) : null}
+        {styleGuide.failure}
+      </Rows>
     </Rows>
   );
 }

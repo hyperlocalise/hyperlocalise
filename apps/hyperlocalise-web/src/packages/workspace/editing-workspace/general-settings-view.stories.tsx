@@ -14,34 +14,32 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 
 import { GeneralSettingsView } from "./general-settings-view";
 import { SampleWorkspaceRow } from "./sample-workspace-row";
-import { WorkspaceSettingsFormView, type WorkspaceField } from "./workspace-settings-form-view";
+import { WorkspaceSettingsFormView } from "./workspace-settings-form-view";
 
 type PreviewProps = {
   canUpdateWorkspace: boolean;
-  initialEditing: WorkspaceField | null;
-  pending: boolean;
   initialSampleLoaded: boolean;
+  onSave: (value: string) => Promise<unknown>;
 };
 
-function GeneralSettingsPreview({
-  canUpdateWorkspace,
-  initialEditing,
-  pending,
-  initialSampleLoaded,
-}: PreviewProps) {
-  const [savedName, setSavedName] = useState("Hyperlocalise");
-  const [savedSlug, setSavedSlug] = useState("hyperlocalise");
-  const [name, setName] = useState(savedName);
-  const [slug, setSlug] = useState(savedSlug);
-  const [editing, setEditing] = useState(initialEditing);
+function GeneralSettingsPreview({ canUpdateWorkspace, initialSampleLoaded, onSave }: PreviewProps) {
+  const failed = "Couldn't update the workspace";
+  const name = useTextSetting({
+    saved: "Hyperlocalise",
+    check: (value) => (value ? null : "Enter a workspace name."),
+    onSave,
+    failed,
+  });
+  const slug = useTextSetting({ saved: "hyperlocalise", onSave, failed });
   const [sampleLoaded, setSampleLoaded] = useState(initialSampleLoaded);
   const [aiDisabled, setAiDisabled] = useState(false);
   return (
@@ -52,24 +50,6 @@ function GeneralSettingsPreview({
             canUpdateWorkspace={canUpdateWorkspace}
             name={name}
             slug={slug}
-            editing={editing}
-            isPending={pending}
-            hasChanges={name.trim() !== savedName || slug.trim().toLowerCase() !== savedSlug}
-            onEdit={setEditing}
-            onNameChange={setName}
-            onSlugChange={setSlug}
-            onCancel={() => {
-              setName(savedName);
-              setSlug(savedSlug);
-              setEditing(null);
-            }}
-            onSave={() => {
-              setSavedName(name.trim());
-              setSavedSlug(slug.trim().toLowerCase());
-              setName(name.trim());
-              setSlug(slug.trim().toLowerCase());
-              setEditing(null);
-            }}
           />
         }
         ai={
@@ -110,9 +90,8 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: {
     canUpdateWorkspace: true,
-    initialEditing: null,
-    pending: false,
     initialSampleLoaded: false,
+    onSave: fn(async () => undefined),
   },
 } satisfies Meta<typeof GeneralSettingsPreview>;
 
@@ -127,18 +106,6 @@ export const Default: Story = {
   },
 };
 
-export const EditingName: Story = {
-  args: { initialEditing: "name" },
-};
-
-export const EditingSlug: Story = {
-  args: { initialEditing: "slug" },
-};
-
-export const Saving: Story = {
-  args: { initialEditing: "name", pending: true },
-};
-
 export const ReadOnly: Story = {
   args: { canUpdateWorkspace: false },
 };
@@ -148,12 +115,13 @@ export const SampleDataLoaded: Story = {
 };
 
 export const EditAndSave: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Edit Workspace name" }));
+  play: async ({ args, canvas }) => {
     const input = canvas.getByRole("textbox", { name: "Workspace name" });
     await userEvent.clear(input);
     await userEvent.type(input, "Acme");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(canvas.getByText("Acme")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Save Workspace name" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+    await expect(args.onSave).toHaveBeenCalledWith("Acme");
+    await expect(input).toHaveValue("Acme");
   },
 };

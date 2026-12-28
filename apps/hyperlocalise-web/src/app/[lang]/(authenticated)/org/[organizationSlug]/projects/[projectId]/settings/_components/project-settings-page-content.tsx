@@ -13,40 +13,34 @@
  * Version 2.0 or later.
  */
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useTextSetting } from "@/components/settings/use-text-setting";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { TypographyP } from "@/components/ui/typography";
+import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isEncodedProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 
 import {
-  applyProjectSettingsSection,
+  createEmptyProjectForm,
   createProjectSettingsForm,
-  mergeProjectSettingsSectionErrors,
-  projectFormHasErrors,
-  projectSettingsSectionIsDirty,
-  reconcileProjectForm,
-  toProjectSectionPayload,
-  validateProjectSettingsSection,
-  type ProjectFormErrors,
-  type ProjectFormValues,
-  type ProjectSettingsSection,
+  projectTextProblem,
+  toProjectLocalesPayload,
+  type ProjectUpdatePayload,
 } from "@/packages/projects/editing-projects/project-form";
 import { GeneralSettings } from "@/packages/projects/editing-project-settings/general-settings";
 import { LocalesSettings } from "@/packages/projects/editing-project-settings/locales-settings";
 import { ProjectSourceDetails } from "@/packages/projects/editing-project-settings/project-source-details";
 import { StyleGuideSettings } from "@/packages/projects/editing-project-settings/style-guide-settings";
+import { useLocalesSetting } from "@/packages/projects/editing-project-settings/use-locales-setting";
 import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-changes-leave-guard";
 import { WorkspaceProjectAvatar } from "../../../_components/workspace-project-avatar";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
@@ -76,7 +70,6 @@ import {
 } from "@/packages/workspace/browsing-settings/settings-layout";
 import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 import { ProjectPeoplePanel } from "./project-people-panel";
-import { removedTargetLocales } from "@/packages/projects/editing-project-settings/project-target-locale-removal";
 
 const SECTION_SEARCH_PARAM = "section";
 
@@ -89,71 +82,20 @@ const providerLabels: Record<NonNullable<ProjectListRow["externalProviderKind"]>
 
 const projectsQueryKey = (organizationSlug: string) => ["translation-projects", organizationSlug];
 
-async function readProjectError(response: Response, fallback: string) {
-  const body = await response.json().catch(() => null);
-
-  if (body && typeof body === "object") {
-    if ("message" in body && typeof body.message === "string") {
-      return body.message;
-    }
-    if ("error" in body && typeof body.error === "string") {
-      return body.error;
-    }
-  }
-
-  return fallback;
-}
-
-const PROJECT_FORM_FIELD_ORDER: (keyof ProjectFormValues)[] = [
-  "name",
-  "identifier",
-  "description",
-  "translationContext",
-  "sourceLocale",
-  "targetLocales",
-];
-
-const PROJECT_FORM_FIELD_FOCUS_IDS: Partial<Record<keyof ProjectFormValues, string>> = {
-  name: "project-name",
-  identifier: "project-identifier",
-  description: "project-description",
-  translationContext: "translation-context",
+/** What a project has while it loads. Its fields are not on screen yet. */
+const NO_PROJECT_YET = {
+  ...createEmptyProjectForm(),
+  sourceLocale: "",
+  targetLocales: [],
 };
 
-/** Stable fingerprint of server-backed form fields so refetches do not wipe edits. */
-function projectFormFingerprint(project: ProjectListRow) {
-  return [
-    project.id,
-    project.updated,
-    project.name,
-    project.identifier,
-    project.descriptionValue,
-    project.translationContextValue,
-    project.sourceLocale ?? "",
-    (project.targetLocales ?? []).join(","),
-  ].join("\0");
-}
+/** Codes for an identifier that the server refused, whose message belongs at the field. */
+const REFUSED_IDENTIFIER_CODES = new Set(["identifier_taken", "invalid_identifier"]);
 
-function focusFirstProjectFormError(errors: ProjectFormErrors) {
-  for (const key of PROJECT_FORM_FIELD_ORDER) {
-    if (!errors[key]) {
-      continue;
-    }
-
-    const fieldId = PROJECT_FORM_FIELD_FOCUS_IDS[key];
-    if (fieldId) {
-      const element = document.getElementById(fieldId);
-      if (element) {
-        element.focus({ preventScroll: true });
-        element.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
-        return;
-      }
-    }
-
-    const alert = document.querySelector<HTMLElement>("[data-slot=field-error]");
-    alert?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
-    return;
-  }
+function refusedIdentifier(error: unknown) {
+  if (!(error instanceof Error)) return null;
+  const { code } = (error.cause ?? error) as { code?: unknown };
+  return typeof code === "string" && REFUSED_IDENTIFIER_CODES.has(code) ? error.message : null;
 }
 
 export function ProjectSettingsPageContent({
@@ -179,215 +121,76 @@ export function ProjectSettingsPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data;
-  const [values, setValues] = useState<ProjectFormValues | null>(null);
-  const [baseline, setBaseline] = useState<ProjectFormValues | null>(null);
-  const [errors, setErrors] = useState<ProjectFormErrors>({});
-  const [syncedFingerprint, setSyncedFingerprint] = useState<string | null>(null);
-  const [pendingSections, setPendingSections] = useState<ReadonlySet<ProjectSettingsSection>>(
-    () => new Set(),
-  );
   const [issueTemplatesDirty, setIssueTemplatesDirty] = useState(false);
   const [repositoriesDirty, setRepositoriesDirty] = useState(false);
-  // Target locales a pending locales save would remove, awaiting confirmation.
-  const [pendingLocaleRemoval, setPendingLocaleRemoval] = useState<string[]>([]);
-  const valuesRef = useRef(values);
-  const baselineRef = useRef(baseline);
-  const pendingSectionsRef = useRef(pendingSections);
-  valuesRef.current = values;
-  baselineRef.current = baseline;
-  pendingSectionsRef.current = pendingSections;
-
-  function setSectionPending(section: ProjectSettingsSection, pending: boolean) {
-    const current = pendingSectionsRef.current;
-    if (pending === current.has(section)) {
-      return;
-    }
-
-    const next = new Set(current);
-    if (pending) {
-      next.add(section);
-    } else {
-      next.delete(section);
-    }
-
-    pendingSectionsRef.current = next;
-    setPendingSections(next);
-  }
-
-  function isSavingSection(section: ProjectSettingsSection) {
-    return pendingSections.has(section);
-  }
-
-  useEffect(() => {
-    if (!project) {
-      return;
-    }
-
-    const fingerprint = projectFormFingerprint(project);
-    if (fingerprint === syncedFingerprint) {
-      return;
-    }
-
-    const currentValues = valuesRef.current;
-    const currentBaseline = baselineRef.current;
-    if (currentValues && currentBaseline) {
-      const reconciled = reconcileProjectForm(currentValues, currentBaseline, project);
-      setValues(reconciled.values);
-      setBaseline(reconciled.baseline);
-    } else {
-      const next = createProjectSettingsForm(project);
-      setValues(next);
-      setBaseline(next);
-      setErrors({});
-    }
-    setSyncedFingerprint(fingerprint);
-  }, [project, syncedFingerprint]);
-
   const iconFailure = useFailureNotice();
-  const failure = useFailureNotice();
-  const done = useDoneMark();
-  const [failedSection, setFailedSection] = useState<ProjectSettingsSection | null>(null);
-  const updateProject = useMutation({
-    mutationFn: async ({
-      nextValues,
-      section,
-    }: {
-      nextValues: ProjectFormValues;
-      section: ProjectSettingsSection;
-    }) => {
-      if (!project) {
-        throw new Error("Project is not loaded yet");
-      }
 
-      const payload = toProjectSectionPayload(nextValues, section, {
-        identifierOnly: project.source !== "native",
-      });
-
-      if (project.source === "native") {
-        try {
-          return await goSvcClient.project.update(organizationSlug, projectId, payload);
-        } catch (error) {
-          throw new Error(goSvcErrorMessage(error, "Couldn't update the project settings"), {
-            cause: error,
-          });
-        }
-      }
-
+  /** Sends only what changed, so it can't undo what somebody else changed meanwhile. */
+  async function updateProject(change: ProjectUpdatePayload) {
+    if (project?.source === "native") {
+      await withGoSvcErrorReason(goSvcClient.project.update(organizationSlug, projectId, change));
+    } else {
       const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"].$patch({
         param: { organizationSlug, projectId },
-        json: payload,
+        json: change,
       });
-
-      if (!response.ok) {
-        throw new Error(await readProjectError(response, "Couldn't update the project settings"));
-      }
-
-      return response.json();
-    },
-  });
-
-  async function saveSection(section: ProjectSettingsSection, nextValues: ProjectFormValues) {
-    setSectionPending(section, true);
-    failure.clear();
-
-    try {
-      await updateProject.mutateAsync({ nextValues, section });
-      setValues((current) =>
-        current ? applyProjectSettingsSection(current, nextValues, section) : current,
-      );
-      setBaseline((current) =>
-        current ? applyProjectSettingsSection(current, nextValues, section) : current,
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: translationProjectQueryKey(organizationSlug, projectId),
-        }),
-        queryClient.invalidateQueries({ queryKey: projectsQueryKey(organizationSlug) }),
-      ]);
-      done.show(intl.formatMessage(doneMarkMessages.saved), section);
-    } catch (error) {
-      setFailedSection(section);
-      failure.show(intl.formatMessage(projectSettingsPageContentMessages.saveFailed), error);
-    } finally {
-      setSectionPending(section, false);
+      if (!response.ok) throw await readApiResponseError(response, "");
     }
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: translationProjectQueryKey(organizationSlug, projectId),
+      }),
+      queryClient.invalidateQueries({ queryKey: projectsQueryKey(organizationSlug) }),
+    ]);
   }
+
+  const saved = project ? createProjectSettingsForm(project) : NO_PROJECT_YET;
+  const failed = intl.formatMessage(projectSettingsPageContentMessages.saveFailed);
+  const name = useTextSetting({
+    saved: saved.name,
+    check: (value) => projectTextProblem("name", value, intl),
+    onSave: (value) => updateProject({ name: value }),
+    failed,
+  });
+  const identifier = useTextSetting({
+    saved: saved.identifier,
+    format: (value) => value.toUpperCase(),
+    clean: (value) => value.trim().toUpperCase(),
+    check: (value) => projectTextProblem("identifier", value, intl),
+    onSave: (value) => updateProject({ identifier: value }),
+    failed,
+    refusal: refusedIdentifier,
+  });
+  const description = useTextSetting({
+    saved: saved.description,
+    check: (value) => projectTextProblem("description", value, intl),
+    onSave: (value) => updateProject({ description: value }),
+    failed,
+  });
+  const styleGuide = useTextSetting({
+    saved: saved.translationContext,
+    check: (value) => projectTextProblem("translationContext", value, intl),
+    onSave: (value) => updateProject({ translationContext: value }),
+    failed,
+  });
+  const locales = useLocalesSetting({
+    saved: { sourceLocale: saved.sourceLocale, targetLocales: saved.targetLocales },
+    onSave: (value) => updateProject(toProjectLocalesPayload(value)),
+  });
 
   const metadataEditable = project?.source === "native";
 
-  function updateField<K extends keyof ProjectFormValues>(field: K, value: ProjectFormValues[K]) {
-    setValues((current) => (current ? { ...current, [field]: value } : current));
-    setErrors((current) => {
-      if (!current[field]) {
-        return current;
-      }
-      const next = { ...current };
-      delete next[field];
-      return next;
-    });
-  }
-
-  function handleSectionSubmit(section: ProjectSettingsSection) {
-    return (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (!values || !project || !baseline || pendingSectionsRef.current.has(section)) {
-        return;
-      }
-
-      const identifierOnly = project.source !== "native";
-      if (!projectSettingsSectionIsDirty(section, values, baseline, { identifierOnly })) {
-        return;
-      }
-
-      const nextErrors = validateProjectSettingsSection(section, values, {
-        requireIdentifier: true,
-        intl,
-      });
-      setErrors((current) => mergeProjectSettingsSectionErrors(current, section, nextErrors));
-
-      if (projectFormHasErrors(nextErrors)) {
-        focusFirstProjectFormError(nextErrors);
-        return;
-      }
-
-      if (section === "locales") {
-        const removed = removedTargetLocales(baseline.targetLocales, values.targetLocales);
-        if (removed.length > 0) {
-          setPendingLocaleRemoval(removed);
-          return;
-        }
-      }
-
-      void saveSection(section, values);
-    };
-  }
-
-  function confirmLocaleRemoval() {
-    setPendingLocaleRemoval([]);
-    if (values && !pendingSectionsRef.current.has("locales")) {
-      void saveSection("locales", values);
-    }
-  }
-
-  const identifierOnly = !metadataEditable;
-  const generalDirty =
-    values !== null &&
-    baseline !== null &&
-    projectSettingsSectionIsDirty("general", values, baseline, { identifierOnly });
-  const styleGuideDirty =
-    values !== null &&
-    baseline !== null &&
-    projectSettingsSectionIsDirty("styleGuide", values, baseline);
-  const localesDirty =
-    values !== null &&
-    baseline !== null &&
-    projectSettingsSectionIsDirty("locales", values, baseline);
+  const generalDirty = name.isDirty || identifier.isDirty || description.isDirty;
   // One guard for the page: only one can be active at a time.
   const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(
-    generalDirty || styleGuideDirty || localesDirty || issueTemplatesDirty || repositoriesDirty,
+    generalDirty ||
+      styleGuide.isDirty ||
+      locales.isDirty ||
+      issueTemplatesDirty ||
+      repositoriesDirty,
   );
 
-  if (projectQuery.isLoading || !values || !baseline) {
+  if (projectQuery.isLoading) {
     return (
       <SettingsMessage>
         <TypographyP size="small" tone="subtle">
@@ -431,8 +234,8 @@ export function ProjectSettingsPageContent({
   }
   const dirtyNavItems = new Set<ProjectSettingsNavItemId>();
   if (generalDirty) dirtyNavItems.add("general");
-  if (styleGuideDirty) dirtyNavItems.add("style-guide");
-  if (localesDirty) dirtyNavItems.add("locales");
+  if (styleGuide.isDirty) dirtyNavItems.add("style-guide");
+  if (locales.isDirty) dirtyNavItems.add("locales");
   if (issueTemplatesDirty) dirtyNavItems.add("issue-templates");
   if (repositoriesDirty) dirtyNavItems.add("repositories");
   const activeNavItem = [...visibleNavItems].find((item) => item === requestedNavItem) ?? "general";
@@ -473,14 +276,9 @@ export function ProjectSettingsPageContent({
                   )
                 }
                 iconFailure={iconFailure.notice}
-                values={values}
-                errors={errors}
-                isSaving={isSavingSection("general")}
-                isDirty={generalDirty}
-                done={done.labelAt("general")}
-                failure={failedSection === "general" ? failure.notice : null}
-                onChange={updateField}
-                onSubmit={handleSectionSubmit("general")}
+                name={name}
+                identifier={identifier}
+                description={description}
               />
               {metadataEditable ? (
                 <ProjectDefaultJobTemplateSettings
@@ -505,34 +303,13 @@ export function ProjectSettingsPageContent({
             </>
           ) : null}
 
-          {activeNavItem === "style-guide" ? (
-            <StyleGuideSettings
-              values={values}
-              errors={errors}
-              isSaving={isSavingSection("styleGuide")}
-              isDirty={styleGuideDirty}
-              done={done.labelAt("styleGuide")}
-              failure={failedSection === "styleGuide" ? failure.notice : null}
-              onChange={updateField}
-              onSubmit={handleSectionSubmit("styleGuide")}
-            />
-          ) : null}
+          {activeNavItem === "style-guide" ? <StyleGuideSettings styleGuide={styleGuide} /> : null}
 
           {activeNavItem === "locales" ? (
             <LocalesSettings
               project={project}
               localesEditable={localesEditable}
-              removedLocales={pendingLocaleRemoval}
-              onCancelRemoval={() => setPendingLocaleRemoval([])}
-              onConfirmRemoval={confirmLocaleRemoval}
-              values={values}
-              errors={errors}
-              isSaving={isSavingSection("locales")}
-              isDirty={localesDirty}
-              done={done.labelAt("locales")}
-              failure={failedSection === "locales" ? failure.notice : null}
-              onChange={updateField}
-              onSubmit={handleSectionSubmit("locales")}
+              locales={locales}
             />
           ) : null}
 

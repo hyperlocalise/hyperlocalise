@@ -20,21 +20,6 @@ export const accountProfileFormMessages = defineMessages({
     id: "dwrrquikgT",
     description: "Section heading for the signed-in user profile on account settings",
   },
-  editField: {
-    defaultMessage: "Edit {label}",
-    id: "T3TNO8W8D4",
-    description: "Accessible label for editing a profile field",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "hZLHh9XzDt",
-    description: "Cancel editing a profile field",
-  },
-  save: {
-    defaultMessage: "Save",
-    id: "yXcy17fDy0",
-    description: "Save a profile field",
-  },
   firstNameDescription: {
     defaultMessage: "Your given name in the workspace.",
     id: "1QHl/AyXPM",
@@ -66,8 +51,8 @@ export const accountProfileFormMessages = defineMessages({
     description: "Label for the readonly user email field on account settings",
   },
   firstNameRequired: {
-    defaultMessage: "First name is required.",
-    id: "QBLs7J0ZVO",
+    defaultMessage: "Enter a first name.",
+    id: "JQUXvDhPLL",
     description: "Validation when first name is empty on account settings",
   },
   saveError: {

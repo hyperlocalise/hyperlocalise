@@ -132,11 +132,14 @@ const inputGroupAddonVariants = cva(
 function InputGroupAddon({
   align = "inline-start",
   overflow = "visible",
+  keepsRoom = false,
   ...props
 }: WithoutStyling<React.ComponentProps<"div">> &
   VariantProps<typeof inputGroupAddonVariants> & {
     /** `scroll` leaves room for the text and scrolls sideways, for chosen values before the text. */
     overflow?: "visible" | "scroll";
+    /** For a bar of buttons that come and go, so that the group keeps its height without them. */
+    keepsRoom?: boolean;
   }) {
   const viewOnly = useViewOnly();
   if (viewOnly) {
@@ -161,11 +164,12 @@ function InputGroupAddon({
         if ((e.target as HTMLElement).closest("button")) {
           return;
         }
-        e.currentTarget.parentElement?.querySelector("input")?.focus();
+        e.currentTarget.parentElement?.querySelector<HTMLElement>("input, textarea")?.focus();
       }}
       {...withoutLayoutOverrides(props)}
       className={cn(
         inputGroupAddonVariants({ align }),
+        keepsRoom && "min-h-10 px-2 pb-2",
         overflow === "scroll" &&
           "max-w-[60%] justify-start gap-1 overflow-x-auto py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
       )}

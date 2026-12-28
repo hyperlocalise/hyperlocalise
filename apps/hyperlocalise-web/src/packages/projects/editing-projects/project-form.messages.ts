@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const projectFormMessages = defineMessages({
   nameRequired: {
-    defaultMessage: "Project name is required.",
-    id: "WXIoLiZoe5",
+    defaultMessage: "Enter a project name.",
+    id: "CD6wBOEO9D",
     description: "Validation error when the project name is empty",
   },
   nameTooLong: {
@@ -36,8 +36,8 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when translation context exceeds 20,000 characters",
   },
   invalidSourceLocale: {
-    defaultMessage: "Select a valid source language.",
-    id: "nwLFXUWjEb",
+    defaultMessage: "Choose a source language.",
+    id: "93NL2rksv7",
     description: "Validation error when the source locale is invalid",
   },
   sourceInTargets: {
@@ -46,8 +46,8 @@ export const projectFormMessages = defineMessages({
     description: "Validation error when the source locale is also selected as a target",
   },
   targetLocalesRequired: {
-    defaultMessage: "Select at least one valid target language.",
-    id: "sxvxAaP8NB",
+    defaultMessage: "Choose at least one target language.",
+    id: "7v+sUHL6Xs",
     description: "Validation error when no valid target locales are selected",
   },
   invalidIdentifier: {
