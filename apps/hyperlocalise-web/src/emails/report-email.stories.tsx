@@ -75,7 +75,7 @@ const meta = {
     attached: true,
     reportUrl: "https://app.hyperlocalise.com/org/acme/reports",
     settingsUrl: "https://app.hyperlocalise.com/org/acme/reports#report-emails",
-    brandLogoUrl: "/images/logo/logomark-dark-mode.png",
+    brandLogoUrl: "/images/logo/logomark-light-mode.png",
   } satisfies ReportEmailProps,
   loaders: [
     async (context) => ({

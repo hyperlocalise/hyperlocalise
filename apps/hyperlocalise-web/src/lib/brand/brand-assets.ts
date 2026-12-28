@@ -26,6 +26,12 @@ export const brandLogotypoLightModeSrc = `${BRAND_LOGO_PATH}/logotypo-light-mode
 export const brandLogotypoDarkModeSvgSrc = `${BRAND_LOGO_PATH}/logotypo-dark-mode.svg`;
 export const brandLogotypoLightModeSvgSrc = `${BRAND_LOGO_PATH}/logotypo-light-mode.svg`;
 
+/**
+ * The logomark of an email. A PNG, because not every mail app draws an SVG, and the dark mark on
+ * white, because emails have a white card.
+ */
+export const brandLogomarkEmailSrc = brandLogomarkLightModePngSrc;
+
 /** Canonical logotypo SVG (dark-mode variant). */
 export const brandLogotypoSvgSrc = brandLogotypoDarkModeSvgSrc;
 
