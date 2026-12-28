@@ -18,4 +18,19 @@ export const commentingMessages = defineMessages({
     id: "VU5MMSmW57",
     description: "Button that closes a box to write or change a comment, and drops the text",
   },
+  save: {
+    defaultMessage: "Save",
+    id: "H2Exbb1ERH",
+    description: "Button that saves the new text of a comment its author is changing",
+  },
+  editPlaceholder: {
+    defaultMessage: "Edit comment…",
+    id: "QVWxL+xKMe",
+    description: "Placeholder in the box where people change a comment they wrote",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't save the comment",
+    id: "Y6Da3EiZrh",
+    description: "Shown under the box when a changed comment could not be saved",
+  },
 });

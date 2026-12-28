@@ -152,6 +152,8 @@ message Comment {
   // True when a query tracks this review issue. The editor shows the query
   // instead of the comment.
   bool linked_to_query = 18;
+  // When the author last changed the text. Unset if they never did.
+  google.protobuf.Timestamp edited_at = 19;
 }
 
 // SegmentLock blocks edits to a key in one locale.

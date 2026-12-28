@@ -24,7 +24,10 @@ import type {
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorCommentThreadsProvider } from "./comment-threads-context";
+import {
+  ContentEditorCommentThreadsProvider,
+  type ContentEditorCommentChanging,
+} from "./comment-threads-context";
 import { ContentEditorEditorCommentsSection } from "./comments-section";
 import {
   contentEditorEditorCommentsFixture,
@@ -215,6 +218,10 @@ describe("comment threads", () => {
   const imagesFor = vi.fn(() => ({ upload }));
 
   const following = { list: vi.fn(async () => [] as string[]), set: vi.fn(async () => {}) };
+  const changing = {
+    edit: vi.fn<ContentEditorCommentChanging["edit"]>(async () => {}),
+    delete: vi.fn<ContentEditorCommentChanging["delete"]>(async () => {}),
+  };
 
   function renderThread(
     comment: Partial<ContentEditorSegmentComment>,
@@ -238,6 +245,7 @@ describe("comment threads", () => {
           onReopenComment,
           imagesFor,
           following,
+          changing,
           canResolve: (thread) => thread.canResolve === true,
         }}
       >
@@ -264,6 +272,58 @@ describe("comment threads", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name }));
   };
   const openResolved = () => userEvent.click(screen.getByRole("button", { name: /Resolved/ }));
+
+  it("offers neither Edit nor Delete on a comment the person may not change", async () => {
+    renderThread({ canEdit: false, canDelete: false });
+    await openMenu();
+    expect(screen.queryByRole("menuitem", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("saves a changed comment in the thread's own language", async () => {
+    renderThread({
+      canEdit: true,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      editedAt: "2026-01-01T00:05:00.000Z",
+    });
+    expect(screen.getByText(/edited/)).toBeInTheDocument();
+    await chooseInMenu("Edit");
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(changing.edit).toHaveBeenCalledWith(
+      expect.any(String),
+      "thread_1",
+      { text: "Which cart?", mentionedUserIds: [] },
+      { targetLocale: "fr" },
+    );
+    expect(await screen.findByText("Saved")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the box open and says why when a changed comment is not saved", async () => {
+    changing.edit.mockRejectedValueOnce(new Error("You are offline"));
+    renderThread({ canEdit: true });
+    await chooseInMenu("Edit");
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/Couldn't save the comment/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("asks before it deletes a comment, then says it is gone", async () => {
+    changing.delete.mockImplementationOnce(async (_segment, _comment, onDeleted) => onDeleted());
+    renderThread({ canDelete: true });
+    await chooseInMenu("Delete");
+    expect(await screen.findByText("Delete the comment from Tess?")).toBeInTheDocument();
+    expect(changing.delete).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Delete comment" }));
+    expect(await screen.findByText("Comment deleted")).toBeInTheDocument();
+    expect(changing.delete).toHaveBeenCalledWith(
+      expect.any(String),
+      "thread_1",
+      expect.any(Function),
+      { targetLocale: "fr" },
+    );
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+  });
 
   it("offers Resolve on a thread the person may resolve", () => {
     renderThread({});

@@ -94,4 +94,51 @@ export const contentEditorCommentThreadsMessages = defineMessages({
     id: "aDqcdOHtcB",
     description: "Error when reopening a string comment thread fails",
   },
+  edit: {
+    defaultMessage: "Edit",
+    id: "WGIPYax7DI",
+    description: "Menu item that changes the text of a string comment the person wrote",
+  },
+  delete: {
+    defaultMessage: "Delete",
+    id: "kZky5yjMMM",
+    description: "Menu item that asks whether to delete a string comment",
+  },
+  deleteTitle: {
+    defaultMessage: "Delete the comment from {author}?",
+    id: "FmD8poNSJk",
+    description: "Question before deleting a string comment. {author} is a person's name",
+  },
+  deleteTitleNoAuthor: {
+    defaultMessage: "Delete this comment?",
+    id: "khzdGatDE8",
+    description: "Question before deleting a string comment whose author is not known",
+  },
+  deleteDescription: {
+    defaultMessage:
+      "{count, plural, =0 {It has no replies yet.} one {Its reply is deleted too.} other {Its # replies are deleted too.}}",
+    id: "loWNibUc/A",
+    description:
+      "Below the question whether to delete the first comment of a string's comment thread. {count} is its number of replies",
+  },
+  deleteReplyDescription: {
+    defaultMessage: "The rest of the thread stays.",
+    id: "mAR5H74ugq",
+    description: "Below the question whether to delete a reply in a string's comment thread",
+  },
+  deleteConfirm: {
+    defaultMessage: "Delete comment",
+    id: "aejbybuDMh",
+    description: "Button that deletes a string comment for good",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the comment",
+    id: "m23zFsvg1x",
+    description: "Error in the question that deletes a string comment",
+  },
+  deleted: {
+    defaultMessage: "Comment deleted",
+    id: "tgHnd31pvL",
+    description: "Shown for a moment on a string comment that was just deleted",
+  },
 });

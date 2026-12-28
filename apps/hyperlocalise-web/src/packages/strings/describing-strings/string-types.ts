@@ -86,6 +86,11 @@ export interface ContentEditorSegmentComment {
   resolvedBy?: string | null;
   /** Whether go-svc lets this person resolve or reopen it, in the comment's own language. */
   canResolve?: boolean;
+  /** When its author last changed the text. */
+  editedAt?: string | null;
+  /** Whether go-svc lets this person change the text, which only its author may. */
+  canEdit?: boolean;
+  canDelete?: boolean;
 }
 
 /** One form of a key-per-form plural that is not in the queue's language. */

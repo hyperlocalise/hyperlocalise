@@ -264,6 +264,9 @@ const threadComments: ContentEditorSegmentComment[] = [
     author: "Mina Chen",
     authorUserId: MINA,
     parentId: "fit",
+    canEdit: true,
+    canDelete: true,
+    editedAt: "2026-06-10T10:22:00.000Z",
   },
   {
     id: "meaning",
@@ -284,6 +287,7 @@ const commentThreads: ContentEditorCommentThreads = {
   mentions: { search: async () => ({ users: [], issues: [] }) },
   imagesFor: () => ({ upload: async () => ({ url: "/images/claude.png" }) }),
   following: { list: async () => [], set: async () => {} },
+  changing: { edit: async () => {}, delete: async (_segment, _comment, onDeleted) => onDeleted() },
   onReopenComment: async () => {},
   canResolve: () => true,
 };

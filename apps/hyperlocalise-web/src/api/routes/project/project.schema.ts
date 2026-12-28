@@ -1145,6 +1145,10 @@ export const projectFileCatCommentSchema = z.object({
   parentCommentId: z.string().nullable().optional(),
   /** Whether the person asking may resolve or reopen it (go-svc). */
   canResolve: z.boolean().optional(),
+  /** When its author last changed the text, and whether the person asking may change it (go-svc). */
+  editedAt: z.string().nullable().optional(),
+  canEdit: z.boolean().optional(),
+  canDelete: z.boolean().optional(),
   mentionedUserIds: z.array(z.string()).optional(),
   resolvedAt: z.string().nullable().optional(),
   resolvedBy: z.string().nullable().optional(),

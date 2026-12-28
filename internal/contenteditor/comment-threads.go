@@ -119,7 +119,7 @@ func (api *Editor) SetCommentThreadResolved(r *http.Request, actor Actor, projec
 	var created time.Time
 	var locale string
 	var authorUserID *string
-	var resolvedAt *time.Time
+	var resolvedAt, editedAt *time.Time
 	var mentionedRaw []byte
 	var target CommentTarget
 	var wasResolved bool
@@ -139,9 +139,9 @@ func (api *Editor) SetCommentThreadResolved(r *http.Request, actor Actor, projec
                 resolved_by_user_id = case when $4 then $5::uuid else null end,
                 updated_at = now()
             where id=$1 and organization_id=$2 and project_id=$3 and type='comment' and parent_id is null
-            returning id, type, status, text, created_at, target_locale, author_user_id::text, resolved_at, mentioned_user_ids`,
+            returning id, type, status, text, created_at, target_locale, author_user_id::text, resolved_at, mentioned_user_ids, edited_at`,
 			commentID, actor.OrganizationID, project.ID, resolved, actor.UserID,
-		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw)
+		).Scan(&comment.ExternalCommentID, &comment.Type, &comment.Status, &comment.Text, &created, &locale, &authorUserID, &resolvedAt, &mentionedRaw, &editedAt)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, errNotCommentThreadRoot()
@@ -153,7 +153,8 @@ func (api *Editor) SetCommentThreadResolved(r *http.Request, actor Actor, projec
 	comment.CreatedAt = &createdAt
 	comment.Locale = &locale
 	comment.AuthorUserID = authorUserID
-	comment.CanResolve = true
+	comment.EditedAt = formatOptionalTime(editedAt)
+	actor.SetCommentRights(&comment, locale)
 	comment.MentionedUserIDs = DecodeMentionIDs(mentionedRaw)
 	if resolvedAt != nil {
 		formatted := FormatGlossaryTime(*resolvedAt)
@@ -200,6 +201,17 @@ type stringCommentNotification struct {
 	mentionedGroups  MentionedGroups
 	// resolved is set when the thread was resolved, and commentID is then its first comment.
 	resolved bool
+	// onlyMentioned is set when a comment changed: only whoever it mentions now, and did not before,
+	// is told.
+	onlyMentioned bool
+}
+
+func formatOptionalTime(value *time.Time) *string {
+	if value == nil {
+		return nil
+	}
+	formatted := FormatGlossaryTime(*value)
+	return &formatted
 }
 
 // notifyStringComment tells people about a new string comment: whoever it mentions by name or in a group, everyone who
@@ -278,7 +290,9 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 		return err
 	}
 	var others []stringCommentRecipient
-	if input.resolved || input.threadRootID != input.commentID {
+	if input.onlyMentioned {
+		// Everyone else heard of the comment when it was written.
+	} else if input.resolved || input.threadRootID != input.commentID {
 		participants, err := stringCommentThreadParticipants(ctx, api.Pool, input.threadRootID)
 		if err != nil {
 			return err

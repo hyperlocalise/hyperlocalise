@@ -60,6 +60,9 @@ export function mapSegmentComments(
     ...(comment.resolvedAt != null ? { resolvedAt: comment.resolvedAt } : {}),
     ...(comment.resolvedBy != null ? { resolvedBy: comment.resolvedBy } : {}),
     ...(comment.canResolve !== undefined ? { canResolve: comment.canResolve } : {}),
+    ...(comment.editedAt != null ? { editedAt: comment.editedAt } : {}),
+    ...(comment.canEdit !== undefined ? { canEdit: comment.canEdit } : {}),
+    ...(comment.canDelete !== undefined ? { canDelete: comment.canDelete } : {}),
   }));
 }
 
