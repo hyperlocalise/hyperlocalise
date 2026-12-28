@@ -74,6 +74,11 @@ export const bulkActionMessages = defineMessages({
     id: "xBguYsL6ut",
     description: "Bulk action that sets or removes one character limit on the selected strings",
   },
+  bulkDeleteComments: {
+    defaultMessage: "Delete comments…",
+    id: "q8Q+kMDmNW",
+    description: "Bulk action that opens the dialog to delete the comments on the selected strings",
+  },
   bulkCreateTask: {
     defaultMessage: "Add to a job…",
     id: "wVvdf3Ige1",

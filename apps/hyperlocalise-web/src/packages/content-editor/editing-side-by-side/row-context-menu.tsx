@@ -26,6 +26,7 @@ import {
   RulerIcon,
   ScissorsIcon,
   TagIcon,
+  TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { JobsIcon, PadlockIcon, QueriesIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
@@ -81,6 +82,7 @@ export type ContentEditorRowMenuSelectionActions = {
   approveSource?: () => void;
   editLabels?: () => void;
   editLimit?: () => void;
+  deleteComments?: () => void;
   createTask?: () => void;
   /** The link to a string, or null when it has none. */
   shareUrlOf?: (segment: ContentEditorSegment) => string | null;
@@ -177,6 +179,7 @@ function RowMenuItem({
   icon,
   label,
   current,
+  variant,
   disabled,
   onSelect,
 }: {
@@ -184,11 +187,18 @@ function RowMenuItem({
   label: string;
   /** What the item changes is set to now. */
   current?: ReactNode;
+  variant?: "destructive";
   disabled?: boolean;
   onSelect: () => void;
 }) {
   return (
-    <DropdownMenuItem label={label} current={current} disabled={disabled} onSelect={onSelect}>
+    <DropdownMenuItem
+      label={label}
+      current={current}
+      variant={variant}
+      disabled={disabled}
+      onSelect={onSelect}
+    >
       {icon}
       {label}
     </DropdownMenuItem>
@@ -439,6 +449,15 @@ const RowMenuItems = observer(function RowMenuItems({
         icon={<JobsIcon aria-hidden />}
         label={intl.formatMessage(messages.createTask)}
         onSelect={selection.createTask}
+      />
+    ) : null,
+    isOwnLanguage && selection.deleteComments ? (
+      <RowMenuItem
+        key="delete-comments"
+        icon={<TrashIcon aria-hidden />}
+        label={intl.formatMessage(messages.deleteComments)}
+        variant="destructive"
+        onSelect={selection.deleteComments}
       />
     ) : null,
   ].filter(Boolean);

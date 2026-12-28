@@ -57,6 +57,12 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description:
       "Above the string list, when none of the ticked rows can have a character limit. The reason follows",
   },
+  noCommentStringsTitle: {
+    defaultMessage: "Couldn't delete comments",
+    id: "Eg8aD9YDHJ",
+    description:
+      "Above the string list, when none of the ticked rows is a string whose comments can be deleted. The reason follows",
+  },
   noTaskStringsTitle: {
     defaultMessage: "Couldn't create the job",
     id: "rA6971DynL",
@@ -142,6 +148,31 @@ export const projectFileCatWorkspaceMessages = defineMessages({
       "Character limit removed from {count, plural, one {# string} other {# strings}}.",
     id: "2gD9C+m1rj",
     description: "Confirmation after removing the character limit from the ticked strings",
+  },
+  noCommentStrings: {
+    defaultMessage:
+      "None of the selected rows is a string. Comments on files and images can't be deleted here.",
+    id: "XS8I0P5OCE",
+    description:
+      "Error when the ticked rows are files or images, whose comments can't be deleted together",
+  },
+  commentsDeleted: {
+    defaultMessage:
+      "{count, plural, one {# comment} other {# comments}} deleted, replies included.",
+    id: "M2o2MX81pt",
+    description:
+      "Confirmation after deleting the comments on the ticked strings. The count has the replies in it",
+  },
+  noCommentsToDelete: {
+    defaultMessage: "The selected strings have no comments to delete.",
+    id: "QkrWWZ9VHE",
+    description: "Shown after deleting all comments on the ticked strings, when there were none",
+  },
+  noResolvedCommentsToDelete: {
+    defaultMessage: "The selected strings have no resolved threads to delete.",
+    id: "uAw+Sh6an2",
+    description:
+      "Shown after deleting the resolved comment threads on the ticked strings, when there were none",
   },
   noTaskStrings: {
     defaultMessage: "None of the selected rows is a string that can join a job.",
