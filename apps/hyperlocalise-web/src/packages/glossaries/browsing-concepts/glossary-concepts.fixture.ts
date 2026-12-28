@@ -30,6 +30,7 @@ export const conceptsFixture: GlossaryConceptSummary[] = [
     definition: "Open an account with a name and a password.",
     reviewStatus: "approved",
     termCount: 4,
+    updatedAt: "2026-06-05T09:30:00.000Z",
     terms: [
       { id: "1-en", locale: "en-US", term: "Sign in", status: "preferred", forbidden: false },
       { id: "1-en-2", locale: "en-US", term: "Log in", status: "not recommended", forbidden: true },
@@ -43,6 +44,7 @@ export const conceptsFixture: GlossaryConceptSummary[] = [
     definition: "",
     reviewStatus: "proposed",
     termCount: 2,
+    updatedAt: "2026-05-12T14:00:00.000Z",
     terms: [
       { id: "2-en", locale: "en-US", term: "Shopping cart", status: "preferred", forbidden: false },
       { id: "2-fr", locale: "fr-FR", term: "Panier", status: "draft", forbidden: false },

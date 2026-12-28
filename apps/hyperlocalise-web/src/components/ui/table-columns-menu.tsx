@@ -85,7 +85,7 @@ export function TableColumnsMenu({
             <FormattedMessage {...messages.columns} />
           </DropdownMenuLabel>
           {orderColumns(columns, layout.order)
-            .filter((column) => !column.primary && !column.actions)
+            .filter((column) => !column.primary && !column.actions && !column.onHide)
             .map((column) => (
               <DropdownMenuCheckboxItem
                 key={column.id}
