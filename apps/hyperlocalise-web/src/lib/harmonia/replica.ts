@@ -204,6 +204,8 @@ export const isStored = ({ kind }: Scope) =>
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
   store(owner: Owner, scope: Scope, cache: Cache): Promise<void>;
+  /** Says that a loaded scope is no longer open, so that its rows can make room for others. */
+  release?(owner: Owner, scope: Scope): void;
   /** Forgets a scope's rows, for one the owner may no longer read. */
   remove(owner: Owner, scope: Scope): Promise<void>;
   queue(owner: Owner): Promise<Queue>;

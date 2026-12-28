@@ -149,6 +149,7 @@ const phases = {
         for (let change = 0; change < 5; change++) {
           const id = ids[random(FILE_STRINGS)];
           const row = cache.rows.get(id);
+          if (!row) throw new Error("A string has no translation");
           cache.rows.set(id, create(TranslationSchema, { ...row, text: `Changed ${change}` }));
           changes.push(await timed(() => replica.store(owner, scope, cache)));
         }

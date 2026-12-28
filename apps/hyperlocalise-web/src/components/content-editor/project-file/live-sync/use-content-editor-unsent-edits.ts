@@ -13,9 +13,9 @@
 import { useEffect, useState } from "react";
 
 import { useHarmoniaOffOwner } from "@/lib/harmonia/harmonia-provider";
+import { hasIndexedDb } from "@/lib/harmonia/browser-database";
 import {
   HARMONIA_DATABASE,
-  hasIndexedDb,
   IndexedDbReplica,
   UNSENT_AFTER_MS,
 } from "@/lib/harmonia/indexed-db-replica";

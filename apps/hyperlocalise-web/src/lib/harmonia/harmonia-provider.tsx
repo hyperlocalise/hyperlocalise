@@ -28,7 +28,7 @@ import { env } from "@/lib/env";
 
 import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
-import { IndexedDbReplica } from "./indexed-db-replica";
+import { HARMONIA_DATABASE, IndexedDbReplica, MAX_WEB_ROWS_BYTES } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
 import { clearSavedRows, onSignOut } from "./saved-rows";
 import { tokenSubject } from "./token-subject";
@@ -197,7 +197,7 @@ function HarmoniaConnection({
         owner,
         version: WEB_CLIENT_VERSION,
         baseUrl: env.NEXT_PUBLIC_HARMONIA_BASE_URL ?? DEFAULT_HARMONIA_BASE_URL,
-        replica: new IndexedDbReplica(),
+        replica: new IndexedDbReplica(HARMONIA_DATABASE, { maxBytes: MAX_WEB_ROWS_BYTES }),
         session: async (renew) => {
           const token = await (renew ? tokens.current.refresh() : tokens.current.getAccessToken());
           // Another tab can sign in as someone else, which changes this tab's token too.

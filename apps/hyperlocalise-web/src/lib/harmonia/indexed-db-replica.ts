@@ -12,8 +12,10 @@
  */
 import { create } from "@bufbuild/protobuf";
 
+import { BrowserDatabase, deleteIndexedDb } from "./browser-database";
 import { RejectedSchema } from "./gen/harmonia/v1/mutation_pb";
 import {
+  CACHE_KINDS,
   type Cache,
   type Outcome,
   type Owner,
@@ -26,15 +28,38 @@ import {
   settleQueue,
   supersedes,
 } from "./replica";
-import { type Chunk, type Chunks, emptyChunks, readChunks, updateChunks } from "./scope-chunks";
+import {
+  type Chunk,
+  type Chunks,
+  chunkBytes,
+  emptyChunks,
+  readChunks,
+  updateChunks,
+} from "./scope-chunks";
 
+/** Holds the unsent edits, which exist nowhere else. */
 export const HARMONIA_DATABASE = "harmonia";
-const VERSION = 3;
-/** One {@link Header} for each scope. Version 2 kept the scope's rows here too. */
+const QUEUE_VERSION = 4;
+const QUEUES = "queues";
+/** Where versions 1 to 3 kept the rows. */
+const OLD_ROWS = ["translations", "scopes", "chunks"];
+
+/**
+ * The rows are in a database of their own, which is deleted when a person signs out. Firefox and
+ * Safari leave rows that are only cleared in their files.
+ */
+export const rowsDatabase = (name = HARMONIA_DATABASE) => `${name}-rows`;
+const ROWS_VERSION = 1;
+/** One {@link Header} for each scope. */
 const SCOPES = "scopes";
 /** The scopes' rows, by scope, kind and index. */
 const CHUNKS = "chunks";
-const QUEUES = "queues";
+
+/**
+ * How much the web app keeps, by the size of the rows. On disk it is up to twice that. Measured in
+ * scripts/harmonia-replica-bench.
+ */
+export const MAX_WEB_ROWS_BYTES = 100_000_000;
 /** Another tab can still be sending an edit younger than this. */
 export const UNSENT_AFTER_MS = 60_000;
 /** How long the tab that saved a scope last is left to save it alone. */
@@ -46,7 +71,17 @@ type Header = {
   revision: string;
   /** Milliseconds since 1970. */
   savedAt: number;
+  /** When the scope was last opened or saved. */
+  usedAt: number;
+  /** The size of its rows, about. */
+  bytes: number;
 };
+type StoredChunk = Chunk & { bytes: number };
+/** What is stored of a cache: the size of each chunk is by {@link chunkKey}. */
+type Saved = { revision: string; chunks: Chunks; sizes: Map<string, number> };
+
+const chunkKey = ({ kind, index }: Chunk) => `${kind}:${index}`;
+const sum = (sizes: Iterable<number>) => [...sizes].reduce((total, size) => total + size, 0);
 
 /** Every key that starts with this person in this workspace. */
 export const ownerRange = ({ userId, organizationId }: Owner) =>
@@ -67,59 +102,64 @@ export function rowsOfOthers(owner: Owner) {
   return [IDBKeyRange.upperBound(lower, true), IDBKeyRange.lowerBound(upper, true)];
 }
 
-/** Whether this browser has the database, without creating it. */
-export async function hasIndexedDb(name: string) {
-  if (typeof indexedDB === "undefined") return false;
-  const known = await indexedDB.databases?.();
-  return known?.some((database) => database.name === name) ?? true;
-}
-
 export class IndexedDbReplica implements Replica {
-  private readonly database: Promise<IDBDatabase>;
+  private readonly queues: BrowserDatabase;
+  private readonly rows: BrowserDatabase;
+  private readonly maxBytes: number;
   /**
    * What is stored of the caches this replica loaded or stored, by their `keys`: a new snapshot
    * has other maps, and is stored whole.
    */
-  private readonly saved = new WeakMap<Cache["keys"], { revision: string; chunks: Chunks }>();
+  private readonly saved = new WeakMap<Cache["keys"], Saved>();
+  /**
+   * The caches there was no room for, by their `keys`. Their size is not worked out again for every
+   * change, only once they have fewer rows.
+   */
+  private readonly unfit = new WeakMap<Cache["keys"], { bytes: number; rows: number }>();
+  /** The queues as last read or changed here, for when the browser cleared its storage. */
+  private readonly lastQueues = new Map<string, Queue>();
+  /** The scopes that are open here, with what tells the other tabs that they no longer are. */
+  private readonly opened = new Map<string, () => void>();
 
-  constructor(name = HARMONIA_DATABASE) {
-    this.database = new Promise((resolve, reject) => {
-      const request = indexedDB.open(name, VERSION);
-      request.onupgradeneeded = ({ oldVersion }) => {
-        const db = request.result;
-        // Rows can be read again from the server, so an old cache is dropped, not converted.
-        // Unsent edits exist nowhere else: the queue store is kept.
-        if (db.objectStoreNames.contains("translations")) db.deleteObjectStore("translations");
-        if (oldVersion < 3 && db.objectStoreNames.contains(SCOPES)) db.deleteObjectStore(SCOPES);
-        for (const name of [SCOPES, CHUNKS])
-          if (!db.objectStoreNames.contains(name)) db.createObjectStore(name);
-        if (!db.objectStoreNames.contains(QUEUES)) db.createObjectStore(QUEUES);
-      };
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => db.close();
-        resolve(db);
-      };
+  /**
+   * With `maxBytes`, the scopes opened longest ago make room for new ones. Leave it out where people
+   * choose what to keep, as in Iris.
+   */
+  constructor(name = HARMONIA_DATABASE, { maxBytes = Infinity }: { maxBytes?: number } = {}) {
+    this.maxBytes = maxBytes;
+    this.queues = new BrowserDatabase(name, QUEUE_VERSION, (db) => {
+      // Rows can be read again from the server. Unsent edits exist nowhere else.
+      for (const store of OLD_ROWS)
+        if (db.objectStoreNames.contains(store)) db.deleteObjectStore(store);
+      if (!db.objectStoreNames.contains(QUEUES)) db.createObjectStore(QUEUES);
+    });
+    this.rows = new BrowserDatabase(rowsDatabase(name), ROWS_VERSION, (db) => {
+      for (const store of [SCOPES, CHUNKS]) db.createObjectStore(store);
     });
   }
 
   async load(owner: Owner, scope: Pending["scope"]): Promise<Cache> {
-    const db = await this.database;
     const id = scopeId(owner, scope);
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction([SCOPES, CHUNKS]);
+    this.hold(id);
+    const { header, stored } = await this.rows.run([SCOPES, CHUNKS], "readonly", (tx) => {
       const header: IDBRequest<Header | undefined> = tx.objectStore(SCOPES).get(id);
-      const stored: IDBRequest<Chunk[]> = tx.objectStore(CHUNKS).getAll(scopeRange(id));
-      tx.onabort = () => reject(tx.error);
-      tx.oncomplete = () => {
-        if (!header.result) return resolve(emptyCache());
-        const { cursor, revision } = header.result;
-        const { cache, chunks } = readChunks(cursor, stored.result);
-        this.saved.set(cache.keys, { revision, chunks });
-        resolve(cache);
-      };
+      const stored: IDBRequest<StoredChunk[]> = tx.objectStore(CHUNKS).getAll(scopeRange(id));
+      return () => ({ header: header.result, stored: stored.result });
     });
+    if (!header) return emptyCache();
+    const { cache, chunks } = readChunks(header.cursor, stored);
+    const sizes = new Map(stored.map((chunk) => [chunkKey(chunk), chunk.bytes]));
+    this.saved.set(cache.keys, { revision: header.revision, chunks, sizes });
+    // Only decides what goes first, so it is not worth a failed read.
+    if (this.maxBytes < Infinity) void this.touch(id).catch(() => {});
+    return cache;
+  }
+
+  /** The scope is no longer open here, so its rows may make room for others. */
+  release(owner: Owner, scope: Pending["scope"]) {
+    const name = this.lockName(scopeId(owner, scope));
+    this.opened.get(name)?.();
+    this.opened.delete(name);
   }
 
   /**
@@ -129,41 +169,138 @@ export class IndexedDbReplica implements Replica {
    * for good. Two tabs that each wrote their own chunks could do that. So a tab that finds a save
    * of another one leaves the scope to it for a while, and then stores all of its rows. What is
    * stored can be behind this tab until then, which its cursor says.
+   *
+   * Scopes that no tab has open make room when there is too little. A scope that does not fit even
+   * then is not stored: it is read from the server the next time.
    */
   async store(owner: Owner, scope: Pending["scope"], cache: Cache): Promise<void> {
-    const db = await this.database;
     const id = scopeId(owner, scope);
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction([SCOPES, CHUNKS], "readwrite");
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => {
-        // Nothing was written, so the next store writes everything.
-        this.saved.delete(cache.keys);
-        reject(tx.error);
-      };
+    try {
+      if (await this.write(id, cache)) return;
+      await this.write(id, cache, await this.openedAnywhere());
+    } catch (error) {
+      // Nothing was written, so the next store writes everything.
+      this.saved.delete(cache.keys);
+      throw error;
+    }
+  }
+
+  /** Stores a scope, and says whether there was room. Without `kept`, nothing makes room for it. */
+  private write(id: string[], cache: Cache, kept?: ReadonlySet<string>): Promise<boolean> {
+    return this.rows.run([SCOPES, CHUNKS], "readwrite", (tx) => {
       const scopes = tx.objectStore(SCOPES);
       const stored = tx.objectStore(CHUNKS);
-      const request: IDBRequest<Header | undefined> = scopes.get(id);
-      request.onsuccess = () => {
-        const header = request.result;
+      let fits = true;
+      const save = (header: Header | undefined, others: Map<string[], Header>) => {
         const saved = this.saved.get(cache.keys);
         const isOwnSave = saved !== undefined && saved.revision === header?.revision;
+        const now = Date.now();
         if (saved && header && !isOwnSave) {
-          if (Math.abs(Date.now() - header.savedAt) < SAVED_BY_ONE_TAB_MS) return;
+          if (Math.abs(now - header.savedAt) < SAVED_BY_ONE_TAB_MS) return;
+        }
+        const rows = sum(CACHE_KINDS.map((kind) => cache[kind].size));
+        const unfit = isOwnSave ? undefined : this.unfit.get(cache.keys);
+        if (unfit && rows >= unfit.rows && !this.leaving(others, unfit.bytes, kept)) {
+          fits = false;
+          return;
         }
         const chunks = isOwnSave ? saved.chunks : emptyChunks();
+        const sizes = isOwnSave ? saved.sizes : new Map<string, number>();
+        const changed = updateChunks(chunks, cache).map((chunk) => ({
+          ...chunk,
+          bytes: chunkBytes(chunk),
+        }));
+        for (const chunk of changed) {
+          if (chunk.rows.length) sizes.set(chunkKey(chunk), chunk.bytes);
+          else sizes.delete(chunkKey(chunk));
+        }
+        const bytes = sum(sizes.values());
+        const leaving = this.leaving(others, bytes, kept);
+        if (!leaving) {
+          fits = false;
+          this.unfit.set(cache.keys, { bytes, rows });
+          // The chunks are ahead of what is stored now, so the next store writes everything.
+          this.saved.delete(cache.keys);
+          return;
+        }
+        for (const other of leaving) {
+          scopes.delete(other);
+          stored.delete(scopeRange(other));
+        }
         if (!isOwnSave) stored.delete(scopeRange(id));
-        for (const chunk of updateChunks(chunks, cache)) {
+        for (const chunk of changed) {
           const chunkId = [...id, chunk.kind, chunk.index];
           if (chunk.rows.length) stored.put(chunk, chunkId);
           else stored.delete(chunkId);
         }
         const revision = crypto.randomUUID();
-        const next: Header = { cursor: cache.cursor, revision, savedAt: Date.now() };
+        const next: Header = { cursor: cache.cursor, revision, savedAt: now, usedAt: now, bytes };
         scopes.put(next, id);
-        this.saved.set(cache.keys, { revision, chunks });
+        this.saved.set(cache.keys, { revision, chunks, sizes });
       };
+      if (this.maxBytes === Infinity) {
+        const header: IDBRequest<Header | undefined> = scopes.get(id);
+        header.onsuccess = () => save(header.result, new Map());
+      } else {
+        const ids = scopes.getAllKeys() as IDBRequest<string[][]>;
+        const headers: IDBRequest<Header[]> = scopes.getAll();
+        headers.onsuccess = () => {
+          const others = new Map(ids.result.map((key, index) => [key, headers.result[index]]));
+          const own = ids.result.find((key) => this.lockName(key) === this.lockName(id));
+          const header = own && others.get(own);
+          if (own) others.delete(own);
+          save(header, others);
+        };
+      }
+      return () => fits;
     });
+  }
+
+  /** The scopes to remove so that `bytes` fit, the ones used longest ago first. */
+  private leaving(others: Map<string[], Header>, bytes: number, kept?: ReadonlySet<string>) {
+    let excess = sum([...others.values()].map((header) => header.bytes)) + bytes - this.maxBytes;
+    if (excess <= 0) return [];
+    if (!kept) return undefined;
+    const leaving: string[][] = [];
+    for (const [id, header] of [...others].sort(([, a], [, b]) => a.usedAt - b.usedAt)) {
+      if (kept.has(this.lockName(id))) continue;
+      leaving.push(id);
+      excess -= header.bytes;
+      if (excess <= 0) return leaving;
+    }
+    return undefined;
+  }
+
+  private touch(id: string[]) {
+    return this.rows.run([SCOPES], "readwrite", (tx) => {
+      const scopes = tx.objectStore(SCOPES);
+      const header: IDBRequest<Header | undefined> = scopes.get(id);
+      header.onsuccess = () => {
+        if (header.result) scopes.put({ ...header.result, usedAt: Date.now() }, id);
+      };
+      return () => {};
+    });
+  }
+
+  private lockName(id: readonly string[]) {
+    return `${this.rows.name}:${JSON.stringify(id)}`;
+  }
+
+  /** Tells the other tabs that the scope is open, for as long as this one lives. */
+  private hold(id: string[]) {
+    const name = this.lockName(id);
+    if (this.maxBytes === Infinity || this.opened.has(name)) return;
+    const closed = new Promise<void>((resolve) => this.opened.set(name, resolve));
+    if (typeof navigator === "undefined") return;
+    void navigator.locks?.request(name, { mode: "shared" }, () => closed).catch(() => {});
+  }
+
+  private async openedAnywhere(): Promise<ReadonlySet<string>> {
+    const locks = typeof navigator === "undefined" ? undefined : await navigator.locks?.query();
+    return new Set([
+      ...this.opened.keys(),
+      ...(locks?.held ?? []).flatMap(({ name }) => name ?? []),
+    ]);
   }
 
   async remove(owner: Owner, scope: Pending["scope"]): Promise<void> {
@@ -172,49 +309,58 @@ export class IndexedDbReplica implements Replica {
 
   /** Drops the saved rows of everyone, or of everyone else. Unsent edits stay: they are nowhere else. */
   async clearRows(except?: Owner): Promise<void> {
-    await this.deleteRows(except && rowsOfOthers(except));
+    if (except) await this.deleteRows(rowsOfOthers(except));
+    else await this.deleteAllRows();
   }
 
-  /** Deletes the scopes in these ranges, or all of them. */
-  private async deleteRows(ranges?: IDBKeyRange[]): Promise<void> {
-    const db = await this.database;
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction([SCOPES, CHUNKS], "readwrite");
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-      for (const store of [tx.objectStore(SCOPES), tx.objectStore(CHUNKS)]) {
-        if (!ranges) store.clear();
-        else for (const range of ranges) store.delete(range);
-      }
+  /** Deletes the scopes in these ranges, and the database when that leaves nothing in it. */
+  private async deleteRows(ranges: IDBKeyRange[]): Promise<void> {
+    const isEmptied = await this.rows.run([SCOPES, CHUNKS], "readwrite", (tx) => {
+      const scopes = tx.objectStore(SCOPES);
+      const before = scopes.count();
+      for (const store of [scopes, tx.objectStore(CHUNKS)])
+        for (const range of ranges) store.delete(range);
+      const after = scopes.count();
+      return () => before.result > 0 && after.result === 0;
     });
+    if (isEmptied) await this.deleteAllRows();
   }
 
-  /** Lets go of the database, so that a short use does not hold it open. */
+  private async deleteAllRows() {
+    await this.rows.close();
+    await deleteIndexedDb(this.rows.name);
+  }
+
+  /** Lets go of the databases, so that a short use does not hold them open. */
   async close() {
-    (await this.database).close();
+    await Promise.all([this.queues.close(), this.rows.close()]);
   }
 
   // Allocate counters and persist intents in the same transaction, even across tabs.
   // Each owner gets a separate client ID because the server expects gapless counters.
   private async update(owner: Owner, change?: (queue: Queue) => void): Promise<Queue> {
-    const db = await this.database;
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(QUEUES, "readwrite");
+    const key = [owner.userId, owner.organizationId];
+    const last = JSON.stringify(key);
+    const queue = await this.queues.run([QUEUES], "readwrite", (tx) => {
       const store = tx.objectStore(QUEUES);
-      const key = [owner.userId, owner.organizationId];
-      const request = store.get(key);
-      tx.onabort = () => reject(tx.error);
+      const request: IDBRequest<Queue | undefined> = store.get(key);
+      let queue: Queue;
       request.onsuccess = () => {
-        const queue: Queue = request.result ?? {
-          clientId: crypto.randomUUID(),
-          counter: BigInt(0),
-          edits: [],
-        };
+        // Without a stored queue, the browser never had one or has cleared its storage since. Then
+        // the edits that wait are only here, and the server knows this client's counter.
+        queue = request.result ??
+          structuredClone(this.lastQueues.get(last)) ?? {
+            clientId: crypto.randomUUID(),
+            counter: BigInt(0),
+            edits: [],
+          };
         change?.(queue);
         if (change || !request.result) store.put(queue, key);
-        tx.oncomplete = () => resolve(queue);
       };
+      return () => queue;
     });
+    this.lastQueues.set(last, queue);
+    return queue;
   }
 
   queue(owner: Owner) {

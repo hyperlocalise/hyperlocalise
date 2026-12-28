@@ -94,6 +94,10 @@ rows as the client sends them. "Clear all" is what signing out did, the slowest 
   Deleting the database removed them, in 3 to 68 ms.
 - **Japanese text** took as much space as Latin text.
 
+With the rows in a database of their own, signing out at 270,000 strings took 95, 10 and 24 ms, and no
+rows were found in the browser's files afterwards. The replica counts about a fifth more than the
+client receives, so its 100 MB are about 230,000 strings.
+
 ## Limits of these numbers
 
 - Slowing the CPU does not slow the disk or memory, so a real old laptop can be worse.
