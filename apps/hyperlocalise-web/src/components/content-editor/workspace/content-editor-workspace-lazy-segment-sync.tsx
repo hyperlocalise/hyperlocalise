@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { reaction } from "mobx";
 
@@ -148,26 +148,20 @@ export function ContentEditorWorkspaceLazySegmentSync({
     retainedSegmentIdentityRef,
   ]);
 
+  const { externalResourceId: fileResourceId, resourceType: fileResourceType } =
+    resolveCatFileIdentity({ externalResourceId, resourceType, contentEditorFile });
   // Each row's query key uses the row's own file in All Files, else the file's.
-  const identityFor = useMemo(() => {
-    const fileIdentity = resolveCatFileIdentity({
-      externalResourceId,
-      resourceType,
-      contentEditorFile,
-    });
-    return (segmentId: string) =>
+  const identityFor = useMemo(
+    () => (segmentId: string) =>
       segmentTargetQueryIdentity(
         // The store keeps the selected row after its queue page is evicted.
         queueSegmentsById(contentEditorFile)?.get(segmentId) ??
           store.queue.segmentMeta.get(segmentId),
-        { sourcePath, ...fileIdentity },
-      );
-  }, [contentEditorFile, externalResourceId, resourceType, sourcePath, store]);
-  // Every queue page changes it, and must not attach the comments again.
-  const identityForRef = useRef(identityFor);
-  useLayoutEffect(() => {
-    identityForRef.current = identityFor;
-  }, [identityFor]);
+        { sourcePath, externalResourceId: fileResourceId, resourceType: fileResourceType },
+      ),
+    [contentEditorFile, fileResourceId, fileResourceType, sourcePath, store],
+  );
+  // Attached again for another file: the store then reads every row's comments under its new key.
   useLayoutEffect(
     () =>
       store.attachServerCommentsSource(
@@ -175,10 +169,24 @@ export function ContentEditorWorkspaceLazySegmentSync({
           organizationSlug,
           projectId,
           targetLocale,
-          identityFor: (segmentId) => identityForRef.current(segmentId),
+          identityFor: (segmentId) =>
+            segmentTargetQueryIdentity(store.queue.segmentMeta.get(segmentId), {
+              sourcePath,
+              externalResourceId: fileResourceId,
+              resourceType: fileResourceType,
+            }),
         }),
       ),
-    [organizationSlug, projectId, queryClient, store, targetLocale],
+    [
+      fileResourceId,
+      fileResourceType,
+      organizationSlug,
+      projectId,
+      queryClient,
+      sourcePath,
+      store,
+      targetLocale,
+    ],
   );
 
   const ports = useMemo<ContentEditorSegmentQueryPorts>(() => {
