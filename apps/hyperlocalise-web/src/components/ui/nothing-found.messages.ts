@@ -32,6 +32,12 @@ export const nothingFoundTitles = defineMessages({
     description:
       "Title in a list of automations when a search found nothing. The query is what people typed",
   },
+  branches: {
+    defaultMessage: "No branches match “{query}”",
+    id: "nVjB5/0KCI",
+    description:
+      "Title in a list of version branches when a search found nothing. The query is what people typed",
+  },
   changes: {
     defaultMessage: "No changes match “{query}”",
     id: "dtsFuJSuho",
@@ -206,6 +212,12 @@ export const nothingFoundFilterTitles = defineMessages({
     description:
       "Title in a list of automations when the filters that are on, such as a status, leave none",
   },
+  branches: {
+    defaultMessage: "No branches match your filters",
+    id: "iMtFNyL36q",
+    description:
+      "Title in a list of version branches when the filters that are on, such as merged ones, leave none",
+  },
   changes: {
     defaultMessage: "No changes match your filters",
     id: "5AcOHfHydh",
@@ -371,6 +383,12 @@ export const nothingFoundPlaces: Partial<Record<NothingFoundThings, MessageDescr
       id: "630FGy/x2f",
       description:
         "Under a search of automations that found nothing, says which texts were searched",
+    },
+    branches: {
+      defaultMessage: "Searched titles, names and the people who made them.",
+      id: "XaxZcHCp+C",
+      description:
+        "Under a search of version branches that found nothing, says which texts were searched",
     },
     concepts: {
       defaultMessage: "Searched terms, definitions and notes in every language.",

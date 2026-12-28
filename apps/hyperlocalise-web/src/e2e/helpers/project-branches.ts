@@ -13,10 +13,10 @@
 /** Version branches as a person manages them on a project's Branches page. */
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
-import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import type { BranchMergeStrategy } from "@/packages/projects/managing-branches/project-branch";
 import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -34,7 +34,7 @@ import {
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { pickUploadFileInBrowser, uploadPickedFile } from "./project-files";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { uiPattern, uiPrefix, uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 30_000;
 const SAVED = { timeout: 30_000, interval: 500 };
@@ -247,7 +247,11 @@ export async function openBranchesPage(page: Page, project: NativeProjectFixture
 
 /** The row of a branch on the Branches page. */
 export function branchRow(branchesPage: Locator, branchName: string) {
-  return branchesPage.getByRole("listitem").filter({ hasText: branchName });
+  return branchesPage
+    .locator("[data-list-row]")
+    .filter({
+      has: branchesPage.locator("[data-slot=tree-list-name]").filter({ hasText: branchName }),
+    });
 }
 
 /** Waits for a message in the corner of the page. */
@@ -266,43 +270,50 @@ type NewBranch = {
   copyFrom?: string;
 };
 
-/** The button that creates a branch. Only people who can manage branches have it. */
-export function createBranchButton(branchesPage: Locator) {
+/** The button that asks for a new branch. Only people who can manage branches have it. */
+export function newBranchButton(branchesPage: Locator) {
   return branchesPage.getByRole("button", {
+    name: uiText(branchesPageMessages.newBranch),
+    exact: true,
+  });
+}
+
+/** The button that sends the dialog of a new branch. */
+export function createBranchButton(dialog: Locator) {
+  return dialog.getByRole("button", {
     name: uiText(branchesPageMessages.createAction),
     exact: true,
   });
 }
 
-/** The branch the form copies from. The only select on the page. */
-export function copyFromSelect(branchesPage: Locator) {
-  return branchesPage.getByRole("combobox");
-}
-
-/** Fills in the form on the Branches page, without sending it. */
+/** Opens the dialog for a new branch and fills it in, without sending it. */
 export async function fillBranchForm(
   page: Page,
   branchesPage: Locator,
   { name, title, copyFrom }: NewBranch,
 ) {
-  await branchesPage.getByLabel(uiText(branchesPageMessages.nameLabel), { exact: true }).fill(name);
+  const dialog = await openDialog(
+    page,
+    newBranchButton(branchesPage),
+    uiText(branchesPageMessages.newBranch),
+  );
+  await dialog.getByLabel(uiText(branchesPageMessages.nameLabel), { exact: true }).fill(name);
   if (title !== undefined) {
-    await branchesPage
-      .getByLabel(uiText(branchesPageMessages.titleLabel), { exact: true })
-      .fill(title);
+    await dialog.getByLabel(uiText(branchesPageMessages.titleLabel), { exact: true }).fill(title);
   }
   if (copyFrom !== undefined) {
-    await copyFromSelect(branchesPage).click();
-    const option = page.getByRole("option", { name: copyFrom, exact: true });
+    await dialog.getByRole("button", { name: uiText(branchesPageMessages.baseLabel) }).click();
+    const option = page.getByRole("option", { name: copyFrom });
     await option.click();
     await option.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
   }
+  return dialog;
 }
 
 /** Creates a branch on the Branches page, which must be open. */
 export async function submitBranch(page: Page, branchesPage: Locator, branch: NewBranch) {
-  await fillBranchForm(page, branchesPage, branch);
-  await createBranchButton(branchesPage).click();
+  const dialog = await fillBranchForm(page, branchesPage, branch);
+  await createBranchButton(dialog).click();
   await waitForDone(page, doneMarkMessages.created);
   await branchRow(branchesPage, branch.name).waitFor({
     state: "visible",
@@ -322,15 +333,32 @@ export async function createBranch(
   return branchesPage;
 }
 
+/** Opens the menu of a branch. Escape closes it again. */
+export async function openBranchMenu(branchesPage: Locator, branchName: string) {
+  await branchRow(branchesPage, branchName)
+    .getByRole("button", { name: uiPattern(branchesPageMessages.rowMenu) })
+    .click();
+  const menu = branchesPage.page().getByRole("menu");
+  await menu.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  return menu;
+}
+
 /** Turns a branch's protection on or off and waits until its row shows it. */
 export async function setBranchProtected(
   branchesPage: Locator,
   branchName: string,
   isProtected: boolean,
 ) {
-  const row = branchRow(branchesPage, branchName);
-  await row.getByRole("switch").click();
-  await row
+  const menu = await openBranchMenu(branchesPage, branchName);
+  await menu
+    .getByRole("menuitem", {
+      name: uiText(
+        isProtected ? branchesPageMessages.protect : branchesPageMessages.stopProtecting,
+      ),
+      exact: true,
+    })
+    .click();
+  await branchRow(branchesPage, branchName)
     .getByText(uiText(branchesPageMessages.protectedBadge), { exact: true })
     .waitFor({ state: isProtected ? "visible" : "detached", timeout: PAGE_TIMEOUT_MS });
 }
@@ -344,13 +372,18 @@ export function syncButton(branchesPage: Locator, branchName: string) {
 }
 
 /** Opens the Branches page and syncs a branch from its parent. */
-export async function syncBranch(page: Page, project: NativeProjectFixture, branchName: string) {
+export async function syncBranch(
+  page: Page,
+  project: NativeProjectFixture,
+  branchName: string,
+  parent = "main",
+) {
   // Opened again for each sync, so the answer is this sync's.
   const branchesPage = await openBranchesPage(page, project);
   const dialog = await openDialog(
     page,
     syncButton(branchesPage, branchName),
-    uiText(branchesPageMessages.syncTitle, { name: branchName }),
+    uiText(branchesPageMessages.syncTitle, { name: branchName, parent }),
   );
   await dialog
     .getByRole("button", {
@@ -380,17 +413,19 @@ export async function openMergeDialog(
   const dialog = await openDialog(
     page,
     mergeButton(branchesPage, branchName),
-    uiText(branchesPageMessages.mergeTitle, { name: branchName }),
+    // It ends with the branch it goes into.
+    uiText(branchesPageMessages.mergeTitle, { name: branchName, parent: "" }).trim(),
   );
   // All of them, so a "removed" the test did not name does not match.
   const preview = [
-    uiText(branchesPageMessages.mergeAdded, { added: counts.added }),
-    uiText(branchesPageMessages.mergeChanged, { changed: counts.changed }),
-    uiText(branchesPageMessages.mergeConflicted, { conflicted: counts.conflicted }),
-    ...(counts.removed
-      ? [uiText(branchesPageMessages.mergeRemoved, { removed: counts.removed })]
-      : []),
-  ];
+    [counts.added, uiText(branchesPageMessages.mergeAdded, { added: counts.added })],
+    [counts.changed, uiText(branchesPageMessages.mergeChanged, { changed: counts.changed })],
+    [
+      counts.conflicted,
+      uiText(branchesPageMessages.mergeConflicted, { conflicted: counts.conflicted }),
+    ],
+    [counts.removed, uiText(branchesPageMessages.mergeRemoved, { removed: counts.removed ?? 0 })],
+  ].flatMap(([count, text]) => (count ? [text] : []));
   const changes = dialog.getByRole("group", {
     name: uiText(branchesPageMessages.mergeChanges),
     exact: true,
@@ -400,20 +435,34 @@ export async function openMergeDialog(
       timeout: PAGE_TIMEOUT_MS,
     })
     .toEqual(preview);
+  if (preview.length === 0) {
+    await changes
+      .getByText(uiText(branchesPageMessages.mergeNoChanges), { exact: true })
+      .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  }
   return dialog;
 }
 
 /** The checkbox that hides on the parent what the branch removed. Only there when it removed some. */
 export function hideRemovedCheckbox(dialog: Locator) {
   return dialog.getByRole("checkbox", {
-    name: uiText(branchesPageMessages.mergePropagateRemovals),
+    name: uiPattern(branchesPageMessages.mergePropagateRemovals),
   });
 }
 
-/** Chooses who wins conflicts and presses Merge in the open dialog, without waiting for it. */
-export async function submitMerge(page: Page, dialog: Locator, choice: MessageDescriptor) {
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: uiText(choice), exact: true }).click();
+/**
+ * Chooses who wins conflicts, when there are any, and presses Merge in the open dialog, without
+ * waiting for it.
+ */
+export async function submitMerge(page: Page, dialog: Locator, choice: BranchMergeStrategy) {
+  const conflicts = dialog.getByRole("combobox");
+  if ((await conflicts.count()) > 0) {
+    await conflicts.click();
+    await page
+      .getByRole("option")
+      .nth(choice === "use_base" ? 0 : 1)
+      .click();
+  }
   await dialog
     .getByRole("button", {
       name: uiText(branchesPageMessages.confirmMerge),
@@ -427,24 +476,21 @@ export async function confirmMerge(
   page: Page,
   dialog: Locator,
   branchName: string,
-  choice: MessageDescriptor,
+  choice: BranchMergeStrategy,
 ) {
   await submitMerge(page, dialog, choice);
   await waitForDone(page, branchesPageMessages.mergedBadge);
   await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
-/** The button that asks to delete a branch. `main` and a merged branch have none. */
-export function deleteButton(branchesPage: Locator, branchName: string) {
-  return branchRow(branchesPage, branchName).getByRole("button", {
-    name: uiText(branchesPageMessages.deleteAction),
-    exact: true,
-  });
+/** The menu item that asks to delete a branch. `main` and a merged branch have none. */
+export function deleteItem(menu: Locator) {
+  return menu.getByRole("menuitem", { name: uiPrefix(uiText(branchesPageMessages.deleteBranch)) });
 }
 
 /** Asks to delete a branch and returns the confirmation, still open. */
 export async function openDeleteDialog(page: Page, branchesPage: Locator, branchName: string) {
-  await deleteButton(branchesPage, branchName).click();
+  await deleteItem(await openBranchMenu(branchesPage, branchName)).click();
   const dialog = page.getByRole("alertdialog", {
     name: uiText(branchesPageMessages.deleteTitle, { name: branchName }),
   });

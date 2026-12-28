@@ -397,7 +397,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   - **What is wrong with a row** is its second line, with `RowProblem`. It takes the place of the usual second line.
 
   Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
-  Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Not for: things made from one another, which are a tree (below), or a small table in a dialog or on a settings page. A small table has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
   Lint: `hyperlocalise/no-hand-made-list-table`. The small tables it leaves alone are listed in `vite.config.ts`.
   Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
   <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
@@ -405,6 +405,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: translators see every column at a glance, whatever is open beside the list.
   Example: the Worst Case story in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "learn from Linear with its animation to collapse and show more info in a responsive way", then "write all" -->
+- **Things made from one another, such as branches, show as a tree, each under the one it came from. Use [`TreeList`](apps/hyperlocalise-web/src/components/ui/tree-list.tsx).** A search keeps the ones above a match in grey (`faint`), so people see where it belongs. Finished ones come last.
+  Why: the lines show at once what merges into what. In a table, a "Copied from" column has to be read row by row.
+  Not for: folders that open and close, which are a file tree.
+  Example: the Tree story in [`branches-page.stories.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branches-page.stories.tsx).
+  <!-- 2026-12-28: "table looks hard to see than tree" about the Branches page, then "write all" -->
+- **A page that manages any other kind of thing uses the shared table above. On both, the page's one main button opens a `FormDialog` to make a new one. Never a form that is always open, and never a card for each item.**
+  Why: people already know how the other lists work.
+  Example: [`branch-list.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branch-list.tsx) and [`new-branch-dialog.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/new-branch-dialog.tsx).
+  <!-- 2026-12-28: "branch page is very out of place compared to other screens", then "write all" -->
 
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 

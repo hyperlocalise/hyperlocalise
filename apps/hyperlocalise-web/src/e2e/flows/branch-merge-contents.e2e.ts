@@ -14,7 +14,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { placeholderFormatDialogMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -66,7 +65,8 @@ const TEST_TIMEOUT_MS = 420_000;
 const PAGE_TIMEOUT_MS = 30_000;
 const TARGET_LOCALE = "fr-FR";
 const BRANCH = "release-checkout";
-const { mergeUseBase, mergeUseBranch } = branchesPageMessages;
+const mergeUseBase = "use_base";
+const mergeUseBranch = "use_branch";
 
 /** What `main` holds when the branch is made. */
 const BASE = {
