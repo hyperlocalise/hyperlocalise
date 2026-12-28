@@ -78,6 +78,8 @@ export type InboxNotificationType =
   /** Little AI credit is left for the billing period, or none; for the admins. */
   | "ai_credit_low"
   | "ai_credit_used_up"
+  /** Someone who can't change the plan asks for more of it; for the admins. */
+  | "plan_change_requested"
   /** A webhook was switched off, because too many deliveries in a row failed (subject: the webhook). */
   | "webhook_stopped"
   /** A project's content sync fails. Sent once until a sync works again (subject: the sync). */
@@ -86,7 +88,7 @@ export type InboxNotificationType =
 export type InboxIssueNotification = {
   id: string;
   organizationId: string;
-  /** Empty for what belongs to no project, such as a glossary, an approval request or AI credit. */
+  /** Empty for what belongs to no project, such as a glossary, an approval request, AI credit or a plan request. */
   projectId: string;
   issueId: string | null;
   qaRunId?: string | null;
@@ -115,6 +117,11 @@ export type InboxIssueNotification = {
     syncProvider?: string;
     /** `project_due_soon` and `project_overdue`: jobs that are not done yet. */
     openJobCount?: number;
+    /** `plan_change_requested`: what is asked for, the plan, and how much of it was used. */
+    planFeatureId?: string;
+    planName?: string;
+    planUsed?: number;
+    planLimit?: number;
     commentId?: string;
     commentExcerpt?: string;
     previousStatus?: string;

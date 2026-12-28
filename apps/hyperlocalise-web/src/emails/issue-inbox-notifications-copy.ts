@@ -14,6 +14,7 @@ import type { IntlShape } from "@formatjs/intl";
 
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { getIntlShape } from "@/lib/app-i18n/intl";
+import { formatPlanRequest } from "@/packages/inbox/following-updates/plan-request.messages";
 import type { UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { formattingLocaleForHourCycle } from "@/lib/user-preferences/user-preferences";
@@ -224,6 +225,12 @@ export function emailSubjectLabel(
       return intl.formatMessage({
         defaultMessage: "AI credit",
         id: "vh9tYQs3Ie",
+        description: "Kind of thing a notification email is about, shown before its name",
+      });
+    case "plan":
+      return intl.formatMessage({
+        defaultMessage: "Plan",
+        id: "W+21FESeHx",
         description: "Kind of thing a notification email is about, shown before its name",
       });
     case "webhook":
@@ -609,6 +616,16 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
             "Subject of an email about one notification. title is the name of the workspace",
         },
         { title },
+      );
+    case "plan_change_requested":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} asks for a bigger plan in {title}",
+          id: "nln1z4K4pI",
+          description:
+            "Subject of an email about one notification. title is the name of the workspace",
+        },
+        { actor, title },
       );
     case "webhook_stopped":
       return intl.formatMessage(
@@ -1011,6 +1028,8 @@ function summaryOf(
         id: "5BBfAchMcl",
         description: "Line of a notification email",
       });
+    case "plan_change_requested":
+      return formatPlanRequest(intl, { name: item.actorName, featureId: item.planFeatureId });
     case "webhook_stopped":
       return intl.formatMessage({
         defaultMessage:

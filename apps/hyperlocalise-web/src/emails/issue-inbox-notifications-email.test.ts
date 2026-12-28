@@ -145,6 +145,10 @@ describe("issue inbox notifications email strings sent back", () => {
     ],
     [{ type: "ai_credit_low" }, "Less than 20% of this workspace's AI credit is left"],
     [{ type: "ai_credit_used_up" }, "This workspace has used all of its AI credit"],
+    [
+      { type: "plan_change_requested", planFeatureId: "queries-board", actorName: "Lena Fischer" },
+      "Lena Fischer asks for Queries",
+    ],
     [{ type: "webhook_stopped" }, "this webhook was switched off"],
     [{ type: "content_sync_failed" }, "The latest sync failed"],
   ] as const)("says what happened for %j", (item, words) => {

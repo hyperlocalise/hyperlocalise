@@ -19,6 +19,7 @@ import {
   ChatTextIcon,
   CodeIcon,
   CoinsIcon,
+  CreditCardIcon,
   EnvelopeIcon,
   FlagIcon,
   PlayIcon,
@@ -409,6 +410,13 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.aiCreditUsedUpType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
+      };
+    case "plan_change_requested":
+      return {
+        typeIcon: CreditCardIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.planRequestType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     case "webhook_stopped":
       return {

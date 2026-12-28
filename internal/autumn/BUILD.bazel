@@ -6,6 +6,7 @@ go_library(
         "check.go",
         "client.go",
         "customer.go",
+        "plans.go",
         "track.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/autumn",
