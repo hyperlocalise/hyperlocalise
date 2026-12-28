@@ -57,6 +57,7 @@ import {
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { WorkspaceMyJobs } from "./workspace-my-jobs";
+import type { JobNumbersOf } from "./use-job-numbers";
 import { useTrackedJobs } from "./use-tracked-jobs";
 
 import { PageHeader } from "@/components/ui/page-header";
@@ -151,17 +152,20 @@ function defaultRenderJobLink({
 function WorkspaceJobsSection({
   buildJobDetailHref: buildDetailHref,
   jobs,
+  numbersOf,
   organizationSlug,
   projectId,
   ...section
 }: Omit<ComponentProps<typeof JobsSection>, "jobs" | "showProject"> & {
   buildJobDetailHref: typeof buildJobDetailHref;
   jobs: JobRow[];
+  numbersOf?: JobNumbersOf;
   organizationSlug: string;
   projectId?: string;
 }) {
   const trackedJobs = useTrackedJobs(jobs, {
     buildJobDetailHref: buildDetailHref,
+    numbersOf,
     organizationSlug,
     projectId,
   });
@@ -188,6 +192,7 @@ export const JobsPageView = observer(function JobsPageView({
   nativeJobs,
   newJobIds,
   now,
+  numbersOf,
   onClearFilters,
   onSearchDraftChange,
   onStatusFilterChange,
@@ -231,11 +236,13 @@ export const JobsPageView = observer(function JobsPageView({
   /** Jobs just created here, which flash once. */
   newJobIds?: ReadonlySet<string>;
   now?: number;
+  /** The words, progress and open comments of the native jobs. */
+  numbersOf?: JobNumbersOf;
   onClearFilters?: () => void;
   onSearchDraftChange?: (value: string) => void;
   onStatusFilterChange?: (statusFilter: JobsStatusFilter) => void;
   pageStore?: JobsPageStore;
-  /** The filters by language, person and due date. The jobs given here already follow them. */
+  /** The filters by language, person, due date and progress. The jobs given here already follow them. */
   planFilters?: JobPlanFilters;
   organizationSlug: string;
   projectId?: string;
@@ -282,12 +289,16 @@ export const JobsPageView = observer(function JobsPageView({
   const viewingTms = isProviderProjectScope || (showSourceTabs && source === "tms");
   // Only our own jobs have the workspace's fields.
   const shownFields = pageStore && !isPersonalWork && !viewingTms ? fieldTable : undefined;
-  // The people of a TMS are not our members.
-  const shownPlan = planFilters && viewingTms ? { ...planFilters, people: undefined } : planFilters;
+  // The people of a TMS are not our members, and we don't have its strings to count.
+  const shownPlan =
+    planFilters && viewingTms
+      ? { ...planFilters, people: undefined, offersProgress: false }
+      : planFilters;
   const isPlanFiltered =
     shownPlan !== undefined &&
     (shownPlan.value.locales.length > 0 ||
       shownPlan.value.due.length > 0 ||
+      (shownPlan.offersProgress === true && shownPlan.value.progress.length > 0) ||
       (shownPlan.people !== undefined && shownPlan.value.assignees.length > 0));
   const views: JobsViewMode[] = [
     "row",
@@ -439,6 +450,7 @@ export const JobsPageView = observer(function JobsPageView({
       locales={locales}
       newJobIds={newJobIds}
       now={now}
+      numbersOf={numbersOf}
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
