@@ -29,9 +29,11 @@ import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format
 import {
   buildProjectFileProgressLookup,
   findProjectFileProgress,
+  projectFileBar,
   projectFileKind,
   projectFileRowDecoration,
   projectFileWorkLeft,
+  projectFolderBar,
   projectFolderRowDecoration,
   summarizeProjectFolders,
   type ProjectFileStatus,
@@ -46,12 +48,14 @@ import { projectFilesTreeMessages as messages } from "./project-files-tree.messa
 import { projectFilesTreeIcons } from "./arranging-rows/project-files-tree-icons";
 import {
   arrangeProjectFiles,
+  countTreeRows,
   matchesProjectFileSearch,
 } from "./arranging-rows/project-files-tree-rows";
 import {
   TREE_CSS,
   TREE_ROW_HEIGHT_PX,
   TREE_STYLE,
+  treeBarAttributes,
   type ProjectFilesTreeLayout,
 } from "./arranging-rows/project-files-tree-styles";
 import { formatBytes } from "./file-size-label";
@@ -63,10 +67,36 @@ import {
 } from "./sent-files";
 import { useProjectFilesTreeCollapsedFolders } from "./use-project-files-tree-collapsed-folders";
 
-const TREE_HEIGHT: Record<ProjectFilesTreeLayout, string> = {
+/** The most room the rows take before they scroll in place. */
+const TREE_MAX_HEIGHT: Record<ProjectFilesTreeLayout, string> = {
   lines: "480px",
-  // As much of the window as the header of the page leaves.
-  columns: "clamp(480px, calc(100dvh - 300px), 960px)",
+  phone: "clamp(480px, calc(100dvh - 276px), 1200px)",
+  // As much of the window as the parts of the page above it leave.
+  columns: "clamp(480px, calc(100dvh - 276px), 1200px)",
+};
+
+/** Above and below the rows. */
+const TREE_PADDING_PX = 8;
+
+/**
+ * On a phone, a list that scrolls inside a page that scrolls catches the finger halfway. So the page
+ * scrolls, until there are so many files that they can't all be drawn.
+ */
+const PAGE_SCROLL_ROWS = 100;
+
+function treeHeight(layout: ProjectFilesTreeLayout, rowCount: number) {
+  const height = `${rowCount * TREE_ROW_HEIGHT_PX[layout] + TREE_PADDING_PX}px`;
+  return layout === "phone" && rowCount <= PAGE_SCROLL_ROWS
+    ? height
+    : `min(${height}, ${TREE_MAX_HEIGHT[layout]})`;
+}
+
+/** How long the pointer rests on a file before its page is fetched, as `OrgNavLink` does. */
+const FETCH_AHEAD_DELAY_MS = 60;
+
+export type OpenFileOptions = {
+  /** They pressed Cmd or Ctrl, or the middle button, as on a link. */
+  inNewTab: boolean;
 };
 
 /** The tree measures itself and draws what fits after its first rows. */
@@ -95,6 +125,25 @@ function treeRowOf(event: Event) {
       (node): node is HTMLElement =>
         node instanceof HTMLElement && typeof node.dataset.itemPath === "string",
     );
+}
+
+/** The three dots of a row on a phone. The tree draws them, and has a button only under a pointer. */
+const isMenuMark = (event: Event) =>
+  event
+    .composedPath()
+    .some((node) => node instanceof HTMLElement && node.dataset.itemSection === "action");
+
+/** Opens the menu of a row in the way a right-click does. */
+function openMenuUnder(event: MouseEvent) {
+  treeRowOf(event)?.dispatchEvent(
+    new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    }),
+  );
 }
 
 function fileListMetadata(file: BrowsedFile, intl: IntlShape) {
@@ -185,7 +234,7 @@ function projectFileStatus(
     : projectFileWorkLeft(file, findProjectFileProgress(progressLookup, file), intl);
   // With columns this is a note beside the name.
   const sends =
-    layout === "lines"
+    layout !== "columns"
       ? projectFileSends(
           file,
           { jobStatus: workLeft ? null : (jobStatus ?? null), metadata },
@@ -219,6 +268,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   selectionRevision,
   onSelectFile,
   onActivateFile,
+  onOpenFile,
+  onNearFile,
   fileActions,
   ariaLabel,
   fillHeight = false,
@@ -228,6 +279,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   collapsedFoldersStorageKey,
   fileSends,
   fileReceipts,
+  isProgressLoading = false,
   hideUploadedStatus = false,
   doneLabelAt,
   layout = "lines",
@@ -240,8 +292,13 @@ export function ProjectFilesTree<File extends BrowsedFile>({
    * selected and a second click on it is a selection change again.
    */
   selectionRevision?: number;
-  onSelectFile: (sourcePath: string) => void;
+  onSelectFile?: (sourcePath: string) => void;
+  /** A double click, for a list where one click only selects, such as a dialog. */
   onActivateFile?: (sourcePath: string) => void;
+  /** One click, or Enter. For a list whose files are pages of their own. */
+  onOpenFile?: (sourcePath: string, options: OpenFileOptions) => void;
+  /** The pointer rests on a file, so its page can be fetched before the click. */
+  onNearFile?: (sourcePath: string) => void;
   fileActions?: FileActions<File>;
   ariaLabel?: string;
   /** For translators: the strings left before the state of a job, and no "Uploaded". */
@@ -256,6 +313,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   fillHeight?: boolean;
   /** Per-file progress for the active locale, shown as the strings left or to review. */
   fileProgress?: readonly FileProgress[];
+  /** The progress is on its way, so the rows don't say something else for a moment. */
+  isProgressLoading?: boolean;
   /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
   doneLabelAt?: (sourcePath: string) => string | null;
   /** Filters rows from a field of the caller. Leave it out to get one above the list. */
@@ -265,6 +324,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   /** Read once: give the tree another `key` to change it. `ProjectFilesTable` does. */
   layout?: ProjectFilesTreeLayout;
 }) {
+  const hidesUploadedStatus = hideUploadedStatus || isProgressLoading;
   const hasExternalSearch = searchQuery !== undefined;
   const intl = useIntl();
   const resolvedAriaLabel = ariaLabel ?? intl.formatMessage(messages.ariaLabel);
@@ -286,6 +346,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     [rows],
   );
   const paths = useMemo(() => [...rows.keys()], [rows]);
+  // Counted before the search, so that the page keeps its height while someone types.
+  const rowCount = useMemo(() => countTreeRows(displayFiles), [displayFiles]);
   const pathsKey = useMemo(() => paths.join("\0"), [paths]);
   const fileByPath = useMemo(
     () => new Map(displayFiles.map((file) => [file.sourcePath, file])),
@@ -316,8 +378,10 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     intl,
     onSelectFile,
     onActivateFile,
+    onOpenFile,
+    onNearFile,
     progressLookup,
-    hideUploadedStatus,
+    hideUploadedStatus: hidesUploadedStatus,
     doneLabelAt,
   });
   const [activeFileContextMenu, setActiveFileContextMenu] = useState<ActiveFileContextMenu | null>(
@@ -337,9 +401,11 @@ export function ProjectFilesTree<File extends BrowsedFile>({
       fileReceipts,
       intl,
       onActivateFile,
+      onOpenFile,
+      onNearFile,
       onSelectFile,
       progressLookup,
-      hideUploadedStatus,
+      hideUploadedStatus: hidesUploadedStatus,
       doneLabelAt,
     };
   }, [
@@ -350,9 +416,11 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     fileReceipts,
     intl,
     onActivateFile,
+    onOpenFile,
+    onNearFile,
     onSelectFile,
     progressLookup,
-    hideUploadedStatus,
+    hidesUploadedStatus,
     doneLabelAt,
   ]);
 
@@ -408,6 +476,82 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     return () => container.removeEventListener("dblclick", handleDoubleClick);
   }, [onActivateFile]);
 
+  const opensOnClick = onOpenFile !== undefined;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!opensOnClick || !container) return;
+
+    const fileUnder = (event: Event) => {
+      const path = treeRowOf(event)?.dataset.itemPath;
+      return path ? latestStateRef.current.rows.get(path)?.file : undefined;
+    };
+    const openInNewTab = (event: MouseEvent) => {
+      const file = fileUnder(event);
+      if (!file) return;
+      // The tree would add the row to a selection.
+      event.preventDefault();
+      event.stopPropagation();
+      latestStateRef.current.onOpenFile?.(file.sourcePath, { inNewTab: true });
+    };
+    const handleClickCapture = (event: MouseEvent) => {
+      if (isMenuMark(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        openMenuUnder(event);
+        return;
+      }
+      if (event.metaKey || event.ctrlKey) openInNewTab(event);
+    };
+    const handleClick = (event: MouseEvent) => {
+      const file = fileUnder(event);
+      if (file) latestStateRef.current.onOpenFile?.(file.sourcePath, { inNewTab: false });
+    };
+    const handleMiddleClick = (event: MouseEvent) => {
+      if (event.button === 1) openInNewTab(event);
+    };
+
+    let near: string | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handlePointerOver = (event: PointerEvent) => {
+      const file = fileUnder(event);
+      if (file?.sourcePath === near) return;
+      near = file?.sourcePath;
+      clearTimeout(timer);
+      if (file) {
+        timer = setTimeout(
+          () => latestStateRef.current.onNearFile?.(file.sourcePath),
+          FETCH_AHEAD_DELAY_MS,
+        );
+      }
+    };
+    const handlePointerLeave = () => {
+      near = undefined;
+      clearTimeout(timer);
+    };
+
+    container.addEventListener("click", handleClickCapture, { capture: true });
+    container.addEventListener("click", handleClick);
+    container.addEventListener("auxclick", handleMiddleClick, { capture: true });
+    // A finger does not rest on a row first.
+    const handlePointerDown = (event: PointerEvent) => {
+      const file = event.pointerType === "touch" ? fileUnder(event) : undefined;
+      if (file) latestStateRef.current.onNearFile?.(file.sourcePath);
+    };
+
+    container.addEventListener("pointerdown", handlePointerDown);
+    container.addEventListener("pointerover", handlePointerOver);
+    container.addEventListener("pointerleave", handlePointerLeave);
+    return () => {
+      clearTimeout(timer);
+      container.removeEventListener("click", handleClickCapture, { capture: true });
+      container.removeEventListener("click", handleClick);
+      container.removeEventListener("auxclick", handleMiddleClick, { capture: true });
+      container.removeEventListener("pointerdown", handlePointerDown);
+      container.removeEventListener("pointerover", handlePointerOver);
+      container.removeEventListener("pointerleave", handlePointerLeave);
+    };
+  }, [opensOnClick]);
+
   /**
    * Own context-menu onOpen/onClose on the model baseline instead of
    * `renderContextMenu`. Pierre's React wrapper rewrites renderContextMenu
@@ -426,8 +570,19 @@ export function ProjectFilesTree<File extends BrowsedFile>({
     paths,
     unsafeCSS: TREE_CSS[layout],
     getRowAttributes: ({ kind, path }) => {
-      const file = kind === "file" ? latestStateRef.current.rows.get(path)?.file : undefined;
+      const { rows, folderSummaries, progressLookup } = latestStateRef.current;
+      const file = kind === "file" ? rows.get(path)?.file : undefined;
+      const summary = folderSummaries.get(path);
       return {
+        ...(layout === "columns"
+          ? treeBarAttributes(
+              file
+                ? projectFileBar(file, findProjectFileProgress(progressLookup, file))
+                : summary
+                  ? projectFolderBar(summary)
+                  : null,
+            )
+          : {}),
         // The path of a file's row leaves out folders with a single file.
         "data-source-path": file?.sourcePath ?? path,
         ...(file?.isHidden ? { "data-file-hidden": "" } : {}),
@@ -438,7 +593,8 @@ export function ProjectFilesTree<File extends BrowsedFile>({
           contextMenu: {
             enabled: true,
             triggerMode: "both",
-            buttonVisibility: "when-needed",
+            // A finger does not hover, so on a phone each row shows that it has a menu.
+            buttonVisibility: layout === "phone" ? "always" : "when-needed",
             onOpen: (item, context) => {
               if (item.kind !== "file") {
                 context.close({ restoreFocus: false });
@@ -488,7 +644,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
 
       const file = latestStateRef.current.rows.get(nextPath)?.file;
       if (file) {
-        latestStateRef.current.onSelectFile(file.sourcePath);
+        latestStateRef.current.onSelectFile?.(file.sourcePath);
       }
     },
   });
@@ -512,7 +668,16 @@ export function ProjectFilesTree<File extends BrowsedFile>({
   // Pierre has no decoration refresh API; re-setting icons re-renders every row.
   useEffect(() => {
     model.setIcons(icons);
-  }, [model, icons, progressLookup, intl, fileSends, fileReceipts, doneLabelAt]);
+  }, [
+    model,
+    icons,
+    progressLookup,
+    hidesUploadedStatus,
+    intl,
+    fileSends,
+    fileReceipts,
+    doneLabelAt,
+  ]);
 
   useEffect(() => {
     // No single file is open (All files): clear the rows, or a row clicked before the caller kept
@@ -555,7 +720,7 @@ export function ProjectFilesTree<File extends BrowsedFile>({
         if (!path || !rows.has(path) || wantsNativeMenu(event)) event.stopPropagation();
       }}
       className={cn("flex w-full min-w-0 flex-col gap-2", fillHeight && "h-full min-h-0")}
-      style={fillHeight ? undefined : { height: TREE_HEIGHT[layout] }}
+      style={fillHeight ? undefined : { height: treeHeight(layout, rowCount) }}
     >
       {hasExternalSearch ? null : (
         <SearchField

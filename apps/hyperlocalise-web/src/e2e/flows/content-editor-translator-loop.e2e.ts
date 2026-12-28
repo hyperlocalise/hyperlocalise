@@ -372,7 +372,7 @@ describe("a translator's everyday loop in the content editor", () => {
         await page.getByText(FRENCH).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
         await openFilesPage(page, project, file.sourcePath);
-        await fileRow(page, file.sourcePath).dblclick();
+        await fileRow(page, file.sourcePath).click();
         await page.waitForURL(isEditorFor, { timeout: UI_TIMEOUT_MS });
         await focusedRow(page)
           .filter({ hasText: ADD })

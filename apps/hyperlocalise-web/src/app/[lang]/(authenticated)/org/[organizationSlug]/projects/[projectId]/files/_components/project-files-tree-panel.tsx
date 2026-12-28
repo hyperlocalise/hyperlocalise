@@ -24,6 +24,7 @@ import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { filesListIn } from "@/packages/files/browsing-files/files-list-mark";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
@@ -31,6 +32,8 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { loadingError } from "@/lib/loading-error";
+import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
+import { Rows } from "@/components/ui/layout/rows";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -42,10 +45,9 @@ import {
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
 import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ProjectFilesHeader } from "@/packages/files/browsing-files/project-files-header";
-import {
-  ProjectFilesList,
-  ProjectFilesLoading,
-} from "@/packages/files/browsing-files/project-files-list";
+import { ProjectFilesList } from "@/packages/files/browsing-files/project-files-list";
+import { ProjectFilesTableLoading } from "@/packages/files/browsing-files/project-files-table";
+import { addUpFilesWork } from "@/packages/files/browsing-files/files-work";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
 import { keepOneFilePerPath } from "@/packages/files/browsing-files/files-by-path";
 import {
@@ -86,29 +88,16 @@ export function findCachedProjectFiles(
   projectId: string,
   branch?: string | null,
 ): ProjectFileRecord[] | undefined {
-  const exactKey = projectFilesQueryKey(organizationSlug, projectId, undefined, branch ?? null);
-  const exact = queryClient.getQueryData<ProjectFileRecord[]>(exactKey);
-  if (exact?.length) {
-    return exact;
-  }
-
-  // Never reuse another branch's cached file list while the branch query loads.
-  if (branch?.trim()) {
-    return undefined;
-  }
-
+  const branchKey = branch?.trim() || null;
   const prefix = ["project-files", organizationSlug, projectId] as const;
-  const entries = queryClient.getQueriesData<ProjectFileRecord[]>({ queryKey: prefix });
   let best: ProjectFileRecord[] | undefined;
 
-  for (const [, data] of entries) {
-    if (!data?.length) {
-      continue;
-    }
-
-    if (!best || data.length > best.length) {
-      best = data;
-    }
+  for (const [key, data] of queryClient.getQueriesData<ProjectFileRecord[]>({ queryKey: prefix })) {
+    // After the project comes the branch, except for the default one, and then how many files.
+    const [cachedBranch] = key.slice(prefix.length);
+    // Never the list of another branch.
+    if ((typeof cachedBranch === "string" ? cachedBranch : null) !== branchKey) continue;
+    if (data?.length && data.length > (best?.length ?? 0)) best = data;
   }
 
   return best;
@@ -207,21 +196,27 @@ function LoadedProjectFiles({
   if (error) {
     throw error;
   }
-  return <ProjectFilesList {...list} />;
+  return (
+    <Rows spacing="0" {...filesListIn("page")}>
+      <ProjectFilesList {...list} />
+    </Rows>
+  );
 }
 
 export function ProjectFilesTreePanel({
   organizationSlug,
   projectId,
   selectedSourcePath,
-  onSelectSourcePath,
+  searchQuery,
+  onClearSearch,
   onLoadedFilesChange,
-  onActivateFile,
-  contentEditorOpenHint = null,
-  headerActions,
+  onOpenFile,
+  onNearFile,
+  openFailure,
   fileActions,
   branch = null,
   locale = null,
+  isLocaleLoading = false,
   canUploadSources = true,
   uploadedMark,
   doneLabelAt,
@@ -230,15 +225,20 @@ export function ProjectFilesTreePanel({
   organizationSlug: string;
   projectId: string;
   selectedSourcePath: string | null;
-  onSelectSourcePath: (sourcePath: string | null) => void;
+  /** From the field at the top of the page. */
+  searchQuery: string;
+  onClearSearch: () => void;
   onLoadedFilesChange?: (files: ProjectFileRecord[]) => void;
-  onActivateFile?: (sourcePath: string) => void;
-  contentEditorOpenHint?: string | null;
-  headerActions?: ReactNode;
+  onOpenFile: ComponentProps<typeof ProjectFilesList>["onOpenFile"];
+  onNearFile?: (sourcePath: string) => void;
+  /** Why the file someone just pressed did not open. */
+  openFailure?: ReactNode;
   fileActions?: FileActions<ProjectFileRecord>;
   branch?: string | null;
   /** The target language whose work the files show, or `ALL_LANGUAGES`. */
   locale?: string | null;
+  /** The languages of the project are not known yet, so `locale` can still come. */
+  isLocaleLoading?: boolean;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;
   /** Says that files were just uploaded, beside the title of the list they are now in. */
@@ -378,17 +378,30 @@ export function ProjectFilesTreePanel({
       Math.min(currentLimit + PROJECT_FILES_PAGE_SIZE, PROJECT_FILES_MAX_LIMIT),
     );
 
+  const loadingRows = useLoadingRows(
+    `project-files:${organizationSlug}:${projectId}`,
+    filesQuery.isLoading ? null : files.length,
+  );
+  const isProgressLoading = locale === null ? isLocaleLoading : progressQuery.isLoading;
+  const work = useMemo(
+    () => addUpFilesWork(files, progressQuery.data ?? []),
+    [files, progressQuery.data],
+  );
+
   return (
-    <>
-      <ProjectFilesHeader
-        status={filesQuery.isLoading ? "loading" : filesQuery.isLoadingError ? "failed" : "loaded"}
-        count={files.length}
-        hasMore={hasMoreFiles}
-        mark={uploadedMark}
-        actions={headerActions}
-      />
+    <Rows spacing="2u">
+      {/* The list says itself that it is empty, or did not load. */}
+      {filesQuery.isLoading || files.length > 0 || uploadedMark ? (
+        <ProjectFilesHeader
+          isLoading={filesQuery.isLoading}
+          count={files.length}
+          hasMore={hasMoreFiles}
+          mark={uploadedMark}
+          work={filesQuery.isLoading || (isProgressLoading && files.length > 0) ? "loading" : work}
+        />
+      ) : null}
       {filesQuery.isLoading ? (
-        <ProjectFilesLoading />
+        <ProjectFilesTableLoading rows={loadingRows} />
       ) : (
         <ProjectFilesErrorBoundary
           organizationSlug={organizationSlug}
@@ -403,13 +416,16 @@ export function ProjectFilesTreePanel({
             syncLink={<OrgNavLink href={buildProjectPath(organizationSlug, projectId, "sync")} />}
             files={shownFiles}
             selectedSourcePath={selectedSourcePath}
-            onSelectFile={onSelectSourcePath}
-            onActivateFile={onActivateFile}
-            openHint={contentEditorOpenHint}
+            searchQuery={searchQuery}
+            onClearSearch={onClearSearch}
+            onOpenFile={onOpenFile}
+            onNearFile={onNearFile}
+            openFailure={openFailure}
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
             fileProgress={progressQuery.data}
+            isProgressLoading={isProgressLoading}
             doneLabelAt={doneLabelAt}
             progressFailure={
               progressQuery.isLoadingError && files.length > 0
@@ -425,6 +441,6 @@ export function ProjectFilesTreePanel({
           />
         </ProjectFilesErrorBoundary>
       )}
-    </>
+    </Rows>
   );
 }

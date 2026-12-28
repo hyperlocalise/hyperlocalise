@@ -398,6 +398,10 @@ describe("layout components", () => {
     expect(minimum).toContain("--layout-column-min-width:12rem");
     expect(minimum).toContain("flex-1 min-w-(--layout-column-min-width)");
     expect(minimum).not.toContain("min-w-0");
+
+    const maximum = renderToStaticMarkup(<Column maxWidth="20rem">Field</Column>);
+    expect(maximum).toContain("--layout-column-max-width:20rem");
+    expect(maximum).toContain("max-w-(--layout-column-max-width)");
   });
 
   it("supports fixed columns and responsive overrides with skipped breakpoints", () => {

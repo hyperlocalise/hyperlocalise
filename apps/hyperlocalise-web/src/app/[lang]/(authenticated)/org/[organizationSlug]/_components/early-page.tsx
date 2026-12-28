@@ -25,7 +25,7 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 
 import { resolveReleasesAccess } from "../projects/[projectId]/releases/_components/releases-access";
 import { pageAccess } from "./page-access";
-import { pageCode, readOrgPagePath } from "./page-code";
+import { FILE_EDITOR_SECTION, getReadyFileEditor, pageCode, readOrgPagePath } from "./page-code";
 
 const Automations = lazy(pageCode.automations);
 const Dashboard = lazy(pageCode.dashboard);
@@ -39,6 +39,7 @@ const Queries = lazy(pageCode.queries);
 const Reports = lazy(pageCode.reports);
 const ProjectBranches = lazy(pageCode.projectBranches);
 const ProjectFiles = lazy(pageCode.projectFiles);
+const ProjectFileEditor = lazy(pageCode.projectFileEditor);
 const ProjectOverview = lazy(pageCode.projectOverview);
 const ProjectQa = lazy(pageCode.projectQa);
 const ProjectQueries = lazy(pageCode.projectQueries);
@@ -102,6 +103,10 @@ const PROJECT_PAGES: Record<
   branches: ({ project, role }) => (
     <ProjectBranches {...project} {...pageAccess.projectBranches(role)} />
   ),
+  [FILE_EDITOR_SECTION]: ({ project }) => {
+    const Editor = getReadyFileEditor() ?? ProjectFileEditor;
+    return <Editor {...project} />;
+  },
   files: ({ project, role }) => <ProjectFiles {...project} {...pageAccess.projectFiles(role)} />,
   "issue-sheet": ({ project, role, plan }) =>
     plan.queriesBoard ? <ProjectQueries {...project} {...pageAccess.projectQueries(role)} /> : null,
@@ -151,6 +156,20 @@ export function earlyPageOf(
   });
 }
 
+/** Say which file, language and branch are shown, and open nothing. */
+const PLACE_PARAMETERS = new Set(["sourcePath", "locale", "branch"]);
+
+/** Some parameters open a dialog once and are then taken off, so they are left for the page. */
+function isPlainAddress(pathname: string, searchParams: URLSearchParams) {
+  if (searchParams.size === 0) return true;
+  const { projectId, projectSection } = readOrgPagePath(pathname);
+  if (projectId === undefined) return false;
+  if (projectSection === FILE_EDITOR_SECTION) return true;
+  return (
+    projectSection === "files" && [...searchParams.keys()].every((key) => PLACE_PARAMETERS.has(key))
+  );
+}
+
 const subscribeToNothing = () => () => {};
 
 /**
@@ -173,8 +192,8 @@ function useIsFromServer() {
 export function EarlyPage({ fallback }: { fallback: ReactNode }) {
   const isFromServer = useIsFromServer();
   const pathname = usePathname();
-  // Some parameters open a dialog once and are then taken off, so they are left for the page.
-  const hasParameters = useSearchParams().size > 0;
+  const searchParams = useSearchParams();
+  const hasParameters = !isPlainAddress(pathname, searchParams);
   const role = useAppShellRole();
   if (isFromServer || !role || hasParameters) return fallback;
   return <EarlyPageOfRole pathname={pathname} role={role} fallback={fallback} />;

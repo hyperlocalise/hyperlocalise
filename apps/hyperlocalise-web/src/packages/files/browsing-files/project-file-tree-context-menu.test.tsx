@@ -120,7 +120,7 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.getByRole("menu", { name: "Actions for pricing.json" })).toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Open editorDouble-click",
+      "Open editor",
       "Translate with agent",
       "Import translations",
       "Download",

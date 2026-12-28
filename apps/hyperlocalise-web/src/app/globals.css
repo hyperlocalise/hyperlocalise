@@ -2064,6 +2064,50 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   animation-timing-function: var(--ease-out-quint);
 }
 
+/* Between the Files page and the content editor, the list of files travels to its new place
+   (files-and-editor-transition.tsx). The rest of the new page fades in around it. The page left
+   behind goes at once: its place moves when the project menu comes or goes, so it would jump. */
+[data-files-list-moves] [data-page-scroll] {
+  view-transition-name: files-and-editor;
+}
+[data-files-list-moves] [data-files-list] {
+  view-transition-name: files-list;
+}
+::view-transition-group(files-and-editor) {
+  animation-name: none;
+}
+::view-transition-old(files-and-editor) {
+  display: none;
+}
+::view-transition-new(files-and-editor),
+::view-transition-group(files-list),
+::view-transition-old(files-list),
+::view-transition-new(files-list) {
+  animation-duration: var(--duration-move);
+  animation-timing-function: var(--ease-out-quint);
+}
+::view-transition-image-pair(files-list) {
+  overflow: clip;
+}
+/* The rows keep their size: the list gets narrower, it does not shrink. */
+::view-transition-old(files-list),
+::view-transition-new(files-list) {
+  width: auto;
+  height: auto;
+}
+[dir="rtl"]::view-transition-old(files-list),
+[dir="rtl"]::view-transition-new(files-list) {
+  inset-inline: auto 0;
+}
+/* The two lists show the same files in rows of another height, so the old one leaves first. */
+::view-transition-old(files-list) {
+  animation-duration: var(--duration-exit);
+}
+/* The other page shows no list, such as the editor on a phone, so it has nowhere to go. */
+::view-transition-old(files-list):only-child {
+  display: none;
+}
+
 /* A blog cover grows from its card. Cards and posts crop it differently, so crop, never stretch. */
 ::view-transition-group(.blog-cover) {
   animation-duration: 400ms;

@@ -21,6 +21,11 @@ import { ContentEditorWorkspaceContext } from "@/components/content-editor/works
 import { createCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-orchestrator";
 import { ContentEditorPageHeader, type ContentEditorPageBack } from "./content-editor-page-header";
 
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 describe("ContentEditorPageHeader", () => {
   const defaultActions = {
     onSelectFile: vi.fn(),

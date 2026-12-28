@@ -14,6 +14,7 @@
  */
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
+import { FilesPageLink } from "@/components/app-shell/files-and-editor-transition";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
@@ -183,10 +184,11 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
 function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: boolean }) {
   const intl = useIntl();
   const label = intl.formatMessage(back.to === "job" ? messages.backToJob : messages.backToFiles);
+  const link = back.to === "files" ? <FilesPageLink href={back.href} /> : <Link href={back.href} />;
   const icon = <BackIcon className="size-4" aria-hidden />;
   if (!iconOnly) {
     return (
-      <Button variant="ghost" size="sm" render={<Link href={back.href} />}>
+      <Button variant="ghost" size="sm" render={link}>
         {icon}
         {label}
       </Button>
@@ -194,7 +196,7 @@ function BackLink({ back, iconOnly }: { back: ContentEditorPageBack; iconOnly: b
   }
   return (
     <Box hideAbove="large">
-      <Button variant="ghost" size="icon-sm" aria-label={label} render={<Link href={back.href} />}>
+      <Button variant="ghost" size="icon-sm" aria-label={label} render={link}>
         {icon}
       </Button>
     </Box>
