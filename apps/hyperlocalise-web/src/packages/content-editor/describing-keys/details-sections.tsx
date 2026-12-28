@@ -195,7 +195,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             <CaretDownIcon
               aria-hidden
               className={cn(
-                "size-3 shrink-0 text-muted-foreground transition-transform",
+                "size-4 shrink-0 text-muted-foreground transition-transform",
                 collapsed && "-rotate-90",
               )}
             />

@@ -94,7 +94,7 @@ export function WhatsNewList({
                         </Text>
                         <ArrowRightIcon
                           aria-hidden
-                          className="size-3.5 text-primary rtl:rotate-180"
+                          className="size-4 text-primary rtl:rotate-180"
                         />
                       </Row>
                     </Box>

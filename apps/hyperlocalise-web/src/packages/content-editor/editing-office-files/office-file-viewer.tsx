@@ -264,7 +264,7 @@ export function ContentEditorOfficeFileViewerPane({
         }
         onClick={() => void handleSave()}
       >
-        <FloppyDiskIcon className="size-3" aria-hidden data-icon="inline-start" />
+        <FloppyDiskIcon aria-hidden data-icon="inline-start" />
         <FormattedMessage {...officeFilesMessages.saveEdits} />
       </Button>
     ) : null;

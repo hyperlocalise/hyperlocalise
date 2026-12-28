@@ -391,7 +391,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     />
                   }
                 >
-                  <Icon className="size-4" aria-hidden />
+                  <Icon aria-hidden />
                 </TooltipTrigger>
                 <TooltipContent>{intl.formatMessage(message)}</TooltipContent>
               </Tooltip>

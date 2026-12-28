@@ -49,12 +49,12 @@ function ProjectPreview() {
         rows={PROJECT_SKETCH}
         renderRow={({ source, target }, delay) => (
           <>
-            <FolderSimpleIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
+            <FolderSimpleIcon weight="fill" className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
             <FirstRunLine width={target} delay={delay} />
             <FirstRunMark delay={delay}>
-              <CheckIcon weight="bold" className="size-3 text-foreground" />
+              <CheckIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}

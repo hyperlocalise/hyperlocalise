@@ -1025,7 +1025,7 @@ export function JobRunTimeline({
                       <CaretRightIcon
                         aria-hidden
                         className={cn(
-                          "size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
+                          "size-4 shrink-0 text-muted-foreground rtl:-scale-x-100",
                           active && !host && "rotate-90",
                         )}
                       />

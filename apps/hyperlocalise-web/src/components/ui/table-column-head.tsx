@@ -405,7 +405,7 @@ export function TableColumnHead({
           onPointerDown={(event) => event.stopPropagation()}
         >
           {sortable && !direction ? (
-            <CaretUpDownIcon aria-hidden className="size-3 shrink-0 opacity-60" />
+            <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 opacity-60" />
           ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger

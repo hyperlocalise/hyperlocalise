@@ -87,7 +87,7 @@ export function ContentEditorMoreMenu({
             <DropdownMenuGroup>
               {onFindReplace ? (
                 <DropdownMenuItem onClick={onFindReplace}>
-                  <MagnifyingGlassIcon className="size-4" aria-hidden />
+                  <MagnifyingGlassIcon aria-hidden />
                   <FormattedMessage {...messages.findReplace} />
                   <DropdownMenuShortcut>
                     {getCatShortcutLabel(isMac, "findReplace")}
@@ -96,19 +96,19 @@ export function ContentEditorMoreMenu({
               ) : null}
               {onExport ? (
                 <DropdownMenuItem disabled={isExporting} onClick={onExport}>
-                  <DownloadSimpleIcon className="size-4" aria-hidden />
+                  <DownloadSimpleIcon aria-hidden />
                   <FormattedMessage {...messages.downloadFilteredView} />
                 </DropdownMenuItem>
               ) : null}
               {onImport ? (
                 <DropdownMenuItem disabled={isImporting} onClick={onImport}>
-                  <UploadSimpleIcon className="size-4" aria-hidden />
+                  <UploadSimpleIcon aria-hidden />
                   <FormattedMessage {...messages.importBilingualFile} />
                 </DropdownMenuItem>
               ) : null}
               {onShowActivity ? (
                 <DropdownMenuItem onClick={onShowActivity}>
-                  <ClockCounterClockwiseIcon className="size-4" aria-hidden />
+                  <ClockCounterClockwiseIcon aria-hidden />
                   <FormattedMessage {...messages.fileActivity} />
                 </DropdownMenuItem>
               ) : null}
@@ -118,7 +118,7 @@ export function ContentEditorMoreMenu({
         ) : null}
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
-            <KeyboardIcon className="size-4" aria-hidden />
+            <KeyboardIcon aria-hidden />
             <FormattedMessage {...messages.keyboardShortcuts} />
             <DropdownMenuShortcut>
               {getCatShortcutLabel(isMac, "openShortcuts")}

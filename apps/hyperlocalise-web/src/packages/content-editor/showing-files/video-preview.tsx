@@ -104,7 +104,7 @@ function VideoStill({ src, className }: { src: string; className?: string }) {
       />
       {duration ? (
         <span className="absolute start-1.5 bottom-1.5 flex items-center gap-1 rounded-sm bg-black/75 px-1.5 py-0.5 text-xs text-white tabular-nums">
-          <PlayIcon weight="fill" aria-hidden className="size-3" />
+          <PlayIcon weight="fill" aria-hidden className="size-3.5" />
           {mediaTime(duration)}
         </span>
       ) : null}

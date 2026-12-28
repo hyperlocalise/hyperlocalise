@@ -228,7 +228,7 @@ function IssueCommentBody({
                   setIsEditing(true);
                 }}
               >
-                <PencilSimpleIcon className="size-3.5" />
+                <PencilSimpleIcon />
               </Button>
             ) : null}
             {comment.canDelete ? (
@@ -241,7 +241,7 @@ function IssueCommentBody({
                 disabled={deleteComment.isPending}
                 onClick={() => setIsDeleteOpen(true)}
               >
-                <TrashIcon className="size-3.5" />
+                <TrashIcon />
               </Button>
             ) : null}
           </Box>

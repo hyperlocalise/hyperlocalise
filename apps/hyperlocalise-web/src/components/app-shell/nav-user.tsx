@@ -140,7 +140,7 @@ export function NavUser({
           <DropdownMenuSeparator />
           <ThemeToggle variant="segmented" />
           <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
-            <GlobeIcon className="size-4" />
+            <GlobeIcon />
             <Box tagName="span" flexSize="grow">
               <FormattedMessage {...localeDialogMessages.menuItem} />
             </Box>
@@ -160,7 +160,7 @@ export function NavUser({
             </Row>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
-            <KeyboardIcon className="size-4" />
+            <KeyboardIcon />
             <FormattedMessage {...shortcutsMessages.title} />
             <DropdownMenuShortcut>
               <Shortcut keys={HELP_SHORTCUT} />
@@ -176,14 +176,14 @@ export function NavUser({
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             <DropdownMenuItem render={<Link href={`/org/${organizationSlug}/settings/account`} />}>
-              <UserCircleIcon className="size-4" />
+              <UserCircleIcon />
               <FormattedMessage {...navUserMessages.account} />
             </DropdownMenuItem>
             {showMembersLink ? (
               <DropdownMenuItem
                 render={<Link href={`/org/${organizationSlug}/settings/members`} />}
               >
-                <UsersThreeIcon className="size-4" />
+                <UsersThreeIcon />
                 <FormattedMessage {...navUserMessages.members} />
               </DropdownMenuItem>
             ) : null}
@@ -191,20 +191,20 @@ export function NavUser({
               <DropdownMenuItem
                 render={<Link href={`/org/${organizationSlug}/settings/api-keys`} />}
               >
-                <KeyIcon className="size-4" />
+                <KeyIcon />
                 <FormattedMessage {...navUserMessages.apiKeys} />
               </DropdownMenuItem>
             ) : null}
             {showBillingLink ? (
               <DropdownMenuItem render={<Link href={buildPlanUsageHref(organizationSlug)} />}>
-                <CreditCardIcon className="size-4" />
+                <CreditCardIcon />
                 <FormattedMessage {...navUserMessages.billing} />
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<SignOutLink />}>
-            <SignOutIcon className="size-4" />
+            <SignOutIcon />
             <FormattedMessage {...navUserMessages.logOut} />
           </DropdownMenuItem>
         </DropdownMenuContent>

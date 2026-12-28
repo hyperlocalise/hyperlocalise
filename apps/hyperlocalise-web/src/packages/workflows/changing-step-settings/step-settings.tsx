@@ -856,7 +856,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
               ))}
@@ -872,7 +872,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addSwitchCase} />
               </Button>
             </Box>
@@ -958,7 +958,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <CaretUpIcon className="size-4" />
+                    <CaretUpIcon />
                   </Button>
 
                   <Button
@@ -979,7 +979,7 @@ export function StepSettings({
                       });
                     }}
                   >
-                    <CaretDownIcon className="size-4" />
+                    <CaretDownIcon />
                   </Button>
 
                   <Button
@@ -997,7 +997,7 @@ export function StepSettings({
                       })
                     }
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
               ))}
@@ -1020,7 +1020,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addMergeInput} />
               </Button>
             </Box>
@@ -1097,7 +1097,7 @@ export function StepSettings({
                     });
                   }}
                 >
-                  <CaretUpIcon className="size-4" />
+                  <CaretUpIcon />
                 </Button>
 
                 <Button
@@ -1119,7 +1119,7 @@ export function StepSettings({
                     });
                   }}
                 >
-                  <CaretDownIcon className="size-4" />
+                  <CaretDownIcon />
                 </Button>
 
                 <Button
@@ -1136,7 +1136,7 @@ export function StepSettings({
                     })
                   }
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               </Row>
             ))}
@@ -1159,7 +1159,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addSequenceOutput} />
             </Button>
           </Box>
@@ -1335,7 +1335,7 @@ export function StepSettings({
                     })
                   }
                 >
-                  <TrashIcon className="size-4" />
+                  <TrashIcon />
                 </Button>
               </div>
             ))}
@@ -1361,7 +1361,7 @@ export function StepSettings({
                 });
               }}
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addReturnOutput} />
             </Button>
           </Box>
@@ -1533,7 +1533,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, fields });
                       }}
                     >
-                      <CaretUpIcon className="size-4" />
+                      <CaretUpIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1549,7 +1549,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, fields });
                       }}
                     >
-                      <CaretDownIcon className="size-4" />
+                      <CaretDownIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1565,7 +1565,7 @@ export function StepSettings({
                         })
                       }
                     >
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -1590,7 +1590,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addCreateObjectField} />
             </Button>
           </Box>
@@ -1659,7 +1659,7 @@ export function StepSettings({
                       onChangeConfig({ ...config, inputs });
                     }}
                   >
-                    <CaretUpIcon className="size-4" />
+                    <CaretUpIcon />
                   </Button>
                   <Button
                     type="button"
@@ -1675,7 +1675,7 @@ export function StepSettings({
                       onChangeConfig({ ...config, inputs });
                     }}
                   >
-                    <CaretDownIcon className="size-4" />
+                    <CaretDownIcon />
                   </Button>
                   <Button
                     type="button"
@@ -1692,7 +1692,7 @@ export function StepSettings({
                       })
                     }
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 </Row>
                 <WorkflowBoundField
@@ -1724,7 +1724,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addMergeObjectsInput} />
             </Button>
           </Box>
@@ -1937,7 +1937,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, inputs });
                       }}
                     >
-                      <CaretUpIcon className="size-4" />
+                      <CaretUpIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1953,7 +1953,7 @@ export function StepSettings({
                         onChangeConfig({ ...config, inputs });
                       }}
                     >
-                      <CaretDownIcon className="size-4" />
+                      <CaretDownIcon />
                     </Button>
                     <Button
                       type="button"
@@ -1970,7 +1970,7 @@ export function StepSettings({
                         })
                       }
                     >
-                      <TrashIcon className="size-4" />
+                      <TrashIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -1995,7 +1995,7 @@ export function StepSettings({
                 })
               }
             >
-              <PlusIcon className="size-4" />
+              <PlusIcon />
               <FormattedMessage {...messages.addCoalesceInput} />
             </Button>
             <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
@@ -2151,7 +2151,7 @@ export function StepSettings({
                           })
                         }
                       >
-                        <TrashIcon className="size-4" />
+                        <TrashIcon />
                       </Button>
                     </Row>
                   ) : null}
@@ -2178,7 +2178,7 @@ export function StepSettings({
                   })
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addCompareOperand} />
               </Button>
             ) : null}
@@ -4778,7 +4778,7 @@ function KeyValueEditor({
               aria-label={intl.formatMessage(messages.removeKeyValuePair, { number: index + 1 })}
               onClick={() => onChange(pairs.filter((_, entryIndex) => entryIndex !== index))}
             >
-              <TrashIcon className="size-4" />
+              <TrashIcon />
             </Button>
           </Row>
         </Box>
@@ -4789,7 +4789,7 @@ function KeyValueEditor({
         size="sm"
         onClick={() => onChange([...pairs, { key: "", value: "" }])}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.addKeyValuePair} />
       </Button>
     </Box>
@@ -5121,7 +5121,7 @@ function PickAssigneeFields({
             setRuleOpen(rule.id, true);
           }}
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.pickAssigneeAddRule} />
         </Button>
       </Box>
@@ -5371,7 +5371,7 @@ function CreateTaskRulesFields({
           setRuleOpen(rule.id, true);
         }}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.pickAssigneeAddRule} />
       </Button>
       <SelectField
@@ -5527,7 +5527,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleUp, { number })}
             onClick={onMoveUp}
           >
-            <CaretUpIcon className="size-4" />
+            <CaretUpIcon />
           </Button>
           <Button
             type="button"
@@ -5537,7 +5537,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeMoveRuleDown, { number })}
             onClick={onMoveDown}
           >
-            <CaretDownIcon className="size-4" />
+            <CaretDownIcon />
           </Button>
           <Button
             type="button"
@@ -5546,7 +5546,7 @@ function AssignmentRuleRow({
             aria-label={intl.formatMessage(messages.pickAssigneeRemoveRule, { number })}
             onClick={onRemove}
           >
-            <TrashIcon className="size-4" />
+            <TrashIcon />
           </Button>
         </Box>
       </Row>
@@ -5568,7 +5568,7 @@ function AssignmentRuleRow({
                   })}
                   onClick={() => removeCondition(condition.value)}
                 >
-                  <XIcon aria-hidden className="size-3.5" />
+                  <XIcon aria-hidden />
                 </Button>
               </Row>
               {condition.value === "locales" ? (
@@ -5754,7 +5754,7 @@ function RuleLocalesField({
                 })}
                 onClick={() => onChange(locales.filter((entry) => entry !== code).join(", "))}
               >
-                <XIcon aria-hidden className="size-3" />
+                <XIcon aria-hidden />
               </Button>
             </Box>
           ))}
@@ -6093,7 +6093,7 @@ function TaskAudienceRowsField({
                 })}
                 onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
               >
-                <TrashIcon className="size-4" />
+                <TrashIcon />
               </Button>
             </Row>
             <MemberPickerField
@@ -6118,7 +6118,7 @@ function TaskAudienceRowsField({
         disabled={rows.length >= 50}
         onClick={() => onChange([...rows, { id: crypto.randomUUID(), kind: "team", value: "" }])}
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.createTaskAddRow} />
       </Button>
     </Box>

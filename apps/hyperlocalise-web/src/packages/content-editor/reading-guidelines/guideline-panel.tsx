@@ -196,7 +196,7 @@ function GuidelineDocumentRow({
           >
             <CaretRightIcon
               aria-hidden="true"
-              className={cn("size-4 transition-transform", open && "rotate-90")}
+              className={cn("transition-transform", open && "rotate-90")}
             />
           </CollapsibleTrigger>
           <Box minWidth="0" flexSize="grow" paddingY="0.5u">

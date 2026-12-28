@@ -364,14 +364,14 @@ export function TranslateConfirmDialog({
       </Fact>
       {branch ? (
         <Fact label={<FormattedMessage {...messages.fieldBranch} />}>
-          <GitBranchIcon size={14} aria-hidden />
+          <GitBranchIcon size={16} aria-hidden />
           <Text tagName="span" size="small" breakBehavior="word">
             {branch}
           </Text>
         </Fact>
       ) : null}
       <Fact label={<FormattedMessage {...messages.fieldFiles} />}>
-        <FilesIcon size={14} aria-hidden />
+        <FilesIcon size={16} aria-hidden />
         {filesValue}
       </Fact>
       <OptionRow label={<FormattedMessage {...messages.fieldTargets} />}>

@@ -515,7 +515,7 @@ export function ActivityLogEventTypeFilter({
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <PopoverTitle>
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <FunnelSimpleIcon className="size-3.5 text-primary" />
+                  <FunnelSimpleIcon className="size-4 text-primary" />
                   <FormattedMessage {...messages.eventTypePickerTitle} />
                 </Row>
               </PopoverTitle>

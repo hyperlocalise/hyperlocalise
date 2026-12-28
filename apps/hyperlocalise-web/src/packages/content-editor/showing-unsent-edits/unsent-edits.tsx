@@ -60,7 +60,7 @@ export function UnsentEdits({
           <PopoverTrigger
             render={<Button type="button" variant="ghost" size="sm" tone="warning" />}
           >
-            <WarningCircleIcon className="size-4" aria-hidden />
+            <WarningCircleIcon aria-hidden />
             {label}
           </PopoverTrigger>
           <PopoverContent align="end" width="lg">

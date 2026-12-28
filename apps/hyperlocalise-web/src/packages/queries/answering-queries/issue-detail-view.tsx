@@ -353,7 +353,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                       />
                     }
                   >
-                    <DotsThreeCircleIcon className="size-4" />
+                    <DotsThreeCircleIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="3xs">
                     <DropdownMenuItem
@@ -383,7 +383,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                       />
                     }
                   >
-                    <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
+                    <SidebarSimpleIcon className="-scale-x-100 rtl:scale-x-100" />
                   </TooltipTrigger>
                   <TooltipContent>{sidebarToggleLabel}</TooltipContent>
                 </Tooltip>
@@ -491,7 +491,7 @@ export const IssueDetailView = observer(function IssueDetailView({
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <TypographyP size="small" weight="medium" tone="content">
                     <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                      <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+                      <ArrowSquareOutIcon className="size-4 text-muted-foreground" />
                       <FormattedMessage {...messages.linkedContext} />
                     </Row>
                   </TypographyP>

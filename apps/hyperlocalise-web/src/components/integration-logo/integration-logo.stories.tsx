@@ -53,6 +53,7 @@ export const EveryService: Story = {
           <Columns key={slug} spacing="1u" alignY="center">
             <Column width="content">
               {icon ? (
+                // oxlint-disable-next-line hyperlocalise/icon-size -- as large as the logos beside it
                 <SimpleBrandIcon icon={icon} colored className="size-10" />
               ) : logoSrc ? (
                 <IntegrationLogo src={logoSrc} className="size-10" />

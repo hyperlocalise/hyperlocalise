@@ -85,7 +85,7 @@ function MoveAndRemoveButtons({
         aria-label={intl.formatMessage(messages.moveTextEntryUp, { label })}
         onClick={() => onMove(-1)}
       >
-        <CaretUpIcon className="size-4" />
+        <CaretUpIcon />
       </Button>
       <Button
         type="button"
@@ -95,7 +95,7 @@ function MoveAndRemoveButtons({
         aria-label={intl.formatMessage(messages.moveTextEntryDown, { label })}
         onClick={() => onMove(1)}
       >
-        <CaretDownIcon className="size-4" />
+        <CaretDownIcon />
       </Button>
       <Button
         type="button"
@@ -105,7 +105,7 @@ function MoveAndRemoveButtons({
         aria-label={intl.formatMessage(messages.removeTextEntry, { label })}
         onClick={onRemove}
       >
-        <TrashIcon className="size-4" />
+        <TrashIcon />
       </Button>
     </Row>
   );
@@ -316,7 +316,7 @@ export function TextTemplateConfig({
           })
         }
       >
-        <PlusIcon className="size-4" />
+        <PlusIcon />
         <FormattedMessage {...messages.addTextPlaceholder} />
       </Button>
     </Box>
@@ -514,7 +514,7 @@ export function ConcatenateConfig({
             })
           }
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.addConcatenateLiteral} />
         </Button>
         <Button
@@ -538,7 +538,7 @@ export function ConcatenateConfig({
             })
           }
         >
-          <PlusIcon className="size-4" />
+          <PlusIcon />
           <FormattedMessage {...messages.addConcatenateInput} />
         </Button>
       </Grid>

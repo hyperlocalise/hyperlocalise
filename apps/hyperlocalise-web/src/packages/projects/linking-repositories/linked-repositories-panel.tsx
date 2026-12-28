@@ -216,7 +216,7 @@ export function LinkedRepositoriesPanel({
                   <Button type="button" size="sm" disabled={atLimit || connected.isLoading} />
                 }
               >
-                <PlusIcon className="size-4" />
+                <PlusIcon />
                 <FormattedMessage {...messages.addRepository} />
               </PopoverTrigger>
               <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
@@ -236,10 +236,7 @@ export function LinkedRepositoriesPanel({
                                 value={repository.selectionKey}
                                 onSelect={() => addRepository(repository)}
                               >
-                                <RepositoryProviderIcon
-                                  provider={repository.provider}
-                                  className="size-4"
-                                />
+                                <RepositoryProviderIcon provider={repository.provider} />
                                 <Text
                                   tagName="span"
                                   minWidth="0"
@@ -349,7 +346,7 @@ export function LinkedRepositoriesPanel({
                         })}
                         onClick={() => move(index, -1)}
                       >
-                        <ArrowUpIcon className="size-4" />
+                        <ArrowUpIcon />
                       </Button>
                       <Button
                         type="button"
@@ -361,7 +358,7 @@ export function LinkedRepositoriesPanel({
                         })}
                         onClick={() => move(index, 1)}
                       >
-                        <ArrowDownIcon className="size-4" />
+                        <ArrowDownIcon />
                       </Button>
                       <Button
                         type="button"
@@ -372,7 +369,7 @@ export function LinkedRepositoriesPanel({
                         })}
                         onClick={() => update(rows.filter((_, rowIndex) => rowIndex !== index))}
                       >
-                        <TrashIcon className="size-4" />
+                        <TrashIcon />
                       </Button>
                     </Box>
                   ) : null}

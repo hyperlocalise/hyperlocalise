@@ -54,7 +54,7 @@ export function StringArrows({
             />
           }
         >
-          <ArrowLeftIcon className="size-4 rtl:rotate-180" />
+          <ArrowLeftIcon className="rtl:rotate-180" />
           <ContentEditorShortcutHint shortcut="previous" placement="below" />
         </TooltipTrigger>
         <TooltipContent>
@@ -76,7 +76,7 @@ export function StringArrows({
             />
           }
         >
-          <ArrowRightIcon className="size-4 rtl:rotate-180" />
+          <ArrowRightIcon className="rtl:rotate-180" />
           <ContentEditorShortcutHint shortcut="next" placement="below" />
         </TooltipTrigger>
         <TooltipContent>

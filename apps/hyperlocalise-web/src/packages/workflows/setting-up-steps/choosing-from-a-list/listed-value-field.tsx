@@ -177,7 +177,7 @@ export function ListedValueField({
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             {selected ? selected.content : words.choose}
           </Row>
-          <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <CaretUpDownIcon className="shrink-0 text-muted-foreground" aria-hidden />
         </PopoverTrigger>
         <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>
           <Command filter={false} query={search} onQueryChange={setSearch}>

@@ -338,7 +338,7 @@ export function ContentEditorTmMatchList({
               {...tmMatchesMessages.translationMemoryShowMore}
               values={{ count: hiddenCount }}
             />
-            <CaretDownIcon className="size-3.5" aria-hidden />
+            <CaretDownIcon aria-hidden />
           </Button>
         </Box>
       ) : null}

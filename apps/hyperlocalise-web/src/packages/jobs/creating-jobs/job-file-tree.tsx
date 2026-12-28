@@ -160,7 +160,7 @@ function FileTreeFolder({
             </Text>
             <CaretRightIcon
               className={cn(
-                "size-3.5 shrink-0 text-muted-foreground transition-transform rtl:rotate-180",
+                "size-4 shrink-0 text-muted-foreground transition-transform rtl:rotate-180",
                 open && "rotate-90 rtl:rotate-90",
               )}
             />

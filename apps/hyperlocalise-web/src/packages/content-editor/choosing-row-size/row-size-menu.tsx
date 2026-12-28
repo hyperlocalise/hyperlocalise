@@ -90,7 +90,7 @@ export function ContentEditorRowSizeMenu({
             />
           }
         >
-          <RowsIcon className="size-3.5" aria-hidden />
+          <RowsIcon className="size-4" aria-hidden />
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>

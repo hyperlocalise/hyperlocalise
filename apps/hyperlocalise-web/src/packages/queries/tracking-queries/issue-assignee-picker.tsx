@@ -81,6 +81,7 @@ function UnassignedAvatar({ className }: { className?: string }) {
       )}
       aria-hidden
     >
+      {/* oxlint-disable-next-line hyperlocalise/icon-size -- a mark inside a circle */}
       <UserIcon className="size-3" />
     </span>
   );
@@ -194,7 +195,7 @@ export function IssueAssigneePicker({
                     {triggerLabel}
                   </Text>
                 </span>
-                <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+                <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
               </>
             )}
           </TooltipTrigger>

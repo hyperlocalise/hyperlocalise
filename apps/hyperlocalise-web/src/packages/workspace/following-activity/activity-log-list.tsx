@@ -482,7 +482,7 @@ function ActivityLogRow({
       {" · "}
       <TargetIcon
         aria-hidden
-        className="me-1 inline size-3.5 align-text-bottom text-muted-foreground"
+        className="me-1 inline size-4 align-text-bottom text-muted-foreground"
       />
       {item.target.href ? (
         links.renderTarget(item.target.href, {
@@ -572,7 +572,7 @@ function ActivityLogRow({
             onClick={() => setDetailsOpen((open) => !open)}
           >
             <CaretRightIcon
-              size={10}
+              size={14}
               weight="bold"
               aria-hidden="true"
               className={cn("transition-transform", detailsOpen && "rotate-90")}

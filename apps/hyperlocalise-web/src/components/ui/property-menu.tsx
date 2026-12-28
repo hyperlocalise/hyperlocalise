@@ -71,18 +71,17 @@ export function PropertyPill({
       {/* A field list counts on 8px of padding, 2px less than the button has. */}
       <span className="-mx-0.5 flex min-w-0 items-center gap-2 text-sm">
         {icon ? (
-          // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
-          // little larger and reaches past it on both sides.
+          // As wide as the icon of a `StatusPanelRow`, so all text starts on one line.
           <span
             aria-hidden
-            className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
+            className="flex w-4 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-4 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]"
           >
             {icon}
           </span>
         ) : null}
         <span className="min-w-0 truncate">{children}</span>
         {showCaret ? (
-          <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <CaretUpDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         ) : null}
       </span>
     </Button>

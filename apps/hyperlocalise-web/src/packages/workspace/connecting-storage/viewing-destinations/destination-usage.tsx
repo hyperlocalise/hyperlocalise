@@ -99,7 +99,7 @@ function UsageList({
                   ),
                 })}
                 <Row spacing="1u" alignY="start">
-                  <ProjectsIcon aria-hidden className="size-4 shrink-0" />
+                  <ProjectsIcon aria-hidden className="size-3.5 shrink-0" />
                   <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
                     {distribution.projectName}
                   </Text>

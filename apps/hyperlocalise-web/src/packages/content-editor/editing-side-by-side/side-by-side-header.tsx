@@ -185,7 +185,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(sideBySideMessages.previousString)}
         >
-          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+          <ArrowLeftIcon className="rtl:rotate-180" />
         </Button>
         <Column width="3.5rem" alignY="center">
           <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
@@ -203,7 +203,7 @@ export function ContentEditorSideBySideToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(sideBySideMessages.nextString)}
         >
-          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+          <ArrowRightIcon className="rtl:rotate-180" />
         </Button>
       </Box>
     </Box>

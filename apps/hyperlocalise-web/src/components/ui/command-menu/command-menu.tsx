@@ -369,7 +369,7 @@ function CommandMenuRow({
             ) : null}
             {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
             {"opens" in command ? (
-              <CaretRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
+              <CaretRightIcon aria-hidden className="size-4 rtl:rotate-180" />
             ) : null}
           </span>
         </>

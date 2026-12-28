@@ -208,6 +208,7 @@ export default defineConfig({
       "hyperlocalise/person-avatar": "error",
       "hyperlocalise/view-only-fields": "error",
       "hyperlocalise/one-choice-control": "error",
+      "hyperlocalise/icon-size": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -428,6 +429,7 @@ export default defineConfig({
         ],
         rules: {
           "hyperlocalise/file-kind-icon": "off",
+          "hyperlocalise/icon-size": "off",
           "hyperlocalise/one-icon-per-meaning": "off",
         },
       },

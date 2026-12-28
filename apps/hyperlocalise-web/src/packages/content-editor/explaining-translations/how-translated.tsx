@@ -339,7 +339,7 @@ function TermLine({
       </mark>{" "}
       <ArrowRightIcon
         aria-hidden
-        className="inline size-3 text-muted-foreground rtl:-scale-x-100"
+        className="inline size-4 text-muted-foreground rtl:-scale-x-100"
       />{" "}
       <Text tagName="span" size="inherit" lang={contentLang(targetLocale)}>
         {term.target}

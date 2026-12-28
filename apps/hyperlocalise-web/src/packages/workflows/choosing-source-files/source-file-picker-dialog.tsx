@@ -409,7 +409,7 @@ function PickedPath({ pick, onRemove }: { pick: SourcePathPick; onRemove: () => 
       textSize="xsmall"
     >
       {pick.kind === "folder" ? (
-        <FolderIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <FolderIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
       ) : (
         <FileKindIcon path={pick.path} size="small" />
       )}

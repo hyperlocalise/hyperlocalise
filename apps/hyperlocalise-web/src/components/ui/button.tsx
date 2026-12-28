@@ -186,11 +186,6 @@ const buttonVariants = cva(
         /** Keeps its place, so nothing around it moves. */
         hidden: "disabled:opacity-0 data-disabled:opacity-0",
       },
-      /** For an icon whose size doesn't follow the button's. */
-      iconSize: {
-        medium: "[&_svg:not([class*='size-'])]:size-4",
-        large: "[&_svg:not([class*='size-'])]:size-4.5",
-      },
     },
     compoundVariants: [
       { height: "content", size: ["xs", "compact"], class: "min-h-7 py-1" },
@@ -382,7 +377,6 @@ function ButtonRoot({
   revealOnHover,
   surface,
   disabledLook,
-  iconSize,
   "data-slot": slot = "button",
   onClick,
   pending = false,
@@ -413,7 +407,6 @@ function ButtonRoot({
     revealOnHover,
     surface,
     disabledLook,
-    iconSize,
   });
 
   return (
@@ -499,11 +492,10 @@ function isLeadingIcon(
 
 /** Same as the icons it replaces, see `CONTROL_SIZES`. */
 const PENDING_SPINNER_SIZE: Partial<Record<NonNullable<ButtonProps["size"]>, string>> = {
-  xs: "size-3",
-  "icon-2xs": "size-3",
-  "icon-xs": "size-3",
+  xs: "size-3.5",
+  "icon-2xs": "size-3.5",
+  "icon-xs": "size-3.5",
   compact: "size-3.5",
-  "icon-compact": "size-3.5",
 };
 
 function PendingContent({

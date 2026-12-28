@@ -81,7 +81,7 @@ function HubspotContentGroup({
             name: intl.formatMessage(group.label),
           })}
         >
-          <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
+          <CaretRightIcon className={cn("transition-transform", expanded && "rotate-90")} />
         </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">

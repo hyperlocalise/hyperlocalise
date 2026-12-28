@@ -119,7 +119,7 @@ function ThemeMenuSegmentedControl() {
           <TooltipTrigger
             render={<DropdownMenuRadioItem value={value} aria-label={intl.formatMessage(label)} />}
           >
-            <Icon className="size-4" />
+            <Icon />
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(label)}</TooltipContent>
         </Tooltip>
@@ -168,15 +168,15 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
           onValueChange={(value) => changeTheme(value as ThemeOption)}
         >
           <DropdownMenuRadioItem value="light">
-            <SunIcon className="size-4" />
+            <SunIcon />
             <FormattedMessage {...themeToggleMessages.light} />
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="dark">
-            <MoonIcon className="size-4" />
+            <MoonIcon />
             <FormattedMessage {...themeToggleMessages.dark} />
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system">
-            <DesktopIcon className="size-4" />
+            <DesktopIcon />
             <FormattedMessage {...themeToggleMessages.system} />
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>

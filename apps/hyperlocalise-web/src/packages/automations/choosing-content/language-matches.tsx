@@ -69,7 +69,7 @@ export function LanguageMatches({
                     <>
                       <ArrowRightIcon
                         aria-hidden
-                        className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
+                        className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
                       />
                       <Text tagName="span" size="small">
                         {match}

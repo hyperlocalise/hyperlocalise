@@ -83,7 +83,7 @@ function PermissionList() {
               <CheckIcon
                 aria-hidden
                 weight="bold"
-                className="mt-0.5 size-3.5 shrink-0 text-primary"
+                className="mt-0.5 size-4 shrink-0 text-primary"
               />
               <FormattedMessage {...message} />
             </Row>

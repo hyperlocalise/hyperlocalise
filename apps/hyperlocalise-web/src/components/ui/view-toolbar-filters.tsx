@@ -168,7 +168,7 @@ function OptionRow({
                 : "border-input bg-background",
             )}
           >
-            {checked ? <CheckIcon className="size-3" weight="bold" aria-hidden /> : null}
+            {checked ? <CheckIcon className="size-3.5" weight="bold" aria-hidden /> : null}
           </span>
         )}
         {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
@@ -343,7 +343,7 @@ function CategoryRow<TField extends string>({
         {summary}
       </span>
       <CaretRightIcon
-        className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
+        className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
         aria-hidden
       />
     </button>
@@ -687,7 +687,6 @@ export const ViewToolbarFilterMenu = observer(function ViewToolbarFilterMenu<
                   data-active={activeCount > 0 ? "" : undefined}
                   onClick={() => ui.markOpenedByPointer()}
                   shape="pill"
-                  iconSize="large"
                 />
               }
             />
@@ -871,7 +870,7 @@ function FilterChip<TField extends string>({
         onClick={() => onRemove(filter.field)}
         className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
       >
-        <XIcon className="size-3" aria-hidden />
+        <XIcon className="size-3.5" aria-hidden />
       </button>
     </span>
   );

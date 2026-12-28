@@ -24,7 +24,7 @@ export function SavedViewDeleted({ name, onUndo }: { name: string; onUndo: () =>
   const intl = useIntl();
   return (
     <Row spacing="0.5u" alignY="center" width="auto" minWidth="0">
-      <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-success" aria-hidden />
+      <CheckCircleIcon weight="fill" className="size-3.5 shrink-0 text-success" aria-hidden />
       <Text size="xsmall" weight="medium" lineClamp={1} breakBehavior="anywhere">
         {intl.formatMessage(messages.deleted, { name })}
       </Text>

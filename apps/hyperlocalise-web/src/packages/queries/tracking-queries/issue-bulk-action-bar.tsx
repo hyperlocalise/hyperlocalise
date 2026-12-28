@@ -159,7 +159,7 @@ export function IssueBulkActionBar({
         <DropdownMenuContent align="end">
           {issueStatusValues.map((status) => (
             <DropdownMenuItem key={status} onClick={() => onSetStatus(status)}>
-              <IssueStatusIcon status={status} className="size-3.5" />
+              <IssueStatusIcon status={status} />
               {issueStatusLabel(intl, status)}
             </DropdownMenuItem>
           ))}

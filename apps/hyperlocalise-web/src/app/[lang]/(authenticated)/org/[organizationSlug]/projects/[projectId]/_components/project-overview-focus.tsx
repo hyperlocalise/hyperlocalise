@@ -169,7 +169,7 @@ function TextLink({
       {external ? (
         <ArrowSquareOutIcon className="size-3.5" />
       ) : (
-        <ArrowRightIcon className="size-3.5" />
+        <ArrowRightIcon className="size-4" />
       )}
     </Link>
   );

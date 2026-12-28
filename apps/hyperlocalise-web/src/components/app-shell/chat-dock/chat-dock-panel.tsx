@@ -359,7 +359,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
+                <ArrowRightIcon className="rtl:-scale-x-100" />
               </Button>
             ) : null}
             <Button
@@ -382,7 +382,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 store.closeTab(tab.id);
               }}
             >
-              <XIcon className="size-3.5" />
+              <XIcon />
             </Button>
           </Row>
         </Box>

@@ -985,7 +985,7 @@ export function CreateIssueDialog({
                       />
                     }
                   >
-                    <DotsThreeCircleIcon className="size-4" />
+                    <DotsThreeCircleIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="start"
@@ -1000,7 +1000,7 @@ export function CreateIssueDialog({
                     <DropdownMenuGroup>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
-                          <TagIcon className="size-4" />
+                          <TagIcon />
                           <FormattedMessage {...messages.setType} />
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent minWidth="xs">
@@ -1029,7 +1029,7 @@ export function CreateIssueDialog({
                               createIssue.isPending || (!isOrganizationScoped && !resolvedProjectId)
                             }
                           >
-                            <TranslateIcon className="size-4" />
+                            <TranslateIcon />
                             <FormattedMessage {...messages.setLocale} />
                           </DropdownMenuSubTrigger>
                           <DropdownMenuSubContent minWidth="xs">
@@ -1054,11 +1054,11 @@ export function CreateIssueDialog({
                       )}
 
                       <DropdownMenuItem onClick={() => showField(SOURCE_PATH_ID)}>
-                        <FileIcon className="size-4" />
+                        <FileIcon />
                         <FormattedMessage {...messages.setSourcePath} />
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => showField(LINK_LABEL_ID)}>
-                        <LinkIcon className="size-4" />
+                        <LinkIcon />
                         <FormattedMessage {...messages.addLink} />
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
@@ -1077,7 +1077,7 @@ export function CreateIssueDialog({
                               return (
                                 <DropdownMenuSub key={column.id}>
                                   <DropdownMenuSubTrigger>
-                                    <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                    <IssueColumnIcon iconId={column.icon} />
                                     {setLabel}
                                   </DropdownMenuSubTrigger>
                                   <DropdownMenuSubContent minWidth="2xs">
@@ -1123,7 +1123,7 @@ export function CreateIssueDialog({
                               return (
                                 <DropdownMenuSub key={column.id}>
                                   <DropdownMenuSubTrigger>
-                                    <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                    <IssueColumnIcon iconId={column.icon} />
                                     {setLabel}
                                   </DropdownMenuSubTrigger>
                                   <DropdownMenuSubContent minWidth="xs">
@@ -1174,7 +1174,7 @@ export function CreateIssueDialog({
                                 key={column.id}
                                 onClick={() => showField(customFieldId(column))}
                               >
-                                <IssueColumnIcon iconId={column.icon} className="size-4" />
+                                <IssueColumnIcon iconId={column.icon} />
                                 {setLabel}
                               </DropdownMenuItem>
                             );

@@ -265,7 +265,7 @@ export function VideoTimeline({
                   }}
                 >
                   {isRange ? range : first}
-                  {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
+                  {StateIcon ? <StateIcon aria-hidden className="size-3.5" /> : null}
                 </button>
               );
             })}

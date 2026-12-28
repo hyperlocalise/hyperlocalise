@@ -363,7 +363,7 @@ export function ContentEditorGlossaryGuidance({
             aria-label={intl.formatMessage(glossaryGuidanceMessages.addToGlossaryBack)}
             onClick={() => setAddingConcept(null)}
           >
-            <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+            <ArrowLeftIcon className="rtl:rotate-180" />
           </Button>
           <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
             <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
@@ -424,7 +424,7 @@ export function ContentEditorGlossaryGuidance({
                   paddingX="3u"
                   textAlign="center"
                 >
-                  <GlossariesIcon className="size-7 text-muted-foreground" aria-hidden="true" />
+                  <GlossariesIcon className="size-6 text-muted-foreground" aria-hidden="true" />
                   <GlossaryGuidanceEmptyState sourceText={sourceText} />
                 </Box>
               ) : (

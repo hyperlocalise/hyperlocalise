@@ -209,7 +209,7 @@ export function AiCreditFooterControl({
                 {triggerValue}
               </span>
             ) : null}
-            <CaretUpIcon aria-hidden className="size-3 text-muted-foreground" />
+            <CaretUpIcon aria-hidden className="text-muted-foreground" />
           </Button>
         }
       />
@@ -343,7 +343,7 @@ function AiCreditQuickView({
         ) : (
           <FormattedMessage {...planUsageSummaryMessages.openBilling} />
         )}
-        <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
+        <ArrowRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
       </Link>
     </>
   );

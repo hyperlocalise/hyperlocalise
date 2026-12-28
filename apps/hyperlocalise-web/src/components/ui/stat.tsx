@@ -124,7 +124,7 @@ export function Stat({
                 />
               }
             >
-              <InfoIcon aria-hidden className="size-3.5" />
+              <InfoIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{hint}</TooltipContent>
           </Tooltip>

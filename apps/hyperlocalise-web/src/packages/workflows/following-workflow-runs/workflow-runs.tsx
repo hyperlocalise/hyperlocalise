@@ -220,7 +220,7 @@ export function WorkflowRuns({
                                 <TooltipTrigger
                                   render={<span className="ms-1.5 inline-flex text-warning" />}
                                 >
-                                  <BroadcastIcon weight="bold" className="size-3" />
+                                  <BroadcastIcon weight="bold" className="size-3.5" />
                                   <VisuallyHidden>
                                     {intl.formatMessage(messages.executionRanForReal)}
                                   </VisuallyHidden>

@@ -248,7 +248,7 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   if (!isRail && !(tabset?.isCollapsed && isSide)) {
     const content = (
       <>
-        <Icon className="size-4 shrink-0" aria-hidden />
+        <Icon className="size-3.5 shrink-0" aria-hidden />
         <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
           {label}
         </Text>
@@ -262,7 +262,7 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
             title={intl.formatMessage(layoutMessages.hidePanel, { panel: label })}
             className="-me-1 inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground hover:bg-background hover:text-foreground"
           >
-            <XIcon className="size-3" aria-hidden />
+            <XIcon className="size-3.5" aria-hidden />
           </TabCloseButton>
         )}
       </>
@@ -359,7 +359,7 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
               />
             }
           >
-            <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
+            <CollapseIcon className="rtl:-scale-x-100" aria-hidden />
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>

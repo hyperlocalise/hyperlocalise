@@ -90,12 +90,12 @@ export function AutomationOwnerPicker({
             />
           }
         >
-          <UserIcon className="size-4" />
+          <UserIcon />
           <VisuallyHidden>
             <FormattedMessage {...messages.ownerLabel} />:{" "}
           </VisuallyHidden>
           {status === "loading" ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
-          <CaretDownIcon className="size-3.5" />
+          <CaretDownIcon />
         </PopoverTrigger>
         <PopoverContent align="start" padding="0" sideOffset={4}>
           <Command>

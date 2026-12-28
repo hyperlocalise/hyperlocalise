@@ -112,7 +112,7 @@ function NavigationMenuTrigger({
     >
       {children}
       <CaretDownIcon
-        className="relative top-px ms-1 size-3 transition-transform duration-move ease-out-quint group-data-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
+        className="relative top-px ms-1 size-4 transition-transform duration-move ease-out-quint group-data-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
         aria-hidden="true"
       />
     </SDK.NavigationMenuTrigger>
@@ -192,7 +192,7 @@ function NavigationMenuLabel({ href, children }: NavigationMenuLabelProps) {
           className={cn("flex items-center gap-1.5 rounded-sm hover:underline", FOCUS_RING)}
         >
           {children}
-          <ArrowRightIcon className="size-3 rtl:rotate-180" aria-hidden="true" />
+          <ArrowRightIcon className="size-3.5 rtl:rotate-180" aria-hidden="true" />
         </SDK.NavigationMenuLink>
       ) : (
         children

@@ -149,7 +149,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
             />
           }
         >
-          <DotsThreeIcon className="size-4" aria-hidden />
+          <DotsThreeIcon aria-hidden />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.triggerAria)}</TooltipContent>
       </Tooltip>
@@ -168,14 +168,14 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               onClick={() => segmentEditing.requestSplit(segment, selectSegment)}
               disabled={segmentEditing.isPending}
             >
-              <ScissorsIcon className="size-4" aria-hidden />
+              <ScissorsIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentEditsMessages.splitAction} />
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => segmentEditing.requestJoinNext(segment, selectSegment)}
               disabled={segmentEditing.isPending}
             >
-              <ArrowsInLineVerticalIcon className="size-4" aria-hidden />
+              <ArrowsInLineVerticalIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentEditsMessages.joinAction} />
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -187,7 +187,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               onClick={() => sendBack.requestSendBack(segment)}
               disabled={sendBack.isPending}
             >
-              <ArrowUUpLeftIcon className="size-4" aria-hidden />
+              <ArrowUUpLeftIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentSendBackMessages.sendBackAction} />
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -235,13 +235,13 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               <DropdownMenuItem
                 onClick={() => void copyLink(segment?.id ?? activity?.segmentId, segmentShareUrl)}
               >
-                <LinkIcon className="size-4" aria-hidden />
+                <LinkIcon aria-hidden />
                 <FormattedMessage {...messages.copyLink} />
               </DropdownMenuItem>
             ) : null}
             {onAddToIssueSheet ? (
               <DropdownMenuItem onClick={onAddToIssueSheet} disabled={isAddToIssueSheetDisabled}>
-                <QueriesIcon className="size-4" aria-hidden />
+                <QueriesIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
               </DropdownMenuItem>
             ) : null}
@@ -251,7 +251,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
         {canOpenActivity && openActivity && activity ? (
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => openActivity(activity)}>
-              <ClockCounterClockwiseIcon className="size-4" aria-hidden />
+              <ClockCounterClockwiseIcon aria-hidden />
               <FormattedMessage {...messages.activity} />
             </DropdownMenuItem>
           </DropdownMenuGroup>

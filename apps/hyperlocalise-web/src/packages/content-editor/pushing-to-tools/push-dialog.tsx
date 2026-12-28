@@ -335,9 +335,9 @@ function PushProperties<
         <Box paddingX="1u">
           <Row spacing="1u" alignY="baseline" textSize="small">
             {overwrites ? (
-              <ArrowsClockwiseIcon size={14} aria-hidden />
+              <ArrowsClockwiseIcon size={16} aria-hidden />
             ) : (
-              <ShieldCheckIcon size={14} aria-hidden />
+              <ShieldCheckIcon size={16} aria-hidden />
             )}
             <Text>
               <FormattedMessage {...(overwrites ? newerCopies.overwrite : newerCopies.keep)} />

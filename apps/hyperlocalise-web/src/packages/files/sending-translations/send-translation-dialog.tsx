@@ -263,7 +263,7 @@ export function SendTranslationDialog({
                 ) : null
               }
             >
-              <SetValue icon={<ClockIcon className="size-3.5" aria-hidden />}>
+              <SetValue icon={<ClockIcon className="size-4" aria-hidden />}>
                 {intl.formatDate(lastSend.sentAt, { dateStyle: "medium", timeStyle: "short" })}
               </SetValue>
             </OptionRow>

@@ -215,7 +215,7 @@ export function DocumentEditorBlockHandle({
             />
           }
         >
-          <PlusIcon className="size-3.5" />
+          <PlusIcon />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.addBlock)}</TooltipContent>
       </Tooltip>
@@ -236,7 +236,7 @@ export function DocumentEditorBlockHandle({
               />
             }
           >
-            <DotsSixVerticalIcon className="size-4" weight="bold" />
+            <DotsSixVerticalIcon weight="bold" />
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(messages.blockMenu)}</TooltipContent>
         </Tooltip>
@@ -272,7 +272,7 @@ export function DocumentEditorBlockHandle({
                 disabled={nothingToTranslate || isOutOfCredit(aiCost)}
                 onClick={() => onTranslateBlock(blockPos)}
               >
-                <UnicornIcon className="size-4" />
+                <UnicornIcon />
                 {nothingToTranslate ? (
                   <Box
                     tagName="span"
@@ -297,11 +297,11 @@ export function DocumentEditorBlockHandle({
             ) : null}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={duplicate}>
-              <CopyIcon className="size-4" />
+              <CopyIcon />
               {intl.formatMessage(messages.duplicate)}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={remove}>
-              <TrashIcon className="size-4" />
+              <TrashIcon />
               {intl.formatMessage(messages.delete)}
             </DropdownMenuItem>
           </DropdownMenuContent>

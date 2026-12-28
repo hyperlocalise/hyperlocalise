@@ -252,7 +252,7 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
       aria-label={intl.formatMessage(rowChecksMessages.formatCheckLoading)}
       className={cn("flex items-center gap-1", className)}
     >
-      <Spinner size="xs" />
+      <Spinner size="sm" />
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...rowChecksMessages.formatCheckLoading} />
       </Text>

@@ -259,11 +259,7 @@ export function ContentEditorCommentThreadItem({
               <TooltipTrigger
                 render={
                   <Button variant="ghost" size="sm" onClick={() => void toggleFollowing()}>
-                    {isFollowed ? (
-                      <BellSlashIcon className="size-4" />
-                    ) : (
-                      <BellIcon className="size-4" />
-                    )}
+                    {isFollowed ? <BellSlashIcon /> : <BellIcon />}
                     <FormattedMessage
                       {...(isFollowed ? threadMessages.unfollow : threadMessages.follow)}
                     />
@@ -279,7 +275,7 @@ export function ContentEditorCommentThreadItem({
           ) : null}
           {!isResolved && canAddComment && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
-              <ArrowBendUpLeftIcon className="size-4" />
+              <ArrowBendUpLeftIcon />
               <FormattedMessage {...threadMessages.reply} />
             </Button>
           ) : null}
@@ -301,7 +297,7 @@ export function ContentEditorCommentThreadItem({
               pending={resolvingThis}
               disabled={isBusy || isResolvingComment}
             >
-              <CheckIcon className="size-4" data-icon="inline-start" />
+              <CheckIcon data-icon="inline-start" />
               <FormattedMessage {...threadMessages.resolve} />
             </Button>
           ) : null}

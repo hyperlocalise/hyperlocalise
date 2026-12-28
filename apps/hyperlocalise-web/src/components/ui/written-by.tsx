@@ -68,7 +68,7 @@ export function WrittenBy({ writer }: { writer: Writer }) {
       data-writer={writer}
       className="inline-flex shrink-0 items-center gap-1 align-bottom whitespace-nowrap text-foreground"
     >
-      <WriterGlyph aria-hidden className={cn("size-[1.2em] shrink-0", iconClassName)} />
+      <WriterGlyph aria-hidden className={cn("size-icon shrink-0", iconClassName)} />
       <FormattedMessage {...label} />
     </span>
   );

@@ -330,7 +330,7 @@ export function DictionaryWordsPanel({
         disabled={removing}
         onClick={() => onRemove(word)}
       >
-        <XIcon className="size-3" weight="bold" />
+        <XIcon weight="bold" />
       </Button>
     );
 

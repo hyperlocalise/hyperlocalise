@@ -242,7 +242,6 @@ export function ViewToolbarIconButton({
             aria-label={label}
             data-active={active ? "" : undefined}
             shape="pill"
-            iconSize="large"
             {...withoutLayoutOverrides(props)}
           />
         }
@@ -574,7 +573,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                         />
                       }
                     >
-                      <DotsThreeIcon className="size-4" weight="bold" aria-hidden />
+                      <DotsThreeIcon className="size-3.5" weight="bold" aria-hidden />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {canUpdate ? (
@@ -803,7 +802,6 @@ export function ViewToolbarDisplayMenu<
                   aria-label={displayLabel}
                   data-active={active ? "" : undefined}
                   shape="pill"
-                  iconSize="large"
                   {...triggerProps}
                 />
               }

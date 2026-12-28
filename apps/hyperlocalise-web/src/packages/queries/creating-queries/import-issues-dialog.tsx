@@ -91,7 +91,7 @@ const createTypeValues: IssueSheetImportColumnType[] = ["text", "long_text", "se
 const CREATE_TYPE_ICONS: Record<IssueSheetImportColumnType, ReactNode> = {
   text: <TextTIcon aria-hidden className="size-3.5" />,
   long_text: <TextAlignLeftIcon aria-hidden className="size-3.5" />,
-  select: <ListIcon aria-hidden className="size-3.5" />,
+  select: <ListIcon aria-hidden className="size-4" />,
 };
 
 const SYSTEM_FIELD_ICONS: Record<IssueSheetSystemField, ReactNode> = {

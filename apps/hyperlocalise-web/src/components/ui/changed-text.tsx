@@ -75,7 +75,7 @@ export function ChangedText({
         </Mark>
         <ArrowRightIcon
           aria-hidden
-          className="mx-1.5 inline size-3 align-baseline text-muted-foreground rtl:rotate-180"
+          className="mx-1.5 inline size-icon align-baseline text-muted-foreground rtl:rotate-180"
         />
         <Mark kind="added" isolate>
           {renderText(newText)}

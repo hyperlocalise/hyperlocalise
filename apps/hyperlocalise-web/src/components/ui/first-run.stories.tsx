@@ -40,10 +40,10 @@ function TermsPreview() {
         renderRow={({ source, target }, delay) => (
           <>
             <FirstRunLine width={source} />
-            <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
+            <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
             <FirstRunLine width={target} delay={delay} />
             <FirstRunMark delay={delay}>
-              <CheckIcon weight="bold" className="size-3 text-foreground" />
+              <CheckIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}
@@ -126,7 +126,7 @@ export const DocumentPreview: Story = {
             <>
               <FirstRunLine width={width} />
               <FirstRunMark delay={delay}>
-                <CheckIcon weight="bold" className="size-3 text-foreground" />
+                <CheckIcon weight="bold" className="size-3.5 text-foreground" />
               </FirstRunMark>
             </>
           )}

@@ -319,9 +319,7 @@ function DriveFolderTreeRow({
           aria-busy={isExpanding}
           aria-label={expandLabel}
         >
-          <CaretRightIcon
-            className={cn("size-4 transition-transform", node.expanded && "rotate-90")}
-          />
+          <CaretRightIcon className={cn("transition-transform", node.expanded && "rotate-90")} />
         </Button>
       ) : (
         <span className="inline-flex size-6 shrink-0" aria-hidden />

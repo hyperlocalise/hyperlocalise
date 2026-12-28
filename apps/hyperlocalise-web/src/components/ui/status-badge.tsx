@@ -81,9 +81,9 @@ const statusBadgeVariants = cva(
     variants: {
       size: {
         default: "h-5 gap-1.5 text-xs [&>svg]:size-3.5",
-        sm: "h-5 gap-1 text-2xs [&>svg]:size-3",
+        sm: "h-5 gap-1 text-2xs [&>svg]:size-3.5",
         /** 16px high, for a line of small text. */
-        xs: "h-4 gap-1 text-2xs leading-none [&>svg]:size-3",
+        xs: "h-4 gap-1 text-2xs leading-none [&>svg]:size-3.5",
       },
       /** For values that arrive in lower case, such as a status from an API. */
       capitalization: {

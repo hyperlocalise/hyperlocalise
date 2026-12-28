@@ -117,7 +117,7 @@ export function TextFrames({
           )}
         >
           {number}
-          {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
+          {StateIcon ? <StateIcon aria-hidden className="size-3.5" /> : null}
         </span>
       </button>
     );

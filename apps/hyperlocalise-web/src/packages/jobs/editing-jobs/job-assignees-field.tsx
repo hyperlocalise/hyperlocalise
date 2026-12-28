@@ -176,7 +176,7 @@ export function JobAssigneesField({
           >
             <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
           </Text>
-          <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+          <CaretDownIcon className="shrink-0 text-muted-foreground" />
         </PopoverTrigger>
         <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
           <Command>

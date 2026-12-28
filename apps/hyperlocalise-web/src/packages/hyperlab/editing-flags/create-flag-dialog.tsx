@@ -133,7 +133,7 @@ export function HyperlabCreateFlagDialog({
               {
                 value: "experiment",
                 label: intl.formatMessage(flagKindBadgeMessages.kindExperiment),
-                icon: <FlaskIcon aria-hidden className="size-3.5" />,
+                icon: <FlaskIcon aria-hidden className="size-4" />,
               },
               {
                 value: "config",

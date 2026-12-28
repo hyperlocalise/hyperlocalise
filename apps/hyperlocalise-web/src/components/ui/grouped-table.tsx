@@ -592,7 +592,7 @@ export function RowDetailsButton({
       }}
     >
       <CaretRightIcon
-        className={cn("size-3.5 transition-transform", open ? "rotate-90" : "rtl:-scale-x-100")}
+        className={cn("transition-transform", open ? "rotate-90" : "rtl:-scale-x-100")}
       />
     </Button>
   );

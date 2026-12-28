@@ -292,7 +292,7 @@ export const ContentEditorEditorCommentsSection = observer(
               onClick={onOpenIssueSheet}
               disabled={isPostingComment || isResolvingComment}
             >
-              <ChatTextIcon className="size-4" />
+              <ChatTextIcon />
               <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
             </Button>
           ) : (

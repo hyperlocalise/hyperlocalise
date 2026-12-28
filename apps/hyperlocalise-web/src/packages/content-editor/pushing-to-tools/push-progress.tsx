@@ -209,7 +209,7 @@ export function ContentEditorPushRefreshButton({
           />
         }
       >
-        <ArrowClockwiseIcon className="size-3.5" aria-hidden />
+        <ArrowClockwiseIcon aria-hidden />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>

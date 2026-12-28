@@ -135,7 +135,7 @@ export function IssueCommentComposer({
             aria-label={intl.formatMessage(messages.send)}
             onClick={() => void handleSubmit()}
           >
-            <PaperPlaneRightIcon className="size-3.5" />
+            <PaperPlaneRightIcon />
           </Button>
         </Box>
       </div>
@@ -192,7 +192,7 @@ export function IssueCommentComposer({
           aria-label={intl.formatMessage(messages.send)}
           onClick={() => void handleSubmit()}
         >
-          <PaperPlaneRightIcon className="size-3.5" />
+          <PaperPlaneRightIcon />
         </Button>
       </Box>
     </div>

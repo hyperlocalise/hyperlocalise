@@ -87,7 +87,7 @@ function filterCategories(
               {
                 value: "agent",
                 label: intl.formatMessage(listMessages.typeAgent),
-                icon: <UnicornIcon className="size-4" />,
+                icon: <UnicornIcon className="size-3.5" />,
               },
               {
                 value: "workflow",

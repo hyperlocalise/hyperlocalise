@@ -57,7 +57,7 @@ export function AiCreditByFeatureCard({
           children: (
             <>
               <FormattedMessage {...messages.viewAiUsage} />
-              <ArrowRightIcon aria-hidden className="size-3.5 rtl:-scale-x-100" />
+              <ArrowRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
             </>
           ),
         })}

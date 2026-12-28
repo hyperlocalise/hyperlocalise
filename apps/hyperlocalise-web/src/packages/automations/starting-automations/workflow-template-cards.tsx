@@ -134,7 +134,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         const StepIcon = step.icon;
         return (
           <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
-            {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
+            {index > 0 ? <CaretRightIcon className="size-3.5 text-subtle-foreground" /> : null}
             <Box
               tagName="span"
               display="inline-flex"
@@ -289,7 +289,7 @@ export function WorkflowTemplateCards({
                         {creating ? null : (
                           <ArrowRightIcon
                             aria-hidden
-                            className="size-3 transition-transform group-hover:translate-x-0.5"
+                            className="size-3.5 transition-transform group-hover:translate-x-0.5"
                           />
                         )}
                       </Box>

@@ -140,7 +140,7 @@ export function IntegrationRowFrame({
   const stateLabel = state ? <ConnectionState state={state} syncs={syncs} /> : null;
   const rowDescription = loadFailed ? (
     <Text tagName="span" size="inherit" tone="critical">
-      <WarningCircleIcon className="me-1 inline size-4 align-text-bottom" aria-hidden />
+      <WarningCircleIcon className="me-1 inline size-3.5 align-text-bottom" aria-hidden />
       {description}
     </Text>
   ) : (
@@ -285,7 +285,7 @@ export function IntegrationRow({
         ) : action === "open" && openLink ? (
           <Button variant="outline" size="sm" render={openLink}>
             <FormattedMessage {...integrationRowMessages.open} />
-            <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
+            <ArrowRightIcon className="rtl:-scale-x-100" />
           </Button>
         ) : action === "view-only" && state && !isBroken ? (
           <LockedLabel kind="viewOnly">
@@ -311,7 +311,7 @@ export function IntegrationRow({
             <FormattedMessage
               {...(isBroken ? integrationRowMessages.reconnect : integrationRowMessages.connect)}
             />
-            <ArrowSquareOutIcon className="size-3.5" />
+            <ArrowSquareOutIcon />
           </Button>
         ) : showPanel ? (
           <SheetTrigger
