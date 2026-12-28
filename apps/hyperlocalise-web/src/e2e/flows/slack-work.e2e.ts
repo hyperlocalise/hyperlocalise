@@ -164,9 +164,11 @@ describe("work from Slack", () => {
           pay: "[fr-FR] Pay {amount}",
         },
       });
-      expect(result[1]!.text).toContain("Here's the translation into");
-      expect(result[1]!.text).toContain("fr-FR");
-      expect(result[1]!.text).toContain(`/projects/${site.projectId}/jobs/${jobs[0]!.id}`);
+      expect(result[1]!.text).toContain("Translated: checkout.json");
+      expect(result[1]!.text).toContain("French (France)");
+      expect(JSON.stringify(result[1]!.blocks)).toContain(
+        `/projects/${site.projectId}/jobs/${jobs[0]!.id}`,
+      );
 
       // It is told once.
       await runCron("job-change-events");
@@ -194,9 +196,9 @@ describe("work from Slack", () => {
 
       await runCron("job-change-events");
       const [, , failure] = await waitForSlackReplies(ann, channel, asked, 3);
-      expect(failure!.text).toContain("I couldn't translate");
+      expect(failure!.text).toContain("Couldn't translate");
       expect(failure!.text).toContain("broken.json");
-      expect(failure!.text).toContain(`/jobs/${queued!.id}`);
+      expect(JSON.stringify(failure!.blocks)).toContain(`/jobs/${queued!.id}`);
       expect(failure!.files ?? []).toEqual([]);
     },
     TEST_TIMEOUT_MS,

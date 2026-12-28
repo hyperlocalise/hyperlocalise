@@ -96,3 +96,34 @@ export function arrangeNotifications(
     late: waiting.filter(({ type }) => LATE_TYPES.has(type)).length,
   };
 }
+
+/** Whether its date is when something is due, and not an update that has nothing to do with it. */
+const HAS_DUE_DATE: ReadonlySet<IssueNotificationType> = new Set([
+  "job_assigned",
+  "job_ready_for_review",
+  "job_opened",
+  "job_available",
+  "job_unclaimed",
+  "job_due_soon",
+  "job_overdue",
+  "job_due_changed",
+  "job_marked_urgent",
+  "job_late",
+  "approval_requested",
+  "approval_due_soon",
+  "project_due_soon",
+  "project_overdue",
+]);
+
+export function showsDueDate({ type, dueAt }: EmailNotificationItem): boolean {
+  return Boolean(dueAt) && HAS_DUE_DATE.has(type);
+}
+
+/** How many languages an update among others names before "14 more". */
+export const LANGUAGES_IN_LIST = 2;
+
+/** The languages to name, and how many are left. One more is named rather than "1 more". */
+export function visibleLanguages({ targetLocales = [] }: EmailNotificationItem, limit: number) {
+  const shown = targetLocales.length <= limit + 1 ? targetLocales : targetLocales.slice(0, limit);
+  return { shown, hidden: targetLocales.length - shown.length };
+}

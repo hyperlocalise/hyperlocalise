@@ -527,6 +527,8 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Mail apps block pictures and change colors, so an icon, a flag or a color never says something alone. Icons and flags are PNGs, drawn by `vp run generate:email-images`: Windows has no flag emoji, and not every mail app draws an SVG.
   Why: a translator reads these on a phone between other work, and in the old emails late work looked like everything else.
   Example: [`issue-inbox-notifications-email.stories.tsx`](apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.stories.tsx).
+  Slack messages start with a colored circle ([`slack-look.ts`](apps/hyperlocalise-web/src/lib/agents/slack/slack-look.ts)): red is late or failed, yellow waits for someone, blue is new, green is done. The facts are on the next line, and the button is last. Words that a person or the agent wrote go out as written.
+  What goes to a client, such as a quote, carries the workspace's name and not ours. An Excel file has real numbers and dates, the result first, and status words in color ([`xlsx-workbook.ts`](apps/hyperlocalise-web/src/lib/spreadsheet/xlsx-workbook.ts)). A CSV file keeps its columns, because other tools read them. A message never shows an id or an error code.
   <!-- 2026-12-28: chose "A. Facts card" from three mock-ups (HL-2641) -->
 
 ## Interaction

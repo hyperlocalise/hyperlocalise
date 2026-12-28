@@ -67,35 +67,20 @@ export const quoteDialogMessages = defineMessages({
     description: "Error when the browser blocked the window the quote prints from",
   },
   quoteHeading: {
-    id: "ADCACm3JCm",
+    id: "tsVkxJJqXy",
     defaultMessage: "Quote",
-    description: "Heading of the printed quote",
+    description: "Printed quote: what it is, before its reference, such as: Quote PO-77",
   },
   forLabel: {
-    id: "GNRst3mkEp",
+    id: "bqnsMlP8m5",
     defaultMessage: "For",
-    description: "Printed quote: label before the client's name",
-  },
-  referenceLabel: {
-    id: "HbgaiK6lwD",
-    defaultMessage: "Reference",
-    description: "Printed quote: label before the reference",
-  },
-  dateLabel: {
-    id: "NEQy77Ea4m",
-    defaultMessage: "Date",
-    description: "Printed quote: label before the day it was made",
+    description: "Printed quote: before the client's name, such as: For Globex",
   },
   validUntilLabel: {
-    id: "JJyz0weOSs",
+    id: "BGUWrPTaM6",
     defaultMessage: "Valid until",
-    description: "Printed quote: label before the last day it is valid",
-  },
-  unitsLabel: {
-    id: "yeRN72drMy",
-    defaultMessage: "Units",
     description:
-      "Printed quote: label before what the quantities count, such as Words or Characters with spaces",
+      "Printed quote: before the last day it is valid, such as: Valid until January 11, 2027",
   },
   languageColumn: {
     id: "9kMg9gI45r",
@@ -137,6 +122,11 @@ export const quoteDialogMessages = defineMessages({
     id: "0xSyRfkQnM",
     defaultMessage: "No rate",
     description: "Printed quote: shown instead of a rate when the language has none",
+  },
+  notInTotal: {
+    defaultMessage: "Not in total",
+    id: "yHo9WvNrom",
+    description: "Printed quote: shown instead of an amount when the language has no rate",
   },
   unpricedNote: {
     id: "szOL5qoqCJ",

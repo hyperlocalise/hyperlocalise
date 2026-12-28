@@ -206,12 +206,16 @@ describe("sending", () => {
     const { channel, blocks, text } = messages()[0]!.body;
     expect(channel).toBe("U1");
     expect(text).not.toContain("<");
-    const [block] = JSON.parse(blocks!);
+    const [block, actions] = JSON.parse(blocks!);
+    const url = expect.stringContaining(`/inbox/notifications/${id}`);
     expect(block.type).toBe("rich_text");
-    expect(block.elements[0].elements[0]).toMatchObject({
-      type: "link",
-      url: expect.stringContaining(`/inbox/notifications/${id}`),
-    });
+    expect(block.elements[0].elements).toEqual([
+      { type: "text", text: "🟡 " },
+      { type: "text", text: "AI credit is low:", style: { bold: true } },
+      { type: "text", text: " " },
+      { type: "link", text: "AI credit <!channel>", url, style: { bold: true } },
+    ]);
+    expect(actions.elements).toEqual([expect.objectContaining({ type: "button", url })]);
     expect(await slackedAt(id)).not.toBeNull();
   });
 
@@ -247,7 +251,9 @@ describe("sending", () => {
     expect(messages()).toEqual([]);
     await slackService.runSweep(new Date(Date.now() + 10 * 60 * 1000));
     expect(messages()).toHaveLength(1);
-    expect(JSON.parse(messages()[0]!.body.blocks!)[0].elements).toHaveLength(2);
+    const [updates, actions] = JSON.parse(messages()[0]!.body.blocks!);
+    expect(updates.elements).toHaveLength(2);
+    expect(actions.elements[0].url).toMatch(/\/inbox$/);
 
     const unsure = await notify();
     slack.answers["chat.postMessage"] = new Error("timeout");

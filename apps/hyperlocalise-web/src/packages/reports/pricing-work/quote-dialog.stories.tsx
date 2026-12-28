@@ -24,6 +24,7 @@ const meta = {
   tags: ["autodocs"],
   parameters: { layout: "padded" },
   args: {
+    sender: { name: "Acme", flagUrl: () => null },
     estimate: { ...reportsCostEstimate, unit: "words" },
     today: reportsToday,
     onDownload: failedDownload,

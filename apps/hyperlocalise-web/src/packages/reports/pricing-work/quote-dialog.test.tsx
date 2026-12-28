@@ -38,6 +38,7 @@ function renderDialog(estimate: CostEstimateReport) {
   render(
     <IntlProvider locale="en" messages={{}}>
       <QuoteDialog
+        sender={{ name: "Acme", flagUrl: () => null }}
         estimate={estimate}
         today="2026-10-21"
         onDownload={onDownload}
@@ -92,13 +93,20 @@ describe("QuoteDialog", () => {
         .map((item) => item.textContent),
     ).toEqual(each.caveats);
 
-    const html = quoteDocument(createIntl({ locale: "en", messages: {} }), each.estimate, {
-      client: "",
-      reference: "",
-      validDays: 30,
-      issued: "2026-10-21",
-    });
+    const html = quoteDocument(
+      createIntl({ locale: "en", messages: {} }),
+      each.estimate,
+      {
+        client: "",
+        reference: "",
+        validDays: 30,
+        issued: "2026-10-21",
+      },
+      { name: "Acme <b>", flagUrl: () => "/flags/fr.png" },
+    );
     const printed = new DOMParser().parseFromString(html, "text/html");
+    expect(printed.querySelector("header strong")?.textContent).toBe("Acme <b>");
+    expect(printed.querySelector("td img")?.getAttribute("src")).toBe("/flags/fr.png");
     expect(Array.from(printed.querySelectorAll(".note"), (note) => note.textContent)).toEqual(
       each.caveats,
     );

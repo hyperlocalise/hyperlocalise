@@ -24,7 +24,8 @@ import {
   Text,
 } from "react-email";
 
-import { getLocaleFlagEmoji, localeBadgeCode, localeDirection } from "@/lib/i18n/locales";
+import { flagRegion } from "@/lib/i18n/flag-region";
+import { localeBadgeCode, localeDirection } from "@/lib/i18n/locales";
 
 import { EMAIL_TONES, toneOfIcon, type EmailIcon, type EmailTone } from "./email-icons";
 
@@ -413,10 +414,10 @@ export function EmailButton({ href, children }: { href: string; children: ReactN
 
 /** The flag of a language, or its letters when it has no single country. Its name goes beside it. */
 function EmailFlag({ imagesUrl, locale, readerLocale }: EmailImages & EmailLanguageProps) {
-  const flag = getLocaleFlagEmoji(locale);
+  const region = flagRegion(locale);
   const { end } = sides(readerLocale);
   const gap = end === "right" ? { marginRight: 6 } : { marginLeft: 6 };
-  if (!flag) {
+  if (!region) {
     return (
       <span
         aria-hidden
@@ -435,9 +436,6 @@ function EmailFlag({ imagesUrl, locale, readerLocale }: EmailImages & EmailLangu
       </span>
     );
   }
-  const region = Array.from(flag)
-    .map((letter) => String.fromCharCode(letter.codePointAt(0)! - 0x1f1e6 + 97))
-    .join("");
   return (
     <img
       src={`${imagesUrl}/flags/${region}.png`}
