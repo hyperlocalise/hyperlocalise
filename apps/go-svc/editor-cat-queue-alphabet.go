@@ -20,8 +20,16 @@ func editorCatQueueTextCollation(ctx context.Context, tx pgx.Tx, project editorC
 	default:
 		return "", nil
 	}
+	return alphabetCollation(ctx, tx, locale)
+}
+
+// alphabetCollation returns the PostgreSQL collation of a language, or the one for all languages
+// when it has none or locale is empty. It is "" when the database has no ICU collations.
+func alphabetCollation(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, locale string) (string, error) {
 	var collation string
-	err := tx.QueryRow(ctx, `
+	err := db.QueryRow(ctx, `
         select collname::text from pg_collation
         where collname::text = any($1::text[]) and collprovider = 'i' and collnamespace = 'pg_catalog'::regnamespace
         order by array_position($1::text[], collname::text)

@@ -80,6 +80,26 @@ export const memoryEntryToolbarMessages = defineMessages({
     id: "8UVXVLYDSf",
     description: "Sort option for translation memory entry modified time",
   },
+  sortSource: {
+    defaultMessage: "Source",
+    id: "BCfYXKMeo1",
+    description: "Sort option for translation memory entry source text",
+  },
+  sortTranslation: {
+    defaultMessage: "Translation",
+    id: "o56huf4DgA",
+    description: "Sort option for translation memory entry translated text",
+  },
+  sortReview: {
+    defaultMessage: "Review",
+    id: "TXF/C1anrD",
+    description: "Sort option for translation memory entry review state, drafts first",
+  },
+  sortUsed: {
+    defaultMessage: "Used",
+    id: "umg8J+RDu8",
+    description: "Sort option for how many times a translation memory entry was suggested",
+  },
   chipSameAsSource: {
     defaultMessage: "Same as source",
     id: "0yPPbm/1Fr",
