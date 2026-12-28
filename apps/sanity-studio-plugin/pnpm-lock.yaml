@@ -13,7 +13,7 @@ overrides:
   js-yaml@3: 3.15.3
   smol-toml: 1.9.1
   uuid@<11.1.1: 11.1.1
-  tar@^8.0.0: 8.1.12
+  tar@^8.0.0: 8.2.1
   tar@^7.0.0: 7.5.24
 
 importers:
@@ -4233,10 +4233,6 @@ packages:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
     engines: {node: '>= 4'}
 
-  ignore@7.0.12:
-    resolution: {integrity: sha512-/8UvqAPU9DGTI9k4mxtf49U37Isfwr8Uts96+SBHIkFxPJnHS0Ew4f00sM4Scd8V8EjM0jUNtVDdv1kPdt35lg==}
-    engines: {node: '>= 4'}
-
   ignore@7.0.17:
     resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
     engines: {node: '>= 4'}
@@ -5633,8 +5629,8 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.1.12:
-    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
+  tar@8.2.1:
+    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -8654,7 +8650,7 @@ snapshots:
       smol-toml: 1.9.1
       string-argv: 0.4.0
       string-width: 7.2.0
-      tar: 8.1.12
+      tar: 8.2.1
       tar-stream: 3.3.0
       tinyglobby: 0.2.17
       valibot: 1.6.0(typescript@6.0.3)
@@ -9284,7 +9280,7 @@ snapshots:
       open: 11.0.4
       rxjs: 7.8.2
       semver: 7.8.6
-      tar: 8.1.12
+      tar: 8.2.1
       vite: 8.4.1(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
@@ -10414,7 +10410,7 @@ snapshots:
     dependencies:
       '@sindresorhus/merge-streams': 4.0.0
       fast-glob: 3.3.3
-      ignore: 7.0.12
+      ignore: 7.0.17
       is-path-inside: 4.0.0
       micromatch: 4.0.8
       slash: 5.1.0
@@ -10543,8 +10539,6 @@ snapshots:
       minimatch: 3.1.5
 
   ignore@5.3.2: {}
-
-  ignore@7.0.12: {}
 
   ignore@7.0.17: {}
 
@@ -11192,7 +11186,7 @@ snapshots:
 
   parse-json@5.2.0:
     dependencies:
-      '@babel/code-frame': 7.29.17
+      '@babel/code-frame': 7.29.20
       error-ex: 1.3.4
       json-parse-even-better-errors: 2.3.1
       lines-and-columns: 1.2.4
@@ -11830,7 +11824,7 @@ snapshots:
   skills@1.11.0:
     dependencies:
       nostics: 1.4.0
-      tar: 8.1.12
+      tar: 8.2.1
       yaml: 2.9.1
 
   slash@3.0.0: {}
@@ -11972,7 +11966,7 @@ snapshots:
       globby: 16.2.4
       globjoin: 0.1.4
       html-tags: 5.1.0
-      ignore: 7.0.12
+      ignore: 7.0.17
       import-meta-resolve: 4.2.0
       mathml-tag-names: 4.0.0
       meow: 14.1.0
@@ -12056,7 +12050,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.1.12: {}
+  tar@8.2.1: {}
 
   teex@1.0.1:
     dependencies:
