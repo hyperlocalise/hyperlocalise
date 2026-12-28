@@ -99,8 +99,6 @@ type postgresStore struct {
 	lockPool *pgxpool.Pool
 }
 
-const finishLockPrefix = "file_translation_finish:"
-
 // Lock takes a session advisory lock on a connection held until unlock, so two deliveries of the
 // same finish message never work at once. A Lambda that dies drops its connection and the lock
 // with it.
@@ -113,7 +111,7 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 	if err != nil {
 		return nil, false, fmt.Errorf("acquire lock connection: %w", err)
 	}
-	key := finishLockPrefix + jobID
+	key := pipeline.FinishLockPrefix + jobID
 	var acquired bool
 	if err := conn.QueryRow(ctx, `select pg_try_advisory_lock(hashtextextended($1, 0))`, key).Scan(&acquired); err != nil {
 		conn.Release()

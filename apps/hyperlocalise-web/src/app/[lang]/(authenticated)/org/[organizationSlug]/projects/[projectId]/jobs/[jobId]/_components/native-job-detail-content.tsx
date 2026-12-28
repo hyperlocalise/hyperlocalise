@@ -30,6 +30,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
 import { jobAiCreditMessages } from "@/packages/jobs/viewing-jobs/job-ai-credit.messages";
 import { useJobAiSpend } from "./use-job-ai-spend";
+import { useUndoJobTranslations } from "./use-undo-job-translations";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import Link from "next/link";
@@ -140,6 +141,7 @@ import {
   canMarkTaskDone,
   canReopenTask,
   canRetryJob,
+  canUndoTranslations,
   retryableLanguageCount,
   isProviderBackedJob,
 } from "./job-detail-types";
@@ -587,7 +589,16 @@ export function NativeJobDetailContent({
     },
   });
 
+  const undoTranslations = useUndoJobTranslations({
+    organizationSlug,
+    projectId,
+    jobId,
+    locales: job ? readJobTargetLocales(job.inputPayload) : [],
+    onStart: clearFailures,
+  });
+
   const jobActionPending =
+    undoTranslations.isPending ||
     retryJob.isPending ||
     markJobFailed.isPending ||
     cancelJob.isPending ||
@@ -871,6 +882,10 @@ export function NativeJobDetailContent({
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
+  // For managers only, as go-svc's route.
+  const showUndoTranslations = Boolean(
+    job && !taskOwnerOnly && canEditJobFields && canManageAnyJobs && canUndoTranslations(job),
+  );
   const showMarkDone = Boolean(
     job &&
     (canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
@@ -1036,6 +1051,7 @@ export function NativeJobDetailContent({
       editorIsSecondary={(isFailed && showRetry) || job.claimableByMe || answerState === "offered"}
       retry={retryInHeader ? retryButton : null}
       onCancel={statusChanges.onCancel}
+      onUndoTranslations={showUndoTranslations ? undoTranslations.ask : undefined}
       onMarkFailed={statusChanges.onMarkFailed}
       disabled={jobActionPending}
       onAct={() => {
@@ -1049,7 +1065,8 @@ export function NativeJobDetailContent({
       <JobDetailTaskView
         jobId={jobId}
         headerDone={done.markAt("header")}
-        headerNotice={retryInNotice ? null : failure.notice}
+        // A failure of another action comes first: the result of an undo can stay until it is closed.
+        headerNotice={(retryInNotice ? null : failure.notice) ?? undoTranslations.notice}
         title={
           <JobDetailEditableTitle
             title={jobName}
@@ -1217,6 +1234,8 @@ export function NativeJobDetailContent({
             : undefined
         }
       />
+
+      {undoTranslations.dialog}
 
       <MarkJobFailedDialog
         open={markFailedDialogOpen}

@@ -876,6 +876,7 @@ export function JobRunTimeline({
           )}
         </CollapsibleTrigger>
         <CollapsibleContent>
+          {/* oxlint-disable-next-line hyperlocalise/no-hand-made-history -- The steps of one run, with how long each took. */}
           <Box tagName="ol" paddingTop="1u">
             {groups.map(({ step, context, reuse }) => {
               const active =

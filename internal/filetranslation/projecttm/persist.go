@@ -285,6 +285,10 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	for _, row := range before {
 		current[strings.ToLower(row.keyID)] = row
 	}
+	undone, err := undoneTranslations(ctx, tx, in.JobID, startedAt, before)
+	if err != nil {
+		return nil, nil, err
+	}
 	written := make([]translationWrite, 0, len(batch))
 	for _, write := range batch {
 		// Saved by an earlier delivery, and perhaps locked or reviewed since.
@@ -299,8 +303,13 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 			continue
 		}
 		// A translation someone changed after the job started keeps their text.
-		if row, ok := current[strings.ToLower(write.keyID)]; ok && changedSinceJobStarted(row, in.JobID, startedAt) {
-			continue
+		if row, ok := current[strings.ToLower(write.keyID)]; ok {
+			if madeAt, ok := undone[row.id]; ok {
+				row.updatedAt = madeAt
+			}
+			if changedSinceJobStarted(row, in.JobID, startedAt) {
+				continue
+			}
 		}
 		written = append(written, write)
 	}
@@ -362,6 +371,51 @@ func changedSinceJobStarted(row translationSnapshot, jobID string, startedAt tim
 	writtenByJob := row.provenance == "translation_job" && row.status == "needs_review" &&
 		row.sourceJobID != nil && strings.EqualFold(*row.sourceJobID, jobID)
 	return !writtenByJob && row.updatedAt.After(startedAt)
+}
+
+// undoneTranslations are the translations that hold what an undo of this job put back, with the time
+// that version was made: the zero time when there was none before the job. The undo itself is no
+// change to keep, so that a retry of the job can translate the string again, but a person's edit
+// from between two runs of the job still is (dateUndoneTranslations in the web app).
+func undoneTranslations(ctx context.Context, tx pgx.Tx, jobID string, startedAt time.Time, before map[string]translationSnapshot) (map[string]time.Time, error) {
+	ids := []string{}
+	for _, row := range before {
+		if changedSinceJobStarted(row, jobID, startedAt) {
+			ids = append(ids, row.id)
+		}
+	}
+	undone := map[string]time.Time{}
+	if len(ids) == 0 {
+		return undone, nil
+	}
+	rows, err := tx.Query(ctx, `
+		with revisions as (
+			select translation_id, created_at, operation_id is not distinct from $2 as by_job,
+				coalesce(operation_id like 'undo:%' and lag(operation_id) over history = $2, false) as undoes_job,
+				row_number() over (partition by translation_id order by created_at desc, id desc) = 1 as latest
+			from project_translation_revisions
+			where translation_id = any($1::uuid[])
+			window history as (partition by translation_id order by created_at, id)
+		)
+		select translation_id::text, max(created_at) filter (where not by_job and not undoes_job)
+		from revisions
+		group by translation_id
+		having bool_or(latest and undoes_job)`, ids, "job:"+jobID)
+	if err != nil {
+		return nil, fmt.Errorf("read undone translations: %w", err)
+	}
+	var id string
+	var madeAt *time.Time
+	if _, err := pgx.ForEachRow(rows, []any{&id, &madeAt}, func() error {
+		undone[id] = time.Time{}
+		if madeAt != nil {
+			undone[id] = *madeAt
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("read undone translations: %w", err)
+	}
+	return undone, nil
 }
 
 func snapshotTranslations(ctx context.Context, tx pgx.Tx, organizationID string, keyIDs []string, locale string) (map[string]translationSnapshot, error) {

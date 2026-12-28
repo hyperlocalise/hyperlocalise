@@ -235,6 +235,7 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "project_branch_deleted",
   "project_branch_merged",
   "project_branch_synced",
+  "translations_reverted",
   "project_template_created",
   "project_template_updated",
   "project_template_deleted",
@@ -377,6 +378,21 @@ type ProjectBranchPayload = {
   changedFields?: readonly string[];
   projectId: string;
   targetBranchName?: string;
+};
+
+/** One undo of everything an operation wrote. go-svc writes it (`internal/translationundo`). */
+type TranslationsRevertedPayload = {
+  projectId: string;
+  operationId: string;
+  revertedOperationId: string;
+  /** Set when the undone operation was a job. */
+  jobId?: string;
+  /** Set when only one language was undone. */
+  targetLocale?: string;
+  restoredCount: number;
+  skippedChangedCount: number;
+  skippedLockedCount: number;
+  skippedSourceReviewCount: number;
 };
 
 type LinkedDomainProjectPayload = {
@@ -900,6 +916,7 @@ export type ActivityPayloadByEventType = {
   project_branch_deleted: ProjectBranchPayload;
   project_branch_merged: ProjectBranchPayload;
   project_branch_synced: ProjectBranchPayload;
+  translations_reverted: TranslationsRevertedPayload;
   project_template_created: SafeResourcePayload;
   project_template_updated: SafeResourcePayload;
   project_template_deleted: SafeResourcePayload;
@@ -1047,6 +1064,7 @@ export type ActivityTargetKindByEventType = {
   project_branch_deleted: "project";
   project_branch_merged: "project";
   project_branch_synced: "project";
+  translations_reverted: "project";
   project_template_created: "project_template";
   project_template_updated: "project_template";
   project_template_deleted: "project_template";

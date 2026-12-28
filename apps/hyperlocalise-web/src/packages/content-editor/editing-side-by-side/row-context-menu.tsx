@@ -13,6 +13,9 @@
  * Version 2.0 or later.
  */
 import {
+  ArrowSquareInIcon,
+  ArrowsInLineVerticalIcon,
+  ArrowUUpLeftIcon,
   CheckIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
@@ -20,6 +23,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   LinkIcon,
+  ScissorsIcon,
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -27,29 +31,34 @@ import { JobsIcon, PadlockIcon, QueriesIcon, OpenPadlockIcon } from "@/component
 import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
-import {
-  createContext,
-  useContext,
-  type MouseEvent,
-  type ReactNode,
-  type SyntheticEvent,
-} from "react";
+import { createContext, useContext, type MouseEvent, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
 import { contentEditorSegmentActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
-import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import type {
+  ContentEditorSegment,
+  ContentEditorSegmentStatus,
+} from "@/packages/strings/describing-strings/string-types";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuContextTrigger,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   type DropdownMenuController,
 } from "@/components/ui/dropdown-menu";
+
+import { wantsNativeMenu } from "@/components/ui/row-menu";
+import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
+import { useContentEditorSegmentSendBack } from "@/packages/content-editor/changing-strings/send-back";
+import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
+import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
+import { SegmentStatusBadge } from "@/packages/strings/describing-strings/string-status";
 
 import { contentEditorRowContextMenuMessages as messages } from "./row-context-menu.messages";
 
@@ -69,6 +78,8 @@ export type ContentEditorRowMenuSelectionActions = {
   approveSource?: () => void;
   editLabels?: () => void;
   createTask?: () => void;
+  /** The link to a string, or null when it has none. */
+  shareUrlOf?: (segment: ContentEditorSegment) => string | null;
 };
 
 const RowMenuSelectionContext = createContext<ContentEditorRowMenuSelectionActions | null>(null);
@@ -84,32 +95,13 @@ export type ContentEditorRowMenuStringActions = {
   findSegment: (segmentId: string) => ContentEditorSegment | undefined;
   /** Every form of a plural row that keeps one string per form; undefined for other rows. */
   pluralFormsOf?: (segmentId: string) => readonly ContentEditorSegment[] | undefined;
+  /** Opens the string. */
   focus: (segmentId: string) => void;
+  isOpen: (segmentId: string) => boolean;
   approve?: (segmentId: string) => void;
   targetChange?: (segmentId: string, value: string) => void;
   addToIssueSheet?: (segmentId: string) => void;
-  /** The string's link, known once it is the open row. */
-  shareUrlFor: (segmentId: string) => string | null;
 };
-
-const EDITABLE_TARGET_SELECTOR =
-  'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
-
-/**
- * Leaves the browser's own menu where it is more useful than ours: in a text field, where
- * it offers spelling fixes and paste, and over text the person has selected, to copy it.
- */
-function wantsNativeMenu(event: SyntheticEvent) {
-  const target = event.target;
-  if (target instanceof Element && target.closest(EDITABLE_TARGET_SELECTOR)) return true;
-  const selection = target instanceof Node ? target.ownerDocument?.getSelection() : null;
-  return Boolean(
-    selection &&
-    !selection.isCollapsed &&
-    event.currentTarget instanceof Node &&
-    event.currentTarget.contains(selection.anchorNode),
-  );
-}
 
 /** One row's right-click area. Opening it ticks the row unless it is already ticked. */
 export function ContentEditorRowMenuArea({
@@ -137,17 +129,49 @@ export function ContentEditorRowMenuArea({
   );
 }
 
+/** The status of a string. Until its translation loads, what the list said about it. */
+function knownStatus({
+  status,
+  targetText,
+  targetStatus,
+}: ContentEditorSegment): ContentEditorSegmentStatus {
+  if (status !== "pending" || targetText !== "") return status;
+  if (targetStatus === "approved") return "reviewed";
+  return targetStatus === "translated" ? "needs_review" : "pending";
+}
+
+/** There is nothing to approve yet. An image or a video says so in its own way. */
+function isWithoutTranslation(segment: ContentEditorSegment) {
+  return (
+    (segment.contentKind ?? "text") === "text" &&
+    segment.targetText.trim() === "" &&
+    knownStatus(segment) === "pending"
+  );
+}
+
+/** The status that all of the strings have, or null when they differ. */
+function sharedStatus(segments: readonly ContentEditorSegment[]) {
+  const statuses = new Set(segments.map(knownStatus));
+  const [first] = statuses;
+  return statuses.size === 1 && first ? first : null;
+}
+
 function RowMenuItem({
   icon,
   label,
+  current,
+  disabled,
   onSelect,
 }: {
   icon: ReactNode;
   label: string;
+  /** What the item changes is set to now. */
+  current?: ReactNode;
+  disabled?: boolean;
   onSelect: () => void;
 }) {
   return (
-    <DropdownMenuItem label={label} onSelect={onSelect}>
+    <DropdownMenuItem label={label} current={current} disabled={disabled} onSelect={onSelect}>
       {icon}
       {label}
     </DropdownMenuItem>
@@ -180,6 +204,7 @@ export const ContentEditorRowContextMenu = observer(function ContentEditorRowCon
       <DropdownMenuContent<string>
         aria-label={intl.formatMessage(messages.menuLabel, { count })}
         collisionPadding={8}
+        fadeIn={false}
         // The row it opened on has no focus of its own; returning focus to whatever had it
         // before would open that row again.
         finalFocus="none"
@@ -205,6 +230,8 @@ const RowMenuItems = observer(function RowMenuItems({
 }) {
   const intl = useIntl();
   const openActivity = useSegmentActivityOpener();
+  const segmentEditing = useContentEditorSegmentEditing();
+  const sendBack = useContentEditorSegmentSendBack();
   const checked = selection.getCheckedSegmentIds();
   const count = Math.max(checked.size, 1);
   const single = count === 1;
@@ -221,13 +248,16 @@ const RowMenuItems = observer(function RowMenuItems({
   const anyLocked = selected.some((item) => item.isLocked);
   const anyUnlocked = selected.some((item) => !item.isLocked);
   const anyToApprove = approvable.some(
-    (item) => item.status !== "reviewed" && !isContentEditorSegmentReadOnly(item),
+    (item) =>
+      knownStatus(item) !== "reviewed" &&
+      !isWithoutTranslation(item) &&
+      !isContentEditorSegmentReadOnly(item),
   );
   const label = (descriptor: (typeof messages)[keyof typeof messages]) =>
     intl.formatMessage(descriptor, { count });
 
   const approve = single && row.approve ? () => row.approve?.(segmentId) : selection.approve;
-  const shareUrl = single ? row.shareUrlFor(segmentId) : null;
+  const shareUrl = single && segment ? (selection.shareUrlOf?.(segment) ?? null) : null;
   const canEditText =
     single && segment && row.targetChange && !isContentEditorSegmentReadOnly(segment)
       ? row.targetChange
@@ -235,11 +265,25 @@ const RowMenuItems = observer(function RowMenuItems({
 
   const copyLink = useCopyStringLink();
 
+  const status = sharedStatus(approvable.length > 0 ? approvable : selected);
+  const statusValue = status ? <SegmentStatusBadge status={status} /> : undefined;
+  const canSplit = Boolean(single && segment && segmentEditing?.canEdit(segment));
+  const canSendBack = Boolean(single && segment && sendBack?.canSendBack(segment));
+
+  const openItems =
+    single && segment && !row.isOpen(segmentId) ? (
+      <RowMenuItem
+        icon={<ArrowSquareInIcon aria-hidden />}
+        label={intl.formatMessage(messages.open)}
+        onSelect={() => row.focus(segmentId)}
+      />
+    ) : null;
+
   const reviewItems = [
     selection.approveSource && selected.some((item) => item.sourceReviewPending) ? (
       <RowMenuItem
         key="approve-source"
-        icon={<CheckIcon aria-hidden />}
+        icon={<CheckIcon aria-hidden className="text-success" />}
         label={intl.formatMessage(contentEditorSourceReviewMessages.approve)}
         onSelect={selection.approveSource}
       />
@@ -247,46 +291,26 @@ const RowMenuItems = observer(function RowMenuItems({
     approve && anyToApprove ? (
       <RowMenuItem
         key="approve"
-        icon={<CheckIcon aria-hidden />}
+        icon={<CheckIcon aria-hidden className="text-success" />}
         label={label(messages.approve)}
+        current={statusValue}
         onSelect={approve}
       />
     ) : null,
-    selection.hide && anyVisible ? (
+    canSendBack && segment && sendBack ? (
       <RowMenuItem
-        key="hide"
-        icon={<EyeSlashIcon aria-hidden />}
-        label={label(messages.hide)}
-        onSelect={selection.hide}
-      />
-    ) : null,
-    selection.unhide && anyHidden ? (
-      <RowMenuItem
-        key="unhide"
-        icon={<EyeIcon aria-hidden />}
-        label={label(messages.unhide)}
-        onSelect={selection.unhide}
-      />
-    ) : null,
-    selection.lock && anyUnlocked ? (
-      <RowMenuItem
-        key="lock"
-        icon={<PadlockIcon aria-hidden />}
-        label={label(messages.lock)}
-        onSelect={selection.lock}
-      />
-    ) : null,
-    selection.unlock && anyLocked ? (
-      <RowMenuItem
-        key="unlock"
-        icon={<OpenPadlockIcon aria-hidden />}
-        label={label(messages.unlock)}
-        onSelect={selection.unlock}
+        key="send-back"
+        icon={<ArrowUUpLeftIcon aria-hidden className="text-warning" />}
+        label={intl.formatMessage(contentEditorSegmentSendBackMessages.sendBackAction)}
+        // Approve already says it.
+        current={approve && anyToApprove ? undefined : statusValue}
+        disabled={sendBack.isPending}
+        onSelect={() => sendBack.requestSendBack(segment)}
       />
     ) : null,
   ].filter(Boolean);
 
-  const stringItems =
+  const textItems =
     single && segment
       ? [
           canEditText ? (
@@ -305,14 +329,81 @@ const RowMenuItems = observer(function RowMenuItems({
               onSelect={() => canEditText(segmentId, "")}
             />
           ) : null,
-          shareUrl ? (
+          canSplit && segmentEditing ? (
             <RowMenuItem
-              key="link"
-              icon={<LinkIcon aria-hidden />}
-              label={intl.formatMessage(contentEditorSegmentActionsMessages.copyLink)}
-              onSelect={() => void copyLink(segmentId, shareUrl)}
+              key="split"
+              icon={<ScissorsIcon aria-hidden />}
+              label={intl.formatMessage(contentEditorSegmentEditsMessages.splitAction)}
+              disabled={segmentEditing.isPending}
+              onSelect={() => segmentEditing.requestSplit(segment, row.focus)}
             />
           ) : null,
+          canSplit && segmentEditing ? (
+            <RowMenuItem
+              key="join"
+              icon={<ArrowsInLineVerticalIcon aria-hidden />}
+              label={intl.formatMessage(contentEditorSegmentEditsMessages.joinAction)}
+              disabled={segmentEditing.isPending}
+              onSelect={() => segmentEditing.requestJoinNext(segment, row.focus)}
+            />
+          ) : null,
+        ].filter(Boolean)
+      : [];
+
+  const organiseItems = [
+    selection.lock && anyUnlocked ? (
+      <RowMenuItem
+        key="lock"
+        icon={<PadlockIcon aria-hidden className="text-warning" />}
+        label={label(messages.lock)}
+        onSelect={selection.lock}
+      />
+    ) : null,
+    selection.unlock && anyLocked ? (
+      <RowMenuItem
+        key="unlock"
+        icon={<OpenPadlockIcon aria-hidden className="text-warning" />}
+        label={label(messages.unlock)}
+        onSelect={selection.unlock}
+      />
+    ) : null,
+    selection.hide && anyVisible ? (
+      <RowMenuItem
+        key="hide"
+        icon={<EyeSlashIcon aria-hidden />}
+        label={label(messages.hide)}
+        onSelect={selection.hide}
+      />
+    ) : null,
+    selection.unhide && anyHidden ? (
+      <RowMenuItem
+        key="unhide"
+        icon={<EyeIcon aria-hidden />}
+        label={label(messages.unhide)}
+        onSelect={selection.unhide}
+      />
+    ) : null,
+    selection.editLabels ? (
+      <RowMenuItem
+        key="labels"
+        icon={<TagIcon aria-hidden />}
+        label={intl.formatMessage(messages.labels)}
+        onSelect={selection.editLabels}
+      />
+    ) : null,
+    selection.createTask ? (
+      <RowMenuItem
+        key="task"
+        icon={<JobsIcon aria-hidden />}
+        label={intl.formatMessage(messages.createTask)}
+        onSelect={selection.createTask}
+      />
+    ) : null,
+  ].filter(Boolean);
+
+  const followItems =
+    single && segment
+      ? [
           row.addToIssueSheet ? (
             <RowMenuItem
               key="issue"
@@ -336,44 +427,41 @@ const RowMenuItems = observer(function RowMenuItems({
               }
             />
           ) : null,
+          shareUrl ? (
+            <RowMenuItem
+              key="link"
+              icon={<LinkIcon aria-hidden />}
+              label={intl.formatMessage(contentEditorSegmentActionsMessages.copyLink)}
+              onSelect={() => void copyLink(segmentId, shareUrl)}
+            />
+          ) : null,
         ].filter(Boolean)
       : [];
 
-  const organiseItems = [
-    selection.editLabels ? (
-      <RowMenuItem
-        key="labels"
-        icon={<TagIcon aria-hidden />}
-        label={intl.formatMessage(messages.labels)}
-        onSelect={selection.editLabels}
-      />
-    ) : null,
-    selection.createTask ? (
-      <RowMenuItem
-        key="task"
-        icon={<JobsIcon aria-hidden />}
-        label={intl.formatMessage(messages.createTask)}
-        onSelect={selection.createTask}
-      />
-    ) : null,
-    single ? null : (
-      <RowMenuItem
-        key="clear-selection"
-        icon={<XIcon aria-hidden />}
-        label={intl.formatMessage(messages.clearSelection)}
-        onSelect={selection.clearChecked}
-      />
-    ),
-  ].filter(Boolean);
+  const clearItems = single ? null : (
+    <RowMenuItem
+      icon={<XIcon aria-hidden />}
+      label={intl.formatMessage(messages.clearSelection)}
+      onSelect={selection.clearChecked}
+    />
+  );
 
   const groups = [
+    { id: "open", items: openItems },
     { id: "review", items: reviewItems },
-    { id: "string", items: stringItems },
+    { id: "text", items: textItems },
     { id: "organise", items: organiseItems },
-  ].filter((group) => group.items.length > 0);
+    { id: "follow", items: followItems },
+    { id: "clear", items: clearItems },
+  ].filter(({ items }) => (Array.isArray(items) ? items.length > 0 : items !== null));
 
   return (
     <>
+      {single ? null : (
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{label(messages.selectedStrings)}</DropdownMenuLabel>
+        </DropdownMenuGroup>
+      )}
       {groups.map((group, index) => (
         <DropdownMenuGroup key={group.id}>
           {index > 0 ? <DropdownMenuSeparator /> : null}

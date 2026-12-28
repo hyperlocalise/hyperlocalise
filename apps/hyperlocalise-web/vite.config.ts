@@ -222,6 +222,7 @@ export default defineConfig({
       "hyperlocalise/spacing-steps": "error",
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
+      "hyperlocalise/no-hand-made-history": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-made-side-panel": "error",

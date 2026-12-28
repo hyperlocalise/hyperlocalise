@@ -197,14 +197,32 @@ function DropdownMenuLabel(props: SlotProps<typeof SDK.MenuGroupLabel>) {
   );
 }
 
+/** What a field is set to now, at the end of the item that changes it. */
+function MenuItemValue({ children }: { children?: React.ReactNode }) {
+  if (children === undefined) return null;
+  return (
+    <span
+      data-slot="dropdown-menu-value"
+      className="ms-auto flex max-w-44 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
+    >
+      {children}
+    </span>
+  );
+}
+
 function DropdownMenuItem({
   align = "center",
   variant = "default",
   disabled,
+  current,
   onClick,
+  children,
   ...props
-}: Omit<SlotProps<typeof SDK.MenuItem>, "destructive"> & {
+}: Omit<SlotProps<typeof SDK.MenuItem>, "destructive" | "children"> & {
+  children?: React.ReactNode;
   variant?: "default" | "destructive";
+  /** What the field is set to now, for an item that changes it at once. */
+  current?: React.ReactNode;
   /** `start` keeps the icon beside the first line when the item has a description. */
   align?: keyof typeof ITEM_ALIGN_CLASS_NAMES;
 }) {
@@ -220,7 +238,10 @@ function DropdownMenuItem({
         ITEM_ALIGN_CLASS_NAMES[align],
         "data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive-muted data-destructive:data-highlighted:text-destructive",
       )}
-    />
+    >
+      {children}
+      <MenuItemValue>{current}</MenuItemValue>
+    </SDK.MenuItem>
   );
 }
 
@@ -246,14 +267,7 @@ function DropdownMenuSubTrigger({
       )}
     >
       {children}
-      {value === undefined ? null : (
-        <span
-          data-slot="dropdown-menu-value"
-          className="ms-auto flex max-w-44 min-w-0 items-center gap-1.5 ps-4 text-muted-foreground group-data-open/dropdown-menu-item:text-accent-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground"
-        >
-          {value}
-        </span>
-      )}
+      <MenuItemValue>{value}</MenuItemValue>
       <SDK.MenuItemIcon mirror className={value === undefined ? "ms-auto" : undefined}>
         <CaretRightIcon />
       </SDK.MenuItemIcon>

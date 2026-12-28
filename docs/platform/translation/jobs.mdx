@@ -152,7 +152,7 @@ Either way the job stays in **Jobs** as **Failed**, with its error. If someone r
 
 ## Stop an active native job
 
-For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed.
+For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed. To take back translations that were saved, see [Undo a job's translations](#undo-a-jobs-translations).
 
 When other jobs wait for this one, the dialog asks what you mean:
 
@@ -162,6 +162,22 @@ When other jobs wait for this one, the dialog asks what you mean:
 Cancelling several jobs from the jobs list works the same way: tick **Also cancel the jobs that come after them** to cancel their later steps too.
 
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
+
+## Undo a job's translations
+
+When an AI translation or review job has ended, someone who can manage the project can take back what it saved. Open the job, select **More job actions**, then **Undo translations…**. For a job with several languages, choose one or keep **All languages of the job**.
+
+The strings go back to what they were before the job, and strings that had no translation are empty again. These stay as they are, and the result says how many there are:
+
+- Translations that someone edited or approved after the job.
+- Strings that a person locked. A lock that the job set on an exact translation memory match is removed with its translation.
+- Strings whose source text waits for review.
+
+The undo also removes the drafts that the job saved in translation memories for those strings. Drafts that someone corrected in the memory stay. It doesn't change files, pull requests or releases that were already delivered. The job itself, its cost and its status stay the same.
+
+A large undo takes a while. You can leave the page: it goes on without you. If it stops part way, the strings already undone stay undone, and you can undo again to finish the rest. You can't undo while the job is queued or running, or on a protected branch. If you retry a job after an undo, it translates those strings again.
+
+The workspace's activity log shows one entry for each undo. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/undo-translations`, with an optional `targetLocale`, always answers `202` with an operation to follow.
 
 ## Finish a job for people
 
