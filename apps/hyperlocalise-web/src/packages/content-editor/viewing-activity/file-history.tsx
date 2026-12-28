@@ -404,7 +404,15 @@ function StringChange({ item, showLocale }: { item: FileHistoryItem; showLocale:
           locale={locale}
         />
       ) : string ? (
-        <Text size="small" breakBehavior="word" preserveWhitespace lineClamp={2} dir="auto" lang="">
+        <Text
+          size="small"
+          lineHeight="loose"
+          breakBehavior="word"
+          preserveWhitespace
+          lineClamp={2}
+          dir="auto"
+          lang=""
+        >
           <MessageText text={string.sourceText} />
         </Text>
       ) : null}

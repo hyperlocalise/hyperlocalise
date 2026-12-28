@@ -243,6 +243,39 @@ export const ChangedDuringARun: Story = {
   },
 };
 
+/** From the job's menu, one language can be undone. The rest of the job stays. */
+export const OneLanguageUndone: Story = {
+  args: {
+    now: JOB_ACTIVITY_FIXTURE_START + 9 * 60 * 1000,
+    items: buildJobActivity(
+      [
+        ...partialFailureJobEvents,
+        {
+          id: "undone",
+          jobId: "job_fixture",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          type: "job_undone",
+          locale: "fr-FR",
+          payload: { restoredCount: 338, skippedCount: 2 },
+          createdAt: at(8),
+        },
+      ],
+      { jobStatus: "succeeded" },
+    ),
+    undo: {
+      action: (
+        <UndoJobButton
+          job={{ translationCount: 1000, undoableCount: 1000, tooLarge: true }}
+          onUndo={() => {}}
+          onUndoLarge={() => {}}
+        />
+      ),
+      notice: null,
+    },
+  },
+};
+
 /** The last run has the Undo. Undoing is a row of its own, and the run says what was left alone. */
 export const Undone: Story = {
   args: {

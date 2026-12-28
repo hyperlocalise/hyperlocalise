@@ -30,6 +30,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { UndoTranslationsDialog } from "@/packages/jobs/completing-jobs/undo-translations-dialog";
 import { undoTranslationsMessages as messages } from "@/packages/jobs/completing-jobs/undo-translations-dialog.messages";
 
+import { jobUndoQueryKey } from "./use-undo-job";
+
 const REFUSALS = {
   [OPERATION_STATUS_UNKNOWN]: messages.statusUnknown,
   job_active: messages.jobActive,
@@ -111,6 +113,11 @@ export function useUndoJobTranslations({
           queryKey: segmentRevisionsQueryKeyRoot(organizationSlug, projectId),
         }),
         syncContentEditorQueuesAfterChange(queryClient, { organizationSlug, projectId }),
+        // The job's history shows the undo, and its own Undo has less left to put back.
+        queryClient.invalidateQueries({ queryKey: ["job-events", organizationSlug, jobId] }),
+        queryClient.invalidateQueries({
+          queryKey: jobUndoQueryKey(organizationSlug, projectId, jobId),
+        }),
       ]),
   });
 

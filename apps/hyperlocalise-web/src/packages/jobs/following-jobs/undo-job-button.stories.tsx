@@ -51,13 +51,16 @@ export const SomeChangedSince: Story = {
   },
 };
 
-export const TooLarge: Story = {
-  args: { job: { translationCount: 1000, undoableCount: 1000, tooLarge: true } },
-  play: async ({ canvas }) => {
+/** The page asks which languages of a very large job to undo. */
+export const VeryLarge: Story = {
+  args: {
+    job: { translationCount: 1000, undoableCount: 1000, tooLarge: true },
+    onUndoLarge: fn(),
+  },
+  play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Undo translations" }));
-    const dialog = await screen.findByRole("alertdialog");
-    await waitFor(() => expect(dialog).toHaveTextContent("more than 1,000 translations"));
-    await expect(within(dialog).queryByRole("button", { name: "Undo translations" })).toBeNull();
+    await expect(args.onUndoLarge).toHaveBeenCalledOnce();
+    await expect(args.onUndo).not.toHaveBeenCalled();
   },
 };
 

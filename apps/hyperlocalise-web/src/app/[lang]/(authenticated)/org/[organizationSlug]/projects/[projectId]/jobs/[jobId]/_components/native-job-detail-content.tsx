@@ -1217,6 +1217,7 @@ export function NativeJobDetailContent({
                       activity={activity}
                       failureNotice={failureNotice}
                       canUndo={canManageAnyJobs}
+                      undoLarge={showUndoTranslations ? undoTranslations : undefined}
                     />
                   ) : failureNotice ? (
                     <JobFailureNotice {...failureNotice} />

@@ -228,6 +228,7 @@ describe("buildJobActivity", () => {
           type: "job_undone",
           workflowRunId: null,
           actorUserId: "user-1",
+          locale: "fr-FR",
           payload: { restoredCount: 3, skippedCount: 1 },
         },
       ]),
@@ -239,6 +240,7 @@ describe("buildJobActivity", () => {
       type: "job_undone",
       actorUserId: "user-1",
       undone: { restoredCount: 3, skippedCount: 1 },
+      locales: ["fr-FR"],
     });
     expect(latestWorkItem(items)).toMatchObject({ kind: "run", stage: "succeeded" });
   });

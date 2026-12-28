@@ -76,6 +76,12 @@ export const jobActivityViewMessages = defineMessages({
     id: "fjAr3jyzR5",
     description: "Job activity row when a manager puts back the translations the job wrote",
   },
+  jobUndoneLanguages: {
+    defaultMessage: "{name} undid the job's translations into {languages}",
+    id: "/2NM/yekgZ",
+    description:
+      "Job activity row when a manager puts back the translations the job wrote in some of its languages",
+  },
   undoneRestored: {
     defaultMessage: "{count, plural, one {# went back} other {# went back}}",
     id: "wa5h439YhI",

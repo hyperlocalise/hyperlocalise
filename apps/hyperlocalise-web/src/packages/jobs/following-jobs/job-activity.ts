@@ -74,7 +74,7 @@ export type JobActivityAction = {
   change?: JobDetailChange;
   /** What a `job_undone` row did to the job's translations. */
   undone?: { restoredCount: number; skippedCount: number };
-  /** The languages a `job_retried` row covered, when it was not the whole job. */
+  /** The languages a `job_retried` or `job_undone` row covered, when it was not the whole job. */
   locales?: string[];
 };
 
@@ -351,6 +351,7 @@ export function buildJobActivity(
         actorUserId: event.actorUserId,
         createdAt: event.createdAt,
         undone: event.payload,
+        locales: event.locale ? [event.locale] : undefined,
       });
       continue;
     }

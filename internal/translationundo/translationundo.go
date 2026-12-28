@@ -258,6 +258,9 @@ func run(ctx context.Context, pool DB, request Request, undoID string, finish fu
 		if err := insertActivity(ctx, tx, request, result); err != nil {
 			return err
 		}
+		if err := insertJobEvent(ctx, tx, request, result); err != nil {
+			return err
+		}
 		return finish(ctx, tx, result)
 	})
 }
@@ -536,6 +539,30 @@ func insertActivity(ctx context.Context, tx pgx.Tx, request Request, result Resu
 	}
 	if err := activitylog.NewStore(tx).Insert(ctx, event); err != nil {
 		return fmt.Errorf("record undo activity: %w", err)
+	}
+	return nil
+}
+
+// insertJobEvent adds the undo to the job's own history, as the editor's undo does (apps/go-svc,
+// editor-cat-operations.go). An undo that put nothing back is no change to the job.
+func insertJobEvent(ctx context.Context, tx pgx.Tx, request Request, result Result) error {
+	jobID, ok := strings.CutPrefix(request.UndoneID, jobPrefix)
+	if !ok || result.RestoredCount == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(map[string]int{
+		"restoredCount": result.RestoredCount,
+		"skippedCount":  result.SkippedChangedCount + result.SkippedLockedCount + result.SkippedSourceReviewCount,
+	})
+	if err != nil {
+		return fmt.Errorf("marshal job event: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		insert into job_events (job_id, organization_id, actor_user_id, type, locale, payload)
+		select j.id, j.organization_id, nullif($4, '')::uuid, 'job_undone', nullif($5, ''), $6::jsonb
+		from jobs j where j.id = $1 and j.organization_id = $2 and j.project_id = $3`,
+		jobID, request.OrganizationID, request.ProjectID, request.Actor.UserID, request.TargetLocale, string(payload)); err != nil {
+		return fmt.Errorf("record job event: %w", err)
 	}
 	return nil
 }

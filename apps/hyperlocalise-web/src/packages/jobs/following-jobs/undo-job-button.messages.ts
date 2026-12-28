@@ -21,9 +21,9 @@ export const undoJobButtonMessages = defineMessages({
   },
   undoAll: {
     defaultMessage: "Undo translations",
-    id: "wZ7TkqOVdF",
+    id: "+0MUC9ogq4",
     description:
-      "Button on the run of a very large job. It opens a dialog that says the job can't be undone",
+      "Button on the run of a very large job. It opens a dialog that asks which languages to undo",
   },
   title: {
     defaultMessage: "Undo this job's translations?",
@@ -52,21 +52,5 @@ export const undoJobButtonMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "JkRwlADJjl",
     description: "Cancel button of the dialog that asks before undoing a job",
-  },
-  tooLargeTitle: {
-    defaultMessage: "This job is too large to undo",
-    id: "i74KElCWUr",
-    description: "Title of the dialog on a job that wrote too many translations to undo",
-  },
-  tooLargeDescription: {
-    defaultMessage:
-      "It wrote more than {limit, number} translations, and only that many can go back at once. You can still go back in each string's history.",
-    id: "VrlwbkFLvy",
-    description: "Body of the dialog on a job that wrote too many translations to undo",
-  },
-  close: {
-    defaultMessage: "Close",
-    id: "eHCuoXSF/d",
-    description: "Button that closes the dialog on a job that is too large to undo",
   },
 });

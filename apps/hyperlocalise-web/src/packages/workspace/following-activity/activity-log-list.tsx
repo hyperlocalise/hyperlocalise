@@ -245,6 +245,7 @@ const ACTIONS: readonly [RegExp, TimelineAction][] = [
   [/_(cancelled|disabled)$/, "cancel"],
   [/_(completed|enabled|merged)$/, "done"],
   [/_(retried|resent)$/, "retry"],
+  [/_reverted$/, "restore"],
   [/^job_(claimed|released)$/, "assign"],
   [/^(ota_distribution_released|visual_workflow_published)$/, "release"],
   [/_(created|added|invited|joined|connected|attached|linked|granted|started)$/, "add"],
@@ -276,9 +277,6 @@ function targetIcon(eventType: string): Icon {
   if (eventType.startsWith("integration_")) {
     return IntegrationsIcon;
   }
-  if (eventType === "translations_reverted") {
-    return SENT_BACK;
-  }
   if (eventType.startsWith("project_")) {
     return ProjectsIcon;
   }
@@ -297,7 +295,7 @@ function targetIcon(eventType: string): Icon {
   if (eventType.startsWith("file_")) {
     return ProjectFilesIcon;
   }
-  if (eventType.startsWith("string_segment_")) {
+  if (eventType.startsWith("string_segment_") || eventType === "translations_reverted") {
     return TextTIcon;
   }
   if (eventType.startsWith("dictionary_")) {
