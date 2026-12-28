@@ -35,13 +35,13 @@ export function registerContentEditorLiveSync(
   };
 }
 
-/** Whether the feed keeps this file's strings current in this language, so REST need not. */
+/** Whether the feed keeps this string, or the whole file, current in this language, so REST need not. */
 export function isContentEditorFileLive(
   queryClient: QueryClient,
-  file: LiveScope & { sourcePath: string; targetLocale: string },
+  file: LiveScope & { sourcePath: string; targetLocale: string; externalStringId?: string },
 ) {
   return [...(registries.get(queryClient) ?? [])].some(
-    (sync) => sync.matches(file) && sync.isLive(file.sourcePath, file.targetLocale),
+    (sync) => sync.matches(file) && sync.isLive(file.sourcePath, file.targetLocale, file.externalStringId),
   );
 }
 

@@ -33,7 +33,12 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import { pooledServices } from "../helpers/connection-pooler";
-import { HARMONIA_URL, harmoniaScope, openHarmoniaFile } from "../helpers/harmonia";
+import {
+  HARMONIA_URL,
+  harmoniaFilePart,
+  harmoniaScope,
+  openHarmoniaFile,
+} from "../helpers/harmonia";
 
 const TEST_TIMEOUT_MS = 120_000;
 const FRENCH = "fr-FR";
@@ -110,6 +115,113 @@ describe("Harmonia sync", () => {
       expect(await pooledServices()).toContain("harmonia");
       expect(mine.onRejected).not.toHaveBeenCalled();
       expect(theirs.onRejected).not.toHaveBeenCalled();
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.live.large
+  it(
+    "sends someone who follows parts of a file only the strings of those parts",
+    async () => {
+      const owner = await loginAsAdmin(getE2ePage());
+      const { project, file } = await provisionEditorFixture(owner, [
+        ...STRINGS,
+        { key: "cart.pay", sourceText: "Pay now", text: "Payer" },
+      ]);
+      const translator = await provisionFileTranslator(owner, project, file);
+      const [title, empty, pay] = ["cart.title", "cart.empty", "cart.pay"].map(
+        (key) => file.keyIds[key]!,
+      ) as [string, string, string];
+      const scope = await harmoniaScope(project, file, FRENCH);
+
+      // The owner follows the file whole. The translator follows its activity and one part.
+      const whole = await openHarmoniaFile(owner, project.userId, scope);
+      editors.push(whole);
+      await whole.sees(pay, "Payer");
+      const activity = await openHarmoniaFile(
+        translator.identity,
+        translator.userId,
+        harmoniaFilePart(scope, "activity"),
+      );
+      editors.push(activity);
+      const first = activity.follow(harmoniaFilePart(scope, [title, empty]));
+      type Part = typeof first;
+      const holds = (part: Part, ...keyIds: string[]) => {
+        expect([...part.view()!.keys.keys()].toSorted()).toEqual(keyIds.toSorted());
+        for (const keyId of part.view()!.rows.keys()) expect(keyIds).toContain(keyId);
+      };
+      const sees = (part: Part, keyId: string, text: string) =>
+        vi.waitFor(() => {
+          expect(part.view()?.status, String(activity.onError.mock.lastCall?.[0])).toBe("live");
+          expect(part.view()?.rows.get(keyId)?.text).toBe(text);
+          expect(part.view()?.pending).toHaveLength(0);
+        }, SAVED);
+      const mark = (name: "size" | "strings" | "content") =>
+        activity.view()?.lists.get(name)?.mark;
+
+      await sees(first, title, "Votre panier");
+      holds(first, title, empty);
+      await vi.waitFor(() => expect(mark("size")).toBe("3"), SAVED);
+      const before = { strings: mark("strings"), content: mark("content") };
+
+      // A change outside the part stays out of it. The one after it, inside, shows that it had come.
+      await whole.save(pay, "Régler");
+      await whole.sees(pay, "Régler");
+      await vi.waitFor(() => expect(mark("content")).not.toBe(before.content), SAVED);
+      await whole.save(title, "Le panier");
+      await sees(first, title, "Le panier");
+      holds(first, title, empty);
+      // The activity says that something changed, never what.
+      expect(mark("strings")).toBe(before.strings);
+      expect(activity.view()?.keys.size).toBe(0);
+      expect(activity.view()?.rows.size).toBe(0);
+
+      // Another part starts with what is there now, and an edit in it is sent once.
+      const second = activity.follow(harmoniaFilePart(scope, [pay]));
+      await sees(second, pay, "Régler");
+      holds(second, pay);
+      await activity.save(pay, "Payer ici", second.view()!.rows.get(pay)!.version);
+      await sees(second, pay, "Payer ici");
+      await whole.sees(pay, "Payer ici");
+      expect((await readRevisions(pay)).map(({ text }) => text)).toEqual(["Régler", "Payer ici"]);
+
+      // A part that was let go is current when it is followed again.
+      first.stop();
+      await whole.save(title, "Le panier (absent)");
+      await whole.sees(title, "Le panier (absent)");
+      const again = activity.follow(harmoniaFilePart(scope, [title, empty]));
+      await sees(again, title, "Le panier (absent)");
+
+      // A new string is news for the file, not for its parts. A deleted one leaves its part.
+      const [row] = await db
+        .select()
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.id, title));
+      const [added] = await db
+        .insert(schema.projectTranslationKeys)
+        .values({
+          organizationId: project.organizationId,
+          projectId: project.projectId,
+          repositorySourceFileId: row!.repositorySourceFileId,
+          key: "cart.added",
+          sourceText: "Add a note",
+          normalizedSourceText: "add a note",
+          position: 4,
+        })
+        .returning({ id: schema.projectTranslationKeys.id });
+      await vi.waitFor(
+        () => expect([...activity.view()!.keys.keys()]).toEqual([added!.id]),
+        SAVED,
+      );
+      expect(mark("strings")).not.toBe(before.strings);
+      await db
+        .delete(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.id, empty));
+      await vi.waitFor(() => holds(again, title), SAVED);
+      holds(second, pay);
+
+      expect(whole.onRejected).not.toHaveBeenCalled();
+      expect(activity.onRejected).not.toHaveBeenCalled();
     },
     TEST_TIMEOUT_MS,
   );

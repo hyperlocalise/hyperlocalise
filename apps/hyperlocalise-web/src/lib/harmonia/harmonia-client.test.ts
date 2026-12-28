@@ -1326,3 +1326,78 @@ it("shows a confirmed edit without publishing the scopes it does not change", as
   await answer(1, 3);
   await vi.waitFor(() => expect(onOther.mock.lastCall?.[0].rows.get("b")?.text).toBe("elsewhere"));
 });
+
+const activityScope = create(ScopeSchema, { ...scope, kind: ScopeKind.FILE_ACTIVITY });
+const stringsScope = (...keyIds: string[]) =>
+  create(ScopeSchema, { ...scope, kind: ScopeKind.FILE_STRINGS, keyIds });
+
+/** Answers each subscription to a part of a file with a snapshot of its own strings. */
+function answerParts(socket: Socket, translations: Record<string, string>) {
+  for (const { subscriptionId, scope: part } of socket.messages("subscribe")) {
+    const records = (part?.keyIds ?? []).map((id) => record(id, translations[id], 1));
+    socket.reply({
+      case: "snapshot",
+      value: { subscriptionId, cursor: "c1", records, complete: true },
+    });
+  }
+}
+
+it("shows an edit to a large file in the part that has the string, and never asks for the file", async () => {
+  const instance = client();
+  const activity = vi.fn<(view: ScopeView) => void>();
+  const one = vi.fn<(view: ScopeView) => void>();
+  const two = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(activityScope, activity);
+  const socket = await connect(instance);
+  instance.subscribe(stringsScope("a"), one);
+  instance.subscribe(stringsScope("b"), two);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(3));
+  answerParts(socket, { a: "Bonjour", b: "Salut" });
+  await vi.waitFor(() => expect(two.mock.lastCall?.[0].status).toBe("live"));
+  two.mockClear();
+
+  await instance.saveTranslation(activityScope, "a", "Coucou", BigInt(1));
+  expect(one.mock.lastCall?.[0].rows.get("a")?.text).toBe("Coucou");
+  expect(one.mock.lastCall?.[0].pending).toHaveLength(1);
+  expect(activity.mock.lastCall?.[0].pending).toHaveLength(1);
+  expect(activity.mock.lastCall?.[0].rows.size).toBe(0);
+  expect(two).not.toHaveBeenCalled();
+
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+  const [{ mutationId }] = socket.messages("push")[0].mutations;
+  socket.reply({
+    case: "pushResult",
+    value: { results: [{ mutationId, outcome: { case: "applied", value: { version: BigInt(2) } } }] },
+  });
+  await vi.waitFor(() => expect(one.mock.lastCall?.[0].pending).toHaveLength(0));
+  expect(one.mock.lastCall?.[0].rows.get("a")).toMatchObject({ text: "Coucou", version: BigInt(2) });
+  expect(socket.messages("subscribe").every(({ scope: part }) => part?.kind)).toBe(true);
+});
+
+it("sends an edit left from an earlier visit to a large file without asking for its strings", async () => {
+  const replica = new IndexedDbReplica();
+  await replica.enqueue(
+    owner,
+    pendingEdit(activityScope, {
+      case: "saveTranslation",
+      value: { keyId: "a", locale: "fr", text: "Coucou" },
+    }),
+  );
+  const socket = await connect(client());
+  answerParts(socket, {});
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(1));
+  expect(socket.messages("subscribe").map(({ scope: part }) => part?.kind)).toEqual([
+    ScopeKind.FILE_ACTIVITY,
+  ]);
+});
+
+it("does not keep the parts of a large file in the browser", async () => {
+  const instance = client();
+  const listener = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(stringsScope("a"), listener);
+  const socket = await connect(instance);
+  answerParts(socket, { a: "Bonjour" });
+  await vi.waitFor(() => expect(listener.mock.lastCall?.[0].status).toBe("live"));
+  const stored = await new IndexedDbReplica().load(owner, stringsScope("a"));
+  expect(stored.cursor).toBe("");
+});

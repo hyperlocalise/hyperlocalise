@@ -585,6 +585,9 @@ export function ProjectFileContentEditorWorkspace({
   const harmoniaUserId = harmoniaReads?.owner.userId ?? "";
   const harmoniaUserName = harmoniaReads?.userName;
   const liveRows = contentEditorFile?.segments;
+  // A list that is narrowed or merged has fewer rows than its files have strings.
+  const liveStringCount =
+    rowsCanMove || isGrouped || pagination?.isTotalPartial ? undefined : pagination?.totalCount;
   const liveCanEdit = contentEditorFile?.canEditTranslations ?? false;
   const liveCanApprove = contentEditorFile?.canApproveTranslations ?? false;
   const liveCanManage = contentEditorFile?.canManageStrings ?? false;
@@ -599,6 +602,7 @@ export function ProjectFileContentEditorWorkspace({
       queryKey: baseQueryKey,
       rowsCanMove,
       grouped: isGrouped,
+      stringCount: liveStringCount,
       viewer: {
         userId: harmoniaUserId,
         userName: harmoniaUserName,
@@ -619,6 +623,7 @@ export function ProjectFileContentEditorWorkspace({
     liveCanEdit,
     liveCanManage,
     liveRows,
+    liveStringCount,
     liveSync,
     organizationSlug,
     projectId,

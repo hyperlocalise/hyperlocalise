@@ -136,12 +136,46 @@ export function emptyCache(cursor = ""): Cache {
  * queries is for recent ones only: a browser that has all of them can keep them.
  */
 export function scopeKey(scope: Scope) {
-  const { organizationId, projectId, branch, fileId, locale, kind, userId } = scope;
+  const { organizationId, projectId, branch, fileId, locale, kind, userId, keyIds } = scope;
   const parts: (string | number)[] = [organizationId, projectId, branch, fileId, locale];
   // A scope queued with an edit before kinds existed has none.
   if (kind) parts.push(kind);
   if (userId) parts.push(userId);
+  if (keyIds?.length) parts.push(keyIds.join());
   return JSON.stringify(parts);
+}
+
+/** The most strings that one scope can name. The server refuses more. */
+export const MAX_SCOPE_STRINGS = 500;
+
+/** The kinds that cover a part of a file, for files too large to follow whole. */
+const FILE_PART_KINDS: readonly ScopeKind[] = [ScopeKind.FILE_STRINGS, ScopeKind.FILE_ACTIVITY];
+
+/**
+ * What the edits of a scope are kept together by. An edit belongs to its file, whichever part of the
+ * file is followed when it is made, shown or answered.
+ */
+export function editsKey(scope: Scope) {
+  return FILE_PART_KINDS.includes(scope.kind)
+    ? scopeKey({ ...scope, kind: ScopeKind.UNSPECIFIED, keyIds: [] })
+    : scopeKey(scope);
+}
+
+/** The string an edit is about. */
+export function editedKey(
+  cache: { comments: ReadonlyMap<string, Comment> } | undefined,
+  { mutation: { intent } }: Pending,
+) {
+  if (intent.case === "resolveComment") return cache?.comments.get(intent.value.commentId)?.keyId;
+  return intent.value && "keyId" in intent.value ? intent.value.keyId : undefined;
+}
+
+/** Whether the rows of a scope are the ones that an edit with the same {@link editsKey} changes. */
+export function holdsEdit(scope: Scope, cache: Pick<Cache, "comments">, edit: Pending) {
+  if (scope.kind === ScopeKind.FILE_ACTIVITY) return false;
+  if (scope.kind !== ScopeKind.FILE_STRINGS) return true;
+  const keyId = editedKey(cache, edit);
+  return keyId !== undefined && scope.keyIds.includes(keyId);
 }
 
 /** The server compares these every second or two, and tells only those on a WebSocket. */
@@ -160,8 +194,12 @@ export const needsWebSocket = ({ kind }: Scope) => WEBSOCKET_KINDS.includes(kind
 /** Progress comes from the change log, so unlike the other signals it also works over HTTP. */
 const SIGNAL_KINDS: readonly ScopeKind[] = [...WEBSOCKET_KINDS, ScopeKind.PROJECT_PROGRESS];
 
-/** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
-export const isStored = ({ kind }: Scope) => !SIGNAL_KINDS.includes(kind);
+/**
+ * Whether the browser keeps a scope's rows. A status is of no use on the next visit. The parts of a
+ * large file are small to read again, and every scroll and filter makes new ones.
+ */
+export const isStored = ({ kind }: Scope) =>
+  !SIGNAL_KINDS.includes(kind) && !FILE_PART_KINDS.includes(kind);
 
 export interface Replica {
   load(owner: Owner, scope: Scope): Promise<Cache>;
@@ -267,7 +305,7 @@ export function changesSameCell(left: Pending, right: Pending) {
   return (
     keyId !== undefined &&
     keyId === translationKeyId(right) &&
-    scopeKey(left.scope) === scopeKey(right.scope)
+    editsKey(left.scope) === editsKey(right.scope)
   );
 }
 

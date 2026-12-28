@@ -25,7 +25,13 @@ import { CommentType, type Comment } from "@/lib/harmonia/gen/harmonia/v1/entiti
 import type { Rejected } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
-import type { EditContext, EditIntent, Outcome, Pending } from "@/lib/harmonia/replica";
+import {
+  editedKey,
+  type EditContext,
+  type EditIntent,
+  type Outcome,
+  type Pending,
+} from "@/lib/harmonia/replica";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import { SEGMENT_COMMENTS_QUERY_KEY_PREFIX } from "../content-editor-segment-comments-key";
@@ -46,7 +52,6 @@ import {
 import {
   changedCommentKeys,
   changedIds,
-  editedKey,
   pendingSave,
   saveGroup,
   withVersion,
@@ -62,6 +67,7 @@ import {
   type ContentEditorSaveCheck,
   type ContentEditorSettledEdit,
 } from "./content-editor-live-conflicts";
+import type { FileView } from "@/lib/harmonia/file-parts";
 import { ContentEditorLiveFiles } from "./content-editor-live-files";
 import { ContentEditorLiveTranslations } from "./content-editor-live-translations";
 
@@ -326,10 +332,17 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
     };
   }
 
-  /** Whether the feed keeps this file's strings current in this language. */
-  isLive(sourcePath: string, targetLocale: string) {
+  /**
+   * Whether the feed keeps this string current in this language, or every string of the file when
+   * none is given.
+   */
+  isLive(sourcePath: string, targetLocale: string, externalStringId?: string) {
+    const { view } = this.files.findLive(sourcePath, targetLocale) ?? {};
+    if (view?.partial) {
+      return externalStringId !== undefined && view.keys.has(externalStringId);
+    }
     // The feed carries strings. A whole image, video or document has none, and is read over REST.
-    return Boolean(this.files.findLive(sourcePath, targetLocale)?.view?.keys.size);
+    return Boolean(view?.keys.size);
   }
 
   /**
@@ -500,10 +513,8 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
 
   /** The browser may be unable to store the edit, as in some private windows. */
   private async send(file: ContentEditorLiveFile, intent: EditIntent, context?: EditContext) {
-    const { projectId, branch } = this.input!;
-    const scope = { projectId, branch, fileId: file.fileId, locale: file.targetLocale };
     try {
-      return await this.reads.edit(scope, intent, context);
+      return await this.reads.edit(this.files.scopeOf(file), intent, context);
     } catch {
       return undefined;
     }
@@ -572,11 +583,17 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
     this.forgetNewStrings();
   }
 
-  private receive(file: ContentEditorLiveFile, view: ScopeView) {
+  private receive(file: ContentEditorLiveFile, view: FileView) {
     const previous = file.view;
     file.view = view;
-    // The person can be in a string before its file has arrived.
-    if (this.files.focus && view.status === "live" && previous?.status !== "live")
+    // Strings of a large file arrive as the person scrolls to them.
+    const arrived = new Set([...view.keys.keys()].filter((id) => !previous?.keys.has(id)));
+    // The person can be in a string before it has arrived.
+    if (
+      this.files.focus &&
+      view.status === "live" &&
+      (previous?.status !== "live" || this.files.focus.segmentIds.some((id) => arrived.has(id)))
+    )
       this.files.sendFocus();
     if (view.status === "unavailable" || view.status === "denied") {
       if (previous?.status !== view.status) this.readOverRest(file);
@@ -594,9 +611,15 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
       if (this.files.isOpenLocale(file) && view.status === "live" && previous) {
         this.noteListChanges(previous, view);
       }
-      this.translations.syncTargets(file, translations, { highlight: view.status === "live" });
+      // What changed before a string arrived is brought up to date, and not marked as new.
+      const known = new Set([...translations].filter((id) => !arrived.has(id)));
+      this.translations.syncTargets(file, known, { highlight: view.status === "live" });
+      this.translations.syncTargets(file, arrived);
       if (view.status === "live") {
-        this.syncComments(file, changedCommentKeys(previous?.comments, view.comments));
+        this.syncComments(
+          file,
+          new Set([...arrived, ...changedCommentKeys(previous?.comments, view.comments)]),
+        );
         if (this.files.isOpenLocale(file)) {
           this.syncRows(
             view,
@@ -697,27 +720,34 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   }
 
   /** Changes that decide which rows the open list has, or what its merged rows say. */
-  private noteListChanges(previous: ScopeView, view: ScopeView) {
+  private noteListChanges(previous: FileView, view: FileView) {
     const { input } = this;
     if (!input) return;
-    const membersChanged =
-      previous.keys.size !== view.keys.size ||
-      [...view.keys.keys()].some((keyId) => !previous.keys.has(keyId));
+    const { partial } = view;
+    // The strings the file has, or for a large one those it gained: the view has only some.
+    const members = partial?.added ?? view.keys;
+    const previousMembers = partial ? (previous.partial?.added ?? new Map()) : previous.keys;
+    const membersChanged = partial
+      ? previous.partial !== undefined && previous.partial.strings !== partial.strings
+      : previous.keys.size !== view.keys.size ||
+        [...view.keys.keys()].some((keyId) => !previous.keys.has(keyId));
     const translations = this.changedElsewhere(previous, view);
     this.queueSync.noteRowsChanged([...translations].filter((id) => this.rowsById.has(id)));
     const mergedRowsChanged =
       input.grouped &&
       (translations.size > 0 ||
-        changedIds(previous.keys, view.keys).size > 0 ||
-        changedIds(previous.locks, view.locks).size > 0);
+        (partial
+          ? previous.partial !== undefined && previous.partial.content !== partial.content
+          : changedIds(previous.keys, view.keys).size > 0 ||
+            changedIds(previous.locks, view.locks).size > 0));
     if (!membersChanged && !mergedRowsChanged) return;
     this.listMembersChanged ||= membersChanged;
     if (membersChanged && (input.rowsCanMove || input.grouped)) {
-      for (const keyId of view.keys.keys()) {
-        if (!previous.keys.has(keyId)) this.addedIds.add(keyId);
+      for (const keyId of members.keys()) {
+        if (!previousMembers.has(keyId)) this.addedIds.add(keyId);
       }
-      for (const keyId of previous.keys.keys()) {
-        if (!view.keys.has(keyId)) this.addedIds.delete(keyId);
+      for (const keyId of previousMembers.keys()) {
+        if (!members.has(keyId)) this.addedIds.delete(keyId);
       }
     }
     if (this.listTimer) return;
@@ -733,8 +763,13 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
    * is in the cache by the time the feed repeats it; a merged row's save also writes the same text
    * to occurrences the list does not show.
    */
-  private changedElsewhere(previous: ScopeView, view: ScopeView) {
-    const ids = changedIds(previous.rows, view.rows);
+  private changedElsewhere(previous: FileView, view: FileView) {
+    // Strings that come and go as the person scrolls in a large file have not changed.
+    const ids = new Set(
+      [...changedIds(previous.rows, view.rows)].filter(
+        (id) => !view.partial || (previous.keys.has(id) && view.keys.has(id)),
+      ),
+    );
     const saved = new Set<string>();
     for (const segmentId of ids) {
       const record = view.rows.get(segmentId);
@@ -823,7 +858,9 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
   private settleOpen() {
     if (!this.openTimer || this.files.size === 0) return;
     const waiting = [...this.files.values()].some(
-      (file) => this.files.isOpenLocale(file) && (!file.view || file.view.status === "connecting"),
+      (file) =>
+        this.files.isOpenLocale(file) &&
+        (!file.view || file.view.status === "connecting" || file.view.partial?.isLoading),
     );
     if (!waiting) this.finishOpen();
   }
@@ -839,7 +876,7 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
         const cell = this.files.cell(queryKey);
         return (
           !cell ||
-          (!this.isLive(cell.sourcePath, cell.targetLocale) &&
+          (!this.isLive(cell.sourcePath, cell.targetLocale, cell.externalStringId) &&
             !this.drafts?.isDirty(cell.externalStringId, cell.targetLocale))
         );
       },

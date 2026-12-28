@@ -24,7 +24,7 @@ import {
   TranslationStatus,
 } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 import { RejectedSchema, RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
-import { ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 import type { EditsState, ScopePeer, ScopeStatus, ScopeView } from "@/lib/harmonia/harmonia-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { overlay, pendingEdit, type Outcome, type Pending } from "@/lib/harmonia/replica";
@@ -44,7 +44,12 @@ import {
   ContentEditorUnansweredSaveError,
 } from "./content-editor-live-sync";
 import type { ContentEditorLiveSyncInput } from "./content-editor-live-file";
-import { LIVE_FOLLOW_DELAY_MS, MAX_LIVE_FILES, MAX_LIVE_SCOPES } from "./content-editor-live-files";
+import {
+  LIVE_FOLLOW_DELAY_MS,
+  MAX_FILE_PARTS,
+  MAX_LIVE_FILES,
+  MAX_LIVE_SCOPES,
+} from "./content-editor-live-files";
 import { CHANGE_HIGHLIGHT_MS } from "./content-editor-live-translations";
 
 const scope = { organizationSlug: "acme", projectId: "proj_1" };
@@ -142,8 +147,12 @@ describe("ContentEditorLiveSync", () => {
   let sent: Pending[];
   /** What the server has, and the unconfirmed edits the replica shows over it. */
   let server: Parameters<typeof view>[0];
-  const edit: HarmoniaReads["edit"] = async (input, intent, context) => {
-    const editScope = create(ScopeSchema, { organizationId: "org", ...input });
+  const edit: HarmoniaReads["edit"] = async ({ part, ...input }, intent, context) => {
+    const editScope = create(ScopeSchema, {
+      organizationId: "org",
+      ...input,
+      ...(part === "activity" ? { kind: ScopeKind.FILE_ACTIVITY } : {}),
+    });
     const next = pendingEdit(editScope, intent, context);
     sent.push(next);
     publish();
@@ -197,6 +206,7 @@ describe("ContentEditorLiveSync", () => {
       queryKey: queueKey,
       rowsCanMove: false,
       grouped: false,
+      stringCount: 2,
       viewer: {
         userId: "me",
         userName: "Me",
@@ -254,7 +264,11 @@ describe("ContentEditorLiveSync", () => {
           return () => {};
         },
         subscribe: (input, listener, onPeers) => {
-          const id = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
+          const base = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
+          const { part } = input;
+          const id = part
+            ? `${base}/${part === "activity" ? part : part.keyIds.join()}`
+            : base;
           listeners.set(id, listener);
           if (onPeers) peerListeners.set(id, onPeers);
           return () => stop(id);
@@ -271,6 +285,90 @@ describe("ContentEditorLiveSync", () => {
     queryClient.clear();
     vi.clearAllMocks();
     vi.useRealTimers();
+  });
+
+  describe("a file too large to follow whole", () => {
+    const activity = (marks: { size?: string; strings?: string; content?: string } = {}, added = {}) =>
+      ({
+        ...view({ keys: [], ...added }),
+        lists: new Map(
+          Object.entries({ size: "200000", strings: "1", content: "1", ...marks }).map(
+            ([id, mark]) => [id, { id, mark }],
+          ),
+        ),
+      }) as unknown as ScopeView;
+    const part = (...ids: string[]) => `file-1/${ids.join()}`;
+    const page = (start: number) => [row(`s${start}`), row(`s${start + 1}`)];
+    function openLargeFile(extra: Partial<ContentEditorLiveSyncInput> = {}) {
+      configure({ stringCount: 200_000, ...extra });
+      receive(activity(), "file-1/activity");
+    }
+
+    it("follows only the strings of the list", () => {
+      openLargeFile();
+      expect([...listeners.keys()]).toEqual(["file-1/activity", part("a", "b")]);
+      queryClient.setQueryData(targetKey("a"), cached("Bonjour", 1));
+      receive(view({ rows: [translation("a", "Salut", 2)] }), part("a", "b"));
+      expect(text("a")).toMatchObject({ text: "Salut", version: 2 });
+      expect(sync.isLive("en.json", "fr", "a")).toBe(true);
+      expect(sync.isLive("en.json", "fr", "other")).toBe(false);
+      expect(sync.isLive("en.json", "fr")).toBe(false);
+    });
+
+    it("follows a small file whole once its size is known", () => {
+      configure({ stringCount: undefined });
+      receive(activity({ size: "50000" }), "file-1/activity");
+      expect(stop).toHaveBeenCalledExactlyOnceWith("file-1/activity");
+      expect(listeners.has("file-1")).toBe(true);
+    });
+
+    it("does not say that strings were deleted when the person scrolls away from them", () => {
+      openLargeFile({ rows: page(0) });
+      receive(view({ keys: [key("s0"), key("s1")] }), part("s0", "s1"));
+      const rows = [...page(0)];
+      const observers: (() => void)[] = [];
+      for (let start = 2; start <= 2 * MAX_FILE_PARTS; start += 2) {
+        rows.push(...page(start));
+        const observer = new QueryObserver(queryClient, {
+          queryKey: targetKey(`s${start}`),
+          queryFn: () => null,
+        });
+        observers.push(observer.subscribe(() => {}));
+        configure({ stringCount: 200_000, rows: [...rows] });
+      }
+      expect(stop).toHaveBeenCalledExactlyOnceWith(part("s0", "s1"));
+      expect(sync.edits.conflicts.all).toHaveLength(0);
+      expect(sync.isLive("en.json", "fr", "s0")).toBe(false);
+      for (const unsubscribe of observers) unsubscribe();
+    });
+
+    it("says when a string on screen was deleted", () => {
+      openLargeFile();
+      receive(view({}), part("a", "b"));
+      receive(view({ keys: [key("b")] }), part("a", "b"));
+      expect(sync.edits.conflicts.all).toMatchObject([{ kind: "deleted", segmentId: "a" }]);
+    });
+
+    it("reads the list again when strings were added elsewhere in the file", async () => {
+      openLargeFile();
+      receive(view({}), part("a", "b"));
+      await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+      expect(isStale(queueKey)).toBe(false);
+      receive(activity({ strings: "2", content: "2" }, { keys: [key("new")] }), "file-1/activity");
+      await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+      expect(isStale(queueKey)).toBe(true);
+    });
+
+    it("sends edits and the focus with the file's activity", async () => {
+      openLargeFile();
+      receive(view({ rows: [translation("a", "Bonjour", 1)] }), part("a", "b"));
+      sync.focusString({}, { segmentIds: ["a"], targetLocale: "fr", editing: true });
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ scope: expect.objectContaining({ part: "activity" }), keyId: "a" }),
+      );
+      expect(sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" })).toBe("live");
+      expect(sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "z" })).toBe("rest");
+    });
   });
 
   it("shows a translation another writer changed, and a removed one as empty", () => {
