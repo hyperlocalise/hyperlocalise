@@ -17,8 +17,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { KeySchema, TranslationSchema } from "./gen/harmonia/v1/entities_pb";
 import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { IndexedDbReplica, SAVED_BY_ONE_TAB_MS } from "./indexed-db-replica";
-import { type Cache, emptyCache, scopeKey } from "./replica";
-import { CHUNK_ROWS } from "./scope-chunks";
+import {
+  CACHE_KINDS,
+  type Cache,
+  emptyCache,
+  isWholeFileKey,
+  pendingEdit,
+  scopeKey,
+} from "./replica";
+import { CHUNK_ROWS, chunkBytes } from "./scope-chunks";
 
 const owner = { userId: "alice", organizationId: "org" };
 const scope = create(ScopeSchema, {
@@ -180,5 +187,169 @@ describe("IndexedDbReplica", () => {
     const upgraded = new IndexedDbReplica("harmonia-old");
     expect((await upgraded.load(owner, scope)).keys.size).toBe(0);
     expect((await upgraded.queue(owner)).clientId).toBe("device");
+  });
+
+  it("goes on after the browser cleared its storage, with the edits that wait", async () => {
+    const intent = { case: "saveTranslation", value: { keyId: "a", locale: "fr", text: "Salut" } };
+    const cache = file(["a", "b"]);
+    await replica.store(owner, scope, cache);
+    const { clientId } = await replica.enqueue(owner, pendingEdit(scope, intent as never));
+    for (const { name } of await indexedDB.databases()) {
+      await new Promise((resolve) => (indexedDB.deleteDatabase(name!).onsuccess = resolve));
+    }
+    const queue = await replica.enqueue(owner, pendingEdit(scope, intent as never));
+    expect([queue.clientId, queue.counter, queue.edits.length]).toEqual([clientId, BigInt(2), 2]);
+    expect((await new IndexedDbReplica().queue(owner)).edits).toHaveLength(2);
+
+    cache.rows.set("a", translation("a", "Salut"));
+    await replica.store(owner, scope, cache);
+    expect((await stored()).keys.size).toBe(2);
+  });
+
+  it("keeps the edits that wait when another tab made the queue again first", async () => {
+    const value = { keyId: "a", locale: "fr", text: "Salut" };
+    const waiting = pendingEdit(scope, { case: "saveTranslation", value } as never);
+    await replica.enqueue(owner, waiting);
+    await new Promise((resolve) => (indexedDB.deleteDatabase("harmonia").onsuccess = resolve));
+    const other = new IndexedDbReplica();
+    const { clientId } = await other.queue(owner);
+    const queue = await replica.queue(owner);
+    expect([queue.clientId, queue.counter]).toEqual([clientId, BigInt(1)]);
+    const ids = (await other.queue(owner)).edits.map(({ mutation }) => mutation.mutationId);
+    expect(ids).toEqual([waiting.mutation.mutationId]);
+  });
+
+  it("does not bring back edits that another tab retired", async () => {
+    const value = { keyId: "a", locale: "fr", text: "Salut" };
+    const waiting = pendingEdit(scope, { case: "saveTranslation", value } as never);
+    await replica.enqueue(owner, { ...waiting, createdAt: 0 });
+    await new IndexedDbReplica().retire(owner);
+    const { edits, rejected } = await replica.queue(owner);
+    expect([edits.length, rejected?.length]).toEqual([0, 1]);
+  });
+
+  it("tells the keys of whole files from those of other scopes", () => {
+    const keyOf = (part: object) => scopeKey(create(ScopeSchema, { ...scope, ...part }));
+    expect(isWholeFileKey(keyOf({}))).toBe(true);
+    expect(isWholeFileKey(keyOf({ kind: ScopeKind.LANGUAGE_RESOURCES }))).toBe(false);
+    expect(isWholeFileKey(keyOf({ kind: ScopeKind.PROJECT_QUERIES, fileId: "" }))).toBe(false);
+  });
+
+  it("does not store a file again that was closed by signing out", async () => {
+    const cache = file(["a"]);
+    await replica.load(owner, scope);
+    await replica.store(owner, scope, cache);
+    await new IndexedDbReplica().clearRows();
+    const storing = replica.store(owner, scope, cache);
+    replica.release(owner, scope);
+    await storing;
+    expect((await stored()).keys.size).toBe(0);
+  });
+
+  describe("with a limit", () => {
+    const fileScope = (fileId: string) => create(ScopeSchema, { ...scope, fileId });
+    const size = CACHE_KINDS.reduce(
+      (sum, kind) => sum + chunkBytes({ kind, index: 0, rows: [...file(["a"])[kind].values()] }),
+      0,
+    );
+    const limited = () => new IndexedDbReplica(undefined, { maxBytes: size * 2 });
+    /** Which of the files are stored. */
+    async function kept(...fileIds: string[]) {
+      const reader = new IndexedDbReplica();
+      const caches = await Promise.all(fileIds.map((id) => reader.load(owner, fileScope(id))));
+      return fileIds.filter((_, index) => caches[index].cursor);
+    }
+    let now = 0;
+    /** Opens a file as the client does, and closes it again. */
+    async function visit(fileId: string, tab = limited()) {
+      vi.setSystemTime((now += 1000));
+      const cache = await tab.load(owner, fileScope(fileId));
+      await tab.store(owner, fileScope(fileId), cache.cursor ? cache : file(["a"]));
+      tab.release(owner, fileScope(fileId));
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const held = new Set<string>();
+      vi.stubGlobal("navigator", {
+        locks: {
+          request: async (name: string, _options: unknown, work: () => Promise<void>) => {
+            held.add(name);
+            await work();
+            held.delete(name);
+          },
+          query: async () => ({ held: [...held].map((name) => ({ name })) }),
+        },
+      });
+    });
+
+    it("removes the file opened longest ago, which can be opened and stored again", async () => {
+      await visit("one");
+      await visit("two");
+      await visit("one");
+      await visit("three");
+      expect(await kept("one", "two", "three")).toEqual(["one", "three"]);
+      await visit("two");
+      expect(await kept("one", "two", "three")).toEqual(["two", "three"]);
+    });
+
+    it("keeps a file that another tab has open, and unsent edits", async () => {
+      await visit("one");
+      const other = limited();
+      await other.load(owner, fileScope("one"));
+      const value = { keyId: "a", locale: "fr", text: "Salut" };
+      await other.enqueue(
+        owner,
+        pendingEdit(fileScope("one"), { case: "saveTranslation", value } as never),
+      );
+      await visit("two");
+      await visit("three");
+      expect(await kept("one", "two", "three")).toEqual(["one", "three"]);
+      other.release(owner, fileScope("one"));
+      await visit("two");
+      expect(await kept("one", "two", "three")).toEqual(["two", "three"]);
+      expect((await other.queue(owner)).edits).toHaveLength(1);
+    });
+
+    it("does not store a file there is no room for, and leaves the others", async () => {
+      await visit("one");
+      const large = file(["a", "b", "c"]);
+      const tab = limited();
+      await tab.load(owner, fileScope("large"));
+      expect(await writes(() => tab.store(owner, fileScope("large"), large))).toEqual([]);
+      large.cursor = "c2";
+      await tab.store(owner, fileScope("large"), large);
+      expect(await kept("one", "large")).toEqual(["one"]);
+      // It fits once strings were deleted.
+      for (const id of ["b", "c"]) {
+        large.keys.delete(id);
+        large.rows.delete(id);
+      }
+      await tab.store(owner, fileScope("large"), large);
+      expect(await kept("one", "large")).toEqual(["one", "large"]);
+    });
+
+    it("neither counts nor removes what is exempt", async () => {
+      const chosen = [fileScope("one"), fileScope("two"), fileScope("three")].map(scopeKey);
+      const exempt = () => (key: string) => chosen.includes(key);
+      const tab = new IndexedDbReplica(undefined, { maxBytes: size * 2, exempt });
+      for (const fileId of ["one", "two", "three", "four", "five", "six"]) await visit(fileId, tab);
+      const files = ["one", "two", "three", "four", "five", "six"];
+      expect(await kept(...files)).toEqual(["one", "two", "three", "five", "six"]);
+      await visit("one", tab);
+      expect(await kept(...files)).toEqual(["one", "two", "three", "five", "six"]);
+    });
+
+    it("counts what a stored file grows by", async () => {
+      await visit("one");
+      const tab = limited();
+      const scope = fileScope("two");
+      await tab.store(owner, scope, file(["a"]));
+      const cache = await tab.load(owner, scope);
+      cache.keys.set("b", key("b"));
+      vi.setSystemTime((now += 1000));
+      await tab.store(owner, scope, cache);
+      expect(await kept("one", "two")).toEqual(["two"]);
+    });
   });
 });
