@@ -12,20 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageActions } from "@/components/ui/page-actions";
 import { SearchField } from "@/components/ui/search-field";
+import { sortRowsBy } from "@/components/ui/table-column-layout";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
   ViewToolbarControls,
-  ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
   ViewToolbarViews,
   type ViewToolbarActiveFilter,
@@ -37,7 +39,6 @@ import {
 } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { EXPERIMENT_STATE_MESSAGES } from "@/packages/hyperlab/running-experiments/status-badge";
 import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-state";
-import { HyperlabTable, HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
 import {
   usageOf,
   usedInProject,
@@ -56,39 +57,37 @@ type FilterField = "state" | "kind";
 
 type Filters = { query: string; state: string | null; kind: string | null };
 
-type LibraryOrder = "updated" | "name" | "usage";
-
 const NO_FILTERS: Filters = { query: "", state: null, kind: null };
 
-/** The views, filters, sort order and pages of one shared library. */
+/** The views, filters and pages of one shared library. The latest change is first. */
 export function HyperlabLibrary<T extends LibraryItem>({
+  listId,
+  ariaLabel,
   items,
   projectId,
-  nameOf,
   searchTextOf,
   kinds,
   searchLabel,
-  headers,
-  renderRow,
+  columns,
   createAction,
   footer,
 }: {
+  /** For `useTableLayout`. */
+  listId: string;
+  ariaLabel: string;
   items: readonly T[];
   projectId?: string;
-  nameOf: (item: T) => string;
   searchTextOf: (item: T) => string;
   kinds?: { labels: Record<string, MessageDescriptor>; of: (item: T) => string };
   searchLabel: MessageDescriptor;
-  headers: ReactNode[];
-  renderRow: (item: T) => ReactNode;
+  columns: readonly GroupedTableColumn<T>[];
   createAction: ReactNode;
   footer: ReactNode;
 }) {
   const intl = useIntl();
   const [view, setView] = useState("workspace");
   const [filters, setFilters] = useState(NO_FILTERS);
-  const [order, setOrder] = useState<LibraryOrder>("updated");
-  const [descending, setDescending] = useState(true);
+  const table = useTableLayout(listId);
   const [page, setPage] = useState(1);
 
   const updateFilters = (next: Partial<Filters>) => {
@@ -113,17 +112,13 @@ export function HyperlabLibrary<T extends LibraryItem>({
         searchTextOf(item).toLocaleLowerCase().includes(query)
       );
     })
-    .sort((left, right) => {
-      const byName = nameOf(left).localeCompare(nameOf(right), intl.locale);
-      const compared =
-        order === "name"
-          ? byName
-          : order === "usage"
-            ? usageOf(left).experiments.length - usageOf(right).experiments.length
-            : left.updatedAt.localeCompare(right.updatedAt);
-      return (descending ? -compared : compared) || byName;
-    });
-  const current = paginate(visible, page);
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const sortValue = columns.find(({ id }) => id === table.sort?.columnId)?.sortValue;
+  const sorted =
+    table.sort && sortValue
+      ? sortRowsBy(visible, sortValue, table.sort.descending, intl.locale)
+      : visible;
+  const current = paginate(sorted, page);
 
   const categories: ViewToolbarFilterCategory<FilterField>[] = [
     {
@@ -222,20 +217,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
               }
               activeCount={(filters.state ? 1 : 0) + (filters.kind ? 1 : 0)}
             />
-            <ViewToolbarDisplayMenu
-              orderOptions={[
-                { value: "updated", label: intl.formatMessage(messages.orderUpdated) },
-                { value: "name", label: intl.formatMessage(messages.orderName) },
-                { value: "usage", label: intl.formatMessage(messages.orderUsage) },
-              ]}
-              orderBy={order}
-              onOrderByChange={(next) => {
-                setOrder(next);
-                setDescending(next !== "name");
-              }}
-              orderDirection={descending ? "desc" : "asc"}
-              onOrderDirectionToggle={() => setDescending((value) => !value)}
-            />
+            <TableColumnsMenu columns={columns} table={table} />
             {createAction ? <PageActions>{createAction}</PageActions> : null}
           </ViewToolbarControls>
         </ViewToolbar>
@@ -258,9 +240,13 @@ export function HyperlabLibrary<T extends LibraryItem>({
         />
       ) : (
         <>
-          <HyperlabTable rows="stack" headers={headers}>
-            {current.items.map(renderRow)}
-          </HyperlabTable>
+          <ListTable
+            ariaLabel={ariaLabel}
+            columns={columns}
+            table={table}
+            rows={current.items}
+            getRowId={(item) => item.id}
+          />
           <ListPagination page={current} onPageChange={setPage} />
         </>
       )}
@@ -271,21 +257,19 @@ export function HyperlabLibrary<T extends LibraryItem>({
   );
 }
 
-export function UpdatedCell({ value }: { value: string }) {
+/** When an item last changed, as the last column of its library. */
+export function useUpdatedColumn<T extends LibraryItem>(): GroupedTableColumn<T> {
   const intl = useIntl();
-  return (
-    <HyperlabTableCell label={<FormattedMessage {...audienceLibraryMessages.columnUpdated} />}>
-      <time dateTime={value} className="whitespace-nowrap">
-        {intl.formatDate(value, { dateStyle: "medium" })}
+  return {
+    id: "updated",
+    label: intl.formatMessage(audienceLibraryMessages.columnUpdated),
+    kind: "date",
+    width: "compact",
+    sortValue: (item) => Date.parse(item.updatedAt),
+    cell: (item) => (
+      <time dateTime={item.updatedAt}>
+        {intl.formatDate(item.updatedAt, { dateStyle: "medium" })}
       </time>
-    </HyperlabTableCell>
-  );
-}
-
-export function ChevronCell() {
-  return (
-    <HyperlabTableCell width="icon" tone="subtlest" stackAtEnd>
-      <CaretRightIcon aria-hidden className="rtl:rotate-180" />
-    </HyperlabTableCell>
-  );
+    ),
+  };
 }

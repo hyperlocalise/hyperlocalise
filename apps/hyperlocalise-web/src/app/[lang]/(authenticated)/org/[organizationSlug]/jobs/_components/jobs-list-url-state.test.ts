@@ -54,13 +54,14 @@ describe("jobs-list-url-state", () => {
     );
   });
 
-  it("keeps languages, people and due dates in the URL, without values the service refuses", () => {
+  it("keeps languages, people, due dates and progress in the URL, without values the service refuses", () => {
     const userId = "0b9f7f3e-6f0f-4b86-9f57-0d6f6a4b1c11";
     const state = parseJobsListSearchParams(
       new URLSearchParams({
         language: "fr-FR,de-DE,fr-FR,<b>",
         assignee: `me,${userId},someone`,
         due: "today,soon,2026-06-01..2026-06-30,2026-07-01..",
+        progress: "translating,halfway,done",
       }),
     );
 
@@ -68,6 +69,7 @@ describe("jobs-list-url-state", () => {
       locales: ["fr-FR", "de-DE"],
       assignees: ["me", userId],
       due: ["today", "2026-06-01..2026-06-30"],
+      progress: ["translating", "done"],
     });
     const href = buildJobsListHref("/org/acme/jobs", state);
     expect(parseJobsListSearchParams(new URL(href, "https://app.test").searchParams)).toEqual(
@@ -122,13 +124,13 @@ describe("jobsListViewFormat", () => {
     expect(jobsListViewFormat("personal").write(state)).toEqual({ ...filters, list: "created" });
   });
 
-  it("saves languages and due dates in every list, and people where the list has them", () => {
+  it("saves languages, due dates and progress in every list, and people where the list has them", () => {
     const state = {
       search: "",
       status: "all",
-      plan: { locales: ["fr-FR"], assignees: ["me"], due: ["today"] },
+      plan: { locales: ["fr-FR"], assignees: ["me"], due: ["today"], progress: ["to_review"] },
     } as const;
-    const saved = { language: "fr-FR", due: "today" };
+    const saved = { language: "fr-FR", due: "today", progress: "to_review" };
     expect(jobsListViewFormat("workspace").write(state)).toEqual({ ...saved, assignee: "me" });
     expect(jobsListViewFormat("personal").write(state)).toEqual(saved);
   });

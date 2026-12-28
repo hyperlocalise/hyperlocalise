@@ -35,11 +35,11 @@ export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
   ...(fields?.sort ? { sortField: writeFieldSort(fields.sort) } : {}),
 });
 
-/** The languages, people and due dates of native jobs, as the service takes them. */
-export type JobPlanQuery = Pick<GoSvcJobListQuery, "locale" | "assignee" | "due">;
+/** The languages, people, due dates and progress of native jobs, as the service takes them. */
+export type JobPlanQuery = Pick<GoSvcJobListQuery, "locale" | "assignee" | "due" | "progress">;
 
 export function planQueryParams(
-  { locales, assignees, due }: JobPlanFilter,
+  { locales, assignees, due, progress }: JobPlanFilter,
   now: number,
   timeZone: string,
 ): JobPlanQuery {
@@ -47,6 +47,7 @@ export function planQueryParams(
     ...(locales.length > 0 ? { locale: [...locales] } : {}),
     ...(assignees.length > 0 ? { assignee: [...assignees] } : {}),
     ...(due.length > 0 ? { due: dueQueryValues(due, now, timeZone) } : {}),
+    ...(progress.length > 0 ? { progress: [...progress] } : {}),
   };
 }
 

@@ -128,12 +128,15 @@ import {
   type QaCheckPolicy,
 } from "@/packages/qa/setting-checks/qa-policy";
 import { applyEditorQaPolicy } from "@/lib/qa/editor-qa-policy";
+import { aiChecksSpelling } from "@/lib/qa/grammar-mistake";
+import { fetchEditorGrammarChecks, type GrammarAnswerCache } from "./content-editor-grammar-checks";
 import {
   mergeLiveAndScanFormatChecks,
   withoutAcceptedSpelling,
 } from "@/lib/qa/merge-format-checks";
 import {
   createSpellcheckPhraseMatcher,
+  createUnspacedSpellcheckWordMatcher,
   createSpellcheckWordMatcher,
 } from "@/lib/spellcheck-dictionary/accepted-words";
 import {
@@ -141,6 +144,7 @@ import {
   fetchEditorGuidelineExplain,
   qaSaveBlockingChecks,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
+import { contentEditorGrammarCheckMessages } from "@/packages/content-editor/showing-checks/grammar-checks.messages";
 import { contentEditorGuidelineCheckMessages } from "@/packages/content-editor/showing-checks/guideline-checks.messages";
 
 import {
@@ -1474,8 +1478,29 @@ export function ProjectFileContentEditorWorkspace({
     };
     const isAcceptedWord = createSpellcheckWordMatcher(accepted);
     const isInAcceptedPhrase = createSpellcheckPhraseMatcher(accepted);
-    return (word: string, text: string) => isAcceptedWord(word) || isInAcceptedPhrase(word, text);
-  }, [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords]);
+    // Chinese and Japanese have no spaces to find a word by.
+    const isInAcceptedWord = aiChecksSpelling(targetLocale)
+      ? createUnspacedSpellcheckWordMatcher(accepted)
+      : null;
+    return (word: string, text: string) =>
+      isAcceptedWord(word) || (isInAcceptedWord ?? isInAcceptedPhrase)(word, text);
+  }, [spellcheckDictionary.acceptedWords, spellcheckDictionary.caseSensitiveWords, targetLocale]);
+  const [grammarAnswers] = useState<GrammarAnswerCache>(() => new Map());
+  const runGrammarCheck = useCallback(
+    (segment: ContentEditorSegment, value: string, options?: { signal?: AbortSignal }) =>
+      fetchEditorGrammarChecks({
+        organizationSlug,
+        projectId,
+        segment,
+        value,
+        policy: qaPolicy,
+        acceptsWord,
+        limitMessage: intl.formatMessage(contentEditorGrammarCheckMessages.limitReached),
+        cache: grammarAnswers,
+        signal: options?.signal,
+      }),
+    [acceptsWord, grammarAnswers, intl, organizationSlug, projectId, qaPolicy],
+  );
 
   const { getScanChecks, runQaChecks } = useCatScanFindings({
     organizationSlug,
@@ -3333,6 +3358,15 @@ export function ProjectFileContentEditorWorkspace({
                                                 ).enabled &&
                                                 !taskScoped
                                                   ? runGuidelineExplain
+                                                  : undefined,
+                                              runGrammarCheck:
+                                                isNativeProject &&
+                                                aiFeaturesAllowed &&
+                                                qaCheckLevelForLocale(
+                                                  qaPolicy.grammar,
+                                                  targetLocale,
+                                                ).enabled
+                                                  ? runGrammarCheck
                                                   : undefined,
                                               lookupSegmentConcordance,
                                               lookupSyncedGlossaryTerms:

@@ -48,4 +48,19 @@ export const jobTableMessages = defineMessages({
     id: "zOaZi6vTUf",
     description: "Column heading for when a job is due",
   },
+  words: {
+    defaultMessage: "Words",
+    id: "tesDdTwdZ2",
+    description: "Column heading for how many source words a job has",
+  },
+  progress: {
+    defaultMessage: "Progress",
+    id: "//d/PUQJTP",
+    description: "Column heading for how much of a job is translated",
+  },
+  openComments: {
+    defaultMessage: "Open comments",
+    id: "970OEHEtKo",
+    description: "Column heading for how many comments on a job are not resolved yet",
+  },
 });

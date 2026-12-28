@@ -58,17 +58,17 @@ describe("fetchMyNativeJobs", () => {
     }
   });
 
-  it("asks for the chosen languages and due dates in every read", async () => {
+  it("asks for the chosen languages, due dates and progress in every read", async () => {
     const { api, list } = jobApi(finished(NATIVE_JOBS_LIMIT));
     const plan = planQueryParams(
-      { locales: ["fr-FR"], assignees: [], due: ["overdue"] },
+      { locales: ["fr-FR"], assignees: [], due: ["overdue"], progress: ["done"] },
       Date.now(),
       "UTC",
     );
     await fetchMyNativeJobs(api, "acme", "all", "assigned", plan);
     expect(list).toHaveBeenCalledTimes(3);
     for (const [, query] of list.mock.calls) {
-      expect(query).toMatchObject({ locale: ["fr-FR"], due: ["overdue"] });
+      expect(query).toMatchObject({ locale: ["fr-FR"], due: ["overdue"], progress: ["done"] });
     }
   });
 

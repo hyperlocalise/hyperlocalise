@@ -70,25 +70,10 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "ailY9Jg+lB",
     description: "Clears the language status filter",
   },
-  sortAz: {
-    defaultMessage: "Sort A–Z",
-    id: "MLT8R4HzUv",
-    description: "Sorts languages alphabetically",
-  },
-  sortZa: {
-    defaultMessage: "Sort Z–A",
-    id: "uXNlRagTEb",
-    description: "Sorts languages in reverse alphabetical order",
-  },
-  sortLeastTranslated: {
-    defaultMessage: "Least translated first",
-    id: "t+k9yDKxi2",
-    description: "Sorts languages by progress, with the most work left first",
-  },
-  sortMostTranslated: {
-    defaultMessage: "Most translated first",
-    id: "x/iAhlwRYK",
-    description: "Sorts languages by progress, with the least work left first",
+  languageDetails: {
+    defaultMessage: "Details of {language}",
+    id: "Rh9Is64Uio",
+    description: "Names the button that opens more about a language in the list",
   },
   selectAll: {
     defaultMessage: "Select all languages",

@@ -22,12 +22,13 @@ const (
 	jobDueNone    = "none"
 )
 
-// jobPlanFilter narrows a jobs list by who works on a job, in which languages and by when. Values
-// of one filter widen the list, and filters narrow it.
+// jobPlanFilter narrows a jobs list by who works on a job, in which languages, by when and how far
+// it is. Values of one filter widen the list, and filters narrow it.
 type jobPlanFilter struct {
 	locales   []string
 	assignees []string
 	due       []jobDueFilter
+	progress  []string
 }
 
 // jobDueFilter is one of the words above, or a period. Its start counts and its end doesn't, and
@@ -37,11 +38,12 @@ type jobDueFilter struct {
 	from, to *time.Time
 }
 
-// parseJobPlanFilter reads three query parameters, which may each repeat:
+// parseJobPlanFilter reads four query parameters, which may each repeat:
 //
 //	locale=<target language>
 //	assignee=<user id>, me, agent or none
 //	due=overdue, none or <from>..<to>, two RFC 3339 times
+//	progress=not_started, translating, to_review or done
 //
 // The days of a period are the reader's, so the app works out when they start.
 func parseJobPlanFilter(values url.Values) (jobPlanFilter, []jobQueryIssue) {
@@ -65,6 +67,10 @@ func parseJobPlanFilter(values url.Values) (jobPlanFilter, []jobQueryIssue) {
 		due, ok := parseJobDueFilter(value)
 		filter.due = append(filter.due, due)
 		return ok
+	})
+	read("progress", "Expected not_started, translating, to_review or done", func(value string) bool {
+		filter.progress = append(filter.progress, value)
+		return slices.Contains(jobProgressValues, value)
 	})
 	return filter, issues
 }
@@ -103,7 +109,8 @@ const jobTargetLocalesSQL = `case
 
 const jobDueAtSQL = "coalesce(e.due_date, j.due_at)"
 
-// conditions matches jobs (aliased j, with their details joined as in jobRecordFromSQL).
+// conditions matches jobs (aliased j, with their details joined as in jobRecordFromSQL) by everything
+// but progress, which jobProgressCondition matches among the jobs that are left.
 func (f jobPlanFilter) conditions(actor projectActor, args []any, now time.Time) ([]string, []any) {
 	var conditions []string
 	arg := func(value any) int {

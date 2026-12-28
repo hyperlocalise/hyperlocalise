@@ -32,6 +32,16 @@
               "who": "Manager"
             },
             {
+              "id": "qa.check.typing",
+              "title": "See grammar mistakes while you type",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.characters",
+              "title": "Spelling in Chinese and Japanese",
+              "who": "Translator"
+            },
+            {
               "id": "qa.check.custom",
               "title": "A check that the team wrote itself",
               "who": "Admin"

@@ -17,8 +17,9 @@ import { expect, fn, screen, waitFor, within } from "storybook/test";
 import { Rows } from "@/components/ui/layout/rows";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { TableSort } from "@/components/ui/table-column-layout";
+import { applyTableSettings } from "@/components/ui/use-table-layout";
 
-import { JobList } from "./job-list";
+import { JOB_LIST_TABLE_ID, JobList } from "./job-list";
 import {
   manyJobs,
   renderStoryJobLink,
@@ -48,6 +49,16 @@ type Story = StoryObj<typeof meta>;
 
 /** The jobs by the day they last changed. */
 export const Default: Story = {};
+
+/** The columns that are off until somebody turns them on. */
+export const WithNumbers: Story = {
+  beforeEach: () => {
+    applyTableSettings({
+      layouts: { [JOB_LIST_TABLE_ID]: { shown: ["words", "progress", "comments"] } },
+    });
+    return () => applyTableSettings({ layouts: { [JOB_LIST_TABLE_ID]: null } });
+  },
+};
 
 /** With `selection`, people tick jobs to change them together. */
 export const Selectable: Story = {

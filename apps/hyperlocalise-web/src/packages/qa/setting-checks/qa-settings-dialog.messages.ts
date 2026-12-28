@@ -293,8 +293,9 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "One-line help for the numbers QA check",
   },
   check_spelling: {
-    defaultMessage: "Words the spellchecker and project dictionary don't know.",
-    id: "9zuKb4zuEh",
+    defaultMessage:
+      "Words the spellchecker and project dictionary don't know. Chinese and Japanese need Grammar on too, because AI checks them.",
+    id: "u3LQ7kwPTg",
     description: "One-line help for the spelling QA check",
   },
   check_glossary_violation: {
@@ -330,8 +331,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   check_grammar: {
     defaultMessage:
-      "AI finds words that break a grammar rule, and suggests a fix. Runs in scans, not in the editor.",
-    id: "k45swamhvX",
+      "AI finds words that break a grammar rule, and suggests a fix, in scans and while you type. In Chinese and Japanese it also checks spelling. Uses AI credit.",
+    id: "s/UvsPubVm",
     description: "One-line help for the grammar QA check",
   },
   findingsInScan: {

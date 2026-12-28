@@ -23,10 +23,15 @@ import type {
 import type { SampleAction } from "@/packages/qa/checking-samples/sample-card";
 import type { SampleChoice } from "@/packages/qa/checking-samples/start-sample-dialog";
 
+import type { JobNumbers } from "@/packages/jobs/tracking-jobs/tracked-job";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
 import { runOperation, type RunOperationOptions } from "./go-svc-operation";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
+
+/** The numbers of one job of a list. */
+export type GoSvcJobNumbers = JobNumbers & { jobId: string };
 
 /** What an undo of a job's translations did, in translations. */
 export type GoSvcUndoneTranslations = {
@@ -54,12 +59,14 @@ export type GoSvcJobListQuery = {
   field?: string[];
   /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
   sortField?: string;
-  /** Target languages. Several values of one of these three widen the list. */
+  /** Target languages. Several values of one of these four widen the list. */
   locale?: string[];
   /** User ids, or `me`, `agent` or `none`. */
   assignee?: string[];
   /** `overdue`, `none`, or `<from>..<to>` as ISO times: from is in, to is out, either may be empty. */
   due?: string[];
+  /** `not_started`, `translating`, `to_review` or `done`. Native jobs with strings only. */
+  progress?: string[];
 };
 
 /** A sample with its rules, and what the reader may do with it. */
@@ -220,6 +227,17 @@ export class GoSvcJobApi {
     return this.request.json<{ jobs: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "jobs"),
       { query, ...options },
+    );
+  }
+
+  /**
+   * The words, progress and open comments of up to 100 jobs. Jobs of a TMS, jobs without strings and
+   * jobs the reader can't open are left out.
+   */
+  numbers(organizationSlug: string, jobIds: readonly string[], options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ numbers: GoSvcJobNumbers[] }>(
+      orgPath(organizationSlug, "jobs", "numbers"),
+      { ...options, query: { job: [...jobIds] } },
     );
   }
 

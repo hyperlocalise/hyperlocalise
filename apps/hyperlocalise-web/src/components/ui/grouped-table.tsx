@@ -471,6 +471,7 @@ export function GroupedTable<T>({
                                 column={column}
                                 value={column.cell(item)}
                                 controlled={table !== undefined}
+                                stacks={stacks}
                               />
                             ))}
                           </TableRow>
@@ -644,11 +645,14 @@ function GroupedTableCell<T>({
   column,
   value,
   controlled,
+  stacks,
 }: {
   column: GroupedTableColumn<T>;
   value: ReactNode;
   /** The table sets the widths, and can fit a column to what its cells hold. */
   controlled: boolean;
+  /** On phones a value has a line of its own, so all of it shows. */
+  stacks: boolean;
 }) {
   const truncate = (column.overflow ?? "truncate") === "truncate";
 
@@ -660,7 +664,12 @@ function GroupedTableCell<T>({
   const content = (
     <div
       data-column-content={controlled ? column.id : undefined}
-      className={cn("min-w-0", truncate ? "truncate" : "break-words")}
+      className={cn(
+        "min-w-0",
+        truncate ? "truncate" : "break-words",
+        stacks && "max-sm:wrap-anywhere max-sm:whitespace-normal",
+        stacks && !column.primary && "max-sm:text-end",
+      )}
     >
       {isMissingCellValue(value) ? <NoValue /> : value}
     </div>

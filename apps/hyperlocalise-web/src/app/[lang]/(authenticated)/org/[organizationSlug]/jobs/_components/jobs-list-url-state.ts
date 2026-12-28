@@ -30,6 +30,7 @@ import {
   duePeriodOf,
   hasJobPlanFilter,
   isDueWord,
+  isJobProgress,
   withDuePeriod,
   type JobPlanFilter,
 } from "@/packages/jobs/tracking-jobs/job-plan-filter";
@@ -56,10 +57,11 @@ const FIELDS_PARAM = "fields";
 const SORT_PARAM = "sort";
 /** The table only: the custom field its rows are grouped by. */
 const GROUP_PARAM = "group";
-/** These three hold several values with commas between them. */
+/** These four hold several values with commas between them. */
 const LANGUAGE_PARAM = "language";
 const ASSIGNEE_PARAM = "assignee";
 const DUE_PARAM = "due";
+const PROGRESS_PARAM = "progress";
 
 export type JobsListUrlState = {
   search: string;
@@ -75,7 +77,7 @@ export type JobsListUrlState = {
   /** By a column of the list (`JobSortColumn`), or by a field, which only the table shows. */
   fieldSort?: FieldSort;
   groupFieldId?: string;
-  /** Only jobs in these languages, that these people have, and due then. */
+  /** Only jobs in these languages, that these people have, due then, and this far. */
   plan?: JobPlanFilter;
 };
 
@@ -117,6 +119,7 @@ function parsePlan(searchParams: URLSearchParams): JobPlanFilter {
       (value) => ASSIGNEE_WORDS.includes(value) || USER_ID.test(value),
     ),
     due: withDuePeriod(due.filter(isDueWord), duePeriodOf(due)),
+    progress: values(PROGRESS_PARAM).filter(isJobProgress),
   };
 }
 
@@ -194,6 +197,7 @@ export function buildJobsListSearchParams(
     [LANGUAGE_PARAM, state.plan?.locales],
     [ASSIGNEE_PARAM, state.plan?.assignees],
     [DUE_PARAM, state.plan?.due],
+    [PROGRESS_PARAM, state.plan?.progress],
   ] as const) {
     if (values?.length) params.set(param, values.join(","));
     else params.delete(param);

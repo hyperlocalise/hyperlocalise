@@ -79,8 +79,16 @@ function TableTitle({ fields, showProject }: { fields: FieldTableData; showProje
   );
 }
 
-function ListHeader({ showProject, sort }: { showProject: boolean; sort: TableSort | null }) {
-  const columns = useJobListColumns({ showProject });
+function ListHeader({
+  showProject,
+  showNumbers,
+  sort,
+}: {
+  showProject: boolean;
+  showNumbers: boolean;
+  sort: TableSort | null;
+}) {
+  const columns = useJobListColumns({ showProject, showNumbers });
   const table = useJobListLayout();
   const sortedBy = sort && columns.find(({ id }) => id === sort.columnId);
   const SortIcon = sortedBy && !sort.descending ? ArrowUpIcon : ArrowDownIcon;
@@ -209,7 +217,7 @@ export function JobsSection({
       ) : table ? (
         <TableTitle fields={table} showProject={showProject} />
       ) : (
-        <ListHeader showProject={showProject} sort={sort} />
+        <ListHeader showProject={showProject} showNumbers={!fromTms} sort={sort} />
       )}
       {table ? notice : null}
       {error ? (
@@ -230,7 +238,13 @@ export function JobsSection({
       ) : table ? (
         <JobTable {...collection} fields={table} selection={selection} />
       ) : (
-        <JobList {...collection} selection={selection} sort={sort} onSortChange={onSortChange} />
+        <JobList
+          {...collection}
+          showNumbers={!fromTms}
+          selection={selection}
+          sort={sort}
+          onSortChange={onSortChange}
+        />
       )}
       {selectionBar}
     </Rows>

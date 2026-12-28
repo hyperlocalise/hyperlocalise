@@ -229,6 +229,9 @@ func TestSessionAccountPatchTableLayouts(t *testing.T) {
 	require.Equal(t, jobs, saved.TableLayouts["jobs"], "a list that is not named keeps its columns")
 	require.Equal(t, []string{"due"}, saved.TableLayouts["projects"].Hidden)
 
+	saved = save(t, `,"tableLayouts":{"projects":{"order":[],"widths":{},"hidden":["due"],"shown":["words"]}}`)
+	require.Equal(t, []string{"words"}, saved.TableLayouts["projects"].Shown)
+
 	saved = save(t, "")
 	require.Len(t, saved.TableLayouts, 2, "a client that predates the setting keeps them")
 	require.Equal(t, "comfortable", *saved.TableRowSize)
@@ -242,6 +245,7 @@ func TestSessionAccountPatchTableLayouts(t *testing.T) {
 		"width":     `,"tableLayouts":{"jobs":{"widths":{"name":-1}}}`,
 		"list id":   `,"tableLayouts":{"":{}}`,
 		"column id": `,"tableLayouts":{"jobs":{"order":[""]}}`,
+		"shown id":  `,"tableLayouts":{"jobs":{"shown":[""]}}`,
 		"shape":     `,"tableLayouts":{"jobs":[]}`,
 	} {
 		bad := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{`+base+extra+`}`)

@@ -17,14 +17,15 @@ import type { QeAnnotatedError } from "@/packages/qa/setting-checks/mqm";
 import {
   buildGrammarPrompt,
   findGrammarMistakes,
+  grammarCheckVersion,
   grammarMistakes,
   isGrammarCheckable,
   planGrammarBatches,
   repeatsGrammar,
   repeatsSpelling,
   type GrammarGenerate,
-  type GrammarMistake,
 } from "./grammar-check";
+import { aiChecksSpelling, type GrammarMistake } from "./grammar-mistake";
 
 const segment = (id: string, targetText: string, targetLocale = "de-DE") => ({
   id,
@@ -33,14 +34,22 @@ const segment = (id: string, targetText: string, targetLocale = "de-DE") => ({
   targetText,
 });
 
-const reported = (text: string, suggestion: string, explanation = "Wrong article.") => ({
+const reported = (
+  text: string,
+  suggestion: string,
+  explanation = "Wrong article.",
+  kind: "grammar" | "spelling" = "grammar",
+) => ({
+  kind,
   text,
   suggestion,
   explanation,
 });
 
+const german = (targetText: string) => ({ targetText, targetLocale: "de-DE" });
+
 function mistake(targetText: string, text: string, suggestion: string): GrammarMistake {
-  return grammarMistakes(targetText, [reported(text, suggestion)])[0]!;
+  return grammarMistakes(german(targetText), [reported(text, suggestion)])[0]!;
 }
 
 describe("isGrammarCheckable", () => {
@@ -80,7 +89,9 @@ describe("planGrammarBatches", () => {
 
 describe("grammarMistakes", () => {
   it("finds the words and keeps the fix", () => {
-    expect(grammarMistakes("Ich sehe der Hund.", [reported("der Hund", "den Hund")])).toEqual([
+    expect(
+      grammarMistakes(german("Ich sehe der Hund."), [reported("der Hund", "den Hund")]),
+    ).toEqual([
       {
         text: "der Hund",
         spanStart: 9,
@@ -93,7 +104,7 @@ describe("grammarMistakes", () => {
 
   it("takes in the words before a match that is also part of an earlier word", () => {
     const text = "Wieder sehe ich der Hund.";
-    const [found] = grammarMistakes(text, [reported("der", "den")]);
+    const [found] = grammarMistakes(german(text), [reported("der", "den")]);
     expect(found).toMatchObject({ text: "ich der", suggestion: "ich den" });
     expect(text.slice(found!.spanStart, found!.spanEnd)).toBe("ich der");
     expect(text.indexOf(found!.text)).toBe(found!.spanStart);
@@ -108,7 +119,9 @@ describe("grammarMistakes", () => {
     ["a fix that loses a placeholder", "und {name}", "und"],
   ])("leaves out %s", (_name, text, suggestion) => {
     expect(
-      grammarMistakes("Ich sehe der Hund und {name} der Katzen", [reported(text, suggestion)]),
+      grammarMistakes(german("Ich sehe der Hund und {name} der Katzen"), [
+        reported(text, suggestion),
+      ]),
     ).toEqual([]);
   });
 
@@ -117,11 +130,53 @@ describe("grammarMistakes", () => {
   });
 
   it("reports overlapping words once", () => {
-    const found = grammarMistakes("Ich sehe der Hund.", [
+    const found = grammarMistakes(german("Ich sehe der Hund."), [
       reported("der Hund", "den Hund"),
       reported("sehe der", "sehe den"),
     ]);
     expect(found).toHaveLength(1);
+  });
+});
+
+describe("spelling in Chinese and Japanese", () => {
+  const wrongCharacter = reported("帐号", "账号", "Wrong character.", "spelling");
+
+  it("keeps a wrong character inside a sentence without spaces", () => {
+    const targetText = "请登录您的帐号以继续";
+    expect(grammarMistakes({ targetText, targetLocale: "zh-CN" }, [wrongCharacter])).toEqual([
+      {
+        kind: "spelling",
+        text: "帐号",
+        spanStart: 5,
+        spanEnd: 7,
+        suggestion: "账号",
+        explanation: "Wrong character.",
+      },
+    ]);
+  });
+
+  it("leaves the spelling of other languages to their dictionaries", () => {
+    const typo = reported("Fheler", "Fehler", "Typo.", "spelling");
+    expect(grammarMistakes(german("Ein Fheler hier"), [typo])).toEqual([]);
+  });
+
+  it.each([
+    ["zh-Hans-CN", true],
+    ["zh_TW", true],
+    ["yue-HK", true],
+    ["ja", true],
+    ["ko-KR", false],
+    ["de-DE", false],
+  ])("%s: %s", (locale, expected) => {
+    expect(aiChecksSpelling(locale)).toBe(expected);
+    // Other languages keep the answers they have.
+    expect(grammarCheckVersion(locale)).toBe(expected ? 2 : 1);
+  });
+
+  it("asks for wrong characters only when one of these languages is in the call", () => {
+    const japanese = segment("a", "設定を保存しました", "ja-JP");
+    expect(buildGrammarPrompt("en", [japanese])).toContain("wrong characters");
+    expect(buildGrammarPrompt("en", [segment("b", "Das Haus")])).not.toContain("wrong characters");
   });
 });
 
@@ -152,6 +207,18 @@ describe("findGrammarMistakes", () => {
     const down = vi.fn<GrammarGenerate>().mockRejectedValue(new Error("down"));
     expect((await findGrammarMistakes(input, { generate: down })).mistakes.size).toBe(0);
     expect(down).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not try again once nobody waits for the answer", async () => {
+    const controller = new AbortController();
+    const generate = vi.fn<GrammarGenerate>(async () => {
+      controller.abort();
+      throw new Error("aborted");
+    });
+    const input = { sourceLocale: "en", segments: [segment("a", "Das Haus")] };
+    const result = await findGrammarMistakes(input, { generate, abortSignal: controller.signal });
+    expect(result.mistakes.size).toBe(0);
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 
   it("sends the strings as data, grouped by language", () => {
@@ -195,5 +262,8 @@ describe("reporting a mistake once", () => {
     expect(repeatsGrammar(error({ subcategory: "punctuation" }), found)).toBe(false);
     expect(repeatsGrammar(error({ dimension: "accuracy", subcategory: null }), found)).toBe(false);
     expect(repeatsGrammar(error({}), [])).toBe(false);
+    expect(repeatsGrammar(error({ subcategory: "spelling" }), found)).toBe(false);
+    const wrongCharacter = [{ ...found[0]!, kind: "spelling" as const }];
+    expect(repeatsGrammar(error({ subcategory: "spelling" }), wrongCharacter)).toBe(true);
   });
 });
