@@ -46,6 +46,7 @@ import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellRoleProvider } from "./store/app-shell-role-context";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
+import { PageTrail } from "./page-trail";
 import { PageTransition, useIsJustOpened } from "./page-transition";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import type { OrganizationCapability } from "@/api/auth/policy";
@@ -186,6 +187,8 @@ export function AppShellClient({
             }}
           >
             <SidebarStoreBridge />
+            {/* Before the page, whose lists ask it what they showed. */}
+            <PageTrail userId={user.id} />
             <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
               <div className="flex h-full w-16 shrink-0 items-center justify-center">
                 <OrganizationSwitcher
@@ -258,6 +261,7 @@ export function AppShellClient({
                     <PageTransition>
                       <div
                         data-just-opened={isJustOpened || undefined}
+                        data-page-scroll={isSettingsRoute ? undefined : ""}
                         className={cn(
                           "flex min-h-0 min-w-0 flex-1 flex-col",
                           isSettingsRoute

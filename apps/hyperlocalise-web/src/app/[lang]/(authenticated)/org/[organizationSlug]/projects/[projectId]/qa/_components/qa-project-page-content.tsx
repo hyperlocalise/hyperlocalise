@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
 import { useSearchParams } from "next/navigation";
@@ -155,6 +156,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const severity = pageStore.severity;
   const status = pageStore.status;
   const search = pageStore.search.text;
+  useKeptFilters("qa-findings", { locale, checkType, severity, status, search }, (kept) =>
+    pageStore.restoreFilters(kept),
+  );
   /** The last finding was just handled, and the list still says so. */
   const [keepsTable, setKeepsTable] = useState(false);
   const selectedRunId = pageStore.selectedRunId;
