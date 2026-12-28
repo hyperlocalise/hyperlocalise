@@ -20,6 +20,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+
 import { WorkspaceGoogleDriveFolderManagement } from "./workspace-google-drive-folder-management";
 import {
   googleDriveFoldersFixture,
@@ -56,14 +58,16 @@ vi.mock("sonner", () => ({
   },
 }));
 
-function renderManagement(disabled = false) {
+function renderManagement(viewOnly = false) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <WorkspaceGoogleDriveFolderManagement organizationSlug="acme" disabled={disabled} />
+        <ViewOnlyFields when={viewOnly}>
+          <WorkspaceGoogleDriveFolderManagement organizationSlug="acme" />
+        </ViewOnlyFields>
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -197,12 +201,17 @@ describe("WorkspaceGoogleDriveFolderManagement", () => {
     );
   });
 
-  it("turns the actions off when it is read-only", async () => {
+  it("lists only what is connected to people who can't change it", async () => {
     renderManagement(true);
-    await screen.findByText("My Drive/Docs");
-    for (const button of screen.getAllByRole("button", { name: "Remove" })) {
-      expect(button).toBeDisabled();
-    }
-    expect(screen.getByRole("button", { name: "Add folders" })).toBeDisabled();
+    expect(await screen.findByText("My Drive/Docs")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(mocks.listDrives).not.toHaveBeenCalled();
+  });
+
+  it("doesn't tell people who can't change it to add folders", async () => {
+    mocks.listFolders.mockResolvedValue([]);
+    renderManagement(true);
+    expect(await screen.findByText("No folders or files are connected.")).toBeInTheDocument();
   });
 });
