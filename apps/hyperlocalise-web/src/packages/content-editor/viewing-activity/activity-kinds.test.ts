@@ -65,9 +65,12 @@ describe("classifySegmentActivity", () => {
     expect(
       classifySegmentActivity(entry("5", "string_segment_translation_updated", "2026-12-01")),
     ).toBe("edit");
-    expect(classifySegmentActivity(entry("6", "string_segment_commented", "2026-12-01"))).toBe(
-      "comment",
-    );
+    for (const eventType of [
+      "string_segment_commented",
+      "string_segment_comments_deleted",
+    ] as const) {
+      expect(classifySegmentActivity(entry("6", eventType, "2026-12-01"))).toBe("comment");
+    }
     expect(classifySegmentActivity(entry("7", "string_segment_locked", "2026-12-01"))).toBe("lock");
   });
 });

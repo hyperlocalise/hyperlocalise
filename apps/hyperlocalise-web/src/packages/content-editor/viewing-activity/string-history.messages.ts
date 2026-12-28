@@ -135,6 +135,12 @@ export const stringHistoryMessages = defineMessages({
     description:
       "Row in the history of a string. {name} is a person, an API key, the agent or a service",
   },
+  commentsDeleted: {
+    defaultMessage: "{name} deleted comments",
+    id: "SwixDtKRxa",
+    description:
+      "Row in the history of a string. {name} is a person, an API key, the agent or a service. The string's comments in one language are gone for good",
+  },
   qaIgnored: {
     defaultMessage: "{name} ignored a QA issue",
     id: "wluYk336n8",

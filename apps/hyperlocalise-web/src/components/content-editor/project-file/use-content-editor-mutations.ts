@@ -53,7 +53,10 @@ import type {
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
-import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
+import {
+  useInvalidateCatSegmentComments,
+  useInvalidateCommentsOfStrings,
+} from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
 import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
@@ -423,6 +426,7 @@ export function useContentEditorMutations(input: {
   const invalidateSegmentTarget = useInvalidateCatSegmentTarget();
   const syncSegmentTargetAfterSave = useSyncCatSegmentTargetAfterSave();
   const invalidateSegmentComments = useInvalidateCatSegmentComments();
+  const invalidateCommentsOfStrings = useInvalidateCommentsOfStrings();
 
   /**
    * Asks the person to sign in again, and returns what it said. The sign-in page opens in a new
@@ -2061,6 +2065,59 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // Deleting comments goes to go-svc. A merged row is one string here: the Comments panel shows the
+  // comments of that string only, so those of its other copies stay.
+  const deleteCommentsMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      onlyResolved: boolean;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(useContentEditorMutationsMessages.failedToDeleteComments);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const chunks = chunkItems(
+        [...new Set(mutationInput.externalStringIds)],
+        maxNativeContentEditorHiddenStringBatch,
+      );
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
+      let deletedCount = 0;
+      for (const externalStringIds of chunks) {
+        try {
+          const deleted = await cat.deleteComments(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              targetLocale: input.targetLocale,
+              externalStringIds,
+              onlyResolved: mutationInput.onlyResolved,
+            },
+            catOptions,
+          );
+          deletedCount += deleted.deletedCount;
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { deletedCount };
+    },
+    // Also after a failure, because the batches before it are deleted.
+    onSettled: (_result, _error, variables) => {
+      // Comments change no queue row, but the comment filters depend on them.
+      queueSync.noteRowsChanged([...new Set(variables.externalStringIds)]);
+      void invalidateCommentsOfStrings({
+        organizationSlug: input.organizationSlug,
+        projectId: input.projectId,
+        targetLocale: input.targetLocale,
+        externalStringIds: variables.externalStringIds,
+      });
+    },
+  });
+
   // One limit on several strings goes to go-svc. A merged row stands for several strings, so it is
   // sent on its own and covers all of its copies.
   const maxLengthsMutation = useMutation({
@@ -2496,6 +2553,7 @@ export function useContentEditorMutations(input: {
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,
     setMaxLengths: maxLengthsMutation.mutateAsync,
+    deleteComments: deleteCommentsMutation.mutateAsync,
     setTags: tagsMutation.mutateAsync,
     setDesignUrl: designUrlMutation.mutateAsync,
     setKeyContext: contextMutation.mutateAsync,

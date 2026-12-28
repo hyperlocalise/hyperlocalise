@@ -75,6 +75,12 @@ export const contentEditorRowContextMenuMessages = defineMessages({
     description:
       "Right-click menu item that opens the dialog to set one character limit on the selected strings. The limit they share stands beside it",
   },
+  deleteComments: {
+    defaultMessage: "Delete comments…",
+    id: "lWkwLOlH1J",
+    description:
+      "Right-click menu item that opens the dialog to delete the comments on the selected strings",
+  },
   createTask: {
     defaultMessage: "Create job…",
     id: "VmxK6jyKhq",

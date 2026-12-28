@@ -103,6 +103,8 @@ export function historyEventTitle(item: ActivityLogItem): MessageDescriptor {
       return messages.unhidden;
     case "string_segment_commented":
       return messages.commented;
+    case "string_segment_comments_deleted":
+      return messages.commentsDeleted;
     case "string_segment_qa_finding_ignored":
       return messages.qaIgnored;
     case "string_segment_qa_finding_reopened":

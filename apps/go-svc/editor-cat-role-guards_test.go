@@ -78,6 +78,10 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
 			`{"sourcePath":"a.json","externalStringIds":["` + keyID + `"],"maxLength":80}`,
 		},
 		{
+			"delete comments of several strings", http.MethodPost, "/files/detail/cat/strings/comments/delete",
+			`{"sourcePath":"a.json","targetLocale":"fr","externalStringIds":["` + keyID + `"],"onlyResolved":false}`,
+		},
+		{
 			"approve image", http.MethodPatch, "/files/detail/cat/images/status",
 			`{"sourcePath":"hero.png","targetLocale":"fr","status":"approved"}`,
 		},

@@ -95,6 +95,7 @@ function Example({ checked: initial }: { checked: string[] }) {
         lock: fn(),
         editLabels: fn(),
         editLimit,
+        deleteComments: fn(),
         createTask: fn(),
         shareUrlOf: () => "https://example.com/string",
       }}
@@ -136,6 +137,7 @@ export const SeveralStrings: Story = {
     // The strings differ, so no status stands beside Approve.
     await expect(within(menu).getByRole("menuitem", { name: "Approve 2 strings" })).toBeVisible();
     await expect(within(menu).queryByRole("menuitem", { name: "Open string" })).toBeNull();
+    await expect(within(menu).getByRole("menuitem", { name: "Delete comments…" })).toBeVisible();
     // Both strings have the same limit, so it stands beside the item that changes it.
     await fireEvent.click(within(menu).getByRole("menuitem", { name: "Character limit… 24" }));
     await expect(editLimit).toHaveBeenCalledOnce();

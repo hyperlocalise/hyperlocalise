@@ -64,6 +64,7 @@ export function classifySegmentActivity(item: ActivityLogItem): SegmentActivityK
     case "string_segment_unhidden":
       return "visibility";
     case "string_segment_commented":
+    case "string_segment_comments_deleted":
       return "comment";
     case "string_segment_qa_finding_ignored":
     case "string_segment_qa_finding_reopened":

@@ -296,6 +296,8 @@ function stringsTitle({ kind, items }: FileHistoryStringsEntry): MessageDescript
       return messages.hiddenStrings;
     case "string_segment_unhidden":
       return messages.shownStrings;
+    case "string_segment_comments_deleted":
+      return messages.commentsDeletedOnStrings;
     default:
       return messages.changedStrings;
   }

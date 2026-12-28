@@ -25,7 +25,10 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
+import {
+  parseProjectFileCatSegmentCommentsQueryKey,
+  projectFileCatSegmentCommentsQueryKey,
+} from "./content-editor-segment-comments-key";
 import { useContentEditorLiveSync } from "./live-sync/content-editor-live-sync-context";
 import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
 import { isContentEditorFileLive } from "./live-sync/content-editor-live-registry";
@@ -205,6 +208,33 @@ export function useInvalidateCatSegmentComments() {
     if (isContentEditorFileLive(queryClient, input)) return;
     await queryClient.invalidateQueries({
       queryKey: projectFileCatSegmentCommentsQueryKey(input),
+    });
+  };
+}
+
+/** Reads the loaded comments of several strings again, except in files whose feed brings them. */
+export function useInvalidateCommentsOfStrings() {
+  const queryClient = useQueryClient();
+
+  return async (input: {
+    organizationSlug: string;
+    projectId: string;
+    targetLocale: string;
+    externalStringIds: readonly string[];
+  }) => {
+    const stringIds = new Set(input.externalStringIds);
+    await queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => {
+        const key = parseProjectFileCatSegmentCommentsQueryKey(queryKey);
+        return (
+          key !== null &&
+          key.organizationSlug === input.organizationSlug &&
+          key.projectId === input.projectId &&
+          key.targetLocale === input.targetLocale &&
+          stringIds.has(key.externalStringId) &&
+          !isContentEditorFileLive(queryClient, key)
+        );
+      },
     });
   };
 }

@@ -606,6 +606,7 @@ describe("bulk actions in the editor", () => {
         "bulkLock",
         "bulkUnlock",
         "bulkEditLimits",
+        "bulkDeleteComments",
       ] as const) {
         expect(await item(action).count(), action).toBe(0);
       }
@@ -620,6 +621,7 @@ describe("bulk actions in the editor", () => {
         ["hidden", { ...body, isHidden: true }],
         ["locked", { ...body, isLocked: true, targetLocale: FRENCH }],
         ["max-length", { ...body, maxLength: 10 }],
+        ["comments/delete", { ...body, targetLocale: FRENCH, onlyResolved: false }],
         ...(tags
           ? []
           : ([["tags", { ...body, addTags: ["release-7"], removeTags: [] }]] as [

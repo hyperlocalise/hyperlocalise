@@ -159,6 +159,7 @@ const eventActions = {
   string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedAction,
   string_segment_unlocked: messages.stringSegmentUnlockedAction,
   string_segment_commented: messages.stringSegmentCommentedAction,
+  string_segment_comments_deleted: messages.stringSegmentCommentsDeletedAction,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredAction,
   string_segment_qa_finding_reopened: messages.stringSegmentQaFindingReopenedAction,
   string_segment_qa_error_marked: messages.stringSegmentQaErrorMarkedAction,

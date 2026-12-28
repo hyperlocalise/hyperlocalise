@@ -126,6 +126,7 @@ const reviewOfManager = {
   onSetLocked: fn(),
   onEditKeyTags: fn(),
   onEditKeyLimits: fn(),
+  onDeleteComments: fn(),
   onCreateKeyTask: fn(),
 };
 

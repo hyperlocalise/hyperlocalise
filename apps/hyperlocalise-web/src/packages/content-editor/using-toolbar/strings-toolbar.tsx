@@ -59,6 +59,7 @@ export function ContentEditorStringsToolbar({
   onBulkCreateTask,
   onBulkEditTags,
   onBulkEditLimits,
+  onBulkDeleteComments,
   onDismissNewTaskHint,
   isBulkActionPending = false,
   bulkAction = null,
@@ -103,6 +104,7 @@ export function ContentEditorStringsToolbar({
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
   onBulkEditLimits?: () => void;
+  onBulkDeleteComments?: () => void;
   /** Set while the new-task hint shows; called when it is dismissed. */
   onDismissNewTaskHint?: () => void;
   isBulkActionPending?: boolean;
@@ -210,6 +212,7 @@ export function ContentEditorStringsToolbar({
           onBulkCreateTask={onBulkCreateTask}
           onBulkEditTags={onBulkEditTags}
           onBulkEditLimits={onBulkEditLimits}
+          onBulkDeleteComments={onBulkDeleteComments}
           onDone={() => onSelectionModeChange?.(false)}
         />
       ) : (
