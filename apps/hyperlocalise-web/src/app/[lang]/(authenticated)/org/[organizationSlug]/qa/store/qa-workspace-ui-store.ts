@@ -43,7 +43,12 @@ export class QaWorkspaceUiStore {
   }
 
   get isFiltered() {
-    return hasQaFindingFilters(this) || this.projectId !== QA_FILTER_ALL || this.search.text !== "";
+    return this.hasFilters || this.search.text !== "";
+  }
+
+  /** Whether anything other than the search narrows the findings. */
+  get hasFilters() {
+    return hasQaFindingFilters(this) || this.projectId !== QA_FILTER_ALL;
   }
 
   setLocale(locale: string) {
@@ -80,13 +85,13 @@ export class QaWorkspaceUiStore {
     this.tab = "findings";
   }
 
-  clearFilters() {
+  clearFilters({ keepSearch = false } = {}) {
     const empty = emptyQaFindingFilters();
     this.locale = empty.locale;
     this.checkType = empty.checkType;
     this.severity = empty.severity;
     this.status = empty.status;
     this.projectId = QA_FILTER_ALL;
-    this.search.clear();
+    if (!keepSearch) this.search.clear();
   }
 }

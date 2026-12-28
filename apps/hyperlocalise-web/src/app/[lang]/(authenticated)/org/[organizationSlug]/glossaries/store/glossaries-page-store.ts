@@ -101,8 +101,8 @@ export class GlossariesPageStore {
     this.selectedExternalProjectId = "";
   }
 
-  clearFilters() {
-    this.searchQuery = "";
+  clearFilters({ keepSearch = false } = {}) {
+    if (!keepSearch) this.searchQuery = "";
     this.projectId = null;
     this.locale = null;
     this.source = null;

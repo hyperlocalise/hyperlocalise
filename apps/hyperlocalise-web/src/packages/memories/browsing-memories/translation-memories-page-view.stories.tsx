@@ -116,7 +116,7 @@ export const Filtered: Story = {
       syncFilter: "synced",
       accessFilter: "view",
     },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
@@ -307,12 +307,10 @@ export const NoFilterMatches: Story = {
     memories: [],
     sourceCounts: { native: 0, external_tms: 0 },
     filters: { ...memoryLibraryFixture.filters, sourceFilter: "external_tms", searchQuery: "xyz" },
-    hasActiveFilters: true,
+    hasOtherFilters: true,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await expect(
-      canvas.getByText("No translation memories match your filters."),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("No translation memories match “xyz”")).toBeInTheDocument();
     await expect(
       canvas.getByRole("button", { name: "Provider (0)", pressed: true }),
     ).toBeInTheDocument();

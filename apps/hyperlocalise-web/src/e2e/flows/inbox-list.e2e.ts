@@ -30,6 +30,10 @@ import { inboxNotificationsMessages as noticeMessages } from "@/packages/inbox/b
 import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import {
+  nothingFoundFilterTitles,
+  nothingFoundMessages,
+} from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
@@ -229,10 +233,10 @@ describe("inbox list", () => {
       await toggleNotificationFilter(page, listMessages.filterTypeGlossary);
       await expectInboxRows(page, []);
       await page
-        .getByText(uiText(listMessages.filterEmpty), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.inbox), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(listMessages.clearFilters), exact: true })
+        .getByRole("button", { name: uiText(nothingFoundMessages.clearFilters), exact: true })
         // The empty list's own, below the one in the row of active filters.
         .last()
         .click();

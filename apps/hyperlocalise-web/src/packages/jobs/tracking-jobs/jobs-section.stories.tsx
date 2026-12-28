@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import { JobsLoadError, JobsSection } from "./jobs-section";
 import { renderStoryJobLink, storyNow, trackedJobs } from "./tracked-jobs.fixture";
@@ -29,7 +30,6 @@ const meta = {
     jobs: trackedJobs,
     now: storyNow,
     isLoading: false,
-    isFiltered: false,
     showProject: true,
     renderJobLink: renderStoryJobLink,
   },
@@ -80,9 +80,12 @@ export const EmptyTms: Story = { args: { jobs: [], fromTms: true } };
 
 /** There are jobs, but none match. */
 export const NoMatches: Story = {
-  args: { jobs: [], isFiltered: true },
+  args: {
+    jobs: [],
+    nothingFound: <NothingFound things="jobs" size="compact" query="Spring" onClearSearch={fn()} />,
+  },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No jobs match your search or filters.")).toBeInTheDocument();
+    await expect(canvas.getByText("No jobs match “Spring”")).toBeInTheDocument();
   },
 };
 

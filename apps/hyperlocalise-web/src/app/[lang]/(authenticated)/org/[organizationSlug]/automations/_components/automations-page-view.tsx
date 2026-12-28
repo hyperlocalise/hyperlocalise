@@ -167,11 +167,6 @@ export function AutomationsPageView({
   );
   const showProject = !projectId;
   const isEmpty = !isLoading && !error && trackedAutomations.length === 0;
-  const filtersApplied =
-    filters.status !== NO_AUTOMATION_FILTERS.status ||
-    filters.type !== NO_AUTOMATION_FILTERS.type ||
-    filters.projectId !== undefined ||
-    filters.query !== NO_AUTOMATION_FILTERS.query;
   const toolbar = {
     automations: trackedAutomations,
     filters,
@@ -252,7 +247,15 @@ export function AutomationsPageView({
             showProject={showProject}
             isLoading={isLoading}
             error={error}
-            onClearFilters={filtersApplied ? () => setFilters(NO_AUTOMATION_FILTERS) : undefined}
+            nothingFound={{
+              query: filters.query,
+              isFiltered:
+                filters.status !== "all" ||
+                filters.type !== "all" ||
+                filters.projectId !== undefined,
+              onClearSearch: () => setFilters({ ...filters, query: "" }),
+              onClearFilters: () => setFilters({ ...NO_AUTOMATION_FILTERS, query: filters.query }),
+            }}
             renderLink={renderAutomationLink}
             now={now}
           />

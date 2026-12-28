@@ -256,6 +256,14 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`search-match.stories.tsx`](apps/hyperlocalise-web/src/components/ui/search-match.stories.tsx), and Search Matches in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx).
   <!-- 2026-12-28: chose "A. Marker" from three mock-ups (HL-2642) -->
 
+- **When a search or filters leave a list empty, it always says so with [`NothingFound`](apps/hyperlocalise-web/src/components/ui/nothing-found.tsx): what was typed, where it looked, and Clear search and Clear filters, each on its own.**
+  Clear search keeps the filters and Clear filters keeps the search, because one of them is often enough. Another way out, such as Search in comments, comes first. Show it only once the search has answered: until then the list keeps its loading state. A new kind of list adds its sentences to [`nothing-found.messages.ts`](apps/hyperlocalise-web/src/components/ui/nothing-found.messages.ts).
+  Why: people need to know whether the thing isn't there or the search looked somewhere else, and typing everything again costs them time.
+  Not for: a list that has nothing in it yet (`Empty`, with its first action), or menus and pickers, which say it in one line without buttons, because the search field is right above. No unicorn.
+  Lint: `hyperlocalise/one-nothing-found`.
+  Example: [`nothing-found.stories.tsx`](apps/hyperlocalise-web/src/components/ui/nothing-found.stories.tsx).
+  <!-- 2026-12-28: same request as the marker (HL-2642) -->
+
 - **How close a TM match is, is always a [`MatchScore`](apps/hyperlocalise-web/src/components/ui/match-score.tsx): green for 100% and context matches, amber from 85%, grey below. Never red.**
   Why: the color says how much is left to change. A low match is a weak hint, not a mistake.
   Example: [`match-score.stories.tsx`](apps/hyperlocalise-web/src/components/ui/match-score.stories.tsx).

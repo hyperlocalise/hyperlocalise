@@ -52,7 +52,6 @@ import {
   ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
-  ReleasesNoMatches,
 } from "@/packages/releases/browsing-distributions/releases-states";
 import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
@@ -70,6 +69,7 @@ import { isReleasesAccessDenied, ReleasesLoadFailure } from "./distributions-api
 import type { ReleasesHyperlabAccess } from "./releases-access";
 import { releasesOverviewMessages as messages } from "./releases-overview.messages";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 type WorkspaceResource = "experiments" | "audiences" | "flags";
 
@@ -198,8 +198,10 @@ function WorkspaceResourceList<T extends { id: string }>({
       {scope && scoped.length === 0 ? (
         scope.empty
       ) : filtered.length === 0 ? (
-        <ReleasesNoMatches
-          onClear={() => {
+        <NothingFound
+          things="experiments"
+          query={query}
+          onClearSearch={() => {
             setQuery("");
             setPage(1);
           }}

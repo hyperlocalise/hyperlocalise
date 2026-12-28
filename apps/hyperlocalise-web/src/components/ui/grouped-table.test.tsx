@@ -207,7 +207,7 @@ describe("GroupedTable", () => {
 
     const { unmount: unmountEmpty } = renderTable(
       [nameColumn, countColumn],
-      [group({ items: [], count: 0, noResults: { title: "Nothing matches" } })],
+      [group({ items: [], count: 0, noResults: "Nothing matches" })],
     );
     expect(screen.getByText("Create your first memory").closest("td")).toHaveAttribute(
       "colspan",
@@ -218,7 +218,7 @@ describe("GroupedTable", () => {
 
     renderTable(
       [nameColumn, countColumn],
-      [group({ items: [], count: 0, isFiltered: true, noResults: { title: "Nothing matches" } })],
+      [group({ items: [], count: 0, isFiltered: true, noResults: "Nothing matches" })],
     );
     expect(screen.getByText("Nothing matches").closest("td")).toHaveAttribute("colspan", "2");
     expect(screen.queryByText("Create your first memory")).not.toBeInTheDocument();

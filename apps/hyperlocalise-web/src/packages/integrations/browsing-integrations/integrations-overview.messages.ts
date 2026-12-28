@@ -54,14 +54,4 @@ export const integrationsOverviewMessages = defineMessages({
     description:
       "Heading above the products that people can't connect yet, on the Integrations page",
   },
-  noMatch: {
-    defaultMessage: "No integration matches “{search}”",
-    id: "ouj0BD95ns",
-    description: "Shown on the Integrations page when the search finds no product",
-  },
-  clearSearch: {
-    defaultMessage: "Clear search",
-    id: "/AFXZQJcAE",
-    description: "Button that empties the search on the Integrations page",
-  },
 });

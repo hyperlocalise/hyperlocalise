@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowsInLineHorizontalIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -492,7 +492,8 @@ export function JobBoard({
   editing,
   showProject,
 }: {
-  emptyLabel: string;
+  /** Stands in for the jobs when a search or filters leave none. */
+  emptyLabel: ReactNode;
   isLoading: boolean;
   jobs: TrackedJob[];
   /** Jobs just created here, which flash once. */
@@ -524,7 +525,7 @@ export function JobBoard({
         border="standard"
         background="surface"
         paddingX="2u"
-        paddingY="6u"
+        paddingY="1u"
         textAlign="center"
         textSize="small"
         textTone="subtle"

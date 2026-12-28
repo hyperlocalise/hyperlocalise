@@ -41,21 +41,6 @@ export const glossariesPageViewMessages = defineMessages({
     description: "Placeholder for the glossaries search field",
   },
 
-  noFilterMatches: {
-    defaultMessage: "No glossaries match your search and filters.",
-    id: "57MdF0aMYI",
-    description: "Shown when a search or filter hides every glossary",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "hpZLGfM1av",
-    description: "Button to reset glossary list filters",
-  },
-  groupNoFilterMatches: {
-    defaultMessage: "No glossaries in this group match your search and filters.",
-    id: "LLbdvIF/78",
-    description: "Glossary table group state when the search hides every glossary in that group",
-  },
   nativeSectionTitle: {
     defaultMessage: "Hyperlocalise",
     id: "oOO1v0uB+g",

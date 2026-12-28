@@ -237,7 +237,7 @@ describe("ReleasesOverviewPageContent", () => {
       openExperiments([experiment("One project", ["proj_1"]), experiment("Flag only", [])]);
 
       await user.type(await screen.findByRole("searchbox"), "flag");
-      await user.click(screen.getByRole("button", { name: "Clear filters" }));
+      await user.click(screen.getByText("Clear search"));
       expect(screen.getByRole("link", { name: "One project" })).toBeTruthy();
       expect(screen.queryByRole("link", { name: "Flag only" })).toBeNull();
     });

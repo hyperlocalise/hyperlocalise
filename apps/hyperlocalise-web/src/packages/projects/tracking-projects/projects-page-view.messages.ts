@@ -210,9 +210,4 @@ export const projectsPageViewMessages = defineMessages({
     id: "b/Vd04dNDW",
     description: "Tab to show only Hyperlocalise-native projects",
   },
-  noSearchResults: {
-    defaultMessage: "No projects match your search. <clear>Clear search</clear>",
-    id: "2/tGcgvmb8",
-    description: "Empty state when the project search returns no results, with clear action",
-  },
 });

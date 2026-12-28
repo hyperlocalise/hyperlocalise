@@ -45,11 +45,6 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "aFnbiGhFOW",
     description: "Placeholder and label for the language search field",
   },
-  clearSearch: {
-    defaultMessage: "Clear search",
-    id: "iKSZBJnB4K",
-    description: "Clears the language search",
-  },
   filter: {
     defaultMessage: "Filter",
     id: "m1nFWsc8WB",
@@ -231,31 +226,11 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "VOqLLYNhrz",
     description: "Shown when a project has no target languages",
   },
-  noMatchesInFilter: {
-    defaultMessage: "No matches for “{query}” in {filter}",
-    id: "isMYF46han",
-    description: "Title when the language search and status filter together match nothing",
-  },
-  noMatches: {
-    defaultMessage: "No matches for “{query}”",
-    id: "qHVD1hyYzY",
-    description: "Title when the language search matches nothing",
-  },
-  noMatchesFilterOnly: {
-    defaultMessage: "No languages in {filter}",
-    id: "ImKGvQX9UC",
-    description: "Title when the status filter matches nothing",
-  },
   noMatchesHint: {
     defaultMessage:
       "Clear the search to see the {count, plural, one {# language} other {# languages}} in {filter}.",
     id: "dCW/ya1ON4",
     description: "Hint when the search hides languages that match the status filter",
-  },
-  noMatchesGeneric: {
-    defaultMessage: "Try another name or language code.",
-    id: "xAH5+1In5D",
-    description: "Hint when the language search matches nothing",
   },
   pagination: {
     defaultMessage: "Language pages",

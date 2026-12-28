@@ -221,10 +221,10 @@ export class ConceptListStore {
     }
   }
 
-  clearAllFilters() {
+  clearAllFilters({ keepSearch = false } = {}) {
     this.resetCursor();
     this.modifiedFrom = undefined;
-    this.search = "";
+    if (!keepSearch) this.search = "";
     this.usageStatus = "";
     this.filters = EMPTY_CONCEPT_FILTERS;
   }

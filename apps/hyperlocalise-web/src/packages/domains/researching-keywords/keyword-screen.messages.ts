@@ -129,11 +129,6 @@ export const keywordScreenMessages = defineMessages({
     id: "HJz9Sf66Te",
     description: "Keyword research screen: selectAll",
   },
-  noMatches: {
-    defaultMessage: "No keywords match your search and filters.",
-    id: "VMtLP9ozqB",
-    description: "Keyword research screen: noMatches",
-  },
   resetSearch: {
     defaultMessage: "Reset search",
     id: "gbgp71RdPY",

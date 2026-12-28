@@ -47,11 +47,6 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "q7oSHUgy5r",
     description: "Live status announcing how many translation memory entries match the query",
   },
-  empty: {
-    defaultMessage: "No entries match this search.",
-    id: "UBL2U2Jzs0",
-    description: "Empty state when translation memory entry search returns no rows",
-  },
   emptyNoFilters: {
     defaultMessage: "No entries yet.",
     id: "nYl8yPSIEu",

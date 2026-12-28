@@ -38,19 +38,4 @@ export const libraryMessages = defineMessages({
     id: "6DFNRt5PJL",
     description: "Label of the active search text in a Hyperlab library",
   },
-  noMatches: {
-    defaultMessage: "Nothing matches this view",
-    id: "7YZ/ErJUBZ",
-    description: "Shown when the filters of a Hyperlab library hide every item",
-  },
-  noMatchesHint: {
-    defaultMessage: "Change the view, the filters or the search.",
-    id: "HN0z2PXFAC",
-    description: "Hint when the filters of a Hyperlab library hide every item",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "JDJcjHKwSU",
-    description: "Clears the filters of a Hyperlab library",
-  },
 });

@@ -85,11 +85,6 @@ export const glossaryConceptHistoryMessages = defineMessages({
     id: "GqMp1Ysd9y",
     description: "Empty state of a concept history page",
   },
-  noMatches: {
-    defaultMessage: "No changes match these filters",
-    id: "jfVS4cuHVP",
-    description: "Empty state when concept history filters match nothing",
-  },
   compareDescription: {
     defaultMessage: "Pick two versions to see what is different.",
     id: "59G8lFZyX0",

@@ -51,16 +51,6 @@ export const dictionariesPageViewMessages = defineMessages({
     id: "0Vf7yCHiNF",
     description: "Empty state description for people who can't create dictionaries",
   },
-  noFilterMatches: {
-    defaultMessage: "No dictionaries match your search.",
-    id: "CCFKG/rZtI",
-    description: "Empty search state for dictionaries",
-  },
-  noResultsHelp: {
-    defaultMessage: "Try a different name or description.",
-    id: "oLpo2EHGGO",
-    description: "Instruction when no dictionaries match the search",
-  },
   createDialogTitle: {
     defaultMessage: "Create dictionary",
     id: "c9KWRTrOE6",

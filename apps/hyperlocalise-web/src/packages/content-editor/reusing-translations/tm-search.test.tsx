@@ -127,7 +127,7 @@ describe("ContentEditorTmSearchBody", () => {
 
     const input = screen.getByLabelText("Word or phrase");
     await user.type(input, "zebra{Enter}");
-    expect(await screen.findByText(/Nothing in the translation memory/)).toBeInTheDocument();
+    expect(await screen.findByText("Nothing matches “zebra”")).toBeInTheDocument();
 
     await user.type(input, "{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(

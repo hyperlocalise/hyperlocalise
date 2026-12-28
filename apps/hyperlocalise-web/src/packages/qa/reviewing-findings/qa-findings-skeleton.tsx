@@ -14,12 +14,10 @@
  */
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text } from "@/components/ui/typography";
 
 import { qaMessages as m } from "./qa.messages";
 
@@ -53,19 +51,18 @@ export function QaFindingsSkeleton() {
   );
 }
 
-/** Nothing to list for these filters. */
-export function QaNoMatches({ message, onClear }: { message: string; onClear?: () => void }) {
-  const intl = useIntl();
+/** Nothing to list, although no filter hides anything. */
+export function QaNoFindings({ message }: { message: string }) {
   return (
-    <Box border="standard" borderStyle="dashed" borderRadius="medium" padding="4u">
-      <Rows spacing="1.5u" alignX="center">
-        <Text size="small">{message}</Text>
-        {onClear ? (
-          <Button variant="outline" size="sm" onClick={onClear}>
-            {intl.formatMessage(m.clearAll)}
-          </Button>
-        ) : null}
-      </Rows>
+    <Box
+      border="standard"
+      borderStyle="dashed"
+      borderRadius="medium"
+      padding="4u"
+      textAlign="center"
+      textSize="small"
+    >
+      {message}
     </Box>
   );
 }

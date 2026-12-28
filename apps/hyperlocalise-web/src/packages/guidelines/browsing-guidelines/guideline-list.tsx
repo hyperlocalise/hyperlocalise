@@ -42,6 +42,7 @@ import { useAction } from "@/hooks/use-action";
 
 import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { LanguageList } from "@/components/ui/language";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { ResourceIdentity } from "@/packages/projects/choosing-project-icons/resource-identity";
 import type { GuidelineProject } from "@/packages/guidelines/assigning-guidelines/guideline-projects";
 import { GuidelineAlwaysApplySwitch } from "@/packages/guidelines/editing-guidelines/always-apply-switch";
@@ -649,7 +650,14 @@ export function GuidelineList({
                     : messages.emptyDescription,
               ),
               isFiltered: Boolean(searchText),
-              noResults: { title: intl.formatMessage(messages.noResults) },
+              noResults: (
+                <NothingFound
+                  things="guidelines"
+                  size="compact"
+                  query={search}
+                  onClearSearch={() => setSearch("")}
+                />
+              ),
               emptyAction:
                 emptyReason === "assignable"
                   ? renderPicker?.({ placement: "inline", onAssigned: showAssigned })

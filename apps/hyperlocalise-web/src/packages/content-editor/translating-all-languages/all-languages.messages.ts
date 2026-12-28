@@ -56,9 +56,9 @@ export const multilingualMessages = defineMessages({
     description: "Multilingual table more label",
   },
   empty: {
-    defaultMessage: "No keys match the current filters.",
-    id: "U9JGBvqNdg",
-    description: "Multilingual table empty label",
+    defaultMessage: "No strings to show.",
+    id: "3QEU5W2d1g",
+    description: "In place of the translations of a picture in every language when there are none",
   },
   open: {
     defaultMessage: "Edit {key} in {language}",

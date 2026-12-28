@@ -33,7 +33,7 @@ import {
 } from "@/packages/qa/reviewing-findings/qa-breakdown";
 import {
   QaFindingsSkeleton,
-  QaNoMatches,
+  QaNoFindings,
 } from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
 import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
 import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
@@ -70,6 +70,7 @@ import {
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
@@ -388,12 +389,22 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 !findings.length &&
                 !keepsTable &&
                 !selectedFailedWithoutResults ? (
-                <QaNoMatches
-                  message={intl.formatMessage(
-                    !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
-                  )}
-                  onClear={filtered ? () => pageStore.clearFilters() : undefined}
-                />
+                hasCompletedScan && filtered ? (
+                  <NothingFound
+                    things="findings"
+                    frame="dashed"
+                    query={pageStore.search.text}
+                    isFiltered={pageStore.hasFilters}
+                    onClearSearch={() => pageStore.search.clear()}
+                    onClearFilters={() => pageStore.clearFilters({ keepSearch: true })}
+                  />
+                ) : (
+                  <QaNoFindings
+                    message={intl.formatMessage(
+                      hasCompletedScan ? m.clean : messages.noCompletedScan,
+                    )}
+                  />
+                )
               ) : null}
               {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>

@@ -224,6 +224,6 @@ describe("My jobs", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("No jobs match your search or filter.")).toBeInTheDocument();
+    expect(screen.getByText("No jobs match “nothing-matches”")).toBeInTheDocument();
   });
 });

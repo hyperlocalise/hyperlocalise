@@ -45,6 +45,7 @@ import {
 import { RowName } from "@/components/ui/row-name";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import { keywordIdeasCsv, type KeywordSort } from "./keyword-filters";
 import type { KeywordCatalog, KeywordIdea } from "./keyword-idea";
@@ -381,10 +382,17 @@ export const KeywordResearch = observer(function KeywordResearch({
                   count: rows.length,
                   items: rows,
                   query: { isLoading: false, isError: false, isSuccess: true, error: null },
-                  emptyTitle: t(
-                    live && keywords.length === 0 && !store.search
-                      ? shared.emptyDescription
-                      : messages.noMatches,
+                  emptyTitle: t(shared.emptyDescription),
+                  isFiltered: !(live && keywords.length === 0 && !store.search),
+                  noResults: (
+                    <NothingFound
+                      things="keywords"
+                      size="compact"
+                      query={store.search}
+                      isFiltered={store.activeFilterCount > 0}
+                      onClearSearch={() => controller.reset()}
+                      onClearFilters={() => store.clearFilters()}
+                    />
                   ),
                   emptyAction: (
                     <Button size="sm" variant="outline" onClick={() => controller.reset()}>

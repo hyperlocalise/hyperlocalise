@@ -157,7 +157,7 @@ export type GroupedTableDetails<T> = {
 };
 
 /** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
-export type GroupedTableStateContent = {
+type GroupedTableStateContent = {
   title: string;
   description?: string;
   action?: ReactNode;
@@ -173,11 +173,11 @@ export type GroupedTableGroup<T> = {
   emptyDescription?: string;
   emptyAction?: ReactNode;
   /**
-   * Set while search or filters narrow the list. An empty result then shows `noResults`
-   * instead of the first-use empty content.
+   * Set while search or filters narrow the list. An empty result then shows `noResults`, a
+   * `NothingFound`, instead of the first-use empty content.
    */
   isFiltered?: boolean;
-  noResults?: GroupedTableStateContent;
+  noResults?: ReactNode;
   headerActions?: ReactNode;
   /** A decorative mark before the title, such as a logo. Screen readers skip it. */
   icon?: ReactNode;
@@ -321,14 +321,11 @@ export function GroupedTable<T>({
         const hasItems = items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
         const showEmpty = group.query.isSuccess && !hasItems;
-        const emptyContent: GroupedTableStateContent =
-          group.isFiltered && group.noResults
-            ? group.noResults
-            : {
-                title: group.emptyTitle,
-                description: group.emptyDescription,
-                action: group.emptyAction,
-              };
+        const emptyContent: GroupedTableStateContent = {
+          title: group.emptyTitle,
+          description: group.emptyDescription,
+          action: group.emptyAction,
+        };
         const showLoadMore =
           group.query.isSuccess &&
           !group.query.isLoading &&
@@ -440,7 +437,11 @@ export function GroupedTable<T>({
                       rows={loadingRows}
                     />
                   ) : null}
-                  {showEmpty ? <TableStateRow colSpan={columnCount} {...emptyContent} /> : null}
+                  {showEmpty && group.isFiltered && group.noResults ? (
+                    <TableStateRow colSpan={columnCount}>{group.noResults}</TableStateRow>
+                  ) : showEmpty ? (
+                    <TableStateRow colSpan={columnCount} {...emptyContent} />
+                  ) : null}
                   {showRows
                     ? items.map((item) => {
                         const failure = rowFailure?.(item);

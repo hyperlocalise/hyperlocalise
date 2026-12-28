@@ -43,6 +43,7 @@ import { useOptionalUserPreferences } from "@/components/user-preferences/user-p
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
+  advancedQueueFilterScope,
   advancedQueueFilterSupportsCommentText,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -492,13 +493,12 @@ const ContentEditorWorkspaceContainerObserver = observer(
               queueFilter={controller.queueFilter}
               queueFilterQualifier={queueFilterQualifier}
               queueAdvanced={queueAdvanced}
-              onResetQueueFilters={() => {
+              onClearQueueFilters={() => {
                 controller.handleQueueFilterChange("all");
                 onQueueFilterQualifierChange?.(undefined);
-                // A key job's scope is where the strings come from, not a filter: it stays.
-                onQueueAdvancedChange?.(
-                  queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
-                );
+                onQueueAdvancedChange?.(advancedQueueFilterScope(queueAdvanced));
+              }}
+              onClearQueueSearch={() => {
                 if (onQueueSearchChange) {
                   onQueueSearchChange("");
                 } else {
