@@ -83,15 +83,7 @@ func (api *editorCatAPI) deleteCommentsOfStrings(r *http.Request, actor editorCa
 		if deletedCount == 0 {
 			return nil
 		}
-		// A notification for someone who opens the string from their task belongs to that task, so it
-		// does not go with the comment, whose words it quotes.
-		_, err = tx.Exec(ctx, `
-            delete from issue_notifications n
-            using jobs j
-            where j.organization_id=$1 and j.project_id=$2 and n.job_id = j.id
-                and n.payload->>'commentId' = any($3::text[])`,
-			actor.OrganizationID, project.ID, commentIDs)
-		return err
+		return contenteditor.DeleteCommentNotifications(ctx, tx, actor.OrganizationID, project.ID, commentIDs)
 	})
 	if err != nil {
 		return nil, 0, err

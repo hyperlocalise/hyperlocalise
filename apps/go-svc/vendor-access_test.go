@@ -1206,6 +1206,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// Take back a comment the person wrote on a string of the task.
+		"DELETE cat/comments/{commentId}",
 		// Leave a comment thread of the task, so that its replies are no longer news.
 		"DELETE cat/comments/{commentId}/follow",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
@@ -1241,6 +1243,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs/{jobId}/reference-files/{fileId}/download-url",
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
+		// Change a comment the person wrote on a string of the task.
+		"PATCH cat/comments/{commentId}",
 		"POST cat/comments",
 		"POST cat/comments/images",
 		// Speak a translation of the task and get it back as text. Nothing is written.

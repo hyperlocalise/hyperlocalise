@@ -21,6 +21,7 @@ import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-mark
 import type { IssueTypeValue } from "@/packages/queries/tracking-queries/issue-labels";
 import { CommentList } from "@/components/ui/comment";
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { CommentComposer } from "@/packages/documents/commenting/comment-composer";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -41,9 +42,14 @@ import {
   ContentEditorEditorCommentItem,
   ContentEditorEditorCommentsList,
 } from "./threading-comments/comments-list";
-import { groupCommentThreads } from "./threading-comments/group-comment-threads";
+import {
+  groupCommentThreads,
+  type CommentThread,
+} from "./threading-comments/group-comment-threads";
 import { TmsCommentBox } from "./threading-comments/tms-comment-box";
 import { useFollowedThreads } from "./threading-comments/use-followed-threads";
+
+const threadKey = (thread: CommentThread) => thread.root.id;
 
 /** An observer: the segment reads its comments from the store, and they can arrive by themselves. */
 export const ContentEditorEditorCommentsSection = observer(
@@ -81,6 +87,7 @@ export const ContentEditorEditorCommentsSection = observer(
     const threads = useContentEditorCommentThreads();
     const segmentComments = segment.comments ?? [];
     const followed = useFollowedThreads(segment.id, segmentComments, targetLocale);
+    const shownThreads = useRemovedRow(groupCommentThreads(segmentComments), threadKey, segment.id);
     const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
     const [commentInputTypes, setCommentInputTypes] = useState<
       Record<string, ContentEditorSegmentCommentType>
@@ -163,9 +170,9 @@ export const ContentEditorEditorCommentsSection = observer(
             )}
           </Row>
         )}
-        {threads && !isLoading && segmentComments.length > 0 ? (
+        {threads && !isLoading && shownThreads.rows.length > 0 ? (
           <CommentList>
-            {groupCommentThreads(segmentComments).map((thread) =>
+            {shownThreads.rows.map((thread) =>
               thread.root.type === "issue" ? (
                 <ContentEditorEditorCommentItem
                   key={thread.root.id}
@@ -185,6 +192,10 @@ export const ContentEditorEditorCommentsSection = observer(
                   followed={followed}
                   canAddComment={canAddComment}
                   isBusy={isPostingComment || isResolvingComment}
+                  deletedMark={shownThreads.markAt(thread.root.id)}
+                  onDeleted={() =>
+                    shownThreads.remove(thread, intl.formatMessage(threadMessages.deleted))
+                  }
                   isResolvingComment={isResolvingComment}
                   resolvingCommentId={resolvingCommentId}
                   onAddComment={

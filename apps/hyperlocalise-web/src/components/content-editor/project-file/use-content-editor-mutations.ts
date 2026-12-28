@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import {
   maxCatLockedStringBatch,
   maxNativeContentEditorHiddenStringBatch,
+  type ProjectFileContentEditorComment,
   type ProjectFileContentEditorQueueFile,
   type ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
@@ -1242,6 +1243,82 @@ export function useContentEditorMutations(input: {
       target.following,
       { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
       catOptions,
+    );
+  };
+
+  type CommentTarget = {
+    externalStringId: string;
+    externalCommentId: string;
+    /** The language of the comment's thread; the file's language when unset. */
+    targetLocale?: string;
+  };
+
+  /** Shows a comment that go-svc changed, then reads the string's comments again. */
+  const applyCommentChange = async (
+    target: CommentTarget,
+    change: (comments: ProjectFileContentEditorComment[]) => ProjectFileContentEditorComment[],
+  ) => {
+    const segment = {
+      organizationSlug: input.organizationSlug,
+      projectId: input.projectId,
+      ...resolveCatMutationFileIdentity(input, target.externalStringId, intl),
+      targetLocale: target.targetLocale ?? input.targetLocale,
+      externalStringId: target.externalStringId,
+    };
+    const queryKey = projectFileCatSegmentCommentsQueryKey(segment);
+    await queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<ProjectFileContentEditorComment[]>(
+      queryKey,
+      (previous) => previous && change(previous),
+    );
+    // A comment changes no queue row, but comment filters depend on it.
+    queueSync.noteRowsChanged([target.externalStringId]);
+    void invalidateSegmentComments(segment);
+  };
+
+  /** Gives a person's own comment new words. Only go-svc can, so it does not work offline. */
+  const editComment = async (
+    target: CommentTarget & { text: string; mentionedUserIds: string[] },
+  ) => {
+    if (!input.goSvcClient) {
+      throw new Error("comment_edit_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    const comment = await input.goSvcClient.cat.editComment(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      { text: target.text, mentionedUserIds: target.mentionedUserIds },
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+    await applyCommentChange(target, (comments) =>
+      comments.map((entry) =>
+        entry.externalCommentId === comment.externalCommentId ? comment : entry,
+      ),
+    );
+  };
+
+  /** Deletes a comment for good. The replies to a thread's first comment go with it. */
+  const deleteComment = async (target: CommentTarget & { onDeleted: () => void }) => {
+    if (!input.goSvcClient) {
+      throw new Error("comment_delete_failed");
+    }
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    await input.goSvcClient.cat.deleteComment(
+      input.organizationSlug,
+      input.projectId,
+      target.externalCommentId,
+      { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+      catOptions,
+    );
+    target.onDeleted();
+    await applyCommentChange(target, (comments) =>
+      comments.filter(
+        (entry) =>
+          entry.externalCommentId !== target.externalCommentId &&
+          entry.parentCommentId !== target.externalCommentId,
+      ),
     );
   };
 
@@ -2532,6 +2609,8 @@ export function useContentEditorMutations(input: {
     uploadCommentImage,
     listFollowedThreads,
     setThreadFollowed,
+    editComment,
+    deleteComment,
     resolveCommentMutation,
     resolveComment,
     regenerateImageMutation,

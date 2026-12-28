@@ -201,11 +201,6 @@ export const issueCommentMessages = defineMessages({
     id: "3N0rvgNlst",
     description: "Placeholder of the box to answer a comment on a query",
   },
-  editPlaceholder: {
-    defaultMessage: "Edit comment…",
-    id: "nRQFI6PW+w",
-    description: "Placeholder while editing an existing issue comment",
-  },
   deleted: {
     defaultMessage: "Comment deleted",
     id: "TDO0IYa70X",
@@ -235,11 +230,6 @@ export const issueCommentMessages = defineMessages({
     defaultMessage: "Couldn't post the comment",
     id: "mkGMN33KoM",
     description: "Shown under the box when a comment or a reply on a query could not be posted",
-  },
-  saveFailed: {
-    defaultMessage: "Couldn't save the comment",
-    id: "0+QeAR4bRV",
-    description: "Shown under the box when a changed comment on a query could not be saved",
   },
   unknownAuthor: {
     defaultMessage: "Unknown",
