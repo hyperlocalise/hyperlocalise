@@ -32,8 +32,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
       "Button to create a translation memory by uploading a TMX, XLIFF, XLSX, or CSV file",
   },
   searchPlaceholder: {
-    defaultMessage: "Search by translation memory, language, or project...",
-    id: "HfSUroVdT6",
+    defaultMessage: "Search by name, language, or project...",
+    id: "S9urT+pLa8",
     description: "Placeholder for the translation memories search field",
   },
   nativeEmptyDescription: {

@@ -96,8 +96,8 @@ export const translationMemoriesTableMessages = defineMessages({
     description: "Column header for where a translation memory comes from: the workspace or a TMS",
   },
   segmentsColumn: {
-    defaultMessage: "Translation units",
-    id: "+krrXyjc74",
+    defaultMessage: "Entries",
+    id: "2cnFfGBBq4",
     description: "Column header for translation memory segment count",
   },
   languagesColumn: {

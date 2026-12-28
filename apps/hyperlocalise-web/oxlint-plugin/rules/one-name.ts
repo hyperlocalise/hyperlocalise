@@ -52,7 +52,7 @@ const RETIRED: readonly { words: RegExp; use: string; where?: RegExp; notIn?: Re
     use: '"translation memory", or "TM" where room is short',
     notIn: OUTSIDE,
   },
-  { words: /\bTM segments?\b/i, use: '"TM entry"', notIn: OUTSIDE },
+  { words: /\bTM segments?\b|^translation units?$/i, use: '"TM entry"', notIn: OUTSIDE },
   {
     // Not the verb, as in "Finding context".
     words:

@@ -33,8 +33,8 @@ export const memoryLibraryTotalsMessages = defineMessages({
       "Below the number of translation memories, when the connected TMS did not list its own",
   },
   units: {
-    defaultMessage: "Translation units",
-    id: "Z8qYmqS7sa",
+    defaultMessage: "Entries",
+    id: "WsXFY6pjfi",
     description: "Figure above the translation memory library: translation units in all memories",
   },
   uncountedMemories: {

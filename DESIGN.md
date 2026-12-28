@@ -761,7 +761,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
   | String                                                                           | Segment, except in the rules that split text                                     |
   | Language, also for images and videos                                             | Locale, except where another service or a file says so. Market, except in Domains |
-  | Translation memory, or TM where room is short. A row in it is an entry           | Memory, TM segment                                                               |
+  | Translation memory, or TM where room is short. A row in it is an entry           | Memory, TM segment, translation unit                                                               |
   | QA issue                                                                         | Finding                                                                          |
   | Suggestion                                                                       | Recommendation, proposal                                                         |
   | Query                                                                            | Question. Issue, except in Linear, Jira and Crowdin                              |

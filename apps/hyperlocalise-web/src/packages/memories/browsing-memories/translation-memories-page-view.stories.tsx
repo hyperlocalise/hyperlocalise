@@ -62,7 +62,7 @@ export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Translation Memories" })).toBeInTheDocument();
     const table = within(canvas.getByRole("table", { name: "Translation Memories" }));
-    for (const name of ["Name", "Source", "Translation units", "Languages", "Projects"]) {
+    for (const name of ["Name", "Source", "Entries", "Languages", "Projects"]) {
       await expect(table.getByRole("columnheader", { name })).toBeInTheDocument();
     }
     for (const name of [/Product UI.*Workspace/, /Phrase TM.*Phrase/, /Crowdin Memory.*Crowdin/]) {
