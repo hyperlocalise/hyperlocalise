@@ -368,11 +368,7 @@ export class ContentEditorLiveConflicts {
   }
 
   /** Says which strings on screen, or with unsaved text, were deleted. */
-  noteDeletedStrings(
-    file: ContentEditorLiveFile,
-    previous: ScopeView,
-    view: FileView,
-  ) {
+  noteDeletedStrings(file: ContentEditorLiveFile, previous: ScopeView, view: FileView) {
     const { sourcePath, targetLocale } = file;
     for (const segmentId of previous.keys.keys()) {
       if (view.keys.has(segmentId)) continue;

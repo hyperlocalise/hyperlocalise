@@ -41,7 +41,8 @@ export function isContentEditorFileLive(
   file: LiveScope & { sourcePath: string; targetLocale: string; externalStringId?: string },
 ) {
   return [...(registries.get(queryClient) ?? [])].some(
-    (sync) => sync.matches(file) && sync.isLive(file.sourcePath, file.targetLocale, file.externalStringId),
+    (sync) =>
+      sync.matches(file) && sync.isLive(file.sourcePath, file.targetLocale, file.externalStringId),
   );
 }
 

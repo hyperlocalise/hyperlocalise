@@ -266,9 +266,7 @@ describe("ContentEditorLiveSync", () => {
         subscribe: (input, listener, onPeers) => {
           const base = input.locale === "fr" ? input.fileId : `${input.fileId}:${input.locale}`;
           const { part } = input;
-          const id = part
-            ? `${base}/${part === "activity" ? part : part.keyIds.join()}`
-            : base;
+          const id = part ? `${base}/${part === "activity" ? part : part.keyIds.join()}` : base;
           listeners.set(id, listener);
           if (onPeers) peerListeners.set(id, onPeers);
           return () => stop(id);
@@ -288,7 +286,10 @@ describe("ContentEditorLiveSync", () => {
   });
 
   describe("a file too large to follow whole", () => {
-    const activity = (marks: { size?: string; strings?: string; content?: string } = {}, added = {}) =>
+    const activity = (
+      marks: { size?: string; strings?: string; content?: string } = {},
+      added = {},
+    ) =>
       ({
         ...view({ keys: [], ...added }),
         lists: new Map(
@@ -364,10 +365,17 @@ describe("ContentEditorLiveSync", () => {
       receive(view({ rows: [translation("a", "Bonjour", 1)] }), part("a", "b"));
       sync.focusString({}, { segmentIds: ["a"], targetLocale: "fr", editing: true });
       expect(setFocus).toHaveBeenLastCalledWith(
-        expect.objectContaining({ scope: expect.objectContaining({ part: "activity" }), keyId: "a" }),
+        expect.objectContaining({
+          scope: expect.objectContaining({ part: "activity" }),
+          keyId: "a",
+        }),
       );
-      expect(sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" })).toBe("live");
-      expect(sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "z" })).toBe("rest");
+      expect(
+        sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "a" }),
+      ).toBe("live");
+      expect(
+        sync.editRoute({ sourcePath: "en.json", targetLocale: "fr", externalStringId: "z" }),
+      ).toBe("rest");
     });
   });
 

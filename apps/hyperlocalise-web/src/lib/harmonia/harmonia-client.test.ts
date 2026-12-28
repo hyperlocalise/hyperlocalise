@@ -1367,10 +1367,15 @@ it("shows an edit to a large file in the part that has the string, and never ask
   const [{ mutationId }] = socket.messages("push")[0].mutations;
   socket.reply({
     case: "pushResult",
-    value: { results: [{ mutationId, outcome: { case: "applied", value: { version: BigInt(2) } } }] },
+    value: {
+      results: [{ mutationId, outcome: { case: "applied", value: { version: BigInt(2) } } }],
+    },
   });
   await vi.waitFor(() => expect(one.mock.lastCall?.[0].pending).toHaveLength(0));
-  expect(one.mock.lastCall?.[0].rows.get("a")).toMatchObject({ text: "Coucou", version: BigInt(2) });
+  expect(one.mock.lastCall?.[0].rows.get("a")).toMatchObject({
+    text: "Coucou",
+    version: BigInt(2),
+  });
   expect(socket.messages("subscribe").every(({ scope: part }) => part?.kind)).toBe(true);
 });
 

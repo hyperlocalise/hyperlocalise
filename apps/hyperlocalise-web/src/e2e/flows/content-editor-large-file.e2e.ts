@@ -256,7 +256,8 @@ describe("the content editor on a large file", () => {
           expect(pages).toContain(1);
           expect(pages).not.toContain(2);
         }, SAVED);
-        expect(await syncStatus(page).count()).toBe(0);
+        // Its button appears once something was not saved. The rest is for screen readers.
+        expect(await syncStatus(page).getByRole("button").count()).toBe(0);
 
         // 4. Meanwhile others change a string there, and the one with the unsaved text.
         const away = 2 * PAGE_SIZE - 10;

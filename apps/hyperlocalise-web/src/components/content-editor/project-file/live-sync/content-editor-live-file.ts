@@ -16,7 +16,6 @@ import type { Comment, Translation } from "@/lib/harmonia/gen/harmonia/v1/entiti
 import type { SaveGroup } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import type { FileParts, FileView } from "@/lib/harmonia/file-parts";
 import type { ScopeView } from "@/lib/harmonia/harmonia-client";
-import type { Pending } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { presenceFileKey as liveFileKey } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";

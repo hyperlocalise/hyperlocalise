@@ -156,8 +156,7 @@ describe("Harmonia sync", () => {
           expect(part.view()?.rows.get(keyId)?.text).toBe(text);
           expect(part.view()?.pending).toHaveLength(0);
         }, SAVED);
-      const mark = (name: "size" | "strings" | "content") =>
-        activity.view()?.lists.get(name)?.mark;
+      const mark = (name: "size" | "strings" | "content") => activity.view()?.lists.get(name)?.mark;
 
       await sees(first, title, "Votre panier");
       holds(first, title, empty);
@@ -209,10 +208,7 @@ describe("Harmonia sync", () => {
           position: 4,
         })
         .returning({ id: schema.projectTranslationKeys.id });
-      await vi.waitFor(
-        () => expect([...activity.view()!.keys.keys()]).toEqual([added!.id]),
-        SAVED,
-      );
+      await vi.waitFor(() => expect([...activity.view()!.keys.keys()]).toEqual([added!.id]), SAVED);
       expect(mark("strings")).not.toBe(before.strings);
       await db
         .delete(schema.projectTranslationKeys)
