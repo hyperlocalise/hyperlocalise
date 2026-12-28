@@ -81,7 +81,7 @@ export type GroupedTableAlign = TableAlign;
  */
 export type GroupedTableWidth = Extract<
   TableColumnWidth,
-  "fill" | "icon" | "narrow" | "compact" | "medium" | "wide" | "text"
+  "fill" | "icon" | "narrow" | "compact" | "time" | "medium" | "wide" | "text"
 >;
 
 /** How a cell handles content wider than its column. */

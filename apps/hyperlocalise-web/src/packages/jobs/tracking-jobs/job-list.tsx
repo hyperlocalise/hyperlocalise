@@ -40,6 +40,7 @@ import {
   type TableControlledColumn,
 } from "@/components/ui/table-column-head";
 import {
+  TIME_COLUMN_SIZE,
   TABLE_COLUMN_REM,
   tableColumnWidths,
   LANGUAGES_COLUMN_SIZE,
@@ -200,7 +201,7 @@ export function useJobListColumns({
       id: "updated",
       kind: "date",
       label: intl.formatMessage(jobTableMessages.updated),
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
     },
     {
       id: "actions",

@@ -85,6 +85,7 @@ const COLUMN_WIDTH_CLASS_NAMES = {
   icon: "w-12",
   narrow: "w-28",
   compact: "w-36",
+  time: "w-40",
   medium: "w-48",
   wide: "w-56",
   text: "w-80",

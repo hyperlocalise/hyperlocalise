@@ -25,7 +25,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { RowName } from "@/components/ui/row-name";
-import { sortRowsBy } from "@/components/ui/table-column-layout";
+import { TIME_COLUMN_SIZE, sortRowsBy } from "@/components/ui/table-column-layout";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -272,7 +272,7 @@ export function DistributionList({
       id: "last-release",
       label: intl.formatMessage(distributionsMessages.columnLastRelease),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortValue: ({ latestRelease }) =>
         latestRelease ? Date.parse(latestRelease.releasedAt) : null,
       cell: ({ latestRelease }) =>

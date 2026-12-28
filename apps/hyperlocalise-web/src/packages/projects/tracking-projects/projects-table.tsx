@@ -45,6 +45,7 @@ import {
   type TableControlledColumn,
 } from "@/components/ui/table-column-head";
 import {
+  TIME_COLUMN_SIZE,
   tableColumnWidths,
   type TABLE_COLUMN_REM,
   type TableSort,
@@ -398,7 +399,7 @@ export function useProjectsTableColumns({
         id: "updated",
         label: intl.formatMessage(projectsTableMessages.updatedLabel),
         kind: "date",
-        width: "compact",
+        ...TIME_COLUMN_SIZE,
       },
       {
         id: "actions",

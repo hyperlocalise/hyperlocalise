@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Language } from "@/components/ui/language";
@@ -71,8 +72,7 @@ export function useGlossaryConceptColumns({
     {
       id: "updated",
       kind: "date",
-      width: "compact",
-      minRem: 7,
+      ...TIME_COLUMN_SIZE,
       label: intl.formatMessage(messages.updatedColumn),
     },
     {

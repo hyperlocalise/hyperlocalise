@@ -41,6 +41,7 @@ import {
   type TableControlledColumn,
 } from "@/components/ui/table-column-head";
 import {
+  TIME_COLUMN_SIZE,
   TABLE_COLUMN_REM,
   tableColumnWidths,
   type TableSort,
@@ -161,8 +162,7 @@ export function useMemoryEntryColumns({
     {
       id: "updated",
       kind: "date",
-      width: "compact",
-      minRem: 7,
+      ...TIME_COLUMN_SIZE,
       label: intl.formatMessage(messages.updatedColumn),
     },
     {

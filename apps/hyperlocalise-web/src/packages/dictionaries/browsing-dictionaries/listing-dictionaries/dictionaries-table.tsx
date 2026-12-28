@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { TIME_COLUMN_SIZE, LANGUAGES_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -173,7 +173,7 @@ export function useDictionariesTableColumns(
       id: "updated",
       label: intl.formatMessage(dictionariesTableMessages.updatedColumn),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortValue: (dictionary) => Date.parse(dictionary.updatedAt),
       cell: (dictionary) => <RelativeTime value={dictionary.updatedAt} />,
     },
