@@ -15,6 +15,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
+import type { Person } from "@/components/ui/person-avatar";
 import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
 import type { MarkdownImages } from "@/packages/documents/editing-markdown/markdown-editor.types";
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
@@ -36,6 +37,8 @@ export type ContentEditorThreadFollowing = {
  * TMS projects) comments stay a flat list.
  */
 export type ContentEditorCommentThreads = {
+  /** Who writes here, for the picture beside the reply field. */
+  writer?: Person | null;
   /** Finds the people to mention. */
   mentions: MarkdownMentions;
   /**

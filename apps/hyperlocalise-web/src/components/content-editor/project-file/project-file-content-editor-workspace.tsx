@@ -21,6 +21,7 @@ import {
   ContentEditorCommentThreadsProvider,
   type ContentEditorThreadFollowing,
 } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -1929,6 +1930,14 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const currentUser = useOptionalAppShellSession()?.currentUser;
+  const commentWriter = useMemo(
+    () =>
+      currentUser
+        ? { userId: currentUser.id, name: currentUser.name, avatarUrl: currentUser.avatarUrl }
+        : null,
+    [currentUser],
+  );
   const uploadCommentImageRef = useRef(uploadCommentImage);
   uploadCommentImageRef.current = uploadCommentImage;
   const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
@@ -1951,6 +1960,7 @@ export function ProjectFileContentEditorWorkspace({
     () =>
       isNativeProject
         ? {
+            writer: commentWriter,
             mentions: commentMentions,
             imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
               upload: (image: File) =>
@@ -1966,6 +1976,7 @@ export function ProjectFileContentEditorWorkspace({
     [
       canEditFile,
       commentMentions,
+      commentWriter,
       handleReopenComment,
       isNativeProject,
       taskScoped,

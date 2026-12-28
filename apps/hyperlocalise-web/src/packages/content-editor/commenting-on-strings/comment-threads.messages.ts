@@ -17,29 +17,25 @@ import { defineMessages } from "react-intl";
 
 export const contentEditorCommentThreadsMessages = defineMessages({
   reply: {
-    defaultMessage: "Reply",
-    id: "bnd4ZWXTF7",
-    description: "Button that opens a reply box under a string comment",
+    defaultMessage: "Reply…",
+    id: "mGg1c7xhUv",
+    description:
+      "Button at the end of a string comment thread that looks like a field and opens the reply box",
   },
   replyPlaceholder: {
-    defaultMessage: "Reply… Type @ to mention someone",
-    id: "oI6mzSPxMO",
+    defaultMessage: "Write a reply…",
+    id: "2PbVer7duI",
     description: "Placeholder in the reply box of a string comment thread",
   },
   commentPlaceholder: {
-    defaultMessage: "Add a comment… Type @ to mention someone",
-    id: "kbE2unLx9v",
+    defaultMessage: "Add a comment…",
+    id: "Xq90vfKK+d",
     description: "Placeholder in the new comment box on a string, where people can be mentioned",
   },
   sendReply: {
-    defaultMessage: "Send reply",
-    id: "b9/wRyfnOp",
+    defaultMessage: "Reply",
+    id: "vhH7POzHg4",
     description: "Button that posts a reply in a string comment thread",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "mVYJARIWC2",
-    description: "Button that closes the reply box without posting",
   },
   resolve: {
     defaultMessage: "Resolve",
@@ -62,16 +58,6 @@ export const contentEditorCommentThreadsMessages = defineMessages({
     id: "gZh7eoR0KO",
     description: "Button that stops following a string comment thread",
   },
-  followHint: {
-    defaultMessage: "Get replies in your Inbox, and hear when this is resolved",
-    id: "0g8spvZM8E",
-    description: "Tooltip of the button that follows a string comment thread",
-  },
-  unfollowHint: {
-    defaultMessage: "Stop getting its replies. A mention still reaches you",
-    id: "5WIfKGueZU",
-    description: "Tooltip of the button that stops following a string comment thread",
-  },
   followFailed: {
     defaultMessage: "Couldn't follow the thread. Try again.",
     id: "FnkGMpL7id",
@@ -82,15 +68,26 @@ export const contentEditorCommentThreadsMessages = defineMessages({
     id: "DDjwIQHrpS",
     description: "Error when leaving a string comment thread fails",
   },
-  resolved: {
-    defaultMessage: "Resolved",
-    id: "EKWzH0tIjT",
-    description: "Badge on a resolved string comment thread",
+  replyFailed: {
+    defaultMessage: "Couldn't send the reply",
+    id: "8/DdNGYb5q",
+    description:
+      "Error when a reply to a string comment could not be sent. The text stays in the box",
   },
-  resolvedBy: {
-    defaultMessage: "Resolved by {name}",
-    id: "+eRkcYkAVB",
-    description: "Badge on a resolved string comment thread naming who resolved it",
+  readOnly: {
+    defaultMessage: "You can read and follow, but not reply.",
+    id: "SVmKWxeOk4",
+    description: "Below the comments of a string for someone who may not write any",
+  },
+  readOnlyNoFollow: {
+    defaultMessage: "You can read the comments, but not write one.",
+    id: "k+631BEv/X",
+    description: "Below the comments of a string for someone who may neither write nor follow",
+  },
+  more: {
+    defaultMessage: "More actions",
+    id: "vWRGkeANEg",
+    description: "Button that opens the menu of a string comment",
   },
   reopenFailed: {
     defaultMessage: "Couldn't reopen the thread. Try again.",

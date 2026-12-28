@@ -20,6 +20,7 @@ import { issueStatusPanelMessages } from "@/packages/queries/answering-queries/i
 import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
+import { commentMessages } from "@/components/ui/comment.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
@@ -155,6 +156,22 @@ function thread(page: Page, text: string) {
     .getByRole("listitem")
     .filter({ hasText: text })
     .first();
+}
+
+/** Opens the menu of a thread and returns this item of it. */
+async function threadMenuItem(asking: Locator, message: MessageDescriptor) {
+  await button(asking, threadMessages.more).click({ timeout: UI_TIMEOUT });
+  return asking.page().getByRole("menuitem", { name: uiText(message), exact: true });
+}
+
+async function chooseInThreadMenu(asking: Locator, message: MessageDescriptor) {
+  await (await threadMenuItem(asking, message)).click({ timeout: UI_TIMEOUT });
+}
+
+async function showsInThreadMenu(asking: Locator, message: MessageDescriptor) {
+  const item = await threadMenuItem(asking, message);
+  await item.waitFor({ timeout: UI_TIMEOUT });
+  await item.press("Escape");
 }
 
 async function mention(page: Page, name: PersonName) {
@@ -387,8 +404,7 @@ describe("comments, mentions and linked issues on a string", () => {
       await asking.getByText(answer, { exact: true }).waitFor({ timeout: UI_TIMEOUT });
       await button(asking, threadMessages.resolve).click();
       const badge = asking.getByText(
-        uiText(threadMessages.resolvedBy, { name: fullName(MANAGER) }),
-        { exact: true },
+        uiText(commentMessages.resolvedBy, { name: fullName(MANAGER) }),
       );
       await badge.waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(asked!.id)).toBe(true);
@@ -469,20 +485,16 @@ describe("comments, mentions and linked issues on a string", () => {
       };
 
       // Provisioning signs the translator in last.
-      await button(await openThread(), threadMessages.follow).click({ timeout: UI_TIMEOUT });
-      await button(thread(page, question), threadMessages.unfollow).waitFor({
-        timeout: UI_TIMEOUT,
-      });
+      await chooseInThreadMenu(await openThread(), threadMessages.follow);
+      await showsInThreadMenu(thread(page, question), threadMessages.unfollow);
       await page.reload({ waitUntil: "domcontentloaded" });
       await openComments(page, CART);
-      await button(thread(page, question), threadMessages.unfollow).waitFor({
-        timeout: UI_TIMEOUT,
-      });
+      await showsInThreadMenu(thread(page, question), threadMessages.unfollow);
 
       await switchTo(manager);
       const asking = await openThread();
       // Who wrote in it follows it already.
-      await button(asking, threadMessages.unfollow).waitFor({ timeout: UI_TIMEOUT });
+      await showsInThreadMenu(asking, threadMessages.unfollow);
       await reply(asking, "The one in the header.", 2);
       await vi.waitFor(
         async () => expect(await newsFor(translator.userId)).toEqual(["comment"]),
@@ -514,8 +526,8 @@ describe("comments, mentions and linked issues on a string", () => {
         })
         .first()
         .waitFor({ timeout: UI_TIMEOUT });
-      await button(await openThread(), threadMessages.unfollow).click({ timeout: UI_TIMEOUT });
-      await button(thread(page, question), threadMessages.follow).waitFor({ timeout: UI_TIMEOUT });
+      await chooseInThreadMenu(await openThread(), threadMessages.unfollow);
+      await showsInThreadMenu(thread(page, question), threadMessages.follow);
 
       await switchTo(manager);
       const goingOn = await openThread();
@@ -1094,9 +1106,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await button(thread(page, own), threadMessages.resolve).click();
       await thread(page, own)
-        .getByText(uiText(threadMessages.resolvedBy, { name: fullName(TRANSLATOR) }), {
-          exact: true,
-        })
+        .getByText(uiText(commentMessages.resolvedBy, { name: fullName(TRANSLATOR) }))
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await isResolved(ownId)).toBe(true);
       await button(thread(page, own), threadMessages.reopen).click();

@@ -79,6 +79,7 @@ import {
 } from "../helpers/project-files";
 import {
   commentThread,
+  openResolvedThread,
   openPanel,
   postCommentOnOpen,
   replyAndResolve,
@@ -690,6 +691,7 @@ describe("translated images", () => {
       await openContentEditor(page, project, sourcePath);
       await openPanel(page, "comments");
       const thread = commentThread(page, question);
+      await openResolvedThread(thread);
       await button(thread, threadMessages.reopen).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,

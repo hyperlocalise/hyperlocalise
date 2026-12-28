@@ -14,6 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
+import { MentionReaderProvider } from "@/packages/documents/editing-markdown/mention-reader";
 import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 
 export type AppShellSession = {
@@ -74,7 +75,9 @@ export function AppShellSessionProvider({
   );
 
   return (
-    <AppShellSessionContext.Provider value={session}>{children}</AppShellSessionContext.Provider>
+    <AppShellSessionContext.Provider value={session}>
+      <MentionReaderProvider userId={currentUser.id}>{children}</MentionReaderProvider>
+    </AppShellSessionContext.Provider>
   );
 }
 
