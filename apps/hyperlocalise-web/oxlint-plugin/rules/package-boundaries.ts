@@ -47,6 +47,8 @@ const FOUNDATION = [
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
   /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
+  // What the cells of a file for a spreadsheet can be.
+  /^src\/lib\/spreadsheet\/spreadsheet-file$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Which columns of a query people can delete, by the same rules as the server.

@@ -31,6 +31,7 @@ import { JobList, useJobListColumns, useJobListLayout, type JobListSelection } f
 import type { JobMenuEditing } from "./job-row-menu";
 import { JobTable, useJobTableColumns } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
+import { JobsDownloadMenu, type JobsDownload } from "./jobs-download";
 import type { JobsView } from "./jobs-view-switch";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
@@ -67,14 +68,25 @@ function BoardHeader({ title, description }: { title: string; description?: stri
   );
 }
 
-function TableTitle({ fields, showProject }: { fields: FieldTableData; showProject: boolean }) {
+function TableTitle({
+  fields,
+  showProject,
+  download,
+}: {
+  fields: FieldTableData;
+  showProject: boolean;
+  download: ReactNode;
+}) {
   const columns = useJobTableColumns({ showProject });
   return (
     <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
-      <FieldTableMenus columns={columns} data={fields} />
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <FieldTableMenus columns={columns} data={fields} />
+        {download}
+      </Row>
     </Row>
   );
 }
@@ -83,21 +95,30 @@ function ListHeader({
   showProject,
   showNumbers,
   sort,
+  download,
 }: {
   showProject: boolean;
   showNumbers: boolean;
   sort: TableSort | null;
+  download: ReactNode;
 }) {
   const columns = useJobListColumns({ showProject, showNumbers });
   const table = useJobListLayout();
   const sortedBy = sort && columns.find(({ id }) => id === sort.columnId);
   const SortIcon = sortedBy && !sort.descending ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <Row spacing="0" alignX="spaceBetween" alignY="center">
+    <Row spacing="0" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
-      <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
+      <Row
+        spacing="1u"
+        alignX="end"
+        alignY="center"
+        wrap="wrap"
+        width="auto"
+        constrainChildren={false}
+      >
         {/* On wider screens the heading of the column has the arrow. */}
         <Box hideAbove="small">
           <Row
@@ -116,6 +137,7 @@ function ListHeader({
         <Box hideBelow="small">
           <TableColumnsMenu columns={columns} table={table} />
         </Box>
+        {download}
       </Row>
     </Row>
   );
@@ -161,6 +183,7 @@ export function JobsSection({
   notice,
   sort = null,
   onSortChange,
+  download,
   renderJobLink,
 }: {
   /** Shown above the board. The list has its own heading. */
@@ -195,10 +218,19 @@ export function JobsSection({
   sort?: TableSort | null;
   /** Leave out for a list that can't be sorted. */
   onSortChange?: (sort: TableSort | null) => void;
+  /** The shown list as a file. The board has no columns, so it offers none. */
+  download?: JobsDownload;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
   const table = view === "table" && fields ? fields : null;
+  const downloadMenu = download ? (
+    <JobsDownloadMenu
+      download={download}
+      disabled={isLoading || Boolean(error) || jobs.length === 0}
+      size={table ? "sm" : "compact"}
+    />
+  ) : null;
   const collection = {
     emptyLabel: intl.formatMessage(messages.noMatches),
     isLoading,
@@ -215,11 +247,17 @@ export function JobsSection({
       {view === "kanban" ? (
         <BoardHeader title={title} description={description} />
       ) : table ? (
-        <TableTitle fields={table} showProject={showProject} />
+        <TableTitle fields={table} showProject={showProject} download={downloadMenu} />
       ) : (
-        <ListHeader showProject={showProject} showNumbers={!fromTms} sort={sort} />
+        <ListHeader
+          showProject={showProject}
+          showNumbers={!fromTms}
+          sort={sort}
+          download={downloadMenu}
+        />
       )}
       {table ? notice : null}
+      {view === "kanban" ? null : download?.notice}
       {error ? (
         <Box
           borderRadius="panel"

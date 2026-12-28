@@ -40,6 +40,9 @@ type jobListQuery struct {
 	kind, jobType, status, relationship string
 	open, triage                        bool
 	limit                               int
+	// Set to read every job in steps of limit: the ones after this job ID, in the order of their IDs.
+	// Empty for the first step.
+	after *string
 	// One pattern per typed word (name-search.go). Empty without a search.
 	namePatterns []string
 	fields       []jobFieldFilter
@@ -82,6 +85,12 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 		limit, limitIssues := validateJobListLimit(value)
 		query.limit = limit
 		issues = append(issues, limitIssues...)
+	}
+	if raw := values["after"]; len(raw) > 0 {
+		if len(raw) > 1 || len(raw[0]) > jobParamMaxLength {
+			issues = append(issues, jobQueryIssue{Path: []any{"after"}, Message: "Expected one job id"})
+		}
+		query.after = &raw[0]
 	}
 	if patterns := nameSearchPatterns(values.Get("search")); len(patterns) > 0 {
 		query.namePatterns = patterns
@@ -298,7 +307,7 @@ type jobRecord struct {
 	// Set on a job's own page, for someone who reaches it through its project: who declined the task
 	// and why, latest first.
 	DeclinedBy []taskDecline `json:"declinedBy,omitempty"`
-	// Set on a job's own page, for someone who reaches it through its project: the name of the
+	// Set in lists and on a job's own page, for someone who reaches it through its project: the name of the
 	// person who has it, or else of its vendor team. Not everyone may list who can have a job.
 	OwnerName *string `json:"ownerName,omitempty"`
 	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
@@ -473,12 +482,24 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 			conditions = append(conditions, filter.sql(len(args)-1, len(args)))
 		}
 	}
+	if query.after != nil {
+		args = append(args, *query.after)
+		conditions = append(conditions, fmt.Sprintf("%s > $%d", jobStepOrderSQL, len(args)))
+	}
 	planned, args := query.plan.conditions(actor, args, now)
 	return append(conditions, planned...), args
 }
 
+// jobStepOrderSQL orders jobs that are read in steps. An ID never changes, so a job that is saved
+// meanwhile is neither skipped nor read twice. It is not the bare column, because PostgreSQL would
+// then walk the primary key through every workspace's jobs.
+const jobStepOrderSQL = "(j.id || '')"
+
 // jobListOrder is the order the query asks for, with any parameter it needs added to args.
 func jobListOrder(actor projectActor, query jobListQuery, args []any) (string, []any) {
+	if query.after != nil {
+		return jobStepOrderSQL, args
+	}
 	// Left out for a vendor, whose lists are not sorted: the order would tell what they may not read.
 	if query.sort == nil || actor.isVendor() {
 		return jobListOrderSQL(query.triage), args
@@ -657,6 +678,9 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := api.attachJobOwnerNames(r.Context(), actor, jobs); err != nil {
+		return nil, 0, err
+	}
 	return map[string]any{"jobs": jobs}, http.StatusOK, nil
 }
 
@@ -777,6 +801,9 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	if err != nil {
 		return nil, 0, err
 	}
+	if err := api.attachJobOwnerNames(r.Context(), actor, jobs); err != nil {
+		return nil, 0, err
+	}
 	if actor.isVendor() {
 		for i := range jobs {
 			redactJobForVendor(&jobs[i])
@@ -850,7 +877,7 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
 		return jobWithProjectRecord{}, err
 	}
-	if jobs[0].OwnerName, err = loadJobOwnerName(ctx, api.pool, actor, jobID); err != nil {
+	if err := api.attachJobOwnerNames(ctx, actor, jobs); err != nil {
 		return jobWithProjectRecord{}, err
 	}
 	if jobs[0].Files, err = loadJobFiles(ctx, api.pool, actor.organizationID, jobID); err != nil {
@@ -862,28 +889,50 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	return jobs[0], nil
 }
 
-// loadJobOwnerName names who has a job, for someone who reaches it through its project. Whoever sees
-// it only because it was given or offered to them gets none, as with loadTaskDeclines.
-func loadJobOwnerName(ctx context.Context, db dictionaryDB, actor projectActor, jobID string) (*string, error) {
-	if actor.isVendor() {
-		return nil, nil
+// loadJobOwnerNames names who has each job, by job ID, for someone who reaches the jobs through their
+// projects. A job they see only because it was given or offered to them is left out, as with
+// loadTaskDeclines.
+func (api *projectAPI) loadJobOwnerNames(ctx context.Context, actor projectActor, jobIDs []string) (map[string]string, error) {
+	names := map[string]string{}
+	if actor.isVendor() || len(jobIDs) == 0 {
+		return names, nil
 	}
-	var name *string
-	err := db.QueryRow(ctx, `
-        select coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email, ot.name)
+	rows, err := api.pool.Query(ctx, `
+        select j.id, coalesce(nullif(trim(concat_ws(' ', u.first_name, u.last_name)), ''), u.email, ot.name)
         from jobs j
         left join users u on u.id = j.owner_user_id
         left join teams ot on ot.id = j.owner_team_id
-        where j.id = $4 and `+overviewJobsVisibleSQL()+`
-        limit 1`,
-		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobID).Scan(&name)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
-	}
+        where j.id = any($4) and (u.id is not null or ot.id is not null) and `+overviewJobsVisibleSQL(),
+		actor.organizationID, actor.canReadAllTeams(), actor.userID, jobIDs)
 	if err != nil {
-		return nil, fmt.Errorf("load job owner name: %w", err)
+		return nil, fmt.Errorf("load job owner names: %w", err)
 	}
-	return name, nil
+	var id, name string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		names[id] = name
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("load job owner names: %w", err)
+	}
+	return names, nil
+}
+
+// attachJobOwnerNames sets the name of the person or vendor team that has each job.
+func (api *projectAPI) attachJobOwnerNames(ctx context.Context, actor projectActor, jobs []jobWithProjectRecord) error {
+	ids := make([]string, len(jobs))
+	for i := range jobs {
+		ids[i] = jobs[i].ID
+	}
+	names, err := api.loadJobOwnerNames(ctx, actor, ids)
+	if err != nil {
+		return err
+	}
+	for i := range jobs {
+		if name, ok := names[jobs[i].ID]; ok {
+			jobs[i].OwnerName = &name
+		}
+	}
+	return nil
 }
 
 // orgJobAssignableOwnersHandler lists who a job can be given to. An open or waiting post-edit or
