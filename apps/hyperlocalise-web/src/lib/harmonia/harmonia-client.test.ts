@@ -21,6 +21,7 @@ import {
   type ScopeView,
 } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
+import { pendingEdit } from "./replica";
 import {
   ClientMessageSchema,
   ServerMessageSchema,
@@ -1274,4 +1275,54 @@ it("counts deletes of queries and replies that are too old to be in the rows", a
   socket.reply({ case: "delta", value: { subscriptionId, cursor: "c2", changes } });
   await vi.waitFor(() => expect(last().queries.size).toBe(0));
   expect(last().oldQueryDeletes).toBe(2);
+});
+
+it("shows a confirmed edit without publishing the scopes it does not change", async () => {
+  const instance = client();
+  let view: ScopeView;
+  instance.subscribe(scope, (next) => {
+    view = next;
+  });
+  const socket = await connect(instance);
+  socket.snapshot([record("a", "old", 1)]);
+  await vi.waitFor(() => expect(view.status).toBe("live"));
+  const other = create(ScopeSchema, { ...scope, fileId: "other" });
+  const onOther = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(other, onOther);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  socket.snapshot([record("b", "old", 1)]);
+  await vi.waitFor(() => expect(onOther.mock.lastCall?.[0].status).toBe("live"));
+  onOther.mockClear();
+  const answer = async (index: number, version: number) => {
+    await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(index + 1));
+    const { mutationId, counter } = socket.messages("push")[index].mutations[0];
+    socket.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId,
+            counter,
+            outcome: { case: "applied", value: { version: BigInt(version) } },
+          },
+        ],
+      },
+    });
+  };
+
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  await answer(0, 2);
+  await vi.waitFor(() => expect(view.pending).toHaveLength(0));
+  expect(view!.rows.get("a")).toMatchObject({ text: "mine", version: BigInt(2) });
+  expect(onOther).not.toHaveBeenCalled();
+
+  // Another tab shares the queue. What it adds shows here once this tab reads the queue again.
+  const value = { keyId: "b", text: "elsewhere", locale: "fr" };
+  await instance.saveTranslation(scope, "a", "again", BigInt(2));
+  await new IndexedDbReplica().enqueue(
+    owner,
+    pendingEdit(other, { case: "saveTranslation", value }, { baseVersion: BigInt(1) }),
+  );
+  await answer(1, 3);
+  await vi.waitFor(() => expect(onOther.mock.lastCall?.[0].rows.get("b")?.text).toBe("elsewhere"));
 });
