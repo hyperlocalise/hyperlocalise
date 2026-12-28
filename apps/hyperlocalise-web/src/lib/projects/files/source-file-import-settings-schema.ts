@@ -71,6 +71,11 @@ export const excelImportSettingsSchema = z.object({
   columns: excelColumnSchemeSchema.default({}),
   /** Also translate the text printed at the top and bottom of each page. */
   headersFooters: z.boolean().optional(),
+  /**
+   * Names of the sheets to leave out, exactly as in the file: a name can start or end with a
+   * space. Sheets added later are translated, because they are not in the list.
+   */
+  skippedSheets: z.array(z.string().min(1).max(255)).max(1000).optional(),
 });
 
 export const officeImportSettingsSchema = z.object({
@@ -146,20 +151,25 @@ export function excelImportSettingsAreActive(settings: ExcelImportSettings): boo
     columns.context != null ||
     columns.maxLength != null ||
     Object.keys(columns.targets ?? {}).length > 0 ||
-    settings.headersFooters === true
+    settings.headersFooters === true ||
+    (settings.skippedSheets?.length ?? 0) > 0
   );
 }
 
 /**
- * Whether a file's page headers and footers are translated. go-svc then reads the workbook, not
- * the sandbox: the released CLI does not know the setting and would leave them out. A legacy
- * `.xls` loses its headers when it is converted, so the setting does nothing there.
+ * Whether go-svc reads a workbook, not the sandbox: the released CLI does not know the settings
+ * for page headers and footers and for skipped sheets. Neither does anything for a legacy `.xls`,
+ * which loses its headers when it is converted.
  */
-export function readsExcelHeadersFooters(
+export function readsWorkbookThroughGoSvc(
   sourcePath: string,
   settings: RepositorySourceFileImportSettings | null | undefined,
 ): boolean {
-  return settings?.excel.headersFooters === true && /\.xlsx$/i.test(sourcePath.trim());
+  const excel = settings?.excel;
+  return (
+    (excel?.headersFooters === true || (excel?.skippedSheets?.length ?? 0) > 0) &&
+    /\.xlsx$/i.test(sourcePath.trim())
+  );
 }
 
 export function officeImportSettingsAreActive(settings: OfficeImportSettings | undefined): boolean {

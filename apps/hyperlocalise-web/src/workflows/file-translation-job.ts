@@ -70,7 +70,7 @@ import {
 import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
 import {
   excelLocalesWithoutTargetColumn,
-  readsExcelHeadersFooters,
+  readsWorkbookThroughGoSvc,
   readsOfficeAltText,
 } from "@/lib/projects/files/source-file-import-settings-schema";
 import { jobOutputFilename, withLocaleSuffix } from "@/lib/translation/job-output-filename";
@@ -165,7 +165,7 @@ import {
   renderOfficeTranslationStep,
 } from "./file-translation-office";
 import {
-  readWorkbookWithHeadersFootersStep,
+  readWorkbookStringsStep,
   renderWorkbookTranslationStep,
   workbookHlSourceContent,
   workbookHlSourceFilename,
@@ -1754,9 +1754,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           branchName: parsedInput.branch,
         })
       : null;
-    // Page headers and footers are translated only when the import settings ask for them.
-    const headersFootersSettings =
-      importSettings && readsExcelHeadersFooters(sourceFile.filename, importSettings)
+    // The released CLI does not know every import setting of a workbook.
+    const workbookSettings =
+      importSettings && readsWorkbookThroughGoSvc(sourceFile.filename, importSettings)
         ? importSettings
         : null;
     // The same for picture descriptions in Word and PowerPoint files.
@@ -1835,7 +1835,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
             translatedContent = rendered.content;
-          } else if (headersFootersSettings) {
+          } else if (workbookSettings) {
             translatedContent = await renderWorkbookTranslationStep({
               sandboxId,
               valuesFilename: getSandboxOutputFilename(hlOutputBaseFilename, targetLocale),
@@ -1843,7 +1843,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               untranslatedKeys: untranslatedKeys(targetLocale),
               sourceLocale: parsedInput.sourceLocale,
               targetLocale,
-              importSettings: headersFootersSettings,
+              importSettings: workbookSettings,
             });
           } else if (altTextSettings) {
             translatedContent = await renderOfficeTranslationStep({
@@ -1994,11 +1994,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     stage = "extract";
     let officeEntries: HlEntriesPayload | null = null;
     let extracted: Awaited<ReturnType<typeof extractEntriesStep>>;
-    if (headersFootersSettings) {
-      officeEntries = await readWorkbookWithHeadersFootersStep({
+    if (workbookSettings) {
+      officeEntries = await readWorkbookStringsStep({
         content: sourceContent,
         sourceLocale: parsedInput.sourceLocale,
-        importSettings: headersFootersSettings,
+        importSettings: workbookSettings,
       });
       extracted = { ok: true, entries: hlEntriesPayloadToStringMap(officeEntries) };
     } else if (altTextSettings) {
@@ -2042,9 +2042,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       Object.hasOwn(fileKeyByStoredKey, storedKey) ? fileKeyByStoredKey[storedKey]! : storedKey;
     stage = "prepare";
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
-    // translates a JSON copy and the PDF is rendered from its output. A workbook with page
-    // headers and footers, or a document with picture descriptions, goes the same way, because
-    // the released CLI does not read them.
+    // translates a JSON copy and the PDF is rendered from its output. A workbook with
+    // import settings the released CLI does not know, or a document with picture descriptions,
+    // goes the same way.
     let hlSourceFilename = inputFilename;
     let hlSourceContent: Buffer | string = sourceContent;
     let hlOutputBaseFilename = sandboxSourceFilename;
@@ -2955,10 +2955,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         translatableKeys.map((key) => [key, "model_language_unsupported" as const]),
       );
     }
-    if (headersFootersSettings) {
+    if (workbookSettings) {
       // `hl run` reports this for other workbooks, but here it does not write the workbook.
       const missingTargetColumnLocales = excelLocalesWithoutTargetColumn(
-        headersFootersSettings.excel,
+        workbookSettings.excel,
         parsedInput.sourceLocale,
         parsedInput.targetLocales,
       );

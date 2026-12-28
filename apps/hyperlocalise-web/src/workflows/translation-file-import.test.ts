@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const ingestSteps = vi.hoisted(() => ({
   createSourceIngestSandboxStep: vi.fn(),
-  extractWorkbookWithHeadersFootersStep: vi.fn(),
+  extractWorkbookStringsStep: vi.fn(),
   extractOfficeWithAltTextStep: vi.fn(),
   getProjectSourceLocaleStep: vi.fn(),
   getStoredFileMetadataStep: vi.fn(),
@@ -337,12 +337,12 @@ describe("translationFileImportWorkflow workbooks", () => {
     cliRelease.parsesOffice = true;
     const importSettings = { excel: { columns: {}, headersFooters: true } };
     ingestSteps.loadSourceFileImportSettingsByPathStep.mockResolvedValue(importSettings);
-    ingestSteps.extractWorkbookWithHeadersFootersStep.mockResolvedValue({
+    ingestSteps.extractWorkbookStringsStep.mockResolvedValue({
       "Sheet1!header:left": { text: "Rapport" },
     });
 
     await translationFileImportWorkflow(event);
-    expect(ingestSteps.extractWorkbookWithHeadersFootersStep).toHaveBeenCalledWith(
+    expect(ingestSteps.extractWorkbookStringsStep).toHaveBeenCalledWith(
       expect.objectContaining({ storedFileId: "stored", targetLocale: "fr-FR", importSettings }),
     );
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(

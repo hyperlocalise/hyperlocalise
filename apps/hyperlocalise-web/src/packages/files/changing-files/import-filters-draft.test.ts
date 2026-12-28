@@ -19,10 +19,13 @@ import {
 } from "@/lib/projects/files/source-file-import-settings-schema";
 
 import {
+  chooseAllSheets,
+  chooseSheet,
   columnIndex,
   columnLetters,
   importSettingsDraft,
   readImportSettingsDraft,
+  skippedSheetsOf,
 } from "./import-filters-draft";
 
 const saved = (): RepositorySourceFileImportSettings => ({
@@ -44,6 +47,7 @@ const saved = (): RepositorySourceFileImportSettings => ({
     firstLineContainsHeader: false,
     columns: { identifier: 0, source: 2, context: null, maxLength: 27, targets: { "fr-FR": 5 } },
     headersFooters: true,
+    skippedSheets: ["Notes "],
   },
   office: { altText: true },
 });
@@ -90,5 +94,38 @@ describe("import settings draft", () => {
       source: { kind: "notAColumn" },
       targets: { kind: "columnMissing", locale: "de-DE" },
     });
+  });
+
+  it("chooses sheets, and keeps the names of sheets the file does not have now", () => {
+    const sheets = ["App", "Notes ", "Site"];
+    const settings = saved();
+    settings.excel.skippedSheets = ["Old", "Notes "];
+    const draft = chooseSheet(importSettingsDraft(settings), sheets, "App", false);
+    expect([...skippedSheetsOf(draft, sheets)]).toEqual(["App", "Notes "]);
+    expect(readImportSettingsDraft(draft, "excel", sheets)).toMatchObject({
+      settings: { excel: { skippedSheets: ["Old", "Notes ", "App"] } },
+      problems: {},
+    });
+    const all = chooseAllSheets(draft, sheets, true);
+    expect(readImportSettingsDraft(all, "excel", sheets).settings.excel).not.toHaveProperty(
+      "skippedSheets",
+    );
+    const none = chooseAllSheets(draft, sheets, false);
+    expect(readImportSettingsDraft(none, "excel", sheets).problems.sheets).toEqual({
+      kind: "noSheet",
+    });
+    expect(
+      readImportSettingsDraft(chooseSheet(none, sheets, "Site", true), "excel", sheets).problems,
+    ).toEqual({});
+  });
+
+  it("shows a saved list of every sheet as none, because the file is read that way", () => {
+    const settings = saved();
+    settings.excel.skippedSheets = ["App", "Notes "];
+    const draft = importSettingsDraft(settings);
+    const sheets = ["App", "Notes "];
+    expect(skippedSheetsOf(draft, sheets).size).toBe(0);
+    expect(readImportSettingsDraft(draft, "excel", sheets).problems).toEqual({});
+    expect([...skippedSheetsOf(chooseSheet(draft, sheets, "App", false), sheets)]).toEqual(["App"]);
   });
 });

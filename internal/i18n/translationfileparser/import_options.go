@@ -64,6 +64,10 @@ type ExcelImportOptions struct {
 	// HeadersFooters reads the text printed at the top and bottom of each page. It does not
 	// change how columns are read, so it does not make the options active on its own.
 	HeadersFooters bool `json:"headersFooters,omitempty"`
+	// SkippedSheets are the names of visible sheets whose text is not read or written. A sheet
+	// added to the workbook later is not in the list, so it is read. It does not make the options
+	// active on its own either.
+	SkippedSheets []string `json:"skippedSheets,omitempty"`
 }
 
 // ExcelColumnScheme is 0-based column indexes. Missing fields stay auto-detected.
@@ -174,6 +178,11 @@ func (o ExcelImportOptions) active() bool {
 		return true
 	}
 	return o.FirstLineContainsHeader != nil && !*o.FirstLineContainsHeader
+}
+
+// changesReading is whether o reads a workbook differently from no options at all.
+func (o ExcelImportOptions) changesReading() bool {
+	return o.active() || o.HeadersFooters || len(o.SkippedSheets) > 0
 }
 
 func (o ExcelImportOptions) headerRow() bool {

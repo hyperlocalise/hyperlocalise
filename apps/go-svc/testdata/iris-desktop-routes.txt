@@ -465,6 +465,7 @@ GET /v1/orgs/{}/projects/{}/files/download
 POST /v1/orgs/{}/projects/{}/files/move
 GET /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/settings
+GET /v1/orgs/{}/projects/{}/files/sheets
 POST /v1/orgs/{}/projects/{}/files/string-context
 POST /v1/orgs/{}/projects/{}/files/translate
 GET /v1/orgs/{}/projects/{}/files/translation-source/destination-file
