@@ -28,6 +28,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
@@ -178,9 +179,12 @@ export function WebhooksPageView({
 
         <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {isPending ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.loading} />
-            </Text>
+            <LoadingRows
+              label={<FormattedMessage {...messages.loading} />}
+              density="two-lines"
+              value
+              frame="outline"
+            />
           ) : isError ? (
             <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
           ) : endpoints.length === 0 ? (

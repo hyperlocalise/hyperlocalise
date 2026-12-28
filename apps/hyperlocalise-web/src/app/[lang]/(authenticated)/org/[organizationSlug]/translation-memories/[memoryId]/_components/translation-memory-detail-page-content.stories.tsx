@@ -680,7 +680,7 @@ export const Loading: Story = {
     memoryLoading: true,
   }),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Loading translation memory...")).toBeInTheDocument();
+    await expect(await canvas.findByText("Loading translation memory")).toBeInTheDocument();
   },
 };
 

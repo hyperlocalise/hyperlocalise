@@ -35,6 +35,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { RowMenuLinkItems, type RowMenuContent } from "@/components/ui/row-menu";
 import { Text } from "@/components/ui/typography";
@@ -164,7 +165,7 @@ function AssigneeItem({ editing }: { editing: JobMenuEditing }) {
         {people.list.length === 0 ? (
           <DropdownMenuItem disabled>
             {people.isLoading ? (
-              <FormattedMessage {...messages.peopleLoading} />
+              <LoadingValue label={<FormattedMessage {...messages.peopleLoading} />} />
             ) : (
               <FormattedMessage
                 {...(people.error ? messages.peopleFailed : messages.peopleEmpty)}

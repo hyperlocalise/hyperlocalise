@@ -881,6 +881,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`projects-page-view.tsx`](apps/hyperlocalise-web/src/packages/projects/tracking-projects/projects-page-view.tsx).
   <!-- 2026-12-27: "the skeleton doesn't match the layout causing layout shift and we have too many skeleton", then chose "Build all three steps" -->
 
+- **What loads is shown as grey shapes, never as words: no "Loading members…" on the screen, and no spinner where content will be. This holds for pages, panels, dialogs, menus and single values.** The words go to screen readers, as the `label` of the shape.
+
+  | What loads | What to show |
+  | --- | --- |
+  | A list, a menu or a tree | [`LoadingRows`](apps/hyperlocalise-web/src/components/ui/loading-shapes.tsx), `loadingRows` on a `GroupedTable`, `CommandLoading` in a searchable list |
+  | Text, such as a guide or a comment | `LoadingText` |
+  | A form or a settings section | `LoadingFields` |
+  | One value, such as a count or a name in a button | `LoadingValue` |
+  | The page of one thing | A skeleton of that page, the same in `loading.tsx` and while its data loads: [`MemoryPageSkeleton`](apps/hyperlocalise-web/src/packages/memories/viewing-memories/memory-page-skeleton.tsx) |
+
+  A spinner stays for a file or picture whose shape nobody knows yet, for newer data behind content that already shows, and inside a button. Work that someone started, such as an import or a check, names itself in words with `OperationProgress`.
+  Lint: `hyperlocalise/no-loading-words`.
+  Why: a page that says "Loading" next to one that shows its shape looks like two products, and a line of words jumps to a full list.
+  Example: [`loading-shapes.stories.tsx`](apps/hyperlocalise-web/src/components/ui/loading-shapes.stories.tsx).
+  <!-- 2026-12-28: "many screen/page loading is inconsistent, some say loading memory, some with correct behavior - skeleton" -->
+
 - **The rainbow means an agent is working right now, and nothing else. Use [`AgentLoader`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx) as the row's icon and `AgentProgress` as its bar. Both stop the moment the agent finishes, fails, waits for someone or can no longer be reached.** The unicorn moves only when a real count arrives. In a list, give it to the first three rows at work and pass `unicorn={false}` to the rest.
   Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).

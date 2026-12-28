@@ -22,6 +22,7 @@ import { DueDate } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -551,9 +552,12 @@ export function LanguageRowDetails({
           <FormattedMessage {...messages.filesWithWork} />
         </SectionLabel>
         {filesQuery.isLoading ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loadingFiles} />
-          </Text>
+          <LoadingRows
+            label={<FormattedMessage {...messages.loadingFiles} />}
+            rows={3}
+            value
+            flush
+          />
         ) : files.length === 0 ? (
           <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noFilesWithWork} />

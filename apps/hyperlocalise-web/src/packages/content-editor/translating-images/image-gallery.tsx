@@ -14,6 +14,7 @@
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useContentEditorLiveLocales } from "@/packages/content-editor/working-together/live-editing";
 import { ImageIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -289,11 +290,23 @@ export const ContentEditorMultilingualImageGallery = observer(
           aria-label={intl.formatMessage(messages.title)}
           aria-busy={isLoading}
         >
-          {segments.length === 0 ? (
+          {segments.length === 0 && isLoading ? (
+            <Box
+              role="status"
+              aria-label={intl.formatMessage(multilingualMessages.loading)}
+              display="flex"
+              centered
+              maxWidth="workspace"
+              flexDirection="column"
+              spacing="4u"
+              padding={{ base: "2u", small: "3u" }}
+            >
+              <Skeleton height={5} width="1/3" />
+              <Skeleton height={80} width="full" />
+            </Box>
+          ) : segments.length === 0 ? (
             <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
-              {intl.formatMessage(
-                isLoading ? multilingualMessages.loading : multilingualMessages.empty,
-              )}
+              {intl.formatMessage(multilingualMessages.empty)}
             </Box>
           ) : (
             <Box

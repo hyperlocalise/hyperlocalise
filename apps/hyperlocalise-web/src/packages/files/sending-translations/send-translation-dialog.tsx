@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 import { ClockIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
@@ -28,7 +29,6 @@ import { LoadError } from "@/components/ui/load-error";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { OptionRow } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -200,9 +200,7 @@ export function SendTranslationDialog({
           onRetry={loadFailure.onRetry}
         />
       ) : destinations === null ? (
-        <Box display="flex" alignX="center" paddingY="4u">
-          <Spinner />
-        </Box>
+        <LoadingFields fields={2} />
       ) : destination === null ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noDestinations} />

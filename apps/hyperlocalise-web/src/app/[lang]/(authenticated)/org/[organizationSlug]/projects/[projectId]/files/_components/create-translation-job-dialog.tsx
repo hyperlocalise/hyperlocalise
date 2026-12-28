@@ -18,9 +18,9 @@ import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobModel } from "@/components/model-picker/use-job-model";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PretranslationOptions } from "@/packages/projects/setting-editor-behavior/pretranslation-options";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -179,7 +179,7 @@ export function CreateTranslationJobDialog({
       }}
       pretranslationOptions={
         projectSettingsQuery.isLoading ? (
-          <Spinner />
+          <LoadingRows rows={3} value flush />
         ) : (
           <PretranslationOptions
             value={jobPretranslation}

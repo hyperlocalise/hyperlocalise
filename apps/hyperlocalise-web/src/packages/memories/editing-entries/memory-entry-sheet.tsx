@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -348,9 +349,7 @@ export function MemoryEntrySheet({
         <SheetBody>
           <Box display="grid" spacing="3u">
             {isLoading ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.loading} />
-              </TypographyP>
+              <LoadingFields label={<FormattedMessage {...messages.loading} />} fields={4} tall />
             ) : null}
 
             {isError ? (

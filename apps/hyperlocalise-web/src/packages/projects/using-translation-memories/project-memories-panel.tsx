@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -29,7 +30,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { LockedNote } from "@/components/ui/locked";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
@@ -148,7 +148,7 @@ export function ProjectMemoriesPanel({
           <FormattedMessage {...messages.viewOnly} />
         </LockedNote>
       )}
-      {isLoading ? <Spinner /> : null}
+      {isLoading ? <LoadingRows rows={3} density="two-lines" value frame="outline" /> : null}
       {loadError ? <LoadError size="compact" title={loadError} onRetry={onRetry} /> : null}
       {memories?.length === 0 && !loadError ? (
         <TypographyP size="small" tone="subtle">

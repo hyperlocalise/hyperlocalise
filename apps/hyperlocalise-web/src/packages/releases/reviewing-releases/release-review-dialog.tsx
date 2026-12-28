@@ -23,6 +23,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -158,7 +159,7 @@ export function ReleaseReviewDialog({
         ) : review ? (
           <FormattedMessage {...messages.firstRelease} />
         ) : (
-          <FormattedMessage {...messages.loading} />
+          <LoadingValue label={<FormattedMessage {...messages.loading} />} width="lg" />
         )
       }
       showDescription

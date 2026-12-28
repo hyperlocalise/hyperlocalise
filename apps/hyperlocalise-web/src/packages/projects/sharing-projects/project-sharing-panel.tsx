@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
@@ -37,7 +38,6 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { Section } from "@/components/ui/section";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -233,9 +233,7 @@ export function ProjectSharingPanel({
       />
 
       {isLoading ? (
-        <Box display="flex" alignX="center" paddingY="3u">
-          <Spinner />
-        </Box>
+        <LoadingRows rows={3} density="two-lines" value frame="outline" />
       ) : cannotManage ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.notManager} />

@@ -25,12 +25,12 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { SaveForm } from "@/components/ui/save-form";
 import { Section } from "@/components/ui/section";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
@@ -187,7 +187,7 @@ export function ContentSyncPage({
       ) : null}
       {syncNowFailure.notice}
       {isLoading ? (
-        <Spinner />
+        <LoadingFields fields={4} />
       ) : loadError && !contentSync ? (
         <LoadError size="compact" title={loadError} onRetry={onRetry} />
       ) : saved ? (

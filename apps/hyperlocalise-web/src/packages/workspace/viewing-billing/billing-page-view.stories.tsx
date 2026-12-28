@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
 import { AiCreditByFeatureCard } from "./ai-credit-by-feature-card";
-import { BillingNoticeView, BillingPageView } from "./billing-page-view";
+import { BillingNoticeView, BillingPageLoading, BillingPageView } from "./billing-page-view";
 
 const DAY = 24 * 60 * 60 * 1000;
 const start = Date.UTC(2026, 11, 1);
@@ -136,4 +136,12 @@ export const NotLoaded: Story = {
       onRetry={fn()}
     />
   ),
+};
+
+/** The shape of the page until the plan is known. */
+export const Loading: Story = {
+  render: () => <BillingPageLoading />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("status")[0]).toBeInTheDocument();
+  },
 };

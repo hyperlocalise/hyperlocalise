@@ -36,6 +36,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   BillingNoticeView,
   BillingPageView,
+  BillingPageLoading,
 } from "@/packages/workspace/viewing-billing/billing-page-view";
 import { billingSettingsContentMessages as messages } from "@/packages/workspace/viewing-billing/billing.messages";
 
@@ -226,12 +227,7 @@ function ConfiguredBillingSettingsPanel({
   }
 
   if (isLoading) {
-    return (
-      <BillingNoticeView
-        title={<FormattedMessage {...messages.loadingTitle} />}
-        description={<FormattedMessage {...messages.loadingDescription} />}
-      />
-    );
+    return <BillingPageLoading />;
   }
 
   if (billingError) {

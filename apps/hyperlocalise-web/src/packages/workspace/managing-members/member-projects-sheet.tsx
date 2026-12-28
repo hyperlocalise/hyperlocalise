@@ -15,6 +15,7 @@
 import type { ComponentProps, ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Row } from "@/components/ui/layout/row";
@@ -28,7 +29,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
 import { List, ListItem } from "@/components/ui/list";
 
 import {
@@ -123,11 +123,7 @@ export function MemberProjectList({
 }) {
   const intl = useIntl();
   if (isPending) {
-    return (
-      <Box display="flex" alignX="center" paddingY="3u">
-        <Spinner />
-      </Box>
-    );
+    return <LoadingRows rows={4} icon value flush />;
   }
   if (error || !data) {
     return (

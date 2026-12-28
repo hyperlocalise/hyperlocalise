@@ -28,6 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { RowMenuLinkItems, type RowMenuContent } from "@/components/ui/row-menu";
 import { Text } from "@/components/ui/typography";
 import { fullBarOf, sortPeople } from "@/packages/workspace/choosing-people/person-choice";
@@ -225,13 +226,13 @@ function AssigneeItem({
         </DropdownMenuRadioGroup>
         {people.list.length === 0 ? (
           <DropdownMenuItem disabled>
-            <FormattedMessage
-              {...(people.isLoading
-                ? messages.peopleLoading
-                : people.isError
-                  ? messages.peopleFailed
-                  : messages.peopleEmpty)}
-            />
+            {people.isLoading ? (
+              <LoadingValue label={<FormattedMessage {...messages.peopleLoading} />} />
+            ) : (
+              <FormattedMessage
+                {...(people.isError ? messages.peopleFailed : messages.peopleEmpty)}
+              />
+            )}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuSubContent>

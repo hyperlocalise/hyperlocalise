@@ -30,11 +30,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "9vZyzaMOrZ",
     description: "Button to open the project in the TMS it comes from, when its name is unknown",
   },
-  loading: {
-    defaultMessage: "Loading project settings...",
-    id: "YwhxAul31F",
-    description: "Loading state for the project settings page",
-  },
   loadError: {
     defaultMessage: "Couldn't load the project settings.",
     id: "smmaeEwto+",

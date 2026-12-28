@@ -24,6 +24,7 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { Meter } from "@/components/ui/meter";
 import { PageHeader } from "@/components/ui/page-header";
@@ -531,6 +532,30 @@ function BillingAiCreditCard({
 }
 
 /** In place of the page while the plan loads, when it can't, or where billing is off. */
+/** The page while the plan loads: its cards, with what they hold still to come. */
+export function BillingPageLoading() {
+  return (
+    <Rows spacing="3u" aria-busy="true">
+      <BillingPageHeading />
+      {["credit", "limits"].map((row, index) => (
+        <Row key={row} spacing="2u" collapseBelow="large">
+          <BillingCard className="min-w-0 flex-1">
+            <LoadingRows
+              label={index === 0 ? <FormattedMessage {...messages.loadingTitle} /> : null}
+              rows={4}
+              value
+              flush
+            />
+          </BillingCard>
+          <BillingCard className="lg:w-70.5 lg:shrink-0">
+            <LoadingRows label={null} rows={4} value flush />
+          </BillingCard>
+        </Row>
+      ))}
+    </Rows>
+  );
+}
+
 export function BillingNoticeView({
   title,
   description,

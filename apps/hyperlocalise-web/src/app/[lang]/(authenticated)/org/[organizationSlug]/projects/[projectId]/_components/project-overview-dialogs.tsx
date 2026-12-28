@@ -31,6 +31,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
@@ -291,7 +292,7 @@ export function TranslateConfirmDialog({
   };
 
   const filesValue = filesQuery.isLoading ? (
-    <FormattedMessage {...messages.loadingFilesDialog} />
+    <LoadingValue label={<FormattedMessage {...messages.loadingFilesDialog} />} width="sm" />
   ) : (
     <FormattedMessage {...messages.filesValue} values={{ count: fileCount }} />
   );

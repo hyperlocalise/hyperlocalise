@@ -228,6 +228,7 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-history": "error",
       "hyperlocalise/no-hand-made-list-table": "error",
+      "hyperlocalise/no-loading-words": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-made-side-panel": "error",

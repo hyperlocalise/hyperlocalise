@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Comment, CommentList, CommentThread } from "@/components/ui/comment";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
 import { jobTmsCommentsMessages as messages } from "./job-tms-comments.messages";
@@ -61,9 +62,13 @@ export function JobTmsComments({
 
   if (isLoading) {
     return (
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.loadingComments} />
-      </Text>
+      <LoadingRows
+        label={<FormattedMessage {...messages.loadingComments} />}
+        rows={2}
+        density="two-lines"
+        icon
+        flush
+      />
     );
   }
 

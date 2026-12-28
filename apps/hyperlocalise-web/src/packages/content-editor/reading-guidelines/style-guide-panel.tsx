@@ -16,12 +16,12 @@ import { GearIcon } from "@phosphor-icons/react";
 import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Text } from "@/components/ui/typography";
 
 import { contentEditorStyleGuidePanelMessages as messages } from "./style-guide-panel.messages";
 
@@ -51,9 +51,7 @@ export function StyleGuidePanel({
         aria-busy={isRefreshing}
       >
         {isPending ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </Text>
+          <LoadingText label={<FormattedMessage {...messages.loading} />} lines={6} />
         ) : isError ? (
           <LoadError
             size="compact"

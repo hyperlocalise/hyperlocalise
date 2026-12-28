@@ -45,6 +45,7 @@ import {
   UnreadMemoryHeader,
   type MemoryHeaderDialog,
 } from "@/packages/memories/viewing-memories/memory-header";
+import { MemoryPageSkeleton } from "@/packages/memories/viewing-memories/memory-page-skeleton";
 
 import { WorkspaceDeleteMemoryDialog } from "../../_components/workspace-delete-memory-dialog";
 import { WorkspaceMemoryDetailsDialog } from "../../_components/workspace-memory-details-dialog";
@@ -215,13 +216,7 @@ const TranslationMemoryDetailPageContentView = observer(
     ) : null;
 
     if (memoryQuery.isLoading && !readError) {
-      return (
-        <Box paddingY="4u">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </TypographyP>
-        </Box>
-      );
+      return <MemoryPageSkeleton />;
     }
     if (!memory && liveMemory && memoryErrorStatus(readError) !== 404) {
       return (

@@ -38,6 +38,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { BackIcon, NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
@@ -121,12 +122,8 @@ function FilterSearch({
   );
 }
 
-function EmptyRow({ children, busy }: { children: ReactNode; busy?: boolean }) {
-  return (
-    <div aria-busy={busy} className="px-2.5 py-4 text-center text-sm text-muted-foreground">
-      {children}
-    </div>
-  );
+function EmptyRow({ children }: { children: ReactNode }) {
+  return <div className="px-2.5 py-4 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
 /** One value. Several can be ticked, unless the field takes one, which shows a check at the end. */
@@ -261,7 +258,12 @@ function OptionList<TField extends string>({
           </div>
         ) : null}
         {category.loading ? (
-          <EmptyRow busy>{intl.formatMessage(viewToolbarMessages.loadingOptions)}</EmptyRow>
+          <LoadingRows
+            label={intl.formatMessage(viewToolbarMessages.loadingOptions)}
+            rows={4}
+            density="compact"
+            icon
+          />
         ) : options.length === 0 && !category.footer && !loadError ? (
           <EmptyRow>
             {category.emptyLabel ?? intl.formatMessage(viewToolbarMessages.noMatchingOptions)}

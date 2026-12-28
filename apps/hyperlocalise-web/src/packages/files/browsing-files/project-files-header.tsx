@@ -17,6 +17,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Meter } from "@/components/ui/meter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusMark, type StatusKind } from "@/components/ui/status-badge";
@@ -50,7 +51,7 @@ export function ProjectFilesHeader({
         <Row spacing="1u" alignY="center" width="auto">
           <Title tagName="h2" typographyRole="group-title">
             {isLoading ? (
-              <FormattedMessage {...messages.loading} />
+              <LoadingValue label={<FormattedMessage {...messages.loading} />} width="sm" />
             ) : (
               <FormattedMessage
                 {...(hasMore ? messages.fileCountMore : messages.fileCount)}

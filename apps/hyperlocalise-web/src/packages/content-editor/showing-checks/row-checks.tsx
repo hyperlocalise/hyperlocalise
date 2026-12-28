@@ -264,6 +264,7 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
     >
       <Spinner size="sm" />
       <Text size="xsmall" tone="subtle">
+        {/* oxlint-disable-next-line hyperlocalise/no-loading-words -- It names a check that runs, "Checking format & QA". */}
         <FormattedMessage {...rowChecksMessages.formatCheckLoading} />
       </Text>
     </div>
