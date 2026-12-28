@@ -20,14 +20,12 @@ import {
   FloppyDiskIcon,
   GlobeIcon,
   PlusIcon,
-  TrashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePickerButton } from "@/components/ui/date-input";
 import { usePassedDueDay } from "@/components/ui/due-date";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -109,7 +107,6 @@ export function ProjectDialog({
   const [errors, setErrors] = useState<ProjectFormErrors>({});
   const [fieldEdits, setFieldEdits] = useState<FieldDraft>({});
   const [tried, setTried] = useState(0);
-  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const copyAccessId = useId();
   const timeZone = displayTimeZone(intl);
   const toDay = (dueAt: string | null | undefined) => (dueAt ? calendarDay(dueAt, timeZone) : "");
@@ -123,7 +120,6 @@ export function ProjectDialog({
       setErrors({});
       setFieldEdits({});
       setTried(0);
-      setConfirmDiscardOpen(false);
     }
   }, [initialValues, open]);
 
@@ -150,22 +146,6 @@ export function ProjectDialog({
         (locale) => locale.toLowerCase() !== sourceLocale.toLowerCase(),
       ),
     });
-  }
-
-  function requestClose() {
-    if (isSaving) {
-      return;
-    }
-    if (projectFormIsDirty(values, initialValues) || Object.keys(fieldEdits).length > 0) {
-      setConfirmDiscardOpen(true);
-      return;
-    }
-    onOpenChange(false);
-  }
-
-  function discardChanges() {
-    setConfirmDiscardOpen(false);
-    onOpenChange(false);
   }
 
   function handleSubmit() {
@@ -271,7 +251,10 @@ export function ProjectDialog({
   return (
     <FormDialog
       open={open}
-      onOpenChange={(nextOpen) => (nextOpen ? onOpenChange(true) : requestClose())}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen || !isSaving) onOpenChange(nextOpen);
+      }}
+      hasChanges={projectFormIsDirty(values, initialValues) || Object.keys(fieldEdits).length > 0}
       title={title}
       description={description}
       submitLabel={
@@ -339,17 +322,6 @@ export function ProjectDialog({
           </FieldLabel>
         </Field>
       ) : null}
-      <ConfirmDialog
-        open={confirmDiscardOpen}
-        onOpenChange={setConfirmDiscardOpen}
-        title={<FormattedMessage {...messages.discardTitle} />}
-        description={<FormattedMessage {...messages.discardDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
-        confirmLabel={<FormattedMessage {...messages.discard} />}
-        icon={TrashIcon}
-        destructive
-        onConfirm={discardChanges}
-      />
     </FormDialog>
   );
 }
