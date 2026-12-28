@@ -47,7 +47,8 @@ type PersistResult struct {
 	LockedCount int
 	// UnsavedKeys are the strings whose text the project did not take from the job, in the order
 	// they were given: the key is missing or hidden, or the project keeps someone else's text. A
-	// string an earlier delivery of the job saved is not one of them. Empty when FileFound is false.
+	// string an earlier delivery of the job saved is not one of them, nor is one that already held
+	// the job's answer. Empty when FileFound is false.
 	UnsavedKeys []string
 }
 
@@ -86,6 +87,7 @@ type segmentChange struct {
 // translations (persistFileJobTranslations). Strings for keys missing from the file, hidden
 // keys and blank texts are skipped. An approved translation keeps its text; a segment someone
 // locked keeps its text, and so does one changed after the job started (changedSinceJobStarted).
+// A translation that already reads as the job would save it is not written (alreadySaved).
 // Each batch of WriteBatchSize runs in its own transaction that tags the
 // Harmonia change log, locks the keys and records revisions; after it commits, the agent's
 // activity is recorded per string. Approved keys in LockKeys are then locked.
@@ -247,9 +249,9 @@ func plannedWrites(keys []fileKey, in PersistInput) []translationWrite {
 
 // writeBatch saves one batch inside tx (writeProjectTranslations): it tags the change log, locks
 // the keys in id order (as go-svc's editor does), snapshots the translations, skips locked
-// segments, upserts, and records revisions. It returns the strings added or changed and the
-// writes made; skipped locked keys are added to lockedKeyIDs, and keys that hold the job's text to
-// keptKeyIDs.
+// segments and unchanged translations, upserts, and records revisions. It returns the strings added
+// or changed and the writes made; skipped locked keys are added to lockedKeyIDs, and keys that hold
+// the job's text to keptKeyIDs.
 func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID string, batch []translationWrite, lockedKeyIDs, keptKeyIDs map[string]struct{}) ([]segmentChange, []translationWrite, error) {
 	if err := synctag.Tag(ctx, tx, synctag.Tags{ActorKind: synctag.Agent, OperationID: operationID}); err != nil {
 		return nil, nil, err
@@ -310,6 +312,14 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 			if changedSinceJobStarted(row, in.JobID, startedAt) {
 				continue
 			}
+			if row.status == "approved" {
+				// It keeps its own text and job, and writing it would still log a change.
+				continue
+			}
+			if alreadySaved(row, write) {
+				keptKeyIDs[write.keyID] = struct{}{}
+				continue
+			}
 		}
 		written = append(written, write)
 	}
@@ -328,7 +338,6 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 		texts[strings.ToLower(write.keyID)] = write.text
 	}
 	for _, row := range saved {
-		// A translation approved before the job keeps its own text and job.
 		if holdsJobText(row, in.JobID, texts[strings.ToLower(row.keyID)]) {
 			keptKeyIDs[row.keyID] = struct{}{}
 		}
@@ -341,6 +350,14 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 func holdsJobText(row translationSnapshot, jobID, text string) bool {
 	return row.provenance == "translation_job" && row.sourceJobID != nil &&
 		strings.EqualFold(*row.sourceJobID, jobID) && row.text == text
+}
+
+// alreadySaved is whether a translation reads as the job would save it, so that writing it would
+// only change its job and date. It keeps those of the job that last changed it. One whose job was
+// deleted is written, to name a job again. alreadySaved in the web app follows the same rule.
+func alreadySaved(row translationSnapshot, write translationWrite) bool {
+	return row.text == write.text && row.status == write.status && row.origin == write.origin &&
+		row.provenance == "translation_job" && row.sourceJobID != nil
 }
 
 // jobStartedAt is when the job started: its row's created_at. It is the zero time when the job
