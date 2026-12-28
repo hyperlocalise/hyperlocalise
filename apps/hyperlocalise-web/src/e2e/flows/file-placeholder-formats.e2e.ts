@@ -58,6 +58,7 @@ import {
   uploadFileInBrowser,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { textSettingButton } from "../helpers/text-setting";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 420_000;
@@ -156,7 +157,7 @@ async function openProjectPatterns(page: Page, project: NativeProjectFixture) {
 }
 
 function saveProjectPatternsButton(page: Page) {
-  return page.getByRole("button", { name: uiText(projectPatternMessages.save), exact: true });
+  return textSettingButton(page, "save", uiText(projectPatternMessages.label));
 }
 
 async function saveProjectPatterns(page: Page, field: Locator, patterns: string[]) {
@@ -365,8 +366,8 @@ describe("custom placeholder patterns", () => {
       ];
       for (const [patterns, reason] of refusals) {
         await reopened.fill(patterns.join("\n"));
+        await saveProjectPatternsButton(page).click();
         await alert.filter({ hasText: reason }).waitFor({ timeout: UI_TIMEOUT_MS });
-        expect(await saveProjectPatternsButton(page).isDisabled(), reason).toBe(true);
       }
       expect(await readProjectPatterns(projectId)).toEqual(special);
 

@@ -47,9 +47,4 @@ export const projectPlaceholderPatternsSettingsMessages = defineMessages({
     id: "Gp+V1pEWxy",
     description: "Error shown when the project's custom placeholder patterns fail to save",
   },
-  save: {
-    defaultMessage: "Save patterns",
-    id: "4e+XXUGVZQ",
-    description: "Button that saves the project's custom placeholder patterns",
-  },
 });

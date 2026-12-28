@@ -122,7 +122,7 @@ export function ProjectSettingsPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data;
-  const [issueTemplatesDirty, setIssueTemplatesDirty] = useState(false);
+  const [patternsDirty, setPatternsDirty] = useState(false);
   const [repositoriesDirty, setRepositoriesDirty] = useState(false);
   const iconFailure = useFailureNotice();
 
@@ -184,11 +184,7 @@ export function ProjectSettingsPageContent({
   const generalDirty = name.isDirty || identifier.isDirty || description.isDirty;
   // One guard for the page: only one can be active at a time.
   const { leaveGuardDialog } = useUnsavedChangesLeaveGuard(
-    generalDirty ||
-      styleGuide.isDirty ||
-      locales.isDirty ||
-      issueTemplatesDirty ||
-      repositoriesDirty,
+    generalDirty || styleGuide.isDirty || locales.isDirty || patternsDirty || repositoriesDirty,
   );
 
   if (projectQuery.isLoading) {
@@ -237,7 +233,7 @@ export function ProjectSettingsPageContent({
   if (generalDirty) dirtyNavItems.add("general");
   if (styleGuide.isDirty) dirtyNavItems.add("style-guide");
   if (locales.isDirty) dirtyNavItems.add("locales");
-  if (issueTemplatesDirty) dirtyNavItems.add("issue-templates");
+  if (patternsDirty) dirtyNavItems.add("content-editor");
   if (repositoriesDirty) dirtyNavItems.add("repositories");
   const activeNavItem = [...visibleNavItems].find((item) => item === requestedNavItem) ?? "general";
 
@@ -314,14 +310,8 @@ export function ProjectSettingsPageContent({
             />
           ) : null}
 
-          {hasPersistedProjectRow ? (
-            <Box hidden={activeNavItem !== "issue-templates"}>
-              <ProjectIssueTemplatesPanel
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                onDirtyChange={setIssueTemplatesDirty}
-              />
-            </Box>
+          {activeNavItem === "issue-templates" ? (
+            <ProjectIssueTemplatesPanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
 
           {activeNavItem === "issue-columns" ? (
@@ -331,33 +321,37 @@ export function ProjectSettingsPageContent({
             />
           ) : null}
 
-          {activeNavItem === "content-editor" ? (
-            <>
-              <PageHeader
-                titleVisibility="visible"
-                title={<FormattedMessage {...projectSettingsNavMessages.contentEditor} />}
-              />
-              <ProjectContentEditorBehaviorSettings
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                canManage={canManageCatBehavior}
-              />
-              <ProjectPretranslationSettings
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                canManage={canManageCatBehavior}
-              />
-              {metadataEditable ? (
-                <ProjectPlaceholderPatternsSettings
+          {/* A section with text that isn't saved stays, so that the text does too. */}
+          {activeNavItem === "content-editor" || patternsDirty ? (
+            <Box hidden={activeNavItem !== "content-editor"}>
+              <Rows spacing="4u">
+                <PageHeader
+                  titleVisibility="visible"
+                  title={<FormattedMessage {...projectSettingsNavMessages.contentEditor} />}
+                />
+                <ProjectContentEditorBehaviorSettings
                   organizationSlug={organizationSlug}
                   projectId={projectId}
                   canManage={canManageCatBehavior}
                 />
-              ) : null}
-            </>
+                <ProjectPretranslationSettings
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageCatBehavior}
+                />
+                {metadataEditable ? (
+                  <ProjectPlaceholderPatternsSettings
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    canManage={canManageCatBehavior}
+                    onDirtyChange={setPatternsDirty}
+                  />
+                ) : null}
+              </Rows>
+            </Box>
           ) : null}
 
-          {metadataEditable ? (
+          {activeNavItem === "repositories" || repositoriesDirty ? (
             <Box hidden={activeNavItem !== "repositories"}>
               <PageActionsWhileShown shown={activeNavItem === "repositories"}>
                 <ProjectRepositoriesPanel
