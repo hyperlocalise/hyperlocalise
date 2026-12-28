@@ -16,6 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
 
+import { SampleLanguages } from "@/packages/content-editor/arranging-pictures/picture-languages.fixture";
 import {
   EMPTY_VIDEO_REFINEMENTS,
   type VideoRefinements,
@@ -107,6 +108,28 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Every language with its own small picture. The original opens on the same stage. */
+export const WithLanguages: Story = {
+  args: {
+    languages: (stage) => (
+      <SampleLanguages
+        {...stage}
+        kind="video"
+        sourceSrc={SAMPLE_VIDEO_EN}
+        targetSrc={SAMPLE_VIDEO_DE}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const original = await canvas.findByRole("button", { name: /^English.*Original/ });
+    await userEvent.click(original);
+    await expect(original).toHaveAttribute("aria-current", "true");
+    await expect(canvas.getByRole("heading", { name: /^Original/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^German.*Needs review/ }));
+    await expect(canvas.getByRole("heading", { name: /^Localised/ })).toBeVisible();
+  },
+};
 
 export const Translated: Story = {};
 

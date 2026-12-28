@@ -25,12 +25,25 @@ import { cn } from "@/lib/primitives/cn";
 import { pictureStudioMessages as messages } from "./picture-studio.messages";
 
 /**
+ * Draws the languages of the picture. The one on the stage is the original or the localised one,
+ * which the workspace knows. The app opens another language.
+ */
+export type StudioLanguages = (stage: {
+  isOriginalShown: boolean;
+  onShowOriginal: () => void;
+  onShowLocalised: () => void;
+  /** Saves the words people typed, before another language takes their place. False: couldn't. */
+  saveFirst: () => Promise<boolean>;
+}) => ReactNode;
+
+/**
  * The screen for one picture, the same for images and videos. The picture is in the middle on a
  * neutral stage and always fits, its tools and its time are below it, and its words are beside it
  * and scroll by themselves. The next step is the one button at the end of the words. Where there is
  * no room beside the picture, the words are below it and the whole screen scrolls.
  */
 export function PictureStudio({
+  languages,
   bar,
   stage,
   isComparing = false,
@@ -39,6 +52,8 @@ export function PictureStudio({
   panelLabel,
   panel,
 }: {
+  /** The picture in every language: on the left, or above the picture in a narrow studio. */
+  languages?: ReactNode;
   /** What the picture is, and how it is shown. */
   bar: ReactNode;
   /** One `StagePane`, or two next to each other while people compare. */
@@ -53,7 +68,19 @@ export function PictureStudio({
   return (
     <div className="@container/studio flex min-h-0 flex-1 flex-col overflow-y-auto bg-background">
       {/* A window too low for the picture and its tools scrolls instead of squeezing them. */}
-      <div className="flex flex-col @3xl/studio:grid @3xl/studio:h-full @3xl/studio:min-h-[32rem] @3xl/studio:grid-cols-[minmax(0,1fr)_20rem] @3xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[minmax(0,1fr)_25rem]">
+      <div
+        className={cn(
+          "flex flex-col @3xl/studio:grid @3xl/studio:h-full @3xl/studio:min-h-[32rem] @3xl/studio:grid-cols-[minmax(0,1fr)_20rem]",
+          languages
+            ? "@3xl/studio:grid-rows-[auto_minmax(0,1fr)] @5xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[14rem_minmax(0,1fr)_20rem] @[96rem]/studio:grid-cols-[15rem_minmax(0,1fr)_25rem]"
+            : "@3xl/studio:grid-rows-[minmax(0,1fr)] @5xl/studio:grid-cols-[minmax(0,1fr)_25rem]",
+        )}
+      >
+        {languages ? (
+          <div className="flex min-h-0 min-w-0 flex-col border-b border-border-faint bg-card @3xl/studio:col-span-2 @5xl/studio:col-span-1 @5xl/studio:border-e @5xl/studio:border-b-0">
+            {languages}
+          </div>
+        ) : null}
         <div className="flex min-h-0 min-w-0 flex-col">
           <Box
             flexSize="fixed"

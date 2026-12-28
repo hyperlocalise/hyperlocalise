@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { ContentEditorPictureLanguages } from "@/components/content-editor/file-view/content-editor-picture-languages";
 import { ContentEditorFileViewPanel } from "@/components/content-editor/file-view/content-editor-file-view-panel";
 import { findPreviewSegment } from "@/packages/strings/describing-strings/string-in-page";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
@@ -133,6 +134,18 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
       : null;
 
+  const { multilingual } = inputs;
+  const pictureKind =
+    capabilities.viewerId === "image" || capabilities.viewerId === "video"
+      ? capabilities.viewerId
+      : null;
+  const isMakingImage = isContentEditorImageGenerating({
+    isPending: inputs.isImageGenerating ?? false,
+    pendingExternalStringId: inputs.generatingImageSegmentId,
+    targetLocale: editorSegment.targetLocale,
+    externalStringId: editorSegment.id,
+  });
+
   const panel = (
     <ContentEditorFileViewPanel
       segment={fileViewSegment}
@@ -155,16 +168,29 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
           : undefined
       }
       filename={shell.fileContext.filename}
+      pictureLanguages={
+        // A single language has nothing to choose from.
+        multilingual?.onOpenTranslation && multilingual.targetLocales.length > 1 && pictureKind
+          ? (stage) => (
+              <ContentEditorPictureLanguages
+                {...stage}
+                config={multilingual}
+                segment={fileViewSegment}
+                kind={pictureKind}
+                sourceSrc={fileViewSegment.sourceAssetUrl ?? null}
+                isMaking={(locale) =>
+                  (locale === fileViewSegment.targetLocale && isMakingImage) ||
+                  store.imageGenerations.get(fileViewSegment.id, locale)?.isRunning === true
+                }
+              />
+            )
+          : undefined
+      }
       canEdit={canEditFileView}
       canApprove={canEditFileView && canApprove}
       isApproving={store.isApproving}
       isImageBusy={inputs.isImageBusy ?? false}
-      isImageGenerating={isContentEditorImageGenerating({
-        isPending: inputs.isImageGenerating ?? false,
-        pendingExternalStringId: inputs.generatingImageSegmentId,
-        targetLocale: editorSegment.targetLocale,
-        externalStringId: editorSegment.id,
-      })}
+      isImageGenerating={isMakingImage}
       isSegmentTargetLoading={store.isSegmentTargetLoading}
       primaryActionLabel={shell.primaryActionLabel}
       hasPreviousSegment={hasPreviousSegment}

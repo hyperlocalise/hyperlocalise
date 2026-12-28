@@ -25,7 +25,10 @@ import {
   CAT_STORY_VIDEO_TARGET_URL,
 } from "@/components/content-editor/file-view/content-editor-file-view.fixture";
 import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
-import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
+import {
+  contentEditorPictureLanguagesMswHandlers,
+  contentEditorMultilingualStoryMswHandlers,
+} from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
 import { contentEditorReferenceFilesMswHandlers } from "@/components/content-editor/reference-files/reference-files-msw-handlers";
 import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
 import { contentEditorDocumentMswHandlers } from "@/packages/content-editor/editing-text-files/document-msw-handlers";
@@ -452,6 +455,43 @@ export const ReferenceFiles: Story = {
     );
     await expect(panel?.closest("[data-tabset-id]")).toHaveAttribute("data-tabset-id", "left");
     await expect(canvas.getByRole("tab", { name: /^TM/ })).toHaveAttribute("aria-selected", "true");
+  },
+};
+
+/** An image shows itself in every language of the project. Picking one opens it. */
+export const PictureLanguages: Story = {
+  args: {
+    ...Default.args,
+    inProject: true,
+    initialSelectedSourcePath: "marketing/hero.png",
+    targetLocales: ["vi", "fr-FR", "de-DE", "ja-JP", "pt-BR"],
+  },
+  parameters: {
+    // The preview and the Edit string panel beside it can each approve the image.
+    oneSolidButton: false,
+    msw: {
+      handlers: [
+        ...contentEditorPictureLanguagesMswHandlers,
+        ...contentEditorActivityLogMswHandlers,
+        ...contentEditorGlossaryConceptsMswHandlers,
+        ...contentEditorMultilingualStoryMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const languages = within(await canvas.findByRole("list", { name: "Languages" }));
+    await expect(await languages.findByRole("button", { name: /^German.*Rejected/ })).toBeVisible();
+    await expect(languages.getByRole("button", { name: /^Japanese.*Not made yet/ })).toBeVisible();
+
+    const french = await languages.findByRole("button", { name: /^French.*Approved/ });
+    await userEvent.click(french);
+    await waitFor(() =>
+      expect(
+        within(canvas.getByRole("list", { name: "Languages" })).getByRole("button", {
+          name: /^French/,
+        }),
+      ).toHaveAttribute("aria-current", "true"),
+    );
   },
 };
 
