@@ -68,6 +68,22 @@ describe("returnToPlace", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the opened row in a board column that scrolls on its own", async () => {
+    const list = openList();
+    list.load();
+    const column = list.area.querySelector("ul")!;
+    const link = column.querySelector<HTMLElement>("a[href$=job_2]")!;
+    Object.defineProperties(column, {
+      scrollHeight: { value: 3000 },
+      clientHeight: { value: 400 },
+    });
+    column.getBoundingClientRect = () => new DOMRect(0, 100, 300, 400);
+    link.getBoundingClientRect = () => new DOMRect(0, 1200 - column.scrollTop, 300, 100);
+    returnToPlace(visitOf(0), vi.fn());
+    await vi.advanceTimersByTimeAsync(500);
+    expect(link.getBoundingClientRect().top).toBe(250);
+  });
+
   it("leaves the page to a person who scrolls first", async () => {
     const list = openList();
     const onDone = vi.fn();

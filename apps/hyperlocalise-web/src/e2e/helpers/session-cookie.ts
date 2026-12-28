@@ -80,9 +80,12 @@ export async function emulatorAccessToken(identity: EmulatorIdentity) {
 export async function setSessionCookie(context: BrowserContext, identity: EmulatorIdentity) {
   const { accessToken, refreshToken, user, impersonator, authenticationMethod } =
     await authenticate(identity);
-  // The fields `handleAuth` seals, sealed the same way.
+  // The fields `handleAuth` seals, sealed the same way. The user has dates, which iron-session
+  // only takes as text.
   const sealed = await sealData(
-    { accessToken, refreshToken, user, impersonator, authenticationMethod },
+    JSON.parse(
+      JSON.stringify({ accessToken, refreshToken, user, impersonator, authenticationMethod }),
+    ) as Record<string, unknown>,
     { password: cookiePassword(), ttl: 0 },
   );
 

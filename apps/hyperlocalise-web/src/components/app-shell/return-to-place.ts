@@ -34,6 +34,21 @@ function findOpenedLink(area: HTMLElement, leftFor: string) {
   return best?.link ?? null;
 }
 
+/** Brings a row into view in lists that scroll inside the page, such as the columns of a board. */
+function showInInnerLists(link: HTMLElement, area: HTMLElement) {
+  for (let list = link.parentElement; list && list !== area; list = list.parentElement) {
+    if (list.scrollHeight <= list.clientHeight && list.scrollWidth <= list.clientWidth) continue;
+    const frame = list.getBoundingClientRect();
+    const row = link.getBoundingClientRect();
+    if (row.top < frame.top || row.bottom > frame.bottom) {
+      list.scrollTop += (row.top + row.bottom - frame.top - frame.bottom) / 2;
+    }
+    if (row.left < frame.left || row.right > frame.right) {
+      list.scrollLeft += (row.left + row.right - frame.left - frame.right) / 2;
+    }
+  }
+}
+
 /**
  * Scrolls the page to where it was left while its rows load, then marks and focuses the row that
  * was opened. Stops as soon as the person scrolls, clicks or types. Returns a function that stops it.
@@ -61,9 +76,10 @@ export function returnToPlace({ scrollTop, leftFor }: PageVisit, onDone: () => v
       if (isReached && leftFor && !link?.isConnected) {
         link = findOpenedLink(area, leftFor);
         if (link) {
+          showInInnerLists(link, area);
           // A page or dialog that took the focus itself keeps it.
           if (document.activeElement === document.body) link.focus({ preventScroll: true });
-          const row = link.closest<HTMLElement>("tr, li, [role=row], [role=listitem]");
+          const row = link.closest<HTMLElement>("tr, li, article, [role=row], [role=listitem]");
           row?.setAttribute("data-came-back", "");
           row?.addEventListener("animationend", () => row.removeAttribute("data-came-back"), {
             once: true,

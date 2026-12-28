@@ -18,6 +18,8 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { appShellBreadcrumbMessages } from "@/components/app-shell/app-shell-breadcrumb.messages";
+import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
 
 import {
   getE2ePage,
@@ -85,12 +87,33 @@ async function openRowFarDown(page: Page, link: Locator) {
   return top;
 }
 
-async function expectListAsLeft(page: Page, link: Locator, top: number) {
+/** The row that was opened has the focus and can be seen, also in a board's own columns. */
+async function expectRowAsLeft(link: Locator) {
   await link.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await expect.poll(() => scrollTop(page), { timeout: 5_000 }).toBe(top);
   await expect
-    .poll(() => link.evaluate((element) => element === document.activeElement))
+    .poll(() => link.evaluate((element) => element === document.activeElement), { timeout: 5_000 })
     .toBe(true);
+  await expect
+    .poll(() =>
+      link.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const middle = document.elementFromPoint(left + width / 2, top + height / 2);
+        return Boolean(middle && element.closest("article, tr, li")?.contains(middle));
+      }),
+    )
+    .toBe(true);
+}
+
+function glossarySearch(page: Page) {
+  return page.getByRole("searchbox", { name: uiText(workspaceListHeaderMessages.search) });
+}
+
+async function openGlossarySearch(page: Page) {
+  await page
+    .getByTestId("page-glossaries")
+    .getByRole("button", { name: uiText(workspaceListHeaderMessages.search), exact: true })
+    .click();
+  await glossarySearch(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 describe("Finding the way back", () => {
@@ -104,22 +127,26 @@ describe("Finding the way back", () => {
       await waitForSettledPage(page);
       await searchBox(page).fill("Batch");
       await page.waitForURL((url) => url.search.includes("Batch"), { timeout: UI_TIMEOUT_MS });
-      const row = page
-        .getByTestId("page-project-jobs")
-        .getByRole("link", { name: "Batch 40", exact: true });
+      const jobs = page.getByTestId("page-project-jobs");
+      const row = jobs.getByRole("link", { name: "Batch 40" }).first();
       const heading = page.getByRole("heading", { name: "Batch 40" });
-      const top = await openRowFarDown(page, row);
-      await heading.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await wayBack(page, "Jobs").count()).toBe(0);
+      const openedJob = () => heading.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
+      // As a board, whose columns scroll on their own.
+      await row.click();
+      await openedJob();
+      expect(await wayBack(page, "Jobs").count()).toBe(0);
       await path(page).getByRole("link", { name: "Jobs", exact: true }).click();
-      await expectListAsLeft(page, row, top);
+      await expectRowAsLeft(row);
       expect(await searchBox(page).inputValue()).toBe("Batch");
 
-      await row.click();
-      await heading.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // As rows, which scroll with the page.
+      await jobs.getByRole("radio", { name: uiText(jobsViewSwitchMessages.viewModeRow) }).click();
+      const top = await openRowFarDown(page, row);
+      await openedJob();
       await page.goBack();
-      await expectListAsLeft(page, row, top);
+      await expectRowAsLeft(row);
+      await expect.poll(() => scrollTop(page), { timeout: 5_000 }).toBe(top);
       expect(await searchBox(page).inputValue()).toBe("Batch");
     },
     TEST_TIMEOUT_MS,
@@ -145,10 +172,7 @@ describe("Finding the way back", () => {
       // From the project's own list, the path is enough.
       await openPage(page, jobsPath, "page-project-jobs");
       await waitForSettledPage(page);
-      await page
-        .getByTestId("page-project-jobs")
-        .getByRole("link", { name: "Batch 10", exact: true })
-        .click();
+      await page.getByTestId("page-project-jobs").getByRole("link", { name: "Batch 10" }).click();
       await heading.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await wayBack(page, "My Jobs").count()).toBe(0);
     },
@@ -168,7 +192,8 @@ describe("Finding the way back", () => {
         "page-glossaries",
       );
       await waitForSettledPage(page);
-      await glossaries.getByRole("searchbox").fill("Legal");
+      await openGlossarySearch(page);
+      await glossarySearch(page).fill("Legal");
       const shop = glossaries.getByRole("link", { name: "Shop terms", exact: true });
       await shop.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await glossaries.getByRole("link", { name: "Legal terms", exact: true }).click();
@@ -176,7 +201,7 @@ describe("Finding the way back", () => {
 
       await path(page).getByRole("link", { name: "Glossaries", exact: true }).click();
       await glossaries.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await glossaries.getByRole("searchbox").inputValue()).toBe("Legal");
+      expect(await glossarySearch(page).inputValue()).toBe("Legal");
       expect(await shop.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,

@@ -672,17 +672,10 @@ describe("comments, mentions and linked issues on a string", () => {
         { timeout: UI_TIMEOUT, interval: 250 },
       );
 
-      const [editor] = await Promise.all([
-        page.context().waitForEvent("page", { timeout: UI_TIMEOUT }),
-        linkButton(page, issueStatusPanelMessages.openInEditor).click(),
-      ]);
-      try {
-        await editorRow(editor, CANCEL)
-          .and(editor.locator("[data-focused]"))
-          .waitFor({ timeout: 60_000 });
-      } finally {
-        await editor.close();
-      }
+      await linkButton(page, issueStatusPanelMessages.openInEditor).click();
+      await editorRow(page, CANCEL)
+        .and(page.locator("[data-focused]"))
+        .waitFor({ timeout: 60_000 });
     },
     TIMEOUT,
   );
