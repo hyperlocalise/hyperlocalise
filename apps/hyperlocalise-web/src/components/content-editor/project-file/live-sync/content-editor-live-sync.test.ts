@@ -350,6 +350,37 @@ describe("ContentEditorLiveSync", () => {
       expect(sync.edits.conflicts.all).toMatchObject([{ kind: "deleted", segmentId: "a" }]);
     });
 
+    it("says that a string with unsaved text was deleted while its part was read again", () => {
+      openLargeFile({ rows: [row("b")] });
+      const names = part("b");
+      receive(view({ keys: [key("b")] }), names);
+      sync.attachDrafts({ isDirty: (id) => id === "b", subscribe: () => () => {} });
+      receive(view({ keys: [key("b")], status: "connecting" }), names);
+      expect(sync.edits.conflicts.all).toHaveLength(0);
+      receive(view({ keys: [] }), names);
+      expect(sync.edits.conflicts.all).toMatchObject([{ kind: "deleted", segmentId: "b" }]);
+    });
+
+    it("says that a string was deleted when its part is back before the file's activity", () => {
+      openLargeFile();
+      receive(view({}), part("a", "b"));
+      receive(activity({}, { status: "connecting" }), "file-1/activity");
+      receive(view({ keys: [key("b")] }), part("a", "b"));
+      expect(sync.edits.conflicts.all).toHaveLength(0);
+      receive(activity(), "file-1/activity");
+      expect(sync.edits.conflicts.all).toMatchObject([{ kind: "deleted", segmentId: "a" }]);
+    });
+
+    it("starts a filtered list's next page earlier after a change outside the parts", async () => {
+      openLargeFile({ rowsCanMove: true });
+      receive(view({}), part("a", "b"));
+      fetchPage.mockResolvedValue({ segments: [row("b")] });
+      receive(activity({ content: "2" }), "file-1/activity");
+      await vi.advanceTimersByTimeAsync(LIVE_LIST_REFRESH_DELAY_MS);
+      expect(queueSync.prepareFetch(queueKey, { offset: 2 }).param.offset).toBe(1);
+      expect(listRow("a")).toBeDefined();
+    });
+
     it("reads the list again when strings were added elsewhere in the file", async () => {
       openLargeFile();
       receive(view({}), part("a", "b"));

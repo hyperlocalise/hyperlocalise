@@ -17,7 +17,6 @@ import {
   type Rejected,
   type SaveGroup,
 } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
-import type { ScopeView } from "@/lib/harmonia/harmonia-client";
 import { editedKey, ownText, type Pending } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { presenceFileKey as liveFileKey } from "@/packages/content-editor/working-together/presence-store";
@@ -368,12 +367,13 @@ export class ContentEditorLiveConflicts {
   }
 
   /** Says which strings on screen, or with unsaved text, were deleted. */
-  noteDeletedStrings(file: ContentEditorLiveFile, previous: ScopeView, view: FileView) {
+  noteDeletedStrings(file: ContentEditorLiveFile, previous: FileView, view: FileView) {
     const { sourcePath, targetLocale } = file;
-    for (const segmentId of previous.keys.keys()) {
-      if (view.keys.has(segmentId)) continue;
-      // Scrolled away in a large file, not deleted.
-      if (view.partial && !view.partial.covers(segmentId)) continue;
+    // Strings also leave the view of a large file as the person scrolls, so it names the deleted ones.
+    const deleted = view.partial
+      ? [...view.partial.removed].filter((id) => !previous.partial?.removed.has(id))
+      : [...previous.keys.keys()].filter((id) => !view.keys.has(id));
+    for (const segmentId of deleted) {
       const isShown = this.files.isOpenLocale(file) && this.deps.row(segmentId) !== undefined;
       if (isShown || this.drafts?.isDirty(segmentId, targetLocale)) {
         this.edits.conflicts.show({ kind: "deleted", sourcePath, targetLocale, segmentId });

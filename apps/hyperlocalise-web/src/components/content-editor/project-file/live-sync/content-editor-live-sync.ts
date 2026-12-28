@@ -733,14 +733,20 @@ export class ContentEditorLiveSync implements ContentEditorLiveEditing {
         [...view.keys.keys()].some((keyId) => !previous.keys.has(keyId));
     const translations = this.changedElsewhere(previous, view);
     this.queueSync.noteRowsChanged([...translations].filter((id) => this.rowsById.has(id)));
+    // A large file does not say which strings changed outside its parts. Loaded rows can be among
+    // them, and those that left a filtered list move where its next page starts.
+    const changedAnywhere =
+      partial !== undefined &&
+      previous.partial !== undefined &&
+      previous.partial.content !== partial.content;
     const mergedRowsChanged =
       input.grouped &&
       (translations.size > 0 ||
-        (partial
-          ? previous.partial !== undefined && previous.partial.content !== partial.content
-          : changedIds(previous.keys, view.keys).size > 0 ||
-            changedIds(previous.locks, view.locks).size > 0));
-    if (!membersChanged && !mergedRowsChanged) return;
+        (!partial &&
+          (changedIds(previous.keys, view.keys).size > 0 ||
+            changedIds(previous.locks, view.locks).size > 0)));
+    const rowsMayHaveMoved = changedAnywhere && (input.rowsCanMove || input.grouped);
+    if (!membersChanged && !mergedRowsChanged && !rowsMayHaveMoved) return;
     this.listMembersChanged ||= membersChanged;
     if (membersChanged && (input.rowsCanMove || input.grouped)) {
       for (const keyId of members.keys()) {

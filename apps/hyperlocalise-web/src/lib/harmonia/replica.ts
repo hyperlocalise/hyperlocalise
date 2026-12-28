@@ -161,17 +161,17 @@ export function editsKey(scope: Scope) {
     : scopeKey(scope);
 }
 
+/** Finds the string of a comment. */
+type CommentStrings = { comments: Pick<ReadonlyMap<string, { keyId: string }>, "get"> };
+
 /** The string an edit is about. */
-export function editedKey(
-  cache: { comments: ReadonlyMap<string, Comment> } | undefined,
-  { mutation: { intent } }: Pending,
-) {
+export function editedKey(cache: CommentStrings | undefined, { mutation: { intent } }: Pending) {
   if (intent.case === "resolveComment") return cache?.comments.get(intent.value.commentId)?.keyId;
   return intent.value && "keyId" in intent.value ? intent.value.keyId : undefined;
 }
 
 /** Whether the rows of a scope are the ones that an edit with the same {@link editsKey} changes. */
-export function holdsEdit(scope: Scope, cache: Pick<Cache, "comments">, edit: Pending) {
+export function holdsEdit(scope: Scope, cache: CommentStrings, edit: Pending) {
   if (scope.kind === ScopeKind.FILE_ACTIVITY) return false;
   if (scope.kind !== ScopeKind.FILE_STRINGS) return true;
   const keyId = editedKey(cache, edit);

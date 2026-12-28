@@ -1379,6 +1379,27 @@ it("shows an edit to a large file in the part that has the string, and never ask
   expect(socket.messages("subscribe").every(({ scope: part }) => part?.kind)).toBe(true);
 });
 
+it("shows a comment in a large file as resolved before the server has the comment", async () => {
+  const instance = client();
+  const part = vi.fn<(view: ScopeView) => void>();
+  instance.subscribe(activityScope, () => {});
+  const socket = await connect(instance);
+  instance.subscribe(stringsScope("a"), part);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  answerParts(socket, { a: "Bonjour" });
+  await vi.waitFor(() => expect(part.mock.lastCall?.[0].status).toBe("live"));
+  await instance.edit(activityScope, {
+    case: "addComment",
+    value: { commentId: "new", keyId: "a", locale: "fr", text: "Why?", type: CommentType.COMMENT },
+  });
+  await instance.edit(activityScope, {
+    case: "resolveComment",
+    value: { commentId: "new", resolved: true },
+  });
+  expect(part.mock.lastCall?.[0].comments.get("new")?.resolvedAt).toBeDefined();
+  expect(part.mock.lastCall?.[0].pending).toHaveLength(2);
+});
+
 it("sends an edit left from an earlier visit to a large file without asking for its strings", async () => {
   const replica = new IndexedDbReplica();
   await replica.enqueue(

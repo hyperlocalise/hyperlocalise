@@ -396,13 +396,16 @@ export class HarmoniaClient {
   private pending(sub: Subscription) {
     const { scope, cache } = sub;
     const key = editsKey(scope);
-    return (
-      this.queue?.edits.filter(
-        (edit) =>
-          editsKey(edit.scope) === key &&
-          (scope.kind === ScopeKind.FILE_ACTIVITY || holdsEdit(scope, cache, edit)),
-      ) ?? []
+    const edits = this.queue?.edits.filter((edit) => editsKey(edit.scope) === key) ?? [];
+    if (scope.kind === ScopeKind.FILE_ACTIVITY) return edits;
+    // A comment can be resolved before the server has it.
+    const added = new Map(
+      edits.flatMap(({ mutation: { intent } }) =>
+        intent.case === "addComment" ? [[intent.value.commentId, intent.value] as const] : [],
+      ),
     );
+    const comments = { get: (id: string) => cache.comments.get(id) ?? added.get(id) };
+    return edits.filter((edit) => holdsEdit(scope, { comments }, edit));
   }
 
   /**
@@ -423,7 +426,7 @@ export class HarmoniaClient {
     for (const kind of CACHE_KINDS)
       for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
     for (const edit of pending)
-      if (holdsEdit(sub.scope, sub.cache, edit)) overlay(rows, edit, this.options.owner);
+      if (holdsEdit(sub.scope, rows, edit)) overlay(rows, edit, this.options.owner);
     const view: ScopeView = {
       status: this.status(sub),
       ...rows,

@@ -25,8 +25,8 @@ export const MAX_PART_STRINGS = 250;
 
 /** What a view of some of a file's strings knows about the file. */
 export type PartialFile = {
-  /** Whether the view would have this string if the file still had it. */
-  covers: (segmentId: string) => boolean;
+  /** Strings that were in the view and that the file has lost. Those scrolled away are not here. */
+  removed: ReadonlySet<string>;
   /** Strings that are followed and have not arrived yet. */
   isLoading: boolean;
   /** Strings added to the file since it is followed. */
@@ -39,7 +39,13 @@ export type PartialFile = {
 /** A file's rows. `partial` is set when they are only those of some of its strings. */
 export type FileView = ScopeView & { partial?: PartialFile };
 
-type Part = { segmentIds: ReadonlySet<string>; view?: ScopeView; stop: () => void };
+type Part = {
+  segmentIds: ReadonlySet<string>;
+  view?: ScopeView;
+  /** The strings it had while it was live. A part that is read again after a reset can lack some. */
+  known: Set<string>;
+  stop: () => void;
+};
 
 /** How many strings the file had when its activity was first read. */
 export function fileStringCount(activity: ScopeView) {
@@ -52,7 +58,7 @@ export function fileStringCount(activity: ScopeView) {
  *
  * A string is in one part for as long as the file is open: the page of the list it came with. Parts
  * come and go as the person scrolls, and strings that leave the view that way were not deleted: see
- * {@link PartialFile.covers}.
+ * {@link PartialFile.removed}.
  */
 export class FileParts {
   /** The part of every string that the list has loaded. */
@@ -60,6 +66,7 @@ export class FileParts {
   /** Those that are followed, the ones needed last at the end. */
   private readonly followed = new Map<readonly string[], Part>();
   private activity: ScopeView | undefined;
+  private removed: ReadonlySet<string> = new Set();
 
   constructor(
     /** Follows strings of the file, and returns what stops it. */
@@ -128,10 +135,11 @@ export class FileParts {
   }
 
   private start(keyIds: readonly string[]): Part {
-    const part: Part = { segmentIds: new Set(keyIds), stop: () => {} };
+    const part: Part = { segmentIds: new Set(keyIds), known: new Set(), stop: () => {} };
     part.stop = this.subscribe(keyIds, (view) => {
       if (this.followed.get(keyIds) !== part) return;
       part.view = view;
+      if (view.status === "live") for (const id of view.keys.keys()) part.known.add(id);
       this.publish();
     });
     return part;
@@ -151,6 +159,8 @@ export class FileParts {
       ) as unknown as ScopeView[K];
     const covers = (segmentId: string) => shown.some((part) => part.segmentIds.has(segmentId));
     const comments = merge("comments");
+    // Until the file is live nobody acts on these, so they wait to be told as new.
+    if (activity.status === "live") this.removed = removedStrings(parts, this.removed);
     // A part has its rows and the unsent edits in them from the same moment. The file's activity
     // only speaks for edits to strings that no part shows.
     const elsewhere = activity.pending.filter((edit) => {
@@ -165,7 +175,7 @@ export class FileParts {
       locks: merge("locks"),
       pending: [...elsewhere, ...shown.flatMap(({ view }) => view!.pending)],
       partial: {
-        covers,
+        removed: this.removed,
         isLoading: parts.some(({ view }) => !view || view.status === "connecting"),
         added: activity.keys,
         strings: activity.lists.get("strings")?.mark,
@@ -173,4 +183,13 @@ export class FileParts {
       },
     });
   }
+}
+
+/** What the parts have lost. A part that is not live says nothing new: what was known of it stays. */
+function removedStrings(parts: readonly Part[], before: ReadonlySet<string>) {
+  return new Set(
+    parts.flatMap(({ known, view }) =>
+      [...known].filter((id) => (view?.status === "live" ? !view.keys.has(id) : before.has(id))),
+    ),
+  );
 }
