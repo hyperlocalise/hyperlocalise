@@ -145,6 +145,9 @@
   --color-warning-muted: var(--warning-muted);
   --color-warning-muted-hover: var(--warning-muted-hover);
   --color-warning-border: var(--warning-border);
+  --color-tooltip: var(--tooltip);
+  --color-tooltip-foreground: var(--tooltip-foreground);
+  --color-count: var(--count);
   --color-neutral: var(--neutral);
   --color-neutral-solid: var(--neutral-solid);
   --color-neutral-solid-hover: var(--neutral-solid-hover);
@@ -538,6 +541,10 @@ code:not([dir]) {
   --warning-muted: var(--ds-amber-100);
   --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
+  /* Dark enough to stand out on a white page, but softer than black. */
+  --tooltip: oklch(42% 0.045 262);
+  --tooltip-foreground: oklch(100% 0 0);
+  --count: var(--ds-gray-300);
   --neutral: var(--ds-gray-800);
   --neutral-solid: var(--ds-gray-1000);
   --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
@@ -779,6 +786,9 @@ code:not([dir]) {
   --warning-muted: var(--ds-amber-100);
   --warning-muted-hover: var(--ds-amber-200);
   --warning-border: var(--ds-amber-500);
+  --tooltip: oklch(45% 0.05 262);
+  --tooltip-foreground: oklch(100% 0 0);
+  --count: var(--ds-gray-400);
   --neutral: var(--ds-gray-900);
   --neutral-solid: var(--ds-gray-1000);
   --neutral-solid-hover: color-mix(in oklab, var(--neutral-solid) 88%, var(--ds-background-100));
