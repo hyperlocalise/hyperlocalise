@@ -308,6 +308,12 @@
           "who": "System"
         },
         {
+          "id": "translate.incomplete",
+          "title": "A few strings fail, and the file can still be downloaded, with only those tried again",
+          "who": "Manager",
+          "missing": "No test yet."
+        },
+        {
           "id": "translate.language",
           "title": "One language fails, and the others finish",
           "who": "Manager"
