@@ -21,7 +21,7 @@ export const OOXML_FIXTURE_DIR = fileURLToPath(
   new URL("../../../../../../internal/i18n/translationfileparser/testdata/ooxml/", import.meta.url),
 );
 
-export type OoxmlFixtureName = "docx-basic" | "pptx-basic";
+export type OoxmlFixtureName = "docx-basic" | "pptx-basic" | "docx-alt-text" | "pptx-alt-text";
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

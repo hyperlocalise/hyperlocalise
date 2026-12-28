@@ -371,9 +371,14 @@ var (
 const maxExcelColumnIndex = 255
 
 type fileImportSettings struct {
-	HTML  htmlImportSettings  `json:"html"`
-	JSON  jsonImportSettings  `json:"json"`
-	Excel excelImportSettings `json:"excel"`
+	HTML   htmlImportSettings   `json:"html"`
+	JSON   jsonImportSettings   `json:"json"`
+	Excel  excelImportSettings  `json:"excel"`
+	Office officeImportSettings `json:"office,omitzero"`
+}
+
+type officeImportSettings struct {
+	AltText bool `json:"altText,omitempty"`
 }
 
 type htmlImportSettings struct {

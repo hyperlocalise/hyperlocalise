@@ -93,6 +93,13 @@ function fieldLabel(intl: IntlShape, key: string) {
   if ("block" in position) {
     return intl.formatMessage(pdfFileViewerMessages.pdfBlock, { number: position.block });
   }
+  if ("altText" in position) {
+    return intl.formatMessage(
+      position.altText === "title"
+        ? officeFilesMessages.officeAltTextTitle
+        : officeFilesMessages.officeAltText,
+    );
+  }
   return intl.formatMessage(officeFilesMessages.officeParagraph, { number: position.paragraph });
 }
 
