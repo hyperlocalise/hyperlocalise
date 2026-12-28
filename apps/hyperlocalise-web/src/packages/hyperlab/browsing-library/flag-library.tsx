@@ -13,13 +13,15 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
+import { RowName } from "@/components/ui/row-name";
 import { Text, TypographyP } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { HyperlabCreateFlagDialog } from "@/packages/hyperlab/editing-flags/create-flag-dialog";
 import {
   FLAG_KIND_MESSAGES,
@@ -34,13 +36,11 @@ import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-stat
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
 import { HyperlabLoadingRows } from "@/packages/hyperlab/showing-pages/loading-rows";
-import { HyperlabTableCell, HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import { usageOf, type HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/create-flag-dialog.messages";
 
-import { ChevronCell, HyperlabLibrary, UpdatedCell } from "./filtering-items/library";
+import { HyperlabLibrary, useUpdatedColumn } from "./filtering-items/library";
 import type { HyperlabFlagListItem } from "./library-item";
-import { audienceLibraryMessages } from "./audience-library.messages";
 import { flagLibraryMessages as messages } from "./flag-library.messages";
 
 /** Every flag of the workspace, and what it does. */
@@ -60,6 +60,8 @@ export function HyperlabFlagLibrary({
   keysLink: ReactElement;
   renderFlagLink: (flag: { id: string; key: string }) => ReactNode;
 }) {
+  const intl = useIntl();
+  const updated = useUpdatedColumn<HyperlabFlagListItem>();
   const createAction = onCreate ? <HyperlabCreateFlagDialog onCreate={onCreate} /> : null;
 
   if (flags.isPending) {
@@ -78,62 +80,56 @@ export function HyperlabFlagLibrary({
       />
     );
   }
+
+  const columns: GroupedTableColumn<HyperlabFlagListItem>[] = [
+    {
+      id: "flag",
+      label: intl.formatMessage(createFlagDialogMessages.columnFlag),
+      primary: true,
+      sortValue: (flag) => flag.key,
+      cell: (flag) => (
+        <RowName name={renderFlagLink(flag)} fullName={flag.key} detail={flag.description} />
+      ),
+    },
+    {
+      id: "kind",
+      label: intl.formatMessage(createFlagDialogMessages.filterKind),
+      kind: "choice",
+      width: "compact",
+      sortValue: (flag) => intl.formatMessage(FLAG_KIND_MESSAGES[flag.kind]),
+      cell: (flag) => <FlagKindBadge kind={flag.kind} />,
+    },
+    {
+      id: "use",
+      label: intl.formatMessage(messages.columnUse),
+      kind: "number",
+      width: "text",
+      minRem: 13,
+      sortValue: (flag) => usageOf(flag).experiments.length,
+      cell: (flag) =>
+        flag.kind !== "config" ? (
+          <FlagExperiments usage={usageOf(flag)} />
+        ) : flag.configPreview ? (
+          <CellText font="mono">{flag.configPreview}</CellText>
+        ) : (
+          <Text tagName="span" tone="subtlest" size="inherit">
+            <FormattedMessage {...messages.noValue} />
+          </Text>
+        ),
+    },
+    updated,
+  ];
   return (
     <HyperlabLibrary
+      listId="hyperlab-flags"
+      ariaLabel={intl.formatMessage(messages.tableLabel)}
       items={flags.data}
       projectId={projectId}
-      nameOf={(flag) => flag.key}
       searchTextOf={(flag) => `${flag.key} ${flag.description ?? ""}`}
       kinds={{ labels: FLAG_KIND_MESSAGES, of: (flag) => flag.kind }}
       searchLabel={messages.searchFlags}
       createAction={createAction}
-      headers={[
-        <FormattedMessage key="key" {...createFlagDialogMessages.columnFlag} />,
-        <FormattedMessage key="kind" {...createFlagDialogMessages.filterKind} />,
-        <FormattedMessage key="use" {...messages.columnUse} />,
-        <FormattedMessage key="updated" {...audienceLibraryMessages.columnUpdated} />,
-        <VisuallyHidden>
-          <FormattedMessage {...audienceLibraryMessages.actionsColumn} />
-        </VisuallyHidden>,
-      ]}
-      renderRow={(flag) => (
-        <HyperlabTableRow key={flag.id}>
-          <HyperlabTableCell>
-            {renderFlagLink(flag)}
-            {flag.description ? (
-              <Text
-                tagName="span"
-                display="block"
-                size="xsmall"
-                breakBehavior="word"
-                tone="subtlest"
-              >
-                {flag.description}
-              </Text>
-            ) : null}
-          </HyperlabTableCell>
-          <HyperlabTableCell label={<FormattedMessage {...createFlagDialogMessages.filterKind} />}>
-            <FlagKindBadge kind={flag.kind} />
-          </HyperlabTableCell>
-          <HyperlabTableCell label={<FormattedMessage {...messages.columnUse} />}>
-            {flag.kind === "config" ? (
-              flag.configPreview ? (
-                <code className="block max-w-xs truncate font-mono text-xs">
-                  {flag.configPreview}
-                </code>
-              ) : (
-                <Text tagName="span" tone="subtlest" size="inherit">
-                  <FormattedMessage {...messages.noValue} />
-                </Text>
-              )
-            ) : (
-              <FlagExperiments usage={usageOf(flag)} />
-            )}
-          </HyperlabTableCell>
-          <UpdatedCell value={flag.updatedAt} />
-          <ChevronCell />
-        </HyperlabTableRow>
-      )}
+      columns={columns}
       footer={
         <>
           <TypographyP size="small" tone="subtle">
@@ -163,16 +159,19 @@ function FlagExperiments({ usage }: { usage: HyperlabUsage }) {
     );
   }
   return (
-    <Rows spacing="0.25u">
-      <Row tagName="span" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
+      <Box tagName="span" minWidth="0">
+      <CellText>
         {first.name}
-        <HyperlabStatusBadge experiment={first} />
-      </Row>
-      {others.length > 0 ? (
-        <Text tagName="span" size="xsmall" tone="subtlest">
-          <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />
-        </Text>
-      ) : null}
-    </Rows>
+        {others.length > 0 ? (
+          <Text tagName="span" size="xsmall" tone="subtlest">
+            {" · "}
+            <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />
+          </Text>
+        ) : null}
+      </CellText>
+      </Box>
+      <HyperlabStatusBadge experiment={first} />
+    </Row>
   );
 }
