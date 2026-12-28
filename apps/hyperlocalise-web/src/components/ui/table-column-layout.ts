@@ -202,11 +202,16 @@ export const TABLE_COLUMN_REM = {
   icon: 3,
   narrow: 7,
   compact: 9,
+  /** For a `RelativeTime`. Use `TIME_COLUMN_SIZE`. */
+  time: 10,
   medium: 12,
   wide: 14,
   /** For a long text that is as important as the name, such as a translation. Give it a `minRem`. */
   text: 20,
 } as const;
+
+/** A column with a `RelativeTime`. "Yesterday, 12:48 PM" is its longest text, and stays whole. */
+export const TIME_COLUMN_SIZE = { width: "time", minRem: 9.25 } as const;
 
 /** A column of languages, with a `LanguageList` that `collapses`. */
 export const LANGUAGES_COLUMN_SIZE = { width: "medium", minRem: 8.25, maxRem: 18 } as const;

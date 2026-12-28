@@ -16,6 +16,7 @@ import { ArrowSquareOutIcon, PlusIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
 import { CellText } from "@/components/ui/cell-text";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
@@ -91,7 +92,7 @@ export function HyperlabKeysSection({
       id: "created",
       label: intl.formatMessage(messages.columnCreated),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortValue: (key) => Date.parse(key.createdAt),
       cell: (key) => <KeyDate value={key.createdAt} />,
     },
@@ -99,7 +100,7 @@ export function HyperlabKeysSection({
       id: "last-used",
       label: intl.formatMessage(messages.columnLastUsed),
       kind: "date",
-      width: "compact",
+      ...TIME_COLUMN_SIZE,
       sortValue: (key) => (key.lastUsedAt ? Date.parse(key.lastUsedAt) : null),
       cell: (key) => <KeyDate value={key.lastUsedAt} />,
     },

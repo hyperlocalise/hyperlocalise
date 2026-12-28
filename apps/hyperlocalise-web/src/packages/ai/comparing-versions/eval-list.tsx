@@ -15,6 +15,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
 import { CellText } from "@/components/ui/cell-text";
 import {
@@ -117,8 +118,7 @@ export function EvalList({
       id: "started",
       label: intl.formatMessage(messages.started),
       kind: "date",
-      width: "compact",
-      minRem: 7,
+      ...TIME_COLUMN_SIZE,
       sortValue: ({ run }) => Date.parse(run.createdAt),
       cell: ({ run }) => <RelativeTime value={run.createdAt} />,
     },

@@ -44,6 +44,7 @@ import {
   type WorkspaceRole,
 } from "./members";
 import { membersPageContentMessages } from "./members-page-view.messages";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { RelativeTime } from "@/components/ui/relative-time";
 
 const statusKind = (member: MembersListMember) =>
@@ -298,7 +299,7 @@ export function useMembersColumns({
             id: "last-active",
             label: intl.formatMessage(membersPageContentMessages.columnLastActive),
             kind: "date" as const,
-            width: "compact" as const,
+            ...TIME_COLUMN_SIZE,
             sortValue: (member: MembersListMember) => {
               const at = lastActive.byWorkosUserId[member.workosUserId];
               return at ? Date.parse(at) : null;
