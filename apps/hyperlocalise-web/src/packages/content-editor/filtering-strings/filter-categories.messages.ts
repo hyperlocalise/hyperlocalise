@@ -138,8 +138,8 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
       "Content editor filter menu, under Inline tags: strings with no formatting tag in their source text",
   },
   memoryMatch: {
-    defaultMessage: "Memory match",
-    id: "U4mXajLzWp",
+    defaultMessage: "TM match",
+    id: "tVm6HmhGQq",
     description:
       "Content editor filter menu: field for how close the translation memory match was that a job filled a string with",
   },
@@ -217,8 +217,8 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
   },
   memoryMatchHint: {
     defaultMessage:
-      "{lowest} to {highest}. Finds strings a job filled from memory, also if someone edited them since.",
-    id: "I9BsZOXffl",
+      "{lowest} to {highest}. Finds strings a job filled from the TM, also if someone edited them since.",
+    id: "g/UoWrD6bf",
     description:
       "Content editor filter menu, under Memory match: hint below the fields for the lowest and highest score. {lowest} is 50 and {highest} is 101, both percentages",
   },

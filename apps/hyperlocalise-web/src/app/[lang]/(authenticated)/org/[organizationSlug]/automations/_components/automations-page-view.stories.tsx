@@ -85,7 +85,7 @@ export const Default: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(await body.findByText("acme/app")).toBeInTheDocument();
-    await expect(await body.findByLabelText("Enable Auto-review")).toBeInTheDocument();
+    await expect(await body.findByLabelText("Turn on Auto-review")).toBeInTheDocument();
   },
 };
 
@@ -94,7 +94,7 @@ export const AutoReviewSaved: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Configure" }));
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("switch", { name: "Enable Auto-review" }));
+    await userEvent.click(await body.findByRole("switch", { name: "Turn on Auto-review" }));
     await waitFor(() => expect(body.getByText("Saved")).toBeVisible());
   },
 };

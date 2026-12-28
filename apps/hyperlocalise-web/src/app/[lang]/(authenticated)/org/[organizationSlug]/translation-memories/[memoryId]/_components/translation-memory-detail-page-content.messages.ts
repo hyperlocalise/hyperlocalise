@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const translationMemoryDetailPageContentMessages = defineMessages({
   loadMemoryFailed: {
-    defaultMessage: "Couldn't load the memory",
-    id: "CWNkfE3fWy",
+    defaultMessage: "Couldn't load the translation memory",
+    id: "u6aQx7grmn",
     description: "Fallback error when a translation memory fails to load",
   },
   loadProjectsFailed: {
@@ -36,8 +36,8 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description: "Toast after a translation memory is deleted from its own page, which then closes",
   },
   loading: {
-    defaultMessage: "Loading memory...",
-    id: "NIQqFjDS2n",
+    defaultMessage: "Loading translation memory...",
+    id: "PPgOlD8sry",
     description: "Loading state on the translation memory detail page",
   },
   notFound: {

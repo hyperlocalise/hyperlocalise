@@ -48,7 +48,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   whitespace_mismatch: "Leading & trailing spaces",
   custom_check: "Custom check",
   grammar: "Grammar",
-  unedited_match: "Unedited memory match",
+  unedited_match: "Unedited TM match",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {

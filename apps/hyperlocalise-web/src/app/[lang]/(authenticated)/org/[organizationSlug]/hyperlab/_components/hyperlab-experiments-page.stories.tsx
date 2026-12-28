@@ -71,7 +71,7 @@ export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No experiments yet")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Create a test, pick who sees it, then turn it on when you are ready."),
+      canvas.getByText("Create a test, choose who sees it, then turn it on when you are ready."),
     ).toBeInTheDocument();
     await expect(canvas.getAllByRole("link", { name: "New experiment" }).length).toBeGreaterThan(0);
   },

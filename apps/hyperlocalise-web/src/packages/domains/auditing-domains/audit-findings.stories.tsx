@@ -45,7 +45,7 @@ export const OneCheck: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await expect(canvas.getByRole("button", { name: "Previous" })).toBeEnabled();
-    await userEvent.click(canvas.getAllByRole("button", { name: "View findings" })[0]!);
+    await userEvent.click(canvas.getAllByRole("button", { name: "View issues" })[0]!);
     await expect(canvas.getByRole("button", { name: "Previous" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Show all checks" })).toBeInTheDocument();
   },

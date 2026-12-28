@@ -112,7 +112,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "an Intercom Help Center localisation connector",
       capabilities: [
         "Import changed public articles as markdown source files in the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Intercom articles in sync for localisation and write approved translations back as Intercom drafts.",
@@ -141,7 +141,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Webflow CMS localisation connector",
       capabilities: [
         "Import changed collection items as JSON source files in the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Webflow CMS items in sync for localisation and write approved translations back as secondary-locale drafts, optionally publishing them live.",
@@ -253,7 +253,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Sanity document localisation connector",
       capabilities: [
         "Import changed documents as JSON source files in the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue push separately",
       ],
       goal: "Keep Sanity documents in sync for localisation and write approved translations back as Sanity drafts.",
@@ -281,7 +281,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Google Drive file localisation connector",
       capabilities: [
         "Import supported files from connected Drive folders into the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue push separately",
         "Write approved translations using the automation Translation output setting",
       ],
@@ -311,7 +311,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Braze email template localisation connector",
       capabilities: [
         "Import email templates and Content Blocks as HTML source files in the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push copies automatically on import. Operators enqueue Push to Braze separately",
       ],
       goal: "Keep Braze templates in sync for localisation and write approved locales as suffixed library copies without changing the source.",
@@ -340,7 +340,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Braze campaign and Canvas localisation connector",
       capabilities: [
         "Import tagged draft campaign and Canvas message variations as JSON translation maps",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue Push to Braze separately",
       ],
       goal: "Keep Braze campaign and Canvas drafts in sync for localisation and write approved locales back through the Translation API without publishing.",
@@ -398,7 +398,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Customer.io campaign, broadcast, newsletter, and transactional localisation connector",
       capabilities: [
         "Import campaign, broadcast, newsletter, and transactional message actions as JSON translation maps",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue Push to Customer.io separately",
       ],
       goal: "Keep Customer.io campaigns, broadcasts, newsletters, and transactional messages in sync for localisation and write approved locales back without publishing or sending.",
@@ -427,7 +427,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a Loops email localisation connector",
       capabilities: [
         "Import transactional, campaign, and workflow emails as HTML source files in the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue Push to Loops separately",
       ],
       goal: "Keep Loops emails in sync for localisation and write approved locales as unpublished locale copies without changing the source.",
@@ -457,7 +457,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       capabilities: [
         "Import regular campaigns as HTML source files (rendered HTML even for drag-and-drop campaign designs)",
         "Import code-your-own HTML user templates only; saved drag-and-drop template layouts are not importable via the Mailchimp API",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue Push to Mailchimp separately",
       ],
       goal: "Write approved locales as Mailchimp draft copies without sending or scheduling.",
@@ -486,7 +486,7 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
       role: "a HubSpot localisation connector",
       capabilities: [
         "Import marketing emails, forms, blog posts, landing pages, and website pages into the attached project",
-        "Open native translation jobs for mapped target locales after ingest",
+        "Open native translation jobs for mapped target locales after import",
         "Never push translations automatically on import. Operators enqueue Push to HubSpot separately",
       ],
       goal: "Write approved locales as HubSpot copies without changing or publishing the source.",

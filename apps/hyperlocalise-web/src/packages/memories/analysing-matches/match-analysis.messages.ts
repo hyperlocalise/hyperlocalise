@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const matchAnalysisMessages = defineMessages({
   back: {
-    defaultMessage: "Back to memory",
-    id: "4RfoXcnMuZ",
+    defaultMessage: "Back to translation memory",
+    id: "5q6g0E5CIm",
     description: "Link from the match analysis of a translation memory to the memory",
   },
   title: {
@@ -78,23 +78,23 @@ export const matchAnalysisMessages = defineMessages({
     description: "Heading of the error on the match analysis page",
   },
   noProjectsTitle: {
-    defaultMessage: "No project uses this memory",
-    id: "M/xsbfhaAW",
+    defaultMessage: "No project uses this TM",
+    id: "ylccKRM4+w",
     description: "Heading when no project uses the translation memory",
   },
   noProjectsDescription: {
-    defaultMessage: "Add the memory to a project to see how much of its files it translates.",
-    id: "0yojmwltYS",
+    defaultMessage: "Add the TM to a project to see how much of its files it translates.",
+    id: "t1saXnZ4ht",
     description: "Explains what to do when no project uses the translation memory",
   },
   providerTitle: {
-    defaultMessage: "This memory stays in its provider",
-    id: "rEG4ZbPICF",
+    defaultMessage: "This TM stays in its provider",
+    id: "lzVa/xY1Y+",
     description: "Heading when the match analysis is opened for a memory of an external provider",
   },
   providerDescription: {
-    defaultMessage: "Match analysis works with memories stored in Hyperlocalise.",
-    id: "9AcOXHUKE0",
+    defaultMessage: "Match analysis works with TMs stored in Hyperlocalise.",
+    id: "L/MfuOGCUc",
     description: "Explains why a memory of an external provider has no match analysis",
   },
   chooseTitle: {
@@ -113,8 +113,8 @@ export const matchAnalysisMessages = defineMessages({
     description: "Heading when the chosen project translates into no language",
   },
   noLocalesDescription: {
-    defaultMessage: "Add a target language to the project to compare its files with memory.",
-    id: "Us8ATmgzWt",
+    defaultMessage: "Add a target language to the project to compare its files with the TM.",
+    id: "k3VKGOUQGB",
     description: "Explains what to do when the chosen project translates into no language",
   },
   languagesTitle: {
@@ -154,8 +154,8 @@ export const matchAnalysisMessages = defineMessages({
     description: "Shown for a language whose analysis has not started",
   },
   unavailable: {
-    defaultMessage: "Memory matching isn't available right now. Try again in a few minutes.",
-    id: "M5CfCZ9far",
+    defaultMessage: "TM matching isn't available right now. Try again in a few minutes.",
+    id: "RhtH3OZ9xa",
     description:
       "Error for one language of the match analysis when memory matching is not available",
   },
@@ -165,8 +165,8 @@ export const matchAnalysisMessages = defineMessages({
     description: "Error when the chosen project is synced from an external provider",
   },
   failed: {
-    defaultMessage: "Something went wrong while reading the file or its memories. Try again.",
-    id: "MKSRRa7GD9",
+    defaultMessage: "Something went wrong while reading the file or its TMs. Try again.",
+    id: "9F3WIWFVqH",
     description: "Error for one language of the match analysis",
   },
   retry: {
@@ -180,8 +180,8 @@ export const matchAnalysisMessages = defineMessages({
     description: "Heading when the analysed file has no strings",
   },
   emptyFileDescription: {
-    defaultMessage: "There is nothing to compare with memory yet.",
-    id: "B3xoB3eCWV",
+    defaultMessage: "There is nothing to compare with the TM yet.",
+    id: "X9g+cSyk6L",
     description: "Explains why a file without strings has no match analysis",
   },
   breakdownTitle: {
@@ -315,14 +315,14 @@ export const matchAnalysisMessages = defineMessages({
     description: "What text that could not be compared leaves for translators",
   },
   noMatches: {
-    defaultMessage: "In {language}, no text in this file is close enough to reuse from memory.",
-    id: "QvFrM7XBPh",
+    defaultMessage: "In {language}, no text in this file is close enough to reuse from the TM.",
+    id: "VjLwDlNhTI",
     description: "Summary when nothing in the file is reused from memory",
   },
   summary: {
     defaultMessage:
-      "In {language}, {reused, plural, one {# word is} other {# words are}} reused from memory.",
-    id: "9xMu3wpgnM",
+      "In {language}, {reused, plural, one {# word is} other {# words are}} reused from the TM.",
+    id: "URpXahYHai",
     description: "First sentence of the summary under the match band table",
   },
   repeated: {
@@ -338,14 +338,14 @@ export const matchAnalysisMessages = defineMessages({
     description: "Last sentence of the summary under the match band table",
   },
   memoriesTitle: {
-    defaultMessage: "Memories compared",
-    id: "EQf0HZL2Td",
+    defaultMessage: "Translation memories compared",
+    id: "B1I2Ax8TQk",
     description: "Heading of the list of translation memories the analysis looks in",
   },
   memoriesDescription: {
     defaultMessage:
-      "The analysis uses every memory of the project, in this order, as the editor and reports do.",
-    id: "+jBm00gf+C",
+      "The analysis uses every TM of the project, in this order, as the editor and reports do.",
+    id: "NAMrAdLlyr",
     description: "Explains which translation memories the analysis looks in",
   },
   memoryPenalty: {
@@ -354,8 +354,8 @@ export const matchAnalysisMessages = defineMessages({
     description: "Beside a translation memory whose match scores the project lowers",
   },
   thisMemory: {
-    defaultMessage: "This memory",
-    id: "rCdygUxqfB",
+    defaultMessage: "This TM",
+    id: "2bEiinPxy6",
     description: "Badge on the translation memory whose page the person came from",
   },
   couldNotCompare: {
@@ -365,8 +365,8 @@ export const matchAnalysisMessages = defineMessages({
       "Status of a language of the match analysis that could not be compared with memory",
   },
   progress: {
-    defaultMessage: "Comparing languages with memory",
-    id: "ccaNOFe/c4",
+    defaultMessage: "Comparing languages with the TM",
+    id: "x0Ke81a93X",
     description:
       "Names the work while the languages of a file are compared with memory, with a count beside it",
   },

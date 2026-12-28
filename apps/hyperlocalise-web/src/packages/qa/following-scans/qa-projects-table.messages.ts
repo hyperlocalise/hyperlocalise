@@ -77,8 +77,8 @@ export const qaProjectsTableMessages = defineMessages({
     description: "Workspace QA link to a project that has never been scanned",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "bHXY88TkOe",
+    defaultMessage: "View issues",
+    id: "1/G3Y0LPcH",
     description: "Workspace QA action to filter findings to one project",
   },
   projectSettings: {

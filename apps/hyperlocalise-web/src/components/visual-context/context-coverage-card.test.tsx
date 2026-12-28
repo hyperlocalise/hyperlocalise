@@ -165,7 +165,7 @@ describe("ContextCoverageCardView", () => {
         .filter,
     ).toEqual({ screenshots: "without" });
     expect(
-      filterOf(screen.getByRole("link", { name: "1 unreviewed match" }).getAttribute("href")!)
+      filterOf(screen.getByRole("link", { name: "1 match to review" }).getAttribute("href")!)
         .filter,
     ).toEqual({ screenshots: "auto_only" });
 

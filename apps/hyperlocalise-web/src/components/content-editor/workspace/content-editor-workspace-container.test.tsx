@@ -417,7 +417,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       />,
     );
 
-    const aiPanel = screen.getByText("AI recommendation").closest("aside");
+    const aiPanel = screen.getByText("AI suggestion").closest("aside");
     expect(aiPanel).toBeTruthy();
 
     await user.click(within(aiPanel as HTMLElement).getByRole("button", { name: "Use" }));

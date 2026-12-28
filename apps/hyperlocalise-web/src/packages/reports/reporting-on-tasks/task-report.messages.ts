@@ -49,13 +49,13 @@ export const taskReportMessages = defineMessages({
       "Job report card on the review step: the job's units to review, such as Words to review",
   },
   finished: {
-    id: "i1khZvNWZ/",
-    defaultMessage: "Finished",
+    id: "ZGlMCYRhBO",
+    defaultMessage: "Done",
     description: "Job report card: the job's units finished in the chosen step",
   },
   finishedDetail: {
-    id: "Lt16Kw/AJE",
     defaultMessage: "{step} step",
+    id: "Lt16Kw/AJE",
     description: "Detail under the finished card: the step, such as Translation step",
   },
   progress: {
@@ -152,13 +152,13 @@ export const taskReportMessages = defineMessages({
     description: "Column heading: all of a language's units",
   },
   finishedColumn: {
-    id: "5AnbFvcAwF",
-    defaultMessage: "Finished",
+    id: "gzX+OgHMM3",
+    defaultMessage: "Done",
     description: "Column heading: a language's finished units",
   },
   weightedColumn: {
-    id: "rgJhnMN/fW",
     defaultMessage: "Weighted",
+    id: "rgJhnMN/fW",
     description: "Column heading: units after the rate card's match discounts",
   },
   costColumn: {

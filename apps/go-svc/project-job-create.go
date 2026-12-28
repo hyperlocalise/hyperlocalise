@@ -372,7 +372,7 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (
 	approves := patch.ConfirmExactMatches != nil && *patch.ConfirmExactMatches || patch.LockExactMatches != nil && *patch.LockExactMatches
 	if approves && actor.role != "admin" && actor.role != "localization_manager" {
 		return nil, projectFailure(http.StatusForbidden, "pretranslation_approval_forbidden",
-			"Only admins and localization managers can confirm or lock exact memory matches")
+			"Only admins and localization managers can approve or lock exact TM matches")
 	}
 	var fields map[string]any
 	if err := json.Unmarshal(b.Pretranslation, &fields); err != nil {

@@ -185,16 +185,18 @@ describe("TranslationMemoriesPageContent", () => {
     stubUploadRequests({ status: 500 });
     renderPage("?create=1");
     fireEvent.click(await screen.findByRole("button", { name: "Import from a file instead" }));
-    const dialog = await screen.findByRole("dialog", { name: "Create a memory from a file" });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Create a translation memory from a file",
+    });
     const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
       target: { files: [new File(["en-US,fr-FR,Save,Enregistrer"], "product.csv")] },
     });
     await waitFor(() => expect(screen.getByDisplayValue("product")).toBeInTheDocument());
-    fireEvent.click(within(dialog).getByRole("button", { name: "Create memory" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create translation memory" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Couldn't upload the file, so no memory was created. Try again.",
+      "Couldn't upload the file, so no translation memory was created. Try again.",
     );
     expect(screen.getByDisplayValue("product")).toBeInTheDocument();
     expect(mocks.createImportUpload).toHaveBeenCalledWith(
@@ -249,7 +251,7 @@ describe("TranslationMemoriesPageContent", () => {
     expect(screen.getByText("Product UI")).toBeInTheDocument();
     expect(await screen.findByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("Without 1 memory that reports no count")).toBeInTheDocument();
+    expect(screen.getByText("Without 1 TM that reports no count")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
     // Stored copies of the TMS's memories would show them twice.
     expect(mocks.listMemories.mock.lastCall![1]).toMatchObject({ source: "native" });
@@ -268,7 +270,7 @@ describe("TranslationMemoriesPageContent", () => {
 
     expect(await screen.findByText("Crowdin did not answer.")).toBeInTheDocument();
     expect(screen.getByText("Product UI")).toBeInTheDocument();
-    expect(await screen.findByText("Without the memories of Crowdin")).toBeInTheDocument();
+    expect(await screen.findByText("Without the TMs of Crowdin")).toBeInTheDocument();
 
     mocks.listAccountMemories.mockResolvedValue({
       memories: [{ externalId: "7", name: "Shop", sourceLocale: "en", targetLocales: ["fr"] }],

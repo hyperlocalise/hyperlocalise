@@ -120,7 +120,7 @@ describe("TranslationMemoriesPageView", () => {
       },
     });
 
-    expect(screen.getByText("Without 2 memories that report no count")).toBeInTheDocument();
+    expect(screen.getByText("Without 2 TMs that report no count")).toBeInTheDocument();
     expect(screen.getByText("Without the projects in Crowdin")).toBeInTheDocument();
   });
 });

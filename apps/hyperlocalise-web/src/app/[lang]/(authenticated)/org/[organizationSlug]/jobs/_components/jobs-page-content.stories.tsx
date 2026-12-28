@@ -138,7 +138,7 @@ export const WorkspaceJobs: Story = {
     await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
     await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
     await expect((await canvas.findAllByText("Running")).length).toBeGreaterThan(0);
-    await expect((await canvas.findAllByText("Waiting for review")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Needs review")).length).toBeGreaterThan(0);
     await expect(canvasElement.querySelector("table")).not.toBeNull();
 
     const filter = await canvas.findByRole("button", { name: "Filter" });
@@ -251,7 +251,7 @@ export const MyJobs: Story = {
     await expect(canvas.getByText("View error")).toBeInTheDocument();
     await expect(canvas.queryByText("en-US.json")).toBeNull();
 
-    await userEvent.click(canvas.getByRole("button", { name: /^Completed/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Done/ }));
     await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
     await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
 
@@ -268,7 +268,7 @@ export const MyJobsAllDone: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("You're all caught up")).toBeInTheDocument();
-    await expect(canvas.getByRole("region", { name: "Completed" })).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Done" })).toBeInTheDocument();
   },
 };
 

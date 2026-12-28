@@ -164,8 +164,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Dialog title when editing a grant",
   },
   dialogDescription: {
-    defaultMessage: "Pick who, their role on this project, and the languages they work on.",
-    id: "+i54uQYIk4",
+    defaultMessage: "Choose who, their role on this project, and the languages they work on.",
+    id: "804L8L8Cr0",
     description: "Grant dialog description",
   },
   principalKindLabel: {

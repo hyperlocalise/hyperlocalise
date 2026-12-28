@@ -26,13 +26,13 @@ export const githubRepositoryAutomationViewModelMessages = defineMessages({
     description: "Validation error when pull translations workflow has no project selected",
   },
   triggerRequired: {
-    defaultMessage: "Choose push or scheduled triggers when workflows are enabled.",
-    id: "dmWGvUNewd",
+    defaultMessage: "Choose push or scheduled triggers when workflows are turned on.",
+    id: "5hyg8gpsER",
     description: "Validation error when workflows are enabled but no trigger mode is selected",
   },
   automationTriggerRequired: {
-    defaultMessage: "Enable at least one workflow and choose when automation should run.",
-    id: "/TZx8A/JWk",
+    defaultMessage: "Turn on at least one workflow and choose when automation should run.",
+    id: "fNtfJnMdel",
     description: "API error when automation has workflows but no trigger configuration",
   },
   pushTriggerRequiresBranches: {
@@ -51,8 +51,8 @@ export const githubRepositoryAutomationViewModelMessages = defineMessages({
     description: "API error when scheduled automation timezone is invalid",
   },
   githubRepositoryNotEnabled: {
-    defaultMessage: "Enable this repository before configuring automation.",
-    id: "nwEXrsmZmr",
+    defaultMessage: "Turn on this repository before configuring automation.",
+    id: "IXG+SNhSBD",
     description: "API error when configuring automation on a disabled repository",
   },
   githubRepositoryArchived: {

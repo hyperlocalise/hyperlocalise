@@ -26,8 +26,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Activity type badge: a proposal was approved or rejected",
   },
   categoryProposal: {
-    defaultMessage: "Proposal",
-    id: "U66wc2l6S5",
+    defaultMessage: "Suggestion",
+    id: "NrE5avPZpc",
     description: "Activity type badge: a term was proposed",
   },
   categoryImport: {
@@ -317,8 +317,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Name of a glossary field in a list of changes",
   },
   fieldAllowProposals: {
-    defaultMessage: "term proposals",
-    id: "iDLDlb1ngx",
+    defaultMessage: "term suggestions",
+    id: "b1bP9Nfuwo",
     description: "Name of a glossary field in a list of changes",
   },
   valueOn: {
@@ -358,8 +358,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Activity filter option",
   },
   filterProposals: {
-    defaultMessage: "Proposals",
-    id: "YBaN5IcjIn",
+    defaultMessage: "Suggestions",
+    id: "mDIy81zNnc",
     description: "Activity filter option",
   },
   filterStatuses: {

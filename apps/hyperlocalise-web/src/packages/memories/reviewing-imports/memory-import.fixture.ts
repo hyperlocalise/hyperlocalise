@@ -137,7 +137,7 @@ export function previewedImport(changes: Partial<MemoryImport> = {}): MemoryImpo
           reason: "locale_skipped",
           sourceLocale: "en-US",
           targetLocale: "ja",
-          sourceText: "Log out",
+          sourceText: "Sign out",
           targetText: "ログアウト",
         },
       ],

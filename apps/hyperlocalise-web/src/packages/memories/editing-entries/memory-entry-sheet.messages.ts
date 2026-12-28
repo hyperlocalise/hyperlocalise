@@ -101,8 +101,8 @@ export const memoryEntrySheetMessages = defineMessages({
     description: "Label for the modified actor and timestamp",
   },
   reviewedLabel: {
-    defaultMessage: "Reviewed",
-    id: "G4VyeiT+RV",
+    defaultMessage: "Approved",
+    id: "3XaH3QmyYg",
     description: "Label for the reviewed actor and timestamp",
   },
   importedLabel: {

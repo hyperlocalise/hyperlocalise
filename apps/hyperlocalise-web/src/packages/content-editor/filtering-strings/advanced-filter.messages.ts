@@ -107,8 +107,8 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     description: "Screenshots filter option for strings on no screenshot",
   },
   screenshotsAutoOnly: {
-    defaultMessage: "Only unreviewed automatic matches",
-    id: "ojGsOTXz42",
+    defaultMessage: "Only automatic matches that need review",
+    id: "bdV+VsLtPG",
     description:
       "Screenshots filter option for strings found on a screenshot by automatic matching that nobody has reviewed yet",
   },

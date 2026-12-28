@@ -23,14 +23,7 @@
  * size starts with an empty profile, which is deleted afterwards. Run one engine at a time.
  */
 import { execFileSync, spawn } from "node:child_process";
-import {
-  type Stats,
-  lstatSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { type Stats, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir, tmpdir } from "node:os";

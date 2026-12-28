@@ -21,14 +21,14 @@ export const postEditBandsTableMessages = defineMessages({
     description: "Heading of the table of how much people changed the text they were given",
   },
   postEditDetail: {
-    id: "4/2rftovSG",
+    id: "B9csfMtTGJ",
     defaultMessage:
-      "How close each finished string is to the AI, machine or imported {unit} the person was given, banded as memory matches are. A rate line set to post-edit pricing pays by these bands.",
+      "How close each finished string is to the AI, machine or imported {unit} the person was given, banded as TM matches are. A rate line set to post-edit pricing pays by these bands.",
     description: "Explanation under the post-edit analysis heading",
   },
   postEditTableLabel: {
-    id: "A5Dlc8pBMa",
     defaultMessage: "Finished work by post-edit band",
+    id: "A5Dlc8pBMa",
     description: "Accessible label for the post-edit bands table",
   },
   postEdit_100: {

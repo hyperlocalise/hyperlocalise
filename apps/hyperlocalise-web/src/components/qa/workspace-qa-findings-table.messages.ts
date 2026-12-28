@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const workspaceQaFindingsTableMessages = defineMessages({
   linkedFindingGone: {
-    defaultMessage: "The finding in this link is gone. A newer check has replaced it.",
-    id: "DSQ+HI+6UL",
+    defaultMessage: "The QA issue in this link is gone. A newer check has replaced it.",
+    id: "biyOvRoAlr",
     description: "Shown above the QA findings when a link leads to a finding that no longer exists",
   },
 });

@@ -21,8 +21,8 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Title for the dialog that adds a translation memory entry",
   },
   addEntryDialogDescription: {
-    defaultMessage: "Save an aligned source and target example to this memory.",
-    id: "F9qtJj6l6D",
+    defaultMessage: "Save an aligned source and target example to this TM.",
+    id: "p8YkL1tmre",
     description: "Description for the dialog that adds a translation memory entry",
   },
   addEntry: {
@@ -56,14 +56,14 @@ export const addMemoryEntryDialogMessages = defineMessages({
     description: "Label for the target text field on a translation memory entry form",
   },
   sourceLocaleHint: {
-    defaultMessage: "Set from the entries this memory already has.",
-    id: "Z7zaH/LyGB",
+    defaultMessage: "Set from the entries this TM already has.",
+    id: "Blj86uOXDW",
     description:
       "Explains where the preselected source locale of a new translation memory entry comes from",
   },
   sourceLocaleProjectHint: {
-    defaultMessage: "Set from a project that uses this memory.",
-    id: "bS9cCepglY",
+    defaultMessage: "Set from a project that uses this TM.",
+    id: "Q9HTsCxEGW",
     description:
       "Explains that the source locale of a new translation memory entry comes from an attached project",
   },

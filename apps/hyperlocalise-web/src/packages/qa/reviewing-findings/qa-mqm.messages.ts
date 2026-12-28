@@ -144,9 +144,9 @@ export const qaMqmMessages = defineMessages({
     id: "EtckD7Ws2X",
   },
   moreActions: {
-    defaultMessage: "More actions for this finding",
+    defaultMessage: "More actions for this issue",
+    id: "rMidU9cbzu",
     description: "QA review: accessible label of a finding's actions menu",
-    id: "KZDkAG0zXs",
   },
   originAi: {
     defaultMessage: "AI review",

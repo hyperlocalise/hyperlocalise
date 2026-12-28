@@ -81,8 +81,8 @@ export const glossaryConceptHistoryMessages = defineMessages({
     description: "Empty state of a concept history page",
   },
   compareDescription: {
-    defaultMessage: "Pick two versions to see what is different.",
-    id: "59G8lFZyX0",
+    defaultMessage: "Choose two versions to see what is different.",
+    id: "+32QUgoeWI",
     description: "Description of the version comparison dialog",
   },
   compareClose: {

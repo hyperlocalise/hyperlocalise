@@ -32,8 +32,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   findStringContextRepositoryHint: {
     defaultMessage:
-      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the workspace's enabled GitHub repositories instead, so link a GitLab or Bitbucket repository to the project or pick one here.",
-    id: "3mYcpQiqOI",
+      "All project repositories searches the project's linked code repositories (up to three), whatever provider they are on. When the project links none, it searches the GitHub repositories turned on for the workspace instead, so link a GitLab or Bitbucket repository to the project or choose one here.",
+    id: "HPE6cFvWgs",
     description: "Help text under the repository setting of the find string context step",
   },
   findStringContextOnlyEnabledRepository: {
@@ -331,8 +331,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   translationAsSourceJobIdHint: {
     defaultMessage:
-      "The finished job, from a Job changed trigger with Job kinds set to Proofread and New status set to Succeeded.",
-    id: "qXSL8ANI54",
+      "The finished job, from a Job changed trigger with Job kinds set to Proofread and New status set to Done.",
+    id: "up8SImf6ey",
     description: "Help text under the Job ID setting of the use translation as source step",
   },
   translationAsSourceDestinationHint: {
@@ -425,8 +425,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "rzBQEN3n2o",
+    defaultMessage: "Done",
+    id: "IJ9c4QDPiv",
     description: "Job status option on the job changed trigger",
   },
   jobStatusFailed: {
@@ -435,8 +435,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Job status option on the job changed trigger",
   },
   jobStatusWaitingForReview: {
-    defaultMessage: "Waiting for review",
-    id: "0G2aUMQEkR",
+    defaultMessage: "Needs review",
+    id: "BuIIE0e7Uf",
     description: "Job status option on the job changed trigger",
   },
   jobStatusCancelled: {
@@ -706,8 +706,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Human Approval job reference field",
   },
   humanApprovalDeadline: {
-    defaultMessage: "Deadline",
-    id: "sSzIe3av3r",
+    defaultMessage: "Due date",
+    id: "DeBV54K02F",
     description: "Human Approval deadline field",
   },
   humanApprovalDeadlineHint: {
@@ -718,8 +718,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   humanApprovalDueInHoursHint: {
     defaultMessage:
-      "Counted from when the step asks for the approval, for example 48 for two days. Used when the deadline above is empty.",
-    id: "5QWcD3fyOp",
+      "Counted from when the step asks for the approval, for example 48 for two days. Used when the due date above is empty.",
+    id: "YShQcVtGRm",
     description: "Hint under the Due in (hours) setting of a Human Approval step",
   },
   waitModeDuration: {
@@ -1122,8 +1122,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   createTaskAssignToHint: {
     defaultMessage:
-      "People and teams this job is for. A row can come from an earlier step, such as Pick assignee.",
-    id: "4g0Gt/0Lfm",
+      "People and teams this job is for. A row can come from an earlier step, such as Choose assignee.",
+    id: "plpLtpU8vJ",
     description: "Help text under Assign to on the assign job step",
   },
   createTaskRowKind: {
@@ -1158,8 +1158,8 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Button that adds a row to Assign to on the assign job step",
   },
   createTaskAutoStrategy: {
-    defaultMessage: "How to pick",
-    id: "9rgufXiY6b",
+    defaultMessage: "How to choose",
+    id: "YmLYdwcguF",
     description: "Select on the assign job step: how the platform picks the person it assigns",
   },
   createTaskDifferentReviewerLabel: {
@@ -1303,8 +1303,8 @@ export const changingStepSettingsMessages = defineMessages({
   },
   pickAssigneeExcludeHint: {
     defaultMessage:
-      "People this step never picks, usually an earlier step's assignee, so one person does not review their own work.",
-    id: "C+CHLWK1AO",
+      "People this step never chooses, usually an earlier step's assignee, so one person does not review their own work.",
+    id: "24cb37cbwf",
     description: "Help text under the pick assignee input listing people who are never picked",
   },
   pickAssigneeRuleNamePlaceholder: {
@@ -1624,21 +1624,21 @@ export const changingStepSettingsMessages = defineMessages({
     description: "Hint under the AI translate model picker when the workspace has model keys",
   },
   translationModelNoKeysHint: {
-    defaultMessage: "Add your own model key on the AI engine page to pick another model.",
-    id: "/zkSeTpsHc",
+    defaultMessage: "Add your own model key on the AI engine page to choose another model.",
+    id: "MNFmDrEIal",
     description: "Hint under the AI translate model picker when the workspace has no model key",
   },
   translationModelKeyMissing: {
     defaultMessage:
-      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or pick another model.",
-    id: "Jw3Gi+/gC4",
+      "The {provider} key was removed, so runs of this step will fail. Add the key back on the AI engine page, or choose another model.",
+    id: "meSFyW2G4I",
     description:
       "Warning under the AI translate model picker when the chosen model's provider no longer has a key. {provider} is a company such as Anthropic",
   },
   pickAssigneeFirstMatchHint: {
     defaultMessage:
-      "Rules are checked from the top, and the first one that matches picks the people.",
-    id: "Of0aXWl4vO",
+      "Rules are checked from the top, and the first one that matches chooses the people.",
+    id: "5k96dGPBHp",
     description: "Hint under the heading of the Pick assignee rule list",
   },
   pickAssigneePeopleWorkspaceShort: {

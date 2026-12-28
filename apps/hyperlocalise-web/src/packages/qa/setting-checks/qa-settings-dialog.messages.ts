@@ -155,13 +155,13 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   scoringHelp: {
     defaultMessage:
-      "Each finding costs points for each source word. A language passes at the threshold with no critical error. The Run QA steps of workflows use this score.",
-    id: "p0iCmyJ8Pk",
+      "Each issue costs points for each source word. A language passes at the threshold with no critical error. The Run QA steps of workflows use this score.",
+    id: "tk1lz9sAU3",
     description: "Help text for the quality score checkbox",
   },
   penaltyScale: {
-    defaultMessage: "Points per finding",
-    id: "8iJtYD4dYd",
+    defaultMessage: "Points per issue",
+    id: "cd+aS54+yp",
     description: "Heading over the MQM severity penalty tiles",
   },
   penaltyScaleHelp: {
@@ -330,8 +330,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   check_unedited_match: {
     defaultMessage:
-      "The translation is the same as a close memory match, whose source text is different.",
-    id: "Fb6yzJP6NZ",
+      "The translation is the same as a close TM match, whose source text is different.",
+    id: "C2zMmilTAt",
     description: "One-line help for the unedited memory match QA check",
   },
   check_custom_check: {
@@ -357,8 +357,8 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "One-line help for the grammar QA check",
   },
   findingsInScan: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
-    id: "fD7Ir9HJQX",
+    defaultMessage: "{count, plural, one {# issue} other {# issues}} in this scan",
+    id: "jTmp7xRPgF",
     description: "QA settings: how many findings a check has in the scan shown on the page",
   },
   levelMustFix: {
@@ -462,8 +462,8 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Project QA settings: label for the quality estimate threshold input",
   },
   estimationThresholdHelp: {
-    defaultMessage: "Strings the AI estimate scores below this, from 0 to 100, become findings.",
-    id: "xJq0vm9kAc",
+    defaultMessage: "Strings the AI estimate scores below this, from 0 to 100, become issues.",
+    id: "b7A6Hc3uuB",
     description: "Project QA settings: help text for the quality estimate threshold",
   },
   estimationThresholdFloor: {

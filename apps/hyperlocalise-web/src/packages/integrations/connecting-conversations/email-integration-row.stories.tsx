@@ -37,7 +37,7 @@ export const On: Story = {
   play: async ({ args }) => {
     await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() => expect(screen.getByDisplayValue(inboundEmailAddress)).toBeVisible());
-    await userEvent.click(screen.getByRole("switch", { name: "Enable email agent" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Turn on email agent" }));
     await expect(args.onEnabledChange).toHaveBeenCalledWith(false);
   },
 };

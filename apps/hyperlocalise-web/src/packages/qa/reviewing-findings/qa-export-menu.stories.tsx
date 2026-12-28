@@ -21,8 +21,8 @@ const meta = {
   tags: ["autodocs"],
   parameters: { layout: "padded" },
   args: {
-    label: "Export findings",
-    exportingLabel: "Exporting findings",
+    label: "Export QA issues",
+    exportingLabel: "Exporting QA issues",
     onExport: fn(),
   },
 } satisfies Meta<typeof QaExportMenu>;

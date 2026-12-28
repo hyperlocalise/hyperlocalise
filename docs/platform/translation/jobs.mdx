@@ -45,7 +45,7 @@ Native jobs can carry a **due date** set in the workspace, through visual workfl
 
 A date in the past shows a warning when you create a job or change several at once. You can still save it, for work that is already late. Days follow the time zone in your **Preferences**.
 
-On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Pick assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
+On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Choose assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
 
 ## Mark a job or a file as urgent
 
@@ -103,7 +103,7 @@ Native **file translation** and **proofread** jobs on uploaded project files sho
 The feed includes:
 
 - **Created** — when the job was created and by whom, when known.
-- **Run cards** — one card per workflow attempt, labeled with the Hyperlocalise agent. The badge moves through **Preparing** (context, glossary, translation memory, reading the file), **Translating**, then **Finished**, **Failed**, or **Stopped** if you cancel or mark the job failed.
+- **Run cards** — one card per workflow attempt, labeled with the Hyperlocalise agent. The badge moves through **Preparing** (context, glossary, translation memory, reading the file), **Translating**, then **Done**, **Failed**, or **Stopped** if you cancel or mark the job failed.
 - **Per locale** — waiting, translating, retrying, done, or failed, with translated string counts (for example `120 / 340`) and how many strings were reused from translation memory or existing translations.
 - **Detailed steps** — expand a run card to see stages such as strings extracted, translation memory reuse, per-locale progress updates, locale retries, and completion.
 - **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit jobs show who marked the job done.
@@ -131,7 +131,7 @@ A **key job** is a job for people on a chosen set of strings rather than a file.
 
 A key job made with **Add to a job…** runs no AI translation. Its page shows how many visible strings it holds, and **Open Editor** opens the project's Content Editor filtered to the job's strings. A string hidden after it joined stays in the job but is left out of its count, its progress, and the queue, unless you choose the **Hidden** filter.
 
-**Add to a job…** in the Content Editor's selection menu, with **Job type** set to **AI translation**, makes a key job of kind translation instead, as **Translation** does for files. It runs right away: it fills missing translations of its strings in the chosen languages, and Needs review ones that only repeat the source (or, if asked, replaces all not approved yet), saves them as **Needs review**, and ends **Succeeded**, listing any languages where some strings failed, or **Failed** if none could be translated. A failed run can be retried; the retry skips strings already translated. It counts towards the workspace's open-job limit like other AI jobs, and is charged once, for the job and the AI it used.
+**Add to a job…** in the Content Editor's selection menu, with **Job type** set to **AI translation**, makes a key job of kind translation instead, as **Translation** does for files. It runs right away: it fills missing translations of its strings in the chosen languages, and Needs review ones that only repeat the source (or, if asked, replaces all not approved yet), saves them as **Needs review**, and ends **Done**, listing any languages where some strings failed, or **Failed** if none could be translated. A failed run can be retried; the retry skips strings already translated. It counts towards the workspace's open-job limit like other AI jobs, and is charged once, for the job and the AI it used.
 
 Reports counts key jobs as it counts file jobs. A key job for people gets its word counts and match bands when it is created, and again when strings are added to it; approvals and edits made inside it count as its review work. An AI translation of chosen strings counts the strings it plans to translate and each one it saves, and its AI use shows under AI usage.
 
@@ -204,11 +204,11 @@ The workspace's activity log shows one entry for each undo. In the API, `POST /v
 
 ## Finish a job for people
 
-When the work on a translate, post-edit or proofread job is finished, select **Mark done** and confirm. The job moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the job. The file language shows as **Ready** after this, even if some strings are still unfinished.
+When the work on a translate, post-edit or proofread job is finished, select **Mark done** and confirm. The job moves to **Done** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the job. The file language shows as **Ready** after this, even if some strings are still unfinished.
 
 Reviewers, localization managers, and admins can mark any such job done. Anyone else with job access can mark done only a job assigned to them.
 
-Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Complete anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-job-for-people).
+Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Mark done anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-job-for-people).
 
 Whoever made the job (or the author of the automation that made it) gets a **Job done** notice, unless they marked it done themselves. When a job is cancelled, its maker and its owner get a **Job cancelled** notice. When a job has no maker, the workspace's localization managers are told instead.
 
@@ -290,7 +290,7 @@ A post-edit or proofread job can be made to come after another job in the same p
 
 - A waiting job shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier job.
 - It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the job opens counts on the earlier job.
-- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the job opens too. If the earlier job otherwise failed or was cancelled, the job keeps waiting: retry the earlier job, cancel the waiting job, or delete the earlier job to open the job without it.
+- It opens, as **Needs review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the job opens too. If the earlier job otherwise failed or was cancelled, the job keeps waiting: retry the earlier job, cancel the waiting job, or delete the earlier job to open the job without it.
 - Reports counts work saved in the editor on the job that was open when it was saved, and shows a waiting job's cost in what is still to come.
 
 ## Hand off the result

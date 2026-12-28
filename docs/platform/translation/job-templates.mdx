@@ -29,7 +29,7 @@ For each step, set:
 - **Who does it**:
   - **One person**: one workspace member.
   - **First to claim it**: people and teams, including vendor teams. The first of them to claim the job owns it.
-  - **Pick someone automatically**: one of the people and teams, picked when the job opens. **How to pick** is **Least busy**, **Take turns** or **First in the list**.
+  - **Pick someone automatically**: one of the people and teams, picked when the job opens. **How to choose** is **Least busy**, **Take turns** or **First in the list**.
   - **Nobody yet**: a manager gives the job out later.
   - **Choose when applying**: whoever applies the template must say who does the step. Use this when the people change on every order.
 - **Due in (hours)**: counted from when the template is applied.
@@ -70,7 +70,7 @@ Hyperlocalise has no workflow steps inside a job. Each step is its own job, and 
 | --- | --- |
 | `GET /workflowSteps` to learn the steps | Steps are part of your job template: `GET /v1/job-templates/{id}` returns `steps[]`. There is no global list of steps. |
 | Create a job, then `applyTemplate/{id}/assignProviders` | `POST /v1/job-templates/{id}/apply` makes the jobs and assigns them in one call. |
-| `assignProviders/forJobParts` with different providers per language | Apply once per language with `targetLocales` and `steps.<id>.assignment`, or use a **Pick assignee** step in a visual workflow. |
+| `assignProviders/forJobParts` with different providers per language | Apply once per language with `targetLocales` and `steps.<id>.assignment`, or use a **Choose assignee** step in a visual workflow. |
 | A vendor as a provider | A vendor team in the step's assignees, with **First to claim it** or **Pick someone automatically**. |
 | Workflow step status | Each step is a job with its own status. Find a chain's jobs by `jobChainId`. |
 | Automation when a step completes | A visual workflow started by **Job changed**, filtered on the step. |

@@ -39,8 +39,8 @@ export const scheduleFieldsMessages = defineMessages({
     description: "Label for experiment timezone",
   },
   scheduleNonexistent: {
-    defaultMessage: "That local time does not exist when clocks jump forward. Pick another time.",
-    id: "/S7CREbQ3+",
+    defaultMessage: "That local time does not exist when clocks jump forward. Choose another time.",
+    id: "hDi7lCnIQB",
     description: "Error when a scheduled wall time is skipped by DST",
   },
   scheduleAmbiguous: {

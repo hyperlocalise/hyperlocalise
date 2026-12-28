@@ -63,8 +63,8 @@ export const visualWorkflowEditorMessages = defineMessages({
   },
   statusInvalidTrigger: {
     defaultMessage:
-      "Use a schedule, GitHub, source upload, job changed, or webhook trigger before activating.",
-    id: "ZQ3jq911qr",
+      "Use a schedule, GitHub, source upload, job changed, or webhook trigger before you turn it on.",
+    id: "umwGneOtu4",
     description:
       "Toast when activating a visual workflow fails because its trigger only runs manually",
   },

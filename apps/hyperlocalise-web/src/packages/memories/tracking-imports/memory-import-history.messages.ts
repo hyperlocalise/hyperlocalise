@@ -97,8 +97,8 @@ export const memoryImportHistoryMessages = defineMessages({
     description: "Translation memory export operation label",
   },
   unknownActor: {
-    defaultMessage: "Unknown user",
-    id: "Lj6tOvEMbc",
+    defaultMessage: "Unknown member",
+    id: "IcfIyNHIBm",
     description: "Fallback when an import actor is unavailable",
   },
   attemptMeta: {
@@ -138,8 +138,8 @@ export const memoryImportHistoryMessages = defineMessages({
     description: "Legacy translation memory import preview status (read-only)",
   },
   completed: {
-    defaultMessage: "Completed",
-    id: "pxQacxRowI",
+    defaultMessage: "Done",
+    id: "0F5yMXf89U",
     description: "Completed translation memory import status",
   },
   partiallySuccessful: {

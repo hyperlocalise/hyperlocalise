@@ -1111,7 +1111,7 @@ export const RetryAttemptWiring: Story = {
       button.click();
     };
 
-    await click("Add node from Succeeded");
+    await click("Add node from Done");
     await click(/Assign values into the workflow context/);
     await expect(
       await canvas.findByTestId(/visual-workflow-edge-retry-.+-succeeded$/),
@@ -1139,9 +1139,7 @@ export const WaitBranches: Story = {
     playgroundMode: true,
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByLabelText("Completed", {}, { timeout: 10_000 }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Done", {}, { timeout: 10_000 })).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
 
@@ -1330,7 +1328,7 @@ export const MergeBranches: Story = {
       await canvas.findByLabelText("Merge input: Email", {}, { timeout: 10_000 }),
     ).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Merge input: Slack")).toBeInTheDocument();
-    await expect(await canvas.findByLabelText("Completed")).toBeInTheDocument();
+    await expect(await canvas.findByLabelText("Done")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Timed out")).toBeInTheDocument();
     await expect(await canvas.findByLabelText("Error")).toBeInTheDocument();
     await expect(
@@ -1630,7 +1628,7 @@ export const CreateAndMergeObjectsNarrow: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Succeeded", {}, { timeout: 10_000 })).toBeInTheDocument();
+    await expect(await canvas.findByText("Done", {}, { timeout: 10_000 })).toBeInTheDocument();
     await expect(canvas.getByText(/requiresReview/)).toBeInTheDocument();
   },
 };
@@ -1728,9 +1726,7 @@ export const SelectPathNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...SelectPathConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/en-AU/)).not.toHaveLength(0);
   },
 };
@@ -1863,9 +1859,7 @@ export const CoalesceNarrow: Story = {
     // The name shares its row with the badge only, so it stays readable on a phone.
     const name = canvas.getByRole("textbox", { name: "Workflow name" });
     await expect(name.offsetWidth).toBeGreaterThan(150);
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect((await canvas.findAllByText(/2026-10-23/)).length).toBeGreaterThan(0);
   },
 };
@@ -1978,9 +1972,7 @@ export const CompareNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CompareConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/true/)).not.toHaveLength(0);
   },
 };
@@ -2189,9 +2181,7 @@ export const ArrayTransformNarrow: Story = {
   globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...ArrayTransformConfigured.args },
   play: async ({ canvas }) => {
-    await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
-      0,
-    );
+    await expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).not.toHaveLength(0);
     await expect(await canvas.findAllByText(/10/)).not.toHaveLength(0);
   },
 };
@@ -2394,7 +2384,7 @@ export const JsonOperationsNarrow: Story = {
   args: { ...JsonOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(4),
     );
     await expect(canvas.getAllByText(/Ada/).length).toBeGreaterThan(0);
   },
@@ -2644,7 +2634,7 @@ export const FileOperationsNarrow: Story = {
   args: { ...FileOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(4),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(4),
     );
     await expect(canvas.getAllByText(/messages\.yaml/).length).toBeGreaterThan(0);
   },
@@ -2859,7 +2849,7 @@ export const TextOperationsNarrow: Story = {
   args: { ...TextOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(3),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(3),
     );
     await expect(canvas.getByText(/Preview: Hello, Ada/)).toBeInTheDocument();
   },
@@ -3075,7 +3065,7 @@ export const CreateTranslationJobNarrow: Story = {
   args: { ...CreateTranslationJobConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(canvas.getByText(/job_story_translation/)).toBeInTheDocument();
   },
@@ -3294,7 +3284,7 @@ export const TranslationQaNarrow: Story = {
   args: { ...TranslationQaConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(canvas.getByText(/inline_story_translation_qa/)).toBeInTheDocument();
   },
@@ -3537,7 +3527,7 @@ export const CreatePullRequestNarrow: Story = {
   args: { ...CreatePullRequestConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
-      expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).toHaveLength(2),
+      expect(await canvas.findAllByText("Done", {}, { timeout: 10_000 })).toHaveLength(2),
     );
     await expect(
       canvas.getByText(/github.com\/hyperlocalise\/product\/pull\/42/),

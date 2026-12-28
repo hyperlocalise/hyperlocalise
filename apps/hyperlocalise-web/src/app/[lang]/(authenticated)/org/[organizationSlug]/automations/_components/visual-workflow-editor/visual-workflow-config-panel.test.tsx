@@ -2541,7 +2541,7 @@ describe("Pick assignee routing list", () => {
   it("names the step it edits above the tabs", () => {
     renderStepPanel(pickAssignee([]));
 
-    expect(screen.getByRole("heading", { name: "Pick assignee" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Choose assignee" })).toBeInTheDocument();
   });
 
   it("reads each rule as a sentence and marks one that gives work to nobody", () => {

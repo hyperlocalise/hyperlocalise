@@ -595,7 +595,7 @@ describe("ContentEditorSideBySideRow", () => {
       "Your workspace has used all of its AI credit. Change your plan on the Billing page, or wait for your AI credit to renew.";
     const failure = {
       id: "ai-recommendation-failed-seg-02",
-      label: "AI recommendation",
+      label: "AI suggestion",
       status: "fail" as const,
       message: refusal,
       category: "qa" as const,

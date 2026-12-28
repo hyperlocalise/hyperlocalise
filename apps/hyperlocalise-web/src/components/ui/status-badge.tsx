@@ -103,7 +103,7 @@ const statusBadgeVariants = cva(
 export type StatusBadgeProps = WithoutStyling<ComponentProps<"span">> &
   Omit<VariantProps<typeof statusBadgeVariants>, "class" | "className"> & {
     status: StatusKind;
-    /** The feature's own word for the status, such as "Waiting for review". */
+    /** The feature's own word for the status, such as "Needs review". */
     children: ReactNode;
   };
 

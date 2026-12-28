@@ -71,8 +71,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview recent activity: status of a failed job",
   },
   statusReview: {
-    defaultMessage: "Ready for review",
-    id: "BBYEPXE5kh",
+    defaultMessage: "Needs review",
+    id: "wujz30oDOW",
     description: "Project overview recent activity: status of a job waiting for review",
   },
   statusRunning: {
@@ -86,8 +86,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview recent activity: status of a queued job",
   },
   statusSucceeded: {
-    defaultMessage: "Completed",
-    id: "gRc1SwF3YF",
+    defaultMessage: "Done",
+    id: "TkioYr95LE",
     description: "Project overview recent activity: status of a finished job",
   },
   statusCancelled: {
@@ -121,8 +121,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: label for the job's languages",
   },
   fieldCompleted: {
-    defaultMessage: "Completed",
-    id: "j9lb+tQVtw",
+    defaultMessage: "Done",
+    id: "Q4/Ae2k8UE",
     description: "Project overview sheet: label for strings saved before the failure",
   },
   fieldRemaining: {
@@ -166,8 +166,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: run history event",
   },
   runSucceeded: {
-    defaultMessage: "Completed",
-    id: "TNqPnm281C",
+    defaultMessage: "Done",
+    id: "hYBTN+sFGE",
     description: "Project overview sheet: run history event",
   },
   runCancelled: {
@@ -267,8 +267,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: word count label",
   },
   awaitingReviewWords: {
-    defaultMessage: "Awaiting review",
-    id: "e6N+gXSzE4",
+    defaultMessage: "Needs review",
+    id: "+WZgYOZ1b8",
     description: "Project overview sheet: word count label",
   },
   untranslatedWords: {
@@ -322,9 +322,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: expanded row loading",
   },
   languageSummary: {
-    defaultMessage:
-      "{approved} approved · {awaiting} awaiting review · {untranslated} untranslated",
-    id: "BP/EA/iKXz",
+    defaultMessage: "{approved} approved · {awaiting} to review · {untranslated} untranslated",
+    id: "oN0+/2xyXf",
     description: "Project overview sheet: expanded row summary",
   },
   collapse: {

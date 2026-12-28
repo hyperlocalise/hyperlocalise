@@ -151,13 +151,13 @@ export const reportsFiltersMessages = defineMessages({
     description: "A job's state in the job picker",
   },
   taskStatusWaitingForReview: {
-    id: "TGIUf8CbQn",
-    defaultMessage: "Waiting for review",
+    id: "3DMcq23XxP",
+    defaultMessage: "Needs review",
     description: "A job's state in the job picker",
   },
   taskStatusSucceeded: {
-    id: "XUQD9cHNaL",
     defaultMessage: "Done",
+    id: "XUQD9cHNaL",
     description: "A job's state in the job picker",
   },
   taskStatusCancelled: {

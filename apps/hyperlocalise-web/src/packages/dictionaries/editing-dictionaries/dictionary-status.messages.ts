@@ -47,8 +47,8 @@ export const dictionaryStatusMessages = defineMessages({
   },
   draftTooltip: {
     defaultMessage:
-      "Not used by spellcheck yet. Activate it to accept these words in assigned projects.",
-    id: "RyYtzzZtJg",
+      "Not used by spellcheck yet. Turn it on to accept these words in assigned projects.",
+    id: "qwlxP+lT4c",
     description: "Tooltip on a Draft status badge in the dictionaries list",
   },
   archivedTooltip: {
@@ -67,8 +67,8 @@ export const dictionaryStatusMessages = defineMessages({
     description: "Accessible label of the check mark on the dictionary's current status",
   },
   draftBannerTitle: {
-    defaultMessage: "This dictionary is a draft. Projects won't use it until you activate it.",
-    id: "bZK8eHCn2b",
+    defaultMessage: "This dictionary is a draft. Projects won't use it until you turn it on.",
+    id: "26UuRvxLau",
     description: "Banner title on a draft dictionary",
   },
   draftBannerProjects: {
@@ -83,8 +83,8 @@ export const dictionaryStatusMessages = defineMessages({
     description: "Banner detail on a draft dictionary that is not assigned to any project",
   },
   activate: {
-    defaultMessage: "Activate",
-    id: "9oa0BkV+3V",
+    defaultMessage: "Turn on",
+    id: "CGqtv7hqzf",
     description: "Button that makes a draft dictionary active",
   },
   restore: {

@@ -866,7 +866,7 @@ describe("DictionaryDetailPageContent", () => {
     });
     renderDetailPage({ canWriteDictionaries: true });
 
-    await user.click(await screen.findByRole("button", { name: "Activate" }));
+    await user.click(await screen.findByRole("button", { name: "Turn on" }));
 
     await waitFor(() => {
       expect(apiMocks.update).toHaveBeenCalledWith(

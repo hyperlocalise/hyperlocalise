@@ -112,13 +112,13 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   cancel: { defaultMessage: "Cancel", id: "E/lJPiTTAo", description: "Cancel CAT behavior change" },
   confirmEnable: {
-    defaultMessage: "Enable merging",
-    id: "CPgNVBCSrU",
+    defaultMessage: "Turn on merging",
+    id: "pMJJgSwHhO",
     description: "Confirm enabling identical string merging",
   },
   confirmDisable: {
-    defaultMessage: "Disable merging",
-    id: "HtM5Jg2cRQ",
+    defaultMessage: "Turn off merging",
+    id: "89T+S9rGil",
     description: "Confirm disabling identical string merging",
   },
   loadError: {

@@ -56,8 +56,8 @@ export const domainAuditMessages = defineMessages({
     description: "Deep audit run status: running checks on rendered pages",
   },
   statusSucceeded: {
-    defaultMessage: "Complete",
-    id: "yRoTNR8RVX",
+    defaultMessage: "Done",
+    id: "uemf/TWM43",
     description: "Deep audit run status: finished successfully",
   },
   statusFailed: {
@@ -207,18 +207,18 @@ export const domainAuditMessages = defineMessages({
     description: "How many page templates a deep audit check found issues on",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "aw3ygbRl64",
+    defaultMessage: "View issues",
+    id: "1/jz9R5eN8",
     description: "Button that filters the findings list to one check",
   },
   findingsTitle: {
-    defaultMessage: "Findings",
-    id: "GhWCzPPWmj",
+    defaultMessage: "Issues",
+    id: "BsMxufX661",
     description: "Heading of the deep audit findings list",
   },
   findingsCount: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}}",
-    id: "ar3vgqaNUj",
+    defaultMessage: "{count, plural, one {# issue} other {# issues}}",
+    id: "MHGgvnCeaP",
     description: "Number of deep audit findings matching the filters",
   },
   filterSeverity: {
@@ -242,8 +242,8 @@ export const domainAuditMessages = defineMessages({
     description: "Filter option that shows every value",
   },
   filterCheck: {
-    defaultMessage: "Showing findings for {title}",
-    id: "DNGDl5v9Mv",
+    defaultMessage: "Showing issues for {title}",
+    id: "CsyqAx5j+U",
     description: "Shown when the deep audit findings list is filtered to one check",
   },
   clearCheck: {

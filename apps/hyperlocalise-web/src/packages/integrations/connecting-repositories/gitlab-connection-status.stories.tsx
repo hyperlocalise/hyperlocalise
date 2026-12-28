@@ -33,7 +33,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Working: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("status")).toHaveTextContent(/pull and send merge requests/);
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      /import files and send merge requests/,
+    );
   },
 };
 

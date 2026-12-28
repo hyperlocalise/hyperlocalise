@@ -22,7 +22,7 @@ const meta = {
   title: "UI/StatusBadge",
   component: StatusBadge,
   tags: ["autodocs"],
-  args: { status: "waiting", children: "Waiting for review" },
+  args: { status: "waiting", children: "Needs review" },
 } satisfies Meta<typeof StatusBadge>;
 
 export default meta;
@@ -34,13 +34,13 @@ const KINDS: { status: StatusKind; meaning: string; names: string[] }[] = [
   { status: "waiting", meaning: "Waits for a person", names: ["Needs review", "Not verified"] },
   { status: "problem", meaning: "Partly wrong", names: ["Partly imported", "Out of date"] },
   { status: "failed", meaning: "Went wrong", names: ["Failed", "Rejected"] },
-  { status: "done", meaning: "Went well, or is on", names: ["Completed", "Live", "Connected"] },
-  { status: "stopped", meaning: "Over or off", names: ["Cancelled", "Revoked", "Disabled"] },
+  { status: "done", meaning: "Went well, or is on", names: ["Done", "Live", "Connected"] },
+  { status: "stopped", meaning: "Over or off", names: ["Cancelled", "Revoked", "Turned off"] },
 ];
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Waiting for review")).toBeVisible();
+    await expect(canvas.getByText("Needs review")).toBeVisible();
   },
 };
 

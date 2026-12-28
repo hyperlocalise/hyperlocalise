@@ -201,8 +201,8 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Badge on a unit that an import leaves out",
   },
   keptTranslation: {
-    defaultMessage: "In the memory: {text}",
-    id: "Ss9EW6foHF",
+    defaultMessage: "In the TM: {text}",
+    id: "gug93+kQqf",
     description: "The translation that stays because an import skips a different one",
   },
   downloadReport: {
@@ -237,8 +237,8 @@ export const memoryImportReviewMessages = defineMessages({
     description: "Reason units of an import are left out",
   },
   reasonSourceExists: {
-    defaultMessage: "The memory already has a different translation",
-    id: "Q/xWGGO+O7",
+    defaultMessage: "The TM already has a different translation",
+    id: "eCbtIsmYxu",
     description: "Reason units of an import are left out: existing entries are kept",
   },
   reasonRepeated: {

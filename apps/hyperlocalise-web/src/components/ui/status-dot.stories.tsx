@@ -29,7 +29,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const STATES: { tone: StatusDotTone; name: string }[] = [
-  { tone: "success", name: "Reviewed" },
+  { tone: "success", name: "Approved" },
   { tone: "warning", name: "Needs review" },
   { tone: "destructive", name: "Failed" },
   { tone: "primary", name: "Admitted" },

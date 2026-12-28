@@ -115,12 +115,10 @@ describe("getJobDisplayStatusMessage", () => {
 
   it("keeps the job statuses for AI jobs and jobs mirrored from a provider", () => {
     expect(label({ kind: "translation", status: "queued" })).toBe("Queued");
-    expect(label({ kind: "translation", status: "succeeded" })).toBe("Succeeded");
-    expect(label({ ...translateTask, assigneeType: "agent", status: "succeeded" })).toBe(
-      "Succeeded",
-    );
+    expect(label({ kind: "translation", status: "succeeded" })).toBe("Done");
+    expect(label({ ...translateTask, assigneeType: "agent", status: "succeeded" })).toBe("Done");
     expect(
       label({ ...proofreadTask, status: "waiting_for_review", externalProviderKind: "crowdin" }),
-    ).toBe("Waiting for review");
+    ).toBe("Needs review");
   });
 });

@@ -141,7 +141,7 @@ export const AgentRunning: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Agent is translating" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findAllByText("144 of 240 proposals drafted")).not.toHaveLength(0);
+    await expect(await canvas.findAllByText("144 of 240 suggestions drafted")).not.toHaveLength(0);
   },
 };
 

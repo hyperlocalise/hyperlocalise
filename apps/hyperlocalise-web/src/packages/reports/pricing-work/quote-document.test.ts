@@ -53,7 +53,7 @@ describe("quoteDocument", () => {
     expect(html).toContain("8,270 units have no rate and are not in the total.");
   });
 
-  it("notes when a line is estimated from memory match for post-edit pay", () => {
+  it("notes when a line is estimated from TM matches for post-edit pay", () => {
     const html = quoteDocument(
       intl,
       {
@@ -64,7 +64,7 @@ describe("quoteDocument", () => {
       details,
       sender,
     );
-    expect(html).toContain("Lines set to post-edit pricing are estimated from memory match");
+    expect(html).toContain("Lines set to post-edit pricing are estimated from TM matches");
   });
 
   it.each([

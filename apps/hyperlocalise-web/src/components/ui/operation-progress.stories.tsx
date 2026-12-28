@@ -99,7 +99,7 @@ export const SlowOperation: Story = {
 
 /** `layout="inline"` fits the row of a toolbar. */
 export const InToolbar: Story = {
-  args: { layout: "inline", label: "Ignoring findings", completed: 300, total: 840, failed: 100 },
+  args: { layout: "inline", label: "Ignoring QA issues", completed: 300, total: 840, failed: 100 },
   render: (args) => (
     <Box border="standard" borderRadius="medium" background="surface" padding="1u">
       <Row spacing="1u" wrap="wrap" alignY="center">

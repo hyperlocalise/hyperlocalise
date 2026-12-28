@@ -104,8 +104,8 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   taskQaMustFix: {
     defaultMessage:
-      "{count, plural, one {# QA finding must be fixed} other {# QA findings must be fixed}} before this job can be marked done. Fix the translations, or ask a manager to ignore the findings.",
-    id: "yyGRQz41DM",
+      "{count, plural, one {# QA issue must be fixed} other {# QA issues must be fixed}} before this job can be marked done. Fix the translations, or ask a manager to ignore the issues.",
+    id: "HURkx07Et4",
     description:
       "Error toast when marking a job done while findings from must-fix QA checks are still open on its file",
   },

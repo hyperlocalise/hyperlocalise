@@ -143,8 +143,8 @@ export const inboxNotificationsMessages = defineMessages({
       "Short label for the notification type about proposed glossary terms that wait for the reader's review",
   },
   reviewProposals: {
-    defaultMessage: "Review proposals",
-    id: "w9aEIpRDfP",
+    defaultMessage: "Review suggestions",
+    id: "+ACRCSkRSz",
     description:
       "Inbox panel for proposed glossary terms: button that opens the glossary's review queue",
   },
@@ -287,8 +287,8 @@ export const inboxNotificationsMessages = defineMessages({
   },
   sourceChangedPanel: {
     defaultMessage:
-      "{count, plural, one {The source text of # approved string changed, so its translation is in review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations are in review again. Check that they still fit.}}",
-    id: "9lqA2wJ/6d",
+      "{count, plural, one {The source text of # approved string changed, so its translation needs review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations need review again. Check that they still fit.}}",
+    id: "2VMGcFwujS",
     description: "Inbox panel for changed source text: what happened and what the reader does next",
   },
   sourceChangedFiles: {
@@ -385,8 +385,8 @@ export const inboxNotificationsMessages = defineMessages({
       "Inbox notification preview when the reader is assigned a job and we do not know by whom",
   },
   jobReadyForReview: {
-    defaultMessage: "This job is ready for your review",
-    id: "vzBNXFf/lJ",
+    defaultMessage: "This job needs your review",
+    id: "SzSl4PsXXZ",
     description: "Inbox notification preview when a job assigned to the reader reaches review",
   },
   jobOpened: {
@@ -413,8 +413,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Inbox filter and badge label for job assignment notifications",
   },
   jobReadyForReviewType: {
-    defaultMessage: "Ready for review",
-    id: "9Y72Akzq1G",
+    defaultMessage: "Needs review",
+    id: "QQX0ku2N0K",
     description: "Inbox filter and badge label for job ready-for-review notifications",
   },
   jobAvailable: {
@@ -642,8 +642,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Reason a proposed glossary term was rejected: it breaks the style guide",
   },
   glossaryPanelLabel: {
-    defaultMessage: "Glossary proposal",
-    id: "JT4gZLxQya",
+    defaultMessage: "Term suggestion",
+    id: "h7jqNsWrvq",
     description: "Accessible label of the inbox panel about a reviewed glossary proposal",
   },
   glossaryPanelReason: {
