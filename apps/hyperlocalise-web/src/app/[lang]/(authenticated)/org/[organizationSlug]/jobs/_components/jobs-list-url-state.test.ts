@@ -77,6 +77,17 @@ describe("jobs-list-url-state", () => {
     expect(parseJobsListSearchParams(new URLSearchParams("due=soon")).plan).toBeUndefined();
   });
 
+  it("keeps a sort by a column in the URL, and in a saved view", () => {
+    const state = parseJobsListSearchParams(new URLSearchParams("sort=-due"));
+    expect(state.fieldSort).toEqual({ fieldId: "due", descending: true });
+    expect(buildJobsListHref("/org/acme/jobs", state)).toBe("/org/acme/jobs?sort=-due");
+    const { read, write } = jobsListViewFormat("workspace");
+    expect(read(write(state))?.fieldSort).toEqual(state.fieldSort);
+    expect(parseJobsListSearchParams(new URLSearchParams("sort=languages"))).not.toHaveProperty(
+      "fieldSort",
+    );
+  });
+
   it("ignores unknown status values", () => {
     expect(parseJobsListSearchParams(new URLSearchParams({ status: "nope" })).status).toBe("all");
   });

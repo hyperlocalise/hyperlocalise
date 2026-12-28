@@ -37,6 +37,7 @@ import {
 } from "./job-row";
 import type { FieldTableSource } from "@/components/custom-fields/use-field-table";
 import { NO_CUSTOM_FIELD_VALUES } from "@/packages/custom-fields/defining-fields/custom-field";
+import type { TableSort } from "@/components/ui/table-column-layout";
 import { fieldSearchText } from "@/packages/custom-fields/listing-by-fields/field-list";
 import { WorkspaceJobActions } from "./workspace-job-selection-bar";
 import type { JobListSelection } from "@/packages/jobs/tracking-jobs/job-list";
@@ -420,6 +421,10 @@ export const JobsPageView = observer(function JobsPageView({
     (shownFields !== undefined && (pageStore?.fieldFilters.length ?? 0) > 0);
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
+  const sorting = pageStore && {
+    sort: pageStore.listSort,
+    onSortChange: (sort: TableSort | null) => pageStore.setListSort(sort),
+  };
 
   const renderNativeSection = (
     actions?: Pick<ComponentProps<typeof JobsSection>, "selectionBar" | "editing">,
@@ -437,6 +442,7 @@ export const JobsPageView = observer(function JobsPageView({
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
+      {...sorting}
       selection={nativeSelection}
       title={nativeJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.nativeJobsDescription)}
@@ -476,6 +482,7 @@ export const JobsPageView = observer(function JobsPageView({
       organizationSlug={organizationSlug}
       projectId={projectId}
       renderJobLink={renderJobLink}
+      {...sorting}
       title={tmsJobsTitle}
       description={intl.formatMessage(jobsPageViewMessages.tmsJobsDescription)}
       view={listViewMode}

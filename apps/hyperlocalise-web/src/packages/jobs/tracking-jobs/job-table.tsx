@@ -32,6 +32,7 @@ import { JobRowName } from "./describing-jobs/job-row-name";
 import type { JobListSelection } from "./job-list";
 import { jobListMessages } from "./job-list.messages";
 import { useJobRowMenu, type JobMenuEditing } from "./job-row-menu";
+import { sortJobs } from "./job-sort";
 import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
 import { jobTableMessages as messages } from "./job-table.messages";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
@@ -52,6 +53,7 @@ export function useJobTableColumns({
     label: intl.formatMessage(messages.project),
     width: "medium",
     minRem: 6,
+    sortable: true,
     render: ({ job }) => (
       <Text size="small" lineClamp={1} dir="auto" lang="">
         {job.projectName ?? intl.formatMessage(jobListMessages.workspaceFallback)}
@@ -65,6 +67,7 @@ export function useJobTableColumns({
       label: intl.formatMessage(messages.status),
       width: "medium",
       minRem: 9.5,
+      sortable: true,
       render: ({ job }) => (
         <StatusBadge
           status={isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued"}
@@ -86,12 +89,16 @@ export function useJobTableColumns({
       kind: "date",
       label: intl.formatMessage(messages.due),
       width: "compact",
+      sortable: true,
       render: ({ job }) => <JobDueDate job={job} now={now} />,
     },
   ];
 }
 
-/** Jobs with a column for each of the workspace's own fields, in the order they come in. */
+/**
+ * Jobs with a column for each of the workspace's own fields. Jobs sorted by a field are shown in the
+ * order they come in, because the service sorts those.
+ */
 export function JobTable({
   jobs,
   fields,
@@ -122,11 +129,16 @@ export function JobTable({
   const intl = useIntl();
   const columns = useJobTableColumns({ showProject, now });
   const menuOf = useJobRowMenu({ renderJobLink, editing });
+  const { sort } = fields.view;
+  const sorted = sort
+    ? sortJobs(jobs, { columnId: sort.fieldId, descending: sort.descending }, intl.locale)
+    : jobs;
   return (
     <FieldTable
       label={intl.formatMessage(messages.label)}
       nameLabel={intl.formatMessage(messages.job)}
-      rows={jobs.map((job) => ({
+      nameSortable
+      rows={sorted.map((job) => ({
         id: job.id,
         name: job.name,
         values: job.fieldValues ?? NO_CUSTOM_FIELD_VALUES,

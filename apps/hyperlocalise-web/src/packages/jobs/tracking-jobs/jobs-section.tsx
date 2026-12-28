@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowDownIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -19,6 +19,7 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import type { TableSort } from "@/components/ui/table-column-layout";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 
@@ -78,26 +79,31 @@ function TableTitle({ fields, showProject }: { fields: FieldTableData; showProje
   );
 }
 
-function ListHeader({ showProject }: { showProject: boolean }) {
+function ListHeader({ showProject, sort }: { showProject: boolean; sort: TableSort | null }) {
   const columns = useJobListColumns({ showProject });
   const table = useJobListLayout();
+  const sortedBy = sort && columns.find(({ id }) => id === sort.columnId);
+  const SortIcon = sortedBy && !sort.descending ? ArrowUpIcon : ArrowDownIcon;
   return (
     <Row spacing="0" alignX="spaceBetween" alignY="center">
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.allJobs} />
       </Title>
       <Row spacing="1u" alignY="center" width="auto" constrainChildren={false}>
-        <Row
-          tagName="span"
-          spacing="0.5u"
-          alignY="center"
-          textSize="small"
-          textTone="subtle"
-          width="auto"
-        >
-          <ArrowDownIcon aria-hidden className="size-4" />
-          <FormattedMessage {...messages.lastUpdated} />
-        </Row>
+        {/* On wider screens the heading of the column has the arrow. */}
+        <Box hideAbove="small">
+          <Row
+            tagName="span"
+            spacing="0.5u"
+            alignY="center"
+            textSize="small"
+            textTone="subtle"
+            width="auto"
+          >
+            <SortIcon aria-hidden className="size-4" />
+            {sortedBy ? sortedBy.label : <FormattedMessage {...messages.lastUpdated} />}
+          </Row>
+        </Box>
         {/* On phones the rows have no columns. */}
         <Box hideBelow="small">
           <TableColumnsMenu columns={columns} table={table} />
@@ -145,6 +151,8 @@ export function JobsSection({
   editing,
   fields,
   notice,
+  sort = null,
+  onSortChange,
   renderJobLink,
 }: {
   /** Shown above the board. The list has its own heading. */
@@ -175,6 +183,10 @@ export function JobsSection({
   fields?: FieldTableData;
   /** Why a value of the table was not saved. */
   notice?: ReactNode;
+  /** The column the list is sorted by. The table has its own in `fields`. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
   renderJobLink: JobLinkRenderer;
 }) {
   const intl = useIntl();
@@ -197,7 +209,7 @@ export function JobsSection({
       ) : table ? (
         <TableTitle fields={table} showProject={showProject} />
       ) : (
-        <ListHeader showProject={showProject} />
+        <ListHeader showProject={showProject} sort={sort} />
       )}
       {table ? notice : null}
       {error ? (
@@ -218,7 +230,7 @@ export function JobsSection({
       ) : table ? (
         <JobTable {...collection} fields={table} selection={selection} />
       ) : (
-        <JobList {...collection} selection={selection} />
+        <JobList {...collection} selection={selection} sort={sort} onSortChange={onSortChange} />
       )}
       {selectionBar}
     </Rows>
