@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const audienceLibraryMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Audiences",
+    id: "7aXR5GE17f",
+    description: "Names the list of audiences for screen readers",
+  },
   actionsColumn: {
     defaultMessage: "Actions",
     id: "EWDNm0y6Mp",

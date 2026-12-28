@@ -193,6 +193,19 @@ export function formatScheduleRange(
   return `${formatter.format(new Date(startAt))} – ${formatter.format(new Date(endAt))}`;
 }
 
+/** The days of `formatScheduleRange` without the times, for a list. */
+export function formatScheduleDays(
+  startAt: string,
+  endAt: string,
+  timeZone: string,
+  locale: string,
+): string {
+  return new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "medium" }).formatRange(
+    new Date(startAt),
+    new Date(endAt),
+  );
+}
+
 export function isScheduleExpired(endAt: string): boolean {
   return new Date(endAt).getTime() < Date.now();
 }

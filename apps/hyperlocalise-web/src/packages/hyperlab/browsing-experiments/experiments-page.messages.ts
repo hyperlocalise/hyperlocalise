@@ -13,6 +13,11 @@
 import { defineMessages } from "react-intl";
 
 export const experimentsPageMessages = defineMessages({
+  columnDates: {
+    defaultMessage: "Dates",
+    id: "0QATdrkKob",
+    description: "List column: the first and the last day of the experiment",
+  },
   experimentsEmptyTitle: {
     defaultMessage: "No experiments yet",
     id: "S8IeRUW8pF",

@@ -25,27 +25,16 @@ import {
 } from "@/components/ui/table";
 import { TypographyP } from "@/components/ui/typography";
 
+/** A small table inside a page, such as the versions of one experiment. A list is a `ListTable`. */
 export function HyperlabTable({
   headers,
-  rows = "slide",
   children,
 }: {
   headers: ReactNode[];
-  /**
-   * On a phone, `stack` puts the cells of a row one under the other, for a list of things. Give the
-   * cells a `label` then. `slide` keeps every column.
-   */
-  rows?: "slide" | "stack";
   children: ReactNode;
 }) {
   return (
-    <Table
-      stickyFirstColumn={rows === "slide"}
-      stackBelow={rows === "stack" ? "small" : undefined}
-      density="comfortable"
-      minWidth="large"
-      frame="outline"
-    >
+    <Table stickyFirstColumn density="comfortable" minWidth="large" frame="outline">
       <TableHeader background="muted">
         <TableRow>
           {headers.map((header, index) => (
@@ -72,7 +61,7 @@ export function HyperlabTableRow({
 export function HyperlabTableCell({
   children,
   ...props
-}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow" | "label" | "stackAtEnd"> & {
+}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow"> & {
   children: ReactNode;
 }) {
   return (
