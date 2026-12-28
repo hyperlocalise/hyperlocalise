@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { reaction } from "mobx";
 
@@ -28,7 +28,10 @@ import { resolveCatFileIdentity } from "@/components/content-editor/project-file
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import type { ContentEditorCell } from "@/packages/content-editor/working-together/conflicts-store";
 import type { ContentEditorSegmentFileIdentityLookupRef } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import { useContentEditorSegmentCommentsQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-comments";
+import {
+  createSegmentCommentsQuerySource,
+  useContentEditorSegmentCommentsQueryOptionsFactory,
+} from "@/components/content-editor/project-file/use-content-editor-segment-comments";
 import {
   createSegmentTargetQuerySource,
   useContentEditorSegmentTargetQueryOptionsFactory,
@@ -145,18 +148,40 @@ export function ContentEditorWorkspaceLazySegmentSync({
     retainedSegmentIdentityRef,
   ]);
 
-  const ports = useMemo<ContentEditorSegmentQueryPorts>(() => {
+  // Each row's query key uses the row's own file in All Files, else the file's.
+  const identityFor = useMemo(() => {
     const fileIdentity = resolveCatFileIdentity({
       externalResourceId,
       resourceType,
       contentEditorFile,
     });
-    // Each row's query key uses the row's own file in All Files, else the file's.
-    const identityFor = (segmentId: string) =>
-      segmentTargetQueryIdentity(queueSegmentsById(contentEditorFile)?.get(segmentId), {
-        sourcePath,
-        ...fileIdentity,
-      });
+    return (segmentId: string) =>
+      segmentTargetQueryIdentity(
+        // The store keeps the selected row after its queue page is evicted.
+        queueSegmentsById(contentEditorFile)?.get(segmentId) ??
+          store.queue.segmentMeta.get(segmentId),
+        { sourcePath, ...fileIdentity },
+      );
+  }, [contentEditorFile, externalResourceId, resourceType, sourcePath, store]);
+  // Every queue page changes it, and must not attach the comments again.
+  const identityForRef = useRef(identityFor);
+  useLayoutEffect(() => {
+    identityForRef.current = identityFor;
+  }, [identityFor]);
+  useLayoutEffect(
+    () =>
+      store.attachServerCommentsSource(
+        createSegmentCommentsQuerySource(queryClient, {
+          organizationSlug,
+          projectId,
+          targetLocale,
+          identityFor: (segmentId) => identityForRef.current(segmentId),
+        }),
+      ),
+    [organizationSlug, projectId, queryClient, store, targetLocale],
+  );
+
+  const ports = useMemo<ContentEditorSegmentQueryPorts>(() => {
     const scope = { organizationSlug, projectId, targetLocale };
 
     return {
@@ -185,13 +210,11 @@ export function ContentEditorWorkspaceLazySegmentSync({
     commentsQueryOptions,
     contentEditorFile,
     enabled,
-    externalResourceId,
     fileScopeKey,
+    identityFor,
     organizationSlug,
     projectId,
     queryClient,
-    resourceType,
-    sourcePath,
     targetLocale,
     targetQueryOptions,
   ]);
