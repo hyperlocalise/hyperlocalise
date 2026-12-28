@@ -67,6 +67,48 @@ function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
   }
 }
 
+/** Who approved or added the match, its project and when it last changed, as far as known. */
+function TmMatchProvenance({
+  match,
+  hiddenDetails,
+}: {
+  match: ContentEditorTranslationMemoryMatch;
+  hiddenDetails: readonly ContentEditorTmMatchDetail[];
+}) {
+  const intl = useIntl();
+  const { approvedBy, addedBy, projectName, lastChangedAt } = match.provenance ?? {};
+  const person = approvedBy ?? addedBy;
+  const showPerson = Boolean(person) && !hiddenDetails.includes("person");
+  const showProject = Boolean(projectName) && !hiddenDetails.includes("project");
+  const showChanged = Boolean(lastChangedAt) && !hiddenDetails.includes("changed");
+  if (!showPerson && !showProject && !showChanged) return null;
+  return (
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+      {showPerson ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage
+            {...(approvedBy ? tmMatchesMessages.matchApprovedBy : tmMatchesMessages.matchAddedBy)}
+            values={{ name: person }}
+          />
+        </Text>
+      ) : null}
+      {showProject ? (
+        <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+          <FormattedMessage {...tmMatchesMessages.matchProject} values={{ project: projectName }} />
+        </Text>
+      ) : null}
+      {showChanged ? (
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <FormattedMessage
+            {...tmMatchesMessages.matchChanged}
+            values={{ date: intl.formatDate(lastChangedAt, { dateStyle: "medium" }) }}
+          />
+        </Text>
+      ) : null}
+    </Row>
+  );
+}
+
 type OnTmSegmentMutated = (
   match: ContentEditorTranslationMemoryMatch,
   change: ContentEditorTmSegmentChange,
@@ -249,6 +291,7 @@ function TranslationMemoryRow({
               />
             </Button>
           ) : null}
+          <TmMatchProvenance match={match} hiddenDetails={hiddenDetails} />
         </Rows>
       </Rows>
     </li>

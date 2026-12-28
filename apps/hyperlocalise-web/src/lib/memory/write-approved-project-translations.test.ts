@@ -182,6 +182,49 @@ describe("approved translations in project memories", () => {
     ]);
   });
 
+  it("records who approved the text, and forgets them when the next approver is unknown", async () => {
+    const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
+    await new ProjectTranslationService().importApprovedTranslationsFromEntries({
+      organizationId,
+      projectId,
+      sourcePath: "en.json",
+      targetLocale: "fr",
+      entries: { open: "Ouvrir" },
+    });
+    const [translation] = await db
+      .select({ id: schema.projectTranslations.id })
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, projectId));
+    const reviewerId = userIds.at(-1)!;
+    const writeReviewedBy = async (reviewedByUserId: string | null, reviewedAt: Date | null) => {
+      await db
+        .update(schema.projectTranslations)
+        .set({ reviewedByUserId, reviewedAt })
+        .where(eq(schema.projectTranslations.id, translation!.id));
+      await writeApprovedTranslationsToProjectMemories(db, {
+        organizationId,
+        projectId,
+        translationIds: [translation!.id],
+      });
+      return db
+        .select({
+          reviewedByUserId: schema.memoryEntries.reviewedByUserId,
+          reviewedAt: schema.memoryEntries.reviewedAt,
+          modifiedByUserId: schema.memoryEntries.modifiedByUserId,
+        })
+        .from(schema.memoryEntries)
+        .where(eq(schema.memoryEntries.memoryId, memoryIds[0]!));
+    };
+
+    const reviewedAt = new Date("2026-12-03T09:00:00.000Z");
+    expect(await writeReviewedBy(reviewerId, reviewedAt)).toEqual([
+      { reviewedByUserId: reviewerId, reviewedAt, modifiedByUserId: reviewerId },
+    ]);
+    expect(await writeReviewedBy(null, null)).toEqual([
+      { reviewedByUserId: null, reviewedAt: null, modifiedByUserId: null },
+    ]);
+  });
+
   it("does not write an import sent for review", async () => {
     const { organizationId, projectId, memoryIds } = await seedProject([{ writable: true }]);
 

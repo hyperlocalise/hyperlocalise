@@ -2640,6 +2640,13 @@
       "when": 1798410966078,
       "tag": "0377_user_table_layouts",
       "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1798428736763,
+      "tag": "0378_slippery_mandrill",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ const settings: MemorySettings = {
   suggestionMinScore: 75,
   draftPenalty: 5,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [
     { locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true },
     { locales: ["de-AT", "de-CH"], fallbackLocale: "de-DE", enabled: true },
@@ -56,6 +57,17 @@ export const Default: Story = {
 };
 
 export const NoRules: Story = { args: { settings: { ...settings, localeFallbacks: [] } } };
+
+export const HidePeopleAndProjects: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByRole("radio", { name: "Everyone except vendors" })).toBeChecked();
+    await userEvent.click(
+      canvas.getByRole("radio", { name: "Only admins and localization managers" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save settings" }));
+    await expect(args.onSave).toHaveBeenCalledWith({ provenanceVisibility: "managers" });
+  },
+};
 
 export const NotSaved: Story = {
   args: {

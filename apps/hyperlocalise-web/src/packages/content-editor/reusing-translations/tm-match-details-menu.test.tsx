@@ -34,6 +34,11 @@ const match: ContentEditorTranslationMemoryMatch = {
   matchLocale: "fr-FR",
   contextLabel: "Product memory",
   needsReview: true,
+  provenance: {
+    approvedBy: "Ada Lovelace",
+    projectName: "Mobile app",
+    lastChangedAt: "2026-12-03T12:00:00.000Z",
+  },
 };
 
 const DETAIL_TEXTS = {
@@ -42,6 +47,9 @@ const DETAIL_TEXTS = {
   kind: "Fuzzy match",
   penalty: "10% penalty",
   adapted: "Numbers and tags updated",
+  person: "Approved by Ada Lovelace",
+  project: "Project: Mobile app",
+  changed: "Changed Dec 3, 2026",
 };
 
 describe("ContentEditorTmMatchList details", () => {
@@ -66,6 +74,18 @@ describe("ContentEditorTmMatchList details", () => {
     expect(row).toHaveTextContent("85%");
     expect(row).toHaveTextContent("Needs review");
     expect(row).toHaveTextContent("From French (France)");
+  });
+
+  it("says who added a match that nobody is known to have approved", () => {
+    renderWithIntl(
+      <ContentEditorTmMatchList
+        matches={[{ ...match, provenance: { addedBy: "Grace Hopper" } }]}
+      />,
+    );
+    const row = screen.getByRole("listitem");
+    expect(row).toHaveTextContent("Added by Grace Hopper");
+    expect(row).not.toHaveTextContent("Project:");
+    expect(row).not.toHaveTextContent("Changed");
   });
 
   it("offers Show more for a long source only while the source shows", () => {

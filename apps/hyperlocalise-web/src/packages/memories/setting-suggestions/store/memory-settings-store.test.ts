@@ -20,6 +20,7 @@ const saved: MemorySettings = {
   suggestionMinScore: 50,
   draftPenalty: 0,
   autoAddFromProjects: true,
+  provenanceVisibility: "workspace",
   localeFallbacks: [{ locales: ["fr-CA"], fallbackLocale: "fr-FR", enabled: true }],
 };
 
@@ -30,6 +31,10 @@ describe("MemorySettingsStore", () => {
     store.setDraftPenaltyText("5");
     expect(store.changes).toEqual({ draftPenalty: 5 });
     store.setDraftPenaltyText("0");
+    expect(store.isDirty).toBe(false);
+    store.setProvenanceVisibility("managers");
+    expect(store.changes).toEqual({ provenanceVisibility: "managers" });
+    store.setProvenanceVisibility("workspace");
     expect(store.isDirty).toBe(false);
     store.updateRule(store.rules[0]!.key, { enabled: false });
     expect(store.changes).toEqual({

@@ -34,6 +34,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { List, ListItem } from "@/components/ui/list";
 import { Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/typography";
@@ -49,7 +50,7 @@ import {
   type FallbackRule,
 } from "./store/memory-settings-store";
 import { FallbackLocalesField } from "./choosing-locales/fallback-locales-field";
-import type { MemorySettings } from "./memory-settings";
+import type { MemoryProvenanceVisibility, MemorySettings } from "./memory-settings";
 import { memorySettingsMessages as messages } from "./memory-settings.messages";
 
 const PROBLEMS = {
@@ -327,6 +328,32 @@ export const MemorySettingsForm = observer(function MemorySettingsForm({
             </FieldDescription>
           </FieldContent>
         </Field>
+      </Section>
+      <Section
+        title={<FormattedMessage {...messages.provenanceTitle} />}
+        description={<FormattedMessage {...messages.provenanceDescription} />}
+      >
+        <RadioGroup
+          aria-label={intl.formatMessage(messages.provenanceLabel)}
+          value={store.provenanceVisibility}
+          disabled={disabled}
+          onValueChange={(value) =>
+            store.setProvenanceVisibility(value as MemoryProvenanceVisibility)
+          }
+        >
+          <RadioGroupItem value="workspace">
+            <FormattedMessage {...messages.provenanceWorkspace} />
+          </RadioGroupItem>
+          <RadioGroupItem value="managers">
+            <FormattedMessage {...messages.provenanceManagers} />
+          </RadioGroupItem>
+          <RadioGroupItem value="everyone">
+            <FormattedMessage {...messages.provenanceEveryone} />
+          </RadioGroupItem>
+        </RadioGroup>
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.provenanceHidden} />
+        </Text>
       </Section>
       {failure.notice}
       <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">

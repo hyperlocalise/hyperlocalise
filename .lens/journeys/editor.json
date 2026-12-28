@@ -285,6 +285,11 @@
                   "who": "Translator"
                 },
                 {
+                  "id": "editor.suggest.memory.provenance",
+                  "title": "See who approved a match, its project and when it changed",
+                  "who": "Translator"
+                },
+                {
                   "id": "editor.suggest.memory.details",
                   "title": "Choose which details of a memory match are shown",
                   "who": "Translator"

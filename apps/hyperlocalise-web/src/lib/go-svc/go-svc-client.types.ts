@@ -793,6 +793,8 @@ export type MemorySettings = {
   suggestionMinScore: number;
   draftPenalty: number;
   autoAddFromProjects: boolean;
+  /** Who sees the people and projects behind the entries. `workspace` leaves vendors out. */
+  provenanceVisibility: "everyone" | "workspace" | "managers";
   localeFallbacks: MemoryLocaleFallback[];
 };
 

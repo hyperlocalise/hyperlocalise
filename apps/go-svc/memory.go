@@ -319,20 +319,24 @@ type memoryRecord struct {
 	SourceLocale *string `json:"sourceLocale"`
 	// readLocales are the only target languages the reader may see, or nil for every language.
 	readLocales []string
+	// hideProvenance says the reader may not see who and which project an entry comes from
+	// (memory-provenance.go).
+	hideProvenance bool
 }
 
-const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at, m.source_locale, m.target_locales`
+const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at, m.source_locale, m.target_locales, m.provenance_visibility`
 
 func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 	var m memoryRecord
 	var created, updated time.Time
 	var coverage, caps, targets []byte
 	var lastSynced, lastSyncErr *time.Time
+	var provenanceVisibility string
 	err := row.Scan(
 		&m.ID, &m.OrganizationID, &m.CreatedByUserID, &m.Name, &m.Description, &m.Status, &m.Source,
 		&m.ExternalProviderKind, &m.ExternalProjectID, &m.ExternalMemoryID, &coverage, &m.SegmentCount,
 		&m.SyncState, &m.CapabilityMode, &caps, &m.ExternalURL, &lastSynced, &lastSyncErr,
-		&m.LastSyncErrorMessage, &created, &updated, &m.SourceLocale, &targets,
+		&m.LastSyncErrorMessage, &created, &updated, &m.SourceLocale, &targets, &provenanceVisibility,
 	)
 	if err != nil {
 		return m, err
@@ -358,6 +362,7 @@ func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 	m.CreatedAt = formatMemoryTime(created)
 	m.UpdatedAt = formatMemoryTime(updated)
 	m.ResourceKind = memoryResourceKind(m)
+	m.hideProvenance = !seesMemoryProvenance(provenanceVisibility, actor.canWriteMemories(), false)
 	m.Capabilities = memoryCapabilitiesFor(actor, m)
 	return m, nil
 }
