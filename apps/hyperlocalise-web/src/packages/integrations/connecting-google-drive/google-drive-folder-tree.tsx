@@ -13,10 +13,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CaretRightIcon, FilePdfIcon, FolderIcon } from "@phosphor-icons/react";
+import { FilePdfIcon, FolderIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siGoogledocs, siGoogledrive, siGooglesheets, siGoogleslides } from "simple-icons";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,7 +28,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP, Text } from "@/components/ui/typography";
 import { GOOGLE_MIME } from "@/lib/google-drive/constants";
-import { cn } from "@/lib/primitives/cn";
 
 import { googleDriveFolderManagementMessages } from "./google-drive-folder-management.messages";
 
@@ -319,9 +319,7 @@ function DriveFolderTreeRow({
           aria-busy={isExpanding}
           aria-label={expandLabel}
         >
-          <CaretRightIcon
-            className={cn("size-4 transition-transform", node.expanded && "rotate-90")}
-          />
+          <DisclosureIcon open={node.expanded} className="size-4" />
         </Button>
       ) : (
         <span className="inline-flex size-6 shrink-0" aria-hidden />

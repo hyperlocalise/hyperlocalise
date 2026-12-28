@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { WorkspaceConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list";
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
@@ -359,7 +360,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
+                <ForwardIcon className="size-3.5" />
               </Button>
             ) : null}
             <Button

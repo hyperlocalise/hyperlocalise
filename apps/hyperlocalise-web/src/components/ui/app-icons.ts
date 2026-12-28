@@ -80,3 +80,6 @@ export {
   LockKeyIcon as PadlockIcon,
   LockKeyOpenIcon as OpenPadlockIcon,
 } from "@phosphor-icons/react/ssr";
+
+/** Back, forward and open. They turn around in right-to-left languages. */
+export { BackIcon, DisclosureIcon, ForwardIcon, NextIcon, PreviousIcon } from "./direction-icons";

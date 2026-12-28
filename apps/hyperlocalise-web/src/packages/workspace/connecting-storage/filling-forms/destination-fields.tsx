@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import { useId, useState, type ReactNode } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -139,10 +139,7 @@ export function Disclosure({
       <CollapsibleTrigger
         render={
           <Button type="button" variant="quiet" size="sm" flushStart>
-            <CaretDownIcon
-              data-icon="inline-start"
-              className={open ? "transition-transform" : "-rotate-90 transition-transform"}
-            />
+            <DisclosureIcon data-icon="inline-start" open={open} />
             <FormattedMessage {...label} />
           </Button>
         }

@@ -13,10 +13,10 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useCallback, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { useRoomBeside } from "@/components/ui/side-panel";
@@ -232,7 +232,7 @@ export function InboxPageView({
               {listHref ? (
                 <Box hideAbove="large" border="bottom" paddingX="1.5u" paddingY="0.5u">
                   <Button variant="ghost" size="sm" render={<Link href={listHref} />}>
-                    <ArrowLeftIcon className="rtl:-scale-x-100" />
+                    <BackIcon />
                     {intl.formatMessage(inboxListMessages.pageTitle)}
                   </Button>
                 </Box>

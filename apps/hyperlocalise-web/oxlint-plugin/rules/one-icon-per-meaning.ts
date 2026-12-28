@@ -61,12 +61,23 @@ const SHARED_LIST: Record<string, string> = {
   TicketIcon: "QueriesIcon",
 };
 
+/** Arrows and carets that keep pointing one way, and the ones that turn in right-to-left languages. */
+const DIRECTIONS: Record<string, string> = {
+  ArrowLeftIcon: "BackIcon",
+  ArrowRightIcon: "ForwardIcon",
+  CaretLeftIcon: "PreviousIcon",
+  CaretRightIcon: "NextIcon, or DisclosureIcon for a section that opens,",
+};
+
 function messageFor(name: string): string | null {
   if (Object.hasOwn(NEAR_TWINS, name)) {
     return `${name} looks almost the same as an icon we already use. Use ${NEAR_TWINS[name]}.`;
   }
   if (Object.hasOwn(SHARED_LIST, name)) {
     return `${name} stands for one feature or status. Use ${SHARED_LIST[name]} from ${APP_ICONS}, or another icon if you mean something else.`;
+  }
+  if (Object.hasOwn(DIRECTIONS, name)) {
+    return `${name} points the wrong way in right-to-left languages. Use ${DIRECTIONS[name]} from ${APP_ICONS}.`;
   }
   return null;
 }

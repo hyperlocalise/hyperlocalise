@@ -20,9 +20,10 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { CaretDownIcon, ArrowRightIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { DisclosureIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
@@ -373,8 +374,8 @@ export function GroupedTable<T>({
                   >
                     {group.count}
                   </Text>
-                  {createElement(isCollapsed ? ArrowRightIcon : CaretDownIcon, {
-                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100",
+                  {createElement(isCollapsed ? ForwardIcon : CaretDownIcon, {
+                    className: "ms-auto size-3.5 shrink-0 text-muted-foreground",
                   })}
                 </button>
                 {group.headerActions ? (
@@ -591,9 +592,7 @@ export function RowDetailsButton({
         onToggle();
       }}
     >
-      <CaretRightIcon
-        className={cn("size-3.5 transition-transform", open ? "rotate-90" : "rtl:-scale-x-100")}
-      />
+      <DisclosureIcon open={open} className="size-3.5" />
     </Button>
   );
 }

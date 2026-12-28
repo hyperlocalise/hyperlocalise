@@ -13,9 +13,7 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   ArrowsClockwiseIcon,
-  CaretRightIcon,
   CheckCircleIcon,
   ClockIcon,
   CloudArrowDownIcon,
@@ -29,7 +27,7 @@ import {
   UserCheckIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { QaIcon } from "@/components/ui/app-icons";
+import { ForwardIcon, NextIcon, QaIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import type { ReactNode } from "react";
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
@@ -134,7 +132,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         const StepIcon = step.icon;
         return (
           <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
-            {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
+            {index > 0 ? <NextIcon className="size-3 text-subtle-foreground" /> : null}
             <Box
               tagName="span"
               display="inline-flex"
@@ -287,7 +285,7 @@ export function WorkflowTemplateCards({
                           {...(creating ? accessMessages.workflowCreating : messages.useTemplate)}
                         />
                         {creating ? null : (
-                          <ArrowRightIcon
+                          <ForwardIcon
                             aria-hidden
                             className="size-3 transition-transform group-hover:translate-x-0.5"
                           />

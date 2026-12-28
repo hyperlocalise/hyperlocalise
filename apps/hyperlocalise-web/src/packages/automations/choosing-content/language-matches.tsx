@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Language } from "@/components/ui/language";
 import { List, ListItem } from "@/components/ui/list";
 import { OptionRow } from "@/components/ui/option-row";
@@ -67,10 +68,7 @@ export function LanguageMatches({
                   <Language locale={locale} />
                   {match ? (
                     <>
-                      <ArrowRightIcon
-                        aria-hidden
-                        className="size-3 shrink-0 text-muted-foreground rtl:rotate-180"
-                      />
+                      <ForwardIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
                       <Text tagName="span" size="small">
                         {match}
                       </Text>
