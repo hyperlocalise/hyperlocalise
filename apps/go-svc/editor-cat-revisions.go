@@ -9,10 +9,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/operations"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
+	"github.com/hyperlocalise/hyperlocalise/internal/translationundo"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -404,6 +406,12 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		if othersCount > 0 {
 			return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 		}
+	}
+	if err := translationundo.RefuseActiveJob(r.Context(), tx, actor.OrganizationID, operationID); err != nil {
+		if failure, ok := errors.AsType[*operations.Failure](err); ok {
+			return nil, 0, editorCatFailure(409, failure.Code, failure.Message)
+		}
+		return nil, 0, err
 	}
 
 	keyIDs := make([]string, 0, len(members))

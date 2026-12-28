@@ -78,6 +78,8 @@ export const OwnMessage: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Two things to fix" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "glossary" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("link", { name: "https://example.com/glossary" }),
+    ).toBeInTheDocument();
   },
 };

@@ -17,14 +17,16 @@ import {
   type SearchRange,
 } from "@/components/ui/search-match-ranges";
 
+/** The largest compiled pattern that go-svc takes: `editorCatMaxPatternSize`. */
+const MAX_PATTERN_SIZE = 5000;
+
 /**
  * Whether go-svc takes the search as a regular expression. It has RE2 expressions, so this compiles
  * with re2js rather than `RegExp`, which accepts more.
  */
 export function isSearchPattern(search: string): boolean {
   try {
-    RE2JS.compile(search.trim());
-    return true;
+    return RE2JS.compile(search.trim()).programSize() <= MAX_PATTERN_SIZE;
   } catch {
     return false;
   }

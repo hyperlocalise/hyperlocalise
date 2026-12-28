@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { stringSearchMatcher } from "./search-pattern";
+import { isSearchPattern, stringSearchMatcher } from "./search-pattern";
 
 function found(search: string, options: Parameters<typeof stringSearchMatcher>[1], text: string) {
   return stringSearchMatcher(
@@ -38,5 +38,12 @@ describe("stringSearchMatcher", () => {
     expect(found("x*", { regex: true }, "abc")).toEqual([]);
     expect(stringSearchMatcher("(", { regex: true })).toBeNull();
     expect(stringSearchMatcher(" ")).toBeNull();
+  });
+});
+
+describe("isSearchPattern", () => {
+  it("takes the largest single repeat, and not the many that go-svc refuses", () => {
+    expect(isSearchPattern("^.{0,1000}$")).toBe(true);
+    expect(isSearchPattern(".{0,999}".repeat(32))).toBe(false);
   });
 });

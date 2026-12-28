@@ -17,6 +17,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
+
 import { useUndoJob } from "./use-undo-job";
 
 const mocks = vi.hoisted(() => ({ operation: vi.fn(), undoOperation: vi.fn() }));
@@ -90,6 +92,21 @@ it("undoes the whole job, says what stayed, and reads the job's history again", 
   await vi.waitFor(() =>
     expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument(),
   );
+});
+
+it("says that a job is still at work when go-svc refuses to undo it", async () => {
+  mocks.operation.mockResolvedValue({ translationCount: 3, undoableCount: 3, tooLarge: false });
+  mocks.undoOperation.mockRejectedValue(
+    new GoSvcClientError({ code: "job_active", message: "Refused", status: 409 }),
+  );
+  renderUndo();
+  await userEvent.click(await screen.findByRole("button", { name: "Undo 3 translations" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Undo translations" }));
+  expect(
+    await screen.findByText(
+      "The job is still at work. Undo its translations when it has finished.",
+    ),
+  ).toBeInTheDocument();
 });
 
 it("asks nothing for people who can't undo a job", () => {

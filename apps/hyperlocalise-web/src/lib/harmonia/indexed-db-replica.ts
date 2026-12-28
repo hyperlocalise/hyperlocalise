@@ -120,7 +120,10 @@ function putBack(queue: Queue, lost: Queue) {
     queue.counter += BigInt(1);
     queue.edits.push({ ...edit, mutation: { ...edit.mutation, counter: queue.counter } });
   }
-  const refused = structuredClone(lost.rejected ?? []);
+  const refusedIds = new Set(queue.rejected?.map(({ mutation }) => mutation.mutationId));
+  const refused = structuredClone(lost.rejected ?? []).filter(
+    ({ mutation }) => !refusedIds.has(mutation.mutationId),
+  );
   if (refused.length) queue.rejected = [...refused, ...(queue.rejected ?? [])];
 }
 
@@ -386,16 +389,19 @@ export class IndexedDbReplica implements Replica {
       let queue: Queue;
       request.onsuccess = () => {
         const known = this.lastQueues.get(last);
-        queue = request.result ??
-          structuredClone(known) ?? {
-            storedId: crypto.randomUUID(),
-            clientId: crypto.randomUUID(),
-            counter: BigInt(0),
-            edits: [],
-          };
+        // Made from this tab's copy when the browser cleared its storage. That copy can lack edits
+        // of other tabs, so it gets another `storedId`, which tells them to put theirs back.
+        queue = request.result ?? {
+          clientId: crypto.randomUUID(),
+          counter: BigInt(0),
+          edits: [],
+          ...structuredClone(known),
+          storedId: crypto.randomUUID(),
+        };
         // The browser cleared its storage, and another tab has made a new queue since. The edits
         // that wait are only here. The server does not repeat one it already has.
-        const isCleared = known !== undefined && known.storedId !== queue.storedId;
+        const isCleared =
+          request.result !== undefined && known !== undefined && known.storedId !== queue.storedId;
         if (isCleared) putBack(queue, known);
         change?.(queue);
         if (change || isCleared || !request.result) store.put(queue, key);
