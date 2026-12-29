@@ -142,6 +142,13 @@ Google, OpenAI, xAI, and Gemini models still go through AI Gateway.
 `internal/fal` submits work to the fal.ai queue, polls until the job finishes,
 and reads the result. Neither package exposes an HTTP route.
 
+A generation job survives the task that runs it. The task holds a one-minute lease on the job in
+object storage and renews it. Every task looks about once a minute for jobs without a lease and
+starts them again, at most 3 times in all. A shutdown gives the job back at once; after a crash the
+lease has to run out first. The ID of a fal, dubbing or ElevenLabs lipsync job is stored as soon as
+the vendor returns it, so the next task waits for that job instead of paying for another. Jobs
+of other models are sent to the vendor again. The customer is charged once either way.
+
 | Variable | Description |
 |----------|-------------|
 | `ELEVENLABS_API_KEY` | ElevenLabs API key sent as `xi-api-key`. Required for native `elevenlabs-*` Iris models, including `elevenlabs-dubbing`, `elevenlabs-voice-isolator`, `elevenlabs-voice-changer` and `elevenlabs-stem-separation`. |

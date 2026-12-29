@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math"
@@ -181,7 +182,20 @@ func generateFal(ctx context.Context, client *fal.Client, fetch irisMediaFetcher
 	if strings.TrimSpace(endpoint) == "" {
 		return nil, fmt.Errorf("fal endpoint is not configured for %s", req.Model.ID)
 	}
-	result, err := client.Run(ctx, endpoint, falInput(req))
+	result, err := runIrisProviderJob(req, irisProviderFal, endpoint, func(resume *irisProviderJob) (json.RawMessage, error) {
+		if resume != nil {
+			return client.Wait(ctx, fal.QueuedRequest{RequestID: resume.ID, StatusURL: resume.StatusURL, ResponseURL: resume.ResponseURL}, endpoint)
+		}
+		queued, err := client.Submit(ctx, endpoint, falInput(req))
+		if err != nil {
+			return nil, err
+		}
+		req.started(irisProviderJob{
+			Provider: irisProviderFal, Endpoint: endpoint, ID: queued.RequestID,
+			StatusURL: queued.StatusURL, ResponseURL: queued.ResponseURL,
+		})
+		return client.Wait(ctx, queued, endpoint)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -373,17 +387,32 @@ func falFilename(rawURL, stem, ext string, index, total int) string {
 	return fmt.Sprintf("%s-%d.%s", stem, index+1, ext)
 }
 
+// The ElevenLabs endpoints whose jobs outlive the request that started them.
+const (
+	irisDubbingEndpoint = "dubbing"
+	irisLipsyncEndpoint = "lipsync"
+)
+
 func generateDub(ctx context.Context, client *elevenlabs.Client, req irisProviderRequest) ([]irisProviderOutput, error) {
 	media, ok := firstInput(req.Inputs, "media", "video", "audio")
 	if !ok {
 		return nil, fmt.Errorf("media input is required")
 	}
-	dub, err := client.CreateDub(ctx, elevenlabs.DubRequest{
-		Media:          media.Bytes,
-		ContentType:    media.ContentType,
-		TargetLanguage: req.Fields.stringField("targetLanguage"),
-		SourceLanguage: req.Fields.stringField("sourceLanguage"),
-		Speakers:       req.Fields.intField("speakers"),
+	dub, err := runIrisProviderJob(req, irisProviderElevenLabs, irisDubbingEndpoint, func(resume *irisProviderJob) (elevenlabs.Dub, error) {
+		dubbing := elevenlabs.DubRequest{
+			Media:          media.Bytes,
+			ContentType:    media.ContentType,
+			TargetLanguage: req.Fields.stringField("targetLanguage"),
+			SourceLanguage: req.Fields.stringField("sourceLanguage"),
+			Speakers:       req.Fields.intField("speakers"),
+			Started: func(id string) {
+				req.started(irisProviderJob{Provider: irisProviderElevenLabs, Endpoint: irisDubbingEndpoint, ID: id})
+			},
+		}
+		if resume != nil {
+			dubbing.ID = resume.ID
+		}
+		return client.CreateDub(ctx, dubbing)
 	})
 	if err != nil {
 		return nil, err
@@ -419,12 +448,21 @@ func generateElevenLabsLipsync(ctx context.Context, client *elevenlabs.Client, f
 			body, _, err := fetch(ctx, signedURL)
 			return body, err
 		},
+		Started: func(id string) {
+			req.started(irisProviderJob{Provider: irisProviderElevenLabs, Endpoint: irisLipsyncEndpoint, ID: id})
+		},
 	}
 	if audio, ok := firstInput(req.Inputs, "audio"); ok {
 		lipsync.Audio = audio.Bytes
 		lipsync.AudioContentType = audio.ContentType
 	}
-	synced, err := client.CreateLipsync(ctx, lipsync)
+	synced, err := runIrisProviderJob(req, irisProviderElevenLabs, irisLipsyncEndpoint, func(resume *irisProviderJob) (elevenlabs.Lipsync, error) {
+		run := lipsync
+		if resume != nil {
+			run.ID = resume.ID
+		}
+		return client.CreateLipsync(ctx, run)
+	})
 	if err != nil {
 		return nil, err
 	}

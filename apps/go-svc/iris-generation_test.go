@@ -428,7 +428,7 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 
 		ctx, interrupt := context.WithCancelCause(t.Context())
 		provider.during = func() { interrupt(background.ErrInterrupted) }
-		api.runJob(ctx, job)
+		api.runJob(ctx, job.OrgID, job.ID)
 		job, err = api.loadJob(t.Context(), "org_local", job.ID)
 		require.NoError(t, err)
 		require.Equal(t, "queued", job.Status)

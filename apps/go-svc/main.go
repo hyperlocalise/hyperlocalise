@@ -331,9 +331,6 @@ func main() {
 	h.sampleWorkspace.objects = h.objects
 	if h.irisGeneration != nil {
 		h.irisGeneration.objects = h.objects
-		if h.objects != nil {
-			h.irisGeneration.StartRecovery(context.Background())
-		}
 	}
 	guidelineIngestPublisher, guidelineIngestErr := newGuidelineIngestPublisher(context.Background())
 	if guidelineIngestErr != nil {
@@ -450,6 +447,9 @@ func main() {
 	// Loops that must take on nothing new once a shutdown begins.
 	loopCtx, stopLoops := context.WithCancel(context.Background())
 	defer stopLoops()
+	if h.irisGeneration != nil && h.objects != nil {
+		go h.irisGeneration.RunRecovery(loopCtx)
+	}
 	waitForOutbox := func(context.Context) {}
 	if meterClient != nil && servicePool != nil {
 		waitForOutbox = startUsageOutbox(loopCtx, dbtrace.Wrap(servicePool), meterClient)
