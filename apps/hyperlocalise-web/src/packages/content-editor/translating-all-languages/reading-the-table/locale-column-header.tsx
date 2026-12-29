@@ -65,7 +65,7 @@ export function LocaleColumnHeader({
                 label={progressLabel}
                 segments={[
                   { value: approved, tone: "positive" },
-                  { value: progress.translated - approved, tone: "primary" },
+                  { value: progress.translated - approved, tone: "warning" },
                 ]}
               />
             </Column>

@@ -48,7 +48,7 @@ export const Segments: Story = {
         label="French: 48% approved, 27% waiting for review"
         segments={[
           { value: 48, tone: "positive" },
-          { value: 27, tone: "primary" },
+          { value: 27, tone: "warning" },
         ]}
       />
       <Row spacing="2u" alignY="center" width="auto">
@@ -56,7 +56,7 @@ export const Segments: Story = {
           <MeterSwatch tone="positive" /> 48% approved
         </Text>
         <Text tagName="span" size="xsmall" tone="subtle">
-          <MeterSwatch tone="primary" /> 27% waiting for review
+          <MeterSwatch tone="warning" /> 27% waiting for review
         </Text>
       </Row>
     </Rows>
