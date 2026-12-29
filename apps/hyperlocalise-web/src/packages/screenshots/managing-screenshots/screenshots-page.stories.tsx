@@ -406,6 +406,19 @@ export const UploadWithMatchScope: Story = {
   },
 };
 
+/** The next ones did not load. The ones already here stay. */
+export const MoreFailed: Story = {
+  args: {
+    moreFailure: (
+      <FailureNotice title="Couldn't load more screenshots" reason="The service is busy." />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Couldn't load more screenshots")).toBeVisible();
+    await expect(canvas.getAllByTestId("project-screenshot").length).toBeGreaterThan(0);
+  },
+};
+
 export const DownloadFailed: Story = {
   args: {
     selectedIds: new Set(["shot-checkout", "shot-settings"]),

@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { announce } from "@ui-sdk/core";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { bulkSelectionResult, useSelectionResult } from "@/components/ui/selection-result";
 import {
   buildContextCoverageEditorHref,
@@ -543,7 +543,7 @@ export function ProjectScreenshotsPageContent({
         canManage={canManage}
         isProviderProject={isProviderProject}
         isLoading={galleryQuery.isPending}
-        isError={galleryQuery.isError}
+        isError={galleryQuery.isLoadingError}
         onRetry={() => void galleryQuery.refetch()}
         items={cards.rows}
         total={pages?.at(-1)?.total ?? 0}
@@ -596,6 +596,14 @@ export function ProjectScreenshotsPageContent({
         pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
         onShowMore={galleryQuery.hasNextPage ? () => void galleryQuery.fetchNextPage() : undefined}
         isLoadingMore={galleryQuery.isFetchingNextPage}
+        moreFailure={
+          galleryQuery.isFetchNextPageError ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.moreFailed)}
+              reason={goSvcErrorMessage(galleryQuery.error, "")}
+            />
+          ) : null
+        }
         query={query}
         onQueryChange={onQueryChange}
         savedViews={isProviderProject ? undefined : savedViews}

@@ -122,6 +122,8 @@ export type ScreenshotsPageProps = {
   /** Leave it out when every item shows. */
   onShowMore?: () => void;
   isLoadingMore?: boolean;
+  /** Says that the next items didn't load. The ones already here stay. */
+  moreFailure?: ReactNode;
   query: GalleryQuery;
   onQueryChange: (query: Partial<GalleryQuery>) => void;
   /** The person's saved views, beside those of each kind. */
@@ -201,6 +203,7 @@ function Gallery({
   pageSize,
   onShowMore,
   isLoadingMore = false,
+  moreFailure,
   query,
   onQueryChange,
   savedViews,
@@ -533,6 +536,7 @@ function Gallery({
                   isLoadingMore={isLoadingMore}
                 />
               )}
+              {isLoading || isError ? null : moreFailure}
             </Rows>
             {openItem
               ? renderPanel(openItem, {

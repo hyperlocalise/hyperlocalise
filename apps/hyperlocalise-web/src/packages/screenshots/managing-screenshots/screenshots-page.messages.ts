@@ -36,6 +36,12 @@ export const screenshotsPageMessages = defineMessages({
     id: "zpNNXovNUM",
     description: "Error when the project screenshots list fails to load",
   },
+  moreFailed: {
+    defaultMessage: "Couldn't load more screenshots",
+    id: "1vk0ec/biU",
+    description:
+      "Says that the next screenshots of a list did not load, after a press on Show more",
+  },
   uploadButton: {
     defaultMessage: "Upload",
     id: "B72vwAyFK6",
