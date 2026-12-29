@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
@@ -195,7 +196,7 @@ function filterLabel(filter: LanguageStatusFilter, intl: IntlShape) {
   }
 }
 
-/** Approved in green, translated-but-unapproved in blue, on one track. */
+/** Approved in green, translated and waiting for review in amber, on one track. */
 export function LanguageProgressBar({
   row,
   label,
@@ -209,7 +210,7 @@ export function LanguageProgressBar({
       label={label}
       segments={[
         { value: approved, tone: "positive" },
-        { value: row.translationProgress - approved, tone: "primary" },
+        { value: row.translationProgress - approved, tone: "warning" },
       ]}
     />
   );
@@ -516,6 +517,13 @@ export function ProjectOverviewLanguages({
   const table = useTableLayout("project-languages");
   const [page, setPage] = useState(1);
   const [expandedLocale, setExpandedLocale] = useState<string | null>(null);
+  // People open a file from an open language, and go back to it.
+  useKeptFilters("project-languages", { query, filter, page, expandedLocale }, (kept) => {
+    setQuery(kept.query);
+    setFilter(kept.filter);
+    setPage(kept.page);
+    setExpandedLocale(kept.expandedLocale);
+  });
 
   const rows = useMemo(
     () =>

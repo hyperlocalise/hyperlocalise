@@ -63,7 +63,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             strokeWidth={RING_STROKE}
             strokeDasharray={`${awaitingLength} ${circumference}`}
             strokeDashoffset={-approvedLength}
-            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
+            className="stroke-warning-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
         {approvedLength > 0 ? (
@@ -164,7 +164,7 @@ export function ProjectOverviewWordProgress({
                 value={totals.approved}
               />
               <LegendRow
-                tone="primary"
+                tone="warning"
                 label={intl.formatMessage(messages.legendAwaitingReview)}
                 value={totals.awaitingReview}
               />
@@ -230,7 +230,7 @@ export function ProjectOverviewWordProgressBar({
         })}
         segments={[
           { value: totals.approved, tone: "positive" },
-          { value: totals.awaitingReview, tone: "primary" },
+          { value: totals.awaitingReview, tone: "warning" },
         ]}
       />
       <Row spacing="1u" align="spaceBetween" alignY="center">
@@ -245,7 +245,7 @@ export function ProjectOverviewWordProgressBar({
         </Text>
         <Text tagName="span" size="xsmall" tone="subtle">
           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-            <MeterSwatch tone="primary" />
+            <MeterSwatch tone="warning" />
             <FormattedMessage
               {...messages.compactInReview}
               values={{ count: intl.formatNumber(totals.awaitingReview) }}

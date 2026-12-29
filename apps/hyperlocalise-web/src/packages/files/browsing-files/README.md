@@ -7,6 +7,7 @@ it, and what can be done with it.
 - `project-files-list.tsx`: `ProjectFilesList`, the table with what goes around it: why a file did not open, the empty screen and the files not loaded yet
 - `project-files-table.tsx`: `ProjectFilesTable`, the files with a column for each thing to know, or two lines each where it is narrow
 - `project-files-tree.tsx`: `ProjectFilesTree`, the same files in two lines each, for a side panel or a dialog
+- `files-to-finish.tsx`: `FilesToFinish`, the files with work left in one language, most work first, for a place beside other facts
 - `project-file-tree-context-menu.tsx`: `ProjectFileTreeContextMenu`, the menu of a file, from a right-click on its row or its "..."
 - `project-files-empty.tsx`: `ProjectFilesEmpty`, for a project without files
 - `browsed-file.ts`: `BrowsedFile` and `FileProgress`, what the list knows about a file and its work

@@ -37,3 +37,17 @@ export function addUpFilesWork(
   }
   return work.total > 0 ? work : null;
 }
+
+/** Nothing in the file is left to translate, so what remains is review. */
+export const isFileTranslated = ({ phrases }: FileProgress) => phrases.translated >= phrases.total;
+
+/** The files that are not finished: the ones to translate, then the ones to review, most work first. */
+export function filesWithWorkLeft<File extends FileProgress>(files: readonly File[]): File[] {
+  return files
+    .filter(({ phrases }) => phrases.total > 0 && phrases.approved < phrases.total)
+    .toSorted(
+      (a, b) =>
+        b.phrases.total - b.phrases.translated - (a.phrases.total - a.phrases.translated) ||
+        b.phrases.total - b.phrases.approved - (a.phrases.total - a.phrases.approved),
+    );
+}
