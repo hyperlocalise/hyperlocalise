@@ -193,6 +193,15 @@ export function selectWorkspacePermissions(store: Workspace) {
   };
 }
 
+/**
+ * Whether the string is approved and the person cannot approve it, so its image, video or document
+ * stays as it is. A connected tool keeps its own rules.
+ */
+export function selectNeedsReviewer(store: Workspace, segment: ContentEditorSegment) {
+  const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
+  return isNativeProject && canEdit && !canApprove && segment.status === "reviewed";
+}
+
 /** Uploads a screenshot and marks the string as uploading until it finishes. */
 export function selectUploadVisualContext(store: Workspace) {
   const onUploadVisualContext = readViewInputs(store).dependencies.editing.onUploadVisualContext;

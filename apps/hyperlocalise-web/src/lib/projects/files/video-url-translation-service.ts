@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import {
   VideoLocalizationError,
@@ -316,6 +316,8 @@ export async function localizeVideoUrlTranslation(input: {
             },
             updatedAt: new Date(),
           },
+          // An approval that landed since the check above stays.
+          setWhere: input.force ? undefined : ne(schema.projectTranslations.status, "approved"),
         })
         .returning();
       if (translation) {
@@ -333,7 +335,7 @@ export async function localizeVideoUrlTranslation(input: {
   );
 
   if (!translation) {
-    return err({ code: "key_not_found" });
+    return err({ code: input.force ? "key_not_found" : "approved_locked" });
   }
 
   return ok({ translation, assetUrl, storedFileId: stored.id });
@@ -471,6 +473,8 @@ export async function replaceVideoUrlTranslationBytes(input: {
             },
             updatedAt: new Date(),
           },
+          // An approval that landed since the check above stays.
+          setWhere: input.force ? undefined : ne(schema.projectTranslations.status, "approved"),
         })
         .returning();
       if (translation) {
@@ -488,7 +492,7 @@ export async function replaceVideoUrlTranslationBytes(input: {
   );
 
   if (!translation) {
-    return err({ code: "key_not_found" });
+    return err({ code: input.force ? "key_not_found" : "approved_locked" });
   }
 
   return ok({ translation, assetUrl, storedFileId: stored.id });

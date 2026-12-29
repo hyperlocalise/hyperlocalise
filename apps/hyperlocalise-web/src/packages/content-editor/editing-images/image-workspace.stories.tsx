@@ -255,3 +255,11 @@ export const Refused: Story = {
 };
 
 export const ReadOnly: Story = { args: { canEdit: false } };
+
+/** The image is approved, and the person can't approve in its language. */
+export const ApprovedNeedsReviewer: Story = {
+  args: { canEdit: false, needsReviewer: true, isApproved: true, onEdit: fn(async () => {}) },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Ask a reviewer to change it/)).toBeVisible();
+  },
+};

@@ -43,6 +43,7 @@ import {
   readViewInputs,
   selectEditorNavigation,
   selectSegmentIntelligence,
+  selectNeedsReviewer,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
 
@@ -105,6 +106,9 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
       })
     : [];
   const savedRevision = savedTranslations.update(savedRows);
+  // A file written from its strings follows the approval of each string.
+  const needsReviewer =
+    canEditFileView && !writtenFromRows && selectNeedsReviewer(store, fileViewSegment);
   const documentSegments = writtenFromRows ? previewSegmentCandidates(savedRows) : undefined;
   const officeSegments = isGeneratedFileView
     ? {
@@ -192,7 +196,8 @@ const ContentEditorFilePreviewView = observer(function ContentEditorFilePreviewV
             )
           : undefined
       }
-      canEdit={canEditFileView}
+      canEdit={canEditFileView && !needsReviewer}
+      needsReviewer={needsReviewer}
       canApprove={canEditFileView && canApprove}
       isApproving={store.isApproving}
       isImageBusy={inputs.isImageBusy ?? false}

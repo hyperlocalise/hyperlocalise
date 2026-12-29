@@ -202,3 +202,39 @@ func TestEditorCatQueueSaysWhoLockedAString(t *testing.T) {
 	require.Nil(t, segments[open].IsLocked)
 	require.Nil(t, segments[open].LockedBy)
 }
+
+func TestEditorCatImageStringsFollowTheTaskRule(t *testing.T) {
+	for role, want := range map[string]int{"translator": http.StatusForbidden, "developer": http.StatusOK, "reviewer": http.StatusOK} {
+		t.Run(role, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, role)
+			provider := &stubIrisProvider{}
+			api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+			api.objects = visualContextObjectRegistry(t)
+			file := mustEditorCatSourceFile(t, scope, "a.json")
+			inTask := mustEditorCatKey(t, scope, file, "in.task", "https://cdn.example/in.png")
+			editorCatGiveTask(t, scope, "fr")
+			outside := mustEditorCatKey(t, scope, file, "outside", "https://cdn.example/out.png")
+			images := editorCatPathFor(scope, "/files/detail/cat/images/")
+			upload := func(keyID, locale string) *httptest.ResponseRecorder {
+				return editorCatMultipartScope(t, api, scope, http.MethodPost, images+"upload",
+					map[string]string{"sourcePath": "a.json", "targetLocale": locale, "externalStringId": keyID},
+					map[string][]byte{"file": mustVisualContextPNG(t, 4, 4)}, map[string]string{"file": "a.png"})
+			}
+
+			rec := upload(inTask, "fr")
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			for _, rec := range []*httptest.ResponseRecorder{upload(outside, "fr"), upload(inTask, "de")} {
+				require.Equal(t, want, rec.Code, rec.Body.String())
+				if want != http.StatusOK {
+					require.Contains(t, rec.Body.String(), "outside_assigned_task")
+				}
+			}
+			if want != http.StatusOK {
+				rec := editorCatRequestScope(api, scope, http.MethodPost, images+"regenerate",
+					`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+outside+`"}`)
+				requireEditorCatError(t, rec, http.StatusForbidden, "outside_assigned_task")
+				require.Zero(t, provider.calls)
+			}
+		})
+	}
+}

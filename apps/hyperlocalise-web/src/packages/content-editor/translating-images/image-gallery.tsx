@@ -67,6 +67,8 @@ export interface ContentEditorImageGalleryConfig extends Pick<
   onRegenerateImage?: ContentEditorRegenerateImage;
   /** Runs a targeted AI edit on one locale's image. */
   onEditImage?: ContentEditorEditImage;
+  /** Whether the person may replace an approved image. */
+  canReplaceApproved?: boolean;
 }
 
 const DEFAULT_ASPECT_RATIO = 4 / 3;
@@ -165,6 +167,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
                 ? (imageSrc, drawing, options) =>
                     onEdit?.(segment, locale, imageSrc, drawing, options)
                 : undefined,
+              canReplaceApproved: config.canReplaceApproved,
               onOpenTranslation: onOpenTranslation
                 ? () => onOpenTranslation(segment, locale)
                 : undefined,

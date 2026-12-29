@@ -27,6 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Language } from "@/components/ui/language";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
+import { AskReviewerNote } from "./ask-reviewer-note";
 import { translatingMediaMessages } from "./media.messages";
 import { UploadMediaButton, type UploadMediaFile } from "./upload-media-file";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -140,7 +141,8 @@ export const ContentEditorEditorVideoSourceSection = observer(
 export const ContentEditorEditorVideoTargetSection = observer(
   function ContentEditorEditorVideoTargetSection({
     segment,
-    canEdit,
+    canEdit: editable,
+    needsReviewer = false,
     isBusy,
     isLoading,
     onUpload,
@@ -148,12 +150,15 @@ export const ContentEditorEditorVideoTargetSection = observer(
   }: {
     segment: ContentEditorSegment;
     canEdit: boolean;
+    /** The translation is approved, and the person cannot approve in its language. */
+    needsReviewer?: boolean;
     isBusy?: boolean;
     isLoading?: boolean;
     onUpload?: UploadMediaFile;
     onRegenerate?: () => void;
   }) {
     const intl = useIntl();
+    const canEdit = editable && !needsReviewer;
     const previewSrc =
       segment.targetAssetUrl ??
       (segment.contentKind === "video_url" && /^https?:\/\//i.test(segment.targetText)
@@ -189,6 +194,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
           />
         )}
 
+        {editable && needsReviewer ? <AskReviewerNote /> : null}
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate && canEdit ? (
             <Button

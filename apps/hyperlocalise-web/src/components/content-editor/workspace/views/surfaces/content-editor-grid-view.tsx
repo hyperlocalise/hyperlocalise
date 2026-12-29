@@ -47,6 +47,7 @@ import {
   selectSegmentIntelligence,
   selectRowSelectGesture,
   selectToggleSegmentChecked,
+  selectNeedsReviewer,
   selectWorkspacePermissions,
 } from "../content-editor-workspace-view-model";
 
@@ -158,6 +159,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         dirtySegmentIds={store.segments.dirtySegmentIds}
         loadingSegmentIds={store.loadingSegmentIds}
         canEditTranslations={permissions.canEdit}
+        focusedNeedsReviewer={selectNeedsReviewer(store, focusedSegment)}
         isPostingComment={segments.isPostingComment}
         isLookingUpContext={store.isLookingUpContext}
         isApproving={store.isApproving}

@@ -1344,6 +1344,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     targetLocale: string;
     status: "needs_review" | "approved" | "rejected";
+    /** Leaves an approved translation as it is and returns it, for people who cannot approve. */
+    keepApproved?: boolean;
     actorUserId?: string;
     actor?: TranslationRevisionActor;
   }) {
@@ -1367,6 +1369,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
         actor: syncActorForRevisionActor(revisionActor),
       },
       async (tx, before) => {
+        const [existing] = before.values();
+        if (input.keepApproved && existing?.status === "approved") {
+          return existing;
+        }
         const [updated] = await tx
           .update(schema.projectTranslations)
           .set({

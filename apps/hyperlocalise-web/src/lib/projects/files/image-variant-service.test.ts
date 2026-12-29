@@ -372,6 +372,98 @@ describe("image variant approved locks", () => {
     expect(regenerateImageFromAttachment).not.toHaveBeenCalled();
   });
 
+  it("keeps an approval made while the image was being generated", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const [variant] = await db
+      .insert(schema.projectImageVariants)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.png",
+        targetLocale: "fr-FR",
+        status: "needs_review",
+        provenance: "manual",
+      })
+      .returning();
+    undiciMock.fetch.mockResolvedValue(
+      new Response(Buffer.from("source"), {
+        status: 200,
+        headers: { "content-type": "image/png" },
+      }),
+    );
+    regenerateImageFromAttachment.mockImplementationOnce(async () => {
+      await db
+        .update(schema.projectImageVariants)
+        .set({ status: "approved" })
+        .where(eq(schema.projectImageVariants.id, variant!.id));
+      return { image: Buffer.from("localized"), mimeType: "image/png" };
+    });
+
+    const result = await localizeAndStoreImageVariant({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "assets/hero.png",
+      targetLocale: "fr-FR",
+      sourceUrl: "https://cdn.example.com/assets/hero.png",
+      provenance: "agent",
+    });
+
+    expect(regenerateImageFromAttachment).toHaveBeenCalledOnce();
+    expect(result).toEqual(err({ code: "approved_locked" }));
+    const [kept] = await db
+      .select()
+      .from(schema.projectImageVariants)
+      .where(eq(schema.projectImageVariants.id, variant!.id));
+    expect(kept).toMatchObject({ status: "approved", storedFileId: null });
+  });
+
+  it("keeps an approval made while an uploaded image was being stored", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const [variant] = await db
+      .insert(schema.projectImageVariants)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.png",
+        targetLocale: "fr-FR",
+        status: "needs_review",
+        provenance: "manual",
+      })
+      .returning();
+
+    // The approval is not committed yet, so the upload passes its first check and then waits
+    // for this row.
+    const upload = await db.transaction(async (tx) => {
+      await tx
+        .update(schema.projectImageVariants)
+        .set({ status: "approved" })
+        .where(eq(schema.projectImageVariants.id, variant!.id));
+      const pending = replaceImageVariantBytes({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.png",
+        targetLocale: "fr-FR",
+        content: Buffer.from("upload"),
+        contentType: "image/png",
+        filename: "hero-fr.png",
+      });
+      await vi.waitFor(async () => {
+        const waiting = await db.$client.query(
+          "select 1 from pg_stat_activity where pg_backend_pid() <> pid and wait_event_type = 'Lock' and query ilike '%project_image_variants%'",
+        );
+        expect(waiting.rows).not.toHaveLength(0);
+      }, 5000);
+      return { pending };
+    });
+
+    expect(await upload.pending).toEqual(err({ code: "approved_locked" }));
+    const [kept] = await db
+      .select()
+      .from(schema.projectImageVariants)
+      .where(eq(schema.projectImageVariants.id, variant!.id));
+    expect(kept).toMatchObject({ status: "approved", storedFileId: null });
+  });
+
   it("does not replace approved variant bytes unless forced", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const [variant] = await db

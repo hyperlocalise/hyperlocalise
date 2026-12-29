@@ -160,7 +160,9 @@ export function ContentEditorStringHistory({
           ? messages.restoreLocked
           : code === "source_review_pending"
             ? messages.restoreSourceReview
-            : null;
+            : code === "cat_translation_approved"
+              ? messages.restoreApproved
+              : null;
     restoreFailure.show(
       intl.formatMessage(messages.restoreFailed),
       message ? intl.formatMessage(message) : undefined,

@@ -90,4 +90,10 @@ export const translatingMediaMessages = defineMessages({
     id: "24tcVtmHO9",
     description: "Empty state when the CAT target video has not been created",
   },
+  askReviewer: {
+    defaultMessage: "This translation is approved. Ask a reviewer to change it.",
+    id: "1B5zXzOMss",
+    description:
+      "Follows 'View only.' at an approved image, video or document, for people who can't approve in its language",
+  },
 });

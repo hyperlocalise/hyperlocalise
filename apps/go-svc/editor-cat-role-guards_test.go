@@ -346,3 +346,132 @@ func TestEditorCatImageLanguagesOfSharedProject(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Equal(t, map[string]string{"fr": "approved", "de": "needs_review"}, statuses)
 }
+
+func TestEditorCatApprovedTranslationNeedsApproveRight(t *testing.T) {
+	for _, tc := range []struct {
+		role    string
+		allowed bool
+	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		for _, action := range []string{"send back to review", "restore a version"} {
+			t.Run(tc.role+" "+action, func(t *testing.T) {
+				api, scope := editorCatTestAPI(t, tc.role)
+				fileID := mustEditorCatSourceFile(t, scope, "a.json")
+				keyID := mustEditorCatKey(t, scope, fileID, "hello", "Hello")
+				editorCatGiveTask(t, scope, "fr")
+				editorCatSave(t, api, scope, keyID, "Bonjour")
+				editorCatSave(t, api, scope, keyID, "Salut")
+				revisions := editorCatRevisions(t, api, scope, keyID)
+				require.Len(t, revisions, 2)
+				_, err := scope.Pool.Exec(t.Context(), `update project_translations set status='approved' where translation_key_id=$1`, keyID)
+				require.NoError(t, err)
+
+				method, path := http.MethodPatch, "/files/detail/cat/translations/status"
+				body := `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"` + keyID + `","status":"needs_review"}`
+				wantText := "Salut"
+				if action == "restore a version" {
+					method, path = http.MethodPost, "/files/detail/cat/segments/"+keyID+"/revisions/"+revisions[1].ID+"/restore"
+					body = `{"sourcePath":"a.json","targetLocale":"fr"}`
+					wantText = "Bonjour"
+				}
+				rec := editorCatRequestScope(api, scope, method, editorCatPathFor(scope, path), body)
+
+				var text, status string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text, &status))
+				if !tc.allowed {
+					require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+					require.Contains(t, rec.Body.String(), "cat_translation_approved")
+					require.Equal(t, []string{"Salut", "approved"}, []string{text, status})
+					require.Len(t, editorCatRevisions(t, api, scope, keyID), 2)
+					return
+				}
+				require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+				require.Equal(t, wantText, text)
+				require.NotEqual(t, "approved", status)
+			})
+		}
+	}
+}
+
+func TestEditorCatApprovedImageNeedsApproveRight(t *testing.T) {
+	for _, tc := range []struct {
+		role    string
+		allowed bool
+	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		for _, action := range []string{"status", "upload", "edit", "regenerate", "upload image string", "regenerate image string"} {
+			t.Run(tc.role+" "+action, func(t *testing.T) {
+				api, scope := editorCatTestAPI(t, tc.role)
+				provider := &stubIrisProvider{outputs: []irisProviderOutput{{Bytes: []byte("png"), ContentType: "image/png"}}}
+				api.ai = &irisGenerationAPI{provider: provider, meter: &stubIrisMeter{features: true, tokens: true}}
+				api.objects = visualContextObjectRegistry(t)
+				png := mustVisualContextPNG(t, 6, 6)
+				fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+				storedID := mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", png)
+				mustEditorCatImageVariant(t, scope, fileID, "hero.png", "fr", "approved", storedID)
+				stringFileID := mustEditorCatSourceFile(t, scope, "a.json")
+				keyID := mustEditorCatKey(t, scope, stringFileID, "hero", "https://cdn.example/hero.png")
+				mustEditorCatTranslation(t, scope, keyID, "fr", "https://cdn.example/old.png", "approved")
+				editorCatGiveTask(t, scope, "fr")
+
+				images := editorCatPathFor(scope, "/files/detail/cat/images/")
+				fields := map[string]string{"sourcePath": "hero.png", "targetLocale": "fr", "force": "true"}
+				var rec *httptest.ResponseRecorder
+				switch action {
+				case "status":
+					rec = editorCatRequestScope(api, scope, http.MethodPatch, images+"status", `{"sourcePath":"hero.png","targetLocale":"fr","status":"needs_review"}`)
+				case "upload":
+					rec = editorCatMultipartScope(t, api, scope, http.MethodPost, images+"upload", fields, map[string][]byte{"file": png}, nil)
+				case "edit":
+					fields["kind"], fields["instruction"] = "markup", "Brighten"
+					rec = editorCatMultipartScope(t, api, scope, http.MethodPost, images+"edit", fields, map[string][]byte{"image": png}, nil)
+				case "regenerate":
+					rec = editorCatRequestScope(api, scope, http.MethodPost, images+"regenerate", `{"sourcePath":"hero.png","targetLocale":"fr","force":true}`)
+				case "upload image string":
+					fields["sourcePath"], fields["externalStringId"] = "a.json", keyID
+					rec = editorCatMultipartScope(t, api, scope, http.MethodPost, images+"upload", fields, map[string][]byte{"file": png}, map[string]string{"file": "a.png"})
+				case "regenerate image string":
+					if tc.allowed {
+						t.Skip("needs the network to fetch the source image")
+					}
+					rec = editorCatRequestScope(api, scope, http.MethodPost, images+"regenerate", `{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","force":true}`)
+				}
+				if tc.allowed {
+					require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+					return
+				}
+				requireEditorCatError(t, rec, http.StatusConflict, "cat_translation_approved")
+				require.Zero(t, provider.calls)
+				var status, file, stringStatus, text string
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, stored_file_id from project_image_variants where project_id=$1`, scope.ProjectID).Scan(&status, &file))
+				require.NoError(t, scope.Pool.QueryRow(t.Context(), `select status, text from project_translations where translation_key_id=$1`, keyID).Scan(&stringStatus, &text))
+				require.Equal(t, []string{"approved", storedID, "approved", "https://cdn.example/old.png"}, []string{status, file, stringStatus, text})
+			})
+		}
+	}
+}
+
+// An approval made after the route's check still refuses the write.
+func TestEditorCatApprovalDuringAnImageSave(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "developer")
+	fileID := mustEditorCatSourceFile(t, scope, "hero.png")
+	api.objects = visualContextObjectRegistry(t)
+	storedID := mustEditorCatRepositoryImage(t, api, scope, fileID, "hero.png", mustVisualContextPNG(t, 6, 6))
+	mustEditorCatImageVariant(t, scope, fileID, "hero.png", "fr", "approved", storedID)
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hero", "https://cdn.example/hero.png")
+	mustEditorCatTranslation(t, scope, keyID, "fr", "https://cdn.example/old.png", "approved")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into project_video_variants (organization_id, project_id, source_path, target_locale, status)
+        values ($1, $2, 'intro.mp4', 'fr', 'approved')`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	req := httptest.NewRequest(http.MethodPost, "/", nil).WithContext(t.Context())
+	actor := editorCatActor{OrganizationID: scope.OrganizationID, UserID: scope.UserID, Role: "developer"}
+	project := editorCatProject{ID: scope.ProjectID}
+	_, _, imageErr := api.updateEditorCatImageVariantStored(req, actor, project, "hero.png", "fr", fileID, "file_new", "needs_review", "manual", nil)
+	_, _, videoErr := api.updateEditorCatVideoVariantStored(req, actor, project, "intro.mp4", "fr", "", "file_new", "needs_review", "manual", nil)
+	_, _, stringErr := api.upsertImageUrlTranslation(req, actor, project, keyID, "fr", "https://cdn.example/new.png", "file_new", nil)
+	for _, err := range []error{imageErr, videoErr, stringErr} {
+		var failure *editorCatError
+		require.ErrorAs(t, err, &failure)
+		require.Equal(t, "cat_translation_approved", failure.Code)
+	}
+}

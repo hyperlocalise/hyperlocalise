@@ -306,6 +306,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isHovered,
   isDirty,
   canEdit,
+  needsReviewer = false,
   isTargetLoading,
   isApproving = false,
   isSavingDraft = false,
@@ -361,6 +362,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   isHovered?: boolean;
   isDirty: boolean;
   canEdit: boolean;
+  /** The translation is approved, and only someone who can approve may replace its file. */
+  needsReviewer?: boolean;
   isTargetLoading: boolean;
   isApproving?: boolean;
   isSavingDraft?: boolean;
@@ -1314,7 +1317,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               canEdit={canEditTarget}
               isBusy={isImageBusy}
               onTreatAsVideo={onTreatAsVideo}
-              onRegenerate={onRegenerateImage}
+              onRegenerate={needsReviewer ? undefined : onRegenerateImage}
             />
           ) : showMediaSourceEditor && isImageSegment ? (
             <ContentEditorEditorImageSourceSection
@@ -1323,7 +1326,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               canEdit={canEditTarget}
               isBusy={isImageBusy}
               onTreatAsImage={onTreatAsImage}
-              onRegenerate={onRegenerateImage}
+              onRegenerate={needsReviewer ? undefined : onRegenerateImage}
             />
           ) : isVideoSegment ? (
             <button
@@ -1597,6 +1600,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorEditorVideoTargetSection
                       segment={segment}
                       canEdit={canEditTarget}
+                      needsReviewer={needsReviewer}
                       isBusy={isImageBusy}
                       isLoading={isTargetLoading}
                       onUpload={onUploadImage}
@@ -1616,6 +1620,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorEditorImageTargetSection
                       segment={segment}
                       canEdit={canEditTarget}
+                      needsReviewer={needsReviewer}
                       isBusy={isImageBusy}
                       isGenerating={isImageGenerating}
                       isLoading={isTargetLoading}

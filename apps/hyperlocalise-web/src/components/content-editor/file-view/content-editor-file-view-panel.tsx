@@ -16,6 +16,7 @@ import { BackIcon, ForwardIcon } from "@/components/ui/app-icons";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { useFileProgress } from "@/hooks/use-file-progress";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { AskReviewerNote } from "@/packages/content-editor/translating-media/ask-reviewer-note";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ContentEditorWorkspaceVideo } from "./content-editor-workspace-video";
@@ -198,6 +199,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   viewerId,
   filename,
   canEdit = true,
+  needsReviewer = false,
   canApprove = true,
   isApproving = false,
   isImageBusy = false,
@@ -231,6 +233,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   viewerId: ContentEditorFileViewerId | null;
   filename?: string;
   canEdit?: boolean;
+  /** `canEdit` is false because the file is approved and the person cannot approve it. */
+  needsReviewer?: boolean;
   canApprove?: boolean;
   isApproving?: boolean;
   isImageBusy?: boolean;
@@ -664,6 +668,12 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </Column>
         </Box>
       </FileViewHeader>
+      {/* An image or a video says so in its own panel. */}
+      {needsReviewer && !isMediaViewer ? (
+        <Box flexSize="fixed" border="bottom" padding="1.5u">
+          <AskReviewerNote />
+        </Box>
+      ) : null}
       {/* Over the preview: a line above it would push it down, and up again when the upload ends. */}
       <Box position="relative" flexSize="fixed">
         <div className="absolute end-3 top-3 z-20 flex w-[min(100%-1.5rem,24rem)] flex-col gap-2 *:rounded-xl *:bg-background *:shadow-floating">
@@ -692,6 +702,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             targetLocale={segment.targetLocale}
             sourcePaneVisible={sourcePaneVisible}
             canEdit={canEdit}
+            needsReviewer={needsReviewer}
             isBusy={isImageBusy}
             isGenerating={isImageGenerating}
             isLoading={isSegmentTargetLoading}
@@ -715,6 +726,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             targetLocale={segment.targetLocale}
             sourcePaneVisible={sourcePaneVisible}
             canEdit={canEdit}
+            needsReviewer={needsReviewer}
             isBusy={isImageBusy}
             isLoading={isSegmentTargetLoading}
             actions={hasTargetFileActions ? targetFileActions : null}
