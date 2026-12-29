@@ -325,7 +325,10 @@ export const SavedViews: Story = {
     await expect(
       await canvas.findByRole("button", { name: "French drafts", pressed: true }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("radio", { name: /^Drafts/ })).toBeChecked();
+    await expect(canvas.getByRole("button", { name: /^Drafts/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await expect(canvas.queryByRole("button", { name: "Import of another memory" })).toBeNull();
   },
 };

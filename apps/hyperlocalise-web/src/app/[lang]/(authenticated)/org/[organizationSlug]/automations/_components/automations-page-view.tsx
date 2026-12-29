@@ -29,11 +29,8 @@ import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automatio
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 import { AutomationList } from "@/packages/automations/tracking-automations/automation-list";
-import {
-  AutomationActiveFilters,
-  AutomationSearch,
-  AutomationStatusFilter,
-} from "@/packages/automations/tracking-automations/automation-toolbar";
+import { AutomationToolbar } from "@/packages/automations/tracking-automations/automation-toolbar";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 import { AutomationsEmptyState } from "@/packages/automations/tracking-automations/automations-empty-state";
 import {
   GithubAutoReviewRow,
@@ -71,7 +68,7 @@ export type AutomationsActionLinkRenderer = (props: {
 }) => ReactNode;
 
 export const AUTOMATIONS_ACTION_LINK_BUTTON_PROPS = {
-  header: {},
+  header: { size: "sm" },
   secondary: { variant: "outline" },
 } as const;
 
@@ -141,10 +138,11 @@ export function AutomationsPageView({
   onSaveAutoReview: (input: GithubAutoReviewChange) => Promise<void>;
   /** Whether an Auto-review prompt is typed and not saved. */
   onAutoReviewDirtyChange?: (isDirty: boolean) => void;
-  /** The person's saved views, above the list and its filters. */
+  /** Gives the toolbar the person's saved views. */
   renderSavedViews?: (list: {
     filters: AutomationFilters;
     onOpen: (filters: AutomationFilters) => void;
+    children: (savedViews: SavedViews) => ReactNode;
   }) => ReactNode;
   renderAutomationLink?: AutomationLinkRenderer;
   renderActionLink?: AutomationsActionLinkRenderer;
@@ -170,38 +168,44 @@ export function AutomationsPageView({
   );
   const showProject = !projectId;
   const isEmpty = !isLoading && !error && trackedAutomations.length === 0;
-  const toolbar = {
-    automations: trackedAutomations,
-    filters,
-    onFiltersChange: setFilters,
-    projectNames,
-    offersProject: showProject,
-    offersType: workflowsAvailable,
-  };
+  const pageTitle = intl.formatMessage(automationsPageViewMessages.pageTitle);
+  const toolbar = (savedViews?: SavedViews) => (
+    <AutomationToolbar
+      title={pageTitle}
+      savedViews={savedViews}
+      automations={trackedAutomations}
+      filters={filters}
+      onFiltersChange={setFilters}
+      projectNames={projectNames}
+      offersProject={showProject}
+      offersType={workflowsAvailable}
+      isLoading={isLoading || Boolean(error)}
+      actions={
+        <PlanLimitedAction planLimit={automationLimit}>
+          {renderActionLink({
+            href: createHref,
+            kind: "header",
+            children: (
+              <>
+                <PlusIcon />
+                <FormattedMessage {...automationsPageViewMessages.newAutomation} />
+              </>
+            ),
+          })}
+        </PlanLimitedAction>
+      }
+    />
+  );
 
   return (
     <PageShell data-testid="page-automations">
-      <PageHeader
-        title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
-        actions={
-          isEmpty ? null : (
-            <PlanLimitedAction planLimit={automationLimit}>
-              {renderActionLink({
-                href: createHref,
-                kind: "header",
-                children: (
-                  <>
-                    <PlusIcon />
-                    <FormattedMessage {...automationsPageViewMessages.newAutomation} />
-                  </>
-                ),
-              })}
-            </PlanLimitedAction>
-          )
-        }
-      >
-        {isEmpty ? null : <AutomationSearch {...toolbar} />}
-      </PageHeader>
+      {isEmpty ? (
+        <PageHeader title={pageTitle} />
+      ) : renderSavedViews ? (
+        renderSavedViews({ filters, onOpen: setFilters, children: toolbar })
+      ) : (
+        toolbar()
+      )}
 
       {projectId ? null : (
         <GithubAutoReviewRow
@@ -241,9 +245,6 @@ export function AutomationsPageView({
         />
       ) : (
         <Rows tagName="section" spacing="1.5u">
-          {renderSavedViews?.({ filters, onOpen: setFilters })}
-          {error ? null : <AutomationStatusFilter {...toolbar} isLoading={isLoading} />}
-          <AutomationActiveFilters {...toolbar} />
           <AutomationList
             automations={visibleAutomations}
             projectNames={projectNames}

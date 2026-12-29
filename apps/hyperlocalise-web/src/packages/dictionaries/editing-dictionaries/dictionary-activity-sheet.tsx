@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -319,16 +320,11 @@ export function DictionaryActivitySheet({
                   )}
                 </Timeline>
                 {hasMore ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    width="content"
-                    disabled={isLoadingMore}
-                    onClick={onLoadMore}
-                  >
-                    <FormattedMessage {...messages.loadMore} />
-                  </Button>
+                  <ListEnd
+                    shown={items.length}
+                    onShowMore={onLoadMore}
+                    isLoadingMore={isLoadingMore}
+                  />
                 ) : null}
               </Box>
             )}

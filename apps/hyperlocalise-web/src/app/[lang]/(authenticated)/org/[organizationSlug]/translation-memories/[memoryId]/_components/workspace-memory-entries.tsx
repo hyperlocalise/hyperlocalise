@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
@@ -36,12 +36,10 @@ import type { MemoryEntry } from "@/packages/memories/describing-entries/memory-
 import { memoryLocaleOptions } from "@/packages/memories/describing-entries/memory-locale-options";
 
 import { TM_ENTRY_DETAIL_QUERY_KEY } from "./tm-entry-detail";
-import { TmEntrySavedViews } from "./tm-entry-saved-views";
+import { useTmEntrySavedViews } from "./use-tm-entry-saved-views";
 import {
-  canGoToPreviousTmEntryPage,
   hasTmEntryListFilters,
   readTmEntryScrollOffset,
-  tmEntryCursorStackStorageKey,
   tmEntryListFilterKey,
   tmEntryListStateToApiQuery,
   tmEntryListStateToBulkFilters,
@@ -143,24 +141,25 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
   const store = pageStore ?? localStore;
   const confirmBulkDeleteOpen = store.confirmBulkDeleteOpen;
   const cleanupRequest = store.cleanupRequest;
-  const cursorNotice = store.cursorNotice;
+  const [notice, setNotice] = useState<string | null>(null);
   const startInEditMode = store.startInEditMode;
-  const cursorStack = store.cursorStack;
   const listRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
   const apiQuery = tmEntryListStateToApiQuery(state);
-  const cursorStackKey = tmEntryCursorStackStorageKey(memoryId, state);
   const filterKey = tmEntryListFilterKey(state);
-
-  useEffect(() => {
-    store.loadCursorStack(cursorStackKey);
-  }, [cursorStackKey, store]);
 
   // A selection belongs to the filters it was made under.
   useEffect(() => {
     store.clearSelection();
+    setNotice(null);
   }, [filterKey, store]);
 
+  const savedViews = useTmEntrySavedViews({
+    organizationSlug,
+    memoryId,
+    state,
+    onOpen: openView,
+  });
   const localeOptions = useMemo(
     () => memoryLocaleOptions([...localeCoverage, state.sourceLocale, state.targetLocale]),
     [localeCoverage, state.sourceLocale, state.targetLocale],
@@ -172,9 +171,11 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
     retry: false,
   });
 
-  const entriesQuery = useQuery({
-    queryKey: tmEntrySearchQueryKey(organizationSlug, memoryId, apiQuery),
-    queryFn: async ({ signal }) => {
+  const entriesKey = tmEntrySearchQueryKey(organizationSlug, memoryId, apiQuery);
+  const entriesQuery = useInfiniteQuery({
+    queryKey: entriesKey,
+    initialPageParam: "",
+    queryFn: async ({ signal, pageParam }) => {
       const requestId = requestIdRef.current + 1;
       requestIdRef.current = requestId;
       try {
@@ -183,7 +184,7 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
           organizationSlug,
           memoryId,
           state,
-          cursor: state.cursor,
+          cursor: pageParam,
           signal,
           fallbackMessage: intl.formatMessage(messages.error),
         });
@@ -212,6 +213,8 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
         throw error;
       }
     },
+    getNextPageParam: (page) =>
+      page.pagination.hasMore ? (page.nextCursor ?? undefined) : undefined,
   });
 
   const reviewSummaryQuery = useQuery({
@@ -227,23 +230,6 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
   });
 
   useEffect(() => {
-    if (!entriesQuery.isError || !isInvalidCursorError(entriesQuery.error) || !state.cursor) {
-      return;
-    }
-    store.setCursorNotice(intl.formatMessage(messages.invalidCursor));
-    store.resetCursorStack(cursorStackKey);
-    updateState({ cursor: undefined });
-  }, [
-    cursorStackKey,
-    entriesQuery.error,
-    entriesQuery.isError,
-    intl,
-    state.cursor,
-    store,
-    updateState,
-  ]);
-
-  useEffect(() => {
     const stored = readTmEntryScrollOffset(tmEntryScrollStorageKey(memoryId));
     if (stored === null || !listRef.current) {
       return;
@@ -251,10 +237,22 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
     listRef.current.scrollTop = stored;
   }, [memoryId, entriesQuery.dataUpdatedAt]);
 
-  const entries = entriesQuery.data?.memoryEntries ?? NO_ENTRIES;
-  const usage = entriesQuery.data?.usage;
-  const total = entriesQuery.data?.total ?? 0;
-  const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
+  const entryPages = entriesQuery.data?.pages;
+  // An entry can move between two steps, and then comes twice.
+  const entries = useMemo(
+    () =>
+      entryPages
+        ? [
+            ...new Map(
+              entryPages.flatMap((page) => page.memoryEntries).map((entry) => [entry.id, entry]),
+            ).values(),
+          ]
+        : NO_ENTRIES,
+    [entryPages],
+  );
+  const latestPage = entryPages?.at(-1);
+  const usage = latestPage?.usage;
+  const total = latestPage?.total ?? 0;
   const chosen = selectedMemoryEntries(store, entries, total);
   const bulkTarget: TmEntryBulkTarget = chosen.isEveryMatch
     ? { kind: "matching", filters: tmEntryListStateToBulkFilters(state) }
@@ -426,28 +424,17 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
 
   const bulkBusy = bulkReview.isPending || bulkDelete.isPending;
 
-  const goNext = () => {
-    const nextCursor = entriesQuery.data?.nextCursor;
-    if (!nextCursor) {
-      return;
+  const showMore = async () => {
+    setNotice(null);
+    bulkFailure.clear();
+    const next = await entriesQuery.fetchNextPage();
+    if (!next.isFetchNextPageError) return;
+    if (isInvalidCursorError(next.error)) {
+      setNotice(intl.formatMessage(messages.invalidCursor));
+      await queryClient.resetQueries({ queryKey: entriesKey, exact: true });
+    } else {
+      bulkFailure.show(intl.formatMessage(messages.moreFailed), next.error);
     }
-    persistScroll();
-    store.pushCursor(cursorStackKey, state.cursor ?? "");
-    updateState({ cursor: nextCursor });
-  };
-
-  const canGoPrevious = canGoToPreviousTmEntryPage({
-    cursor: state.cursor,
-    cursorStack,
-  });
-
-  const goPrevious = () => {
-    if (!canGoPrevious) {
-      return;
-    }
-    persistScroll();
-    const previous = store.popCursor(cursorStackKey);
-    updateState({ cursor: previous || undefined });
   };
 
   const deleteDialogCount = cleanupRequest ? cleanupRequest.count : chosen.count;
@@ -509,42 +496,31 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
     <>
       <MemoryEntriesView
         controls={
-          <>
-            <TmEntrySavedViews
-              organizationSlug={organizationSlug}
-              memoryId={memoryId}
-              state={state}
-              onOpen={openView}
-            />
-            <MemoryEntryToolbar
-              state={state}
-              searchDraft={searchDraft}
-              localeOptions={localeOptions}
-              providers={externalTmsProviderKinds}
-              members={(membersQuery.data?.members ?? []).filter(
-                (member) => member.status === "active",
-              )}
-              membersLoading={membersQuery.isLoading}
-              onSearchDraftChange={setSearchDraft}
-              onStateChange={updateState}
-              onClearFilters={() => clearFilters()}
-              reviewCounts={{
-                pending: reviewSummaryQuery.data?.pending ?? 0,
-                rejected: reviewSummaryQuery.data?.rejected ?? 0,
-              }}
-              usage={usage}
-            />
-          </>
+          <MemoryEntryToolbar
+            state={state}
+            savedViews={savedViews}
+            searchDraft={searchDraft}
+            localeOptions={localeOptions}
+            providers={externalTmsProviderKinds}
+            members={(membersQuery.data?.members ?? []).filter(
+              (member) => member.status === "active",
+            )}
+            membersLoading={membersQuery.isLoading}
+            onSearchDraftChange={setSearchDraft}
+            onStateChange={updateState}
+            onClearFilters={() => clearFilters()}
+            reviewCounts={{
+              pending: reviewSummaryQuery.data?.pending ?? 0,
+              rejected: reviewSummaryQuery.data?.rejected ?? 0,
+            }}
+            usage={usage}
+          />
         }
         query={{
           isLoading: entriesQuery.isLoading,
           isFetching: entriesQuery.isFetching,
-          isSuccess: entriesQuery.isSuccess,
-          // The list starts again by itself when its page is no longer valid.
-          error:
-            entriesQuery.isError && !isInvalidCursorError(entriesQuery.error)
-              ? entriesQuery.error.message
-              : null,
+          isSuccess: entryPages !== undefined,
+          error: entriesQuery.isLoadingError ? entriesQuery.error.message : null,
           onRetry: () => void entriesQuery.refetch(),
         }}
         entries={entries}
@@ -560,15 +536,10 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
           onClearFilters: () => clearFilters({ keepSearch: true }),
         }}
         onFiltersChange={updateState}
-        pageKey={`${filterKey} ${state.cursor ?? ""}`}
-        paging={{
-          hasNext: hasMore,
-          hasPrevious: canGoPrevious,
-          isPastFirst: Boolean(state.cursor),
-          onNext: goNext,
-          onPrevious: goPrevious,
-        }}
-        notice={cursorNotice}
+        listKey={filterKey}
+        onShowMore={entriesQuery.hasNextPage ? () => void showMore() : undefined}
+        isLoadingMore={entriesQuery.isFetchingNextPage}
+        notice={notice}
         listRef={listRef}
         openEntryId={state.entry}
         onOpenEntry={openEntry}

@@ -15,10 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const projectsPageViewMessages = defineMessages({
-  viewLabel: {
-    defaultMessage: "View",
-    id: "bsLhx1FaYZ",
-    description: "Name of the switch between the list and the table of projects",
+  dueSoon: {
+    defaultMessage: "Due in 7 days",
+    id: "Zbe0FkSoXd",
+    description:
+      "Figure above the list of projects: how many with open jobs are due in the next 7 days",
+  },
+  overdue: {
+    defaultMessage: "Overdue",
+    id: "+Acjd5AG8D",
+    description:
+      "Figure above the list of projects: how many with open jobs are past their due date",
   },
   viewList: {
     defaultMessage: "List",

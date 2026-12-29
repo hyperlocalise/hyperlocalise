@@ -66,6 +66,7 @@ export function WorkspaceGlossaryProposals({
   return (
     <GlossaryProposalsTable
       proposals={proposalsQuery.data?.pages.flatMap((page) => page.proposals) ?? []}
+      total={proposalsQuery.data?.pages.at(-1)?.total ?? 0}
       status={proposalsQuery.isPending ? "loading" : proposalsQuery.isError ? "failed" : "ready"}
       loadError={proposalsQuery.error?.message}
       retrying={proposalsQuery.isFetching}

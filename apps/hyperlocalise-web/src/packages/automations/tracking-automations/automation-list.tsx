@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { NoValue } from "@/components/ui/no-value";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -309,6 +310,7 @@ export function AutomationList({
           </Rows>
         )}
       </Box>
+      {isLoading || error ? null : <ListEnd things="automations" shown={automations.length} />}
     </SearchMatchProvider>
   );
 }

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { ActivityLog, ALL_ACTIVITY, type ActivityLogPage } from "./activity-log";
 
@@ -66,16 +66,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.selectOptions(
-      canvas.getByRole("combobox", { name: "Actor" }),
-      "CI sync (hl_live_4f2a)",
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("menuitem", { name: /^Actor/ }));
+    await userEvent.click(
+      await body.findByRole("menuitemradio", { name: /CI sync \(hl_live_4f2a\)/ }),
     );
     await expect(args.onFiltersChange).toHaveBeenCalledWith({
       ...ALL_ACTIVITY,
       actor: "api_key:key_1",
     });
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.keyboard("{Escape}{Escape}");
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalled();
   },
 };

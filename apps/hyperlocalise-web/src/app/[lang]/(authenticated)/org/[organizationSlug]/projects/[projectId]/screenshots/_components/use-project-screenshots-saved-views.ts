@@ -15,14 +15,11 @@
  * Version 2.0 or later.
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
-
 import type { ProjectScreenshotsQueryState } from "@/packages/screenshots/managing-screenshots/screenshots-page";
 import { screenshotsViewFormat } from "@/packages/screenshots/managing-screenshots/screenshots-view-format";
 
-/** The person's saved views of screenshots, above the search and filters, and the form for one. */
-export function ProjectScreenshotsSavedViews({
+/** The person's saved views of screenshots. */
+export function useProjectScreenshotsSavedViews({
   organizationSlug,
   projectId,
   state,
@@ -33,17 +30,11 @@ export function ProjectScreenshotsSavedViews({
   state: ProjectScreenshotsQueryState;
   onOpen: (state: ProjectScreenshotsQueryState) => void;
 }) {
-  const savedViews = useWorkspaceSavedViews({
+  return useWorkspaceSavedViews({
     organizationSlug,
     list: "screenshots",
     format: screenshotsViewFormat(projectId),
     state,
     onOpen,
   });
-  return (
-    <>
-      <ViewToolbarSavedViews savedViews={savedViews} />
-      <SavedViewEditor savedViews={savedViews} />
-    </>
-  );
 }

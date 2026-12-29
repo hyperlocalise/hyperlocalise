@@ -12,12 +12,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const jobsViewSwitchMessages = defineMessages({
-  viewModeAriaLabel: {
-    defaultMessage: "Jobs view mode",
-    id: "9yljEAQK89",
-    description: "Accessible label for the row versus board view toggle",
-  },
+export const jobListControlsMessages = defineMessages({
   viewModeRow: {
     defaultMessage: "Row",
     id: "dsAsLnB2MG",

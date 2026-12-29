@@ -50,7 +50,9 @@ describe("My jobs lists", () => {
 
   it("shows a vendor the Assigned list only", () => {
     renderMyJobs(false);
-    expect(screen.getByText("Assigned to me")).toBeInTheDocument();
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    // One list needs no choice between lists.
+    expect(screen.queryByRole("button", { name: /Assigned to me/ })).toBeNull();
     expect(screen.queryByText("Created by me")).toBeNull();
   });
 });

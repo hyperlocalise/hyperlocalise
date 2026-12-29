@@ -14,6 +14,24 @@ import { defineMessages, type MessageDescriptor } from "react-intl";
 
 /** What a search in a list left nothing of. */
 export const nothingFoundTitles = defineMessages({
+  domains: {
+    defaultMessage: "No domains match “{query}”",
+    id: "2+Y2hKscuC",
+    description:
+      "Title in a list of domains when a search found nothing. The query is what people typed",
+  },
+  members: {
+    defaultMessage: "No members match “{query}”",
+    id: "vcGD4pQOh2",
+    description:
+      "Title in a list of members when a search found nothing. The query is what people typed",
+  },
+  teams: {
+    defaultMessage: "No teams match “{query}”",
+    id: "2E6Zlfmnjm",
+    description:
+      "Title in a list of teams when a search found nothing. The query is what people typed",
+  },
   activity: {
     defaultMessage: "No activity matches “{query}”",
     id: "qL9xGhyTU9",
@@ -194,6 +212,21 @@ export type NothingFoundThings = keyof typeof nothingFoundTitles;
 
 /** The same when nobody typed anything, and only filters narrow the list. */
 export const nothingFoundFilterTitles = defineMessages({
+  domains: {
+    defaultMessage: "No domains match these filters",
+    id: "9ltKv10h/f",
+    description: "Title in a list of domains when its filters leave nothing",
+  },
+  members: {
+    defaultMessage: "No members match these filters",
+    id: "a7IfNs8yVr",
+    description: "Title in a list of members when its filters leave nothing",
+  },
+  teams: {
+    defaultMessage: "No teams match these filters",
+    id: "7Bgmmx+U01",
+    description: "Title in a list of teams when its filters leave nothing",
+  },
   activity: {
     defaultMessage: "No activity matches your filters",
     id: "o1wJ/81Rg9",

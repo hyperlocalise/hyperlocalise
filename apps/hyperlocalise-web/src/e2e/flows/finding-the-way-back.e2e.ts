@@ -18,8 +18,8 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { appShellBreadcrumbMessages } from "@/components/app-shell/app-shell-breadcrumb.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
-import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
+import { jobListControlsMessages } from "@/packages/jobs/tracking-jobs/job-list-controls.messages";
 
 import {
   getE2ePage,
@@ -105,13 +105,13 @@ async function expectRowAsLeft(link: Locator) {
 }
 
 function glossarySearch(page: Page) {
-  return page.getByRole("searchbox", { name: uiText(workspaceListHeaderMessages.search) });
+  return page.getByRole("searchbox", { name: uiText(listToolbarMessages.search) });
 }
 
 async function openGlossarySearch(page: Page) {
   await page
     .getByTestId("page-glossaries")
-    .getByRole("button", { name: uiText(workspaceListHeaderMessages.search), exact: true })
+    .getByRole("button", { name: uiText(listToolbarMessages.search), exact: true })
     .click();
   await glossarySearch(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
@@ -142,7 +142,7 @@ describe("Finding the way back", () => {
       expect(await searchBox(page).inputValue()).toBe("Batch");
 
       // As rows, which scroll with the page.
-      await jobs.getByRole("radio", { name: uiText(jobsViewSwitchMessages.viewModeRow) }).click();
+      await jobs.getByRole("radio", { name: uiText(jobListControlsMessages.viewModeRow) }).click();
       const top = await openRowFarDown(page, row);
       await openedJob();
       await page.goBack();

@@ -50,7 +50,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalledOnce();
   },
 };

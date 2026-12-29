@@ -109,8 +109,8 @@ describe("My jobs", () => {
       ],
     });
 
-    expect(screen.getByRole("tab", { name: /Created by me/ })).toHaveAttribute(
-      "aria-selected",
+    expect(screen.getByRole("button", { name: /Created by me/ })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
     const attention = screen.getByRole("region", { name: "Needs your attention" });
@@ -184,8 +184,8 @@ describe("My jobs", () => {
       ],
     });
 
-    expect(screen.getByRole("tab", { name: /Assigned to me/ })).toHaveAttribute(
-      "aria-selected",
+    expect(screen.getByRole("button", { name: /Assigned to me/ })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
     const attention = screen.getByRole("region", { name: "Needs your attention" });

@@ -15,6 +15,7 @@
  * when, a release opens next to the one before it, and the Activity tab lists everything that
  * happened to a project's distributions.
  */
+import { showMoreButton } from "../helpers/list-controls";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
@@ -52,13 +53,12 @@ import {
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import { listPaginationMessages } from "@/packages/workspace/paging-lists/list-pagination.messages";
 import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
 import { releasesActivityMessages } from "@/packages/releases/tracking-activity/releases-activity.messages";
 
 const TEST_TIMEOUT = 180_000;
 const DAY_MS = 86_400_000;
-const HISTORY_PAGE_SIZE = 20;
+const HISTORY_PAGE_SIZE = 50;
 const ACTIVITY_PAGE_SIZE = 25;
 const LIVE = uiText(messages.live);
 const LISTED = { timeout: RELEASE_TIMEOUT_MS, interval: 250 };
@@ -366,7 +366,7 @@ describe("Releases: history", () => {
 
   // @journey deliver.release.history > deliver.release.activity
   it(
-    "pages through a long history, and keeps the name of someone who left",
+    "shows more of a long history, and keeps the name of someone who left",
     { timeout: TEST_TIMEOUT },
     async () => {
       const page = getE2ePage();
@@ -381,7 +381,7 @@ describe("Releases: history", () => {
       );
       const { id } = await createLiveDistribution(page, project, { name: "Long" });
       const [first] = await readReleases(id);
-      const total = ACTIVITY_PAGE_SIZE + 1;
+      const total = HISTORY_PAGE_SIZE + 1;
       const { id: _id, ...release } = first!;
       await db.insert(schema.otaReleases).values(
         Array.from({ length: total - 1 }, (_, index) => ({
@@ -398,16 +398,10 @@ describe("Releases: history", () => {
       await openReleases(page, project, { distribution: id, view: "history" });
       const newestFirst = Array.from({ length: total }, (_, index) => total - index);
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
-      const pages = page.getByRole("navigation", {
-        name: uiText(listPaginationMessages.paginationLabel),
-      });
-      await pages.getByRole("button", { name: uiText(listPaginationMessages.nextPage) }).click();
-      await expectHistory(page, newestFirst.slice(HISTORY_PAGE_SIZE));
+      await showMoreButton(page).click();
+      await expectHistory(page, newestFirst, total);
       expect((await readHistory(page)).at(-1)![2]).toContain(fullName(leaverName));
-      await pages
-        .getByRole("button", { name: uiText(listPaginationMessages.previousPage) })
-        .click();
-      await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
+      expect(await showMoreButton(page).count()).toBe(0);
 
       await openReleases(page, project, { tab: "activity" });
       const releases = newestFirst.map((sequence) => released(sequence, "Long"));

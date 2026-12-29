@@ -42,27 +42,39 @@ export const List: Story = {};
 
 export const Board: Story = { args: { view: "kanban" } };
 
-/** The shown list as a file, above the columns. */
-export const Download: Story = {
-  args: { download: { onDownload: fn(), readCount: null } },
-};
-
-export const Downloading: Story = {
-  args: { download: { onDownload: fn(), readCount: 2300 } },
-};
-
 export const DownloadFailed: Story = {
   args: {
-    download: {
-      onDownload: fn(),
-      readCount: null,
-      notice: (
-        <FailureNotice
-          title="Couldn't download the jobs"
-          reason="The server took too long to answer."
-        />
-      ),
-    },
+    downloadNotice: (
+      <FailureNotice
+        title="Couldn't download the jobs"
+        reason="The server took too long to answer."
+      />
+    ),
+  },
+};
+
+const manyJobs = Array.from({ length: 128 }, (_, index) => ({
+  ...trackedJobs[index % trackedJobs.length]!,
+  id: `job-many-${index}`,
+}));
+
+/** Fifty jobs at a time. The ones that show stay where they are. */
+export const ManyJobs: Story = {
+  args: { jobs: manyJobs },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Showing 50 of 128 jobs");
+    await userEvent.click(canvas.getByRole("button", { name: "Show 50 more" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Show 28 more" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("128 jobs");
+  },
+};
+
+/** The service has more than it hands out at once. The rest is read when people ask for it. */
+export const MoreOnTheServer: Story = {
+  args: { jobs: manyJobs.slice(0, 50), more: { onLoad: fn(), isLoading: false } },
+  play: async ({ canvas, args, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show more" }));
+    await expect(args.more?.onLoad).toHaveBeenCalled();
   },
 };
 

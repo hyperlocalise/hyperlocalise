@@ -42,33 +42,19 @@ export type ReleaseSummary = {
   isLive: boolean;
 };
 
-export type ReleaseHistoryPage = {
+export type ReleaseHistoryList = {
   releases: ReleaseSummary[];
-  /** Releases the filters keep, on every page. */
+  /** Releases the filters keep, also those that are not here yet. */
   total: number;
-  /** The cursor of the older page, or null on the last one. */
-  nextCursor: number | null;
   /** Everyone who published a release here, whatever the filters. */
   publishers: ReleasePersonInfo[];
 };
 
 export type ReleaseHistoryFilters = { publishedBy: string | null; dates: DateRange };
 
-/** Where someone is in a distribution's history. */
-export type ReleaseHistoryPosition = {
-  filters: ReleaseHistoryFilters;
-  /** The cursors of the pages after the first one, up to the page on screen. */
-  cursors: number[];
-};
-
 export const EMPTY_HISTORY_FILTERS: ReleaseHistoryFilters = {
   publishedBy: null,
   dates: EMPTY_DATE_RANGE,
-};
-
-export const FIRST_HISTORY_PAGE: ReleaseHistoryPosition = {
-  filters: EMPTY_HISTORY_FILTERS,
-  cursors: [],
 };
 
 export type ComparedChange = {

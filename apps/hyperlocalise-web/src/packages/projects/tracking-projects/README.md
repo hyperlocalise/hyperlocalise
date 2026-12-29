@@ -3,6 +3,7 @@
 The workspace's projects, its own and those of a connected TMS: find one, see how it is doing, open or change it.
 
 - `projects-page-view.tsx`: `ProjectsPageView`, the page with its totals, search, recent projects, table and dialogs
+- `project-figures.tsx`: `ProjectFigures`, how much there is to do in all projects
 - `projects-page-store.ts`: `ProjectsPageStore`, the search, the filter, the open dialog and the recent projects. The app creates it
 - `projects-table.tsx`: `ProjectsTable`, the projects of every source in one list, in a `ProjectsTableFrame`
 - `project-field-table.tsx`: `ProjectFieldTable`, the projects with a column for each of the workspace's own fields

@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import type { MouseEvent, ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { CellText } from "@/components/ui/cell-text";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Language } from "@/components/ui/language";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { RowName } from "@/components/ui/row-name";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
@@ -91,14 +91,13 @@ export function ProviderConceptTable({
   ];
   return (
     <Rows spacing="1u">
-      <Row spacing="0" alignX="end">
-        <TableColumnsMenu columns={columns} table={table} />
-      </Row>
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
       <ListTable
         ariaLabel={intl.formatMessage(messages.conceptsTitle)}
         columns={columns}
         table={table}
         rows={concepts}
+        things="concepts"
         getRowId={({ id }) => id}
         onRowClick={({ id }) => onOpen(id)}
       />

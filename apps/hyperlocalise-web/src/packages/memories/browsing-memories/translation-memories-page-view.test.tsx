@@ -99,7 +99,7 @@ describe("TranslationMemoriesPageView", () => {
       totals: memoryLibraryFixture.totals,
     });
 
-    expect(screen.getByRole("button", { name: "Provider (0)" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Provider 0" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

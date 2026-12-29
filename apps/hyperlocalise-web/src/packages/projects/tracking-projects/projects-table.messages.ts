@@ -144,11 +144,6 @@ export const projectsTableMessages = defineMessages({
     id: "xy0kgWsXSb",
     description: "Fallback error detail when projects fail to load without a message",
   },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "C31IoV3z9k",
-    description: "Button to load more projects in the list",
-  },
   nativeSource: {
     defaultMessage: "Native",
     id: "mMLVebRDAJ",

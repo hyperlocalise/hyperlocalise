@@ -21,6 +21,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     prompt: "What is the best localisation platform for a product team?",
+    brand: "hyperlocalise",
     answers: storyAnswers,
   },
 } satisfies Meta<typeof DomainPrompts>;

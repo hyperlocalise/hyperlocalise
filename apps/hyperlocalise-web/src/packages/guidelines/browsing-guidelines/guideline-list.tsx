@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
@@ -33,7 +35,6 @@ import { StatusBadge, statusSortValue, type StatusKind } from "@/components/ui/s
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
@@ -583,16 +584,26 @@ export function GuidelineList({
   return (
     <SearchMatchProvider matcher={wordsMatcher(search)}>
       <Rows tagName="section" spacing="3u">
-        <WorkspaceListHeader
+        <ListToolbar
           title={title}
-          views={[
-            { value: "all", label: intl.formatMessage(workspaceListViewMessages.all) },
-            { value: "ready", label: intl.formatMessage(messages.ready) },
-            { value: "processing", label: intl.formatMessage(messages.processing) },
-            { value: "failed", label: intl.formatMessage(messages.failed) },
-          ]}
-          selectedView={listView}
-          onViewChange={setListView}
+          views={
+            firstRunLink ? undefined : (
+              <ViewToolbarViews
+                views={[
+                  { id: "all", kind: "system", label: intl.formatMessage(messages.viewAll) },
+                  { id: "ready", kind: "system", label: intl.formatMessage(messages.ready) },
+                  {
+                    id: "processing",
+                    kind: "system",
+                    label: intl.formatMessage(messages.processing),
+                  },
+                  { id: "failed", kind: "system", label: intl.formatMessage(messages.failed) },
+                ]}
+                selectedViewId={listView}
+                onSelectView={setListView}
+              />
+            )
+          }
           search={
             firstRunLink
               ? undefined
@@ -602,7 +613,7 @@ export function GuidelineList({
                   placeholder: intl.formatMessage(messages.searchPlaceholder),
                 }
           }
-          filters={firstRunLink ? null : <TableColumnsMenu columns={columns} table={table} />}
+          controls={firstRunLink ? null : <TableColumnsMenu columns={columns} table={table} />}
           actions={
             addLink && !firstRunLink ? (
               <Button size="sm" render={addLink}>
@@ -624,12 +635,13 @@ export function GuidelineList({
               done.labelAt(guideline.id) === intl.formatMessage(doneMarkMessages.added)
             }
             rowFailure={(guideline) => (guideline.id === failedId ? failure.notice : null)}
+            things="guidelines"
             showGroupHeaders={false}
             groups={[
               {
                 id: "guidelines",
                 title,
-                count: guidelines.length,
+                count: items.length,
                 items: isSuccess ? removed.rows : [],
                 query: {
                   isLoading: state.loading,

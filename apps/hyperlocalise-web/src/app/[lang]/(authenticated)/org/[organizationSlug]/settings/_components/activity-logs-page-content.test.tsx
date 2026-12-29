@@ -69,11 +69,11 @@ describe("ActivityLogsPageContent", () => {
     renderPage();
     await screen.findByText("First project");
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show more" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Couldn't load activity logs");
     expect(screen.getByText("First project")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show more" }));
     await screen.findByText("Second project");
     expect(screen.getByText("First project")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

@@ -54,7 +54,7 @@ export const Default: Story = {
 export const NothingMatches: Story = {
   args: { filters: { state: "archived", projectId: null } },
   play: async ({ canvas, userEvent, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(args.onFiltersChange).toHaveBeenCalledWith({ state: "all", projectId: null });
   },
 };

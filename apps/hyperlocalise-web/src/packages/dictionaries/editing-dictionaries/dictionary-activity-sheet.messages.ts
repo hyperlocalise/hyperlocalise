@@ -158,9 +158,4 @@ export const dictionaryActivityMessages = defineMessages({
     id: "RM9TE8svPT",
     description: "Error when the activity panel can't load",
   },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "GhaGBYBJyO",
-    description: "Loads older activity",
-  },
 });

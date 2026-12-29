@@ -11,6 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -30,7 +31,6 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Language } from "@/components/ui/language";
 import { LoadError } from "@/components/ui/load-error";
-import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { RowName } from "@/components/ui/row-name";
@@ -126,17 +126,11 @@ export function EvalList({
 
   return (
     <PageShell data-testid="page-evals">
-      <PageHeader
+      <ListToolbar
         title={intl.formatMessage(messages.title)}
         // An empty list has the button in its middle.
-        actions={
-          isEmpty ? undefined : (
-            <>
-              <TableColumnsMenu columns={columns} table={table} />
-              {newButton}
-            </>
-          )
-        }
+        controls={isEmpty ? undefined : <TableColumnsMenu columns={columns} table={table} />}
+        actions={isEmpty ? undefined : newButton}
       />
       {error && !evals ? (
         <LoadError title={intl.formatMessage(messages.loadFailed)} onRetry={onRetry} />
@@ -160,6 +154,7 @@ export function EvalList({
           ariaLabel={intl.formatMessage(messages.title)}
           columns={columns}
           table={table}
+          things="evals"
           rows={evals ?? []}
           isLoading={!evals}
           getRowId={({ run }) => run.id}

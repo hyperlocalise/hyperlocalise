@@ -75,11 +75,6 @@ export const glossaryRunMessages = defineMessages({
     defaultMessage: "Couldn't load history.",
     description: "Glossary interchange history load error",
   },
-  loadMore: {
-    id: "SowGQ5aJoL",
-    defaultMessage: "Load more",
-    description: "Load another page of glossary interchange history",
-  },
   viewReport: {
     id: "oYlQkAtEBG",
     defaultMessage: "View report",

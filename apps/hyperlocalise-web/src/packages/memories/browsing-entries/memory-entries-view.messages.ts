@@ -127,23 +127,6 @@ export const memoryEntriesViewMessages = defineMessages({
     id: "4mAN6mkTxq",
     description: "Button to delete a translation memory entry",
   },
-  showingCount: {
-    defaultMessage:
-      "Showing {shown} of {total, plural, one {# matching entry} other {# matching entries}}",
-    id: "YOh+BFQwr3",
-    description:
-      "Footer of the translation memory entry list with how many entries this page shows",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "GRBZS77KwX",
-    description: "Button to go to the previous translation memory entry page",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "e+ec0C7jOE",
-    description: "Button to go to the next translation memory entry page",
-  },
   approveSelected: {
     defaultMessage: "Approve",
     id: "eTWHD/yEhf",

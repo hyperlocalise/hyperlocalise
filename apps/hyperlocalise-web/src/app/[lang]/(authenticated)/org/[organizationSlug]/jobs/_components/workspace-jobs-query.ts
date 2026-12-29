@@ -118,20 +118,27 @@ export function toNativeJobRows(jobs: JobRow[]): JobRow[] {
 export const NATIVE_JOBS_LIMIT = 100;
 
 /**
- * The person's unfinished assignments, or the unfinished jobs they created, failed ones included.
+ * Unfinished jobs, failed ones included: the person's assignments, the ones they created, or all
+ * those of the workspace or a project.
  * Finished work is left out by the service, so it cannot push an older open job past the limit.
  */
 export async function fetchUnfinishedJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
-  relationship: "assigned" | "created",
+  relationship?: "assigned" | "created",
   plan?: JobPlanQuery,
+  projectId?: string,
 ) {
-  const query = { ...plan, limit: NATIVE_JOBS_LIMIT, relationship } as const;
-  const [open, failed] = await Promise.all([
-    jobApi.list<JobListResponse>(organizationSlug, { ...query, open: true }),
-    jobApi.list<JobListResponse>(organizationSlug, { ...query, status: "failed" }),
-  ]);
+  const query = {
+    ...plan,
+    limit: NATIVE_JOBS_LIMIT,
+    ...(relationship ? { relationship } : {}),
+  } as const;
+  const list = (state: { open: true } | { status: "failed" }) =>
+    projectId
+      ? jobApi.listProject<JobListResponse>(organizationSlug, projectId, { ...query, ...state })
+      : jobApi.list<JobListResponse>(organizationSlug, { ...query, ...state });
+  const [open, failed] = await Promise.all([list({ open: true }), list({ status: "failed" })]);
   // A job can change status between the two reads.
   const jobs = new Map([...open.jobs, ...failed.jobs].map((job) => [job.id, job]));
   return {

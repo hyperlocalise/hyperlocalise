@@ -21,7 +21,7 @@ import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { distributionsMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
 import type { CleanupStatus } from "@/packages/releases/changing-distributions/distribution-change";
-import { FIRST_HISTORY_PAGE } from "@/packages/releases/comparing-releases/release-comparisons";
+import { EMPTY_HISTORY_FILTERS } from "@/packages/releases/comparing-releases/release-comparisons";
 import { DistributionDetail } from "@/packages/releases/viewing-distributions/distribution-detail";
 import { distributionDetailMessages as messages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 import { LinkedExperiments } from "@/packages/releases/viewing-distributions/linked-experiments";
@@ -83,8 +83,8 @@ export function WorkspaceDistributionDetail({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
-  // Here, not in the history: opening a comparison replaces it, and going back must find its place.
-  const [historyPosition, setHistoryPosition] = useState(FIRST_HISTORY_PAGE);
+  // Here, not in the history: opening a comparison replaces it, and going back must find the same filters.
+  const [historyFilters, setHistoryFilters] = useState(EMPTY_HISTORY_FILTERS);
   const { organizationSlug, projectId } = scope;
   const param = { ...scope, distributionId: distribution.id };
   const actionFailed = intl.formatMessage(distributionsMessages.actionFailed);
@@ -135,8 +135,8 @@ export function WorkspaceDistributionDetail({
         <WorkspaceReleaseHistory
           scope={scope}
           distributionId={distribution.id}
-          position={historyPosition}
-          onPositionChange={setHistoryPosition}
+          filters={historyFilters}
+          onFiltersChange={setHistoryFilters}
           onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
         />
       }

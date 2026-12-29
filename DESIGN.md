@@ -717,6 +717,12 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
+- **A list page starts the same way everywhere: figures where they help, then one line ([`ListToolbar`](apps/hyperlocalise-web/src/components/ui/list-toolbar.tsx)) with the views, search, Filter, display and the main button, then the list. The page's name isn't repeated there, because the path above shows it.**
+  Why: people find search and the main button in the same place on every list, and the first row is near the top.
+  Not for: the content editor, dialogs and pickers.
+- **Every list ends with [`ListEnd`](apps/hyperlocalise-web/src/components/ui/list-end.tsx): "Showing 50 of 128 jobs" and one button, "Show 50 more". With all rows in view it only says "7 jobs". No Previous and Next, and no loading by scrolling.**
+  Why: rows people have read or selected stay where they are, and they always know how much is left.
+  <!-- 2026-12-29: picked "A. Figures, then one line" over one line only and one frame around everything -->
 - **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**

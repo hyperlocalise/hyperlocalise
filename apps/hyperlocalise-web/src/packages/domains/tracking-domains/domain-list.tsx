@@ -12,9 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
+import { RowMenuButton } from "@/components/ui/row-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
+import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { NoValue } from "@/components/ui/no-value";
-import type { ReactElement, ReactNode } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { useState, type ReactElement, type ReactNode } from "react";
+import { PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -22,15 +30,21 @@ import { Box } from "@/components/ui/layout/box";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { RowName } from "@/components/ui/row-name";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { DomainResearchEmpty } from "@/packages/domains/researching-domains/domain-research-empty";
 
 import { domainListMessages as messages } from "./domain-list.messages";
-import { DomainPageHeader } from "./domain-page-header";
+import { domainStatusMessages } from "./domain-status-badge.messages";
 import { DomainStatusBadge, domainStatusSortValue } from "./domain-status-badge";
-import type { TrackedDomain } from "./tracked-domain";
+import { DomainTile } from "./domain-tile";
+import type { DomainStatus, TrackedDomain } from "./tracked-domain";
+
+const VIEW_MESSAGES = {
+  all: messages.viewAll,
+  verified: domainStatusMessages.statusVerified,
+  pending_verification: domainStatusMessages.statusPending,
+} as const;
 
 /** Draws the app's link to a domain. */
 export type RenderDomainLink = (link: {
@@ -57,11 +71,12 @@ export function DomainList({
   renderLink: RenderDomainLink;
 }) {
   const intl = useIntl();
-  const localeNames = (domain: TrackedDomain) =>
-    intl.formatList(
-      domain.locales.map((locale) => locale.label),
-      { type: "unit" },
-    );
+  const [view, setView] = useState<DomainStatus | "all">("all");
+  const [search, setSearch] = useState("");
+  const shown = (domains ?? []).filter(
+    ({ domainKey, status }) =>
+      (view === "all" || status === view) && matchesWords(search, [domainKey]),
+  );
   const hasDomains = domains !== null && domains.length > 0;
   const addDomainAction = onAddDomain ? (
     <Button type="button" size="sm" onClick={onAddDomain}>
@@ -79,7 +94,11 @@ export function DomainList({
       sortValue: (domain) => domain.domainKey,
       cell: (domain) => (
         <RowName
-          name={renderLink({ domainId: domain.id, children: domain.domainKey })}
+          leading={<DomainTile domainKey={domain.domainKey} />}
+          name={renderLink({
+            domainId: domain.id,
+            children: <SearchMatch text={domain.domainKey} />,
+          })}
           fullName={domain.domainKey}
         />
       ),
@@ -99,17 +118,9 @@ export function DomainList({
       width: "text",
       minRem: 9,
       sortValue: (domain) => domain.locales.length,
-      cell: (domain) =>
-        domain.locales.length > 0 ? (
-          <Tooltip whenTruncated>
-            <TooltipTrigger
-              render={<Text tagName="span" size="inherit" display="block" lineClamp={1} />}
-            >
-              {localeNames(domain)}
-            </TooltipTrigger>
-            <TooltipContent>{localeNames(domain)}</TooltipContent>
-          </Tooltip>
-        ) : null,
+      cell: (domain) => (
+        <LanguageList locales={domain.locales.map(({ locale }) => locale)} show="code" />
+      ),
     },
     {
       id: "score",
@@ -127,48 +138,86 @@ export function DomainList({
       label: intl.formatMessage(messages.columnActions),
       hideLabel: true,
       actions: true,
-      width: "compact",
+      width: "icon",
       align: "end",
-      cell: (domain) =>
-        domain.status === "verified" ? (
-          <Button
-            size="xs"
-            variant="outline"
-            type="button"
-            onClick={() => onEditLocales(domain.id)}
-          >
-            <FormattedMessage {...messages.editLocales} />
-          </Button>
-        ) : (
-          <></>
-        ),
+      cell: () => <RowMenuButton />,
     });
   }
 
   return (
     <>
-      <DomainPageHeader
-        titleVisibility="visible"
-        title={<FormattedMessage {...messages.pageTitle} />}
-        actions={
+      <ListToolbar
+        title={intl.formatMessage(messages.pageTitle)}
+        views={
           hasDomains ? (
-            <>
-              <TableColumnsMenu columns={columns} table={table} />
-              {addDomainAction}
-            </>
-          ) : null
+            <ViewToolbarViews
+              views={(["all", "verified", "pending_verification"] as const).map((id) => ({
+                id,
+                kind: "system",
+                label: intl.formatMessage(messages.viewCount, {
+                  label: intl.formatMessage(VIEW_MESSAGES[id]),
+                  count: intl.formatNumber(
+                    domains.filter(({ status }) => id === "all" || status === id).length,
+                  ),
+                }),
+              }))}
+              selectedViewId={view}
+              onSelectView={(id) => setView(id as DomainStatus | "all")}
+            />
+          ) : undefined
         }
+        search={
+          hasDomains
+            ? {
+                value: search,
+                onChange: setSearch,
+                placeholder: intl.formatMessage(messages.searchPlaceholder),
+              }
+            : undefined
+        }
+        controls={hasDomains ? <TableColumnsMenu columns={columns} table={table} /> : null}
+        actions={hasDomains ? addDomainAction : null}
       />
 
-      {hasDomains || isLoading ? (
-        <ListTable
-          ariaLabel={intl.formatMessage(messages.pageTitle)}
-          columns={columns}
-          table={table}
-          isLoading={isLoading}
-          rows={domains ?? []}
-          getRowId={(domain) => domain.id}
+      {hasDomains && shown.length === 0 ? (
+        <NothingFound
+          things="domains"
+          query={search}
+          isFiltered={view !== "all"}
+          onClearSearch={() => setSearch("")}
+          onClearFilters={() => setView("all")}
         />
+      ) : hasDomains || isLoading ? (
+        <SearchMatchProvider matcher={wordsMatcher(search)}>
+          <ListTable
+            ariaLabel={intl.formatMessage(messages.pageTitle)}
+            columns={columns}
+            table={table}
+            isLoading={isLoading}
+            rows={shown}
+            things="domains"
+            resetKey={`${view}:${search}`}
+            getRowId={(domain) => domain.id}
+            rowMenu={
+              onEditLocales
+                ? (domain) =>
+                    domain.status === "verified"
+                      ? {
+                          label: intl.formatMessage(messages.actionsForDomain, {
+                            domain: domain.domainKey,
+                          }),
+                          items: (
+                            <DropdownMenuItem onClick={() => onEditLocales(domain.id)}>
+                              <TranslateIcon />
+                              <FormattedMessage {...messages.editLocales} />
+                            </DropdownMenuItem>
+                          ),
+                        }
+                      : null
+                : undefined
+            }
+          />
+        </SearchMatchProvider>
       ) : (
         <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
           {!domains ? (
