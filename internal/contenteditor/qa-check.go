@@ -57,6 +57,7 @@ var defaultEditorCatQaModes = map[string]bool{
 	segmentvalidate.QAModeCharacterCase:     false,
 	segmentvalidate.QAModeUnreachablePlural: true,
 	segmentvalidate.QAModeStrayText:         true,
+	segmentvalidate.QAModeTagSpaces:         true,
 }
 
 // QaModes is the segment QA modes the project's policy enables for a locale.

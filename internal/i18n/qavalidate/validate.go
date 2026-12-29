@@ -24,7 +24,7 @@ var checkTypes = []string{
 	"not_localized", "whitespace_only", "same_as_source", "escaped_char_mismatch",
 	"length", "placeholder_mismatch", "glossary_violation", "format", "spelling",
 	"numbers_mismatch", "punctuation_mismatch", "character_case_mismatch",
-	"unreachable_plural_case", "guideline", "whitespace_mismatch", "stray_text",
+	"unreachable_plural_case", "guideline", "whitespace_mismatch", "stray_text", "tag_spaces",
 }
 
 const (
@@ -32,6 +32,7 @@ const (
 	checkGuideline         = "guideline"
 	checkWhitespace        = "whitespace_mismatch"
 	checkStrayText         = "stray_text"
+	checkTagSpaces         = "tag_spaces"
 )
 
 type Setting struct {
@@ -119,6 +120,7 @@ func DefaultPolicy() Policy {
 		checkWhitespace: {true, "warning"},
 		// What a translation model left in by mistake: another writing system, or its own notes.
 		checkStrayText: {true, "warning"},
+		checkTagSpaces: {true, "warning"},
 	}
 	return Policy{Version: PolicyVersion, Checks: checks}
 }
@@ -132,6 +134,9 @@ func (p *Policy) applyDefaults() {
 	}
 	if _, ok := p.Checks[checkStrayText]; !ok {
 		p.Checks[checkStrayText] = Setting{true, "warning"}
+	}
+	if _, ok := p.Checks[checkTagSpaces]; !ok {
+		p.Checks[checkTagSpaces] = Setting{true, "warning"}
 	}
 	if _, ok := p.Checks[checkGuideline]; !ok {
 		p.Checks[checkGuideline] = Setting{false, "warning"}
@@ -349,6 +354,8 @@ func typeForCheck(check segmentvalidate.Check) string {
 		return checkUnreachablePlural
 	case "qa-stray-text":
 		return checkStrayText
+	case "qa-tag-spaces":
+		return checkTagSpaces
 	case "format-whitespace-profile":
 		return checkWhitespace
 	case "length":

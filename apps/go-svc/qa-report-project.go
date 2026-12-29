@@ -125,6 +125,9 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks[qapolicy.StrayTextCheckType]; !ok {
 		checks[qapolicy.StrayTextCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
 	}
+	if _, ok := checks[qapolicy.TagSpacesCheckType]; !ok {
+		checks[qapolicy.TagSpacesCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -385,7 +388,7 @@ func keepNewerChecks(checks map[string]qaCheckSetting, saved []byte) {
 	if checks == nil {
 		return
 	}
-	for _, checkType := range []string{qapolicy.GrammarCheckType, qapolicy.UneditedMatchCheckType, qapolicy.StrayTextCheckType} {
+	for _, checkType := range []string{qapolicy.GrammarCheckType, qapolicy.UneditedMatchCheckType, qapolicy.StrayTextCheckType, qapolicy.TagSpacesCheckType} {
 		if _, named := checks[checkType]; !named {
 			checks[checkType] = qaChecksFromPolicy(saved)[checkType]
 		}

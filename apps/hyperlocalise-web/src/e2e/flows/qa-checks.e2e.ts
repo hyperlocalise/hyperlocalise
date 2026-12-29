@@ -363,6 +363,45 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // Not in a scan: the pinned release is older than this check.
+  // @journey qa.check.tag-space
+  it(
+    "find a missing and an extra space beside a tag, and accept French punctuation",
+    async () => {
+      const problem = (difference: string): ExpectedCheck => ({
+        checkType: "tag_spaces",
+        severity: "warning",
+        message: `The spaces around tags differ from the source: ${difference}.`,
+      });
+      const missing = "Open <b>Settings</b> now";
+      const extra = "Read the <b>guide</b> first";
+      const french = "Save <b>now</b>!";
+      const { page, project, file } = await provisionProject([
+        { key: "missing", sourceText: missing, text: "Ouvrez<b>Paramètres</b> maintenant" },
+        { key: "extra", sourceText: extra, text: "Lisez d’abord le <b> guide</b>" },
+        { key: "french", sourceText: french, text: "Enregistrez <b>maintenant</b>\u00a0!" },
+      ]);
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      // A row shows a tag as a chip, so its text has only the words.
+      await expectEditorProblem(page, "Settings", problem("missing space before <b>"));
+      await expectEditorProblem(page, "guide", problem("extra space after <b>"));
+      await expectEditorProblem(page, "Save", null);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.tag_spaces)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, "Settings", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // Not in a scan: the pinned release is older than the checks of game text.
   // @journey files.format.games
   it(

@@ -17,6 +17,7 @@ const (
 	QAModeCharacterCase     = "character_case_mismatch"
 	QAModeUnreachablePlural = "unreachable_plural_case"
 	QAModeStrayText         = "stray_text"
+	QAModeTagSpaces         = "tag_spaces"
 )
 
 // KnownQAModes lists supported optional QA mode identifiers.
@@ -31,6 +32,7 @@ func KnownQAModes() []string {
 		QAModeCharacterCase,
 		QAModeUnreachablePlural,
 		QAModeStrayText,
+		QAModeTagSpaces,
 	}
 }
 
@@ -41,7 +43,7 @@ func qaChecks(checks []Check, req Request) []Check {
 
 	// Parse active modes with local flags to avoid allocating a mode set.
 	var hasSameAsSource, hasEscapedChar bool
-	var hasNumbers, hasPunctuation, hasCase, hasUnreachablePlural, hasStrayText bool
+	var hasNumbers, hasPunctuation, hasCase, hasUnreachablePlural, hasStrayText, hasTagSpaces bool
 	for _, mode := range req.Modes {
 		mode = strings.TrimSpace(mode)
 		switch mode {
@@ -59,10 +61,12 @@ func qaChecks(checks []Check, req Request) []Check {
 			hasUnreachablePlural = true
 		case QAModeStrayText:
 			hasStrayText = true
+		case QAModeTagSpaces:
+			hasTagSpaces = true
 		}
 	}
 
-	if !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural && !hasStrayText {
+	if !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural && !hasStrayText && !hasTagSpaces {
 		return checks
 	}
 
@@ -100,6 +104,11 @@ func qaChecks(checks []Check, req Request) []Check {
 	}
 	if hasStrayText {
 		if check, include := strayTextCheck(req); include {
+			checks = append(checks, check)
+		}
+	}
+	if hasTagSpaces {
+		if check, include := tagSpacesCheck(req); include {
 			checks = append(checks, check)
 		}
 	}

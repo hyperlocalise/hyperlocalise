@@ -125,6 +125,28 @@ export const StrayText: Story = {
   ),
 };
 
+/** A space that the translation dropped beside a tag, so two words touch. */
+export const SpacesAroundTags: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Text>{"Upgrade unter<link>Abrechnung</link>"}</Text>
+      <ContentEditorEditorFormatChecksSection
+        formatChecks={[
+          {
+            id: "qa-tag-spaces",
+            label: "Spaces around tags",
+            message: "The spaces around tags differ from the source: missing space before <link>.",
+            status: "warn",
+            category: "qa",
+            relatedTokens: ["<link>"],
+          },
+        ]}
+        isLoading={false}
+      />
+    </Rows>
+  ),
+};
+
 export const PanelLoading: Story = {
   render: () => <ContentEditorEditorFormatChecksSection formatChecks={[]} isLoading />,
 };

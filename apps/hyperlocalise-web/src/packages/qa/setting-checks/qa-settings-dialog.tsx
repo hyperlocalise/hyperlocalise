@@ -124,6 +124,7 @@ const CHECK_GROUPS: {
     checks: [
       "format",
       "whitespace_mismatch",
+      "tag_spaces",
       "placeholder_mismatch",
       "escaped_char_mismatch",
       "length",

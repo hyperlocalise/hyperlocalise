@@ -128,6 +128,33 @@ export const qaStrayTextFindings = [
   }),
 ];
 
+/** Spaces beside a tag that differ from the source. */
+export const qaTagSpacesFindings = [
+  finding({
+    id: "finding_tag_space_missing",
+    key: "billing.upgrade.note",
+    checkType: "tag_spaces",
+    severity: "warning",
+    targetLocale: "de-DE",
+    message: "The spaces around tags differ from the source: missing space before <link>.",
+    relatedTokens: ["<link>"],
+    sourceText: "Upgrade in <link>Billing</link> to add more people.",
+    targetText: "Upgrade unter<link>Abrechnung</link>, um mehr Personen hinzuzufügen.",
+  }),
+  finding({
+    id: "finding_tag_space_extra",
+    key: "members.invite.sent",
+    checkType: "tag_spaces",
+    severity: "warning",
+    targetLocale: "fr-FR",
+    message:
+      "The spaces around tags differ from the source: extra space after <b>, extra space before </b>.",
+    relatedTokens: ["<b>", "</b>"],
+    sourceText: "Invitation sent to <b>{email}</b>.",
+    targetText: "Invitation envoyée à <b> {email} </b>.",
+  }),
+];
+
 export const qaLinkedFinding = finding({
   id: "finding_linked",
   key: "home.hero.title",

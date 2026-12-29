@@ -61,6 +61,15 @@ export const StrayText: Story = {
   },
 };
 
+/** The check for spaces around tags is on as a warning until someone changes it. */
+export const SpacesAroundTags: Story = {
+  play: async () => {
+    const help = await screen.findByText(/A space beside a tag/);
+    help.scrollIntoView({ block: "center" });
+    await waitFor(() => expect(help).toBeVisible());
+  },
+};
+
 /** AI reads the spelling of Chinese and Japanese only when someone turns it on. */
 export const AiSpelling: Story = {
   play: async () => {

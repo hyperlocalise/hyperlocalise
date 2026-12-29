@@ -21,4 +21,5 @@ export const QA_MODES = [
   "character_case_mismatch",
   "unreachable_plural_case",
   "stray_text",
+  "tag_spaces",
 ] as const;
