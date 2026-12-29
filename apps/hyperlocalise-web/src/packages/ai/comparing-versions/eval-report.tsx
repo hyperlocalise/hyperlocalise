@@ -39,7 +39,13 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 
-import { isEvalWorking, type EvalJudgeCheck, type EvalSummary, type NamedEvalRun } from "./eval";
+import {
+  isEvalWorking,
+  isMissingStrings,
+  type EvalJudgeCheck,
+  type EvalSummary,
+  type NamedEvalRun,
+} from "./eval";
 import { EvalBadge } from "./eval-badges";
 import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
@@ -151,7 +157,11 @@ export function EvalReport({
             description={<OutcomeReason summary={run.summary} />}
             actions={
               <Button
-                variant={judgeCheck.status === "unchecked" ? "default" : "outline"}
+                variant={
+                  judgeCheck.status === "unchecked" && judgeCheck.possible !== false
+                    ? "default"
+                    : "outline"
+                }
                 render={reviewLink}
               >
                 <FormattedMessage {...messages.review} />
@@ -216,6 +226,14 @@ const percent = (intl: IntlShape, share: number) =>
 function OutcomeReason({ summary }: { summary: EvalSummary }) {
   const intl = useIntl();
   const { outcome, winRate, passMark, baseline, candidate } = summary;
+  if (outcome === "too_few" && isMissingStrings(summary)) {
+    return (
+      <FormattedMessage
+        {...messages.notComparedWhy}
+        values={{ compared: summary.compared, strings: summary.strings }}
+      />
+    );
+  }
   if (outcome === "too_few") {
     return (
       <FormattedMessage
@@ -239,6 +257,7 @@ function OutcomeReason({ summary }: { summary: EvalSummary }) {
 function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) {
   const intl = useIntl();
   const { status, choices, choicesNeeded } = check;
+  const canCheck = status === "unchecked" && check.possible !== false;
   const agreement = percent(intl, check.agreement);
   const progress = intl.formatMessage(messages.judgeProgress, { choices, needed: choicesNeeded });
   return (
@@ -250,11 +269,13 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
       <AlertDescription>
         <Rows spacing="1.5u">
           <Text size="small">
-            {status === "unchecked" ? (
+            {canCheck ? (
               <FormattedMessage
                 {...messages.judgeUnchecked}
                 values={{ left: Math.max(1, choicesNeeded - choices) }}
               />
+            ) : status === "unchecked" ? (
+              <FormattedMessage {...messages.judgeCannotBeChecked} />
             ) : (
               <FormattedMessage
                 {...(status === "trusted" ? messages.judgeTrusted : messages.judgeNotTrusted)}
@@ -263,7 +284,7 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
             )}{" "}
             <FormattedMessage {...messages.judgeModel} values={{ model: judge }} />
           </Text>
-          {status === "unchecked" ? (
+          {canCheck ? (
             <Rows spacing="0.5u">
               <Meter
                 label={intl.formatMessage(messages.judgeTitle)}
@@ -299,10 +320,27 @@ function VersionTable({
   ] as const;
   type Role = (typeof roles)[number];
 
-  const rows: { key: keyof typeof messages; value: (role: Role) => ReactNode }[] = [
+  const { references } = summary;
+  const rows: {
+    key: keyof typeof messages;
+    note?: ReactNode;
+    value: (role: Role) => ReactNode;
+  }[] = [
     { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
     { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
-    { key: "similarity", value: ({ result }) => percent(intl, result.similarity / 100) },
+    {
+      key: "similarity",
+      note:
+        references === undefined ? undefined : (
+          <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
+        ),
+      value: ({ result }) =>
+        references === 0 ? (
+          <FormattedMessage {...messages.notMeasured} />
+        ) : (
+          percent(intl, result.similarity / 100)
+        ),
+    },
     { key: "model", value: ({ version }) => formatModel(version.model) },
     { key: "examples", value: ({ version }) => intl.formatNumber(version.exampleCount) },
     {
@@ -361,10 +399,15 @@ function VersionTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ key, value }) => (
+          {rows.map(({ key, note, value }) => (
             <TableRow key={key} alignY="top">
               <TableRowHeader weight="regular" tone="subtle" overflow="wrap">
                 <FormattedMessage {...messages[key]} />
+                {note ? (
+                  <Text size="xsmall" tone="subtle">
+                    {note}
+                  </Text>
+                ) : null}
               </TableRowHeader>
               {roles.map((role) => (
                 <TableCell key={role.role} overflow="anywhere">

@@ -56,10 +56,22 @@ export const evalReportMessages = defineMessages({
     id: "IAj1Lj/pQY",
     description: "Why an eval has no result",
   },
+  notComparedWhy: {
+    defaultMessage:
+      "Only {compared, number} of {strings, plural, one {# string} other {# strings}} could be compared, because the others didn't get a translation or a verdict. Start a new eval with the same test set to try again.",
+    id: "6xm4ObrOwW",
+    description: "Why an eval has no result: too many of its strings failed",
+  },
+  judgeCannotBeChecked: {
+    defaultMessage:
+      "Don't rely on this result alone: the AI judge chose a winner for too few strings to check whether it chooses as people do. Use a larger test set to check it.",
+    id: "hew+EoVDm6",
+    description: "Shown when an eval is too small to check the AI judge against people",
+  },
   judgeUnchecked: {
     defaultMessage:
-      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it chooses as you do.",
-    id: "x27eT8J/xd",
+      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it chooses as you do. Strings you find equal don't count.",
+    id: "0Sbq6pOiER",
     description:
       "Asks people to compare translations themselves, because the AI judge isn't checked yet",
   },
@@ -128,6 +140,18 @@ export const evalReportMessages = defineMessages({
     defaultMessage: "Closeness to the approved translations",
     id: "M97aLsGy1b",
     description: "Row: how close the translations are to the approved ones, as a percentage",
+  },
+  similarityNote: {
+    defaultMessage:
+      "{count, plural, =0 {Every approved translation is an AI draft that nobody changed} one {Based on # string that a person translated or edited} other {Based on # strings that a person translated or edited}}",
+    id: "4SFiiikY7U",
+    description:
+      "Under the row with the closeness to the approved translations: which strings it rests on",
+  },
+  notMeasured: {
+    defaultMessage: "Not measured",
+    id: "QxfjLkX/LR",
+    description: "In place of a percentage that has nothing to rest on",
   },
   model: {
     defaultMessage: "Model",

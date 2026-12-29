@@ -60,6 +60,7 @@ export const betterSummary: EvalSummary = {
   strings: 300,
   compared: 296,
   ties: 118,
+  references: 214,
   baseline: {
     wins: 62,
     broken: 9,
@@ -111,6 +112,7 @@ export const unchecked: EvalJudgeCheck = {
   choices: 12,
   agreement: 0.83,
   choicesNeeded: 50,
+  possible: true,
 };
 
 const answer = (text: string, similarity: number, status = "accepted") => ({
@@ -158,6 +160,7 @@ export const stringResults: EvalStringResult[] = [
     key: "footer.imprint",
     sourceText: "Legal notice",
     referenceText: "Impressum",
+    referenceFromAI: true,
     baseline: answer("Impressum", 100),
     candidate: answer("Impressum", 100),
     winner: "tie",

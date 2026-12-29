@@ -17,6 +17,8 @@ import {
   EMPTY_PROMPT,
   expectedCalls,
   isSameVersion,
+  languageOf,
+  modelsOf,
   newEvalFrom,
   promptFrom,
   promptProblems,
@@ -26,6 +28,7 @@ import { baselineVersion, candidateVersion, testSet } from "./comparing-versions
 
 const LUNA = "openai/gpt-6-luna";
 const ASTRA = "openai/gpt-6-astra";
+const SONNET = "anthropic/claude-sonnet-4.6";
 const threeExamples = { ...EMPTY_PROMPT, exampleCount: "3" as const };
 const models: EvalDraft = {
   projectId: "project_1",
@@ -44,6 +47,24 @@ const names = {
 };
 
 describe("a new eval", () => {
+  it("starts from the model that translates the language today", () => {
+    const start = { baseline: LUNA, candidate: ASTRA };
+    expect(modelsOf({}, start, undefined)).toEqual(start);
+    expect(modelsOf({}, start, SONNET)).toEqual({ baseline: SONNET, candidate: ASTRA });
+    expect(modelsOf({}, start, ASTRA)).toEqual({ baseline: ASTRA, candidate: LUNA });
+    // What people picked stays, whatever loads or changes later.
+    expect(modelsOf({ baseline: LUNA, candidate: SONNET }, start, ASTRA)).toEqual({
+      baseline: LUNA,
+      candidate: SONNET,
+    });
+  });
+
+  it("takes its language from a test set", () => {
+    expect(languageOf({ testSetId: testSet.id, targetLocale: "fr-FR" }, [testSet])).toBe("de-DE");
+    expect(languageOf({ testSetId: null, targetLocale: "fr-FR" }, [testSet])).toBe("fr-FR");
+    expect(languageOf({ testSetId: null, targetLocale: null }, [testSet])).toBeNull();
+  });
+
   it("is missing something without a project or a language", () => {
     expect(newEvalFrom({ ...models, projectId: null }, names, [])).toBeNull();
     expect(newEvalFrom({ ...models, targetLocale: null }, names, [])).toBeNull();

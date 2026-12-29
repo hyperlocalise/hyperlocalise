@@ -16,7 +16,10 @@ import {
   choiceProviderLabel,
   defaultChoice,
   gatewayId,
+  isMachineTranslationChoice,
   managedModels,
+  translationModelFor,
+  type ModelPreferences,
 } from "@/lib/providers/shared/model-preferences";
 import type { LlmProvider } from "@/lib/database/types";
 import type { ModelGroup } from "@/packages/ai/choosing-models/model-picker";
@@ -40,6 +43,15 @@ export const EVAL_MODELS: ModelGroup[] = (
     })),
   };
 });
+
+/** The key of the model that a workspace translates a language with, unless that is no LLM. */
+export function modelInUse(
+  preferences: Pick<ModelPreferences, "translation" | "translationByLocale">,
+  locale: string,
+): string | undefined {
+  const choice = translationModelFor(preferences, locale);
+  return isMachineTranslationChoice(choice) ? undefined : gatewayId(choice);
+}
 
 /** Today's default against the next model of our own list. */
 export const EVAL_START_MODELS = {

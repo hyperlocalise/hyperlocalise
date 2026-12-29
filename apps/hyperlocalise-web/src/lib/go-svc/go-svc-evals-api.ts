@@ -70,10 +70,10 @@ export class GoSvcEvalsApi {
   }
 
   listRuns(organizationSlug: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ runs: EvalRun[] } & EvalRunParts>(
-      orgPath(organizationSlug, "evals", "runs"),
-      options,
-    );
+    return this.request.json<
+      // By the ID of the run.
+      { runs: EvalRun[]; judgeChecks?: Record<string, EvalJudgeCheck> } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "runs"), options);
   }
 
   startRun(

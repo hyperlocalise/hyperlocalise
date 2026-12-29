@@ -93,8 +93,16 @@ func (api *evalAPI) listRuns(r *http.Request, actor workspaceActor) (any, int, e
 	if err != nil {
 		return nil, 0, err
 	}
+	ids := make([]string, len(runs))
+	for i, run := range runs {
+		ids[i] = run.ID
+	}
+	checks, err := evals.LoadJudgeChecks(r.Context(), api.pool, ids)
+	if err != nil {
+		return nil, 0, err
+	}
 	versions, sets, err := api.evals.RunParts(r.Context(), actor.organizationID, runs)
-	return map[string]any{"runs": runs, "versions": versions, "testSets": sets}, http.StatusOK, err
+	return map[string]any{"runs": runs, "judgeChecks": checks, "versions": versions, "testSets": sets}, http.StatusOK, err
 }
 
 func (api *evalAPI) createRun(r *http.Request, actor workspaceActor) (any, int, error) {

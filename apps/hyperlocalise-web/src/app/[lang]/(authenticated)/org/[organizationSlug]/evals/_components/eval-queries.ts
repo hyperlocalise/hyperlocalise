@@ -52,8 +52,11 @@ export function useEvalRunsQuery(organizationSlug: string) {
   return useQuery({
     queryKey: evalQueryKeys.runs(organizationSlug),
     queryFn: async () => {
-      const { runs, ...parts } = await client.evals.listRuns(organizationSlug);
-      return nameEvalRuns(runs, parts);
+      const { runs, judgeChecks, ...parts } = await client.evals.listRuns(organizationSlug);
+      return nameEvalRuns(runs, parts).map((named) => ({
+        ...named,
+        judgeCheck: judgeChecks?.[named.run.id],
+      }));
     },
     enabled: !loading,
     refetchInterval: ({ state }) =>

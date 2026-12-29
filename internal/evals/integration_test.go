@@ -256,6 +256,33 @@ func TestRunComparesEveryStringAndEndsWithTheLastChunk(t *testing.T) {
 	require.Contains(t, request.RuntimeContext, "Entry key: key.")
 }
 
+// The drafts of the model in use would otherwise look like what the customer prefers.
+func TestApprovedAIDraftsAreHiddenFromTheJudge(t *testing.T) {
+	f := seed(t, 30)
+	exec(t, f.pool, `
+update project_translations t set origin = o.origin::project_translation_origin
+from project_translation_keys k, (values ('key.0', 'machine'), ('key.1', 'machine_post_edited'), ('key.2', 'human')) o(key, origin)
+where k.id = t.translation_key_id and k.key = o.key and t.project_id = $1`, f.projectID)
+	id, _, err := CreateTestSet(t.Context(), f.pool, f.setInput(MaxTestStrings))
+	require.NoError(t, err)
+	f.testSetID = id
+	runID := f.run(t, 1000)
+	for _, chunk := range f.prepare(t, runID) {
+		_, err := f.worker.Chunk(t.Context(), runID, chunk, false)
+		require.NoError(t, err)
+	}
+	hidden := 0
+	for _, request := range f.models.to(judgeModel) {
+		fromAI := strings.Contains(request.UserPrompt, `"sourceText":"Order number 0"`)
+		require.Equal(t, fromAI, !strings.Contains(request.UserPrompt, "approvedTranslation"), request.UserPrompt)
+		if fromAI {
+			hidden++
+		}
+	}
+	require.Equal(t, 2, hidden)
+	require.Equal(t, "29", queryText(t, f.pool, `select summary ->> 'references' from eval_runs where id = $1::uuid`, runID))
+}
+
 func TestJudgeThatPrefersThePlaceDecidesNothing(t *testing.T) {
 	f := seed(t, 30)
 	f.models.judge = func(string) (string, error) { return `{"winner":"first"}`, nil }

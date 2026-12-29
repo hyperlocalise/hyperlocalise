@@ -368,10 +368,14 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 		if !order.baselineFirst {
 			first, second = second, first
 		}
+		approved := item.ReferenceText
+		if item.ReferenceFromAI {
+			approved = ""
+		}
 		request, err := judgeRequest(c.run.JudgeModel, judgeInput{
 			SourceLocale: c.run.SourceLocale, TargetLocale: c.run.TargetLocale,
 			ProjectContext: c.run.Context.Prompt.ProjectTranslationContext,
-			SourceText:     item.SourceText, ApprovedTranslation: item.ReferenceText, First: first, Second: second,
+			SourceText:     item.SourceText, ApprovedTranslation: approved, First: first, Second: second,
 		})
 		var pick string
 		if err == nil {

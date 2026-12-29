@@ -37,6 +37,8 @@ import {
   expectedCalls,
   findModel,
   isSameVersion,
+  languageOf,
+  modelsOf,
   newEvalFrom,
   SAMPLE_SIZES,
   promptProblems,
@@ -68,6 +70,11 @@ export type NewEvalDialogProps = {
   models: ModelGroup[];
   /** The keys of the models that the two versions start with. */
   startModels: { baseline: string; candidate: string };
+  /**
+   * The key of the model that translates a language today, which the current version then starts
+   * with. Undefined while that isn't known.
+   */
+  modelInUse?: (locale: string) => string | undefined;
   /** The name of a language in the app's language. */
   languageName: (locale: string) => string;
   /** Creates what is new and starts the eval. */
@@ -96,22 +103,35 @@ function NewEvalForm({
   versions,
   models,
   startModels,
+  modelInUse,
   languageName,
   onStart,
 }: NewEvalDialogProps) {
   const intl = useIntl();
-  const [draft, setDraft] = useState<EvalDraft>(() => ({
+  const [chosen, setDraft] = useState<
+    Omit<EvalDraft, "models"> & { models: Partial<EvalDraft["models"]> }
+  >(() => ({
     projectId: null,
     testSetId: null,
     targetLocale: null,
     size: "300",
     subject: "models",
-    models: startModels,
+    models: {},
     prompts: { baseline: EMPTY_PROMPT, candidate: EMPTY_PROMPT },
   }));
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [failureReason, setFailureReason] = useState<string | null>(null);
+  const language = languageOf(chosen, testSets);
+  const inUse = language ? modelInUse?.(language) : undefined;
+  const draft: EvalDraft = {
+    ...chosen,
+    models: modelsOf(
+      chosen.models,
+      startModels,
+      inUse && findModel(models, inUse) ? inUse : undefined,
+    ),
+  };
   const change = (changes: Partial<EvalDraft>) => setDraft((now) => ({ ...now, ...changes }));
 
   const project = projects?.find(({ id }) => id === draft.projectId);

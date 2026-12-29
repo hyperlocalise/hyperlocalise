@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"math"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Outcomes of a run for the candidate.
@@ -20,8 +22,9 @@ const (
 	minDecidedPairs = 30
 	// minComparedShare is the share of the test set that must have been compared.
 	minComparedShare = 0.9
-	// minHumanChoices is how many choices of people the judge is checked against.
-	minHumanChoices = 50
+	// The judge is checked against this many choices of people: 50, or fewer in a small eval.
+	minHumanChoices = 20
+	maxHumanChoices = 50
 	// minJudgeAgreement is the share of them that the judge must agree with.
 	minJudgeAgreement = 0.7
 )
@@ -31,17 +34,17 @@ type VersionSummary struct {
 	Wins int `json:"wins"`
 	// Broken is how many answers broke a fixed check.
 	Broken int `json:"broken"`
-	// Similarity is the average closeness to the approved translations, 0 to 100.
+	// Similarity is the average closeness to the approved translations that a person wrote or
+	// changed, 0 to 100, and 0 when there are none (Summary.References).
 	Similarity float64 `json:"similarity"`
 	Usage      Usage   `json:"usage"`
 }
 
-// add counts an answer; summarize turns the similarities' sum into their average.
+// add counts an answer.
 func (v *VersionSummary) add(answer Answer) {
 	if !answer.passed() {
 		v.Broken++
 	}
-	v.Similarity += float64(answer.Similarity)
 }
 
 // Summary is a run's result.
@@ -49,11 +52,14 @@ type Summary struct {
 	Outcome string `json:"outcome"`
 	Strings int    `json:"strings"`
 	// Compared is how many strings got an answer from both versions and a verdict.
-	Compared  int            `json:"compared"`
-	Ties      int            `json:"ties"`
-	Baseline  VersionSummary `json:"baseline"`
-	Candidate VersionSummary `json:"candidate"`
-	Judge     Usage          `json:"judge"`
+	Compared int `json:"compared"`
+	Ties     int `json:"ties"`
+	// References is how many of the compared strings have an approved translation that a person wrote
+	// or changed. Similarity rests on them.
+	References int            `json:"references"`
+	Baseline   VersionSummary `json:"baseline"`
+	Candidate  VersionSummary `json:"candidate"`
+	Judge      Usage          `json:"judge"`
 	// WinRate is the candidate's share of the pairs with a winner, 0 when there are none.
 	WinRate float64 `json:"winRate"`
 	// PassMark is the win rate the candidate needed.
@@ -93,10 +99,15 @@ func summarize(total int, results []result, usage ChunkUsage) Summary {
 		}
 		summary.Baseline.add(*r.Baseline)
 		summary.Candidate.add(*r.Candidate)
+		if !r.ReferenceFromAI {
+			summary.References++
+			summary.Baseline.Similarity += float64(r.Baseline.Similarity)
+			summary.Candidate.Similarity += float64(r.Candidate.Similarity)
+		}
 	}
-	if summary.Compared > 0 {
-		summary.Baseline.Similarity /= float64(summary.Compared)
-		summary.Candidate.Similarity /= float64(summary.Compared)
+	if summary.References > 0 {
+		summary.Baseline.Similarity /= float64(summary.References)
+		summary.Candidate.Similarity /= float64(summary.References)
 	}
 	decided := summary.Baseline.Wins + summary.Candidate.Wins
 	summary.PassMark = PassMark(decided)
@@ -132,14 +143,19 @@ type JudgeCheck struct {
 	Agreement float64 `json:"agreement"`
 	// ChoicesNeeded is how many there must be before the judge is checked.
 	ChoicesNeeded int `json:"choicesNeeded"`
+	// Possible is false when the judge named a winner for too few strings to be checked on them.
+	Possible bool `json:"possible"`
 }
 
-func checkJudge(choices, agreed int) JudgeCheck {
-	check := JudgeCheck{Status: JudgeUnchecked, Choices: choices, ChoicesNeeded: minHumanChoices}
+// checkJudge judges the judge. picks is how many strings it named a winner for.
+func checkJudge(picks, choices, agreed int) JudgeCheck {
+	// People may find some of the pairs equal, so a small eval needs fewer choices than it has pairs.
+	needed := min(maxHumanChoices, max(minHumanChoices, picks*4/5))
+	check := JudgeCheck{Status: JudgeUnchecked, Choices: choices, ChoicesNeeded: needed, Possible: picks >= minHumanChoices}
 	if choices > 0 {
 		check.Agreement = float64(agreed) / float64(choices)
 	}
-	if choices >= minHumanChoices {
+	if choices >= needed {
 		check.Status = JudgeNotTrusted
 		if check.Agreement >= minJudgeAgreement {
 			check.Status = JudgeTrusted
@@ -150,13 +166,32 @@ func checkJudge(choices, agreed int) JudgeCheck {
 
 // LoadJudgeCheck compares a run's judge with the choices people made without seeing its verdict.
 func LoadJudgeCheck(ctx context.Context, db DB, runID string) (JudgeCheck, error) {
-	var choices, agreed int
-	if err := db.QueryRow(ctx, `
-select count(*), count(*) filter (where h.choice = r.winner)
-from eval_human_choices h
-join eval_results r on r.run_id = h.run_id and r.test_string_id = h.test_string_id
-where h.run_id = $1::uuid and r.decided_by = 'judge' and h.choice <> 'tie' and r.winner <> 'tie'`, runID).Scan(&choices, &agreed); err != nil {
-		return JudgeCheck{}, fmt.Errorf("compare judge with people: %w", err)
+	checks, err := LoadJudgeChecks(ctx, db, []string{runID})
+	return checks[runID], err
+}
+
+// LoadJudgeChecks does so for several runs, by their id.
+func LoadJudgeChecks(ctx context.Context, db DB, runIDs []string) (map[string]JudgeCheck, error) {
+	checks := make(map[string]JudgeCheck, len(runIDs))
+	for _, id := range runIDs {
+		checks[id] = checkJudge(0, 0, 0)
 	}
-	return checkJudge(choices, agreed), nil
+	rows, err := db.Query(ctx, `
+select r.run_id::text, count(distinct r.test_string_id), count(h.choice), count(h.choice) filter (where h.choice = r.winner)
+from eval_results r
+left join eval_human_choices h on h.run_id = r.run_id and h.test_string_id = r.test_string_id and h.choice <> 'tie'
+where r.run_id = any($1::uuid[]) and r.decided_by = 'judge' and r.winner <> 'tie'
+group by r.run_id`, runIDs)
+	if err != nil {
+		return nil, fmt.Errorf("compare judges with people: %w", err)
+	}
+	var id string
+	var picks, choices, agreed int
+	if _, err := pgx.ForEachRow(rows, []any{&id, &picks, &choices, &agreed}, func() error {
+		checks[id] = checkJudge(picks, choices, agreed)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("compare judges with people: %w", err)
+	}
+	return checks, nil
 }

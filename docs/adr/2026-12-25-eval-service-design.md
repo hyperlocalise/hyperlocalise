@@ -12,7 +12,7 @@ We want to know whether another model, another prompt or, later, a model tuned o
 
 A run compares two versions on a test set and says whether the second is better.
 
-- A **test set** is a random sample of a project's translations that a person approved, each source text once, 300 by default. It is a copy, so later edits do not change old results.
+- A **test set** is a random sample of a project's translations that a person approved, each source text once, 300 by default. It is a copy, so later edits do not change old results. It keeps AI drafts that a person approved without a change, and remembers that they are drafts: without them it would hold only the strings that the drafts' model got wrong.
 - A **version** is a model with its prompt settings: another base prompt, extra instructions, and how many similar approved translations go with each string. It never changes.
 - Both versions translate every string through `internal/filetranslation/chunktranslate`, the code of file translation jobs, with the project's context, glossary and guidelines. An eval therefore measures what a job would do. The run records a fingerprint of the prompt's text.
 
@@ -20,11 +20,11 @@ A pair of answers is decided in this order:
 
 1. The checks of file jobs: format, placeholders, glossary. If only one answer passes, it wins. If neither does, it is a tie.
 2. Two identical answers are a tie.
-3. A third model picks the better one without knowing which version wrote it. It is asked twice, each version shown first once. Unless both answers name the same version, it is a tie. The judge must come from another provider than both versions, because models tend to prefer their own family's wording.
+3. A third model picks the better one without knowing which version wrote it. It is asked twice, each version shown first once. Unless both answers name the same version, it is a tie. The judge must come from another provider than both versions, because models tend to prefer their own family's wording. It sees the approved translation as the customer's preferred wording, unless that is an AI draft nobody changed, which only shows how the draft's model writes. A draft that a person edited is shown, although it still leans towards its model.
 
 The candidate is **better** when its share of the pairs with a winner is one that chance rarely gives (95%, for example 56% of 300), and it breaks no more checks than the baseline. A run with fewer than 30 winners, or with more than 10% of its strings not compared, gives no result.
 
-People check the judge. They see pairs in a hidden, changing order and choose. After 50 choices, a judge that agrees with them less than 70% of the time is marked as not trusted.
+People check the judge. They see pairs in a hidden, changing order and choose. After 50 choices, a judge that agrees with them less than 70% of the time is marked as not trusted. An eval with fewer than 63 judged winners needs choices on 80% of them, and at least 20, because people find some pairs equal and those don't count.
 
 ### The work
 

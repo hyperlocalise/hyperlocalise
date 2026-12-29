@@ -109,6 +109,7 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 
 	page := c.call(http.MethodGet, "/runs/"+runID+"/results?winner=candidate&limit=30", "", http.StatusOK)
 	require.Len(t, page["results"], 30)
+	require.Subset(t, page["results"].([]any)[0], map[string]any{"referenceFromAI": false})
 	require.EqualValues(t, 30, page["nextOffset"])
 	page = c.call(http.MethodGet, "/runs/"+runID+"/results?winner=candidate&limit=30&offset=30", "", http.StatusOK)
 	require.Len(t, page["results"], 9)
@@ -139,7 +140,8 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 	require.Positive(t, sides[true])
 	require.Positive(t, sides[false])
 	one := c.call(http.MethodGet, "/runs/"+runID, "", http.StatusOK)
-	require.Subset(t, one["judgeCheck"], map[string]any{"status": "unchecked", "choices": 39.0, "agreement": 1.0})
+	require.Subset(t, one["judgeCheck"], map[string]any{"status": "trusted", "choices": 39.0, "choicesNeeded": 31.0, "possible": true, "agreement": 1.0})
+	require.Equal(t, map[string]any{runID: one["judgeCheck"]}, c.call(http.MethodGet, "/runs", "", http.StatusOK)["judgeChecks"])
 	// The page names what a run compared, also when newer versions fill the list.
 	c.create("/versions", "version", `{"name":"Newer","model":"openai/gpt-6-luna"}`)
 	for _, answer := range []map[string]any{one, c.call(http.MethodGet, "/runs", "", http.StatusOK)} {

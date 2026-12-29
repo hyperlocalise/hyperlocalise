@@ -12,8 +12,9 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import {
   baselineVersion,
   blindPairs,
@@ -60,6 +61,22 @@ const meta = {
             ],
           }),
         ),
+        http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
+          HttpResponse.json({
+            models: {
+              canManage: true,
+              connections: [],
+              engineConnections: [],
+              machineTranslationEngines: [],
+              preferences: {
+                ...initialPreferences(),
+                translationByLocale: {
+                  de: { source: "managed", provider: "openai", id: "gpt-6-astra" },
+                },
+              },
+            },
+          }),
+        ),
         http.get(`${base}/runs/:runId`, () =>
           HttpResponse.json({ run: doneRun, judgeCheck: unchecked, ...parts }),
         ),
@@ -89,10 +106,19 @@ export const List: Story = {
     const link = await canvas.findByRole("link", { name: /Claude Sonnet 4.6, 3 examples vs/ });
     await expect(link).toHaveAttribute("href", `/org/acme/evals/${doneRun.id}`);
     await userEvent.click(canvas.getByRole("button", { name: "New eval" }));
-    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
-    await expect(await screen.findByRole("option", { name: /Website/ })).toBeInTheDocument();
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Project/ }));
+    const website = await screen.findByRole("option", { name: /Website/ });
     // Its approved translations are not with us.
     await expect(screen.queryByRole("option", { name: /From Crowdin/ })).not.toBeInTheDocument();
+
+    // The model that translates German in this workspace is the current one.
+    await userEvent.click(website);
+    await userEvent.click(await dialog.findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await waitFor(() =>
+      expect(dialog.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
+    );
   },
 };
 

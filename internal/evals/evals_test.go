@@ -97,6 +97,19 @@ func TestSummarize(t *testing.T) {
 		require.Equal(t, OutcomeNoDifference, summary.Outcome)
 	})
 
+	t.Run("closeness rests on what people wrote", func(t *testing.T) {
+		all := results(0, 2, 0)
+		all[0].Candidate.Similarity = 90
+		all[1].ReferenceFromAI = true
+		summary := summarize(2, all, ChunkUsage{})
+		require.Equal(t, 1, summary.References)
+		require.Equal(t, []float64{50, 90}, []float64{summary.Baseline.Similarity, summary.Candidate.Similarity})
+		all[0].ReferenceFromAI = true
+		summary = summarize(2, all, ChunkUsage{})
+		require.Zero(t, summary.References)
+		require.Zero(t, summary.Candidate.Similarity)
+	})
+
 	t.Run("strings that were not compared are counted by reason", func(t *testing.T) {
 		summary := summarize(2, []result{{FailureCode: CodeCallLimit}, {FailureCode: CodeCallLimit}}, ChunkUsage{})
 		require.Zero(t, summary.Compared)
@@ -105,10 +118,16 @@ func TestSummarize(t *testing.T) {
 }
 
 func TestCheckJudge(t *testing.T) {
-	require.Equal(t, JudgeUnchecked, checkJudge(49, 49).Status)
-	require.Equal(t, JudgeTrusted, checkJudge(50, 35).Status)
-	require.Equal(t, JudgeNotTrusted, checkJudge(50, 34).Status)
-	require.Zero(t, checkJudge(0, 0).Agreement)
+	require.Equal(t, JudgeUnchecked, checkJudge(200, 49, 49).Status)
+	require.Equal(t, JudgeTrusted, checkJudge(200, 50, 35).Status)
+	require.Equal(t, JudgeNotTrusted, checkJudge(200, 50, 34).Status)
+	require.Zero(t, checkJudge(0, 0, 0).Agreement)
+
+	// A small eval can be checked too, but not one with hardly any winners.
+	require.Equal(t, JudgeCheck{Status: JudgeUnchecked, ChoicesNeeded: 32, Possible: true}, checkJudge(40, 0, 0))
+	require.Equal(t, JudgeTrusted, checkJudge(40, 32, 30).Status)
+	require.True(t, checkJudge(20, 0, 0).Possible)
+	require.False(t, checkJudge(19, 0, 0).Possible)
 }
 
 func TestParsePick(t *testing.T) {

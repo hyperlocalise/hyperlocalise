@@ -48,7 +48,7 @@ export type EvalVersionSummary = {
   wins: number;
   /** Translations that failed the checks of a file translation job. */
   broken: number;
-  /** From 0 to 100: how close the translations are to the approved ones. */
+  /** From 0 to 100: how close the translations are to the approved ones (`references`). */
   similarity: number;
   usage: EvalUsage;
 };
@@ -60,6 +60,11 @@ export type EvalSummary = {
   strings: number;
   compared: number;
   ties: number;
+  /**
+   * How many of the compared strings have an approved translation that a person wrote or changed.
+   * Closeness rests on them. Left out by older evals, whose closeness rests on every string.
+   */
+  references?: number;
   baseline: EvalVersionSummary;
   candidate: EvalVersionSummary;
   judge: EvalUsage;
@@ -95,7 +100,10 @@ export type EvalJudgeCheck = {
   status: "unchecked" | "trusted" | "not_trusted";
   choices: number;
   agreement: number;
+  /** Strings that a person finds equal don't count. */
   choicesNeeded: number;
+  /** False when the judge named a winner for too few strings to be checked on them. */
+  possible?: boolean;
 };
 
 /** An eval with the names that its page shows. */
@@ -104,6 +112,7 @@ export type NamedEvalRun = {
   baseline: EvalVersion;
   candidate: EvalVersion;
   testSet: EvalTestSet;
+  judgeCheck?: EvalJudgeCheck;
 };
 
 export type EvalAnswer = {
@@ -123,6 +132,8 @@ export type EvalStringResult = {
   key: string;
   sourceText: string;
   referenceText: string;
+  /** The approved translation is an AI draft that nobody changed. */
+  referenceFromAI?: boolean;
   baseline: EvalAnswer | null;
   candidate: EvalAnswer | null;
   winner: EvalWinner | null;
@@ -159,6 +170,15 @@ export const EVAL_PROMPT_MAX_LENGTH = 20_000;
 
 /** Each string is translated by both versions, and the judge is asked twice. */
 export const EVAL_CALLS_PER_STRING = 4;
+
+/** The least share of the strings that both versions must have translated for a result. */
+const EVAL_MIN_COMPARED_SHARE = 0.9;
+
+/** Whether an eval has no result because strings failed, not because few had a winner. */
+export const isMissingStrings = ({
+  compared,
+  strings,
+}: Pick<EvalSummary, "compared" | "strings">) => compared < EVAL_MIN_COMPARED_SHARE * strings;
 
 export const isEvalWorking = (run: Pick<EvalRun, "status">) =>
   run.status === "preparing" || run.status === "running";
