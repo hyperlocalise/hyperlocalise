@@ -26,6 +26,8 @@ export const evalQueryKeys = {
   runs: (organizationSlug: string) => ["evals", organizationSlug, "runs"] as const,
   run: (organizationSlug: string, runId: string) =>
     ["evals", organizationSlug, "run", runId] as const,
+  batch: (organizationSlug: string, batchId: string) =>
+    ["evals", organizationSlug, "batch", batchId] as const,
 };
 
 /** How often a page asks how far an eval is. */
@@ -61,6 +63,30 @@ export function useEvalRunsQuery(organizationSlug: string) {
     enabled: !loading,
     refetchInterval: ({ state }) =>
       state.data?.some(({ run }) => isEvalWorking(run)) ? LIST_REFRESH_MS : false,
+  });
+}
+
+/** The evals of several languages that were started together. */
+export function useEvalBatchQuery(organizationSlug: string, batchId: string) {
+  const { client, loading } = useGoSvcClient();
+  return useQuery({
+    queryKey: evalQueryKeys.batch(organizationSlug, batchId),
+    queryFn: async () => {
+      const { batch, runs, judgeChecks, ...parts } = await client.evals.getBatch(
+        organizationSlug,
+        batchId,
+      );
+      return {
+        skippedLocales: batch.skippedLocales,
+        evals: nameEvalRuns(runs, parts).map((named) => ({
+          ...named,
+          judgeCheck: judgeChecks[named.run.id],
+        })),
+      };
+    },
+    enabled: !loading,
+    refetchInterval: ({ state }) =>
+      state.data?.evals.some(({ run }) => isEvalWorking(run)) ? LIST_REFRESH_MS : false,
   });
 }
 

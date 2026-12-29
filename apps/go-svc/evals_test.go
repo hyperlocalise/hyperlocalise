@@ -267,6 +267,74 @@ func TestEvalRunIsRefused(t *testing.T) {
 	c.call(http.MethodPost, "/runs", body(""), http.StatusServiceUnavailable)
 }
 
+func TestEvalBatchComparesSeveralLanguages(t *testing.T) {
+	c, queue := newEvalClient(t, "admin")
+	c.seedApproved(40)
+	_, err := c.scope.Pool.Exec(t.Context(), `update projects set target_locales = '["de-DE","fr-FR","it-IT","es-ES","ja-JP","ko-KR"]' where id = $1`, c.scope.ProjectID)
+	require.NoError(t, err)
+	_, err = c.scope.Pool.Exec(t.Context(), `
+        insert into project_translations (organization_id, project_id, translation_key_id, target_locale, text, status, reviewed_by_user_id)
+        select organization_id, project_id, translation_key_id, l, text, status, reviewed_by_user_id
+        from project_translations, unnest('{fr-FR,it-IT,es-ES,ja-JP}'::text[]) l where project_id = $1`, c.scope.ProjectID)
+	require.NoError(t, err)
+	today := c.create("/versions", "version", `{"name":"Today","model":"openai/a"}`)
+	other := c.create("/versions", "version", `{"name":"Other","model":"anthropic/b"}`)
+	body := func(baseline string, locales ...string) string {
+		languages := []string{}
+		for _, locale := range locales {
+			languages = append(languages, fmt.Sprintf(`{"targetLocale":%q,"name":"Set %s"}`, locale, locale))
+		}
+		return fmt.Sprintf(`{"projectId":%q,"size":100,"languages":[%s],"baselineVersionId":%q,"candidateVersionId":%q}`,
+			c.scope.ProjectID, strings.Join(languages, ","), baseline, other)
+	}
+	require.Equal(t, "invalid_languages", c.call(http.MethodPost, "/batches", body(today), http.StatusBadRequest)["error"])
+	require.Equal(t, "invalid_languages", c.call(http.MethodPost, "/batches", body(today, "de-DE", "de-DE"), http.StatusBadRequest)["error"])
+	require.Equal(t, "same_version", c.call(http.MethodPost, "/batches", body(other, "de-DE"), http.StatusBadRequest)["error"])
+	require.Equal(t, "invalid_target_locale", c.call(http.MethodPost, "/batches", body(today, "de-DE", "pt-PT"), http.StatusBadRequest)["error"])
+	require.Equal(t, "too_few_approved_translations", c.call(http.MethodPost, "/batches", body(today, "ko-KR"), http.StatusConflict)["error"])
+	require.Empty(t, queue.messages)
+
+	batch, _ := c.call(http.MethodPost, "/batches", body(today, "de-DE", "fr-FR", "it-IT", "es-ES", "ja-JP", "ko-KR"), http.StatusAccepted)["batch"].(map[string]any)
+	require.Equal(t, []any{"ko-KR"}, batch["skippedLocales"])
+	path := fmt.Sprintf("/batches/%s", batch["id"])
+	read := func() (runs []map[string]any, waiting int) {
+		t.Helper()
+		answer := c.call(http.MethodGet, path, "", http.StatusOK)
+		require.Len(t, answer["versions"], 2)
+		require.Len(t, answer["testSets"], 5)
+		for _, raw := range answer["runs"].([]any) {
+			run := raw.(map[string]any)
+			require.Equal(t, batch["id"], run["batchId"])
+			if run["waiting"] == true {
+				waiting++
+			}
+			runs = append(runs, run)
+		}
+		return runs, waiting
+	}
+	runs, waiting := read()
+	require.Len(t, runs, 5)
+	require.Equal(t, 2, waiting)
+	require.Len(t, queue.messages, evals.MaxWorkingRuns)
+
+	// One that ends makes room for one that waits.
+	c.call(http.MethodPost, "/runs/"+queue.messages[0].RunID+"/cancel", "", http.StatusOK)
+	_, waiting = read()
+	require.Equal(t, 1, waiting)
+	require.Len(t, queue.messages, evals.MaxWorkingRuns+1)
+
+	stranger, _ := newEvalClient(t, "admin")
+	stranger.call(http.MethodGet, path, "", http.StatusNotFound)
+	stranger.call(http.MethodPost, path+"/cancel", "", http.StatusNotFound)
+	c.call(http.MethodPost, path+"/cancel", "", http.StatusNoContent)
+	runs, _ = read()
+	for _, run := range runs {
+		require.Equal(t, "cancelled", run["status"])
+	}
+	c.call(http.MethodPost, path+"/cancel", "", http.StatusConflict)
+	require.Len(t, queue.messages, evals.MaxWorkingRuns+1)
+}
+
 func TestEvalsNeedTheFlagAndAccessToEveryProject(t *testing.T) {
 	c, _ := newEvalClient(t, "localization_manager")
 	c.call(http.MethodGet, "/runs", "", http.StatusOK)

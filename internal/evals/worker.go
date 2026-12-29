@@ -421,7 +421,7 @@ func judgeFailure(err error) (code string, retry bool) {
 
 // Swept is what one sweep did.
 type Swept struct {
-	// Resend are the messages of chunks nothing works on any more.
+	// Resend are the messages of chunks nothing works on any more, and of runs whose turn has come.
 	Resend  []Message
 	Failed  int64
 	Stalled int
@@ -434,5 +434,13 @@ func (w *Worker) Sweep(ctx context.Context) (Swept, error) {
 	out.Failed, unprepared = w.store().failUnprepared(ctx)
 	out.Stalled, stalled = w.store().failStalled(ctx)
 	out.Resend, lost = w.store().lostChunks(ctx)
-	return out, errors.Join(unprepared, stalled, lost)
+	// Last, because runs that just ended make room.
+	next, waiting := w.StartWaiting(ctx)
+	out.Resend = append(out.Resend, next...)
+	return out, errors.Join(unprepared, stalled, lost, waiting)
+}
+
+// StartWaiting gives the messages that start the runs whose turn has come.
+func (w *Worker) StartWaiting(ctx context.Context) ([]Message, error) {
+	return claimWaiting(ctx, w.Pool, "")
 }

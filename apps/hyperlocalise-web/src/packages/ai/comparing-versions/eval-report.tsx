@@ -77,6 +77,7 @@ export function EvalReport({
   reviewLink,
   reviewUrl,
   winner,
+  languagesLink,
   children,
 }: {
   /** Undefined while it loads. */
@@ -92,6 +93,8 @@ export function EvalReport({
   reviewUrl: string;
   /** Lets people use the new model. Left out while that isn't known, or when it isn't possible. */
   winner?: WinningModel;
+  /** Leads to the languages that were compared together. Left out for an eval of one language. */
+  languagesLink?: ReactElement;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
 }) {
@@ -121,6 +124,13 @@ export function EvalReport({
           candidate: candidate.name,
           baseline: baseline.name,
         })}
+        actions={
+          languagesLink ? (
+            <Button variant="outline" render={languagesLink}>
+              <FormattedMessage {...messages.allLanguages} />
+            </Button>
+          ) : undefined
+        }
         // The result has a heading of its own.
         badge={run.status === "done" ? undefined : <EvalBadge run={run} />}
         meta={
@@ -234,8 +244,12 @@ function EvalProgress({
     <Card>
       <CardContent spacing="1.5u">
         <OperationProgress
-          key={run.status}
-          label={<FormattedMessage {...(preparing ? messages.preparing : messages.progress)} />}
+          key={run.waiting ? "waiting" : run.status}
+          label={
+            <FormattedMessage
+              {...messages[run.waiting ? "waiting" : preparing ? "preparing" : "progress"]}
+            />
+          }
           completed={preparing ? undefined : run.chunksSettled}
           total={preparing ? undefined : run.chunksTotal}
           slowHint={<FormattedMessage {...messages.progressHint} />}

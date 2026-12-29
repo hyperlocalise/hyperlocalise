@@ -42,7 +42,8 @@ export type EvalDraft = {
   projectId: string | null;
   /** A test set from an earlier eval, or null for a new sample. */
   testSetId: string | null;
-  targetLocale: string | null;
+  /** Each gets an eval of its own. */
+  targetLocales: readonly string[];
   size: (typeof SAMPLE_SIZES)[number];
   subject: EvalSubject;
   /** The keys of `ModelOption`s. An eval of prompts uses only the baseline. */
@@ -138,15 +139,15 @@ export function promptFrom(version: EvalVersion): Omit<PromptDraft, "name"> {
 export function newEvalFrom(
   draft: EvalDraft,
   names: {
-    testSet: string;
+    testSet: (targetLocale: string) => string;
     version: (version: VersionDraft) => string;
     /** For the new version, when both would have the same name. */
     second: (name: string) => string;
   },
   earlier: readonly EvalVersion[],
 ): NewEval | null {
-  const { projectId, testSetId, targetLocale } = draft;
-  if (!projectId || (!testSetId && !targetLocale)) return null;
+  const { projectId, testSetId, targetLocales } = draft;
+  if (!projectId || (!testSetId && targetLocales.length === 0)) return null;
   const { baseline, candidate } = versionsOf(draft);
   // Only an eval of prompts asks for names.
   const nameOf = (version: VersionDraft) =>
@@ -176,8 +177,10 @@ export function newEvalFrom(
       : {
           id: null,
           projectId,
-          name: names.testSet.slice(0, EVAL_NAME_MAX_LENGTH),
-          targetLocale: targetLocale ?? "",
+          languages: targetLocales.map((targetLocale) => ({
+            targetLocale,
+            name: names.testSet(targetLocale).slice(0, EVAL_NAME_MAX_LENGTH),
+          })),
           size: Number(draft.size),
         },
     baseline: version(baseline, baselineName),
@@ -188,22 +191,34 @@ export function newEvalFrom(
 /** How many calls to expect at most. A new sample can turn out smaller. */
 export function expectedCalls(draft: EvalDraft, testSets: readonly EvalTestSet[]) {
   const testSet = testSets.find(({ id }) => id === draft.testSetId);
-  return testSet?.estimatedCalls ?? Number(draft.size) * EVAL_CALLS_PER_STRING;
+  return (
+    testSet?.estimatedCalls ??
+    Number(draft.size) * EVAL_CALLS_PER_STRING * Math.max(1, draft.targetLocales.length)
+  );
 }
 
-/** The language of the strings, once it is known. */
-export function languageOf(
-  { testSetId, targetLocale }: Pick<EvalDraft, "testSetId" | "targetLocale">,
+/** The languages of the strings, once they are known. */
+export function languagesOf(
+  { testSetId, targetLocales }: Pick<EvalDraft, "testSetId" | "targetLocales">,
   testSets: readonly EvalTestSet[],
-): string | null {
-  return testSetId
-    ? (testSets.find(({ id }) => id === testSetId)?.targetLocale ?? null)
-    : targetLocale;
+): readonly string[] {
+  if (!testSetId) return targetLocales;
+  const testSet = testSets.find(({ id }) => id === testSetId);
+  return testSet ? [testSet.targetLocale] : [];
+}
+
+/** The model that translates all of the languages today, or undefined when they differ. */
+export function sharedModelInUse(
+  languages: readonly string[],
+  modelInUse: (locale: string) => string | undefined,
+): string | undefined {
+  const models = new Set(languages.map(modelInUse));
+  return models.size === 1 ? [...models][0] : undefined;
 }
 
 /**
  * The models to compare: what people picked, or else the model in use against another one. In use is
- * what the workspace translates this language with, if evals have it.
+ * what the workspace translates these languages with, if evals have it.
  */
 export function modelsOf(
   picked: Partial<EvalDraft["models"]>,

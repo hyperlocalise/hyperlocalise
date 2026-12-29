@@ -30,6 +30,8 @@ const (
 	ResultsMaxLimit = 200
 	// MaxWorkingRuns is how many runs a workspace may have at once.
 	MaxWorkingRuns = 3
+	// MaxOpenRuns counts those that wait for their turn too.
+	MaxOpenRuns    = 20
 	publishTimeout = 10 * time.Second
 )
 
@@ -306,22 +308,26 @@ func (s *Service) findOrCreateVersion(ctx context.Context, organizationID, userI
 
 // Run is one comparison of two versions on a test set.
 type Run struct {
-	ID                 string          `json:"id"`
-	ProjectID          string          `json:"projectId"`
-	TestSetID          string          `json:"testSetId"`
-	BaselineVersionID  string          `json:"baselineVersionId"`
-	CandidateVersionID string          `json:"candidateVersionId"`
-	JudgeModel         string          `json:"judgeModel"`
-	Status             string          `json:"status"`
-	FailureCode        *string         `json:"failureCode"`
-	CallLimit          int             `json:"callLimit"`
-	CallsUsed          int             `json:"callsUsed"`
-	PromptVersion      string          `json:"promptVersion"`
-	ChunksTotal        int             `json:"chunksTotal"`
-	ChunksSettled      int             `json:"chunksSettled"`
-	Summary            json.RawMessage `json:"summary"`
-	CreatedAt          time.Time       `json:"createdAt"`
-	CompletedAt        *time.Time      `json:"completedAt"`
+	ID                 string `json:"id"`
+	ProjectID          string `json:"projectId"`
+	TestSetID          string `json:"testSetId"`
+	BaselineVersionID  string `json:"baselineVersionId"`
+	CandidateVersionID string `json:"candidateVersionId"`
+	JudgeModel         string `json:"judgeModel"`
+	Status             string `json:"status"`
+	// Waiting is a RunPreparing whose turn hasn't come.
+	Waiting bool `json:"waiting"`
+	// BatchID is set for a run that was started together with others.
+	BatchID       *string         `json:"batchId"`
+	FailureCode   *string         `json:"failureCode"`
+	CallLimit     int             `json:"callLimit"`
+	CallsUsed     int             `json:"callsUsed"`
+	PromptVersion string          `json:"promptVersion"`
+	ChunksTotal   int             `json:"chunksTotal"`
+	ChunksSettled int             `json:"chunksSettled"`
+	Summary       json.RawMessage `json:"summary"`
+	CreatedAt     time.Time       `json:"createdAt"`
+	CompletedAt   *time.Time      `json:"completedAt"`
 }
 
 // RunFilter picks runs. An empty ProjectID means every project.
@@ -331,13 +337,13 @@ type RunFilter struct {
 }
 
 const runColumns = `id::text, project_id, test_set_id::text, baseline_version_id::text, candidate_version_id::text, judge_model,
-    status, failure_code, call_limit, calls_used, prompt_version, chunks_total, chunks_settled, summary, created_at, completed_at`
+    status, (status = 'preparing' and started_at is null), batch_id::text, failure_code, call_limit, calls_used, prompt_version, chunks_total, chunks_settled, summary, created_at, completed_at`
 
 func scanRun(row pgx.CollectableRow) (Run, error) {
 	var run Run
 	var summary []byte
 	err := row.Scan(&run.ID, &run.ProjectID, &run.TestSetID, &run.BaselineVersionID, &run.CandidateVersionID, &run.JudgeModel,
-		&run.Status, &run.FailureCode, &run.CallLimit, &run.CallsUsed, &run.PromptVersion, &run.ChunksTotal, &run.ChunksSettled,
+		&run.Status, &run.Waiting, &run.BatchID, &run.FailureCode, &run.CallLimit, &run.CallsUsed, &run.PromptVersion, &run.ChunksTotal, &run.ChunksSettled,
 		&summary, &run.CreatedAt, &run.CompletedAt)
 	run.Summary = summary
 	return run, err
@@ -451,27 +457,13 @@ func (s *Service) CreateRun(ctx context.Context, organizationID, userID string, 
 	if err != nil {
 		return Run{}, err
 	}
-	baselineID, err := parseID(in.BaselineVersionID, CodeVersionNotFound, "Version not found")
+	versions, err := s.runVersions(ctx, organizationID, in.BaselineVersionID, in.CandidateVersionID)
 	if err != nil {
 		return Run{}, err
-	}
-	candidateID, err := parseID(in.CandidateVersionID, CodeVersionNotFound, "Version not found")
-	if err != nil {
-		return Run{}, err
-	}
-	if baselineID == candidateID {
-		return Run{}, invalid("same_version", "Choose two different versions")
 	}
 	set, err := s.testSet(ctx, organizationID, testSetID)
 	if err != nil {
 		return Run{}, err
-	}
-	versions, err := s.Versions(ctx, organizationID, baselineID, candidateID)
-	if err != nil {
-		return Run{}, err
-	}
-	if len(versions) != 2 {
-		return Run{}, notFound(CodeVersionNotFound, "Version not found")
 	}
 	judge, err := chooseJudge(in.JudgeModel, versions[0].Model, versions[1].Model)
 	if err != nil {
@@ -493,9 +485,9 @@ func (s *Service) CreateRun(ctx context.Context, organizationID, userID string, 
 	err = s.DB.QueryRow(ctx, `
         insert into eval_runs (organization_id, project_id, test_set_id, baseline_version_id, candidate_version_id, judge_model, call_limit, created_by_user_id)
         select $1, $2, $3::uuid, $4::uuid, $5::uuid, $6, $7, $8
-        where (select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running')) < $9
+        where (select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running') and started_at is not null) < $9
         returning id::text`,
-		organizationID, set.ProjectID, testSetID, baselineID, candidateID, judge, callLimit, userID, MaxWorkingRuns).Scan(&runID)
+		organizationID, set.ProjectID, testSetID, versions[0].ID, versions[1].ID, judge, callLimit, userID, MaxWorkingRuns).Scan(&runID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Run{}, errTooManyRuns
 	}
@@ -562,7 +554,7 @@ func (s *Service) Compare(ctx context.Context, organizationID, userID string, in
 	// CreateRun checks this again, for requests that arrive together.
 	var working int
 	if err := s.DB.QueryRow(ctx, `
-        select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running')`, organizationID).Scan(&working); err != nil {
+        select count(*) from eval_runs where organization_id = $1 and status in ('preparing', 'running') and started_at is not null`, organizationID).Scan(&working); err != nil {
 		return Run{}, err
 	}
 	if working >= MaxWorkingRuns {
@@ -623,6 +615,7 @@ func (s *Service) CancelRun(ctx context.Context, organizationID, id string) (Run
 	if tag.RowsAffected() == 0 {
 		return Run{}, refuse(http.StatusConflict, CodeRunEnded, "This eval has already ended")
 	}
+	s.startWaiting(ctx, organizationID)
 	return run, nil
 }
 

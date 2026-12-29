@@ -553,7 +553,7 @@ func TestSweepFindsWhatWasLost(t *testing.T) {
 	require.NoError(t, err)
 	exec(t, f.pool, `update eval_runs set last_progress_at = now() - interval '46 minutes' where id = $1::uuid`, lost)
 	exec(t, f.pool, `update eval_runs set last_progress_at = now() - interval '3 hours' where id = $1::uuid`, unprepared)
-	exec(t, f.pool, `update eval_runs set created_at = now() - interval '25 hours' where id = $1::uuid`, stalled)
+	exec(t, f.pool, `update eval_runs set started_at = now() - interval '25 hours' where id = $1::uuid`, stalled)
 
 	swept, err := f.worker.Sweep(t.Context())
 	require.NoError(t, err)
@@ -576,6 +576,39 @@ func TestSweepFindsWhatWasLost(t *testing.T) {
 	for _, message := range swept.Resend {
 		require.NotEqual(t, lost, message.RunID)
 	}
+}
+
+func TestRunsOverTheLimitWaitForTheirTurn(t *testing.T) {
+	f := seed(t, 30)
+	working := []string{f.run(t, 1000), f.run(t, 1000)}
+	var waiting []string
+	for i := range 3 {
+		id := f.run(t, 1000)
+		// Waiting for days is no reason to fail a run.
+		exec(t, f.pool, `
+update eval_runs set started_at = null, last_progress_at = now() - interval '3 days', created_at = now() - interval '3 days' + $2 * interval '1 minute'
+where id = $1::uuid`, id, i)
+		waiting = append(waiting, id)
+	}
+	claimed := func() []string {
+		t.Helper()
+		messages, err := f.worker.StartWaiting(t.Context())
+		require.NoError(t, err)
+		var ids []string
+		for _, message := range messages {
+			require.Equal(t, KindPrepare, message.Kind)
+			ids = append(ids, message.RunID)
+		}
+		return ids
+	}
+	require.Equal(t, waiting[:1], claimed())
+	require.Empty(t, claimed())
+	exec(t, f.pool, `update eval_runs set status = 'done' where id = $1::uuid`, working[0])
+	swept, err := f.worker.Sweep(t.Context())
+	require.NoError(t, err)
+	require.Contains(t, swept.Resend, Message{Kind: KindPrepare, RunID: waiting[1]})
+	require.Equal(t, RunPreparing, f.runColumn(t, waiting[2], "status"))
+	require.Empty(t, claimed())
 }
 
 func TestPrepareFailureEndsTheRun(t *testing.T) {

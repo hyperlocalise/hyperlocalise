@@ -608,6 +608,7 @@ describe("the path of every page", () => {
     ["projects/p1/releases/flags/f1", "[Projects] / [p1] / [Releases]"],
     ["dictionaries/d1", "[Dictionaries]"],
     ["evals/e1", "[Evals]"],
+    ["evals/batches/b1", "[Evals]"],
     ["hyperlab/flags/f1", "[Hyperlab] / [Flags]"],
   ])("links %s to its list", (page, expected) => {
     expect(pathNames(`/org/acme/${page}`).join(" / ")).toBe(expected);

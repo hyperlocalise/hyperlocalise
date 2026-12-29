@@ -34,7 +34,7 @@ const RESULT_KINDS = {
 } as const satisfies Record<EvalOutcome | "unreliable", StatusKind>;
 
 type BadgeProps = {
-  run: Pick<EvalRun, "status" | "summary">;
+  run: Pick<EvalRun, "status" | "summary" | "waiting">;
   /** People may have found that the AI judge chooses differently, which undoes a clear result. */
   judgeCheck?: Pick<EvalJudgeCheck, "status">;
 };
@@ -44,16 +44,19 @@ function resultOf({ run, judgeCheck }: BadgeProps): EvalOutcome | "unreliable" {
   return judgeCheck?.status === "not_trusted" && outcome !== "too_few" ? "unreliable" : outcome;
 }
 
+const workKind = ({ status, waiting }: BadgeProps["run"]): StatusKind =>
+  waiting ? "queued" : status === "done" ? "done" : STATUS_KINDS[status];
+
 /** For sorting evals by how they went. */
 export const evalStatusKind = (props: BadgeProps): StatusKind =>
-  props.run.status === "done" ? RESULT_KINDS[resultOf(props)] : STATUS_KINDS[props.run.status];
+  props.run.status === "done" ? RESULT_KINDS[resultOf(props)] : workKind(props.run);
 
 /** The result of an eval, or how far it is while there is none. */
 export function EvalBadge({ run, judgeCheck }: BadgeProps) {
   if (run.status !== "done") {
     return (
-      <StatusBadge status={STATUS_KINDS[run.status]}>
-        <FormattedMessage {...messages[run.status]} />
+      <StatusBadge status={workKind(run)}>
+        <FormattedMessage {...messages[run.waiting ? "waiting" : run.status]} />
       </StatusBadge>
     );
   }

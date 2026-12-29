@@ -409,7 +409,7 @@ returning run_id::text, id::text`, chunkLostAfter, maxSwept)
 func (s store) failUnprepared(ctx context.Context) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `
 update eval_runs set status = 'failed', failure_code = $1, completed_at = now()
-where status = 'preparing' and last_progress_at < now() - $2::interval`, CodePrepareTimedOut, prepareLostAfter)
+where status = 'preparing' and started_at is not null and last_progress_at < now() - $2::interval`, CodePrepareTimedOut, prepareLostAfter)
 	if err != nil {
 		return 0, fmt.Errorf("fail unprepared runs: %w", err)
 	}
@@ -419,7 +419,7 @@ where status = 'preparing' and last_progress_at < now() - $2::interval`, CodePre
 // failStalled ends the runs that take too long, with the result of what was compared.
 func (s store) failStalled(ctx context.Context) (int, error) {
 	rows, err := s.pool.Query(ctx, `
-select id::text from eval_runs where status = 'running' and created_at < now() - $1::interval limit $2`, runStalledAfter, maxSwept)
+select id::text from eval_runs where status = 'running' and started_at < now() - $1::interval limit $2`, runStalledAfter, maxSwept)
 	if err != nil {
 		return 0, fmt.Errorf("find stalled runs: %w", err)
 	}

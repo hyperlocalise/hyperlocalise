@@ -80,10 +80,20 @@ export const newEvalDialogMessages = defineMessages({
     id: "OIZe6+LlrF",
     description: "Help text of the test set field",
   },
-  language: {
-    defaultMessage: "Language",
-    id: "KnUqGjV2Bd",
-    description: "Field: the language to translate into",
+  languages: {
+    defaultMessage: "Languages",
+    id: "6yzGMv8i4c",
+    description: "Field: the languages to translate into",
+  },
+  languagesHelp: {
+    defaultMessage: "Each language gets a result of its own",
+    id: "IDHn4gcJmn",
+    description: "Under the field with the languages of a new eval",
+  },
+  languageCount: {
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "Jt0paAEQFk",
+    description: "Value of the field when several languages are chosen",
   },
   chooseLanguage: {
     defaultMessage: "Choose a language",

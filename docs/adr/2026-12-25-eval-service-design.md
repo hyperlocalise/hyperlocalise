@@ -42,7 +42,7 @@ It is one function rather than one per step, as file translation has. The steps 
 
 - Before each model call the run's row is counted up, only while the run is running and below its call limit, and the AI switch is read. Cancelling, the limit and switching AI off therefore work at the next call.
 - Memory entries for any string of the test set never appear among the examples, also when they differ only in case or spacing. They hold the answers.
-- A workspace has at most three runs at once.
+- A workspace has at most three runs at once. An eval of several languages is a batch (`eval_batches`): one run per language, so each language keeps its own test set, result and blind review. Runs beyond the three wait with `started_at` empty, and start when another run ends; the schedule starts any that were missed. At most 20 runs may be open. A language with too few approved strings is left out and named, and the others go on. The public API starts one language at a time.
 - Only admins and localization managers use evals, because a test set shows text of any project. People who can approve the translations of a run's language in its project can also open its blind review, through a link, and nothing else of the run.
 - Logs carry ids, codes and counts, never text.
 

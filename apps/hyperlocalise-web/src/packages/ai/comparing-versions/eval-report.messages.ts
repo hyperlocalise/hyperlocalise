@@ -279,6 +279,16 @@ export const evalReportMessages = defineMessages({
     id: "9UxUYzPdxV",
     description: "Says what an eval is doing before it runs",
   },
+  waiting: {
+    defaultMessage: "Waiting for another eval to end",
+    id: "swcFo/iFJO",
+    description: "Says what an eval does before its turn comes",
+  },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "yK5Aaem3pt",
+    description: "Link to the results of all languages that were compared together",
+  },
   progressHint: {
     defaultMessage: "You can leave this page. The eval keeps running.",
     id: "3iJyv4paV0",

@@ -59,6 +59,11 @@ export function EvalPageContent({
       formatModel={formatModelName}
       reviewLink={<Link href={reviewPath} />}
       winner={winner}
+      languagesLink={
+        run?.batchId ? (
+          <Link href={`/org/${organizationSlug}/evals/batches/${run.batchId}`} />
+        ) : undefined
+      }
       reviewUrl={
         typeof window === "undefined"
           ? reviewPath

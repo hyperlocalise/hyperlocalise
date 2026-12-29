@@ -97,6 +97,10 @@ export type EvalRun = {
   candidateVersionId: string;
   judgeModel: string;
   status: EvalRunStatus;
+  /** It is preparing, but its turn hasn't come: the workspace has enough evals at work. */
+  waiting?: boolean;
+  /** The evals of other languages that it was started with. */
+  batchId?: string | null;
   failureCode: string | null;
   callLimit: number;
   callsUsed: number;
@@ -182,11 +186,26 @@ export type NewEvalVersion = Pick<
   "name" | "model" | "basePrompt" | "instructions" | "exampleCount"
 >;
 
+/** Evals of the same two versions in several languages, started together. */
+export type EvalBatch = {
+  id: string;
+  projectId: string;
+  /** Languages that people chose, but with too few approved translations. */
+  skippedLocales: string[];
+  createdAt: string;
+};
+
 /** What `NewEvalDialog` starts: things that exist by their ID, and new ones to create first. */
 export type NewEval = {
+  /** A new one is made for each of the languages, and each gets a result of its own. */
   testSet:
     | { id: string }
-    | { id: null; projectId: string; name: string; targetLocale: string; size: number };
+    | {
+        id: null;
+        projectId: string;
+        languages: { targetLocale: string; name: string }[];
+        size: number;
+      };
   baseline: { id: string } | ({ id: null } & NewEvalVersion);
   candidate: { id: string } | ({ id: null } & NewEvalVersion);
 };

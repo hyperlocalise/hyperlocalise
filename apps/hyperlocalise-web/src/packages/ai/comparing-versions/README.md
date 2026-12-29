@@ -7,6 +7,8 @@ approved. A run of such a comparison is an eval.
 - `new-eval-dialog.tsx`: `NewEvalDialog`, which compares two models with one prompt, or two
   prompts on one model, on the strings that people pick
 - `eval-report.tsx`: `EvalReport`, one eval: the result, what it rests on, and its progress
+- `eval-languages.tsx`: `EvalLanguages`, the same two versions in several languages, with a result for
+  each
 - `eval-strings.tsx`: `EvalStrings`, the strings of an eval with both translations
 - `blind-review.tsx`: `BlindReview`, where people pick the better translation without knowing which version wrote it
 - `use-winning-model.tsx`: `UseWinningModel`, which makes the winning model the one of its language

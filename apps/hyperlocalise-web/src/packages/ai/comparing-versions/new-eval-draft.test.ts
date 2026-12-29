@@ -17,11 +17,12 @@ import {
   EMPTY_PROMPT,
   expectedCalls,
   isSameVersion,
-  languageOf,
+  languagesOf,
   modelsOf,
   newEvalFrom,
   promptFrom,
   promptProblems,
+  sharedModelInUse,
   type EvalDraft,
 } from "./new-eval-draft";
 import { baselineVersion, candidateVersion, testSet } from "./comparing-versions.fixture";
@@ -33,7 +34,7 @@ const threeExamples = { ...EMPTY_PROMPT, exampleCount: "3" as const };
 const models: EvalDraft = {
   projectId: "project_1",
   testSetId: null,
-  targetLocale: "de-DE",
+  targetLocales: ["de-DE"],
   size: "100",
   subject: "models",
   models: { baseline: LUNA, candidate: ASTRA },
@@ -41,7 +42,7 @@ const models: EvalDraft = {
 };
 const prompts: EvalDraft = { ...models, subject: "prompts" };
 const names = {
-  testSet: "Set",
+  testSet: (locale: string) => `Set ${locale}`,
   version: ({ model }: { model: string }) => model,
   second: (name: string) => `${name}, new`,
 };
@@ -60,16 +61,40 @@ describe("a new eval", () => {
   });
 
   it("takes its language from a test set", () => {
-    expect(languageOf({ testSetId: testSet.id, targetLocale: "fr-FR" }, [testSet])).toBe("de-DE");
-    expect(languageOf({ testSetId: null, targetLocale: "fr-FR" }, [testSet])).toBe("fr-FR");
-    expect(languageOf({ testSetId: null, targetLocale: null }, [testSet])).toBeNull();
+    const french = ["fr-FR"];
+    expect(languagesOf({ testSetId: testSet.id, targetLocales: french }, [testSet])).toEqual([
+      "de-DE",
+    ]);
+    expect(languagesOf({ testSetId: null, targetLocales: french }, [testSet])).toEqual(french);
+    expect(languagesOf({ testSetId: "gone", targetLocales: french }, [testSet])).toEqual([]);
+  });
+
+  it("starts from the model in use only when all languages share it", () => {
+    const inUse = (locale: string) => (locale === "ja-JP" ? SONNET : LUNA);
+    expect(sharedModelInUse(["de-DE", "fr-FR"], inUse)).toBe(LUNA);
+    expect(sharedModelInUse(["de-DE", "ja-JP"], inUse)).toBeUndefined();
+    expect(sharedModelInUse([], inUse)).toBeUndefined();
+  });
+
+  it("has a test set for each language", () => {
+    expect(
+      newEvalFrom({ ...models, targetLocales: ["de-DE", "fr-FR"] }, names, [])?.testSet,
+    ).toEqual({
+      id: null,
+      projectId: "project_1",
+      languages: [
+        { targetLocale: "de-DE", name: "Set de-DE" },
+        { targetLocale: "fr-FR", name: "Set fr-FR" },
+      ],
+      size: 100,
+    });
   });
 
   it("is missing something without a project or a language", () => {
     expect(newEvalFrom({ ...models, projectId: null }, names, [])).toBeNull();
-    expect(newEvalFrom({ ...models, targetLocale: null }, names, [])).toBeNull();
+    expect(newEvalFrom({ ...models, targetLocales: [] }, names, [])).toBeNull();
     expect(
-      newEvalFrom({ ...models, targetLocale: null, testSetId: "set_1" }, names, [])?.testSet,
+      newEvalFrom({ ...models, targetLocales: [], testSetId: "set_1" }, names, [])?.testSet,
     ).toEqual({ id: "set_1" });
   });
 
@@ -114,6 +139,7 @@ describe("a new eval", () => {
 
   it("knows how many calls to expect", () => {
     expect(expectedCalls(models, [testSet])).toBe(400);
+    expect(expectedCalls({ ...models, targetLocales: ["de-DE", "fr-FR"] }, [])).toBe(800);
     expect(expectedCalls({ ...models, testSetId: testSet.id }, [testSet])).toBe(1200);
   });
 

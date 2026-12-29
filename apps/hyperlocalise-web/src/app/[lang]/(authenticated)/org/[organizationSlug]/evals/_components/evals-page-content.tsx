@@ -64,7 +64,7 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
   });
   const settings = useModelSettings(organizationSlug, open).data;
   const models = useMemo(() => evalModelGroups(intl, settings), [intl, settings]);
-  const pageOf = (runId: string) => `/org/${organizationSlug}/evals/${runId}`;
+  const pageOf = (path: string) => `/org/${organizationSlug}/evals/${path}`;
 
   return (
     <>
@@ -88,9 +88,11 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         languageName={(locale) => formatLocaleDisplayName(intl, locale)}
         onStart={async (newEval) => {
           try {
-            const runId = await withGoSvcErrorReason(starter.start(newEval));
+            const started = await withGoSvcErrorReason(starter.start(newEval));
             setOpen(false);
-            router.push(pageOf(runId));
+            router.push(
+              pageOf("batchId" in started ? `batches/${started.batchId}` : started.runId),
+            );
           } finally {
             // A failed start can leave a test set or a version behind, to choose next time.
             void queryClient.invalidateQueries({ queryKey: evalQueryKeys.all(organizationSlug) });

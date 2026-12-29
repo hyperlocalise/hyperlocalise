@@ -92,6 +92,19 @@ export const Default: Story = {
   },
 };
 
+/** Started with others, and its turn hasn't come. */
+export const Waiting: Story = {
+  args: {
+    loaded: report({ status: "preparing", waiting: true, summary: null, chunksSettled: 0 }),
+    languagesLink: <a href="#languages" />,
+    children: null,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Waiting for another eval to end")[0]).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "All languages" })).toBeInTheDocument();
+  },
+};
+
 export const JudgeTrusted: Story = {
   args: { loaded: report({}, { status: "trusted", choices: 54, agreement: 0.81 }) },
 };

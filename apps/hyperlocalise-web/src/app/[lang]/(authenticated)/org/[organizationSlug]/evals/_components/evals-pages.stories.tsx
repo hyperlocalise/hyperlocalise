@@ -26,6 +26,7 @@ import {
 } from "@/packages/ai/comparing-versions/comparing-versions.fixture";
 
 import { BlindReviewPageContent } from "./blind-review-page-content";
+import { EvalBatchPageContent } from "./eval-batch-page-content";
 import { EvalPageContent } from "./eval-page-content";
 import { EvalsPageContent } from "./evals-page-content";
 
@@ -90,6 +91,14 @@ const meta = {
             },
           }),
         ),
+        http.get(`${base}/batches/:batchId`, () =>
+          HttpResponse.json({
+            batch: { id: "batch_1", projectId: testSet.projectId, skippedLocales: ["fr-FR"] },
+            runs: [{ ...doneRun, batchId: "batch_1" }],
+            judgeChecks: { [doneRun.id]: unchecked },
+            ...parts,
+          }),
+        ),
         http.get(`${base}/runs/:runId`, () =>
           HttpResponse.json({ run: doneRun, judgeCheck: unchecked, ...parts }),
         ),
@@ -129,7 +138,7 @@ export const List: Story = {
 
     // The model that translates German in this workspace is the current one.
     await userEvent.click(website);
-    await userEvent.click(await dialog.findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Languages/ }));
     await userEvent.click(await screen.findByRole("option", { name: /German/ }));
     await waitFor(() =>
       expect(dialog.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
@@ -151,6 +160,20 @@ export const Report: Story = {
     await userEvent.click(canvas.getByRole("radio", { name: "Not compared" }));
     await waitFor(() => expect(canvas.queryByText("checkout.cta")).not.toBeInTheDocument());
     await expect(await canvas.findByText("returns.policy_summary")).toBeInTheDocument();
+  },
+};
+
+export const Languages: Story = {
+  render: ({ organizationSlug }) => (
+    <EvalBatchPageContent organizationSlug={organizationSlug} batchId="batch_1" />
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/is better in 1 of 1 language/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^Not compared: French/)).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: /German/ })).toHaveAttribute(
+      "href",
+      `/org/acme/evals/${doneRun.id}`,
+    );
   },
 };
 
