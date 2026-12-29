@@ -26,6 +26,8 @@ export type FileKindIconProps = {
   format?: string | null;
   /** `small` is 16px, `medium` 20px, `large` 32px. */
   size?: "small" | "medium" | "large";
+  /** The text beside it already names the kind. */
+  decorative?: boolean;
 };
 
 /**
@@ -33,14 +35,20 @@ export type FileKindIconProps = {
  * page, subtitles, an image or a video. Put it in front of the file's name. The file tree draws the
  * same tiles.
  */
-export function FileKindIcon({ path, format, size = "medium" }: FileKindIconProps) {
+export function FileKindIcon({
+  path,
+  format,
+  size = "medium",
+  decorative = false,
+}: FileKindIconProps) {
   const intl = useIntl();
   const kind = fileKindOf(path, format);
   const { color, background, glyph } = FILE_KIND_STYLES[kind];
   return (
     <svg
-      role="img"
-      aria-label={intl.formatMessage(fileKindMessages[kind])}
+      {...(decorative
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": intl.formatMessage(fileKindMessages[kind]) })}
       data-slot="file-kind-icon"
       data-kind={kind}
       viewBox="0 0 20 20"

@@ -249,6 +249,7 @@ export function StatGroupSkeleton({
   charts = false,
   changes = false,
   details = false,
+  meters = false,
   largeCount = 1,
   variant = "strip",
   ...group
@@ -260,6 +261,8 @@ export function StatGroupSkeleton({
   changes?: boolean;
   /** Leaves room for one line of `detail` below the figures. */
   details?: boolean;
+  /** One of the figures has a `Meter` below its details. */
+  meters?: boolean;
   /** How many of the first figures are featured or `large`. */
   largeCount?: 0 | 1 | 2;
 }) {
@@ -280,9 +283,11 @@ export function StatGroupSkeleton({
               : largeCount === 0
                 ? "min-h-[78px]"
                 : !changes
-                  ? details
-                    ? "min-h-[98px]"
-                    : "min-h-[84px]"
+                  ? meters
+                    ? "min-h-[116px]"
+                    : details
+                      ? "min-h-[98px]"
+                      : "min-h-[84px]"
                   : index === 0
                     ? "min-h-[6.9375rem]"
                     : index < largeCount

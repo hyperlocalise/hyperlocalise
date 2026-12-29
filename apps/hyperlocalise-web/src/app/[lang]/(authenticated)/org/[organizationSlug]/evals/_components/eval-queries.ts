@@ -52,8 +52,11 @@ export function useEvalRunsQuery(organizationSlug: string) {
   return useQuery({
     queryKey: evalQueryKeys.runs(organizationSlug),
     queryFn: async () => {
-      const { runs, ...parts } = await client.evals.listRuns(organizationSlug);
-      return nameEvalRuns(runs, parts);
+      const { runs, judgeChecks, ...parts } = await client.evals.listRuns(organizationSlug);
+      return nameEvalRuns(runs, parts).map((named) => ({
+        ...named,
+        judgeCheck: judgeChecks?.[named.run.id],
+      }));
     },
     enabled: !loading,
     refetchInterval: ({ state }) =>
@@ -61,7 +64,7 @@ export function useEvalRunsQuery(organizationSlug: string) {
   });
 }
 
-export function useEvalRunQuery(organizationSlug: string, runId: string) {
+export function useEvalRunQuery(organizationSlug: string, runId: string, enabled = true) {
   const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: evalQueryKeys.run(organizationSlug, runId),
@@ -71,7 +74,7 @@ export function useEvalRunQuery(organizationSlug: string, runId: string) {
       if (!named) throw new Error("eval_parts_missing");
       return { ...named, judgeCheck };
     },
-    enabled: !loading,
+    enabled: enabled && !loading,
     refetchInterval: ({ state }) =>
       state.data && isEvalWorking(state.data.run) ? REPORT_REFRESH_MS : false,
   });

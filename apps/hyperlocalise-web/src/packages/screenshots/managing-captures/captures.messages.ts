@@ -14,136 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const capturesSectionMessages = defineMessages({
-  sectionTitle: {
-    defaultMessage: "HTML previews and videos",
-    id: "nf8+ryAJSw",
-    description: "Heading of the captures section on the project Screenshots page",
-  },
-  sectionDescription: {
-    defaultMessage:
-      "Captured pages and recorded walkthroughs reviewers use to check a translation in place. Pages come from Storybook or a bundle uploaded by hand.",
-    id: "iAJo7MoP8k",
-    description: "Intro text of the HTML previews section on the Screenshots page",
-  },
-  captureCount: {
-    defaultMessage: "{count, plural, one {# capture} other {# captures}}",
-    id: "RWNhEGWCcZ",
-    description: "Number of captures in the HTML previews section",
-  },
-  uploadButton: {
-    defaultMessage: "Upload preview",
-    id: "DJUUuZl0bl",
-    description: "Button that uploads HTML preview bundles (.hlpreview.zip) and MP4 videos",
-  },
-  uploadHint: {
-    defaultMessage:
-      "Upload .hlpreview.zip files from the Hyperlocalise CLI or your own capture, or MP4 recordings up to 200 MB.",
-    id: "9iSw3YgfAq",
-    description: "Hint under the HTML previews heading for people who can upload",
-  },
-  emptyTitle: {
-    defaultMessage: "No HTML previews or videos yet",
-    id: "jcT8sLcuZ6",
-    description: "Shown in the HTML previews section when the branch has none",
-  },
-  emptyDescription: {
-    defaultMessage:
-      "Previews let reviewers see a translation in the real layout. Capture Storybook stories with the CLI, or upload a bundle or an MP4 recording.",
-    id: "qSJfIQcuAY",
-    description: "Description in the empty HTML previews section",
-  },
-  loadFailed: {
-    defaultMessage: "Couldn't load HTML previews. Try again.",
-    id: "O/8WvIfJXa",
-    description: "Shown when the HTML previews list fails to load",
-  },
-  truncated: {
-    defaultMessage:
-      "Showing the first {count, plural, one {# capture} other {# captures}}. Search to find others.",
-    id: "IlcAkoJj5w",
-    description: "Shown when the HTML previews list is cut short",
-  },
-  searchPlaceholder: {
-    defaultMessage: "Search previews",
-    id: "8g/SlmrDcj",
-    description: "Placeholder of the HTML previews search field",
-  },
-  sourceStorybook: {
-    defaultMessage: "Storybook",
-    id: "e5quTjwlSu",
-    description: "Capture source label for a Storybook story",
-  },
-  sourceUpload: {
-    defaultMessage: "Manual upload",
-    id: "VaUXJUh+oW",
-    description: "Capture source label for a bundle uploaded by hand",
-  },
-  sourceFigma: {
-    defaultMessage: "Figma",
-    id: "PdPvOW1hcZ",
-    description: "Capture source label for a Figma frame",
-  },
-  sourceExtension: {
-    defaultMessage: "Browser extension",
-    id: "lMhVKopD60",
-    description: "Capture source label for the browser extension",
-  },
-  sourceApi: {
-    defaultMessage: "API",
-    id: "I5XXCuUTDP",
-    description: "Capture source label for a capture sent through the API",
-  },
-  fromMain: {
-    defaultMessage: "From main",
-    id: "aMaBhSDtNX",
-    description: "Badge on a main-branch capture listed on a version branch",
-  },
-  viewportLabel: {
-    defaultMessage: "Viewport",
-    id: "B362T8au4n",
-    description: "Label of the viewport choices of a captured story",
-  },
-  variantLabel: {
-    defaultMessage: "Variant",
-    id: "e0s+W6YBBH",
-    description: "Label of the variant choices of a captured story",
-  },
-  localeLabel: {
-    defaultMessage: "Language",
-    id: "/T5hyiefbN",
-    description: "Label of the locale choices of a captured story",
-  },
-  capturedAt: {
-    defaultMessage: "Captured {date}",
-    id: "AExY6sj9KH",
-    description: "When the capture was taken",
-  },
-  uploadedAt: {
-    defaultMessage: "Uploaded {date}",
-    id: "s+fhWwx5p1",
-    description: "When the capture was uploaded, shown when the bundle has no capture date",
-  },
-  revision: {
-    defaultMessage: "Revision {revision}",
-    id: "Tcjb2ZZ7zI",
-    description: "Revision number of a capture",
-  },
-  mappedKeys: {
-    defaultMessage: "{count, plural, one {# string mapped} other {# strings mapped}}",
-    id: "/PKedJ8q5j",
-    description: "How many strings a capture shows",
-  },
-  unresolved: {
-    defaultMessage: "{count, plural, one {# node needs a string} other {# nodes need a string}}",
-    id: "AwPIk754cU",
-    description: "Button that opens the bindings of a capture with unbound nodes",
-  },
-  noRevision: {
-    defaultMessage: "No working upload yet",
-    id: "jX9k+ZHDip",
-    description: "Shown on a capture whose uploads were all refused",
-  },
+export const capturesMessages = defineMessages({
   failureTitle: {
     defaultMessage: "Last upload was refused",
     id: "II8B35+73C",
@@ -159,36 +30,6 @@ export const capturesSectionMessages = defineMessages({
     defaultMessage: "{count, plural, one {and # more problem} other {and # more problems}}",
     id: "MX8/28w4+N",
     description: "Shown after the first problems of a refused bundle",
-  },
-  thumbnailMissing: {
-    defaultMessage: "No screenshot",
-    id: "rV7sXjvMuN",
-    description: "Shown instead of a thumbnail when the capture has no fallback screenshot",
-  },
-  actions: {
-    defaultMessage: "Preview actions",
-    id: "NycbvgC/U3",
-    description: "Accessible label of the actions menu of a capture",
-  },
-  viewBindings: {
-    defaultMessage: "Strings",
-    id: "yP7NsRI2NH",
-    description: "Menu item and button that opens the strings bound to a capture's nodes",
-  },
-  viewVideo: {
-    defaultMessage: "Video and strings",
-    id: "+liayEjsjq",
-    description: "Menu item that opens a video capture with its strings and captions",
-  },
-  replace: {
-    defaultMessage: "Replace",
-    id: "GFnpfekElh",
-    description: "Menu item that uploads a new bundle for a capture",
-  },
-  delete: {
-    defaultMessage: "Delete",
-    id: "2w15otl4SJ",
-    description: "Menu item that deletes a capture",
   },
   deleteTitle: {
     defaultMessage: "Delete {name}?",
@@ -221,38 +62,6 @@ export const capturesSectionMessages = defineMessages({
     defaultMessage: "Couldn't delete the preview.",
     id: "NuwFW5/mPN",
     description: "Toast when deleting a capture fails",
-  },
-  uploadQueueTitle: {
-    defaultMessage: "Preview uploads",
-    id: "fCROgP304v",
-    description: "Heading of the list of HTML preview uploads in progress",
-  },
-  uploadClear: {
-    defaultMessage: "Clear",
-    id: "6zbB25ciMF",
-    description: "Button that clears finished preview uploads",
-  },
-  uploadDone: {
-    defaultMessage: "Uploaded",
-    id: "rvTGGfXhXq",
-    description: "Status of a finished preview upload",
-  },
-  uploadsAnnounced: {
-    defaultMessage: "{name}: {outcome}",
-    id: "hV+xRvQql7",
-    description:
-      "Read out by a screen reader when a preview upload ends, such as Cart.zip: Uploaded",
-  },
-  uploadDoneUnresolved: {
-    defaultMessage:
-      "{count, plural, one {Uploaded. # node needs a string.} other {Uploaded. # nodes need a string.}}",
-    id: "4qC3W5KQLW",
-    description: "Status of a finished preview upload with nodes that could not be bound",
-  },
-  uploadFailed: {
-    defaultMessage: "Failed",
-    id: "anTK/P+bgt",
-    description: "Status of a failed preview upload",
   },
   errorTooLarge: {
     defaultMessage: "The file is larger than 25 MB.",
@@ -415,5 +224,35 @@ export const capturesSectionMessages = defineMessages({
     defaultMessage: "Close",
     id: "XH6Bm/qDtb",
     description: "Button that closes the capture bindings dialog",
+  },
+  replaceTitle: {
+    defaultMessage: "Replace {name}",
+    id: "XoA8qPZhMX",
+    description: "Title of the dialog that uploads a new version of an HTML preview or video",
+  },
+  replaceDescription: {
+    defaultMessage: "The current version shows until the new one is ready.",
+    id: "Lm3tI0eK54",
+    description: "In the dialog that uploads a new version of an HTML preview or video",
+  },
+  replaceHtmlDrop: {
+    defaultMessage: "Drop an HTML preview",
+    id: "mkCbU0nojC",
+    description: "Title of the drop area for a new version of an HTML preview",
+  },
+  replaceHtmlHint: {
+    defaultMessage: ".hlpreview.zip up to 25 MB, for the same screen, size, theme and language.",
+    id: "ROPi9+ytjk",
+    description: "Hint under the drop area for a new version of an HTML preview",
+  },
+  replaceVideoDrop: {
+    defaultMessage: "Drop a video",
+    id: "PmS7HqU5Rx",
+    description: "Title of the drop area for a new version of a video",
+  },
+  replaceVideoHint: {
+    defaultMessage: "MP4 up to 200 MB, as large as the one it replaces.",
+    id: "RrPjVbM8jO",
+    description: "Hint under the drop area for a new version of a video",
   },
 });

@@ -132,3 +132,14 @@ export function captureChoiceOf(capture: ProjectCapture): ProjectCaptureChoice {
     locale: capture.locale,
   };
 }
+
+/** What people should see first: a refused upload, then a place without a string, then the cover. */
+export function firstCaptureToShow(captures: ProjectCapture[], coverId: string) {
+  return (
+    captures.find((capture) => capture.failure) ??
+    captures.find((capture) => (capture.latest?.unresolvedCount ?? 0) > 0) ??
+    captures.find((capture) => capture.id === coverId) ??
+    captures[0] ??
+    null
+  );
+}

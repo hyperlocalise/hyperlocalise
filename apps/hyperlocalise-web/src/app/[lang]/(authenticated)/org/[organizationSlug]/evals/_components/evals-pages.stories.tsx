@@ -12,8 +12,9 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import {
   baselineVersion,
   blindPairs,
@@ -31,7 +32,15 @@ import { EvalsPageContent } from "./evals-page-content";
 const base = "*/v1/orgs/:organizationSlug/evals";
 const parts = { versions: [candidateVersion, baselineVersion], testSets: [testSet] };
 
+const modelsByLanguage = {
+  de: { source: "managed", provider: "openai", id: "gpt-6-astra" },
+};
+let saved: Record<string, object> = modelsByLanguage;
+
 const meta = {
+  beforeEach: () => {
+    saved = modelsByLanguage;
+  },
   title: "App/Evals/Pages",
   component: EvalsPageContent,
   parameters: {
@@ -60,6 +69,27 @@ const meta = {
             ],
           }),
         ),
+        http.put("/api/orgs/:organizationSlug/provider-credential/models", async ({ request }) => {
+          const { locale, choice } = (await request.json()) as { locale: string; choice: object };
+          saved = { [locale]: choice };
+          return HttpResponse.json({
+            preferences: { ...initialPreferences(), translationByLocale: saved },
+          });
+        }),
+        http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
+          HttpResponse.json({
+            models: {
+              canManage: true,
+              connections: [],
+              engineConnections: [],
+              machineTranslationEngines: [],
+              preferences: {
+                ...initialPreferences(),
+                translationByLocale: saved,
+              },
+            },
+          }),
+        ),
         http.get(`${base}/runs/:runId`, () =>
           HttpResponse.json({ run: doneRun, judgeCheck: unchecked, ...parts }),
         ),
@@ -70,7 +100,9 @@ const meta = {
             nextOffset: null,
           });
         }),
-        http.get(`${base}/runs/:runId/blind-pairs`, () => HttpResponse.json({ pairs: blindPairs })),
+        http.get(`${base}/runs/:runId/blind-pairs`, () =>
+          HttpResponse.json({ pairs: blindPairs, sourceLocale: "en-US", targetLocale: "de-DE" }),
+        ),
         http.put(
           `${base}/runs/:runId/choices/:stringId`,
           () => new HttpResponse(null, { status: 204 }),
@@ -89,10 +121,19 @@ export const List: Story = {
     const link = await canvas.findByRole("link", { name: /Claude Sonnet 4.6, 3 examples vs/ });
     await expect(link).toHaveAttribute("href", `/org/acme/evals/${doneRun.id}`);
     await userEvent.click(canvas.getByRole("button", { name: "New eval" }));
-    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
-    await expect(await screen.findByRole("option", { name: /Website/ })).toBeInTheDocument();
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Project/ }));
+    const website = await screen.findByRole("option", { name: /Website/ });
     // Its approved translations are not with us.
     await expect(screen.queryByRole("option", { name: /From Crowdin/ })).not.toBeInTheDocument();
+
+    // The model that translates German in this workspace is the current one.
+    await userEvent.click(website);
+    await userEvent.click(await dialog.findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await waitFor(() =>
+      expect(dialog.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
+    );
   },
 };
 
@@ -102,6 +143,11 @@ export const Report: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await expect(await canvas.findByText("checkout.cta")).toBeInTheDocument();
+    // The winner is saved for the language, and the page says that files use it now.
+    await userEvent.click(await canvas.findByRole("button", { name: "Use this model" }));
+    await expect(
+      await canvas.findByText("New file translations into this language use Claude Sonnet 4.6."),
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("radio", { name: "Not compared" }));
     await waitFor(() => expect(canvas.queryByText("checkout.cta")).not.toBeInTheDocument());
     await expect(await canvas.findByText("returns.policy_summary")).toBeInTheDocument();
@@ -110,7 +156,11 @@ export const Report: Story = {
 
 export const Review: Story = {
   render: ({ organizationSlug }) => (
-    <BlindReviewPageContent organizationSlug={organizationSlug} runId={doneRun.id} />
+    <BlindReviewPageContent
+      organizationSlug={organizationSlug}
+      runId={doneRun.id}
+      canOpenEval={false}
+    />
   ),
   play: async ({ canvas, userEvent }) => {
     // It must not name the versions or the result.
@@ -123,5 +173,7 @@ export const Review: Story = {
     await userEvent.keyboard("2");
     // The server still sends both, and neither comes back.
     await expect(await canvas.findByText("You've compared them all")).toBeInTheDocument();
+    // A reviewer isn't sent to the result.
+    await expect(canvas.queryByRole("link", { name: "Open the eval" })).not.toBeInTheDocument();
   },
 };

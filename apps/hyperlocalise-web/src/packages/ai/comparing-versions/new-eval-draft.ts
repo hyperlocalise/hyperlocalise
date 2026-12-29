@@ -191,6 +191,32 @@ export function expectedCalls(draft: EvalDraft, testSets: readonly EvalTestSet[]
   return testSet?.estimatedCalls ?? Number(draft.size) * EVAL_CALLS_PER_STRING;
 }
 
+/** The language of the strings, once it is known. */
+export function languageOf(
+  { testSetId, targetLocale }: Pick<EvalDraft, "testSetId" | "targetLocale">,
+  testSets: readonly EvalTestSet[],
+): string | null {
+  return testSetId
+    ? (testSets.find(({ id }) => id === testSetId)?.targetLocale ?? null)
+    : targetLocale;
+}
+
+/**
+ * The models to compare: what people picked, or else the model in use against another one. In use is
+ * what the workspace translates this language with, if evals have it.
+ */
+export function modelsOf(
+  picked: Partial<EvalDraft["models"]>,
+  start: EvalDraft["models"],
+  inUse: string | undefined,
+): EvalDraft["models"] {
+  const baseline = picked.baseline ?? inUse ?? start.baseline;
+  // The start's own candidate can be the model in use.
+  const candidate =
+    picked.candidate ?? (start.candidate === baseline ? start.baseline : start.candidate);
+  return { baseline, candidate };
+}
+
 export function findModel(
   groups: readonly { models: readonly ModelOption[] }[],
   key: string,

@@ -17,13 +17,14 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { EvalList } from "@/packages/ai/comparing-versions/eval-list";
 import { NewEvalDialog } from "@/packages/ai/comparing-versions/new-eval-dialog";
 
-import { EVAL_MODELS, EVAL_START_MODELS } from "./eval-models";
+import { EVAL_START_MODELS, evalModelGroups, modelInUse } from "./eval-models";
 import { evalQueryKeys, useEvalRunsQuery } from "./eval-queries";
 import { EvalStarter } from "./start-eval";
 
@@ -61,6 +62,8 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
     queryFn: async () => (await client.evals.listVersions(organizationSlug)).versions,
     enabled,
   });
+  const settings = useModelSettings(organizationSlug, open).data;
+  const models = useMemo(() => evalModelGroups(intl, settings), [intl, settings]);
   const pageOf = (runId: string) => `/org/${organizationSlug}/evals/${runId}`;
 
   return (
@@ -79,8 +82,9 @@ export function EvalsPageContent({ organizationSlug }: { organizationSlug: strin
         projectsFailed={projectsQuery.isError}
         testSets={testSetsQuery.data ?? []}
         versions={versionsQuery.data ?? []}
-        models={EVAL_MODELS}
+        models={models}
         startModels={EVAL_START_MODELS}
+        modelInUse={(locale) => settings && modelInUse(settings.preferences, locale)}
         languageName={(locale) => formatLocaleDisplayName(intl, locale)}
         onStart={async (newEval) => {
           try {

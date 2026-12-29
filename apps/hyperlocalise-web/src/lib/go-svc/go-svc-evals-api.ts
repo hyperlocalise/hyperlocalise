@@ -70,10 +70,10 @@ export class GoSvcEvalsApi {
   }
 
   listRuns(organizationSlug: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ runs: EvalRun[] } & EvalRunParts>(
-      orgPath(organizationSlug, "evals", "runs"),
-      options,
-    );
+    return this.request.json<
+      // By the ID of the run.
+      { runs: EvalRun[]; judgeChecks?: Record<string, EvalJudgeCheck> } & EvalRunParts
+    >(orgPath(organizationSlug, "evals", "runs"), options);
   }
 
   startRun(
@@ -115,9 +115,9 @@ export class GoSvcEvalsApi {
     );
   }
 
-  /** Up to 20 strings that this person hasn't compared yet. */
+  /** For everyone who can approve these translations. Up to 20 strings that this person hasn't compared yet. */
   listBlindPairs(organizationSlug: string, runId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ pairs: BlindPair[] }>(
+    return this.request.json<{ pairs: BlindPair[]; sourceLocale: string; targetLocale: string }>(
       orgPath(organizationSlug, "evals", "runs", runId, "blind-pairs"),
       options,
     );

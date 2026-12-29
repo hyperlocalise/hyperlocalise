@@ -49,6 +49,11 @@ export const evalBadgesMessages = defineMessages({
     id: "TcCaIh1rVR",
     description: "Result of an eval in which neither version won clearly",
   },
+  unreliable: {
+    defaultMessage: "Result not reliable",
+    id: "s2yFb9aNLa",
+    description: "Result of an eval whose AI judge chose differently from people",
+  },
   too_few: {
     defaultMessage: "Too few to tell",
     id: "3etPKLL8hQ",

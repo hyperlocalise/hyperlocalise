@@ -12,95 +12,54 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { contextCoverageQueryKey } from "@/components/visual-context/context-coverage-card";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
-import { isErr, type Result } from "@/lib/primitives/result/results";
-import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
-import {
-  uploadPreviewBundle,
-  type PreviewBundleUploadError,
-} from "@/lib/visual-context/preview-bundle-upload";
-import { progressOfBytes } from "@/components/ui/file-progress";
-import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
+import { isErr } from "@/lib/primitives/result/results";
 import type {
-  ProjectCaptureListResponse,
-  ProjectCaptureUnresolvedKey,
   ProjectCaptureVideoDecisionResponse,
   ProjectCaptureVideoResponse,
 } from "@/lib/visual-context/project-captures.types";
+import { startVideoScan } from "@/lib/visual-context/video-scan-frames";
 import type {
   ProjectCapture,
   ProjectCaptureVideo,
   ProjectCaptureVideoSearch,
+  VideoScanProgress,
 } from "@/packages/screenshots/describing-screenshots/capture";
-import {
-  isVideoCaptureFile,
-  uploadVideoCapture,
-  type VideoCaptureUploadError,
-} from "@/lib/visual-context/video-capture-upload";
-import { startVideoScan } from "@/lib/visual-context/video-scan-frames";
-import type { VideoScanProgress } from "@/packages/screenshots/describing-screenshots/capture";
-
 import { CaptureBindingsDialog } from "@/packages/screenshots/managing-captures/capture-bindings-dialog";
+import { capturesMessages } from "@/packages/screenshots/managing-captures/captures.messages";
+import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
 import { CaptureVideoDialog } from "@/packages/screenshots/timing-video-strings/capture-video-dialog";
 import { captureVideoDialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
 import { isVideoScanRunning } from "@/packages/screenshots/timing-video-strings/capture-video-suggestions";
 import { captureVideoSuggestionsMessages } from "@/packages/screenshots/timing-video-strings/capture-video-suggestions.messages";
-import {
-  CapturesSection,
-  type ProjectCaptureUploadRow,
-} from "@/packages/screenshots/managing-captures/captures-section";
-import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
-import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
 
-const SEARCH_DEBOUNCE_MS = 300;
-const UPLOAD_CONCURRENCY = 3;
+import { projectCaptureBindingsQueryKey, useInvalidateGallery } from "./project-gallery-query-keys";
+
 const VIDEO_SEARCH_POLL_MS = 3000;
 
-const NO_CAPTURES: ProjectCapture[] = [];
-const captureId = (capture: ProjectCapture) => capture.id;
+/** The window over the page for one capture, if any. */
+export type OpenCaptureDialog = { dialog: "strings" | "video"; capture: ProjectCapture } | null;
 
-export const projectCapturesQueryKey = (organizationSlug: string, projectId: string) =>
-  ["project-captures", organizationSlug, projectId] as const;
-
-const UPLOAD_ERRORS: Record<
-  PreviewBundleUploadError["code"] | VideoCaptureUploadError["code"],
-  ProjectCaptureUploadRow["error"]
-> = {
-  too_large: "errorTooLarge",
-  not_a_bundle: "errorNotBundle",
-  manifest_invalid: "errorManifestInvalid",
-  capture_mismatch: "errorMismatch",
-  bundle_invalid: "errorInvalid",
-  video_too_large: "errorVideoTooLarge",
-  video_unreadable: "errorVideoUnreadable",
-  video_size_mismatch: "errorVideoSizeMismatch",
-  video_invalid: "errorVideoInvalid",
-};
-
-let nextUploadId = 0;
-
-export function ProjectCapturesSection({
+/** Where the places of an HTML preview get their strings, and where a video plays and is timed. */
+export function ProjectCaptureDialogs({
   organizationSlug,
   projectId,
   branch,
-  sourceLocale,
+  open,
+  onClose,
   onSearchKeys,
 }: {
   organizationSlug: string;
   projectId: string;
   branch: string;
-  /** The language recordings are made in; null while the project loads. */
-  sourceLocale: string | null;
+  open: OpenCaptureDialog;
+  onClose: () => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
 }) {
   const intl = useIntl();
@@ -108,45 +67,21 @@ export function ProjectCapturesSection({
   const videoFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [uploads, setUploads] = useState<ProjectCaptureUploadRow[]>([]);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [bindingsCapture, setBindingsCapture] = useState<ProjectCapture | null>(null);
-  const [videoCapture, setVideoCapture] = useState<ProjectCapture | null>(null);
+  const invalidateGallery = useInvalidateGallery(organizationSlug, projectId);
   const [isSavingVideo, setIsSavingVideo] = useState(false);
   const [pendingNodeId, setPendingNodeId] = useState<string | null>(null);
-  const branchQuery = branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {};
-
+  const bindingsCapture = open?.dialog === "strings" ? open.capture : null;
+  const videoCapture = open?.dialog === "video" ? open.capture : null;
+  const { clear: clearBindFailure } = bindFailure;
+  const { clear: clearVideoFailure } = videoFailure;
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  // A new branch lists other captures; close what belonged to the old one.
-  useEffect(() => {
-    setBindingsCapture(null);
-    setVideoCapture(null);
-  }, [branch]);
-
-  const listQuery = { ...branchQuery, ...(debouncedSearch ? { q: debouncedSearch } : {}) };
-  const capturesQuery = useQuery({
-    queryKey: [...projectCapturesQueryKey(organizationSlug, projectId), listQuery],
-    // Keep the old list while a search loads, but never another branch's: its cards would
-    // act on captures of that branch.
-    placeholderData: (previous: ProjectCaptureListResponse | undefined, previousQuery) =>
-      (previousQuery?.queryKey[3] as { branch?: string } | undefined)?.branch === listQuery.branch
-        ? previous
-        : undefined,
-    queryFn: ({ signal }) =>
-      client.cat.listVisualContextCaptures(organizationSlug, projectId, listQuery, { signal }),
-  });
-  const captureRows = useRemovedRow(capturesQuery.data?.captures ?? NO_CAPTURES, captureId, branch);
-  const canManage = capturesQuery.data?.canManage ?? false;
+    clearBindFailure();
+    clearVideoFailure();
+  }, [open, clearBindFailure, clearVideoFailure]);
 
   const revisionId = bindingsCapture?.latest?.id ?? null;
   const bindingsQuery = useQuery({
-    queryKey: ["project-capture-bindings", organizationSlug, projectId, revisionId],
+    queryKey: projectCaptureBindingsQueryKey(organizationSlug, projectId, revisionId),
     enabled: revisionId !== null,
     queryFn: ({ signal }) =>
       client.cat.visualContextRevisionBindings(organizationSlug, projectId, revisionId ?? "", {
@@ -205,112 +140,6 @@ export function ProjectCapturesSection({
     [videoRevisionId],
   );
 
-  const invalidate = useCallback(
-    () =>
-      Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: projectCapturesQueryKey(organizationSlug, projectId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: contextCoverageQueryKey(organizationSlug, projectId),
-        }),
-      ]),
-    [queryClient, organizationSlug, projectId],
-  );
-
-  const updateRow = (row: ProjectCaptureUploadRow) =>
-    setUploads((current) => current.map((item) => (item.id === row.id ? row : item)));
-
-  const onUploadFiles = (files: File[], replace?: ProjectCapture) => {
-    const rows = files.map<ProjectCaptureUploadRow>((file) => {
-      nextUploadId += 1;
-      return {
-        id: `preview-upload-${nextUploadId}`,
-        name: file.name,
-        size: file.size,
-        progress: { state: "waiting" },
-      };
-    });
-    setUploads((current) => [...current, ...rows]);
-    // Ask for the branch's captures of each screen: the list on the page can be filtered
-    // or cut short, and a capture it hides would otherwise be added again as a manual one.
-    const uploadBranchQuery = branchQuery;
-    const findCaptures = async (screenId: string, signal?: AbortSignal) => {
-      const body = await client.cat.listVisualContextCaptures(
-        organizationSlug,
-        projectId,
-        { ...uploadBranchQuery, screenId },
-        { signal },
-      );
-      return body.captures;
-    };
-    void mapWithConcurrency(
-      rows.map((row, index) => ({ row, file: files[index]! })),
-      UPLOAD_CONCURRENCY,
-      async ({ row, file }) => {
-        const onSent: SentBytes = (sent, total) =>
-          updateRow({ ...row, progress: progressOfBytes(sent, total) });
-        onSent(0, 1);
-        try {
-          const target = {
-            client,
-            organizationSlug,
-            projectId,
-            file,
-            onSent,
-            ...uploadBranchQuery,
-          };
-          if (isVideoCaptureFile(file) && !sourceLocale) {
-            updateRow({ ...row, progress: { state: "failed" }, error: "errorNoSourceLocale" });
-            return;
-          }
-          const result: Result<
-            { revisionId: string; unresolved?: ProjectCaptureUnresolvedKey[] },
-            PreviewBundleUploadError | VideoCaptureUploadError
-          > = isVideoCaptureFile(file)
-            ? await uploadVideoCapture({ ...target, locale: sourceLocale ?? "", replace })
-            : await uploadPreviewBundle({ ...target, findCaptures, replace });
-          if (isErr(result)) {
-            updateRow({
-              ...row,
-              progress: { state: "failed" },
-              error: UPLOAD_ERRORS[result.error.code],
-              ...("problems" in result.error ? { problems: result.error.problems } : {}),
-            });
-            return;
-          }
-          updateRow({
-            ...row,
-            progress: { state: "done" },
-            unresolvedCount: result.value.unresolved?.length ?? 0,
-          });
-        } catch (error) {
-          updateRow({
-            ...row,
-            progress: { state: "failed" },
-            error: "errorGeneric",
-            message: goSvcErrorMessage(error, intl.formatMessage(messages.errorGeneric)),
-          });
-        }
-      },
-    ).then(() => invalidate());
-  };
-
-  const onDelete = async (capture: ProjectCapture) => {
-    setIsDeleting(true);
-    try {
-      await client.cat.deleteVisualContextCapture(organizationSlug, projectId, capture.id);
-      captureRows.remove(capture, intl.formatMessage(doneMarkMessages.deleted));
-      await invalidate();
-    } catch (error) {
-      throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.deleteFailed)), {
-        cause: error,
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   // Each reply holds every node of the revision. Saving one binding at a time keeps an
   // older reply from replacing a newer one in the cache.
   const savingBinding = useRef(false);
@@ -327,12 +156,12 @@ export function ProjectCapturesSection({
         { nodeId, translationKeyId },
       );
       queryClient.setQueryData(
-        ["project-capture-bindings", organizationSlug, projectId, revisionId],
+        projectCaptureBindingsQueryKey(organizationSlug, projectId, revisionId),
         body,
       );
-      void invalidate();
+      void invalidateGallery();
     } catch (error) {
-      const title = intl.formatMessage(messages.bindFailed);
+      const title = intl.formatMessage(capturesMessages.bindFailed);
       bindFailure.show(title, goSvcErrorMessage(error, title));
     } finally {
       savingBinding.current = false;
@@ -350,7 +179,7 @@ export function ProjectCapturesSection({
     setIsSavingVideo(true);
     try {
       await change();
-      void invalidate();
+      void invalidateGallery();
     } catch (error) {
       const title = intl.formatMessage(captureVideoDialogMessages.changeFailed);
       videoFailure.show(title, goSvcErrorMessage(error, title));
@@ -426,43 +255,10 @@ export function ProjectCapturesSection({
 
   return (
     <>
-      <CapturesSection
-        // A new branch starts the view afresh, dropping the delete and replace targets of
-        // the old one.
-        key={branch}
-        captures={captureRows.rows}
-        deletedMarkAt={captureRows.markAt}
-        truncated={capturesQuery.data?.truncated ?? false}
-        canManage={canManage}
-        isLoading={capturesQuery.isPending}
-        isError={capturesQuery.isError}
-        onRetry={() => void capturesQuery.refetch()}
-        search={search}
-        onSearchChange={setSearch}
-        uploads={uploads}
-        onUploadFiles={onUploadFiles}
-        onClearUploads={() =>
-          setUploads((current) =>
-            current.filter(
-              ({ progress }) => progress.state !== "done" && progress.state !== "failed",
-            ),
-          )
-        }
-        onOpenBindings={(capture) => {
-          bindFailure.clear();
-          setBindingsCapture(capture);
-        }}
-        onOpenVideo={(capture) => {
-          videoFailure.clear();
-          setVideoCapture(capture);
-        }}
-        onDelete={onDelete}
-        isDeleting={isDeleting}
-      />
       <CaptureBindingsDialog
         open={bindingsCapture !== null}
         onOpenChange={(open) => {
-          if (!open) setBindingsCapture(null);
+          if (!open) onClose();
         }}
         name={bindingsCapture?.title?.trim() || bindingsCapture?.screenId || ""}
         branchName={bindingsQuery.data?.revision.branchName ?? branch}
@@ -479,7 +275,7 @@ export function ProjectCapturesSection({
       <CaptureVideoDialog
         open={videoCapture !== null}
         onOpenChange={(open) => {
-          if (!open) setVideoCapture(null);
+          if (!open) onClose();
         }}
         name={videoCapture?.title?.trim() || videoCapture?.screenId || ""}
         video={videoQuery.data?.video}

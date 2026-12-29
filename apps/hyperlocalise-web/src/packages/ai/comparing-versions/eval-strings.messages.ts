@@ -70,6 +70,12 @@ export const evalStringsMessages = defineMessages({
     id: "LiUd1QvtAk",
     description: "Label of the translation that people approved",
   },
+  referenceFromAI: {
+    defaultMessage: "AI draft, approved without changes. The AI judge didn't see it.",
+    id: "SHuKXcET5Y",
+    description:
+      "Under an approved translation that an AI wrote and nobody changed. The judge doesn't see it, because it would favor the model that wrote it",
+  },
   current: {
     defaultMessage: "Current version",
     id: "j4ZBLO+/10",

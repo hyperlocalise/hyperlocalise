@@ -628,15 +628,17 @@ func (s *Service) CancelRun(ctx context.Context, organizationID, id string) (Run
 
 // StringResult is what became of one string of a run.
 type StringResult struct {
-	StringID      string          `json:"stringId"`
-	Key           string          `json:"key"`
-	SourceText    string          `json:"sourceText"`
-	ReferenceText string          `json:"referenceText"`
-	Baseline      json.RawMessage `json:"baseline"`
-	Candidate     json.RawMessage `json:"candidate"`
-	Winner        *string         `json:"winner"`
-	DecidedBy     *string         `json:"decidedBy"`
-	FailureCode   *string         `json:"failureCode"`
+	StringID      string `json:"stringId"`
+	Key           string `json:"key"`
+	SourceText    string `json:"sourceText"`
+	ReferenceText string `json:"referenceText"`
+	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
+	ReferenceFromAI bool            `json:"referenceFromAI"`
+	Baseline        json.RawMessage `json:"baseline"`
+	Candidate       json.RawMessage `json:"candidate"`
+	Winner          *string         `json:"winner"`
+	DecidedBy       *string         `json:"decidedBy"`
+	FailureCode     *string         `json:"failureCode"`
 }
 
 // ResultFilter picks a run's strings. Winner is Baseline, Candidate, Tie, "none" for those that
@@ -663,7 +665,7 @@ func (s *Service) Results(ctx context.Context, organizationID, runID string, fil
 		return nil, 0, err
 	}
 	rows, err := s.DB.Query(ctx, `
-        select t.id::text, t.key, t.source_text, t.reference_text, e.baseline, e.candidate, e.winner, e.decided_by, e.failure_code
+        select t.id::text, t.key, t.source_text, t.reference_text, coalesce(t.reference_origin = 'machine', false), e.baseline, e.candidate, e.winner, e.decided_by, e.failure_code
         from eval_results e join eval_test_strings t on t.id = e.test_string_id
         where e.run_id = $1 and ($2 = '' or coalesce(e.winner, 'none') = $2)
         order by case e.winner when 'baseline' then 0 when 'candidate' then 1 when 'tie' then 2 else 3 end, t.ordinal
@@ -674,7 +676,7 @@ func (s *Service) Results(ctx context.Context, organizationID, runID string, fil
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (StringResult, error) {
 		var result StringResult
 		var baseline, candidate []byte
-		err := row.Scan(&result.StringID, &result.Key, &result.SourceText, &result.ReferenceText, &baseline, &candidate,
+		err := row.Scan(&result.StringID, &result.Key, &result.SourceText, &result.ReferenceText, &result.ReferenceFromAI, &baseline, &candidate,
 			&result.Winner, &result.DecidedBy, &result.FailureCode)
 		result.Baseline, result.Candidate = baseline, candidate
 		return result, err

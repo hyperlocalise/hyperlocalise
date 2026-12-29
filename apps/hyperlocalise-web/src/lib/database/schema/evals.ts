@@ -25,6 +25,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+import { projectTranslationOriginEnum } from "./enums";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 
@@ -75,6 +76,8 @@ export const evalTestStrings = pgTable(
     normalizedSourceText: text("normalized_source_text").notNull(),
     // The translation a person approved.
     referenceText: text("reference_text").notNull(),
+    // Who wrote that translation, as project_translations.origin had it. Null in older sets.
+    referenceOrigin: projectTranslationOriginEnum("reference_origin"),
   },
   (table) => [unique("eval_test_strings_set_ordinal").on(table.testSetId, table.ordinal)],
 );
