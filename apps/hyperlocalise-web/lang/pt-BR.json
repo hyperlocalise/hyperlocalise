@@ -3360,7 +3360,7 @@
     "defaultMessage": "Novo hash"
   },
   "0w8pdWYmk/": {
-    "defaultMessage": "Localize o vídeo anexado para#+#+#+#+"
+    "defaultMessage": "Localize o vídeo anexado para"
   },
   "0wIPQh+dgv": {
     "defaultMessage": "E em cada publicação"
@@ -8730,7 +8730,7 @@
     "defaultMessage": "Adicione até {count, plural, one {# arquivo} other {# arquivos}} por vez."
   },
   "5iSVxV+gfV": {
-    "defaultMessage": "Contém um caractere que não seja letra, número, espaço, ', -, . ou &】【。"
+    "defaultMessage": "Contém um caractere que não seja letra, número, espaço, ', -, . ou &"
   },
   "5iWVkPCngl": {
     "defaultMessage": "Nenhuma consulta do Search Console neste período."
@@ -9588,7 +9588,7 @@
     "defaultMessage": "Todos os apontamentos"
   },
   "6ZNG5E8172": {
-    "defaultMessage": "Envie o texto que você quer traduzir."
+    "defaultMessage": "Tom: amigável, direto"
   },
   "6Zm+CuaGbZ": {
     "defaultMessage": "Não foi possível carregar os membros."
@@ -13902,7 +13902,7 @@
     "defaultMessage": "Pesquisando…"
   },
   "ASj+5iGoin": {
-    "defaultMessage": "Ainda não há projetosburugburu"
+    "defaultMessage": "Ainda não há projetos"
   },
   "ASkw8dFMPf": {
     "defaultMessage": "{actor} resolveu os comentários"
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {# string não pôde ser contada e foi deixada de fora} other {# strings não puderam ser contadas e foram deixadas de fora}}"
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Traduza de en-US para pt-BR. Preserve a sintaxe ICU exatamente."
+    "defaultMessage": "Preserve a sintaxe ICU exatamente."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "Na manhã seguinte"
@@ -23502,7 +23502,7 @@
     "defaultMessage": "Insira {token}"
   },
   "JL3JSNfNKu": {
-    "defaultMessage": "Ainda não há públicos♀♀♀♀♀♀"
+    "defaultMessage": "Ainda não há públicos"
   },
   "JLjJw9ZIns": {
     "defaultMessage": "Em execução"
@@ -25437,7 +25437,7 @@
     "defaultMessage": "{count, plural, one {# página afetada} other {# páginas afetadas}}"
   },
   "LD3DLCY7IR": {
-    "defaultMessage": "Traduza de en-US para pt-BR.\n\nSomente os campos marcados como traduzíveis em cada esquema de bloco. Os outros campos não são importados."
+    "defaultMessage": "Somente os campos marcados como traduzíveis em cada esquema de bloco. Os outros campos não são importados."
   },
   "LD3YSKplTh": {
     "defaultMessage": "Equipes"
@@ -28518,7 +28518,7 @@
     "defaultMessage": "Mantenha {competitor} como sistema oficial de registro"
   },
   "O8kNsE+89g": {
-    "defaultMessage": "{ succeeded? } No. Must exact braces. {succeeded} de {total} arquivos de referência adicionados."
+    "defaultMessage": "{succeeded} de {total} arquivos de referência adicionados."
   },
   "O8zrLVzq23": {
     "defaultMessage": "Excluir"
@@ -30588,7 +30588,7 @@
     "defaultMessage": "Mapeia códigos de localidade ou idioma para um conjunto de regras. Use .* para aplicar um conjunto a todos os idiomas."
   },
   "Q2Br0pIuO4": {
-    "defaultMessage": "O que é-vesm"
+    "defaultMessage": "O que é"
   },
   "Q2Lu1NzytC": {
     "defaultMessage": "Posso experimentar o Hyperlocalise sem sair do Crowdin?"
@@ -30894,7 +30894,7 @@
     "defaultMessage": "Fale a tradução em {language}."
   },
   "QMh6yY0nNA": {
-    "defaultMessage": "Please provide the text to translate."
+    "defaultMessage": "Use os mesmos rótulos da interface e termos do produto para que as instruções correspondam ao aplicativo."
   },
   "QMn8WOTGBC": {
     "defaultMessage": "Atualizado"
@@ -32619,7 +32619,7 @@
     "defaultMessage": "Sincronize arquivos pela linha de comando"
   },
   "RvnnjnXuP8": {
-    "defaultMessage": "Ainda não há trabalhos 日博"
+    "defaultMessage": "Ainda não há trabalhos"
   },
   "Rw04N6I1lw": {
     "defaultMessage": "Traduzindo"
@@ -34854,7 +34854,7 @@
     "defaultMessage": "Abrir glossário"
   },
   "U1WlVZNszJ": {
-    "defaultMessage": "Envie o texto que você gostaria que eu traduzisse e revisasse."
+    "defaultMessage": "Depois, revisar"
   },
   "U1i9IiEgSI": {
     "defaultMessage": "Cada projeto deixa de usar isso."
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Ação de memória de tradução rejeitada"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Envie o texto que você quer traduzir."
+    "defaultMessage": "Mantenha os nomes dos produtos em inglês. Use textos de interface concisos. Prefira um tom informal nas páginas de marketing."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Histórico de importações e exportações"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "Atualizando o fluxo de trabalho…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "Não consigo acessar o arquivo. Envie-o novamente ou cole o texto aqui."
+    "defaultMessage": "Arquivo de origem enviado"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Autorize o Hyperlocalise a acessar o Sanity em seu nome."
@@ -55044,7 +55044,7 @@
     "defaultMessage": "Sincronização de conteúdo"
   },
   "m56THPGs0v": {
-    "defaultMessage": "Ainda não há palavras em {locale} yet? Wait source \"No words in {locale} yet\" translate entirety: \"Ainda não há palavras em {locale}\"."
+    "defaultMessage": "Ainda não há palavras em {locale}"
   },
   "m56uSee40N": {
     "defaultMessage": "Contribua com as tarefas atribuídas, execute ações de IA e envie traduções em rascunho. Sem aprovações nem administração da organização."
@@ -57048,7 +57048,7 @@
     "defaultMessage": "Exportar seleção"
   },
   "nyvZeX643R": {
-    "defaultMessage": "Ainda não aprovado投注平台"
+    "defaultMessage": "Ainda não aprovado"
   },
   "nz4E+BHn1r": {
     "defaultMessage": "{count, plural, one {# vaga ainda está aberta.} other {# vagas ainda estão abertas.}}"
@@ -58362,7 +58362,7 @@
     "defaultMessage": "Sim. Conecte os documentos de políticas que sua equipe jurídica mantém no Google Drive, Notion ou SharePoint. Os agentes verificam cada rascunho com base neles e citam a fonte quando sinalizam algo."
   },
   "p1y6WvfvZg": {
-    "defaultMessage": "Ainda não há glossários em {locale}#+#+#+#+"
+    "defaultMessage": "Ainda não há glossários em {locale}"
   },
   "p2ZEW4INMa": {
     "defaultMessage": "Glossários"
@@ -61488,7 +61488,7 @@
     "defaultMessage": "Proponha um termo"
   },
   "rqkBKWFuOF": {
-    "defaultMessage": "Mostrar mais {count}񎟢"
+    "defaultMessage": "Mostrar mais {count}"
   },
   "rqmhfb50Yj": {
     "defaultMessage": "{width} × {height}"
@@ -62118,7 +62118,7 @@
     "defaultMessage": "Não foi possível exportar a planilha de pontuação. Tente novamente."
   },
   "sRw1OXTgF3": {
-    "defaultMessage": "Devolvidoમેન્ટ"
+    "defaultMessage": "Devolvido"
   },
   "sS4BY2Ed4d": {
     "defaultMessage": "Não foi possível importar este glossário. Verifique o arquivo e tente novamente."
@@ -62178,7 +62178,7 @@
     "defaultMessage": "Buscar traduções"
   },
   "sVHFOTep0w": {
-    "defaultMessage": "{language} é o último idioma que está ativado】【。"
+    "defaultMessage": "{language} é o último idioma que está ativado"
   },
   "sVOLocmIzN": {
     "defaultMessage": "Versão atual"
@@ -62481,7 +62481,7 @@
     "defaultMessage": "Conecte o Claude Code, o Codex ou o Cursor com apenas um comando e sem infraestrutura."
   },
   "sp2r08Jepe": {
-    "defaultMessage": "Traduza de en-US para pt-BR.\n\nResponda em Markdown. Mantenha o texto com menos de 200 palavras."
+    "defaultMessage": "Responda em Markdown. Mantenha o texto com menos de 200 palavras."
   },
   "sp4Q/jlxjy": {
     "defaultMessage": "Selecione um fluxo de trabalho"
@@ -64293,7 +64293,7 @@
     "defaultMessage": "Ainda não há verificações de QA nem salvamentos verificados para esta string."
   },
   "uWYTH2Am0l": {
-    "defaultMessage": "Envie o texto que você quer traduzir."
+    "defaultMessage": "Tom: amigável, direto, sem jargões"
   },
   "uWYhTEYPHg": {
     "defaultMessage": "A Hyperlocalise não prende você a um fornecedor de tradução. Mantenha suas agências e revisores internos e encaminhe o trabalho para quem melhor atende a cada mercado."

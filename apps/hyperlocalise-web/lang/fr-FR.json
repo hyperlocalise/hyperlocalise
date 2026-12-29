@@ -951,7 +951,7 @@
     "defaultMessage": "relecture"
   },
   "+o72bs2uFe": {
-    "defaultMessage": "Impossible de lire-vesm"
+    "defaultMessage": "Impossible de lire"
   },
   "+o9qBJrW6B": {
     "defaultMessage": "Aucune valeur pour {name}"
@@ -2217,7 +2217,7 @@
     "defaultMessage": "Venez avec votre TMS actuel à la démo"
   },
   "/xJlf8Qshx": {
-    "defaultMessage": "Impossible de récupérer ces motsેષ"
+    "defaultMessage": "Impossible de récupérer ces mots"
   },
   "/xLTphGoSI": {
     "defaultMessage": "Changement de statut"
@@ -3360,7 +3360,7 @@
     "defaultMessage": "Nouveau hachage"
   },
   "0w8pdWYmk/": {
-    "defaultMessage": "Localisez la vidéo jointe enеце"
+    "defaultMessage": "Localisez la vidéo jointe en"
   },
   "0wIPQh+dgv": {
     "defaultMessage": "Et à chaque publication"
@@ -6648,7 +6648,7 @@
     "defaultMessage": "Pas encore localisée"
   },
   "3wZP3Mai9s": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Utilisez un verbe court. 24 caractères maximum. Préférez « Jetzt starten » aux formules marketing descriptives."
   },
   "3wddSGOb1Z": {
     "defaultMessage": "Ajouté"
@@ -8982,7 +8982,7 @@
     "defaultMessage": "Afficher tous les contrôles"
   },
   "5zB0rjZtlr": {
-    "defaultMessage": "Nous avons demandé񎟂"
+    "defaultMessage": "Nous avons demandé"
   },
   "5zGLoyn2ds": {
     "defaultMessage": "{count, plural, one {# exécution, image ou vidéo n’a aucun crédit IA enregistré par la facturation ; elle n’est donc pas prise en compte dans les crédits IA utilisés.} other {# exécutions, images ou vidéos n’ont aucun crédit IA enregistré par la facturation ; elles ne sont donc pas prises en compte dans les crédits IA utilisés.}}"
@@ -9588,7 +9588,7 @@
     "defaultMessage": "Résultats complets"
   },
   "6ZNG5E8172": {
-    "defaultMessage": "Please provide the English text to translate."
+    "defaultMessage": "Ton : amical, direct"
   },
   "6Zm+CuaGbZ": {
     "defaultMessage": "Impossible de charger les membres."
@@ -9717,7 +9717,7 @@
     "defaultMessage": "Rapport de localisation"
   },
   "6fx4WFqVom": {
-    "defaultMessage": "Enregistrer l’identifiant գաղտնագրված"
+    "defaultMessage": "Enregistrer l’identifiant"
   },
   "6fy2weyoCK": {
     "defaultMessage": "Modifications non enregistrées"
@@ -11961,7 +11961,7 @@
     "defaultMessage": "Comparez Hyperlocalise et {competitor} en matière de langue, de culture et de réglementation. Découvrez ce qu’il faut pour passer d’un texte traduit à un lancement conforme sur un nouveau marché."
   },
   "8nvnmIvxt+": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "France · Ton conversationnel, utilisez « vous »."
   },
   "8o/8VWL1QB": {
     "defaultMessage": "Sélectionner le calque de texte {index}"
@@ -13329,7 +13329,7 @@
     "defaultMessage": "Une date telle que 2026-05-01T17:00Z, une période à partir de l’exécution de l’étape telle que +3d ou +12h, ou une valeur provenant d’une étape précédente. Laissez vide pour conserver la date d’échéance actuelle."
   },
   "9xLYM1kt9j": {
-    "defaultMessage": "Localisez l’image jointe en񟿿"
+    "defaultMessage": "Localisez l’image jointe en"
   },
   "9xMu3wpgnM": {
     "defaultMessage": "Dans {language}, {reused, plural, one {# mot est réutilisé depuis la mémoire} other {# mots sont réutilisés depuis la mémoire}}."
@@ -13410,7 +13410,7 @@
     "defaultMessage": "Localisé"
   },
   "A/+U4u4bny": {
-    "defaultMessage": "Ramenez-leԥсҭазаара"
+    "defaultMessage": "Ramenez-le"
   },
   "A/5i7KsCeF": {
     "defaultMessage": "Copier les bases terminologiques et les mémoires de traduction"
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {# chaîne} other {# chaînes}} n’ont pas pu être comptées et sont donc omises."
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Conservez exactement la syntaxe ICU."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "Le lendemain matin"
@@ -14958,7 +14958,7 @@
     "defaultMessage": "Les workflows peuvent également envoyer de nouveaux fichiers à Phrase sous forme de tâches, suivre leur progression jusqu’à leur achèvement et récupérer les traductions pour révision."
   },
   "BQ2Um1RaCK": {
-    "defaultMessage": "Please provide the source text to translate."
+    "defaultMessage": "Appuyez-vous sur la terminologie médicale approuvée et le glossaire réglementaire."
   },
   "BQ8dKEbgn2": {
     "defaultMessage": "Créez un glossaire d’espace de travail pour les termes approuvés, ou connectez un fournisseur pour importer une base terminologique existante."
@@ -18372,7 +18372,7 @@
     "defaultMessage": "Page produit"
   },
   "EbI5T06YK7": {
-    "defaultMessage": "Merci de fournir le texte à traduire."
+    "defaultMessage": "Ton amical et direct. Évitez le vouvoiement formel « Sie » et le jargon dans les parcours de paiement. Écrivez comme si vous aidiez un client à terminer rapidement."
   },
   "EbQJKSIxSL": {
     "defaultMessage": "Chargement des destinations…"
@@ -20628,7 +20628,7 @@
     "defaultMessage": "Cliquez pour localiser l’image"
   },
   "Ga2xU2YzE3": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Ne traduisez pas les noms de produits tels qu’AcmePay, quel que soit le marché."
   },
   "GaI70g/j4P": {
     "defaultMessage": "Previous"
@@ -21066,7 +21066,7 @@
     "defaultMessage": "Projet"
   },
   "GzpX7W3AI7": {
-    "defaultMessage": "Comment Hyperlocalise s’en charge Etison"
+    "defaultMessage": "Comment Hyperlocalise s’en charge"
   },
   "H+501fU+xu": {
     "defaultMessage": "Customer.io"
@@ -21231,7 +21231,7 @@
     "defaultMessage": "GitHub"
   },
   "H6Hrexhc1c": {
-    "defaultMessage": "Identifiantelujara"
+    "defaultMessage": "Identifiant"
   },
   "H6YAYc++3U": {
     "defaultMessage": "Ouvrir la capture d’écran : {name}"
@@ -21639,7 +21639,7 @@
     "defaultMessage": "Doublage"
   },
   "HWn4sCtDpN": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Chaîne du compteur d’utilisation de la facturation avec branches de pluriel ICU."
   },
   "HWwdf4dk7T": {
     "defaultMessage": "La plupart des cycles de relecture s’enlisent parce que le traducteur ne peut pas voir l’écran, le glossaire, l’intention ni les nuances du produit. Hyperlocalise place ce contexte à côté de la chaîne."
@@ -26826,7 +26826,7 @@
     "defaultMessage": "Agent Hyperlocalise"
   },
   "MVrchtGazs": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Ton : amical, direct · CTA : verbe court, 24 caractères maximum."
   },
   "MWCZAH6Wap": {
     "defaultMessage": "Unités"
@@ -27729,7 +27729,7 @@
     "defaultMessage": "{checks, plural, one {# vérification activée} other {# vérifications activées}}"
   },
   "NP7XyUKQXQ": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Contexte :"
   },
   "NP8ut4Fti/": {
     "defaultMessage": "Modèles de requête"
@@ -29706,7 +29706,7 @@
     "defaultMessage": "Ajoutez le serveur MCP Hyperlocalise à votre agent, par exemple avec `claude mcp add`, puis autorisez l’accès dans votre navigateur et sélectionnez l’organisation que l’agent doit utiliser."
   },
   "PEkJb1qGtI": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Préférez un français concis qui reste adapté à des dirigeants."
   },
   "PEkzg893aQ": {
     "defaultMessage": "La prochaine livraison est demain."
@@ -32814,7 +32814,7 @@
     "defaultMessage": "Les corrections passent en revue."
   },
   "S7DZvtatya": {
-    "defaultMessage": "Please provide the source text to translate."
+    "defaultMessage": "Pluriel ICU · Conserver '{'count'}'"
   },
   "S7HSqkwHTD": {
     "defaultMessage": "Ce composant ne possède aucune propriété textuelle à traduire."
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Action de mémoire de traduction rejetée"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Please provide the English text to translate."
+    "defaultMessage": "Conservez les noms de produits en anglais. Utilisez des textes d’interface concis. Préférez un ton informel pour les pages marketing."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Historique des importations et des exportations"
@@ -36867,7 +36867,7 @@
     "defaultMessage": "ID du visiteur"
   },
   "VmCEhPgA0d": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "N’utilisez pas de superlatifs tels que einzigartig, beste ou sensationell dans les publicités en allemand."
   },
   "VmYv5/eD/X": {
     "defaultMessage": "Les expériences utilisent cette audience. Sélectionnez-en une autre pour elles avant de la supprimer."
@@ -37581,7 +37581,7 @@
     "defaultMessage": "Versions localisées enregistrées dans Canva"
   },
   "WNMfw+TYVj": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Maintient la terminologie, les espaces réservés et les contraintes de mise en page alignés sur la source."
   },
   "WNQZ1xP9oZ": {
     "defaultMessage": "D'une évaluation précédente"
@@ -40002,7 +40002,7 @@
     "defaultMessage": "Choisissez maintenant le dernier jour."
   },
   "YfmsVkUswA": {
-    "defaultMessage": "Ko 银雀"
+    "defaultMessage": "Ko"
   },
   "Yg2qF7M7gl": {
     "defaultMessage": "Chargement des éléments"
@@ -42912,7 +42912,7 @@
     "defaultMessage": "6 articles restants"
   },
   "bGvk1cUGSs": {
-    "defaultMessage": "Recherchez dans tous les marchés&nbsp;!"
+    "defaultMessage": "Des recherches pour chaque marché"
   },
   "bH4OJBTlRQ": {
     "defaultMessage": "Trafic"
@@ -43707,7 +43707,7 @@
     "defaultMessage": "{count, plural, one {Annuler dans # chaîne} other {Annuler dans # chaînes}}"
   },
   "c/AGJRFp4G": {
-    "defaultMessage": "{}"
+    "defaultMessage": "Saisissez un JSON valide."
   },
   "c/G/vDzZjE": {
     "defaultMessage": "Objectif"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "Mise à jour du flux de travail…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "Je ne vois pas le fichier. Veuillez coller le texte à traduire ou le joindre à nouveau."
+    "defaultMessage": "Fichier source importé"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Autorisez Hyperlocalise à accéder à Sanity en votre nom."
@@ -46941,7 +46941,7 @@
     "defaultMessage": "{count, plural, one {Correspondance des chaînes pour # capture d’écran.} other {Correspondance des chaînes pour # captures d’écran.}}"
   },
   "eogv8qHzO7": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Formulation de CTA SaaS en français, directe et familière."
   },
   "eoj4ecW1+k": {
     "defaultMessage": "Projet"
@@ -54081,7 +54081,7 @@
     "defaultMessage": "Ajouté :"
   },
   "lGHZQiNbmr": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Conservez le sens.\nConservez la structure."
   },
   "lH6AbCkzBn": {
     "defaultMessage": "Save"
@@ -57927,7 +57927,7 @@
     "defaultMessage": "Enregistrer quand même"
   },
   "ohWq8Fp+QJ": {
-    "defaultMessage": "Convertir en JSON 񟟙"
+    "defaultMessage": "Convertir en JSON"
   },
   "ohf+Fpdb2e": {
     "defaultMessage": "Ce rapport concerne {domain}. Saisissez votre URL pour obtenir le même score de localisation."
@@ -58587,7 +58587,7 @@
     "defaultMessage": "Supprimer {name} ?"
   },
   "pHD22l59Uc": {
-    "defaultMessage": "Veuillez fournir le texte source à traduire."
+    "defaultMessage": "Le nom du produit ne doit pas être traduit"
   },
   "pHbFCvEktM": {
     "defaultMessage": "Page de consignes illisible"
@@ -59040,7 +59040,7 @@
     "defaultMessage": "Actif"
   },
   "pf5FGP9vS5": {
-    "defaultMessage": "Publier les traductions approuvées обратно"
+    "defaultMessage": "Publier les traductions approuvées"
   },
   "pfOECPA1d5": {
     "defaultMessage": "Internalisez le travail."
@@ -61317,7 +61317,7 @@
     "defaultMessage": "Problème"
   },
   "rfwh9IJwkl": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Restez bref et orienté vers l’action."
   },
   "rgAK+ULijv": {
     "defaultMessage": "{actor} demande des consignes. Ouvrez Facturation pour modifier votre offre."
@@ -61701,7 +61701,7 @@
     "defaultMessage": "Demander"
   },
   "s0ohid0421": {
-    "defaultMessage": "Distribution non crééeides"
+    "defaultMessage": "Distribution non créée"
   },
   "s0thXbPLBz": {
     "defaultMessage": "Modifier le texte"
@@ -62481,7 +62481,7 @@
     "defaultMessage": "Connectez Claude Code, Codex ou Cursor avec une seule commande, sans infrastructure."
   },
   "sp2r08Jepe": {
-    "defaultMessage": "Traduisez de l’anglais (États-Unis) vers le français (France).\n\nRépondez en Markdown. Faites moins de 200 mots."
+    "defaultMessage": "Répondez en Markdown. Faites moins de 200 mots."
   },
   "sp4Q/jlxjy": {
     "defaultMessage": "Sélectionnez un workflow"
@@ -62649,7 +62649,7 @@
     "defaultMessage": "L’agent rédige un contenu optimisé pour le SEO"
   },
   "szHXMDevSb": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "La cible conserve le positionnement produit concis et assuré."
   },
   "szOL5qoqCJ": {
     "defaultMessage": "{count, plural, one {# unité n’a pas de tarif et n’est pas incluse dans le total.} other {# unités n’ont pas de tarif et ne sont pas incluses dans le total.}}"
@@ -64293,7 +64293,7 @@
     "defaultMessage": "Aucune analyse QA ni sauvegarde vérifiée pour cette chaîne pour le moment."
   },
   "uWYTH2Am0l": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Ton : amical, direct, sans jargon"
   },
   "uWYhTEYPHg": {
     "defaultMessage": "Hyperlocalise ne vous impose pas de prestataire de traduction. Gardez vos agences et vos réviseurs internes, et confiez le travail à la personne la mieux adaptée à chaque marché."
@@ -64428,7 +64428,7 @@
     "defaultMessage": "Modèle HTML importé"
   },
   "ucZAGfu6Bg": {
-    "defaultMessage": "Veuillez fournir le texte à traduire."
+    "defaultMessage": "Préservez le contexte d’une langue à l’autre."
   },
   "ucZNz3LNkC": {
     "defaultMessage": "Conservez Phrase, Crowdin, Lokalise ou Smartling comme système de référence."
@@ -68232,7 +68232,7 @@
     "defaultMessage": "2 000 $"
   },
   "yA3rkd7QLK": {
-    "defaultMessage": "Please provide the source text to translate."
+    "defaultMessage": "Affiché dans `HeroSection` au-dessus du CTA de la liste d’attente. Les textes voisins mettent l’accent sur la confiance dans les mises en production et la rapidité des lancements sur plusieurs marchés. Préférez un français axé sur les résultats aux métaphores calendaires littérales."
   },
   "yATVGZQ+d9": {
     "defaultMessage": "Une voix chaleureuse et conversationnelle. Laissez une courte pause après la phrase d’ouverture."
@@ -68487,7 +68487,7 @@
     "defaultMessage": "Renvoyer"
   },
   "yRRevnNvnn": {
-    "defaultMessage": "Syntaxe du message स्रोत"
+    "defaultMessage": "Syntaxe du message source"
   },
   "yRdc2YkkZ2": {
     "defaultMessage": "Connectez votre centre d’aide une seule fois. Toutes les mises à jour suivantes suivent les mêmes étapes."
@@ -69360,7 +69360,7 @@
     "defaultMessage": "Aucune description"
   },
   "zEhmEZ0r+l": {
-    "defaultMessage": "Please provide the source text to translate."
+    "defaultMessage": "N’utilisez pas « clinically proven » ni « klinisch erwiesen », sauf si la formulation figure sur la liste des allégations approuvées."
   },
   "zEqfVrKbs/": {
     "defaultMessage": "Capacité mensuelle en agents, tokens et traductions."
