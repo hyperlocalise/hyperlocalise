@@ -21,6 +21,7 @@ Current workers:
 | qa-validate | `apps/qa-validate-lambda/**` | `qa_validate_deploy` | `lambda-deploy-qa-validate-…` |
 | eval | `apps/eval-lambda/**` | `eval_deploy` | `lambda-deploy-eval-…` |
 | operations | `apps/operations-lambda/**` | `operations_deploy` | `lambda-deploy-operations-…` |
+| iris-generation | `apps/go-svc/iris-generation*.go` | `iris_generation_deploy` | `lambda-deploy-iris-generation-…` |
 
 Concurrency groups append `${{ github.ref }}` (for example `refs/heads/prod`). Every deploy job uses the same AWS role session name: `github-actions-lambda-deploy`.
 
@@ -85,6 +86,22 @@ The operations worker does slow actions that a client started and polls, such as
 The function must exist before the first `prod` deploy, or its deploy job fails. Migration `0372_operations` must run before go-svc, the public API and the function are deployed.
 
 Decision record: [Operations](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-27-operations-design.md).
+
+### iris-generation
+
+The iris-generation worker runs the image, video and audio jobs of Iris. It is go-svc's own program, built without cgo by `make build-iris-generation-lambda`: `main` starts the worker when `AWS_LAMBDA_RUNTIME_API` is set, which only the Lambda runtime does. The generation code is shared with go-svc's chat and localisation routes, so it has no package of its own under `apps/`. The infra repository provides:
+
+- An SQS queue with a DLQ, a visibility timeout of 90 minutes and a `maxReceiveCount` of 5. go-svc sends to it through `IRIS_GENERATION_QUEUE_URL` and needs `sqs:SendMessage`. Without the variable go-svc runs the jobs itself.
+- A Lambda with a 15 minute timeout, an event source batch size of 1, and partial batch responses enabled. A provider gets at most 9 minutes; the rest is for storing the files and the charge. It needs `sqs:SendMessage` and `sqs:ChangeMessageVisibility` on its own queue. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/file-translation-iris-generation/function_name`.
+- An EventBridge schedule that invokes the same function every minute. It sends a job again when its worker died or its message was lost.
+- Lambda environment:
+  - `IRIS_GENERATION_QUEUE_URL`.
+  - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
+  - `<NAME>_ARN` and `<NAME>_KEY` for `AI_GATEWAY`, `OPENAI_API_KEY`, `ELEVENLABS_API_KEY`, `FAL_KEY`, `AUTUMN_API_KEY` and `WORKOS_API_KEY`. All are required.
+  - The `OBJECT_STORAGE_*` variables of memory-interchange. It reads, writes and deletes under `iris/generation/`, and needs `s3:ListBucket`: without it S3 answers 403 instead of 404 for an object that does not exist.
+  - Any `IRIS_*` or `AI_CREDIT_*` variable that is set on go-svc and concerns generation.
+
+The function must exist before the first `prod` deploy, or its deploy job fails.
 
 ## PgBouncer
 
