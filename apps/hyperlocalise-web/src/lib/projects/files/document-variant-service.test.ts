@@ -35,7 +35,11 @@ vi.mock("@/lib/database/client", () => {
   };
   return { db: query, schema: { storedFiles: {} } };
 });
-vi.mock("drizzle-orm", () => ({ and: vi.fn(), eq: vi.fn() }));
+vi.mock("drizzle-orm", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("drizzle-orm")>()),
+  and: vi.fn(),
+  eq: vi.fn(),
+}));
 vi.mock("@/lib/file-storage/records", () => ({
   getStoredFileContent: async () => ({ content: Buffer.from("# Hello\n\nWelcome.") }),
 }));
@@ -83,6 +87,7 @@ describe("localizeAndStoreDocumentVariant metering", () => {
       {
         organizationId: "org_1",
         source: "content_editor_document_regenerate",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: usage,
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",

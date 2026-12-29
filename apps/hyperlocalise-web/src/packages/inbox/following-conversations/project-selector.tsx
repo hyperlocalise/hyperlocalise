@@ -110,7 +110,7 @@ export function ProjectSelector({
             <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedLabel}
             </Text>
-            <CaretDownIcon className="size-3.5 shrink-0" />
+            <CaretDownIcon className="size-4 shrink-0" />
           </PromptInputButton>
         }
       />
@@ -122,7 +122,7 @@ export function ProjectSelector({
             </DropdownMenuLabel>
             {tmsProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
-                <ProjectsIcon className="size-4" />
+                <ProjectsIcon />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {project.name}
                 </Text>
@@ -137,7 +137,7 @@ export function ProjectSelector({
             </DropdownMenuLabel>
             {nativeProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
-                <ProjectsIcon className="size-4" />
+                <ProjectsIcon />
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {project.name}
                 </Text>

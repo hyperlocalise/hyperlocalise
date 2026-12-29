@@ -19,6 +19,7 @@ import type {
   JobCostEstimateJob,
   JobCostEstimatePart,
 } from "@/api/routes/project/job-cost-estimate.schema";
+import { useAiCreditWayOut } from "@/components/billing/use-plan-limits";
 import { aiCostFromAnswer } from "@/components/ai-cost/ai-cost-from-answer";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Estimate, NumberSource } from "@/components/ui/estimate";
@@ -86,6 +87,8 @@ export function useJobCost({
     refetchOnMount: "always",
   });
 
+  const wayOut = useAiCreditWayOut(organizationSlug, query.data);
+
   if (parts.length === 0) {
     return ownKeys.languages > 0 ? { state: "own_key", providers: ownKeys.providers } : null;
   }
@@ -97,7 +100,7 @@ export function useJobCost({
   const estimate = query.data;
   if (!estimate) return { state: "loading" };
   return aiCostFromAnswer(estimate, {
-    organizationSlug,
+    wayOut,
     details: (
       <JobCostDetails
         estimate={estimate}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
 import { useState, type ReactNode } from "react";
@@ -46,8 +47,9 @@ import type { DictionaryWord, DictionaryWordSort } from "./dictionary-word";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import { DictionaryWordPopover, formatAdded } from "./inspecting-words/dictionary-word-popover";
+import { DictionaryWordPopover } from "./inspecting-words/dictionary-word-popover";
 import { dictionaryWordsPanelMessages as messages } from "./dictionary-words-panel.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 export type { DictionaryWordSort };
 
@@ -330,41 +332,21 @@ export function DictionaryWordsPanel({
         disabled={removing}
         onClick={() => onRemove(word)}
       >
-        <XIcon className="size-3" weight="bold" />
+        <XIcon weight="bold" />
       </Button>
     );
 
   const footer =
     words.length > 0 && words.length < total ? (
-      <Box
-        display="flex"
-        flexWrap="wrap"
-        alignY="center"
-        alignX="center"
-        spacing="1.5u"
-        border="top"
-        paddingX="1.5u"
-        paddingY="1u"
-        textSize="xsmall"
-        textTone="subtle"
-      >
-        {hasMore && !loadError?.more ? (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            disabled={loadingMore}
-            onClick={onLoadMore}
-          >
-            <FormattedMessage
-              {...messages.showMore}
-              values={{ count: intl.formatNumber(Math.min(pageSize, total - words.length)) }}
-            />
-          </Button>
-        ) : null}
-        <FormattedMessage
-          {...messages.showing}
-          values={{ shown: intl.formatNumber(words.length), total: intl.formatNumber(total) }}
+      <Box border="top" paddingX="1.5u" paddingY="1u">
+        <ListEnd
+          things="entries"
+          shown={words.length}
+          total={total}
+          step={pageSize}
+          isCapped
+          onShowMore={hasMore && !loadError?.more ? onLoadMore : undefined}
+          isLoadingMore={loadingMore}
         />
       </Box>
     ) : null;
@@ -587,7 +569,7 @@ export function DictionaryWordsPanel({
                       </Box>
                     </td>
                     <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
-                      {formatAdded(word.createdAt, now, intl)}
+                      <RelativeTime value={word.createdAt} now={now} />
                     </td>
                     {canEdit ? <td className="px-2 py-1 text-end">{removeButton(word)}</td> : null}
                   </tr>

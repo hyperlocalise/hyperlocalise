@@ -47,13 +47,13 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Mailchimp copies on push",
   },
   pushPolicyKeepRemote: {
-    id: "3iL4qh0106",
-    defaultMessage: "Keep Mailchimp copies that teammates edited after the last push.",
+    id: "yaMwiK8eGE",
+    defaultMessage: "Keep Mailchimp copies that people edited after the last push.",
     description: "Explains the selected automation keeps newer Mailchimp copies",
   },
   searchItemsLabel: {
-    id: "+VUamUeb+A",
     defaultMessage: "Search items",
+    id: "+VUamUeb+A",
     description: "Accessible label for the Mailchimp item search field",
   },
   loadingItems: {

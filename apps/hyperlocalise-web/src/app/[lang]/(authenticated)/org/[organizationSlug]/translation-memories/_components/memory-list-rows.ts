@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "@formatjs/intl";
 
 import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
@@ -20,14 +19,14 @@ import {
 } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 import type { TmsAccountMemory } from "@/lib/go-svc/go-svc-tms-api";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 import type { MemoryListRow } from "@/packages/memories/browsing-memories/memory-list";
 
 import { memoryListMessages } from "./memory-list-rows.messages";
 
 export type ApiMemory = MemoryRecord;
 
-export type MemoryListIntl = Pick<IntlShape, "formatMessage" | "formatDate" | "formatRelativeTime">;
+export type MemoryListIntl = TimestampIntl;
 
 function resolveMessage(
   intl: MemoryListIntl,

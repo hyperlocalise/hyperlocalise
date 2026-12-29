@@ -98,9 +98,10 @@ describe("ContentEditorQueuePanel chrome", () => {
 });
 
 describe("ContentEditorQueuePanel empty filtered list", () => {
-  it("names the filter, search and tags that are on, and Reset turns them off", async () => {
+  it("quotes the search, names the filter and tags that are on, and clears each", async () => {
     const user = userEvent.setup();
-    const onResetFilters = vi.fn();
+    const onClearSearch = vi.fn();
+    const onClearFilters = vi.fn();
 
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceQueuePanel
@@ -112,17 +113,22 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
         search="checkout"
         queueAdvanced={{ includeLabelIds: ["homepage", "promo"], jobId: "job_1" }}
         tagsShown
-        onResetFilters={onResetFilters}
+        onClearSearch={onClearSearch}
+        onClearFilters={onClearFilters}
       />,
     );
 
     const filters = screen.getByRole("list", { name: "Filters on" });
     expect(filters).toHaveTextContent("Filter: QA issues");
-    expect(filters).toHaveTextContent("Search: “checkout”");
     expect(filters).toHaveTextContent("Tags: homepage and promo");
 
-    await user.click(screen.getByRole("button", { name: "Reset filters" }));
-    expect(onResetFilters).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("No strings match “checkout”")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(onClearSearch).toHaveBeenCalledTimes(1);
+    expect(onClearFilters).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 
   it("offers to look for a search in comments, and names it once it is on", async () => {
@@ -152,18 +158,18 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
     expect(filters).not.toHaveTextContent("more filter");
   });
 
-  it("offers no Reset when no filter is on, as for an empty file", () => {
+  it("offers nothing to clear when no filter is on, as for an empty file", () => {
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceQueuePanel
         segments={[]}
         selectedSegmentId=""
         onSelectSegment={vi.fn()}
         queueAdvanced={{ jobId: "job_1" }}
-        onResetFilters={vi.fn()}
+        onClearFilters={vi.fn()}
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Reset filters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).not.toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Filters on" })).not.toBeInTheDocument();
   });
 
@@ -174,13 +180,13 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
         selectedSegmentId=""
         onSelectSegment={vi.fn()}
         queueAdvanced={{ comments: "with" }}
-        onResetFilters={vi.fn()}
+        onClearFilters={vi.fn()}
       />,
     );
 
-    expect(screen.getByText("No strings match this filter.")).toBeInTheDocument();
+    expect(screen.getByText("No strings match your filters")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Filters on" })).toHaveTextContent("1 more filter");
-    expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
   });
 });
 
@@ -195,7 +201,7 @@ describe("ContentEditorQueuePanel empty list filtered by author", () => {
         queueFilterQualifier={qualifier}
         organizationSlug="acme"
         projectId="proj_1"
-        onResetFilters={vi.fn()}
+        onClearFilters={vi.fn()}
       />,
     );
     return screen.getByRole("list", { name: "Filters on" });

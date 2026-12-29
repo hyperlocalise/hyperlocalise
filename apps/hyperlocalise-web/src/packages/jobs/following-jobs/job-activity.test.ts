@@ -190,7 +190,7 @@ describe("buildJobActivity", () => {
       kind: "action",
       type: "job_details_changed",
       actorUserId: "user-1",
-      field: "due_date",
+      change: { field: "due_date" },
     });
   });
 
@@ -218,6 +218,31 @@ describe("buildJobActivity", () => {
 
     expect(items.at(-1)).toMatchObject({ kind: "action", type: "job_details_changed" });
     expect(latestWorkItem(items)).toMatchObject({ kind: "run", stage: "failed" });
+  });
+
+  it("keeps the run as the latest work after the job was undone", () => {
+    const items = buildJobActivity(
+      jobEventsFixture([
+        { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+        {
+          type: "job_undone",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          locale: "fr-FR",
+          payload: { restoredCount: 3, skippedCount: 1 },
+        },
+      ]),
+      { jobStatus: "succeeded" },
+    );
+
+    expect(items.at(-1)).toMatchObject({
+      kind: "action",
+      type: "job_undone",
+      actorUserId: "user-1",
+      undone: { restoredCount: 3, skippedCount: 1 },
+      locales: ["fr-FR"],
+    });
+    expect(latestWorkItem(items)).toMatchObject({ kind: "run", stage: "succeeded" });
   });
 
   it("falls back to the job status when the terminal event is missing", () => {

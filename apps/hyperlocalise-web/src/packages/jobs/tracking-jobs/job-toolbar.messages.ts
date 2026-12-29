@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const jobToolbarMessages = defineMessages({
+  allJobs: {
+    defaultMessage: "All jobs",
+    id: "Y15cx+Dnaw",
+    description: "View above a list of jobs that shows jobs of every status",
+  },
   searchLabel: {
     defaultMessage: "Search",
     id: "FgpL0Qp0e5",

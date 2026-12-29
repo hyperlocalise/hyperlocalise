@@ -129,7 +129,7 @@ export function DictionaryImportResult({
           aria-label={intl.formatMessage(messages.dismiss)}
           onClick={onDismiss}
         >
-          <XIcon className="size-3.5" />
+          <XIcon />
         </Button>
       </Box>
       {summary.skipped > 0 && expanded ? (

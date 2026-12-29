@@ -59,6 +59,11 @@ export type QaCheckSetting = QaCheckLevel & {
   locales?: Record<string, QaCheckLevel>;
   /** The project's own rules. Only `custom_check` has them. */
   rules?: QaCustomCheck[];
+  /**
+   * Whether AI reads the languages that have no spelling dictionary (`aiChecksSpelling`). Only
+   * `spelling` has it. Missing reads as false: it uses AI credit.
+   */
+  ai?: boolean;
 };
 export type QaCheckPolicy = Record<TranslationQaCheckType, QaCheckSetting>;
 
@@ -72,7 +77,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   placeholder_mismatch: { enabled: true, severity: "error" },
   glossary_violation: { enabled: true, severity: "warning" },
   format: { enabled: true, severity: "error" },
-  spelling: { enabled: true, severity: "warning" },
+  // Without AI, Chinese and Japanese are not checked: it uses AI credit.
+  spelling: { enabled: true, severity: "warning", ai: false },
   numbers_mismatch: { enabled: false, severity: "warning" },
   punctuation_mismatch: { enabled: true, severity: "warning" },
   character_case_mismatch: { enabled: false, severity: "warning" },
@@ -84,6 +90,10 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   custom_check: { enabled: true, severity: "warning" },
   // Off: it uses AI credit.
   grammar: { enabled: false, severity: "warning" },
+  // Off: a close match can be right as it is.
+  unedited_match: { enabled: false, severity: "warning" },
+  stray_text: { enabled: true, severity: "warning" },
+  tag_spaces: { enabled: true, severity: "warning" },
 };
 
 /**
@@ -168,6 +178,7 @@ export function qaPolicyForLocale(policy: QaCheckPolicy, locale: string): QaChec
         ...qaCheckLevelForLocale(setting, locale),
         ...(setting.dismissible === undefined ? {} : { dismissible: setting.dismissible }),
         ...(setting.rules ? { rules: setting.rules } : {}),
+        ...(setting.ai === undefined ? {} : { ai: setting.ai }),
       },
     ]),
   ) as QaCheckPolicy;
@@ -191,10 +202,50 @@ export function qaPolicyForAnyLocale(policy: QaCheckPolicy): QaCheckPolicy {
             ? "error"
             : setting.severity,
           ...(setting.dismissible === undefined ? {} : { dismissible: setting.dismissible }),
+          ...(setting.ai === undefined ? {} : { ai: setting.ai }),
         },
       ];
     }),
   ) as QaCheckPolicy;
+}
+
+/**
+ * The languages whose spelling the grammar check reads, in the same call. Hunspell has no dictionary
+ * for them, because they have no spaces to find the words by.
+ */
+const AI_SPELLING_LANGUAGES = new Set(["zh", "yue", "ja"]);
+
+export function aiChecksSpelling(locale: string) {
+  return AI_SPELLING_LANGUAGES.has(locale.toLowerCase().split(/[-_]/u)[0]!);
+}
+
+/** What the AI grammar call may report for a language: neither means that it does not run. */
+export function aiProofreadingFor(
+  policy: Pick<QaCheckPolicy, "grammar" | "spelling">,
+  locale: string,
+) {
+  return {
+    grammar: qaCheckLevelForLocale(policy.grammar, locale).enabled,
+    spelling:
+      policy.spelling.ai === true &&
+      aiChecksSpelling(locale) &&
+      qaCheckLevelForLocale(policy.spelling, locale).enabled,
+  };
+}
+
+export function runsAiProofreading(
+  policy: Pick<QaCheckPolicy, "grammar" | "spelling">,
+  locale: string,
+) {
+  const reads = aiProofreadingFor(policy, locale);
+  return reads.grammar || reads.spelling;
+}
+
+/** Whether any language may have the AI check of grammar, and of spelling without a dictionary. */
+export function mayRunAiProofreading(anyLocale: Pick<QaCheckPolicy, "grammar" | "spelling">) {
+  return (
+    anyLocale.grammar.enabled || (anyLocale.spelling.enabled && anyLocale.spelling.ai === true)
+  );
 }
 
 /** Number of locales with their own level, across every check. */

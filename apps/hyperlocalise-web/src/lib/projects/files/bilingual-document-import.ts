@@ -20,6 +20,11 @@ import {
   setCatSegmentLocks,
 } from "@/lib/projects/content-editor/content-editor-segment-lock-service";
 import {
+  MAX_SKIPPED_IMPORT_KEYS,
+  type SkippedImportKeys,
+  translationImportSkipReasons,
+} from "@/lib/projects/files/translation-file-import-state-schema";
+import {
   importApprovedProjectTranslationsFromEntries,
   type ImportedTranslationCounts,
   type ImportedTranslationStatus,
@@ -129,5 +134,15 @@ function addCounts(
     equalToSource: sum(left.equalToSource, right.equalToSource),
     keptApproved: sum(left.keptApproved, right.keptApproved),
     qaMustFix: sum(left.qaMustFix, right.qaMustFix),
+    skippedKeys: mergeSkippedKeys(left.skippedKeys, right.skippedKeys),
   };
+}
+
+function mergeSkippedKeys(left: SkippedImportKeys = {}, right: SkippedImportKeys = {}) {
+  const merged: SkippedImportKeys = {};
+  for (const reason of translationImportSkipReasons) {
+    const keys = [...(left[reason] ?? []), ...(right[reason] ?? [])];
+    if (keys.length > 0) merged[reason] = keys.slice(0, MAX_SKIPPED_IMPORT_KEYS);
+  }
+  return merged;
 }

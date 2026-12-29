@@ -19,7 +19,10 @@ import { TimeInput } from "@/components/ui/time-input";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { UnsavedMark } from "@/components/ui/unsaved-mark";
+import { useRequired } from "@/components/ui/use-form-mistakes";
 import {
   Select,
   SelectContent,
@@ -49,9 +52,12 @@ export type ExperimentScheduleValue = {
 /** Start, end and timezone. A clock time that happens twice asks which one is meant. */
 export function HyperlabScheduleFields({
   value,
+  unsaved,
   onChange,
 }: {
   value: ExperimentScheduleValue;
+  /** What was changed on a page that isn't saved yet. */
+  unsaved?: { start: boolean; end: boolean; timezone: boolean };
   onChange: (patch: Partial<ExperimentScheduleValue>) => void;
 }) {
   const start = inspectWallTime(
@@ -70,6 +76,7 @@ export function HyperlabScheduleFields({
         legend={<FormattedMessage {...messages.startsLabel} />}
         dateLabel={<FormattedMessage {...messages.startDateLabel} />}
         timeLabel={<FormattedMessage {...messages.startTimeLabel} />}
+        unsaved={unsaved?.start}
         date={value.startDate}
         time={value.startTime}
         timezone={value.timezone}
@@ -83,6 +90,7 @@ export function HyperlabScheduleFields({
         legend={<FormattedMessage {...messages.endsLabel} />}
         dateLabel={<FormattedMessage {...messages.endDateLabel} />}
         timeLabel={<FormattedMessage {...messages.endTimeLabel} />}
+        unsaved={unsaved?.end}
         date={value.endDate}
         time={value.endTime}
         timezone={value.timezone}
@@ -97,7 +105,7 @@ export function HyperlabScheduleFields({
         </FieldError>
       ) : null}
       <Field>
-        <FieldLabel htmlFor="hyperlab-timezone">
+        <FieldLabel htmlFor="hyperlab-timezone" unsaved={unsaved?.timezone}>
           <FormattedMessage {...messages.timezoneLabel} />
         </FieldLabel>
         <Select
@@ -132,6 +140,7 @@ function MomentFields({
   legend,
   dateLabel,
   timeLabel,
+  unsaved = false,
   date,
   time,
   timezone,
@@ -144,6 +153,7 @@ function MomentFields({
   legend: ReactNode;
   dateLabel: ReactNode;
   timeLabel: ReactNode;
+  unsaved?: boolean;
   date: string;
   time: string;
   timezone: string;
@@ -153,6 +163,14 @@ function MomentFields({
   onOccurrence: (value: WallTimeOccurrence) => void;
 }) {
   const intl = useIntl();
+  const missingDate = useRequired(
+    date,
+    intl.formatMessage(id === "start" ? messages.startDateMissing : messages.endDateMissing),
+  );
+  const missingTime = useRequired(
+    time,
+    intl.formatMessage(id === "start" ? messages.startTimeMissing : messages.endTimeMissing),
+  );
   const earlier = inspectWallTime(date, time, timezone, "earlier");
   const later = inspectWallTime(date, time, timezone, "later");
   const offset = (iso: string | null) =>
@@ -174,15 +192,22 @@ function MomentFields({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      <legend className="mb-2 text-sm font-medium">
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          {legend}
+          {unsaved ? <UnsavedMark /> : null}
+        </Row>
+      </legend>
       <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-date`}>{dateLabel}</FieldLabel>
           <DateInput id={`hyperlab-${id}-date`} value={date} onValueChange={onDate} />
+          <FieldError>{missingDate}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-time`}>{timeLabel}</FieldLabel>
           <TimeInput id={`hyperlab-${id}-time`} value={time} onValueChange={onTime} />
+          <FieldError>{missingTime}</FieldError>
         </Field>
       </Grid>
       {earlier.status === "nonexistent" ? (

@@ -47,15 +47,10 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description:
       "Badge shown next to a template's default assignee when that person can no longer be assigned issues in this project",
   },
-  saveButton: {
-    defaultMessage: "Save template settings",
-    id: "7RTYPONjFh",
-    description: "Button to save issue template settings",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "hrkn2K1Geg",
-    description: "Button label while issue template settings are saving",
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "2vvweuXBoK",
+    description: "Button beside a failure that saves the chosen query template setting again",
   },
   saveError: {
     defaultMessage: "Couldn't save the query template settings",

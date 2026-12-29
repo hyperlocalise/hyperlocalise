@@ -56,8 +56,8 @@ export const domainAuditMessages = defineMessages({
     description: "Deep audit run status: running checks on rendered pages",
   },
   statusSucceeded: {
-    defaultMessage: "Complete",
-    id: "yRoTNR8RVX",
+    defaultMessage: "Done",
+    id: "uemf/TWM43",
     description: "Deep audit run status: finished successfully",
   },
   statusFailed: {
@@ -207,19 +207,14 @@ export const domainAuditMessages = defineMessages({
     description: "How many page templates a deep audit check found issues on",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "aw3ygbRl64",
+    defaultMessage: "View issues",
+    id: "1/jz9R5eN8",
     description: "Button that filters the findings list to one check",
   },
   findingsTitle: {
-    defaultMessage: "Findings",
-    id: "GhWCzPPWmj",
+    defaultMessage: "Issues",
+    id: "BsMxufX661",
     description: "Heading of the deep audit findings list",
-  },
-  findingsCount: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}}",
-    id: "ar3vgqaNUj",
-    description: "Number of deep audit findings matching the filters",
   },
   filterSeverity: {
     defaultMessage: "Severity",
@@ -242,8 +237,8 @@ export const domainAuditMessages = defineMessages({
     description: "Filter option that shows every value",
   },
   filterCheck: {
-    defaultMessage: "Showing findings for {title}",
-    id: "DNGDl5v9Mv",
+    defaultMessage: "Showing issues for {title}",
+    id: "CsyqAx5j+U",
     description: "Shown when the deep audit findings list is filtered to one check",
   },
   clearCheck: {
@@ -296,11 +291,6 @@ export const domainAuditMessages = defineMessages({
     id: "OtMLs9Sjwt",
     description: "Deep audit finding severity: informational",
   },
-  noFindings: {
-    defaultMessage: "No findings match these filters.",
-    id: "oRqlb6y7hR",
-    description: "Empty state for the deep audit findings list",
-  },
   adviceLabel: {
     defaultMessage: "How to fix",
     id: "q4syzSM3a9",
@@ -310,21 +300,6 @@ export const domainAuditMessages = defineMessages({
     defaultMessage: "Evidence",
     id: "hJ9zYcTEyA",
     description: "Label before the evidence on a deep audit finding",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "GaI70g/j4P",
-    description: "Button that shows the previous page of deep audit findings",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "fyGsiwzZTm",
-    description: "Button that shows the next page of deep audit findings",
-  },
-  pageRange: {
-    defaultMessage: "{from}–{to} of {total}",
-    id: "xFt1TKRrap",
-    description: "Range of deep audit findings shown on this page",
   },
   runsTitle: {
     defaultMessage: "Audit history",

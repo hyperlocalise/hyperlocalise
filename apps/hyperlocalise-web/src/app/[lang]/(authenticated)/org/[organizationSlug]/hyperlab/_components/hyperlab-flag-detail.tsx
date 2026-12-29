@@ -14,10 +14,10 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { useUnsavedChangesLeaveGuard } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard";
 import type { HyperlabFlag, HyperlabFlagConfig } from "@/packages/hyperlab/editing-flags/flag";
 import { HyperlabFlagPage } from "@/packages/hyperlab/editing-flags/flag-page";
@@ -68,6 +68,11 @@ export const HyperlabFlagDetail = observer(function HyperlabFlagDetail({
     },
   });
   const detail = detailQuery.data;
+  useAppShellBreadcrumbAppend({
+    id: "hyperlab-flag",
+    label: detail?.flag.key,
+    isLoading: detailQuery.isLoading,
+  });
   useLayoutEffect(() => {
     if (detail?.flag && detail.config) {
       store.applyServer(detail.flag, detail.config);
@@ -142,7 +147,6 @@ export const HyperlabFlagDetail = observer(function HyperlabFlagDetail({
             />
           ) : null
         }
-        listLink={<Link href={paths.list} />}
         renderExperimentLink={links.renderExperimentLink}
         renderIssueLink={links.renderIssueLink}
       />

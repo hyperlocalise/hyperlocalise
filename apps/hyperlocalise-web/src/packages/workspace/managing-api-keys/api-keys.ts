@@ -12,6 +12,7 @@
  */
 
 import type { IntlShape } from "react-intl";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 /** A personal key for the API and the command line. */
 export type ApiKey = {
@@ -39,5 +40,5 @@ export function formatKeyDate(
     return neverUsedLabel;
   }
 
-  return intl.formatDate(new Date(date), { dateStyle: "medium" });
+  return formatFullDay(date, intl);
 }

@@ -54,7 +54,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <div
       ref={keepAboveModals}
-      className="inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0"
+      className="above-view-transitions inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0"
     >
       <Sonner
         dir={direction}
@@ -64,13 +64,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         closeButton
         gap={10}
         icons={{
-          success: <CheckCircleIcon size={18} weight="regular" />,
-          info: <InfoIcon size={18} weight="regular" />,
-          warning: <WarningIcon size={18} weight="regular" />,
-          error: <XCircleIcon size={18} weight="regular" />,
+          success: <CheckCircleIcon size={16} weight="regular" />,
+          info: <InfoIcon size={16} weight="regular" />,
+          warning: <WarningIcon size={16} weight="regular" />,
+          error: <XCircleIcon size={16} weight="regular" />,
           loading: (
             <CircleNotchIcon
-              size={18}
+              size={16}
               weight="regular"
               className="animate-spin motion-reduce:animate-pulse"
             />

@@ -15,6 +15,7 @@ import type { IntlShape } from "react-intl";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { ProjectFileStatus } from "./arranging-rows/project-files-tree-decoration";
 import { sentFilesMessages as messages } from "./sent-files.messages";
@@ -107,7 +108,7 @@ function receivedMark(receipt: TranslationAsSourceReceipt, intl: IntlShape) {
 
 /** Where the file's newest version came from, and when. */
 function receivedLine(receipt: TranslationAsSourceReceipt, intl: IntlShape) {
-  const date = intl.formatDate(receipt.receivedAt, { dateStyle: "medium", timeStyle: "short" });
+  const date = formatTimestamp(receipt.receivedAt, intl);
   const line =
     receipt.fromProjectName === null
       ? intl.formatMessage(
@@ -123,10 +124,7 @@ function receivedLine(receipt: TranslationAsSourceReceipt, intl: IntlShape) {
   if (!receipt.replaced) {
     return line;
   }
-  const replacedDate = intl.formatDate(receipt.replaced.addedAt, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  const replacedDate = formatTimestamp(receipt.replaced.addedAt, intl);
   const replaced = receipt.replaced.addedBy
     ? intl.formatMessage(messages.replacedUploadedBy, {
         person: receipt.replaced.addedBy,
@@ -145,7 +143,7 @@ function sentLine(send: TranslationAsSourceSend, intl: IntlShape) {
       : messages.sentTo;
   return intl.formatMessage(message, {
     project: send.destinationProjectName,
-    date: intl.formatDate(send.sentAt, { dateStyle: "medium", timeStyle: "short" }),
+    date: formatTimestamp(send.sentAt, intl),
     language: formatLocaleDisplayName(intl, send.locale),
   });
 }

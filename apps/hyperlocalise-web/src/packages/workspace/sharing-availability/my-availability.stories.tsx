@@ -63,7 +63,10 @@ export const Dialog: Story = {
   play: async ({ canvas }) => {
     const dialog = await openDialog(canvas, /Away until/);
     await expect(dialog.getAllByRole("listitem")).toHaveLength(2);
-    await expect(dialog.getByRole("button", { name: "Add" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+    await waitFor(() =>
+      expect(dialog.getByText("Choose the first and the last day.")).toBeVisible(),
+    );
   },
 };
 

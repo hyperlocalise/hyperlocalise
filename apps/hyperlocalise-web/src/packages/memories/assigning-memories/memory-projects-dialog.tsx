@@ -24,6 +24,7 @@ import { observer } from "mobx-react-lite";
 import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { MemoryPenaltySelect } from "@/packages/projects/using-translation-memories/memory-penalty-select";
 import { MemoryRoleSelect } from "@/packages/projects/using-translation-memories/memory-role-select";
 import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
@@ -43,7 +44,6 @@ import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
@@ -232,7 +232,7 @@ export const MemoryProjectsDialog = observer(function MemoryProjectsDialog({
           retrying={isLoading}
         />
       ) : (
-        <Spinner />
+        <LoadingRows rows={5} density="compact" icon flush />
       )}
     </FormDialog>
   );
@@ -301,7 +301,7 @@ const ProjectSearch = observer(function ProjectSearch({
                   onClick={() => store.add(project)}
                 >
                   <PlusIcon data-icon="inline-start" />
-                  <ProjectsIcon aria-hidden className="size-4" />
+                  <ProjectsIcon aria-hidden />
                   <Text tagName="span" lineClamp={1} size="inherit">
                     {project.projectName}
                   </Text>
@@ -545,7 +545,7 @@ function MemoryOrderItem({
               />
             }
           >
-            <DotsSixVerticalIcon className="size-4" />
+            <DotsSixVerticalIcon className="size-3.5" />
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
         </Tooltip>

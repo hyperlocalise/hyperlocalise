@@ -187,7 +187,7 @@ function StoreProbe() {
 }
 
 // The page keeps one workspace store while the selected file changes.
-function page(sourcePath: string, canImportTranslations?: boolean) {
+function page(sourcePath: string, canImportTranslations?: boolean, initialSearch?: string) {
   return (
     <ContentEditorWorkspaceProvider
       initialState={createContentEditorLoadingWorkspaceState({
@@ -202,6 +202,7 @@ function page(sourcePath: string, canImportTranslations?: boolean) {
         projectId="p1"
         sourceLocale="en"
         sourcePath={sourcePath}
+        initialSearch={initialSearch}
         targetLocale="de"
         layout="fullscreen"
         canImportTranslations={canImportTranslations}
@@ -436,6 +437,20 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     fireEvent.click(within(failure).getByRole("button", { name: "Dismiss" }));
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(screen.queryByText("Server is down")).not.toBeInTheDocument();
+  });
+
+  it("leads back to the list from a regular expression that took too long", async () => {
+    server.queueFailure = new GoSvcClientError({
+      code: "search_pattern_too_slow",
+      message: "This regular expression takes too long",
+      status: 400,
+    });
+    renderWithContentEditorProviders(page("a.json", undefined, "a-1"));
+    const clear = await screen.findByRole("button", { name: "Clear search" });
+    expect(screen.getByText("This regular expression takes too long")).toBeInTheDocument();
+    server.queueFailure = null;
+    fireEvent.click(clear);
+    await expectFileShown("a.json");
   });
 
   it("does not keep it when the person may no longer read the file", async () => {

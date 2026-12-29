@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { QueriesIcon } from "@/components/ui/app-icons";
+import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
 import {
   ClockCounterClockwiseIcon,
   LinkIcon,
@@ -20,6 +20,10 @@ import {
   ScissorsIcon,
   ArrowsInLineVerticalIcon,
   ArrowUUpLeftIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  RulerIcon,
+  TagIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -48,10 +52,37 @@ import {
   type ContentEditorChangesToggle,
 } from "@/packages/content-editor/comparing-versions/show-changes";
 
+import { useContentEditorRowMenuSelection } from "@/packages/content-editor/editing-side-by-side/row-context-menu";
+import { contentEditorRowContextMenuMessages } from "@/packages/content-editor/editing-side-by-side/row-context-menu.messages";
 import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useContentEditorSegmentSendBack } from "@/packages/content-editor/changing-strings/send-back";
 import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
+
+/**
+ * What a right-click on the string also offers to people who manage strings. Null while other
+ * strings are ticked, because these actions go to every ticked string.
+ */
+function useStringManagement(segment: ContentEditorSegment | undefined) {
+  const selection = useContentEditorRowMenuSelection();
+  if (!selection || !segment) return null;
+  const ticked = selection.getCheckedSegmentIds();
+  if (ticked.size > (ticked.has(segment.id) ? 1 : 0)) return null;
+  const onThisString = (action: (() => void) | undefined) =>
+    action &&
+    (() => {
+      selection.checkForRowMenu(segment.id);
+      action();
+      selection.releaseRowMenu();
+    });
+  const toggleHidden = onThisString(segment.isHidden ? selection.unhide : selection.hide);
+  const editLabels = onThisString(selection.editLabels);
+  const createTask = onThisString(selection.createTask);
+  const editLimit = onThisString(selection.editLimit);
+  return toggleHidden || editLabels || editLimit || createTask
+    ? { toggleHidden, editLabels, editLimit, createTask }
+    : null;
+}
 
 export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSegmentActionsMenu({
   segmentShareUrl = null,
@@ -92,7 +123,10 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
-  const hasOtherItems = hasShareOrIssue || canOpenActivity || canEditSegment || canSendBack;
+  const manage = useStringManagement(segment);
+
+  const hasOtherItems =
+    manage !== null || hasShareOrIssue || canOpenActivity || canEditSegment || canSendBack;
 
   if (!leadingItems && !changesToggle && !hasOtherItems) {
     return null;
@@ -115,7 +149,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
             />
           }
         >
-          <DotsThreeIcon className="size-4" aria-hidden />
+          <DotsThreeIcon aria-hidden />
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.triggerAria)}</TooltipContent>
       </Tooltip>
@@ -134,14 +168,14 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               onClick={() => segmentEditing.requestSplit(segment, selectSegment)}
               disabled={segmentEditing.isPending}
             >
-              <ScissorsIcon className="size-4" aria-hidden />
+              <ScissorsIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentEditsMessages.splitAction} />
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => segmentEditing.requestJoinNext(segment, selectSegment)}
               disabled={segmentEditing.isPending}
             >
-              <ArrowsInLineVerticalIcon className="size-4" aria-hidden />
+              <ArrowsInLineVerticalIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentEditsMessages.joinAction} />
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -153,12 +187,46 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               onClick={() => sendBack.requestSendBack(segment)}
               disabled={sendBack.isPending}
             >
-              <ArrowUUpLeftIcon className="size-4" aria-hidden />
+              <ArrowUUpLeftIcon aria-hidden />
               <FormattedMessage {...contentEditorSegmentSendBackMessages.sendBackAction} />
             </DropdownMenuItem>
           </DropdownMenuGroup>
         ) : null}
-        {(canEditSegment || canSendBack) && (hasShareOrIssue || canOpenActivity) ? (
+        {manage && (canEditSegment || canSendBack) ? <DropdownMenuSeparator /> : null}
+        {manage ? (
+          <DropdownMenuGroup>
+            {manage.toggleHidden ? (
+              <DropdownMenuItem onClick={manage.toggleHidden}>
+                {segment?.isHidden ? <EyeIcon aria-hidden /> : <EyeSlashIcon aria-hidden />}
+                <FormattedMessage
+                  {...(segment?.isHidden
+                    ? contentEditorRowContextMenuMessages.unhide
+                    : contentEditorRowContextMenuMessages.hide)}
+                  values={{ count: 1 }}
+                />
+              </DropdownMenuItem>
+            ) : null}
+            {manage.editLabels ? (
+              <DropdownMenuItem onClick={manage.editLabels}>
+                <TagIcon aria-hidden />
+                <FormattedMessage {...contentEditorRowContextMenuMessages.labels} />
+              </DropdownMenuItem>
+            ) : null}
+            {manage.editLimit ? (
+              <DropdownMenuItem onClick={manage.editLimit}>
+                <RulerIcon aria-hidden />
+                <FormattedMessage {...contentEditorRowContextMenuMessages.characterLimit} />
+              </DropdownMenuItem>
+            ) : null}
+            {manage.createTask ? (
+              <DropdownMenuItem onClick={manage.createTask}>
+                <JobsIcon aria-hidden />
+                <FormattedMessage {...contentEditorRowContextMenuMessages.createTask} />
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuGroup>
+        ) : null}
+        {(manage || canEditSegment || canSendBack) && (hasShareOrIssue || canOpenActivity) ? (
           <DropdownMenuSeparator />
         ) : null}
         {hasShareOrIssue ? (
@@ -167,13 +235,13 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
               <DropdownMenuItem
                 onClick={() => void copyLink(segment?.id ?? activity?.segmentId, segmentShareUrl)}
               >
-                <LinkIcon className="size-4" aria-hidden />
+                <LinkIcon aria-hidden />
                 <FormattedMessage {...messages.copyLink} />
               </DropdownMenuItem>
             ) : null}
             {onAddToIssueSheet ? (
               <DropdownMenuItem onClick={onAddToIssueSheet} disabled={isAddToIssueSheetDisabled}>
-                <QueriesIcon className="size-4" aria-hidden />
+                <QueriesIcon aria-hidden />
                 <FormattedMessage {...stringTextActionsMessages.addToIssueSheet} />
               </DropdownMenuItem>
             ) : null}
@@ -183,7 +251,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
         {canOpenActivity && openActivity && activity ? (
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => openActivity(activity)}>
-              <ClockCounterClockwiseIcon className="size-4" aria-hidden />
+              <ClockCounterClockwiseIcon aria-hidden />
               <FormattedMessage {...messages.activity} />
             </DropdownMenuItem>
           </DropdownMenuGroup>

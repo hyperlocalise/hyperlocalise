@@ -35,6 +35,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { LockedNote } from "@/components/ui/locked";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VideoPlayer } from "@/components/ui/video-player";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 
 import { StringSearch } from "@/packages/screenshots/managing-captures/capture-bindings-dialog";
@@ -123,7 +124,7 @@ function VideoStrings(props: LoadedProps) {
   const intl = useIntl();
   const player = useRef<HTMLVideoElement>(null);
   const [unplayable, setUnplayable] = useState(false);
-  const [times, setTimes] = useState({ start: "0:00", end: "" });
+  const [times, setTimes] = useState({ start: "0:00.0", end: "" });
   useEffect(() => setUnplayable(false), [video.videoUrl]);
 
   const range = parseVideoTimeRange(times, video.durationMs);
@@ -134,16 +135,14 @@ function VideoStrings(props: LoadedProps) {
 
   return (
     <>
-      <div className="overflow-hidden rounded-lg border bg-black">
-        <video
-          ref={player}
+      <div className="overflow-hidden rounded-lg border">
+        <VideoPlayer
+          videoRef={player}
           src={video.videoUrl}
           poster={video.posterUrl ?? undefined}
-          aria-label={intl.formatMessage(messages.playerLabel)}
-          controls
-          playsInline
-          preload="metadata"
-          className="block max-h-[40vh] w-full"
+          label={intl.formatMessage(messages.playerLabel)}
+          picture="medium"
+          tenths
           onError={() => setUnplayable(true)}
         />
       </div>

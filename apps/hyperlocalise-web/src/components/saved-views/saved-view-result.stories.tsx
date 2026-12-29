@@ -74,7 +74,7 @@ function handlers() {
   const base = "*/v1/orgs/:organizationSlug/saved-views";
   let savedViews = [
     ["urgent", "Urgent for the Japan launch", "untranslated"],
-    ["review", "Waiting for review", "needs_review"],
+    ["review", "Needs review", "needs_review"],
   ].map(([id, name, status]) => ({
     id,
     name,
@@ -118,7 +118,7 @@ type Story = StoryObj<typeof meta>;
 export const Updated: Story = {
   parameters: { msw: { handlers: handlers() } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Waiting for review" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Needs review" }));
     await userEvent.click(canvas.getByRole("button", { name: /^Filter/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Status/ }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: /Rejected/ }));

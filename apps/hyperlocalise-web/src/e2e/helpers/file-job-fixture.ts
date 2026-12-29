@@ -50,6 +50,14 @@ export type JobOutcome = {
   code?: string;
   outputFiles?: Array<{ fileId: string; locale: string; filename: string }>;
   failedLocales?: string[];
+  /** The files of failed languages in which only a few strings are missing. */
+  incompleteFiles?: Array<{
+    fileId: string;
+    locale: string;
+    filename: string;
+    failedCount: number;
+    totalCount: number;
+  }>;
   followUpJobId?: string;
 };
 

@@ -74,7 +74,7 @@ export function buildAttentionItems(
     if (isRetryQueued(job)) items.push({ kind: "retry-queued", job });
   }
   for (const job of sorted) {
-    if (job.status === "failed") items.push({ kind: "failed", job });
+    if (job.status === "failed" && !job.failureSettled) items.push({ kind: "failed", job });
   }
   for (const job of sorted) {
     if (job.status === "waiting_for_review") items.push({ kind: "review", job });

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
@@ -22,7 +23,15 @@ import {
 } from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
 import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
 
+import { JOB_LIST_TABLE_ID } from "@/packages/jobs/tracking-jobs/job-list";
+import {
+  savedViewFixture,
+  useMemorySavedViewsSource,
+} from "@/packages/workspace/saving-views/saved-views.fixture";
+import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
+
 import { type JobRow } from "./job-row";
+import { jobsListViewFormat } from "./jobs-list-url-state";
 import { JobsPageStore } from "./jobs-page-store";
 import { JobsPageView } from "./jobs-page-view";
 
@@ -126,11 +135,11 @@ export const WorkspaceJobs: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(await canvas.findByRole("heading", { name: "Jobs" })).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "TMS" }));
     await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(await canvas.findByText("Running")).toBeInTheDocument();
-    await expect(await canvas.findByText("Waiting for review")).toBeInTheDocument();
-    await expect(canvasElement.querySelector("table")).toBeNull();
+    await expect((await canvas.findAllByText("Running")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Needs review")).length).toBeGreaterThan(0);
+    await expect(canvasElement.querySelector("table")).not.toBeNull();
 
     const filter = await canvas.findByRole("button", { name: "Filter" });
     await userEvent.click(filter);
@@ -172,7 +181,7 @@ function nativeFileJob(id: string, locale: string, overrides: Partial<JobRow> = 
 export const FilteredJobs: Story = {
   args: { ...WorkspaceJobs.args, statusFilter: "waiting_for_review", onStatusFilterChange: fn() },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "TMS" }));
     await expect(
       await canvas.findByRole("button", { name: /^Status: .*Change$/ }),
     ).toBeInTheDocument();
@@ -234,19 +243,19 @@ export const MyJobs: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     // Only an idle provider task is assigned, so the page opens on the jobs you created.
-    await expect(canvas.getByRole("tab", { name: /Created by me/ })).toHaveAttribute(
-      "aria-selected",
+    await expect(canvas.getByRole("button", { name: /Created by me/ })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
     await expect(canvas.getByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
     await expect(canvas.getByText("View error")).toBeInTheDocument();
     await expect(canvas.queryByText("en-US.json")).toBeNull();
 
-    await userEvent.click(canvas.getByRole("button", { name: /^Completed/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Done/ }));
     await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
     await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("tab", { name: /Assigned to me/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Assigned to me/ }));
     await expect(canvas.getByRole("region", { name: "No recent activity" })).toBeInTheDocument();
   },
 };
@@ -259,7 +268,7 @@ export const MyJobsAllDone: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("You're all caught up")).toBeInTheDocument();
-    await expect(canvas.getByRole("region", { name: "Completed" })).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Done" })).toBeInTheDocument();
   },
 };
 
@@ -283,10 +292,13 @@ export const ProjectJobs: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
-    await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    const body = within(document.body);
+    await userEvent.click(await body.findByRole("radio", { name: "Row" }));
+    await expect(body.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
-    await expect(canvas.getAllByRole("link", { name: "Details" }).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByRole("columnheader", { name: "Job" }).length).toBeGreaterThan(0);
   },
 };
 
@@ -374,7 +386,9 @@ export const ProjectJobsKanban: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Board" }));
+    await userEvent.keyboard("{Escape}");
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
@@ -608,7 +622,62 @@ export const JobFields: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("radio", { name: "Table" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Table" }));
+    await userEvent.keyboard("{Escape}");
     await expect(await canvas.findByRole("columnheader", { name: "PO number" })).toBeVisible();
+  },
+};
+
+const JobsWithSavedViews = observer(function JobsWithSavedViews(
+  args: Parameters<typeof JobsPageView>[0],
+) {
+  const [pageStore] = useState(() => new JobsPageStore(undefined, new URLSearchParams()));
+  const savedViews = useSavedViews({
+    source: useMemorySavedViewsSource([
+      savedViewFixture({
+        id: "planning",
+        name: "Planning",
+        icon: { type: "icon", name: "calendar", color: "sky" },
+        state: {
+          status: "running",
+          columns: { order: ["due", "assignees"], widths: {}, hidden: ["updated", "project"] },
+        },
+      }),
+    ]),
+    format: jobsListViewFormat("workspace"),
+    state: pageStore.shownState,
+    onOpen: (state) => pageStore.openView(state),
+    tableId: JOB_LIST_TABLE_ID,
+  });
+  return <JobsPageView {...args} pageStore={pageStore} savedViews={savedViews} />;
+});
+
+/** A saved view has its own columns. The usual ones are back when it closes. */
+export const SavedViewWithColumns: Story = {
+  args: SelectedRows.args,
+  render: (args) => <JobsWithSavedViews {...args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const headings = () =>
+      [...canvasElement.querySelectorAll("thead th")].map((heading) => heading.textContent?.trim());
+    await canvas.findByRole("columnheader", { name: /Updated/ });
+    const usual = headings();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Planning" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("columnheader", { name: /Updated/ })).not.toBeInTheDocument(),
+    );
+    await expect(headings().join()).toMatch(/Due.*Assigned to/);
+
+    // A change belongs to the view, which now offers to save it.
+    await userEvent.click(canvas.getByRole("button", { name: "Columns" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Languages" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      await canvas.findByRole("button", { name: /^Planning ?, changed$/ }),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Status filter" }));
+    await waitFor(() => expect(headings()).toEqual(usual));
   },
 };

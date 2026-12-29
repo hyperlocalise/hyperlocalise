@@ -104,6 +104,8 @@ export type GlossaryImportPreviewRow = {
 export type GlossaryImportPreview = {
   rows: GlossaryImportPreviewRow[];
   skipped: Array<{ sourceRow: number | null; term: string; code: string; message: string }>;
+  /** Pictures the import leaves out. Their concepts are imported without them. */
+  pictures?: Array<{ sourceRow: number | null; term: string; code: string; message: string }>;
   /** The import has more changes or skipped rows than are listed. */
   truncated: boolean;
   /** Replace all refuses this file because some of its rows have errors. */
@@ -187,6 +189,69 @@ export type WorkspaceResourceUsage = {
   projects: number;
   automations: number;
   integrations: number;
+};
+
+/** What the workspace's plan counts, and what an admin can be asked for more of. */
+export type PlanLimitFeature =
+  | "seats"
+  | "projects"
+  | "automations"
+  | "integrations"
+  | "guideline_checks";
+/** What a plan has or doesn't have. */
+export type PlanGatedFeature =
+  | "ai_features"
+  | "guidelines"
+  | "queries-board"
+  | "automations"
+  | "automation_workflow";
+export type PlanRequestFeature = PlanLimitFeature | PlanGatedFeature | "ai_tokens";
+
+export type PlanRequest = {
+  featureId: string;
+  askedAt: string;
+  byReader: boolean;
+  askedByName: string | null;
+};
+
+/** In whole US dollars. */
+export type AutoTopupSettings = {
+  enabled: boolean;
+  thresholdUsd: number;
+  amountUsd: number;
+  /** Null when there is no limit. */
+  monthlyLimitUsd: number | null;
+};
+
+export type WorkspaceAutoTopup = {
+  /** False on a plan that can't top up AI credit by itself. */
+  available: boolean;
+  hasPaymentMethod: boolean;
+  /** Payments failed several times in a row, so no more are tried. */
+  paused: boolean;
+  /** Null until someone sets it up. */
+  settings: AutoTopupSettings | null;
+  /** Known only while there is a monthly limit. */
+  chargedThisMonthUsd: number | null;
+};
+
+export type WorkspacePlanLimits = {
+  plan: { id: string; name: string };
+  canChangePlan: boolean;
+  /** The people who can change the plan. Someone without a name is left out. */
+  adminNames: string[];
+  limits: {
+    featureId: string;
+    used: number;
+    /** Null when there is none. 0 when the plan doesn't have the feature. */
+    limit: number | null;
+    resetsAt: number | null;
+    nextPlan: { id: string; name: string; limit: number | null } | null;
+  }[];
+  /** The smallest plan with each feature. Empty when the plans can't be read. */
+  featurePlans: Partial<Record<string, { id: string; name: string }>>;
+  /** Asked in the last days. Nobody can ask for the same again until then. */
+  requests: PlanRequest[];
 };
 
 export type DictionaryRecord = {
@@ -543,7 +608,9 @@ export type GlossaryConceptPageQuery = {
   modifiedFrom?: string;
   modifiedTo?: string;
   includeArchived?: boolean;
-  sort?: "created_at" | "updated_at" | "primary_term";
+  sort?: "created_at" | "updated_at" | "primary_term" | "term" | "review_status";
+  /** The language to sort by. Only for the sort `term`, which needs it. */
+  sortLocale?: string;
   sortDir?: "asc" | "desc";
 };
 
@@ -622,7 +689,13 @@ export type MemoryEntryListQuery = GoSvcPageQuery & {
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
-  sort?: "created_at" | "updated_at";
+  sort?:
+    | "created_at"
+    | "updated_at"
+    | "source_text"
+    | "target_text"
+    | "review_status"
+    | "suggested_count";
   sortDir?: "asc" | "desc";
 };
 
@@ -785,6 +858,8 @@ export type MemorySettings = {
   suggestionMinScore: number;
   draftPenalty: number;
   autoAddFromProjects: boolean;
+  /** Who sees the people and projects behind the entries. `workspace` leaves vendors out. */
+  provenanceVisibility: "everyone" | "workspace" | "managers";
   localeFallbacks: MemoryLocaleFallback[];
 };
 
@@ -988,6 +1063,8 @@ export type TeamMember = {
 export type TeamSummary = Omit<TeamRecord, "organizationId"> & {
   memberCount: number;
   currentUserRole: TeamMember["role"] | null;
+  /** Languages its people have worked in in the last year, the most words first. */
+  languages?: string[];
 };
 
 export type MemberRole =
@@ -1014,7 +1091,14 @@ export type MemberRecord = {
   canRemove?: boolean;
   /** When they are away or have time, now or within two weeks. */
   availability?: AccountAvailabilityPeriod[];
+  /** Languages they have translated or reviewed into in the last year, the most words first. */
+  languages?: string[];
+  /** Only for people who can give out jobs. */
+  workload?: PersonWorkload;
 };
+
+/** A person's open jobs. Those due within 24 hours are not overdue yet. */
+export type PersonWorkload = { openJobs: number; dueSoonJobs: number; overdueJobs: number };
 
 export type MemberManagement = {
   canInvite: boolean;
@@ -1273,6 +1357,10 @@ export type ValidateSegmentBody = {
   acceptedWords?: readonly string[];
   /** Accepted only as written. May repeat entries of `acceptedWords`; this list wins. */
   caseSensitiveWords?: readonly string[];
+  /** The glossary's target terms, which the stray text check leaves alone. */
+  allowedTerms?: readonly string[];
+  /** The project's instructions. The stray text check allows the writing systems in them. */
+  instructions?: string;
 };
 
 export type ValidateSegmentResult = {

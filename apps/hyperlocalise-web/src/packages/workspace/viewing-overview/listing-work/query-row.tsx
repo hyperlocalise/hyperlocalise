@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { useIntl } from "react-intl";
 
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 
@@ -36,42 +36,41 @@ export function OverviewQueryRow({
 }) {
   const intl = useIntl();
   const asked = askedName ? intl.formatMessage(stateMessages.askedName, { name: askedName }) : null;
-  return renderLink({
-    href: issue.href,
-    className:
-      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-accent-muted",
-    children: (
-      <>
-        <IssuePriorityIcon priority={issue.priority} size="sm" />
-        <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={
-              <span className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums" />
-            }
-          >
-            {issue.identifier}
-          </TooltipTrigger>
-          <TooltipContent>{issue.identifier}</TooltipContent>
-        </Tooltip>
-        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-          <Text lineClamp={1} size="small" weight="medium" tone="content">
-            {issue.title}
-          </Text>
-          <Text lineClamp={1} size="xsmall" tone="subtle">
-            {issue.projectName}
-            {issue.locale ? (
-              <>
-                {" "}
-                · <Language locale={issue.locale} show="name" />
-              </>
-            ) : null}
-            {asked ? ` · ${asked}` : null}
-          </Text>
-        </Box>
-        <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">
-          <RelativeTime value={issue.updatedAt} format="compact" />
-        </span>
-      </>
-    ),
-  });
+  return (
+    <li className="first:rounded-t-xl last:rounded-b-xl">
+      {renderLink({
+        href: issue.href,
+        className:
+          "flex items-center gap-2.5 rounded-[inherit] px-3 py-2.5 hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        children: (
+          <>
+            <IssuePriorityIcon priority={issue.priority} size="sm" />
+            <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
+              <Text lineClamp={1} size="small" weight="medium" tone="content">
+                {issue.title}
+              </Text>
+              <Text lineClamp={1} size="xsmall" tone="subtle">
+                <Text tagName="span" font="mono" size="inherit">
+                  {issue.identifier}
+                </Text>
+                {" · "}
+                {issue.projectName}
+                {asked ? ` · ${asked}` : null}
+              </Text>
+            </Box>
+            <Rows spacing="0.5u" alignX="end">
+              {issue.locale ? (
+                <Text tagName="span" size="small">
+                  <Language locale={issue.locale} show="name" />
+                </Text>
+              ) : null}
+              <Text tagName="span" size="xsmall" tone="subtle">
+                <RelativeTime value={issue.updatedAt} />
+              </Text>
+            </Rows>
+          </>
+        ),
+      })}
+    </li>
+  );
 }

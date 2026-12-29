@@ -101,9 +101,9 @@ export function Stat({
       data-large={large || undefined}
       data-chart={!featured && chart ? "below" : undefined}
       className={cn(
-        // Figures share a line at the bottom, or at the top when a neighbour has a chart or a source
-        // below its own.
-        "flex min-w-0 flex-col justify-between gap-2 group-has-data-[chart=below]/stats:justify-start group-has-data-[slot=number-source]/stats:justify-start",
+        // Figures share a line at the bottom, or at the top when a neighbour has something
+        // below its own: a chart, a source or a detail.
+        "flex min-w-0 flex-col justify-between gap-2 group-has-data-[chart=below]/stats:justify-start group-has-data-[slot=number-source]/stats:justify-start group-has-data-[slot=stat-detail]/stats:justify-start",
         variant && FRAMES[variant],
       )}
     >
@@ -124,7 +124,7 @@ export function Stat({
                 />
               }
             >
-              <InfoIcon aria-hidden className="size-3.5" />
+              <InfoIcon aria-hidden />
             </TooltipTrigger>
             <TooltipContent>{hint}</TooltipContent>
           </Tooltip>
@@ -154,7 +154,12 @@ export function Stat({
             </p>
           ) : null}
           {detail ? (
-            <p className="text-xs leading-4 text-pretty text-muted-foreground">{detail}</p>
+            <p
+              data-slot="stat-detail"
+              className="text-xs leading-4 text-pretty text-muted-foreground"
+            >
+              {detail}
+            </p>
           ) : null}
         </div>
         {featured && chart ? (
@@ -243,6 +248,7 @@ export function StatGroupSkeleton({
   count,
   charts = false,
   changes = false,
+  details = false,
   largeCount = 1,
   variant = "strip",
   ...group
@@ -252,8 +258,10 @@ export function StatGroupSkeleton({
   charts?: boolean;
   /** Leaves room for the change below each figure, which takes two lines in a narrow column. */
   changes?: boolean;
+  /** Leaves room for one line of `detail` below the figures. */
+  details?: boolean;
   /** How many of the first figures are featured or `large`. */
-  largeCount?: 1 | 2;
+  largeCount?: 0 | 1 | 2;
 }) {
   return (
     <StatGroup variant={variant} {...group}>
@@ -261,19 +269,25 @@ export function StatGroupSkeleton({
         <div
           key={index}
           aria-hidden
-          data-featured={index === 0 || undefined}
+          data-featured={(index === 0 && largeCount > 0) || undefined}
           data-large={(index > 0 && index < largeCount) || undefined}
           className={cn(
             "flex flex-col gap-3",
             charts
-              ? "min-h-[170px]"
-              : !changes
-                ? "min-h-[84px]"
-                : index === 0
-                  ? "min-h-[6.9375rem]"
-                  : index < largeCount
-                    ? "min-h-[7.9375rem] @md:min-h-[6.9375rem]"
-                    : "min-h-[7.125rem] @md:min-h-[6.125rem]",
+              ? details
+                ? "min-h-[190px]"
+                : "min-h-[170px]"
+              : largeCount === 0
+                ? "min-h-[78px]"
+                : !changes
+                  ? details
+                    ? "min-h-[98px]"
+                    : "min-h-[84px]"
+                  : index === 0
+                    ? "min-h-[6.9375rem]"
+                    : index < largeCount
+                      ? "min-h-[7.9375rem] @md:min-h-[6.9375rem]"
+                      : "min-h-[7.125rem] @md:min-h-[6.125rem]",
             FRAMES[variant],
           )}
         >

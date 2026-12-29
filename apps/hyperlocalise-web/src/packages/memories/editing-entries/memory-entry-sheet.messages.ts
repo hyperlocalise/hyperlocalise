@@ -101,8 +101,8 @@ export const memoryEntrySheetMessages = defineMessages({
     description: "Label for the modified actor and timestamp",
   },
   reviewedLabel: {
-    defaultMessage: "Reviewed",
-    id: "G4VyeiT+RV",
+    defaultMessage: "Approved",
+    id: "3XaH3QmyYg",
     description: "Label for the reviewed actor and timestamp",
   },
   importedLabel: {
@@ -144,31 +144,6 @@ export const memoryEntrySheetMessages = defineMessages({
     defaultMessage: "No history yet.",
     id: "+0agpyzrgj",
     description: "Empty state when a translation memory entry has no audit events",
-  },
-  eventCreated: {
-    defaultMessage: "Created",
-    id: "oMuRHnqRWn",
-    description: "Audit event label for a created translation memory entry",
-  },
-  eventUpdated: {
-    defaultMessage: "Updated",
-    id: "PthTK/fRZG",
-    description: "Audit event label for an updated translation memory entry",
-  },
-  eventReviewed: {
-    defaultMessage: "Reviewed",
-    id: "IRcbylygLF",
-    description: "Audit event label for a reviewed translation memory entry",
-  },
-  eventImported: {
-    defaultMessage: "Imported",
-    id: "35plZYGZfi",
-    description: "Audit event label for an imported translation memory entry",
-  },
-  eventSynced: {
-    defaultMessage: "Synced from provider",
-    id: "uCdYlw2611",
-    description: "Audit event label for a provider-synced translation memory entry",
   },
   changeReviewState: {
     defaultMessage: "Change review state",
@@ -254,21 +229,10 @@ export const memoryEntrySheetMessages = defineMessages({
     id: "Mv+0x4eS76",
     description: "Label for the file a translation memory entry came from",
   },
-  automaticActor: {
-    defaultMessage: "Automatic update",
-    id: "TtzZWCxs7+",
-    description:
-      "Actor of a translation memory change that no person made directly, such as a translation that was approved again",
-  },
   currentVersion: {
     defaultMessage: "Current version",
     id: "sVOLocmIzN",
     description: "Marks the version of a translation memory entry that is in use",
-  },
-  eventRestored: {
-    defaultMessage: "Restored version {version}",
-    id: "eHYw5t30Mb",
-    description: "History label for an entry that got the texts of an earlier version back",
   },
   restoreVersion: {
     defaultMessage: "Restore this version",

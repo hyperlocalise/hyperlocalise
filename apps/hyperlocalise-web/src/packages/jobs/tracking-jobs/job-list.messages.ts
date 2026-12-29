@@ -31,6 +31,11 @@ export const jobListMessages = defineMessages({
     description: "Accessible label for the checkbox that selects one job in the jobs list",
   },
   today: { defaultMessage: "Today", id: "br4rTAOxx8", description: "Jobs list label for Today" },
+  selectColumn: {
+    defaultMessage: "Select",
+    id: "x8S6boekIy",
+    description: "Column heading, for screen readers, over the checkboxes of the jobs list",
+  },
   yesterday: {
     defaultMessage: "Yesterday",
     id: "Zf9/UmdrE9",

@@ -15,32 +15,27 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { ConceptListStore, EMPTY_CONCEPT_FILTERS } from "./concept-list-store";
 
 describe("ConceptListStore", () => {
-  it("resets pagination when search or sort changes", () => {
+  it("clears the selection when the search or the order changes", () => {
     const store = new ConceptListStore();
-    store.goToNextPage("cursor-2");
-    expect(store.cursor).toBe("cursor-2");
-
+    store.toggleSelected("con_1");
     store.setSearch("checkout");
     expect(store.search).toBe("checkout");
-    expect(store.cursor).toBeUndefined();
-    expect(store.cursorStack).toEqual([]);
+    expect(store.selectedCount).toBe(0);
 
-    store.goToNextPage("cursor-2");
-    store.toggleSort();
-    expect(store.sort).toBe("desc");
-    expect(store.cursor).toBeUndefined();
+    store.toggleSelected("con_1");
+    store.setSort({ columnId: "review", descending: false });
+    expect(store.sort.columnId).toBe("review");
+    expect(store.selectedCount).toBe(0);
   });
 
-  it("opens a saved view on the first page, with its period counted from now", () => {
+  it("opens a saved view with its period counted from now", () => {
     const store = new ConceptListStore();
-    store.goToNextPage("cursor-2");
     store.openListState({
       search: "checkout",
       usageStatus: "deprecated",
       filters: { ...EMPTY_CONCEPT_FILTERS, modified: "7d" },
-      sort: "desc",
+      sort: { columnId: "source", descending: true },
     });
-    expect(store.cursor).toBeUndefined();
     expect(store.modifiedFrom).toBeDefined();
     expect(store.activeFilterCount).toBe(3);
 
@@ -48,27 +43,10 @@ describe("ConceptListStore", () => {
     expect(store.modifiedFrom).toBeUndefined();
   });
 
-  it("walks concept pages forward and back", () => {
-    const store = new ConceptListStore();
-    store.goToNextPage("page-2");
-    store.goToNextPage("page-3");
-    expect(store.cursor).toBe("page-3");
-    expect(store.cursorStack).toEqual(["", "page-2"]);
-
-    store.goToPreviousPage();
-    expect(store.cursor).toBe("page-2");
-    store.goToPreviousPage();
-    expect(store.cursor).toBeUndefined();
-    store.goToPreviousPage();
-    expect(store.cursor).toBeUndefined();
-  });
-
   it("applies each filter as it is picked, and counts the ones that are on", () => {
     vi.useFakeTimers({ now: Date.parse("2026-10-17T00:00:00.000Z") });
     const store = new ConceptListStore();
-    store.goToNextPage("page-2");
     store.toggleFilter("locale", "fr-FR");
-    expect(store.cursor).toBeUndefined();
     store.toggleFilter("modified", "24h");
     store.toggleFilter("linguisticStatus", "preferred");
     expect(store.filters).toEqual({
@@ -118,10 +96,8 @@ describe("ConceptListStore", () => {
 
   it("filters by term status as an active filter outside the Filter menu", () => {
     const store = new ConceptListStore();
-    store.goToNextPage("cursor-2");
 
     store.setUsageStatus("forbidden");
-    expect(store.cursor).toBeUndefined();
     expect(store.activeFilterCount).toBe(1);
     expect(store.activeMenuFilterCount).toBe(0);
 
@@ -129,7 +105,7 @@ describe("ConceptListStore", () => {
     expect(store.usageStatus).toBe("");
   });
 
-  it("selects concepts on one page and clears the selection when the page changes", () => {
+  it("selects the concepts that show, or clears them", () => {
     const store = new ConceptListStore();
     store.toggleSelected("con_1");
     expect(store.isSelected("con_1")).toBe(true);
@@ -138,10 +114,5 @@ describe("ConceptListStore", () => {
     expect(store.selectedCount).toBe(2);
     store.togglePageSelected(["con_1", "con_2"]);
     expect(store.selectedCount).toBe(0);
-
-    store.togglePageSelected(["con_1", "con_2"]);
-    store.goToNextPage("cursor-2");
-    expect(store.selectedCount).toBe(0);
-    expect(store.pageOffset).toBe(1);
   });
 });

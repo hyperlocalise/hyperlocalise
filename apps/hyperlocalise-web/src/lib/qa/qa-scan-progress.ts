@@ -20,6 +20,7 @@ import type {
 } from "@/lib/database/schema/translation-qa";
 
 import {
+  mayRunAiProofreading,
   qaPolicyForAnyLocale,
   resolveQaPolicy,
   type QaCheckPolicy,
@@ -173,7 +174,7 @@ export async function markTranslationQaScanIncomplete(input: {
     const policy = qaPolicyForAnyLocale(resolveQaPolicy(state.checkPolicy));
     const flags = { ...input.flags };
     if (!policy.quality_estimate.enabled) delete flags.estimationIncomplete;
-    if (!policy.grammar.enabled) delete flags.grammarIncomplete;
+    if (!mayRunAiProofreading(policy)) delete flags.grammarIncomplete;
     return {
       progress: input.advanceTo ? { ...state.progress, phase: input.advanceTo } : state.progress,
       summary: { ...state.summary, ...flags },

@@ -109,6 +109,22 @@ Translations already in the workbook are not imported on upload; use
 Legacy `.xls` workbooks are read with the same rules. Their translated download
 is an `.xlsx` workbook, so `strings.xls` downloads as `strings-fr.xlsx`.
 
+### Choose the sheets to translate
+
+Every visible sheet is translated unless you say otherwise. To leave some out,
+open the file's **Import filters** and clear them under **Sheets**. **All sheets**
+ticks or clears them all at once. The list appears when an `.xlsx` file has more
+than one visible sheet.
+
+- The strings of a sheet you clear leave the project, and jobs and progress no
+  longer count them. The sheet stays in every download as it is in the source file.
+- Sheets added in a later version of the file are translated. So is a sheet that
+  gets a new name, because the choice goes by name.
+- Hidden sheets are never translated and are not in the list.
+- If a new version of the file has only sheets you cleared, all of them are
+  translated, so the file never loses all its strings.
+- Legacy `.xls` workbooks have no **Sheets** list. Save them as `.xlsx` first.
+
 ### Page headers and footers
 
 The text Excel prints at the top and bottom of each page is not translated until
@@ -150,6 +166,21 @@ or adds one.
 
 **Download translations** returns a copy of the source file with ready
 translations in place. Untranslated paragraphs keep their source text.
+
+### Picture descriptions
+
+Pictures, shapes, charts, and tables can carry alternative text, which screen
+readers read aloud to people who cannot see them. It is not translated until you
+ask for it. Open the file's **Import filters** and check **Translate the
+alternative text of pictures, shapes, charts and tables**. Each description then
+becomes a segment beside the paragraphs around the picture, with a key such as
+`word/document.xml#alt:3` or `ppt/slides/slide3.xml#alt:5`.
+
+- The segment's context names the slide or Word part and the object.
+- The title that older Office versions ask for is a segment of its own.
+- Descriptions without letters, and names of image files such as `IMG_0412.jpg`,
+  are left out.
+- Pictures without a description stay without one.
 
 ## PDF documents
 
@@ -196,6 +227,25 @@ scanned page follows the plain one.
 - In a PDF where only some pages have selectable text, the scanned pages are
   left out. Upload them as a PDF of their own.
 - The `hl` CLI on your own computer does not read scans.
+
+## Preview files made of strings
+
+**File preview** shows a file made of strings beside its translation, as close to
+how people see it as the format allows. Select a text in the preview to open its
+string.
+
+| Files | What the preview shows |
+| --- | --- |
+| `.csv`, `.tsv` | A table |
+| `.srt`, `.vtt`, `.sbv` | Each subtitle with its times |
+| `.svg`, Lottie `.json` and `.lottie` | The drawing or the animation |
+| `.xlf`, `.xlif`, `.xliff`, `.sdlxliff`, `.mqxliff` | A page to read: headings, lists, bold text and placeholders instead of tags. A text with no translation shows its source, marked **Untranslated** |
+| `.xml`, `.resx`, `.resw` | A page to read: headings, paragraphs, lists and tables. Any other tag, and the name of an Android or .NET string, stands above its text |
+| `.json`, `.po`, `.strings` and others | The text of the file, with the translations in place |
+
+XML and XLIFF files don't say what the finished page looks like, so the preview
+doesn't show your own design. An XML file that can't be read, or is longer than
+4 million characters, shows its text.
 
 ## Edit Office files in File view
 

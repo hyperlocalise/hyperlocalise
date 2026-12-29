@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  parseTableColumnLayout,
+  type TableColumnLayout,
+} from "@/components/ui/table-column-layout";
 import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 
 /** What a saved view holds, as plain JSON. Only its list knows what is in it. */
@@ -52,6 +56,26 @@ export type SavedViewFormat<TState> = {
    */
   isWorthSaving?: (written: SavedViewState) => boolean;
 };
+
+/** Where a view keeps the columns of its list, beside the fields of the list's own format. */
+const COLUMNS_FIELD = "columns";
+
+/** The columns that a view shows, or null for one that was saved without them. */
+export function savedViewColumns(saved: SavedViewState): TableColumnLayout | null {
+  const columns = saved[COLUMNS_FIELD];
+  return columns ? parseTableColumnLayout(columns) : null;
+}
+
+export function withSavedViewColumns(
+  saved: SavedViewState,
+  columns: TableColumnLayout | null,
+): SavedViewState {
+  return columns ? { ...saved, [COLUMNS_FIELD]: columns } : saved;
+}
+
+export function isSameColumns(a: TableColumnLayout, b: TableColumnLayout) {
+  return stateKey(a) === stateKey(b);
+}
 
 /** The same text for the same state: fields in one order, and empty ones left out. */
 function stateKey(value: unknown): string {

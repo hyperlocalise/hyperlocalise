@@ -72,10 +72,10 @@ const meta = {
     distributions: [WEB],
     showsExperiments: true,
     filters: EMPTY_ACTIVITY_FILTERS,
-    timeZone: "UTC",
+    now: Date.parse("2026-11-25T15:00:00.000Z"),
     isRefreshing: false,
     older: { isLoading: false, hasFailed: false, onLoad: fn() },
-    renderEntryLink: ({ entry, ...link }) => <a href={`#${entry.id}`} {...link} />,
+    entryLink: (entry) => <a href={`#${entry.id}`} />,
     onFiltersChange: fn(),
   },
 } satisfies Meta<typeof ReleaseActivity>;

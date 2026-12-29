@@ -34,6 +34,7 @@ import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { noStringsReasonMessages } from "./no-strings-reason.messages";
 import { stringListMessages } from "./string-list.messages";
+import { StringSearchMatches } from "@/packages/content-editor/filtering-strings/string-search-matches";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -61,7 +62,8 @@ export function ContentEditorQueuePanel({
   queueFilterQualifier,
   queueAdvanced,
   tagsShown = false,
-  onResetFilters,
+  onClearSearch,
+  onClearFilters,
   onSearchComments,
   renderTranslatedByOptions,
   newStringsNotice,
@@ -92,8 +94,10 @@ export function ContentEditorQueuePanel({
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Native projects search by tag, so the empty state names their tags. */
   tagsShown?: boolean;
-  /** Turns off the filter, search and tags, from the empty state. */
-  onResetFilters?: () => void;
+  /** Empties the search, from the empty state. */
+  onClearSearch?: () => void;
+  /** Turns off the filters and tags and keeps the search, from the empty state. */
+  onClearFilters?: () => void;
   /** Looks for the search in comments instead, from the empty state. */
   onSearchComments?: () => void;
   /** Names the member or job of a "Translated by" filter in the empty state. */
@@ -120,12 +124,7 @@ export function ContentEditorQueuePanel({
   const activeFilters = { queueFilter, search, queueFilterQualifier, queueAdvanced, tagsShown };
   const hasSearch = search.trim().length > 0;
   const hasActiveFilter = isContentEditorQueueFiltered({ ...activeFilters, search: "" });
-  const emptyCopy = resolveContentEditorQueueEmptyCopy({
-    hasSearch,
-    hasActiveFilter,
-    ingestState,
-    ingestError,
-  });
+  const emptyCopy = resolveContentEditorQueueEmptyCopy({ ingestState, ingestError });
   const ingestInProgress = isSourceFileIngestInProgress(ingestState);
   const showExtractingSpinner =
     segments.length === 0 && !hasSearch && !hasActiveFilter && ingestInProgress;
@@ -156,7 +155,8 @@ export function ContentEditorQueuePanel({
           copy={emptyCopy}
           showSpinner={showExtractingSpinner}
           filters={activeFilters}
-          onReset={onResetFilters}
+          onClearSearch={onClearSearch}
+          onClearFilters={onClearFilters}
           onSearchComments={onSearchComments}
           renderTranslatedByOptions={renderTranslatedByOptions}
         />
@@ -168,22 +168,24 @@ export function ContentEditorQueuePanel({
               <FormattedMessage {...noStringsReasonMessages.extractingSegments} />
             </div>
           ) : null}
-          <ContentEditorQueueVirtualList
-            segments={segments}
-            nearbyStrings={nearbyStrings}
-            selectedSegmentId={selectedSegmentId}
-            dirtySegmentIds={dirtySegmentIds}
-            checkedSegmentIds={checkedSegmentIds}
-            showSelection={showSelection}
-            onToggleSegmentChecked={onToggleSegmentChecked}
-            onSelectSegment={onSelectSegment}
-            hasMore={hasMoreQueue}
-            isLoadingMore={isFetchingPage}
-            onNearEnd={onLoadMoreQueue}
-            density={density}
-            textSize={textSize}
-            RowBoundary={RowBoundary}
-          />
+          <StringSearchMatches search={search} options={queueAdvanced}>
+            <ContentEditorQueueVirtualList
+              segments={segments}
+              nearbyStrings={nearbyStrings}
+              selectedSegmentId={selectedSegmentId}
+              dirtySegmentIds={dirtySegmentIds}
+              checkedSegmentIds={checkedSegmentIds}
+              showSelection={showSelection}
+              onToggleSegmentChecked={onToggleSegmentChecked}
+              onSelectSegment={onSelectSegment}
+              hasMore={hasMoreQueue}
+              isLoadingMore={isFetchingPage}
+              onNearEnd={onLoadMoreQueue}
+              density={density}
+              textSize={textSize}
+              RowBoundary={RowBoundary}
+            />
+          </StringSearchMatches>
         </>
       )}
 

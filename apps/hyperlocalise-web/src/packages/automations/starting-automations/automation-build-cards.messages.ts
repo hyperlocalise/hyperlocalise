@@ -51,9 +51,4 @@ export const automationBuildCardsMessages = defineMessages({
     id: "G3dMj2jl8m",
     description: "What a workflow suits, on the card that starts one",
   },
-  workflowUpgrade: {
-    defaultMessage: "Upgrade",
-    id: "bDQcC/JF79",
-    description: "Badge on the workflow card when the plan does not include workflows",
-  },
 });

@@ -102,7 +102,9 @@ export function QaPreview({ organizationSlug }: { organizationSlug: string }) {
                 <FormattedMessage
                   {...messages.qaScanned}
                   values={{
-                    time: <RelativeTime value={row.lastSuccessfulAt} showTooltip={false} />,
+                    time: (
+                      <RelativeTime inSentence value={row.lastSuccessfulAt} showTooltip={false} />
+                    ),
                   }}
                 />
               )}

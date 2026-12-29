@@ -15,6 +15,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { getRepositorySourceFilePlaceholderSettings } from "@/lib/projects/files/source-file-message-format";
 
+import { allowedStrayText } from "./allowed-stray-text";
 import {
   findMustFixViolations,
   type MustFixViolation,
@@ -56,6 +57,7 @@ export async function findTranslationMustFixViolation(input: {
     mustFixTypes,
     customChecks: project?.qaCheckPolicy?.custom_check?.rules,
     targetLocale: input.targetLocale,
+    isAllowedStrayText: allowedStrayText(input),
     rows: [
       {
         sourceText: input.sourceText,

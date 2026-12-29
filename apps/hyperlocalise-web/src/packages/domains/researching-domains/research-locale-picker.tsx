@@ -1,5 +1,7 @@
 "use client";
 
+"use client";
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,73 +14,94 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
-import { FormattedMessage } from "react-intl";
+import { CaretDownIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Row } from "@/components/ui/layout/row";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Text } from "@/components/ui/typography";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LanguageFlag } from "@/components/ui/language";
+import { ViewToolbar, ViewToolbarControls, ViewToolbarViews } from "@/components/ui/view-toolbar";
 
 import { researchLocalePickerMessages as messages } from "./research-locale-picker.messages";
 
-/** Picks the country and language that every research page of a domain is about. */
+/** More would take the room of what people came for, so the rest are in a menu. */
+const MOST_IN_LINE = 6;
+
+export type ResearchLocale = {
+  id: string;
+  /** The language and the country, such as "French (France)". */
+  label: string;
+  /** Gives the flag. */
+  locale: string;
+};
+
+/** The languages of a domain in one line. Every research page is about the one that is picked. */
 export function ResearchLocalePicker({
   locales,
   localeId,
   onLocaleChange,
   onEditLocales,
 }: {
-  locales: readonly { id: string; label: string }[];
+  locales: readonly ResearchLocale[];
   localeId: string;
   onLocaleChange: (localeId: string) => void;
   /** Left out for people who may not change the domain's locales. */
   onEditLocales?: () => void;
 }) {
-  const selectId = useId();
+  const intl = useIntl();
+  // One language left over takes less room by its name than as a menu.
+  const inLine = locales.length <= MOST_IN_LINE + 1 ? locales.length : MOST_IN_LINE;
+  const isPickedInMenu = locales.findIndex(({ id }) => id === localeId) >= inLine;
+  const shown = isPickedInMenu
+    ? [...locales.slice(0, inLine - 1), ...locales.filter(({ id }) => id === localeId)]
+    : locales.slice(0, inLine);
+  const more = locales.filter((locale) => !shown.includes(locale));
   return (
-    <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-      <Field width="lg">
-        <FieldLabel htmlFor={selectId}>
-          <FormattedMessage {...messages.localeLabel} />
-        </FieldLabel>
-        <Select
-          value={localeId}
-          items={locales.map((locale) => ({ value: locale.id, label: locale.label }))}
-          onValueChange={(value) => {
-            if (value) onLocaleChange(value);
-          }}
-        >
-          <SelectTrigger id={selectId} width="full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {locales.map((locale) => (
-                <SelectItem key={locale.id} value={locale.id} label={locale.label}>
-                  {locale.label}
-                </SelectItem>
+    <ViewToolbar variant="page">
+      <ViewToolbarViews
+        label={intl.formatMessage(messages.localeLabel)}
+        views={shown.map(({ id, label, locale }) => ({
+          id,
+          label,
+          kind: "system",
+          icon: <LanguageFlag locale={locale} />,
+        }))}
+        selectedViewId={localeId}
+        onSelectView={onLocaleChange}
+      />
+      <ViewToolbarControls>
+        {more.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" variant="ghost" size="sm">
+                  <FormattedMessage {...messages.moreLocales} values={{ count: more.length }} />
+                  <CaretDownIcon data-icon="inline-end" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              {more.map(({ id, label, locale }) => (
+                <DropdownMenuItem key={id} onClick={() => onLocaleChange(id)}>
+                  <LanguageFlag locale={locale} />
+                  {label}
+                </DropdownMenuItem>
               ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </Field>
-      {onEditLocales ? (
-        <Button type="button" size="sm" variant="outline" onClick={onEditLocales}>
-          <FormattedMessage {...messages.editLocales} />
-        </Button>
-      ) : null}
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.localeScope} />
-      </Text>
-    </Row>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {onEditLocales ? (
+          <Button type="button" size="sm" variant="ghost" onClick={onEditLocales}>
+            <PencilSimpleIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.editLocales} />
+          </Button>
+        ) : null}
+      </ViewToolbarControls>
+    </ViewToolbar>
   );
 }

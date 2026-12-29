@@ -38,6 +38,9 @@ type Message struct {
 	DocumentID     string    `json:"documentId,omitempty"`
 	RevisionID     string    `json:"revisionId,omitempty"`
 	Version        int64     `json:"version,omitempty"`
+	// Metered means the workspace has the new billing, so the worker records the tokens it uses to
+	// read a scan. The worker cannot read the workspace's feature flag.
+	Metered bool `json:"metered,omitempty"`
 }
 
 // Validate checks the identifiers each operation requires.

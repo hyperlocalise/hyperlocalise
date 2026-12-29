@@ -14,6 +14,8 @@
  */
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
+/** Stands for a check that didn't run, because the plan has none left. */
+export const GUIDELINE_LIMIT_CHECK_ID = "guideline-limit";
 export const GUIDELINE_FORMAT_CHECK_PREFIX = "guideline-";
 /** How long typing rests before the guidelines are checked. */
 export const EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS = 1_500;

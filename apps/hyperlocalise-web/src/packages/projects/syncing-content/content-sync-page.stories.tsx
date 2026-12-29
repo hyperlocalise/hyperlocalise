@@ -36,7 +36,6 @@ const meta = {
     content: { items: [], isLoading: false, isError: false },
     draft: null,
     canManage: true,
-    backLink: <a href="#sync" />,
     renderIntegrationsLink: (props) => <a href="#integrations" {...props} />,
     onDraftChange: fn(),
     onRetry: fn(),
@@ -72,6 +71,20 @@ export const Edited: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
     await expect(args.onSave).toHaveBeenCalledWith(expect.objectContaining({ branch: "main" }));
     await expect(await canvas.findByText("Saved")).toBeInTheDocument();
+  },
+};
+
+/** Everything that is wrong at once, with the cursor in the first field. */
+export const Mistakes: Story = {
+  render: Edited.render,
+  play: async ({ args, canvas, userEvent }) => {
+    const folder = canvas.getByRole("textbox", { name: "Repository folder" });
+    await userEvent.clear(folder);
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Project folder" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(await canvas.findByText("2 fields to fix")).toBeInTheDocument();
+    await waitFor(() => expect(folder).toHaveFocus());
+    await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
 

@@ -17,6 +17,7 @@ import type { IntlShape } from "react-intl";
 import type { GlossaryRun } from "./glossary-exchange";
 
 import { glossaryRunMessages as messages } from "./glossary-runs.messages";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export function formatGlossaryRunName(run: GlossaryRun, intl: IntlShape) {
   const filename = (run.operation === "export" ? run.resultFilename : run.sourceFilename)?.trim();
@@ -30,10 +31,7 @@ export function formatGlossaryRunName(run: GlossaryRun, intl: IntlShape) {
   return intl.formatMessage(
     run.operation === "import" ? messages.importRunTimestampName : messages.exportRunTimestampName,
     {
-      timestamp: intl.formatDate(new Date(run.createdAt), {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }),
+      timestamp: formatTimestamp(run.createdAt, intl),
     },
   );
 }

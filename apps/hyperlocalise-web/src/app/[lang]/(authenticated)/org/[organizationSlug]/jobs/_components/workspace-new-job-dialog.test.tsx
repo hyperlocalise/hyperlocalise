@@ -347,8 +347,6 @@ describe("WorkspaceNewJobDialog", () => {
     );
     expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
-
     expect(await screen.findByRole("group", { name: "Files" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Collapse marketing" })).toBeInTheDocument();
@@ -593,7 +591,8 @@ describe("WorkspaceNewJobDialog", () => {
     await user.paste("a".repeat(20_001));
 
     expect(screen.getByText("Shorten the context to 20,000 characters")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
   });
 
   it("creates a native job from the composer", async () => {
@@ -901,7 +900,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The proofreader also translates these files",
     );
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     // Someone else may proofread, and the server is told to keep it that way.
@@ -933,7 +932,7 @@ describe("WorkspaceNewJobDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The proofreader also translates these files",
     );
-    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Create job" }));
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
@@ -1044,7 +1043,7 @@ describe("WorkspaceNewJobDialog", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "The proofreader also translates these files",
       );
-      expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Create job" }));
       expect(apiMocks.createSplit).not.toHaveBeenCalled();
     });
 
@@ -1195,7 +1194,9 @@ describe("WorkspaceNewJobDialog", () => {
   it("starts with the project's due date only while that is ahead", async () => {
     const year = new Date().getFullYear() + 1;
     const { unmount } = renderDialog({ projectDueAt: `${year}-03-15T12:00:00.000Z` });
-    expect(await screen.findByRole("button", { name: "Due date Due Mar 15" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: `Due date Due Mar 15, ${year}` }),
+    ).toBeInTheDocument();
     unmount();
 
     renderDialog({ projectDueAt: "2020-03-15T12:00:00.000Z" });

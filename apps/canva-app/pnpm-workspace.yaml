@@ -12,7 +12,7 @@ overrides:
   "nanoid@^5.0.0": "6.0.2"
   "brace-expansion@^5.0.0": "5.1.6"
   "ip-address@^10.0.0": "10.7.8"
-  "@hono/node-server": "2.1.13"
+  "@hono/node-server": "2.2.0"
   shell-quote: "1.12.0"
   "postcss@^8.0.0": "8.5.35"
   esbuild: "0.28.2"
@@ -22,5 +22,5 @@ overrides:
   browserslist: "4.30.0"
   vite@*: "catalog:"
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
-  vite-plus: 1.11.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0

@@ -17,18 +17,18 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { SearchField } from "@/components/ui/search-field";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
+import { NothingFound } from "@/components/ui/nothing-found";
 
 import {
   hasProducts,
@@ -82,11 +82,14 @@ function InUseSkeleton() {
 export function IntegrationsOverview({
   categories,
   hidesConnections = false,
+  integrationLimit,
   failure,
 }: {
   categories: readonly IntegrationCategory[];
   /** The person may not see what the workspace has connected, so the page can't say it is nothing. */
   hidesConnections?: boolean;
+  /** The integrations that are left on the plan. Null while it is not known. */
+  integrationLimit?: PlanLimitProps | null;
   /** Why connecting a product did not work, for people who come back from it. */
   failure?: { title: string; description: string } | null;
 }) {
@@ -109,6 +112,7 @@ export function IntegrationsOverview({
           title={intl.formatMessage(messages.pageTitle)}
           titleVisibility="visible"
           description={intl.formatMessage(messages.pageDescription)}
+          actions={<PlanLimitedAction planLimit={integrationLimit} />}
           controls={
             <SearchField
               pageSearch
@@ -136,18 +140,11 @@ export function IntegrationsOverview({
         ) : null}
 
         {hasMatches ? null : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>
-                <FormattedMessage {...messages.noMatch} values={{ search: list.search }} />
-              </EmptyTitle>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button variant="outline" onClick={() => setSearch("")}>
-                <FormattedMessage {...messages.clearSearch} />
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <NothingFound
+            things="integrations"
+            query={list.search}
+            onClearSearch={() => setSearch("")}
+          />
         )}
 
         <Rows spacing="4u">

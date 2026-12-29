@@ -20,7 +20,7 @@ var notificationGroupTypes = map[string][]string{
 	"qa":         {"qa_errors_increased", "qa_scan_failed"},
 	"glossaries": {"glossary_proposal_approved", "glossary_proposal_rejected", "glossary_proposals_waiting", "guideline_source_failed"},
 	"projects":   {"project_due_soon", "project_overdue"},
-	"workspace":  {"run_failed", "ai_credit_low", "ai_credit_used_up", "webhook_stopped", "content_sync_failed"},
+	"workspace":  {"run_failed", "ai_credit_low", "ai_credit_used_up", "auto_topup_failed", "plan_change_requested", "webhook_stopped", "content_sync_failed"},
 }
 
 const claimableNotificationGroup = "claimable"

@@ -34,7 +34,6 @@ function SpinnerIcon({ className, ...props }: IconProps) {
 }
 
 const spinnerSizeClassNames = {
-  xs: "size-3",
   sm: "size-3.5",
   md: "size-4",
   lg: "size-5",
@@ -58,7 +57,7 @@ const spinnerPlacementClassNames = {
 type SpinnerProps = WithoutStyling<
   Omit<IconProps, "color" | "mirrored" | "ref" | "size" | "weight">
 > & {
-  /** `xs` is 12px, `sm` 14px, `md` 16px and `lg` 20px. */
+  /** `sm` is 14px, `md` 16px and `lg` 20px. */
   size?: SpinnerSize;
   tone?: SpinnerTone;
   /** `fieldEnd` puts it over the end of the text field it shares a `relative` parent with. */

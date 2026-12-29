@@ -43,10 +43,14 @@ import {
 import { AppConnectionSign, ConnectionGate } from "./connection/connection-provider";
 import { AppUploadsSign } from "./uploads/followed-uploads";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
+import { AppShellRoleProvider } from "./store/app-shell-role-context";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
+import { PageTrail } from "./page-trail";
+import { PageTransition, useIsJustOpened } from "./page-transition";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import type { OrganizationCapability } from "@/api/auth/policy";
+import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
@@ -85,6 +89,8 @@ type AppShellClientProps = {
   canManageJobs?: boolean;
   /** Decides which settings pages and create commands the command menu has. */
   capabilities?: readonly OrganizationCapability[];
+  /** Lets a page show in its own loading state before the server has answered. */
+  role?: OrganizationMembershipRole;
   user: {
     id: string;
     name: string;
@@ -111,10 +117,12 @@ export function AppShellClient({
   canDeleteQueries = false,
   canManageJobs = false,
   capabilities = NO_CAPABILITIES,
+  role,
   user,
 }: AppShellClientProps) {
   const intl = useIntl();
   const pathname = usePathname();
+  const isJustOpened = useIsJustOpened();
   const organizationSlug = activeOrganization.slug ?? "";
   const resolvedNavigationGroups = useMemo(
     () =>
@@ -151,6 +159,7 @@ export function AppShellClient({
 
   return (
     <AppShellSessionProvider
+      workspaceName={activeOrganization.name}
       canAskAgentInQueries={canAskAgentInQueries}
       canDeleteQueries={canDeleteQueries}
       canManageGuidelines={canManageGuidelines}
@@ -178,6 +187,8 @@ export function AppShellClient({
             }}
           >
             <SidebarStoreBridge />
+            {/* Before the page, whose lists ask it what they showed. */}
+            <PageTrail userId={user.id} />
             <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
               <div className="flex h-full w-16 shrink-0 items-center justify-center">
                 <OrganizationSwitcher
@@ -247,17 +258,21 @@ export function AppShellClient({
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <ConnectionGate navigationGroups={resolvedNavigationGroups}>
                   <PageActionsArea>
-                    <div
-                      className={cn(
-                        "flex min-h-0 min-w-0 flex-1 flex-col",
-                        isSettingsRoute
-                          ? "overflow-hidden"
-                          : // Room for the bar of selected rows, so focus never lands behind it.
-                            "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
-                      )}
-                    >
-                      {children}
-                    </div>
+                    <PageTransition>
+                      <div
+                        data-just-opened={isJustOpened || undefined}
+                        data-page-scroll={isSettingsRoute ? undefined : ""}
+                        className={cn(
+                          "flex min-h-0 min-w-0 flex-1 flex-col",
+                          isSettingsRoute
+                            ? "overflow-hidden"
+                            : // Room for the bar of selected rows, so focus never lands behind it.
+                              "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
+                        )}
+                      >
+                        <AppShellRoleProvider value={role ?? null}>{children}</AppShellRoleProvider>
+                      </div>
+                    </PageTransition>
                   </PageActionsArea>
                 </ConnectionGate>
               </SidebarInset>

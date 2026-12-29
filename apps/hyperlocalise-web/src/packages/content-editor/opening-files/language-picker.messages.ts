@@ -25,10 +25,17 @@ export const languagePickerMessages = defineMessages({
     id: "Cv7guiVSab",
     description: "Placeholder for the CAT header target locale select when empty",
   },
-  localeCode: {
-    defaultMessage: "({locale})",
-    id: "ZBPKpZ5WZT",
-    description: "Locale code shown in parentheses next to the locale display name",
+  progress: {
+    defaultMessage: "{translated} translated, {approved} approved",
+    id: "+t8rgKOzTd",
+    description:
+      "Read by screen readers after a language in the content editor's language picker. Both values are percentages.",
+  },
+  progressLabel: {
+    defaultMessage: "Translated across the project",
+    id: "WIqjXOIKfd",
+    description:
+      "Above the languages in the content editor's language picker. Beside each language is the percentage of the whole project that is translated into it.",
   },
   searchLocales: {
     defaultMessage: "Search languages",

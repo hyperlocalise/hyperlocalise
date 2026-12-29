@@ -87,8 +87,8 @@ export const arrangingStepsMessages = defineMessages({
     description: "Workflow loop completion connection",
   },
   completedHandle: {
-    defaultMessage: "Completed",
-    id: "w2tot+OYiM",
+    defaultMessage: "Done",
+    id: "mAxO/7KHHO",
     description: "Wait completion output",
   },
   approvedHandle: {
@@ -117,8 +117,8 @@ export const arrangingStepsMessages = defineMessages({
     description: "Retry body connection",
   },
   succeededHandle: {
-    defaultMessage: "Succeeded",
-    id: "r9cem/tyVw",
+    defaultMessage: "Done",
+    id: "aIRqejh25R",
     description: "Retry success exit",
   },
   exhaustedHandle: {
@@ -239,8 +239,8 @@ export const arrangingStepsMessages = defineMessages({
     description: "Screen reader name of an optional data output of a workflow step",
   },
   optionalType: {
-    defaultMessage: "{type} (optional)",
-    id: "zSS1ZXjmSU",
+    defaultMessage: "{type}, optional",
+    id: "d8D9Lk3tsJ",
     description: "Type of an optional input or output of a workflow step, in its tooltip",
   },
   mergeInput: {

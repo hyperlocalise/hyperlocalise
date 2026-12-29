@@ -24,6 +24,9 @@ const (
 
 	// Matches hyperlocalise-web maxProjectFileUploadBytes for decoded source file bytes.
 	projectFileUploadMaxBytes = 25 << 20
+	// largeStringFileMaxBytes is the limit for the file types of largeStringFileExtensions, when the
+	// browser sends the file straight to storage.
+	largeStringFileMaxBytes = 50 << 20
 	// Base64 JSON for a max-size file, plus metadata fields.
 	projectFileUploadBodyLimit = projectFileUploadMaxBytes*4/3 + 64<<10
 

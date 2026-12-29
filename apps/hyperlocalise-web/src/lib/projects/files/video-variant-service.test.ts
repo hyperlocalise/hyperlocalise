@@ -52,8 +52,9 @@ vi.mock("@/lib/agents/video-generation", () => ({
 }));
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { mp4WithText } from "@/e2e/helpers/video-file";
 import { db, schema } from "@/lib/database/client";
-import { isErr, isOk } from "@/lib/primitives/result/results";
+import { err, isErr, isOk } from "@/lib/primitives/result/results";
 import { MAX_PUBLIC_VIDEO_HTTP_RESPONSE_BYTES } from "@/lib/security/public-http-fetch";
 
 import {
@@ -347,6 +348,98 @@ describe("video variant approved locks", () => {
     expect(result.error).toEqual({ code: "approved_locked" });
     expect(undiciMock.fetch).not.toHaveBeenCalled();
     expect(regenerateVideoFromAttachment).not.toHaveBeenCalled();
+  });
+
+  it("keeps an approval made while the video was being generated", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const [variant] = await db
+      .insert(schema.projectVideoVariants)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.mp4",
+        targetLocale: "fr-FR",
+        status: "needs_review",
+        provenance: "manual",
+      })
+      .returning();
+    undiciMock.fetch.mockResolvedValue(
+      new Response(Buffer.from(mp4WithText("source")), {
+        status: 200,
+        headers: { "content-type": "video/mp4" },
+      }),
+    );
+    regenerateVideoFromAttachment.mockImplementationOnce(async () => {
+      await db
+        .update(schema.projectVideoVariants)
+        .set({ status: "approved" })
+        .where(eq(schema.projectVideoVariants.id, variant!.id));
+      return { video: Buffer.from("localized"), mimeType: "video/mp4" };
+    });
+
+    const result = await localizeAndStoreVideoVariant({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "assets/hero.mp4",
+      targetLocale: "fr-FR",
+      sourceUrl: "https://cdn.example.com/assets/hero.mp4",
+      provenance: "agent",
+    });
+
+    expect(regenerateVideoFromAttachment).toHaveBeenCalledOnce();
+    expect(result).toEqual(err({ code: "approved_locked" }));
+    const [kept] = await db
+      .select()
+      .from(schema.projectVideoVariants)
+      .where(eq(schema.projectVideoVariants.id, variant!.id));
+    expect(kept).toMatchObject({ status: "approved", storedFileId: null });
+  });
+
+  it("keeps an approval made while an uploaded video was being stored", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const [variant] = await db
+      .insert(schema.projectVideoVariants)
+      .values({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.mp4",
+        targetLocale: "fr-FR",
+        status: "needs_review",
+        provenance: "manual",
+      })
+      .returning();
+
+    // The approval is not committed yet, so the upload passes its first check and then waits
+    // for this row.
+    const upload = await db.transaction(async (tx) => {
+      await tx
+        .update(schema.projectVideoVariants)
+        .set({ status: "approved" })
+        .where(eq(schema.projectVideoVariants.id, variant!.id));
+      const pending = replaceVideoVariantBytes({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "assets/hero.mp4",
+        targetLocale: "fr-FR",
+        content: Buffer.from(mp4WithText("upload")),
+        contentType: "video/mp4",
+        filename: "hero-fr.mp4",
+      });
+      await vi.waitFor(async () => {
+        const waiting = await db.$client.query(
+          "select 1 from pg_stat_activity where pg_backend_pid() <> pid and wait_event_type = 'Lock' and query ilike '%project_video_variants%'",
+        );
+        expect(waiting.rows).not.toHaveLength(0);
+      }, 5000);
+      return { pending };
+    });
+
+    expect(await upload.pending).toEqual(err({ code: "approved_locked" }));
+    const [kept] = await db
+      .select()
+      .from(schema.projectVideoVariants)
+      .where(eq(schema.projectVideoVariants.id, variant!.id));
+    expect(kept).toMatchObject({ status: "approved", storedFileId: null });
   });
 
   it("does not replace approved variant bytes unless forced", async () => {

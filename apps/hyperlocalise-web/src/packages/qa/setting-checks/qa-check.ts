@@ -31,6 +31,9 @@ export const translationQaScanCheckTypes = [
   "whitespace_mismatch",
   "custom_check",
   "grammar",
+  "unedited_match",
+  "stray_text",
+  "tag_spaces",
 ] as const;
 
 export const translationQaCheckTypes = [...translationQaScanCheckTypes] as const;

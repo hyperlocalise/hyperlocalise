@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { countRunes } from "@/lib/qa/count-runes";
+import { lastCharactersStart } from "@/packages/strings/describing-strings/translation-length";
 import {
   extractInternalMarkupSpans,
   formatInternalMarkupForDisplay,
@@ -77,6 +79,24 @@ export function qaDisplayText(text: string, companion: string): string {
   if (!hasInternalMarkup(text)) return text;
   const expanded = expandMarkdownTokens(text, companion);
   return hasInternalMarkup(expanded) ? formatInternalMarkupForDisplay(expanded) : expanded;
+}
+
+/** About two lines beside the source, so that the marked letters are among the three that show. */
+const OVER_LIMIT_CHARS = 160;
+const OVER_LIMIT_LEAD = 60;
+
+/** A long translation cut to where it goes over its character limit. */
+export function qaOverLimitExcerpt(text: string, overLimit: number): string {
+  if (text.length <= OVER_LIMIT_CHARS) return text;
+  const lead = lastCharactersStart(text, overLimit) - OVER_LIMIT_LEAD;
+  if (lead <= 0) return text;
+  // Start on a word where the script has spaces.
+  const space = text.indexOf(" ", lead);
+  const start =
+    space >= 0 && space < lead + OVER_LIMIT_LEAD
+      ? space + 1
+      : lastCharactersStart(text, countRunes(text.slice(lead)));
+  return `…${text.slice(start)}`;
 }
 
 const EXCERPT_CHARS = 420;

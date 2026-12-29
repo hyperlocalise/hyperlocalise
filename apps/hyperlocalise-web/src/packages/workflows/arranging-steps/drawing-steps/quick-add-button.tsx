@@ -41,7 +41,7 @@ export function QuickAddButton({
           onAdd(handleId);
         }}
       >
-        <PlusIcon className="size-3" />
+        <PlusIcon />
       </Button>
     </span>
   );

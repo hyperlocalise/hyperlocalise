@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -222,59 +223,75 @@ func TestSmartlingExportRejectsJSONFile(t *testing.T) {
 	}
 }
 
-func TestSmartlingListsMemoriesAndBuildsTMX(t *testing.T) {
-	t.Parallel()
-
+// smartlingMemoryServer answers the operations of the Translation Memory GraphQL
+// API with their data, and serves tmx as the exported file.
+func smartlingMemoryServer(t *testing.T, tmx string, operations map[string]string) *smartling {
+	t.Helper()
 	mux := http.NewServeMux()
-	mux.HandleFunc("/translation-memory-api/v2/accounts/acc-1/translation-memories/tm-1/entries", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
-				"items": []map[string]any{{
-					"entryUid":       "e-1",
-					"sourceText":     "Hello",
-					"sourceLocaleId": "en",
-					"translations": []map[string]any{{
-						"targetLocaleId":  "fr",
-						"translationText": "Bonjour",
-					}},
-				}},
-			}},
-		})
+	mux.HandleFunc("POST /tm-graphql-api/v2/accounts/acc-1/graphql", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Query     string
+			Variables map[string]map[string]any
+		}
+		// The status query's variable is a string, which leaves an error here.
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		operation, _, _ := strings.Cut(strings.Fields(body.Query)[1], "(")
+		answer, ok := operations[operation]
+		if !ok {
+			t.Errorf("unexpected operation %s", operation)
+		}
+		if offset, _ := body.Variables["searchTmFilter"]["offset"].(float64); offset > 0 {
+			answer = "[]"
+		}
+		_, _ = io.WriteString(w, `{"data":{"`+operation+`":`+answer+`}}`)
 	})
-	mux.HandleFunc("/translation-memory-api/v2/accounts/acc-1/translation-memories", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
-				"items": []map[string]any{{
-					"translationMemoryUid": "tm-1",
-					"name":                 "Memory",
-					"sourceLocaleId":       "en",
-					"localeIds":            []string{"en", "fr"},
-				}},
-			}},
-		})
+	mux.HandleFunc("GET /tm-tmx-api/v2/accounts/acc-1/tmx/file/key", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, tmx)
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
+	return newSmartling(Credentials{BaseURL: srv.URL, HeaderName: "Authorization", HeaderValue: "Bearer token", AccountID: "acc-1"}, srv.Client())
+}
 
-	provider := newSmartling(Credentials{
-		BaseURL:     srv.URL,
-		HeaderName:  "Authorization",
-		HeaderValue: "Bearer token",
-		AccountID:   "acc-1",
-	}, srv.Client())
-	memories, err := provider.ListMemories(context.Background())
-	if err != nil {
-		t.Fatalf("ListMemories: %v", err)
+func TestSmartlingListsAndExportsMemories(t *testing.T) {
+	t.Parallel()
+
+	const tmx = `<tmx version="1.4"><body><tu><tuv xml:lang="en"><seg>Hello</seg></tuv><tuv xml:lang="fr"><seg>Bonjour</seg></tuv></tu></body></tmx>`
+	memories := func(stringCount int) string {
+		return fmt.Sprintf(`[{"tmUid":"tm-1","name":"Memory","sourceLocaleId":"en","localeSummary":[{"translationLocaleId":"fr","stringCount":%d}]}]`, stringCount)
 	}
-	if len(memories) != 1 || memories[0].ExternalID != "tm-1" {
-		t.Fatalf("memories = %#v", memories)
+	provider := smartlingMemoryServer(t, tmx, map[string]string{
+		"searchTms":                 memories(1),
+		"createStringSearch":        `{"searchUid":"s","stringCount":1}`,
+		"bulkExportTmStrings":       `{"actionUid":"a"}`,
+		"bulkExportTmStringsStatus": `{"executionComplete":true,"totalCount":1,"tmxDownloadKey":"key"}`,
+	})
+	listed, err := provider.ListMemories(t.Context())
+	if err != nil || len(listed) != 1 || listed[0].ExternalID != "tm-1" || *listed[0].SourceLocale != "en" || strings.Join(listed[0].TargetLocales, ",") != "fr" {
+		t.Fatalf("ListMemories = %#v, %v", listed, err)
 	}
-	export, err := provider.ExportMemory(context.Background(), "tm-1", 1<<20)
-	if err != nil {
-		t.Fatalf("ExportMemory: %v", err)
+	export, err := provider.ExportMemory(t.Context(), "tm-1", 1<<20)
+	if err != nil || export.Format != "tmx" || string(export.Content) != tmx {
+		t.Fatalf("ExportMemory = %q, %v; want Smartling's own file", export.Content, err)
 	}
-	if !strings.Contains(string(export.Content), `xml:lang="en"`) || !strings.Contains(string(export.Content), "Bonjour") {
-		t.Fatalf("content = %q", export.Content)
+	var providerErr *ProviderError
+	if _, err = provider.ExportMemory(t.Context(), "tm-1", 10); !asProviderError(err, &providerErr) || providerErr.Status != http.StatusRequestEntityTooLarge {
+		t.Fatalf("too large: %v", err)
+	}
+
+	empty := smartlingMemoryServer(t, "", map[string]string{"searchTms": memories(0), "createStringSearch": `{"searchUid":"s","stringCount":0}`})
+	if export, err = empty.ExportMemory(t.Context(), "tm-1", 1<<20); err != nil || !strings.Contains(string(export.Content), `srclang="en"`) {
+		t.Fatalf("empty memory: %q, %v", export.Content, err)
+	}
+
+	cut := smartlingMemoryServer(t, tmx, map[string]string{
+		"searchTms":                 memories(12_000),
+		"createStringSearch":        `{"searchUid":"s","stringCount":10000}`,
+		"bulkExportTmStrings":       `{"actionUid":"a"}`,
+		"bulkExportTmStringsStatus": `{"executionComplete":true,"totalCount":10000,"tmxDownloadKey":"key"}`,
+	})
+	if _, err = cut.ExportMemory(t.Context(), "tm-1", 1<<20); !asProviderError(err, &providerErr) || !strings.Contains(providerErr.Message, "only 10000 of the memory's 12000") {
+		t.Fatalf("a cut export: %v", err)
 	}
 }
 
@@ -576,28 +593,9 @@ func TestSmartlingExportGlossaryRejectsEmptyLocales(t *testing.T) {
 func TestSmartlingExportMemoryNotFoundOrMissingSource(t *testing.T) {
 	t.Parallel()
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/translation-memory-api/v2/accounts/acc-1/translation-memories", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
-				"items": []map[string]any{{
-					"translationMemoryUid": "tm-empty-source",
-					"name":                 "Empty",
-					"sourceLocaleId":       "",
-					"localeIds":            []string{"en", "fr"},
-				}},
-			}},
-		})
+	provider := smartlingMemoryServer(t, "", map[string]string{
+		"searchTms": `[{"tmUid":"tm-empty-source","name":"Empty","sourceLocaleId":""}]`,
 	})
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-
-	provider := newSmartling(Credentials{
-		BaseURL:     srv.URL,
-		HeaderName:  "Authorization",
-		HeaderValue: "Bearer token",
-		AccountID:   "acc-1",
-	}, srv.Client())
 	_, err := provider.ExportMemory(context.Background(), "missing", 1<<20)
 	var providerErr *ProviderError
 	if err == nil || !asProviderError(err, &providerErr) || providerErr.Status != http.StatusNotFound {
@@ -618,7 +616,7 @@ func TestSmartlingAccountFromProject(t *testing.T) {
 			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{"accountUid": "acc-from-project"}},
 		})
 	})
-	mux.HandleFunc("/glossary-api/v2/accounts/acc-from-project/glossaries", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/glossary-api/v3/accounts/acc-from-project/glossaries/search", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, map[string]any{
 			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{
 				"items": []map[string]any{{"glossaryUid": "g-1", "name": "Brand", "localeIds": []string{"en", "fr"}}},

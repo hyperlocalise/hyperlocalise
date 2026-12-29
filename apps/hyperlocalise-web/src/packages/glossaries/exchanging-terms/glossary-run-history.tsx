@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -28,6 +29,7 @@ import type { GlossaryRun } from "./glossary-exchange";
 import { formatGlossaryRunName } from "./glossary-run-name";
 import { glossaryRunMessages as messages } from "./glossary-runs.messages";
 import { GlossaryRunStatusBadge } from "./naming-states/glossary-run-status-badge";
+import { ExactTime } from "@/components/ui/relative-time";
 
 /** The page with every import and export of a glossary, newest first. */
 export function GlossaryRunHistory({
@@ -35,7 +37,6 @@ export function GlossaryRunHistory({
   status,
   onRetry,
   glossaryName,
-  backLink,
   reportLink,
   hasMore,
   loadingMore,
@@ -45,7 +46,6 @@ export function GlossaryRunHistory({
   status: "loading" | "failed" | "ready";
   onRetry: () => void;
   glossaryName?: string;
-  backLink: ReactElement;
   /** An empty link to the report of a run. */
   reportLink: (runId: string) => ReactElement;
   hasMore: boolean;
@@ -66,10 +66,6 @@ export function GlossaryRunHistory({
     >
       <PageHeader
         titleVisibility="visible"
-        back={{
-          label: <FormattedMessage {...messages.back} />,
-          link: backLink,
-        }}
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         meta={
@@ -111,13 +107,12 @@ export function GlossaryRunHistory({
           {runs.map((run) => (
             <RunCard key={run.id} run={run} reportLink={reportLink(run.id)} />
           ))}
-          {hasMore ? (
-            <Row spacing="0" alignX="center" width="auto">
-              <Button type="button" variant="outline" disabled={loadingMore} onClick={onLoadMore}>
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </Row>
-          ) : null}
+          <ListEnd
+            things="runs"
+            shown={runs.length}
+            onShowMore={hasMore ? onLoadMore : undefined}
+            isLoadingMore={loadingMore}
+          />
         </Box>
       ) : null}
     </Box>
@@ -150,7 +145,7 @@ function RunCard({ run, reportLink }: { run: GlossaryRun; reportLink: ReactEleme
           <GlossaryRunStatusBadge status={run.status} />
         </Row>
         <Text size="xsmall" tone="subtle">
-          {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}
+          <ExactTime value={run.createdAt} />
         </Text>
         {run.errorMessage ? (
           <Text size="xsmall" tone="critical">

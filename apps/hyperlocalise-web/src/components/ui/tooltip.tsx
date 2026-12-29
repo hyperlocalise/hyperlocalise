@@ -130,10 +130,9 @@ function TooltipPopup({ children, ...props }: Omit<TooltipContentProps, "keepMou
       // sibling there (`last:`, `space-y-*`).
       container={(popoutDocument ?? document).body}
       data-slot="tooltip-content"
-      className="inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 overflow-visible rounded-2xl bg-foreground px-3 py-1.5 text-xs text-pretty text-background transition-[opacity,scale] duration-125 ease-out-quint has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:rounded-lg data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97 data-instant:transition-none"
+      className="inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-lg bg-tooltip px-2 py-1 text-xs font-medium text-pretty text-tooltip-foreground shadow-raised transition-[opacity,scale] duration-125 ease-out-quint has-data-[slot=kbd]:pe-1 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97 data-instant:transition-none"
     >
       {children}
-      <SDK.TooltipArrow className="size-2.5 rotate-45 rounded-[2px] bg-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />
     </SDK.TooltipContent>
   );
 }

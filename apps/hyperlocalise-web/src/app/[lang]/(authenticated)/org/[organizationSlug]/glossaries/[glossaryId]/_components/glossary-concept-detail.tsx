@@ -27,6 +27,7 @@ import type {
   GlossaryConceptRecord,
   GlossaryTermPageResponse,
 } from "@/lib/glossary/glossary-api.schema";
+import { glossaryPictureUrl } from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -192,6 +193,15 @@ const ConceptDetail = observer(function ConceptDetail({
     if (!canReview) toast.success(intl.formatMessage(editorMessages.conceptSentForReview));
   };
 
+  const uploadPicture = async (picture: File) => {
+    try {
+      return await goSvcClient.glossary.uploadPicture(organizationSlug, glossaryId, picture);
+    } catch (error) {
+      const fallback = intl.formatMessage(editorMessages.addPictureFailed);
+      throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+    }
+  };
+
   const deleteConcept = async () => {
     try {
       await goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, conceptId);
@@ -269,6 +279,8 @@ const ConceptDetail = observer(function ConceptDetail({
             loading: termsQuery.isFetching,
           }
         }
+        pictureUrl={(fileId) => glossaryPictureUrl(organizationSlug, fileId)}
+        onUploadPicture={isNative ? uploadPicture : undefined}
         onCancel={() => router.push(glossaryHref)}
         onSave={saveConcept}
         onDelete={deleteConcept}

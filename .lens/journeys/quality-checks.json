@@ -25,6 +25,16 @@
               "who": "Translator"
             },
             { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
+            {
+              "id": "qa.check.tag-space",
+              "title": "Spaces around tags match the source",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.stray",
+              "title": "Stray text, such as letters of another script or notes of an AI model",
+              "who": "Translator"
+            },
             { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
             {
               "id": "qa.check.grammar",
@@ -32,9 +42,24 @@
               "who": "Manager"
             },
             {
+              "id": "qa.check.typing",
+              "title": "See grammar mistakes while you type",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.characters",
+              "title": "Spelling in Chinese and Japanese",
+              "who": "Translator"
+            },
+            {
               "id": "qa.check.custom",
               "title": "A check that the team wrote itself",
               "who": "Admin"
+            },
+            {
+              "id": "qa.check.unedited",
+              "title": "A close memory match that nobody edited",
+              "who": "Translator"
             }
           ]
         },

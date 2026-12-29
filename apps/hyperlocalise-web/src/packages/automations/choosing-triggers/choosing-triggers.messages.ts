@@ -26,8 +26,8 @@ export const choosingTriggersMessages = defineMessages({
     description: "Label when a selected repository id is not in the loaded list",
   },
   repositoryDisabledSuffix: {
-    defaultMessage: "{name} (disabled)",
-    id: "LJSVMM6T2P",
+    defaultMessage: "{name} (turned off)",
+    id: "6YlC+CTFog",
     description: "Repository option label when the repository is disabled",
   },
   repositoryLabel: {
@@ -237,8 +237,8 @@ export const choosingTriggersMessages = defineMessages({
   },
   contentfulConnectionUnavailable: {
     defaultMessage:
-      "This automation's Contentful connection is disabled or no longer exists, so no run will start. Choose another in the Contentful tool.",
-    id: "yXBSUQ2jll",
+      "This automation's Contentful connection is turned off or no longer exists, so no run will start. Choose another in the Contentful tool.",
+    id: "7Fj7Qa1LVw",
     description:
       "Warning under the Contentful trigger when the automation's chosen connection is disabled or deleted",
   },

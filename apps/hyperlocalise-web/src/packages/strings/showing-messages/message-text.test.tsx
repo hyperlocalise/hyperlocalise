@@ -14,6 +14,8 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { phraseMatcher } from "@/components/ui/search-match-ranges";
 import { renderWithIntl } from "@/packages/render-with-intl";
 
 import { MessageText, type MessageTextProps } from "./message-text";
@@ -47,6 +49,13 @@ describe("MessageText", () => {
     expect(problems({ text: "Open {file}", translations: ["Öffne {file}", "Öffne "] })).toEqual([]);
   });
 
+  it("marks the letters and chips after the limit", () => {
+    const { container } = renderWithIntl(<MessageText text="Hi {name}, bye" overLimit={8} />);
+    expect(
+      Array.from(container.querySelectorAll("[data-over-limit]"), (mark) => mark.textContent),
+    ).toEqual([expect.stringContaining("{name}"), ", bye"]);
+  });
+
   it("keeps the text and its chips in one element, so a flex parent leaves the spaces alone", () => {
     const { container } = renderWithIntl(
       <div data-testid="parent">
@@ -56,5 +65,15 @@ describe("MessageText", () => {
     const parent = container.querySelector("[data-testid=parent]");
     expect(parent?.childNodes).toHaveLength(1);
     expect(parent).toHaveTextContent("Hi {name}, open <b>it</b>");
+  });
+
+  it("marks what a search found, also where it goes over a placeholder", () => {
+    const { container } = renderWithIntl(
+      <SearchMatchProvider matcher={phraseMatcher("hi {name}, open")}>
+        <MessageText text="Hi {name}, open <b>it</b>" />
+      </SearchMatchProvider>,
+    );
+    const marks = container.querySelectorAll("mark, [data-search-match]");
+    expect(Array.from(marks, (mark) => mark.textContent)).toEqual(["Hi ", "{name}", ", open"]);
   });
 });

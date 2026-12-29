@@ -87,6 +87,7 @@ var (
 	projectGrantAccessSQLParams              = contenteditor.ProjectGrantAccessSQLParams
 	queryEditorCatGroupID                    = contenteditor.QueryGroupID
 	recordEditorCatRevision                  = contenteditor.RecordRevision
+	rejectEditorCatApproved                  = contenteditor.RejectApproved
 	rejectProtectedEditorCatKeys             = contenteditor.RejectProtectedKeys
 	requireTranslatorTaskKeys                = contenteditor.RequireTranslatorTaskKeys
 	resolveOrganizationActorAllowingVendorIf = contenteditor.ResolveOrganizationActorAllowingVendorIf

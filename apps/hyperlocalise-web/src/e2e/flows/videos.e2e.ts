@@ -24,12 +24,14 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { soundWaveMessages } from "@/components/ui/sound-wave.messages";
 import { captureVideoDialogMessages as dialogMessages } from "@/packages/screenshots/timing-video-strings/capture-video-dialog.messages";
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { videoTextListMessages } from "@/packages/content-editor/editing-videos/video-text-list.messages";
+import { videoTimelineMessages as timelineMessages } from "@/packages/content-editor/editing-videos/video-timeline.messages";
 import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
 import { contentEditorVideoPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/video-preview.messages";
 import { db, schema } from "@/lib/database/client";
@@ -80,7 +82,8 @@ import {
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
 import { chooseProperty } from "../helpers/property-menu";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
+import { wavTone } from "../helpers/wav-file";
 import { mp4WithText, textInMp4, VIDEO_SECONDS } from "../helpers/video-file";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -290,13 +293,13 @@ describe("translated videos", () => {
       const id = randomUUID().slice(0, 8);
       const start = {
         seconds: 1,
-        time: "00:01.0",
+        time: "0:01.0",
         source: `Welcome ${id}`,
         translation: `Bienvenue ${id}`,
       };
       const last = {
         seconds: 3,
-        time: "00:03.0",
+        time: "0:03.0",
         source: `Goodbye ${id}`,
         translation: `Au revoir ${id}`,
       };
@@ -400,6 +403,46 @@ describe("translated videos", () => {
       expect(await compare.getAttribute("aria-pressed")).toBe("true");
       await page.keyboard.up("s");
       await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.video.sound
+  it(
+    "draws the sound of both languages on one time line, and warns when the translation runs on",
+    async () => {
+      const { page, project, name } = await provisionTranslatedVideo(
+        Buffer.from(mp4WithText("Welcome")),
+      );
+      const [video] = await readVideos(project.projectId);
+      // The AI mock makes no sound. The editor reads the sound with a request of its own, so only
+      // that one gets a tone, and the players still play the real files.
+      await page.route(/\/assets\/[^/?]+(\?.*)?$/, async (route) => {
+        if (route.request().resourceType() !== "fetch") {
+          return route.fallback();
+        }
+        const isTranslation = route.request().url().includes(video!.fileId!);
+        await route.fulfill({ contentType: "audio/wav", body: wavTone(isTranslation ? 4.5 : 2) });
+      });
+
+      await openContentEditor(page, project, name);
+      const timeline = videoStage(page, videoWorkspaceMessages.timeline);
+      await timeline
+        .getByText(uiText(timelineMessages.tooLong, { length: "2.5s" }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await timeline.getByText(uiText(soundWaveMessages.none), { exact: true }).count(),
+      ).toBe(0);
+
+      // People pick which of the two they watch and hear.
+      const heard = (locale: string) =>
+        timeline
+          .getByRole("radiogroup", { name: uiText(timelineMessages.language), exact: true })
+          .getByRole("radio", { name: languageNameText(locale), exact: true });
+      expect(await heard(FRENCH).isChecked()).toBe(true);
+      await heard("en-US").click();
+      await vi.waitFor(async () => expect(await heard("en-US").isChecked()).toBe(true), SAVED);
+      expect(await heard(FRENCH).isChecked()).toBe(false);
     },
     TEST_TIMEOUT_MS,
   );
@@ -513,7 +556,7 @@ describe("screen recordings", () => {
       await openRow(editorRow(page, PAY));
       const preview = await openRecording(page);
       await expectPausedAt(player(preview, "Checkout tour"), 2);
-      await button(preview, previewMessages.seekTo, { start: "0:02", end: "0:04" }).waitFor();
+      await button(preview, previewMessages.seekTo, { start: "0:02.0", end: "0:04.0" }).waitFor();
 
       // The other string is not in the recording.
       await openRow(editorRow(page, CART));

@@ -39,7 +39,14 @@ import {
   glossaryPartOfSpeechValues,
   glossaryTermStatusValues,
   glossaryTermTypeValues,
+  glossaryTermUsageStatusValues,
+  type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
+
+import {
+  TermUsageDot,
+  usageStatusMessages,
+} from "@/packages/glossaries/describing-terms/term-usage-status";
 
 import type { ConceptFilterField, ConceptFilters, ConceptListStore } from "../concept-list-store";
 import type { GlossaryConceptAuthor, GlossaryTableLanguage } from "../glossary-concept";
@@ -148,21 +155,54 @@ export const GlossaryConceptFilterMenu = observer(function GlossaryConceptFilter
   );
 });
 
+/** How terms may be used. The views above the table pick it, so the Filter menu leaves it out. */
+function usageCategory(intl: IntlShape): ViewToolbarFilterCategory<"usageStatus"> {
+  return {
+    id: "usageStatus",
+    label: intl.formatMessage(messages.filterUsageLabel),
+    choice: "one",
+    options: glossaryTermUsageStatusValues.map((status) => ({
+      value: status,
+      label: intl.formatMessage(usageStatusMessages[status]),
+      icon: <TermUsageDot status={status} size="medium" />,
+    })),
+  };
+}
+
 /** The filters that are on, in a row above the concept table. */
 export const GlossaryConceptActiveFilters = observer(function GlossaryConceptActiveFilters({
   store,
+  showUsage,
   ...options
-}: FilterOptions & { store: ConceptListStore }) {
+}: FilterOptions & {
+  store: ConceptListStore;
+  /** An open saved view shows all its filters. Without one, the open view says the usage. */
+  showUsage: boolean;
+}) {
   const intl = useIntl();
-  const categories = filterCategories(intl, options);
-  const selected = selectedValues(store.filters);
+  const categories = [
+    ...(showUsage ? [usageCategory(intl)] : []),
+    ...filterCategories(intl, options),
+  ];
+  const selected = {
+    ...selectedValues(store.filters),
+    usageStatus: showUsage && store.usageStatus ? [store.usageStatus] : [],
+  };
   return (
-    <ViewToolbarActiveFilters<ConceptFilterField>
+    <ViewToolbarActiveFilters<ConceptFilterField | "usageStatus">
       filters={activeFiltersOf(categories, selected)}
       categories={categories}
       selectedValues={selected}
-      onToggleValue={(field, value) => store.toggleFilter(field, value)}
-      onRemove={(field) => store.clearFilter(field)}
+      onToggleValue={(field, value) =>
+        field === "usageStatus"
+          ? store.setUsageStatus(
+              value === store.usageStatus ? "" : (value as GlossaryTermUsageStatus),
+            )
+          : store.toggleFilter(field, value)
+      }
+      onRemove={(field) =>
+        field === "usageStatus" ? store.setUsageStatus("") : store.clearFilter(field)
+      }
       onClearAll={() => store.clearAllFilters()}
       variant="page"
     />

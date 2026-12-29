@@ -105,7 +105,7 @@ export const Default: Story = {
 export const Order: Story = {
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("button", { name: /^Priority 1 of 2/ }));
-    await expect(await screen.findByText("This memory")).toBeInTheDocument();
+    await expect(await screen.findByText("This TM")).toBeInTheDocument();
   },
 };
 

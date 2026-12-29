@@ -34,13 +34,16 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Glossary terminology** | `glossary_violation` | Warning | A required [glossary](/platform/knowledge/glossaries) term is missing, or a forbidden term appears. |
 | **Format, tags & ICU** | `format` | Error | Broken ICU syntax, unbalanced HTML or XML tags, changed escapes such as `\n`, or invalid markup for the file format. |
 | **Leading & trailing spaces** | `whitespace_mismatch` | Warning | Spaces at the start or end of the translation differ from the source, or the translation drops a non-breaking space the source has. |
-| **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary or in the source text. Add product names to a [dictionary](/platform/knowledge/dictionaries). |
+| **Spaces around tags** | `tag_spaces` | Warning | A space beside a tag such as `<b>` is missing or extra, compared with the source. See [Spaces around tags](#spaces-around-tags). |
+| **Spelling** | `spelling` | Warning | A word is not in the target language's spellcheck dictionary or in the source text. Add product names to a [dictionary](/platform/knowledge/dictionaries). Chinese and Japanese are checked only when you turn on [Chinese and Japanese spelling](#checks-that-use-ai). |
 | **Numbers** | `numbers_mismatch` | Off | Digits in the translation differ from the source. |
 | **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK, Arabic and Hindi end marks such as `。`, `：`, `؟` and `।` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
+| **Stray text** | `stray_text` | Warning | The translation has letters from a writing system that neither the target language nor the source text uses, notes or marks an AI model left behind, broken characters, or one symbol over and over. Latin letters are always fine, and so are the project's glossary terms and the writing systems its instructions use. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
+| **Unedited TM match** | Platform only | Off | The translation is still the one of a close [translation memory](/platform/knowledge/translation-memory) match, whose source text is different. See [Unedited memory matches](#unedited-memory-matches). |
 | **Custom checks** | Platform only | Warning | The translation breaks a rule you wrote yourself. See [Custom checks](#custom-checks). |
-| **Grammar** | Platform only | Off | AI finds words that break a grammar rule of the target language, such as a wrong article, case or verb form. Project QA scans only. Uses AI. |
+| **Grammar** | Platform only | Off | AI finds words that break a grammar rule of the target language, such as a wrong article, case or verb form. Uses AI. |
 | **Guidelines** | `guideline` | Off | The translation breaks your [translation guidelines](/platform/knowledge/guidelines). Uses AI. |
 | **Estimated quality** | Platform only | Off | AI scores each segment from 0 to 100 for how ready it is to publish. Segments under the threshold become findings. |
 
@@ -48,7 +51,11 @@ A translation with no text is reported once: as **Missing translation** when it 
 
 **Numbers** and **Capitalization** are off by default because many languages legitimately change them, for example by writing numbers in words.
 
+A character limit counts every character as one, also an emoji or a Japanese character. In a plural or select, only the longest form counts, because people never see more than one. Placeholders count as they are written.
+
 **Character limit exceeded** is Must fix by default: the Content Editor and find and replace refuse a translation over the string's limit until it is shortened. To let translators save past it, select **Translators can dismiss** for the check, or set it to **Warning**. This applies to existing projects too, unless an admin already chose **Translators can dismiss** for it.
+
+To set the limit of a string in a native project, open it in the Content Editor and edit **Character limit**. To set one limit on several strings, use **Select** to choose them, right-click one and choose **Character limit…**. Each string gets that limit, in every language. An empty field removes the limit. Only people who manage strings can do this.
 
 **Leading & trailing spaces** and **Ending punctuation** are warnings by default, so a translator can save past them without a dialog. Set either to **Blocking** or Must fix when your files depend on exact spacing or punctuation. Lowering **Leading & trailing spaces** does not lower **Format, tags & ICU**: broken ICU and tags stay blocking.
 
@@ -60,6 +67,43 @@ The QA view marks spacing problems so you can see them. Select **Show spaces** t
 
 - Spaces at the start or end of the translation that differ from the source.
 - A dropped non-breaking space that the source uses to keep words together, such as a number and its unit.
+
+### Spaces around tags
+
+**Spaces around tags** compares the spaces beside each tag with the source, so that words don't run together where the formatting starts or ends:
+
+| Source | Translation | Result |
+| --- | --- | --- |
+| `Click <b>Save</b> now` | `Cliquez sur<b>Enregistrer</b> maintenant` | Missing space before `<b>` |
+| `Click <b>Save</b> now` | `Cliquez sur <b> Enregistrer</b> maintenant` | Extra space after `<b>` |
+| `Click <b>Save</b>.` | `Cliquez sur <b>Enregistrer</b> .` | Extra space after `</b>` |
+
+It reads written tags such as `<b>`, `<link>` and `<0>`, and the formatting of Word, HTML and Markdown files. Placeholders such as `{name}` are not tags.
+
+Translations move words and change punctuation, so the check stays quiet when that explains the space. It does not report:
+
+- A tag that ends a sentence in the source and stands in the middle of the translation.
+- French spaces before `!`, `?`, `:` and `;`, or inside `« »`.
+- Languages without spaces between words, such as Chinese, Japanese and Thai. An extra space inside a tag is still reported.
+- Languages that join endings or short words to a name, on the side where they join, such as Korean, Turkish, Hungarian, Hebrew and Arabic.
+- Tags that start a new line or box, such as `<br>`, `<p>` and `<li>`.
+
+It is on as a warning by default, also for existing projects. Turn it off or make it blocking in **QA** → **QA settings**, under the same group as **Leading & trailing spaces**.
+
+### Unedited memory matches
+
+A close match translates a similar text, not this one. **Unedited TM match** finds the translations that someone, or a job, took from such a match and left as they were. It also finds a translation that nobody changed after its source text did. The finding names the match's source text and its score, so you can see what differs.
+
+It is off by default, because two similar texts can have the same translation. Turn it on in **QA** → **QA settings**, under **Language and terminology**. It is for native projects, and runs in project QA scans and in the Content Editor, once the matches of the open string have loaded.
+
+It does not report a translation when:
+
+- The match's source differs only in capital letters or spaces.
+- Only numbers, tags or placeholders differ, and the match got the string's own. A match that still has the old numbers is reported.
+- The memory has the same translation for exactly this source text, from an import, a person or another project.
+- AI wrote it and nobody changed it.
+- The match is pending review, comes from another language, or scores below the memory's lowest suggested match.
+- The string is one form of a plural that is stored as a string per form.
 
 ### Custom checks
 
@@ -80,18 +124,22 @@ Write your own checks for what is special to your content: a competitor's name, 
 
 **Grammar**, **Guidelines** and **Estimated quality** send translations to AI and use AI credit. **Guidelines** also counts toward your weekly guideline allowance. A flagged row shows a short warning; select **Explain** for the full reason, which spends AI credit. If AI credit or the allowance runs out, or a check stops, the scan keeps the findings it saved and notes that the check is incomplete.
 
-**Grammar** marks the wrong words in each finding, says which rule they break, and suggests a fix. Open the string in the Content Editor to apply it. The check runs in project QA scans, not while you type.
+**Grammar** marks the wrong words in each finding, says which rule they break, and suggests a fix. Open the string in the Content Editor to apply it.
 
-- A scan asks AI only about strings whose source text or translation changed since the last answer, so a daily scan stays cheap.
+The check runs in project QA scans, and in the Content Editor while you type: a moment after you stop, AI reads the open string and shows what it found under it. It never stops you from saving. It runs on a small, fast AI model whose hosts keep none of your text.
+
+**Chinese and Japanese spelling** is a setting of its own under **Spelling**, off by default, because the spellchecker has no dictionary for these languages. Select **Check with AI**, and AI finds wrong characters in scans and while you type: a character that sounds or looks like the right one, a wrong kanji conversion, or a simplified character in a traditional text. They appear as **Spelling** findings, at the level you set for **Spelling**. It works with **Grammar** on or off, and one request to AI covers both. A word in your [dictionary](/platform/knowledge/dictionaries) is never reported. Korean has a dictionary, so it needs no AI.
+
+- A scan asks AI only about strings whose source text or translation changed since the last answer, so a daily scan stays cheap. The Content Editor and scans share the answer for a saved translation.
 - Single words, untranslated strings and very long strings are not checked.
 - Each mistake is reported once. A misspelled word stays with **Spelling**, and **Estimated quality** leaves out a mistake that **Grammar** found.
-- When AI credit runs out, or AI is [turned off](/platform/workspace/turn-off-ai), the scan finishes without the check, keeps older grammar findings open and says so.
+- When AI credit runs out, the Content Editor says that the string was not checked. When it runs out, or AI is [turned off](/platform/workspace/turn-off-ai), a scan finishes without the check, keeps older grammar findings open and says so.
 
 AI can be wrong, above all in short strings without context. The check starts as a warning, so a finding never blocks a translator unless you make it blocking.
 
 ## Work with findings
 
-In **QA** → **Findings**, filter by project, language, check, severity, and review status.
+In **QA** → **Issues**, filter by project, language, check, severity, and review status.
 
 - **Fix in editor** opens the string in the Content Editor.
 - **Ignore** a finding that is not a real problem. Pick a reason: **Not a real issue**, **Intentional for this market**, **Brand or product term**, or another reason. An ignored finding applies only to that translation and check; it comes back if the text or check changes.

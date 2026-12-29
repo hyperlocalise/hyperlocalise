@@ -95,6 +95,7 @@ export function PromptFields({
       </OptionRow>
       <OptionRow
         label={<FormattedMessage {...messages.instructions} />}
+        optional
         error={problems.has("instructionsTooLong") ? tooLong(EVAL_PROMPT_MAX_LENGTH) : undefined}
       >
         <OptionText

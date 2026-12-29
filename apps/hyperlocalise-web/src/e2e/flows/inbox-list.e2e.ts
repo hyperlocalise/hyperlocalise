@@ -17,6 +17,7 @@
  * Who is told about what is in query-workflow.e2e.ts, job-notifications.e2e.ts and
  * team-tasks.e2e.ts. Settings and emails are in notification-settings.e2e.ts.
  */
+import { showMoreButton } from "../helpers/list-controls";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -30,6 +31,10 @@ import { inboxNotificationsMessages as noticeMessages } from "@/packages/inbox/b
 import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import {
+  nothingFoundFilterTitles,
+  nothingFoundMessages,
+} from "@/components/ui/nothing-found.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
@@ -229,10 +234,10 @@ describe("inbox list", () => {
       await toggleNotificationFilter(page, listMessages.filterTypeGlossary);
       await expectInboxRows(page, []);
       await page
-        .getByText(uiText(listMessages.filterEmpty), { exact: true })
+        .getByText(uiText(nothingFoundFilterTitles.inbox), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(listMessages.clearFilters), exact: true })
+        .getByRole("button", { name: uiText(nothingFoundMessages.clearFilters), exact: true })
         // The empty list's own, below the one in the row of active filters.
         .last()
         .click();
@@ -417,10 +422,7 @@ describe("inbox list", () => {
           ageMs: (index + 1) * 60_000,
         })),
       );
-      const loadMore = page.getByRole("button", {
-        name: uiText(noticeMessages.loadMore),
-        exact: true,
-      });
+      const loadMore = showMoreButton(page);
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);

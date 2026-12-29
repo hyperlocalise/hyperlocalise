@@ -22,7 +22,7 @@ const (
 	kindSourceImport harmoniafeed.EntityKind = "source_import"
 )
 
-// Scopes serves the kinds of scope besides files.
+// Scopes serves the kinds of scope besides whole files.
 func Scopes(files Authorizer, statuses *StatusWatcher, lists *ListWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
 	language := LanguageStore{Pool: files.Pool}
 	list := harmoniagateway.ScopeSource{
@@ -32,6 +32,21 @@ func Scopes(files Authorizer, statuses *StatusWatcher, lists *ListWatcher, queri
 		Watch:      lists.Watch,
 	}
 	return map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource{
+		harmoniav1.ScopeKind_SCOPE_KIND_FILE_STRINGS: {
+			Authorizer: files,
+			Store:      Store{Pool: files.Pool},
+			Kinds: []harmoniafeed.EntityKind{
+				harmoniafeed.KindTranslation, harmoniafeed.KindTranslationKey,
+				harmoniafeed.KindTranslationComment, harmoniafeed.KindSegmentLock,
+			},
+			Family: harmoniafeed.FamilyEditor,
+		},
+		harmoniav1.ScopeKind_SCOPE_KIND_FILE_ACTIVITY: {
+			Authorizer: files,
+			Store:      FileActivityStore{Pool: files.Pool},
+			Kinds:      []harmoniafeed.EntityKind{harmoniafeed.KindTranslation, harmoniafeed.KindTranslationKey},
+			Family:     harmoniafeed.FamilyEditor,
+		},
 		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS: {
 			Authorizer: StatusAuthorizer{Files: files},
 			Store:      StatusStore{Pool: files.Pool},

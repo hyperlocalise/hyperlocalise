@@ -464,7 +464,7 @@ function KeyTags({
             </TooltipContent>
           </Tooltip>
         ) : null}
-        {isPending ? <Spinner size="xs" tone="subtle" /> : null}
+        {isPending ? <Spinner size="sm" tone="subtle" /> : null}
       </Row>
       {error ? <FieldError size="xsmall">{error}</FieldError> : null}
     </Box>
@@ -591,7 +591,7 @@ function DesignLink({
             />
             {isPending ? (
               <InputGroupAddon align="inline-end">
-                <Spinner size="xs" tone="subtle" />
+                <Spinner size="sm" tone="subtle" />
               </InputGroupAddon>
             ) : null}
           </InputGroup>
@@ -655,7 +655,7 @@ function DesignLink({
               {name}
               <ArrowSquareOutIcon
                 aria-hidden
-                className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
+                className="size-4 shrink-0 text-subtle-foreground rtl:-scale-x-100"
               />
             </TooltipTrigger>
             <TooltipContent>{href}</TooltipContent>
@@ -687,7 +687,7 @@ function DesignLink({
                   />
                 }
               >
-                <PencilSimpleIcon className="size-3" />
+                <PencilSimpleIcon />
               </TooltipTrigger>
               <TooltipContent>{intl.formatMessage(messages.editDesignUrl)}</TooltipContent>
             </Tooltip>
@@ -705,7 +705,7 @@ function DesignLink({
                   />
                 }
               >
-                <XIcon className="size-3" />
+                <XIcon />
               </TooltipTrigger>
               <TooltipContent>{intl.formatMessage(messages.removeDesignUrl)}</TooltipContent>
             </Tooltip>

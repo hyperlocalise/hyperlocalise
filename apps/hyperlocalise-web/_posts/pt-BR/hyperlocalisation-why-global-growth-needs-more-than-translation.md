@@ -135,7 +135,7 @@ O sistema deve se tornar mais útil a cada projeto. Ele deve reduzir perguntas r
 
 [Agentes e automação](/product/agents-automation) ajudam as equipes a reunir contexto, encaminhar trabalho e aplicar decisões aprendidas em repositórios, plataformas de CMS e ferramentas de design — para que a hiperlocalização acompanhe o ritmo do desenvolvimento moderno de produtos.
 
-## Por que isso importa在线a
+## Por que isso importa
 
 Os clientes percebem quando uma empresa simplesmente traduz o conteúdo.
 

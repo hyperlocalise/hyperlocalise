@@ -51,6 +51,7 @@ import {
   type PersonTask,
 } from "../helpers/person-task-fixture";
 import { uiText } from "../helpers/ui-text";
+import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 240_000;
@@ -132,7 +133,7 @@ describe("My jobs", () => {
       ]);
       const [cancelled, done] = await seedMyJobs(project, [
         task("Cancelled", { status: "cancelled", updatedDaysAgo: 2 }),
-        task("Finished", { status: "succeeded", updatedDaysAgo: 1 }),
+        task("Done", { status: "succeeded", updatedDaysAgo: 1 }),
       ]);
       // Someone else's work is not on the page.
       const [othersJob] = await seedMyJobs(project, [
@@ -378,7 +379,11 @@ describe("My jobs", () => {
       await expectSections(page, ["attention"]);
 
       await searchBox(page).fill("Nothing has this name");
-      await notice(page, messages.emptyFiltered).waitFor({ state: "visible" });
+      await page
+        .getByText(uiText(nothingFoundTitles.jobs, { query: "Nothing has this name" }), {
+          exact: true,
+        })
+        .waitFor({ state: "visible" });
       await expectSections(page, []);
     },
     TEST_TIMEOUT_MS,
@@ -395,7 +400,7 @@ describe("My jobs", () => {
       ]);
       const selected = (tab: "assigned" | "created") =>
         expect
-          .poll(() => myJobsTab(page, tab).getAttribute("aria-selected"), {
+          .poll(() => myJobsTab(page, tab).getAttribute("aria-pressed"), {
             timeout: UI_TIMEOUT_MS,
           })
           .toBe("true");

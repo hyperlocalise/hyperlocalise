@@ -12,10 +12,11 @@
  */
 "use client";
 
+import { BackIcon } from "@/components/ui/app-icons";
 import { LanguageList } from "@/components/ui/language";
 import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
-import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
+import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,6 +40,7 @@ import { distributionsMessages as tabMessages } from "@/packages/releases/browsi
 import { distributionChangeDialogsMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
 import { distributionIntegrationMessages } from "@/packages/releases/connecting-apps/distribution-integration.messages";
 import { distributionDeliveryMessages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
 import { DetailSection } from "./showing-overview/detail-section";
@@ -112,7 +114,7 @@ export function DistributionDetail({
       >
         <Rows spacing="1u" alignX="start" minWidth="0">
           <Button type="button" size="sm" variant="ghost" onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
+            <BackIcon data-icon="inline-start" />
             <FormattedMessage {...messages.back} />
           </Button>
           <Row
@@ -208,7 +210,7 @@ export function DistributionDetail({
                 <FormattedMessage
                   {...messages.revokedTitle}
                   values={{
-                    date: intl.formatDate(distribution.revokedAt!, { dateStyle: "medium" }),
+                    date: formatFullDay(distribution.revokedAt!, intl),
                   }}
                 />
               </AlertTitle>

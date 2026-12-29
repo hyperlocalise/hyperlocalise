@@ -236,11 +236,11 @@ describe("jobs list bulk actions", () => {
     const store = renderJobs({ canManageJobs: true, tmsJobs: [job("external", "running")] });
     await userEvent.click(screen.getByRole("checkbox", { name: "Select all jobs, Today" }));
     expect(store.selectedJobIds).toEqual(["job_queued", "job_running"]);
-    await userEvent.click(screen.getByRole("tab", { name: "TMS" }));
+    await userEvent.click(screen.getByRole("button", { name: "TMS" }));
     expect(screen.getByText("Copy external")).toBeVisible();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(store.selectedJobIds).toEqual([]);
-    await userEvent.click(screen.getByRole("tab", { name: "Native" }));
+    await userEvent.click(screen.getByRole("button", { name: "Native" }));
     expect(screen.getByText("Copy job_running")).toBeVisible();
     expect(screen.queryByRole("toolbar")).toBeNull();
   });
@@ -289,11 +289,12 @@ describe("jobs list bulk actions", () => {
       tmsJobs: [job("external", "running")],
     });
 
-    await userEvent.click(screen.getByRole("tab", { name: "TMS" }));
+    await userEvent.click(screen.getByRole("button", { name: "TMS" }));
     expect(store.jobSource).toBe("tms");
-    await userEvent.click(screen.getByRole("tab", { name: "Native" }));
+    await userEvent.click(screen.getByRole("button", { name: "Native" }));
     expect(store.jobSource).toBe("native");
 
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
     await userEvent.type(screen.getByRole("searchbox"), "checkout");
     expect(screen.getByText("Spring launch")).toBeVisible();
     expect(screen.queryByText("Copy job_running")).toBeNull();
@@ -317,7 +318,8 @@ describe("jobs list bulk actions", () => {
     expect(screen.getByRole("button", { name: /^Today/ })).toBeVisible();
     expect(screen.queryByText("Copy one")).toBeNull();
     expect(screen.getByText("Copy two")).toBeVisible();
-    await userEvent.click(screen.getByRole("radio", { name: "Board" }));
+    await userEvent.click(screen.getByRole("button", { name: "Display options" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Board" }));
     expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull();
     expect(container.querySelector('[data-board-column="queued"]')).toHaveTextContent("Copy one");
     expect(container.querySelector('[data-board-column="running"]')).toHaveTextContent("Copy two");
@@ -340,7 +342,7 @@ describe("jobs list bulk actions", () => {
     const dueDate = document.querySelector("[data-slot='due-date']")!;
     expect(dueDate).toBeVisible();
     await userEvent.hover(dueDate);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Saturday, Nov 21, 2026/);
   });
 
   it.each([
@@ -357,7 +359,8 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByRole("button", { name: new RegExp(`^${group}`) })).toBeVisible();
-    expect(screen.getByText(date)).toBeVisible();
+    // Once in the Updated column, once under the name on a phone.
+    expect(screen.getAllByText(date).length).toBeGreaterThan(0);
   });
 
   it("orders by update time and uses local calendar boundaries even across statuses", async () => {

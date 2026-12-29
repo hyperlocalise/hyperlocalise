@@ -10,12 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 
 import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import type { LanguageProgress } from "@/packages/content-editor/opening-files/language-picker";
 
 export type ContentEditorPageChromeSnapshot = {
   files: ProjectFileRecord[];
@@ -39,6 +40,8 @@ export class ContentEditorPageStore {
   files: ProjectFileRecord[] = [];
   /** Per-file progress for `targetLocale`; empty until loaded or when unsupported. */
   fileProgress: ProjectFileProgressRecord[] = NO_FILE_PROGRESS;
+  /** How much of the project is done in each language; undefined until loaded or when unknown. */
+  localeProgress: ReadonlyMap<string, LanguageProgress> | undefined = undefined;
   selectedSourcePath: string | null = null;
   allFiles = false;
   canUseAllFiles = false;
@@ -53,7 +56,7 @@ export class ContentEditorPageStore {
   showActivityLog = true;
 
   constructor() {
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(this, { localeProgress: observableRef }, { autoBind: true });
   }
 
   applyChrome(chrome: ContentEditorPageChromeSnapshot) {
@@ -74,6 +77,10 @@ export class ContentEditorPageStore {
 
   setFileProgress(fileProgress: ProjectFileProgressRecord[] | undefined) {
     this.fileProgress = fileProgress ?? NO_FILE_PROGRESS;
+  }
+
+  setLocaleProgress(localeProgress: ReadonlyMap<string, LanguageProgress> | undefined) {
+    this.localeProgress = localeProgress;
   }
 
   beginFileScopeChange(sourcePath: string, targetLocale: string) {

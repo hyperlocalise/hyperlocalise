@@ -394,6 +394,94 @@ describe("pictures in comments", () => {
   });
 });
 
+describe("pictures of glossary terms", () => {
+  async function addPicture(s: Awaited<ReturnType<typeof setUp>>, glossaryId: string) {
+    const file = await createStoredFile({
+      organizationId: s.organization.id,
+      projectId: null,
+      role: "asset",
+      sourceKind: "editor_upload",
+      filename: "hello.png",
+      contentType: "image/png",
+      content: Buffer.from("png"),
+      metadata: { uploadSurface: "glossary_concept", glossaryId },
+      adapter: fileStorageAdapter,
+    });
+    return {
+      id: file.id,
+      open: async () => (await s.request("GET", `/files/${file.id}`)).status,
+    };
+  }
+
+  it.each(["vendor", "translator"] as const)(
+    "open for a %s while they have a task in a project with the glossary",
+    async (role) => {
+      const s = await setUp(role);
+      const { glossaryId } = await addHelloGlossary(s, { controlLevel: "team" });
+      const picture = await addPicture(s, glossaryId);
+      const [unused] = await db
+        .insert(schema.glossaries)
+        .values({
+          organizationId: s.organization.id,
+          name: "Not used here",
+          sourceLocale: "en-US",
+          controlLevel: "team",
+        })
+        .returning({ id: schema.glossaries.id });
+      const other = await addPicture(s, unused!.id);
+      expect(await picture.open()).toBe(404);
+
+      const task = await s.addTask();
+      expect([await picture.open(), await other.open()]).toEqual([200, 404]);
+
+      await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, task));
+      expect(await picture.open()).toBe(404);
+    },
+  );
+
+  it("open for people in a project with the glossary, and in the glossary's team", async () => {
+    const s = await setUp("translator");
+    const { glossaryId } = await addHelloGlossary(s, { controlLevel: "team" });
+    const [teamOnly] = await db
+      .insert(schema.glossaries)
+      .values({
+        organizationId: s.organization.id,
+        name: "Of the team",
+        sourceLocale: "en-US",
+        controlLevel: "team",
+        teamId: s.project.teamId,
+      })
+      .returning({ id: schema.glossaries.id });
+    const inProject = await addPicture(s, glossaryId);
+    const inTeam = await addPicture(s, teamOnly!.id);
+    expect([await inProject.open(), await inTeam.open()]).toEqual([404, 404]);
+
+    await s.joinProjectTeam();
+    expect([await inProject.open(), await inTeam.open()]).toEqual([200, 200]);
+  });
+
+  it("come with the terms of a string, unless the picture is on another site", async () => {
+    const s = await setUp("vendor");
+    const { glossaryId, conceptId } = await addHelloGlossary(s);
+    const picture = await addPicture(s, glossaryId);
+    await s.addTask({ targetLocales: ["fr-FR"] });
+    const shown = async (figure: string) => {
+      await db
+        .update(schema.glossaryConcepts)
+        .set({ figure })
+        .where(eq(schema.glossaryConcepts.id, conceptId));
+      const body = (await (await s.lookUp("fr-FR")).json()) as {
+        concordance: { glossaryConcepts: { pictureUrl?: string }[] };
+      };
+      return body.concordance.glossaryConcepts[0]?.pictureUrl;
+    };
+    expect(await shown(picture.id)).toBe(
+      `/api/orgs/${s.admin.organization.slug}/files/${picture.id}`,
+    );
+    expect(await shown("https://example.com/hello.png")).toBeUndefined();
+  });
+});
+
 describe("memory and glossary lookup", () => {
   it("answers a vendor for the languages of an open task, and nothing else", async () => {
     const s = await setUp("vendor");
@@ -579,6 +667,50 @@ describe("memory and glossary lookup", () => {
     );
     expect(asAdmin[0]).toMatchObject({ targetText: "Bonjour", canEdit: true, canDelete: true });
     expect(asAdmin[0]?.segmentRef).toBeDefined();
+  });
+
+  it("names the people and project behind a match to a vendor only when the memory allows it", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    await db
+      .update(schema.users)
+      .set({ firstName: "Ada", lastName: "Lovelace" })
+      .where(eq(schema.users.id, s.adminId));
+    const [memory] = await db
+      .insert(schema.memories)
+      .values({ organizationId: s.organization.id, name: "Project memory" })
+      .returning({ id: schema.memories.id });
+    await db.insert(schema.projectMemories).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      memoryId: memory!.id,
+    });
+    await db.insert(schema.memoryEntries).values({
+      memoryId: memory!.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Hello",
+      normalizedSourceText: normalizeTranslationMemorySourceText("Hello"),
+      targetText: "Bonjour",
+      provenance: "approved_job",
+      reviewedByUserId: s.adminId,
+      metadata: { projectId: s.project.id },
+    });
+    const names = { approvedBy: "Ada Lovelace", projectName: s.project.name };
+    const lookUp = async () => {
+      const response = await s.lookUp("fr-FR");
+      const { concordance } = (await response.json()) as {
+        concordance: { translationMemoryMatches: Array<{ provenance?: object }> };
+      };
+      return concordance.translationMemoryMatches[0]?.provenance;
+    };
+
+    expect(await lookUp()).toEqual({ lastChangedAt: expect.any(String) });
+    await db
+      .update(schema.memories)
+      .set({ provenanceVisibility: "everyone" })
+      .where(eq(schema.memories.id, memory!.id));
+    expect(await lookUp()).toEqual({ ...names, lastChangedAt: expect.any(String) });
   });
 
   it("stops when the task is finished or given to someone else", async () => {

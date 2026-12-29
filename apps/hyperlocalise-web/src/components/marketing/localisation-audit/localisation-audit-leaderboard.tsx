@@ -165,7 +165,7 @@ export function LocalisationAuditLeaderboard({
                   >
                     <span
                       className={cn(
-                        "block h-full w-full origin-left rounded-sm",
+                        "block h-full w-full origin-left rounded-sm rtl:origin-right",
                         scoreBarClass(entry.score),
                       )}
                       style={{

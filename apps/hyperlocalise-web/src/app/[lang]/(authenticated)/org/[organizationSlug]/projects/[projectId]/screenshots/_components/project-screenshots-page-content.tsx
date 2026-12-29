@@ -13,7 +13,13 @@
  * Version 2.0 or later.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import type { ProjectScreenshot } from "@/packages/screenshots/describing-screenshots/screenshot";
 import { announce } from "@ui-sdk/core";
@@ -67,7 +73,7 @@ import {
   type ProjectScreenshotMatchOutcome,
   type ProjectScreenshotsQueryState,
 } from "@/packages/screenshots/managing-screenshots/screenshots-page";
-import { ProjectScreenshotsSavedViews } from "./project-screenshots-saved-views";
+import { useProjectScreenshotsSavedViews } from "./use-project-screenshots-saved-views";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MATCH_POLL_MS = 3000;
@@ -112,7 +118,6 @@ export function ProjectScreenshotsPageContent({
     DEFAULT_PROJECT_SCREENSHOTS_QUERY,
   );
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [offset, setOffset] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [uploads, setUploads] = useState<ProjectScreenshotUploadRow[]>([]);
   const [matchAfterUpload, setMatchAfterUpload] = useState(false);
@@ -148,7 +153,6 @@ export function ProjectScreenshotsPageContent({
       router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
       // The file filter names a file on the old branch, which the new one may not have.
       setQuery((current) => ({ ...current, sourcePath: null }));
-      setOffset(0);
       setSelectedIds(new Set());
     },
     [router, pathname, searchParams],
@@ -172,7 +176,6 @@ export function ProjectScreenshotsPageContent({
   const listQuery: ProjectScreenshotListQuery = {
     sort: query.sort,
     limit: PROJECT_SCREENSHOT_PAGE_SIZE,
-    offset,
     ...(debouncedSearch ? { q: debouncedSearch } : {}),
     ...(query.filter !== "all" ? { filter: query.filter } : {}),
     ...(query.source !== "all" ? { source: query.source } : {}),
@@ -180,12 +183,22 @@ export function ProjectScreenshotsPageContent({
     ...(branch !== DEFAULT_PROJECT_BRANCH_NAME ? { branch } : {}),
   };
 
-  const screenshotsQuery = useQuery({
+  const screenshotsQuery = useInfiniteQuery({
     queryKey: [...projectScreenshotsQueryKey(organizationSlug, projectId), listQuery],
     enabled: !isProviderProject,
     placeholderData: keepPreviousData,
-    queryFn: ({ signal }) =>
-      client.cat.listProjectScreenshots(organizationSlug, projectId, listQuery, { signal }),
+    initialPageParam: 0,
+    queryFn: ({ signal, pageParam }) =>
+      client.cat.listProjectScreenshots(
+        organizationSlug,
+        projectId,
+        { ...listQuery, offset: pageParam },
+        { signal },
+      ),
+    getNextPageParam: (lastPage, pages) => {
+      const loaded = pages.reduce((count, page) => count + page.screenshots.length, 0);
+      return lastPage.screenshots.length > 0 && loaded < lastPage.total ? loaded : undefined;
+    },
   });
 
   const filesQuery = useQuery({
@@ -203,12 +216,20 @@ export function ProjectScreenshotsPageContent({
     },
   });
 
+  const screenshotPages = screenshotsQuery.data?.pages;
+  // A screenshot can move between two steps, and then comes twice.
   const screenshots = useMemo(
-    () => screenshotsQuery.data?.screenshots ?? [],
-    [screenshotsQuery.data],
+    () => [
+      ...new Map(
+        screenshotPages
+          ?.flatMap((page) => page.screenshots)
+          .map((screenshot) => [screenshot.id, screenshot]),
+      ).values(),
+    ],
+    [screenshotPages],
   );
-  const cards = useRemovedRow(screenshots, screenshotId, `${branch}:${offset}`);
-  const canManage = screenshotsQuery.data?.canManage ?? false;
+  const cards = useRemovedRow(screenshots, screenshotId, branch);
+  const canManage = screenshotPages?.[0]?.canManage ?? false;
 
   // Bindings change with the list (matching, deleting, edit mode), and coverage with them.
   const invalidateList = useCallback(
@@ -317,9 +338,18 @@ export function ProjectScreenshotsPageContent({
 
   const onQueryChange = (next: Partial<ProjectScreenshotsQueryState>) => {
     setQuery((current) => ({ ...current, ...next }));
-    setOffset(0);
     setSelectedIds(new Set());
   };
+  const savedViews = useProjectScreenshotsSavedViews({
+    organizationSlug,
+    projectId,
+    state: query,
+    onOpen: (view) => {
+      onQueryChange(view);
+      // Its search is whole, so there is no typing to wait for.
+      setDebouncedSearch(view.search);
+    },
+  });
 
   const targetLocale = projectQuery.data?.targetLocales[0];
   const onSearchKeys = useCallback(
@@ -561,26 +591,15 @@ export function ProjectScreenshotsPageContent({
         deletedMarkAt={cards.markAt}
         matchOutcomes={matchOutcomes}
         bulkResult={bulkResult}
-        total={screenshotsQuery.data?.total ?? 0}
-        offset={offset}
+        total={screenshotPages?.at(-1)?.total ?? 0}
         pageSize={PROJECT_SCREENSHOT_PAGE_SIZE}
-        onOffsetChange={setOffset}
+        onShowMore={
+          screenshotsQuery.hasNextPage ? () => void screenshotsQuery.fetchNextPage() : undefined
+        }
+        isLoadingMore={screenshotsQuery.isFetchingNextPage}
         query={query}
         onQueryChange={onQueryChange}
-        savedViews={
-          isProviderProject ? null : (
-            <ProjectScreenshotsSavedViews
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              state={query}
-              onOpen={(view) => {
-                onQueryChange(view);
-                // Its search is whole, so there is no typing to wait for.
-                setDebouncedSearch(view.search);
-              }}
-            />
-          )
-        }
+        savedViews={isProviderProject ? undefined : savedViews}
         files={filesQuery.data ?? []}
         matchStatusById={matchStatusById}
         selectedIds={selectedIds}

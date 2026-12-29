@@ -55,6 +55,11 @@ views.
    <SavedViewEditor savedViews={savedViews} />
    ```
 
+Pass `tableId`, the id that the list gives to `useTableLayout`, and views keep the columns too: their
+order, widths and which are hidden. While a view is open the list shows the view's columns, and
+changing them marks the view as changed. The person's usual columns are never overwritten, and are back
+when the view closes. A view that was saved without columns shows the usual ones.
+
 Pass `projectId` when the filters only make sense in one project, such as its labels.
 
 ## Add something to every view

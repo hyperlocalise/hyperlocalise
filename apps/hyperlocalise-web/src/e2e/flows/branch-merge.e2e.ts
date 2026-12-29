@@ -82,12 +82,12 @@ describe("merging a version branch with conflicts", () => {
   it.each([
     {
       kept: "the parent",
-      choice: branchesPageMessages.mergeUseBase,
+      choice: "use_base" as const,
       conflicts: { pay: MAIN_CHANGED.pay, total: MAIN_CHANGED.total },
     },
     {
       kept: "the branch",
-      choice: branchesPageMessages.mergeUseBranch,
+      choice: "use_branch" as const,
       conflicts: { pay: BRANCH_CHANGED.pay, total: BRANCH_CHANGED.total },
     },
   ])(
@@ -129,7 +129,7 @@ describe("merging a version branch with conflicts", () => {
 
       // The branch stays in the list as merged. Its strings are gone and it cannot merge again.
       await branchRow(branchesPage, BRANCH)
-        .getByText(uiText(branchesPageMessages.mergedBadge), { exact: true })
+        .getByText(uiText(branchesPageMessages.mergedInto, { name: "main" }))
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       expect(await mergeButton(branchesPage, BRANCH).count()).toBe(0);
       expect(await readStrings(projectId, BRANCH)).toEqual({});
@@ -178,7 +178,7 @@ describe("merging a version branch with conflicts", () => {
         changed: 0,
         conflicted: 1,
       });
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+      await confirmMerge(page, dialog, BRANCH, "use_base");
 
       // "Montant dû" translates the branch's "Amount due", which main did not take.
       expect(await readStrings(projectId, "main")).toEqual(onMain);

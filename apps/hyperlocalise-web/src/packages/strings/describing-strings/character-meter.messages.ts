@@ -15,38 +15,29 @@
 import { defineMessages } from "react-intl";
 
 export const characterMeterMessages = defineMessages({
-  characterCountShort: {
-    defaultMessage: "{count, number} / {maxLength, number}",
-    id: "9/PFqe5ska",
+  charactersLeft: {
+    defaultMessage: "{count, number} left",
+    id: "p8xo7u9ION",
     description:
-      "Characters used out of the most allowed, beside a label that says it is a character limit",
+      "How many more characters a translation may have before it reaches its character limit. Very little room, beside a small bar",
+  },
+  charactersOver: {
+    defaultMessage: "{count, number} over",
+    id: "WmtXSvbobf",
+    description:
+      "How many characters a translation is over its character limit. Very little room, beside a small bar or at the end of a table row",
+  },
+  charactersOverLimit: {
+    defaultMessage:
+      "{count, plural, one {# character} other {# characters}} over the limit of {maxLength, number}.",
+    id: "3KGz64jtJd",
+    description: "What is wrong with a translation that is longer than its character limit",
   },
   characterCount: {
-    defaultMessage: "{count} / {maxLength} characters",
-    id: "m6jiE/qhjy",
-    description: "Live character count for the CAT target translation against a max length limit",
-  },
-  characterMeterWithinLimit: {
-    defaultMessage: "Within limit",
-    id: "UoGzrmcHW5",
-    description: "Character meter status when the CAT target translation fits its character limit",
-  },
-  characterMeterNearLimit: {
-    defaultMessage: "Near limit",
-    id: "QsoKChySj6",
+    defaultMessage: "{count, number} / {maxLength, number}",
+    id: "6Dd1j2XAok",
     description:
-      "Character meter status when the CAT target translation is close to its character limit",
-  },
-  characterMeterOverLimit: {
-    defaultMessage: "{count} over limit",
-    id: "UiifS496oN",
-    description:
-      "Character meter status when the CAT target translation exceeds its character limit by count characters",
-  },
-  characterMeterNoLimit: {
-    defaultMessage: "No limit",
-    id: "bD+BiR3Yjm",
-    description: "Character meter status when the CAT segment has no character limit",
+      "Characters used out of the most allowed, after how many are left or over the limit",
   },
   characterCountOnly: {
     defaultMessage: "{count, plural, one {# character} other {# characters}}",

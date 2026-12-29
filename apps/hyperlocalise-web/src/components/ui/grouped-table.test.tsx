@@ -91,11 +91,14 @@ function cellValue(cell: HTMLElement) {
   return cell.querySelector("[data-slot=table-cell-value]") ?? cell;
 }
 
+/** The cells of a row in order. The one that names the row is its header. */
+function cellsOf(row: HTMLElement) {
+  return [...row.querySelectorAll<HTMLElement>("th, td")];
+}
+
 function cellTexts(rowName: string) {
   const row = screen.getByRole("row", { name: new RegExp(rowName) });
-  return within(row)
-    .getAllByRole("cell")
-    .map((cell) => cellValue(cell).textContent);
+  return cellsOf(row).map((cell) => cellValue(cell).textContent);
 }
 
 describe("GroupedTable", () => {
@@ -141,9 +144,9 @@ describe("GroupedTable", () => {
   it("fills missing values with a placeholder without shifting other columns", () => {
     renderTable([nameColumn, countColumn, languagesColumn]);
 
-    const cells = within(screen.getByRole("row", { name: /Support/ })).getAllByRole("cell");
+    const cells = cellsOf(screen.getByRole("row", { name: /Support/ }));
     expect(cells).toHaveLength(3);
-    expect(cells[0]).toHaveTextContent("Support");
+    expect(screen.getByRole("rowheader", { name: "Support" })).toBe(cells[0]);
     expect(within(cells[2]).getByRole("img", { name: "No value" })).toBeInTheDocument();
     expect(within(cells[1]).getByRole("img", { name: "No value" })).toHaveTextContent("—");
   });
@@ -156,9 +159,9 @@ describe("GroupedTable", () => {
     expect(countHeader).toHaveClass("text-end", "w-36");
     expect(languagesHeader).toHaveClass("w-56", "break-words");
 
-    const [nameCell, countCell, languagesCell] = within(
+    const [nameCell, countCell, languagesCell] = cellsOf(
       screen.getByRole("row", { name: /Marketing/ }),
-    ).getAllByRole("cell");
+    );
     expect(nameCell).toHaveClass("font-medium", "text-foreground");
     expect(countCell).toHaveClass("text-end", "tabular-nums", "w-36");
     expect(cellValue(languagesCell).firstElementChild).toHaveClass("break-words");
@@ -204,7 +207,7 @@ describe("GroupedTable", () => {
 
     const { unmount: unmountEmpty } = renderTable(
       [nameColumn, countColumn],
-      [group({ items: [], count: 0, noResults: { title: "Nothing matches" } })],
+      [group({ items: [], count: 0, noResults: "Nothing matches" })],
     );
     expect(screen.getByText("Create your first memory").closest("td")).toHaveAttribute(
       "colspan",
@@ -215,7 +218,7 @@ describe("GroupedTable", () => {
 
     renderTable(
       [nameColumn, countColumn],
-      [group({ items: [], count: 0, isFiltered: true, noResults: { title: "Nothing matches" } })],
+      [group({ items: [], count: 0, isFiltered: true, noResults: "Nothing matches" })],
     );
     expect(screen.getByText("Nothing matches").closest("td")).toHaveAttribute("colspan", "2");
     expect(screen.queryByText("Create your first memory")).not.toBeInTheDocument();

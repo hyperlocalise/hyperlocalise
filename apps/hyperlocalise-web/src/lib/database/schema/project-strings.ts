@@ -403,6 +403,8 @@ export const projectTranslationComments = pgTable(
       onDelete: "set null",
     }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** When its author last changed the text. `updatedAt` moves on resolving too. */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

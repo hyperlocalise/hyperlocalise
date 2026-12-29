@@ -14,8 +14,13 @@
  */
 import type { ComponentProps } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InfoIcon } from "@phosphor-icons/react";
+import { useOpenRowInAddress } from "@/hooks/use-open-row-in-address";
+import { workspaceQaFindingsTableMessages as messages } from "./workspace-qa-findings-table.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   createProjectQaReportClient,
@@ -43,14 +48,24 @@ export function WorkspaceQaFindingsTable({
   promoteScope,
   canSendToIssueTracker = false,
   onOpenCheckSetting,
+  findings: listed,
+  isFiltered = false,
   ...props
 }: Omit<
   ComponentProps<typeof QaFindingsTable>,
-  "actions" | "renderReviewLink" | "renderQueryLink" | "renderCheckSetting" | "renderSendMenus"
+  | "actions"
+  | "renderReviewLink"
+  | "renderQueryLink"
+  | "renderCheckSetting"
+  | "renderSendMenus"
+  | "openId"
+  | "onOpenChange"
 > & {
   organizationSlug: string;
   projectId?: string;
   promoteScope: "workspace" | "project";
+  /** The list leaves findings out, so it doesn't add the finding of a link that is not in it. */
+  isFiltered?: boolean;
   /** Filing findings in Linear or Jira needs a role that approves translations. */
   canSendToIssueTracker?: boolean;
   /** Opens the settings at one check. Without it the details link to the project's QA page. */
@@ -59,6 +74,20 @@ export function WorkspaceQaFindingsTable({
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
   const api = client.qaReport.findings;
+  const intl = useIntl();
+  const [openId, openFinding] = useOpenRowInAddress("finding");
+  // A link can lead to a finding further down than the rows that are loaded.
+  const linkedQuery = useQuery({
+    queryKey: ["workspace-qa-findings", organizationSlug, "linked", openId],
+    enabled: Boolean(openId) && !isFiltered && !listed.some(({ id }) => id === openId),
+    queryFn: () =>
+      createWorkspaceQaReportClient(client).listFindings({
+        param: { organizationSlug },
+        query: { projectId, status: "all", search: openId!, limit: "1" },
+      }),
+  });
+  const linked = linkedQuery.isEnabled ? linkedQuery.data?.findings : undefined;
+  const findings = linked ? [...linked, ...listed] : listed;
 
   const actions: QaFindingActions = {
     explain: (id) => api.explain(organizationSlug, id),
@@ -90,9 +119,12 @@ export function WorkspaceQaFindingsTable({
     },
   };
 
-  return (
+  const table = (
     <QaFindingsTable
       {...props}
+      findings={findings}
+      openId={openId}
+      onOpenChange={openFinding}
       actions={actions}
       renderReviewLink={(finding) => <Link href={finding.editorHref} />}
       renderQueryLink={({ issueIdentifier, className }) => (
@@ -135,5 +167,17 @@ export function WorkspaceQaFindingsTable({
           : undefined
       }
     />
+  );
+
+  return linked?.length === 0 ? (
+    <>
+      <Alert announce="polite" size="compact">
+        <InfoIcon aria-hidden />
+        <AlertDescription>{intl.formatMessage(messages.linkedFindingGone)}</AlertDescription>
+      </Alert>
+      {table}
+    </>
+  ) : (
+    table
   );
 }

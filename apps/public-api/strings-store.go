@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
@@ -852,7 +852,7 @@ func (s *postgresStore) putTranslation(ctx context.Context, actor principal, pro
 		if err := rejectProtectedStrings(ctx, tx, scope, []string{stringID}); err != nil {
 			return err
 		}
-		if maxLength != nil && *maxLength > 0 && utf8.RuneCountInString(input.Text) > *maxLength {
+		if maxLength != nil && *maxLength > 0 && segmentvalidate.TranslationLength(input.Text, segmentvalidate.MessageFormatAuto) > *maxLength {
 			return errTranslationTooLong
 		}
 		if err := rejectIfStringLocked(ctx, tx, actor, scope, stringID, locale); err != nil {

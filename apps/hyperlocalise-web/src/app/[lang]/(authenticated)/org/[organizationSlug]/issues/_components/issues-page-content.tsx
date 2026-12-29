@@ -23,7 +23,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { buildIssueDetailHref } from "../../_components/issue-detail/issue-detail-utils";
-import { WorkspaceIssueBulkActionBar } from "../../_components/workspace-issue-bulk-action-bar";
+import { WorkspaceIssueActions } from "../../_components/workspace-issue-actions";
 import { IssueListToolbar } from "@/packages/queries/tracking-queries/issue-list-toolbar";
 import {
   isIssueListFiltered,
@@ -31,7 +31,6 @@ import {
   issueListStateToApiQuery,
 } from "../../_components/issue-list-url-state";
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../_components/use-issue-list-url-state";
 import { IssuesActions } from "./issues-actions";
@@ -146,6 +145,10 @@ export function IssuesPageContent({
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,
         priority: issue.priority ?? null,
+        issueType: issue.issueType,
+        sourcePath: issue.sourcePath,
+        segmentId: issue.segmentId,
+        translationKeyId: issue.translationKeyId,
       })),
     [issues],
   );
@@ -160,20 +163,6 @@ export function IssuesPageContent({
       resetSelectionForFilterChange();
     }
   }, [filterKey, resetSelectionForFilterChange]);
-
-  const {
-    runBulkAction,
-    isPending: isBulkPending,
-    pendingCount,
-    countedProgress,
-    actionResult,
-    actionFailure,
-  } = useIssueBulkActions({
-    organizationSlug,
-    onSettled: selection.applyBulkResult,
-  });
-
-  const bulkIssues = selection.selectedTargets;
 
   const created = useDoneMark();
   const [createdIssueId, setCreatedIssueId] = useState<string | null>(null);
@@ -195,87 +184,75 @@ export function IssuesPageContent({
   };
 
   return (
-    <IssuesPageView
+    <WorkspaceIssueActions
       organizationSlug={organizationSlug}
-      issues={issues}
-      summary={summary}
-      isLoading={issuesQuery.isLoading}
-      isError={issuesQuery.isError}
-      isFetchingMore={issuesQuery.isFetchingNextPage}
+      issues={listIssues}
+      selection={selection}
       hasMore={hasMore}
-      activeStatus={state.status}
-      isFiltered={isIssueListFiltered(state)}
-      locales={localeOptions}
-      canEditIssues={canEditIssues}
-      selectionEnabled={canEditIssues}
-      isIssueSelected={(issue) => selection.isIssueSelected(issue)}
-      selectionDisabled={isBulkPending}
-      disableInlineEdits={!canEditIssues || selection.someSelected || isBulkPending}
-      onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
-      bulkActionBar={
-        canEditIssues ? (
-          <WorkspaceIssueBulkActionBar
-            organizationSlug={organizationSlug}
-            selectedCount={selection.selectedCount}
-            loadedCount={listIssues.length}
-            hasMore={hasMore}
-            selectedProjectIds={selection.selectedProjectIds}
-            selectionLimitReached={selection.selectionLimitReached}
-            isPending={isBulkPending}
-            pendingCount={pendingCount}
-            countedProgress={countedProgress}
-            actionResult={actionResult}
-            actionFailure={actionFailure}
-            onSelectAllLoaded={selection.selectAllLoaded}
-            onClearSelection={selection.clearSelection}
-            onAssign={(assigneeUserId) =>
-              runBulkAction({ action: "assign", assigneeUserId, issues: bulkIssues })
-            }
-            onUnassign={() => runBulkAction({ action: "unassign", issues: bulkIssues })}
-            onSetStatus={(status) =>
-              runBulkAction({ action: "set_status", status, issues: bulkIssues })
-            }
-            onSetPriority={(priority) =>
-              runBulkAction({ action: "set_priority", priority, issues: bulkIssues })
-            }
-            onSetIssueType={(issueType) =>
-              runBulkAction({ action: "set_issue_type", issueType, issues: bulkIssues })
-            }
-          />
-        ) : null
-      }
-      newIssueId={created.labelAt() ? createdIssueId : null}
-      onIssueRowClick={openIssueRow}
-      filterBar={
-        <IssueListToolbar
-          state={state}
-          searchDraft={searchDraft}
-          onSearchDraftChange={setSearchDraft}
-          onStateChange={updateState}
-          onClearFilters={clearFilters}
-          savedViews={savedViews}
-          projects={projectsQuery.data ?? []}
-          locales={localeOptions}
-          searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}
-          actions={
-            canEditIssues ? (
-              <IssuesActions
-                organizationSlug={organizationSlug}
-                onIssuesChanged={refreshIssues}
-                createdLabel={created.labelAt()}
-                onIssueCreated={async (issue) => {
-                  await refreshIssues();
-                  setCreatedIssueId(issue.id);
-                  created.show(intl.formatMessage(doneMarkMessages.created));
-                }}
-              />
-            ) : null
+    >
+      {({ bulkActionBar, editing, isPending }) => (
+        <IssuesPageView
+          organizationSlug={organizationSlug}
+          issues={issues}
+          summary={summary}
+          isLoading={issuesQuery.isLoading}
+          isError={issuesQuery.isError}
+          isFetchingMore={issuesQuery.isFetchingNextPage}
+          hasMore={hasMore}
+          activeStatus={state.status}
+          nothingFound={
+            isIssueListFiltered(state)
+              ? {
+                  query: state.search,
+                  isFiltered: isIssueListFiltered({ ...state, search: "" }),
+                  onClearSearch: () => setSearchDraft(""),
+                  onClearFilters: () => clearFilters({ keepSearch: true }),
+                }
+              : null
           }
+          locales={localeOptions}
+          canEditIssues={canEditIssues}
+          selectionEnabled={canEditIssues}
+          isIssueSelected={(issue) => selection.isIssueSelected(issue)}
+          selectionDisabled={isPending}
+          disableInlineEdits={!canEditIssues || selection.someSelected || isPending}
+          onIssueSelectionChange={(issue, checked) => selection.toggleIssue(issue, checked)}
+          bulkActionBar={bulkActionBar}
+          editing={canEditIssues ? editing : undefined}
+          newIssueId={created.labelAt() ? createdIssueId : null}
+          onIssueRowClick={openIssueRow}
+          filterBar={
+            <IssueListToolbar
+              state={state}
+              searchDraft={searchDraft}
+              onSearchDraftChange={setSearchDraft}
+              onStateChange={updateState}
+              onClearFilters={() => clearFilters()}
+              savedViews={savedViews}
+              projects={projectsQuery.data ?? []}
+              locales={localeOptions}
+              searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}
+              actions={
+                canEditIssues ? (
+                  <IssuesActions
+                    organizationSlug={organizationSlug}
+                    onIssuesChanged={refreshIssues}
+                    createdLabel={created.labelAt()}
+                    onIssueCreated={async (issue) => {
+                      await refreshIssues();
+                      setCreatedIssueId(issue.id);
+                      created.show(intl.formatMessage(doneMarkMessages.created));
+                    }}
+                  />
+                ) : null
+              }
+            />
+          }
+          onLoadMore={() => {
+            void issuesQuery.fetchNextPage();
+          }}
         />
-      }
-      onLoadMore={() => {
-        void issuesQuery.fetchNextPage();
-      }}
-    />
+      )}
+    </WorkspaceIssueActions>
   );
 }

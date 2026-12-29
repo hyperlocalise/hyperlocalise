@@ -17,10 +17,12 @@ import { expect, fn, within } from "storybook/test";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 import { OverviewPage } from "./overview-page";
 import {
   overviewAssignmentsFixture,
   overviewAttentionStateFixture,
+  overviewFailedJobsStateFixture,
   overviewCaughtUpSnapshotFixture,
   overviewCaughtUpStateFixture,
   overviewDefaultStateFixture,
@@ -54,6 +56,14 @@ const meta = {
       <a href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
         {children}
       </a>
+    ),
+    // The page shows its figures on this picture, so the stories do too.
+    metricsBackground: (
+      <img
+        src="/images/mesh/mesh-gradient-1784864145512.jpg"
+        alt=""
+        className="absolute inset-0 size-full object-cover"
+      />
     ),
     overview: overviewFixture,
     adaptive: overviewDefaultStateFixture,
@@ -106,7 +116,21 @@ export const AtRisk: Story = {
       canvas.getByText("3 items need your attention across 2 projects."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^Assign: Checkout/ })).toBeInTheDocument();
-    await expect(canvas.getByText(/^Overdue, /)).toBeInTheDocument();
+    // The late job, and in the table the project that it belongs to.
+    await expect(canvas.getAllByText(/^Overdue, /).length).toBeGreaterThan(1);
+  },
+};
+
+/** A dismissed failure stays in its place with Undo. */
+export const FailedJobs: Story = {
+  args: {
+    adaptive: overviewFailedJobsStateFixture,
+    failureDismissal: { onSetDismissed: async () => undefined, onReload: async () => undefined },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /^Dismiss: en-US.json/ }));
+    await expect(canvas.getByText("Dismissed")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Undo: en-US.json/ })).toBeInTheDocument();
   },
 };
 
@@ -217,7 +241,7 @@ export const AllCaughtUp: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("You’re all caught up. All 14 languages have been reviewed."),
+      canvas.getByText("You’re all caught up. All 14 languages are approved."),
     ).toBeInTheDocument();
     await expect(canvas.queryByText("View queries")).not.toBeInTheDocument();
   },
@@ -297,5 +321,21 @@ export const LoadError: Story = {
     await expect(
       canvas.getAllByText("Couldn't load the workspace overview.").length,
     ).toBeGreaterThan(0);
+  },
+};
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <OverviewPage {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "section", "main > section", "main > section:nth-of-type(2)"],
+      loadedText: "Missing CTA on checkout",
+      isSecondVisit: true,
+    });
   },
 };

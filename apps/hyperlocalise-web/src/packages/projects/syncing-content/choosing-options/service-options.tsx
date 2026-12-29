@@ -294,6 +294,7 @@ function ContainerOption({
   return (
     <OptionRow
       label={label}
+      unsaved={form.changed.has("container")}
       error={
         showMissing && form.missing.has("container") ? (
           <FormattedMessage {...words.required} />
@@ -422,6 +423,7 @@ export function ServiceOptions({
       {setup.account === "workspace" ? (
         <OptionRow
           label={connectionLabel}
+          unsaved={form.changed.has("repository")}
           error={
             form.isRepositoryMissing ? (
               <FormattedMessage {...messages.errorServiceConnectionRemoved} />
@@ -469,6 +471,7 @@ export function ServiceOptions({
       ) : null}
       <OptionRow
         label={label}
+        unsaved={form.changed.has("items")}
         error={
           form.canManage && problem ? (
             <>

@@ -4,6 +4,7 @@ The sections of the project settings page that belong to the project itself, and
 
 - `project-settings-nav.tsx`: `ProjectSettingsNav`, the menu of sections, with a mark on unsaved ones
 - `general-settings.tsx`, `style-guide-settings.tsx`, `locales-settings.tsx`: name and identifier, style guide, languages
+- `use-locales-setting.ts`: `useLocalesSetting`, saves the languages at once and asks before some are removed
 - `project-target-locale-removal.ts`, `project-target-locale-removal-dialog.tsx`: finds removed languages and asks first
 - `project-source-details.tsx`: `ProjectSourceDetails`, where a project of a connected TMS comes from
 - `default-job-template-settings.tsx`: `DefaultJobTemplateSettings`, the template new jobs start with
@@ -11,14 +12,12 @@ The sections of the project settings page that belong to the project itself, and
 - `project-native-connect-cli-panel.tsx`: `ProjectNativeConnectCliPanel`, the config for the command line
 
 ```tsx
-<GeneralSettings
-  values={values}
-  errors={errors}
-  onChange={(name, value) => change(name, value)}
-  onSubmit={save}
-  {...rest}
-/>
+const name = useTextSetting({ saved: project.name, onSave: saveName, failed });
+
+<GeneralSettings name={name} identifier={identifier} description={description} {...rest} />;
 ```
+
+Each setting is saved by itself. The page holds their state, so what is typed outlives a visit to another section.
 
 It looks like the workspace settings: `SettingsLayoutFrame` and `SettingsPageBody` around it, a visible `PageHeader`
 for each section, and `SettingsSection` with `SettingsItem` rows inside.

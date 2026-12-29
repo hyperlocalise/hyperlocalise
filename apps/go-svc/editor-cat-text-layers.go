@@ -227,6 +227,7 @@ func (api *editorCatAPI) postProjectImageTextLayers(r *http.Request, actor edito
 				"file_id":    file.ID,
 			},
 		},
+		Records: meterForProject(project.ID, "file", file.ID, irisTokenRecords(meterAgentTokens, reply.usage())),
 	})
 	return map[string]any{"textLayers": layers}, http.StatusOK, nil
 }

@@ -37,6 +37,8 @@ import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-r
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
+import { undoTranslationsMessages } from "@/packages/jobs/completing-jobs/undo-translations-dialog.messages";
+import { undoJobButtonMessages } from "@/packages/jobs/following-jobs/undo-job-button.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
@@ -62,6 +64,14 @@ import {
   seedStringsTask,
   showFilesPanel,
 } from "../helpers/content-editor-fixture";
+import {
+  addSourceFile,
+  signInToNewWorkspace,
+  startFileJob,
+  translateByHand,
+  waitForFileJob,
+} from "../helpers/file-job-fixture";
+import { languageName } from "../helpers/project-overview";
 import { fillTitle, pickProofreader, pickTranslator } from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
 import {
@@ -69,6 +79,7 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import {
+  activityRow,
   chooseJobAction,
   confirmInDialog,
   displayNameOf,
@@ -130,6 +141,12 @@ async function pickReferenceFile(page: Page, scope: Page | Locator, name: string
   ).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
 }
 
+/** The text a row of Activity marks as removed (`del`) or added (`ins`), without its hidden label. */
+async function markedText(row: Locator, mark: "del" | "ins") {
+  const marked = await row.locator(mark).allInnerTexts();
+  return marked.map((text) => text.split("\n").at(-1)).join("");
+}
+
 /** Expects the page to offer none of Retry, Cancel and Mark as failed. */
 async function expectNoManagerActions(page: Page) {
   for (const message of [jobActionsMessages.retryJob, jobActionsMessages.moreActions]) {
@@ -140,7 +157,7 @@ async function expectNoManagerActions(page: Page) {
 describe("the job page", () => {
   useE2eBrowser();
 
-  // @journey manage.reassign > manage.due
+  // @journey manage.reassign > manage.due > manage.history
   it(
     "saves a new title, description, due date and assignee, tells the new assignee, and lists each in Activity",
     async () => {
@@ -255,22 +272,44 @@ describe("the job page", () => {
       ]) {
         await expectActivity(page, uiText(message, { name: adminName }));
       }
-      expect(await readActionEvents(taskId)).toEqual([
-        { type: "job_details_changed", actorUserId: project.userId, payload: { field: "title" } },
-        {
+      // A row says what the field was and what it is. A description can be as long as a page, so
+      // its row only says that it changed.
+      const changedTo = async (message: MessageDescriptor) => {
+        const row = activityRow(page, uiText(message, { name: adminName })).first();
+        return { before: await markedText(row, "del"), after: await markedText(row, "ins") };
+      };
+      const titleChange = await changedTo(jobActivityViewMessages.jobTitleChanged);
+      expect(titleChange.before).toBe("");
+      expect(titleChange.after).toContain("for the spring sale");
+      const dueChange = await changedTo(jobActivityViewMessages.jobDueDateChanged);
+      expect(dueChange.before).toBe("");
+      expect(dueChange.after).toContain("2027");
+      expect(await changedTo(jobActivityViewMessages.jobDescriptionChanged)).toEqual({
+        before: "",
+        after: "",
+      });
+      expect(await changedTo(jobActivityViewMessages.jobAssigneeChanged)).toEqual({
+        before: first.displayName,
+        after: second.displayName,
+      });
+      const { dueAt } = await readJob(taskId);
+      const changes = await readActionEvents(taskId);
+      expect(changes.map(({ type, actorUserId }) => ({ type, actorUserId }))).toEqual(
+        Array.from({ length: 4 }, () => ({
           type: "job_details_changed",
           actorUserId: project.userId,
-          payload: { field: "description" },
-        },
+        })),
+      );
+      const dueDatePayload = changes[2]!.payload as { to: string };
+      expect(Date.parse(dueDatePayload.to)).toBe(dueAt!.getTime());
+      expect(changes.map(({ payload }) => payload)).toEqual([
+        { field: "title", from: "Checkout strings", to: "Checkout strings for the spring sale" },
+        { field: "description" },
+        { field: "due_date", from: null, to: dueDatePayload.to },
         {
-          type: "job_details_changed",
-          actorUserId: project.userId,
-          payload: { field: "due_date" },
-        },
-        {
-          type: "job_details_changed",
-          actorUserId: project.userId,
-          payload: { field: "assignee" },
+          field: "assignee",
+          from: { kind: "user", userId: first.userId },
+          to: { kind: "user", userId: second.userId },
         },
       ]);
 
@@ -457,6 +496,84 @@ describe("the job page", () => {
       expect(await readRevisionCounts(project.projectId)).toEqual({ broken: 1, fine: 1 });
 
       await expectActivity(page, uiText(jobActivityViewMessages.jobRetried, { name: adminName }));
+    },
+    AI_TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.file > ai.done > ai.undo
+  it(
+    "undoes what a finished AI job translated, first in one language and then the rest, and keeps a person's edit",
+    async () => {
+      const page = getE2ePage();
+      const workspace = await signInToNewWorkspace();
+      const file = await addSourceFile(workspace, {
+        strings: { back: "Back to the cart", pay: "Pay now", thanks: "Thank you" },
+        targetLocales: ["fr-FR", "de-DE"],
+      });
+      const { project, projectId } = file;
+      const managerName = await displayNameOf(project.userId);
+      const jobId = await startFileJob(file);
+      expect((await waitForFileJob(jobId)).status).toBe("succeeded");
+      const texts = async (locale: string) =>
+        Object.fromEntries(
+          (await readSavedTranslations(projectId, locale)).map(({ key, text }) => [key, text]),
+        );
+      expect(await texts("de-DE")).toEqual({
+        back: "[de-DE] Back to the cart",
+        pay: "[de-DE] Pay now",
+        thanks: "[de-DE] Thank you",
+      });
+      await translateByHand(file, "pay", "Payer maintenant");
+
+      await openJobPage(page, project, jobId);
+      await chooseJobAction(page, jobActionsMessages.undoTranslations);
+      const question = page.getByRole("alertdialog", {
+        name: uiText(undoTranslationsMessages.title),
+      });
+      await question
+        .getByRole("combobox", { name: uiText(undoTranslationsMessages.language), exact: true })
+        .click();
+      await page
+        .getByRole("option")
+        .filter({ hasText: languageName("de-DE") })
+        .click();
+      await confirmInDialog(page, undoTranslationsMessages.confirm);
+      await page
+        .getByText(uiText(undoTranslationsMessages.undone, { count: 3 }), { exact: true })
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+
+      // A string that had no translation before the job has none again. French is as it was.
+      expect(await texts("de-DE")).toEqual({ back: "", pay: "", thanks: "" });
+      expect(await texts("fr-FR")).toEqual({
+        back: "[fr-FR] Back to the cart",
+        pay: "Payer maintenant",
+        thanks: "[fr-FR] Thank you",
+      });
+      await expectActivity(
+        page,
+        uiText(jobActivityViewMessages.jobUndoneLanguages, {
+          name: managerName,
+          languages: languageName("de-DE"),
+        }),
+      );
+
+      // The button at the run undoes all that is left, which leaves out the string a person changed.
+      const undoRest = page.getByRole("button", {
+        name: uiText(undoJobButtonMessages.undo, { count: 2 }),
+        exact: true,
+      });
+      await undoRest.click({ timeout: UI_TIMEOUT_MS });
+      await confirmInDialog(page, undoJobButtonMessages.confirm);
+      await vi.waitFor(async () => {
+        expect(await texts("fr-FR")).toEqual({ back: "", pay: "Payer maintenant", thanks: "" });
+      }, SAVED);
+      await expectActivity(page, uiText(jobActivityViewMessages.jobUndone, { name: managerName }));
+      await undoRest.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(
+        (await readActionEvents(jobId)).filter(({ type }) => type === "job_undone"),
+      ).toHaveLength(2);
+      // The job itself stays as it ended.
+      expect((await readJob(jobId)).status).toBe("succeeded");
     },
     AI_TEST_TIMEOUT_MS,
   );

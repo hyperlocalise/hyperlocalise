@@ -232,23 +232,23 @@ describe("Translating designs with the Figma plugin", () => {
 
       home.name = "Start";
       file.root.name = "Website 2027";
-      home.layer("Sign out").characters = "Log out";
+      home.layer("Sign out").characters = "Sign out";
       const secondPath = await uploadPage(plugin, project, home);
       expect(secondPath).toMatch(/^figma\/files\/website-2027-\w{8}\/start-.+\.json$/);
       expect(secondPath).not.toBe(firstPath);
 
       // The unchanged text keeps its translation. The changed one has none yet.
       const early = await plugin.apply(home, "fr-FR", "copy");
-      expect(early.texts()).toEqual(["[fr-FR] Welcome back", "Log out"]);
+      expect(early.texts()).toEqual(["[fr-FR] Welcome back", "Sign out"]);
 
       // A person translates the new file, without a job from the plugin.
       await openContentEditor(page, project, secondPath);
-      const row = editorRow(page, "Log out");
+      const row = editorRow(page, "Sign out");
       await typeTranslation(page, row, "Se déconnecter");
       await approveTranslation(row);
       await vi.waitFor(async () => {
         const texts = await readTexts(project.projectId, secondPath);
-        expect(texts["Log out"]).toEqual({ text: "Se déconnecter", status: "approved" });
+        expect(texts["Sign out"]).toEqual({ text: "Se déconnecter", status: "approved" });
       }, SAVED);
       const copy = await plugin.apply(home, "fr-FR", "copy");
       expect(copy.name).toBe("Start — fr-FR");

@@ -87,6 +87,70 @@ export const Streaming: Story = {
   },
 };
 
+const jobPart = (targetLocales: string[]) => ({
+  type: "tool-createTranslationJob" as const,
+  toolCallId: "create-job",
+  state: "output-available" as const,
+  input: { type: "string", targetLocales },
+  output: { success: true, jobId: "job_1", status: "enqueued" },
+});
+const reactPart = {
+  type: "tool-react" as const,
+  toolCallId: "react",
+  state: "output-available" as const,
+  input: { emoji: "❤️" },
+  output: { shown: true },
+};
+
+/** The flags are the languages the agent took on. A thank-you gets a heart and no reply. */
+export const Reactions: Story = {
+  args: {
+    messages: [
+      messagesFixture[0],
+      {
+        ...messagesFixture[1],
+        text: "I created translation jobs for French and German. Both use your Website glossary.",
+        parts: [
+          jobPart(["fr-FR", "de-DE"]),
+          {
+            type: "text",
+            text: "I created translation jobs for French and German. Both use your Website glossary.",
+          },
+        ],
+      },
+      { ...messagesFixture[0], id: "msg_thanks", text: "Perfect, thank you!" },
+      { ...messagesFixture[1], id: "msg_heart", text: "❤️", parts: [reactPart] },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Hyperlocalise took on French (France) and German (Germany)"),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText("Hyperlocalise reacted with a heart")).toBeInTheDocument();
+    // Only the first reply has a row.
+    await expect(canvas.getAllByText("Hyperlocalise")).toHaveLength(1);
+  },
+};
+
+/** The server has started on the message. */
+export const PickedUp: Story = {
+  args: {
+    messages: [messagesFixture[0]],
+    isStreaming: true,
+    streamedAssistant: createStreamedAssistantMessage({
+      message: {
+        id: "stream-picked-up",
+        role: "assistant",
+        parts: [{ type: "data-status", data: { message: "Thinking…" } }],
+      },
+    }),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Hyperlocalise is on it")).toBeInTheDocument();
+    await expect(canvas.getByRole("status")).toHaveTextContent("Thinking…");
+  },
+};
+
 /** Before the first words of a reply arrive. */
 export const Working: Story = {
   args: {

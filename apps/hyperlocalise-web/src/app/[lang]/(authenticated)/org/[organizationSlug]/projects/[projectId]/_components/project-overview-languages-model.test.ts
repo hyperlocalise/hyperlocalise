@@ -21,9 +21,8 @@ import {
   countLanguagesByFilter,
   deriveLanguageStatus,
   filterLanguageRows,
-  paginate,
   wordProgressTotals,
-  type LanguageSort,
+  openJobsByLocale,
 } from "./project-overview-languages-model";
 import { projectOverviewJobsFixture } from "./project-overview.fixture";
 
@@ -83,6 +82,12 @@ describe("deriveLanguageStatus", () => {
     expect(deriveLanguageStatus(words, [queued]).kind).toBe("translating");
   });
 
+  it("leaves out a failure that is settled", () => {
+    const settled = job({ id: "a", status: "failed", failureSettled: true });
+    expect(openJobsByLocale([settled]).size).toBe(0);
+    expect(openJobsByLocale([{ ...settled, failureSettled: false }]).size).toBeGreaterThan(0);
+  });
+
   it("shows a retried job as queued for retry", () => {
     const retried = { ...job({ id: "a", status: "queued" }), retried: true };
     const words = row("de", { total: 10, translated: 0, approved: 0 });
@@ -110,42 +115,12 @@ describe("language rows", () => {
     });
   });
 
-  it("filters by status and search, then sorts", () => {
+  it("filters by status and search, in name order", () => {
     expect(
-      filterLanguageRows(rows, { query: "", filter: "all", sort: "za" }).map((item) => item.label),
-    ).toEqual(["Spanish", "German", "French"]);
-    expect(
-      filterLanguageRows(rows, { query: "ger", filter: "needs-review", sort: "az" }),
-    ).toHaveLength(1);
-    expect(filterLanguageRows(rows, { query: "ger", filter: "approved", sort: "az" })).toEqual([]);
-  });
-
-  it("sorts by progress, with equal languages in name order", () => {
-    const byProgress = [
-      { locale: "fr-FR", label: "French", translated: 40, approved: 10 },
-      { locale: "es-ES", label: "Spanish", translated: 0, approved: 0 },
-      { locale: "nl-NL", label: "Dutch", translated: 40, approved: 20 },
-      { locale: "de-DE", label: "German", translated: 0, approved: 0 },
-    ].map(({ locale, label, translated, approved }) => ({
-      ...rows[0]!,
-      row: row(locale, { total: 100, translated, approved }),
-      label,
-      translatedPercent: translated,
-      approvedPercent: approved,
-    }));
-    const labels = (sort: LanguageSort) =>
-      filterLanguageRows(byProgress, { query: "", filter: "all", sort }).map(({ label }) => label);
-    expect(labels("least-translated")).toEqual(["German", "Spanish", "French", "Dutch"]);
-    expect(labels("most-translated")).toEqual(["Dutch", "French", "German", "Spanish"]);
-  });
-});
-
-describe("paginate", () => {
-  it("clamps the page and reports the visible range", () => {
-    const items = Array.from({ length: 32 }, (_, index) => index);
-    expect(paginate(items, 1, 6)).toMatchObject({ page: 1, pageCount: 6, first: 1, last: 6 });
-    expect(paginate(items, 9, 6)).toMatchObject({ page: 6, first: 31, last: 32 });
-    expect(paginate([], 1, 6)).toMatchObject({ page: 1, pageCount: 1, first: 0, last: 0 });
+      filterLanguageRows(rows.toReversed(), { query: "", filter: "all" }).map(({ label }) => label),
+    ).toEqual(["French", "German", "Spanish"]);
+    expect(filterLanguageRows(rows, { query: "ger", filter: "needs-review" })).toHaveLength(1);
+    expect(filterLanguageRows(rows, { query: "ger", filter: "approved" })).toEqual([]);
   });
 });
 

@@ -20,11 +20,6 @@ export const rolePermissionsPageViewMessages = defineMessages({
     id: "0pg6zXLFtI",
     description: "Role permissions page heading",
   },
-  backToMembers: {
-    defaultMessage: "Members",
-    id: "gMK6GFoBBA",
-    description: "Back link from role permissions to the members list",
-  },
   matrixAriaLabel: {
     defaultMessage: "Role permission matrix",
     id: "Fe6NxNaeWi",
@@ -91,8 +86,8 @@ export const rolePermissionsPageViewMessages = defineMessages({
     description: "Permission row for approving reviews",
   },
   rowApproveWriteBack: {
-    defaultMessage: "Approve write-back",
-    id: "Y/Ta4tMAG1",
+    defaultMessage: "Approve pushes",
+    id: "bucTgDmXQD",
     description: "Permission row for approving write-back",
   },
   rowCreateProjects: {
@@ -121,8 +116,8 @@ export const rolePermissionsPageViewMessages = defineMessages({
     description: "Permission row for editing glossaries",
   },
   rowEditMemories: {
-    defaultMessage: "Edit memories",
-    id: "1gdAJhh6Lk",
+    defaultMessage: "Edit translation memories",
+    id: "l7TGD9EfKf",
     description: "Permission row for editing translation memories",
   },
   rowEditDictionaries: {

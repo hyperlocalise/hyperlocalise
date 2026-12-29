@@ -43,7 +43,6 @@ const meta = {
     assignedJobs: [...myJobs, ...relatedJobs],
     availableJobs: [],
     createdJobs: [],
-    hasFilters: false,
     isAssignedLoading: false,
     isCreatedLoading: false,
     now: storyNow,

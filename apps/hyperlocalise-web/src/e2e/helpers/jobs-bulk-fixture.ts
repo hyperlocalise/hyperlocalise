@@ -107,6 +107,7 @@ export type StoredTask = {
   status: string;
   ownerUserId: string | null;
   dueAt: Date | null;
+  isUrgent: boolean;
 };
 
 /** The tasks as stored now, in the order asked; a deleted task is left out. */
@@ -117,6 +118,7 @@ export async function readTasks(tasks: readonly SeededTask[]): Promise<StoredTas
       status: schema.jobs.status,
       ownerUserId: schema.jobs.ownerUserId,
       dueAt: schema.jobs.dueAt,
+      isUrgent: schema.jobs.isUrgent,
     })
     .from(schema.jobs)
     .where(

@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { useSelectionResult } from "@/components/ui/selection-result";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -24,25 +26,19 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { LoadError } from "@/components/ui/load-error";
 import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 
+import { CellText } from "@/components/ui/cell-text";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
-import { useRangeSelection } from "@/hooks/use-range-selection";
 import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Text } from "@/components/ui/typography";
+import { RowName } from "@/components/ui/row-name";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import { glossaryTermUsageStatus } from "@/lib/glossary/glossary-term-properties";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Language } from "@/components/ui/language";
@@ -85,6 +81,7 @@ const proposalKey = (proposal: GlossaryProposal) => proposal.termId;
 /** Terms waiting for a glossary manager to approve or reject them. */
 export function GlossaryProposalsTable({
   proposals,
+  total,
   status,
   loadError,
   retrying,
@@ -96,6 +93,8 @@ export function GlossaryProposalsTable({
   onReview,
 }: {
   proposals: readonly GlossaryProposal[];
+  /** Every term that waits, also those not loaded yet. */
+  total: number;
   status: "loading" | "failed" | "ready";
   /** What went wrong, when the status is "failed". */
   loadError?: string;
@@ -111,6 +110,7 @@ export function GlossaryProposalsTable({
   ) => Promise<{ reviewedTermIds: readonly string[]; skippedTermIds: readonly string[] }>;
 }) {
   const intl = useIntl();
+  const table = useTableLayout("glossary-proposals");
   const failure = useFailureNotice();
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [reviewing, setReviewing] = useState(false);
@@ -172,20 +172,6 @@ export function GlossaryProposalsTable({
   /** The row to show a failure in. The bar shows it for selected terms. */
   const failedTermId =
     reviewedIds.length === 1 && !selectedIds.has(reviewedIds[0]!) ? reviewedIds[0] : null;
-  const select = useRangeSelection({
-    ids: proposals.map(({ termId }) => termId),
-    selectedCount: selected.length,
-    onSelect: (termIds, checked) =>
-      setSelectedIds((current) => {
-        const next = new Set(current);
-        for (const termId of termIds) {
-          if (checked) next.add(termId);
-          else next.delete(termId);
-        }
-        return next;
-      }),
-  });
-
   if (status === "loading") {
     return (
       <Box display="grid" spacing="1u" aria-busy="true">
@@ -222,173 +208,167 @@ export function GlossaryProposalsTable({
     );
   }
 
-  const allSelected = proposals.length > 0 && selected.length === proposals.length;
   const termIds = selected.map(({ termId }) => termId);
 
+  const sourceOf = ({ source }: GlossaryProposal) =>
+    intl.formatMessage(SOURCE_MESSAGES[source] ?? messages.sourceContributor);
+  const proposerOf = ({ proposedBy }: GlossaryProposal) =>
+    proposedBy?.displayName ?? intl.formatMessage(messages.someone);
+  const columns: GroupedTableColumn<GlossaryProposal>[] = [
+    {
+      id: "term",
+      label: intl.formatMessage(messages.columnTerm),
+      primary: true,
+      sortValue: ({ term }) => term,
+      cell: ({ term, locale }) => (
+        <RowName name={term} fullName={term} detail={<Language locale={locale} show="name" />} />
+      ),
+    },
+    {
+      id: "adds",
+      label: intl.formatMessage(messages.columnAdds),
+      width: "wide",
+      minRem: 12,
+      maxRem: 24,
+      sortValue: (proposal) => proposalEffect(proposal, intl),
+      cell: (proposal) => <CellText>{proposalEffect(proposal, intl)}</CellText>,
+    },
+    {
+      id: "reason",
+      label: intl.formatMessage(messages.columnReason),
+      width: "text",
+      minRem: 12,
+      maxRem: 40,
+      sortValue: ({ reason }) => reason,
+      cell: ({ reason }) => reason && <CellText lang="">{reason}</CellText>,
+    },
+    {
+      id: "source",
+      label: intl.formatMessage(messages.columnSource),
+      kind: "choice",
+      width: "compact",
+      minRem: 6.5,
+      sortValue: sourceOf,
+      cell: sourceOf,
+    },
+    {
+      id: "proposed-by",
+      label: intl.formatMessage(messages.columnProposed),
+      width: "medium",
+      minRem: 8.5,
+      sortValue: proposerOf,
+      cell: (proposal) => (
+        <Row spacing="1u" alignY="center" constrainChildren={false}>
+          <PersonAvatar
+            name={proposerOf(proposal)}
+            userId={proposal.proposedBy?.userId}
+            avatarUrl={proposal.proposedBy?.avatarUrl}
+          />
+          <CellText tone="subtle">{proposerOf(proposal)}</CellText>
+        </Row>
+      ),
+    },
+    {
+      id: "proposed",
+      label: intl.formatMessage(messages.columnDate),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: ({ createdAt }) => Date.parse(createdAt),
+      cell: ({ createdAt }) => <RelativeTime value={createdAt} />,
+    },
+    ...(canReview
+      ? [
+          {
+            id: "actions",
+            label: intl.formatMessage(messages.columnActions),
+            hideLabel: true,
+            actions: true,
+            align: "end",
+            width: "medium",
+            cell: ({ termId, term }: GlossaryProposal) => (
+              <Row spacing="1u" alignX="end" alignY="center" constrainChildren={false}>
+                {reviewedRow.markAt(termId) ?? (
+                  <>
+                    <RejectProposalsPopover
+                      count={1}
+                      disabled={reviewing}
+                      trigger={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          aria-label={intl.formatMessage(messages.rejectTerm, { term })}
+                        >
+                          <XIcon data-icon="inline-start" />
+                          <FormattedMessage {...messages.reject} />
+                        </Button>
+                      }
+                      onReject={(rejection) =>
+                        void review({ termIds: [termId], decision: "reject", ...rejection })
+                      }
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={reviewing}
+                      aria-label={intl.formatMessage(messages.approveTerm, { term })}
+                      onClick={() => void review({ termIds: [termId], decision: "approve" })}
+                    >
+                      <CheckIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.approve} />
+                    </Button>
+                  </>
+                )}
+              </Row>
+            ),
+          } satisfies GroupedTableColumn<GlossaryProposal>,
+        ]
+      : []),
+  ];
+
   return (
-    <Rows tagName="section" spacing="1.5u" aria-labelledby="glossary-proposals-heading">
+    <Rows tagName="section" spacing="2u" aria-labelledby="glossary-proposals-heading">
       <VisuallyHidden tagName="h2" id="glossary-proposals-heading">
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
-      <Table minWidth="xlarge" stackBelow="small" frame="outline">
-        <TableHeader>
-          <TableRow>
-            {canReview ? (
-              <TableHead width="icon">
-                <Checkbox
-                  checked={allSelected || (selected.length > 0 && "indeterminate")}
-                  disabled={reviewing}
-                  onCheckedChange={allSelected ? clearSelection : selectAll}
-                  aria-label={intl.formatMessage(messages.selectAll)}
-                />
-              </TableHead>
-            ) : null}
-            <ColumnHeader message={messages.columnTerm} />
-            <ColumnHeader message={messages.columnAdds} />
-            <ColumnHeader message={messages.columnSource} />
-            <ColumnHeader message={messages.columnProposed} />
-            {canReview ? (
-              <TableHead hideLabel>
-                <FormattedMessage {...messages.columnActions} />
-              </TableHead>
-            ) : null}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((proposal) => {
-            const reviewedMark = reviewedRow.markAt(proposal.termId);
-            const isSelected = selectedIds.has(proposal.termId);
-            const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
-            return (
-              <TableRow key={proposal.termId} selected={isSelected} alignY="top">
-                {canReview ? (
-                  <TableCell stackAtStart>
-                    <Checkbox
-                      checked={isSelected}
-                      disabled={reviewing || reviewedMark !== null}
-                      onCheckedChange={(checked, { shiftKey }) =>
-                        select(proposal.termId, checked === true, shiftKey)
+      <Rows spacing="1u">
+        <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
+        <ListTable
+          ariaLabel={intl.formatMessage(messages.heading)}
+          columns={columns}
+          table={table}
+          things="proposals"
+          rows={rows}
+          serverPages={{
+            total,
+            onShowMore: hasMore ? onLoadMore : undefined,
+            isLoadingMore: loadingMore,
+          }}
+          getRowId={proposalKey}
+          rowFailure={({ termId }) => (termId === failedTermId ? failure.notice : null)}
+          selection={
+            canReview
+              ? {
+                  selectedIds,
+                  onSelect: (ids, checked) =>
+                    setSelectedIds((current) => {
+                      const next = new Set(current);
+                      for (const id of ids) {
+                        if (checked) next.add(id);
+                        else next.delete(id);
                       }
-                      aria-label={intl.formatMessage(messages.selectTerm, {
-                        term: proposal.term,
-                      })}
-                    />
-                  </TableCell>
-                ) : null}
-                <TableCell maxWidth="medium">
-                  <Text weight="medium" breakBehavior="anywhere" size="inherit">
-                    {proposal.term}
-                  </Text>
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    <Language locale={proposal.locale} show="name" />
-                  </Text>
-                </TableCell>
-                <TableCell maxWidth="large">
-                  <Text breakBehavior="anywhere" size="inherit">
-                    {proposalEffect(proposal, intl)}
-                  </Text>
-                  {proposal.reason ? (
-                    <Box paddingTop="0.25u">
-                      <Text
-                        tagName="p"
-                        size="small"
-                        tone="subtle"
-                        wrapStyle="pretty"
-                        breakBehavior="anywhere"
-                      >
-                        {proposal.reason}
-                      </Text>
-                    </Box>
-                  ) : null}
-                  {proposal.termId === failedTermId && failure.notice ? (
-                    <Box paddingTop="1u">{failure.notice}</Box>
-                  ) : null}
-                </TableCell>
-                <TableCell label={<FormattedMessage {...messages.columnSource} />} tone="subtle">
-                  <FormattedMessage
-                    {...(SOURCE_MESSAGES[proposal.source] ?? messages.sourceContributor)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
-                    <PersonAvatar
-                      name={name}
-                      userId={proposal.proposedBy?.userId}
-                      avatarUrl={proposal.proposedBy?.avatarUrl}
-                    />
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage
-                        {...messages.meta}
-                        values={{ name, time: <RelativeTime value={proposal.createdAt} /> }}
-                      />
-                    </Text>
-                  </Row>
-                </TableCell>
-                {canReview ? (
-                  <TableCell>
-                    <Row spacing="1u" alignX="end" width="auto">
-                      {reviewedMark ?? (
-                        <>
-                          <RejectProposalsPopover
-                            count={1}
-                            disabled={reviewing}
-                            trigger={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={intl.formatMessage(messages.rejectTerm, {
-                                  term: proposal.term,
-                                })}
-                              >
-                                <XIcon data-icon="inline-start" />
-                                <FormattedMessage {...messages.reject} />
-                              </Button>
-                            }
-                            onReject={(rejection) =>
-                              void review({
-                                termIds: [proposal.termId],
-                                decision: "reject",
-                                ...rejection,
-                              })
-                            }
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={reviewing}
-                            aria-label={intl.formatMessage(messages.approveTerm, {
-                              term: proposal.term,
-                            })}
-                            onClick={() =>
-                              void review({ termIds: [proposal.termId], decision: "approve" })
-                            }
-                          >
-                            <CheckIcon data-icon="inline-start" />
-                            <FormattedMessage {...messages.approve} />
-                          </Button>
-                        </>
-                      )}
-                    </Row>
-                  </TableCell>
-                ) : null}
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      {hasMore ? (
-        <Button
-          type="button"
-          variant="outline"
-          selfAlign="center"
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          <FormattedMessage {...messages.loadMore} />
-        </Button>
-      ) : null}
+                      return next;
+                    }),
+                  label: ({ term }) => intl.formatMessage(messages.selectTerm, { term }),
+                  allLabel: intl.formatMessage(messages.selectAll),
+                  disabled: reviewing,
+                  isRowDisabled: ({ termId }) => reviewedRow.markAt(termId) !== null,
+                }
+              : undefined
+          }
+        />
+      </Rows>
       {canReview ? (
         <SelectionBar
           count={selected.length}
@@ -420,13 +400,5 @@ export function GlossaryProposalsTable({
         </SelectionBar>
       ) : null}
     </Rows>
-  );
-}
-
-function ColumnHeader({ message }: { message: MessageDescriptor }) {
-  return (
-    <TableHead>
-      <FormattedMessage {...message} />
-    </TableHead>
   );
 }

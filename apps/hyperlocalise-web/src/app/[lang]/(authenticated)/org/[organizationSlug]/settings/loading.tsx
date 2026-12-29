@@ -10,4 +10,4 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-export { SettingsPageSkeleton as default } from "@/packages/workspace/loading-pages/page-skeleton";
+export { SettingsPageLoading as default } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-page-loading";

@@ -41,6 +41,13 @@ func (s *postgresStore) exportGlossary(ctx context.Context, actor principal, glo
 		body, err := glossaryexport.SerializeXLSX(concepts)
 		return interchangeFile{ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Filename: slug + ".xlsx", Body: body}, err
 	default:
+		leftOut, err := glossaryexport.LoadPictures(ctx, s.pool, s.objects, actor.OrganizationID, item.ID, concepts)
+		if err != nil {
+			return interchangeFile{}, err
+		}
+		if leftOut > 0 {
+			slog.WarnContext(ctx, "glossary_export_pictures_left_out", "glossary_id", item.ID, "pictures", leftOut)
+		}
 		body, err := glossaryexport.SerializeTBX(item.SourceLocale, item.Name, concepts)
 		return interchangeFile{ContentType: "application/xml; charset=utf-8", Filename: slug + ".tbx", Body: body}, err
 	}

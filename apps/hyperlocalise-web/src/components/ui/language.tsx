@@ -12,17 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji, localeBadgeCode } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 import { identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { languageMessages } from "./language.messages";
+import { ChipStack } from "./chip-stack";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { useTableRowSize } from "./use-table-layout";
 import { VisuallyHidden } from "./visually-hidden";
 
 /**
@@ -72,22 +74,38 @@ export function LanguageFlag({ locale }: { locale: string }) {
   );
 }
 
-function LanguageText({ locale, show }: { locale: string; show: LanguageShow }) {
+function LanguageText({
+  locale,
+  show,
+  wraps = false,
+}: {
+  locale: string;
+  show: LanguageShow | "flag";
+  wraps?: boolean;
+}) {
   const intl = useIntl();
   const name = formatLocaleDisplayName(intl, locale);
 
+  if (show === "flag") {
+    return (
+      <>
+        <LanguageFlag locale={locale} />
+        <VisuallyHidden>{name}</VisuallyHidden>
+      </>
+    );
+  }
   return (
     <>
       <LanguageFlag locale={locale} />
       {show === "code" ? (
         <>
-          <span aria-hidden className="font-mono whitespace-nowrap">
+          <span aria-hidden dir="ltr" className="min-w-0 truncate font-mono">
             {locale}
           </span>
           <VisuallyHidden>{name}</VisuallyHidden>
         </>
       ) : (
-        <span className="min-w-0 truncate">{name}</span>
+        <span className={cn("min-w-0", wraps ? "wrap-break-word" : "truncate")}>{name}</span>
       )}
       {show === "full" && name !== locale ? (
         <>
@@ -108,6 +126,7 @@ const LANGUAGE_CLASS_NAME = "inline-flex max-w-full min-w-0 items-center gap-1 a
 export function Language({
   locale,
   show = "full",
+  wraps = false,
 }: {
   /** A BCP-47 code, such as `fr-FR`. */
   locale: string;
@@ -116,11 +135,22 @@ export function Language({
    * and gives it on hover and to screen readers.
    */
   show?: LanguageShow;
+  /**
+   * Puts a long name on more lines instead of cutting it, for a narrow list where the end tells
+   * two apart, such as Portuguese of Portugal and of Brazil.
+   */
+  wraps?: boolean;
 }) {
   if (show !== "code") {
     return (
-      <span data-slot="language" className={LANGUAGE_CLASS_NAME}>
-        <LanguageText locale={locale} show={show} />
+      <span
+        data-slot="language"
+        className={cn(
+          LANGUAGE_CLASS_NAME,
+          wraps && "items-start [&>[data-slot=language-flag]]:mt-0.5",
+        )}
+      >
+        <LanguageText locale={locale} show={show} wraps={wraps} />
       </span>
     );
   }
@@ -138,43 +168,104 @@ export function Language({
 
 const TOOLTIP_ROWS = 10;
 
+function MoreLanguages({ count }: { count: number }) {
+  return (
+    <>
+      {/* Or right to left puts the plus after the number. */}
+      <span aria-hidden dir="ltr">
+        <FormattedMessage {...languageMessages.moreShort} values={{ count }} />
+      </span>
+      <VisuallyHidden>
+        <FormattedMessage {...languageMessages.more} values={{ count }} />
+      </VisuallyHidden>
+    </>
+  );
+}
+
+/** Every language of a list, on hover. */
+function AllLanguages({ locales }: { locales: readonly string[] }) {
+  return (
+    <TooltipContent>
+      <span
+        className={cn(
+          "flex gap-x-2.5 gap-y-1",
+          // A long list as running names, or it would be taller than the screen.
+          locales.length > TOOLTIP_ROWS ? "flex-wrap" : "flex-col",
+        )}
+      >
+        {locales.map((locale) => (
+          <span key={locale} className="flex min-w-0 items-center gap-1">
+            <LanguageText locale={locale} show={locales.length > TOOLTIP_ROWS ? "name" : "full"} />
+          </span>
+        ))}
+      </span>
+    </TooltipContent>
+  );
+}
+
 /** Several languages in a row. With a `limit`, the first few and "+3", with all of them on hover. */
 export function LanguageList({
   locales,
   show = "name",
   limit,
   empty = null,
+  collapses = false,
 }: {
   locales: readonly string[];
-  show?: LanguageShow;
+  /** `flag` leaves out everything but the flags, for a small mark. The names show on hover. */
+  show?: LanguageShow | "flag";
   /** How many to show before "+3". One more than that is shown rather than "+1". */
   limit?: number;
   /** What to say when there are none, such as "All languages". */
   empty?: ReactNode;
+  /**
+   * For a column of a table: codes on chips that slide under each other as the column gets narrow.
+   * The width decides how many there are, so it takes no `show` or `limit`.
+   */
+  collapses?: boolean;
 }) {
+  // A compact row has one line.
+  const isOneLine = useTableRowSize() === "compact";
   if (locales.length === 0) {
     return empty ? <span data-slot="language-list">{empty}</span> : null;
+  }
+  if (collapses) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<span data-slot="language-list" className="flex w-full min-w-0" />}>
+          <ChipStack
+            chips={locales.map((locale) => ({
+              id: locale,
+              content: <LanguageText locale={locale} show="code" />,
+            }))}
+            renderCount={(count) => <MoreLanguages count={count} />}
+          />
+        </TooltipTrigger>
+        <AllLanguages locales={locales} />
+      </Tooltip>
+    );
   }
   const visible =
     limit === undefined || locales.length <= limit + 1 ? locales : locales.slice(0, limit);
   const hiddenCount = locales.length - visible.length;
+  const isShort = show === "code" || show === "flag";
   const items = visible.map((locale) => (
     <span
       key={locale}
-      className={cn(
-        "inline-flex items-center gap-1",
-        show === "code" ? "shrink-0" : "max-w-full min-w-0",
-      )}
+      className={cn("inline-flex items-center gap-1", isShort ? "shrink-0" : "max-w-full min-w-0")}
     >
       <LanguageText locale={locale} show={show} />
     </span>
   ));
 
-  if (hiddenCount === 0 && show !== "code") {
+  if (hiddenCount === 0 && !isShort) {
     return (
       <span
         data-slot="language-list"
-        className="inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 align-bottom"
+        className={cn(
+          "inline-flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 align-bottom",
+          isOneLine && "sm:flex-nowrap",
+        )}
       >
         {items}
       </span>
@@ -187,9 +278,11 @@ export function LanguageList({
           <span
             data-slot="language-list"
             className={cn(
-              "inline-flex max-w-full min-w-0 items-center gap-x-2 gap-y-0.5 align-bottom",
+              "inline-flex max-w-full min-w-0 items-center gap-y-0.5 align-bottom",
+              show === "flag" ? "gap-x-1" : "gap-x-2",
               // Names can be cut off, but "f…" is no code.
-              limit === undefined || show === "code" ? "flex-wrap" : "overflow-hidden",
+              limit === undefined || isShort ? "flex-wrap" : "overflow-hidden",
+              isOneLine && "sm:flex-nowrap",
             )}
           />
         }
@@ -197,34 +290,11 @@ export function LanguageList({
         {items}
         {hiddenCount > 0 ? (
           <span className="shrink-0 tabular-nums">
-            {/* Or right to left puts the plus after the number. */}
-            <span aria-hidden dir="ltr">
-              <FormattedMessage {...languageMessages.moreShort} values={{ count: hiddenCount }} />
-            </span>
-            <VisuallyHidden>
-              <FormattedMessage {...languageMessages.more} values={{ count: hiddenCount }} />
-            </VisuallyHidden>
+            <MoreLanguages count={hiddenCount} />
           </span>
         ) : null}
       </TooltipTrigger>
-      <TooltipContent>
-        <span
-          className={cn(
-            "flex gap-x-2.5 gap-y-1",
-            // A long list as running names, or it would be taller than the screen.
-            locales.length > TOOLTIP_ROWS ? "flex-wrap" : "flex-col",
-          )}
-        >
-          {locales.map((locale) => (
-            <span key={locale} className="flex min-w-0 items-center gap-1">
-              <LanguageText
-                locale={locale}
-                show={locales.length > TOOLTIP_ROWS ? "name" : "full"}
-              />
-            </span>
-          ))}
-        </span>
-      </TooltipContent>
+      <AllLanguages locales={locales} />
     </Tooltip>
   );
 }
@@ -248,7 +318,7 @@ export function LanguageRoute({
     >
       {source ? <Language locale={source} show={show} /> : null}
       {source && targets.length > 0 ? (
-        <ArrowRightIcon aria-hidden className="size-3 shrink-0 opacity-70 rtl:rotate-180" />
+        <ForwardIcon aria-hidden className="size-icon shrink-0 opacity-70" />
       ) : null}
       <LanguageList locales={targets} show={show} limit={limit} />
     </span>

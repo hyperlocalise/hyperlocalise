@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Text } from "@/components/ui/typography";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 /** A connection that worked when it was last checked. */
 export type WorkingGitLabConnection = {
@@ -79,12 +80,7 @@ function TokenAbilities({ check }: { check: WorkingGitLabConnection }) {
             {...messages.tokenExpires}
             values={{
               // A date without a time, shown as GitLab wrote it rather than shifted to the viewer's zone.
-              date: intl.formatDate(abilities.expiresAt, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                timeZone: "UTC",
-              }),
+              date: formatFullDay(abilities.expiresAt.slice(0, 10), intl),
             }}
           />
         </>

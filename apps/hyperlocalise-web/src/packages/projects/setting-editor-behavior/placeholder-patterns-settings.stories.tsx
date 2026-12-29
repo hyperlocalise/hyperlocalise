@@ -42,6 +42,17 @@ export const Saved: Story = {
   },
 };
 
+/** Nothing is red while people type. Save says what is wrong in each line. */
+export const Wrong: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Patterns" }), "\n(?<=x)y");
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Line 3");
+    await expect(args.onSave).not.toHaveBeenCalled();
+  },
+};
+
 export const ReadOnly: Story = { args: { canManage: false } };
 
 export const Loading: Story = { args: { patterns: undefined } };

@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -299,10 +300,7 @@ function DestinationRow({
           </Row>
         </Box>
         {isRemoved ? null : (
-          <CaretRightIcon
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-          />
+          <NextIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         )}
       </Row>
     </ListItem>

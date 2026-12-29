@@ -16,6 +16,9 @@ type billingAPI struct {
 	pool       dictionaryPool
 	membership organizationMembershipLookup
 	autumn     *autumn.Client
+	// usageBilling says which workspaces pay for guideline checks with AI credit.
+	usageBilling usageBillingFlag
+	plans        planCatalog
 }
 
 type billingError struct {
@@ -47,6 +50,10 @@ func (api *billingAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/checkout", http.HandlerFunc(api.serveCheckout))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/portal", http.HandlerFunc(api.servePortal))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/topup", http.HandlerFunc(api.serveTopup))
+	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/billing/auto-topup", http.HandlerFunc(api.serveAutoTopup))
+	registerAuthenticated(mux, verifier, "PUT "+orgRoutePrefix+"/billing/auto-topup", http.HandlerFunc(api.serveSaveAutoTopup))
+	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/plan-limits", http.HandlerFunc(api.servePlanLimits))
+	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/plan-limits/requests", http.HandlerFunc(api.servePlanRequest))
 	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/billing/resource-usage", http.HandlerFunc(api.serveResourceUsage))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/resource-usage/sync", http.HandlerFunc(api.serveResourceUsageSync))
 }
@@ -66,7 +73,8 @@ func writeBillingError(w http.ResponseWriter, r *http.Request, phase string, err
 	writeJSON(w, failure.status, body)
 }
 
-func (api *billingAPI) authorize(w http.ResponseWriter, r *http.Request, capability, forbiddenCode, forbiddenMessage string) (organizationActor, bool) {
+// member lets in everyone in the workspace, except people in a vendor team.
+func (api *billingAPI) member(w http.ResponseWriter, r *http.Request) (organizationActor, bool) {
 	if api.pool == nil {
 		writeBillingError(w, r, "availability", billingFailure(503, "billing_unavailable", "Billing is unavailable"))
 		return organizationActor{}, false
@@ -79,6 +87,14 @@ func (api *billingAPI) authorize(w http.ResponseWriter, r *http.Request, capabil
 	actor, err := resolveOrganizationActor(r.Context(), api.pool, api.membership, claims, r.PathValue("organizationSlug"))
 	if err != nil {
 		writeBillingError(w, r, "resolve_actor", mapOrganizationAccessError(err, billingFailure))
+		return organizationActor{}, false
+	}
+	return actor, true
+}
+
+func (api *billingAPI) authorize(w http.ResponseWriter, r *http.Request, capability, forbiddenCode, forbiddenMessage string) (organizationActor, bool) {
+	actor, ok := api.member(w, r)
+	if !ok {
 		return organizationActor{}, false
 	}
 	if !authz.HasCapability(actor.Role, capability) {

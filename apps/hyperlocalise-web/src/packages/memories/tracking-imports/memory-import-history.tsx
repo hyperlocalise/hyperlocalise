@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import type { ReactElement } from "react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -31,6 +32,7 @@ import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type { MemoryImportAttempt, MemoryImportStatus } from "./memory-import-attempt";
 import {
@@ -114,10 +116,7 @@ function ImportAttemptRow({
                     {...messages.attemptMeta}
                     values={{
                       actor,
-                      date: intl.formatDate(new Date(attempt.createdAt), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }),
+                      date: formatTimestamp(attempt.createdAt, intl),
                     }}
                   />
                 </Row>
@@ -230,13 +229,12 @@ export function MemoryImportHistory({
               />
             ))}
           </List>
-          {hasMore ? (
-            <Box display="flex" alignX="center" paddingTop="0.5u">
-              <Button type="button" variant="outline" pending={isLoadingMore} onClick={onLoadMore}>
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </Box>
-          ) : null}
+          <ListEnd
+            things="imports"
+            shown={attempts.length}
+            onShowMore={hasMore ? onLoadMore : undefined}
+            isLoadingMore={isLoadingMore}
+          />
         </>
       )}
     </FormDialog>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { List, ListItem } from "@/components/ui/list";
@@ -322,9 +323,7 @@ export function QueryColumnsPanel({
       {failure.notice}
 
       {isLoading ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
+        <LoadingRows label={<FormattedMessage {...messages.loading} />} rows={5} icon value flush />
       ) : null}
 
       {isError ? (

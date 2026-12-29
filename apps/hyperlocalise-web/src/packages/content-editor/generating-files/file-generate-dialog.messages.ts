@@ -135,15 +135,10 @@ export const generateImageMessages = defineMessages({
     defaultMessage: "Regenerate image",
     description: "Image viewer: regenerate",
   },
-  saveLocalise: {
-    id: "bIhHNqhcPu",
-    defaultMessage: "Save & localise",
-    description: "Image viewer: saveLocalise",
-  },
-  saveRegenerate: {
-    id: "vonS0Ty/WO",
-    defaultMessage: "Save & regenerate",
-    description: "Image viewer: saveRegenerate",
+  update: {
+    id: "1gW4NxrZJz",
+    defaultMessage: "Update image",
+    description: "Button that makes the image again with the wording that changed since",
   },
   localising: {
     id: "udZvNdZyMU",

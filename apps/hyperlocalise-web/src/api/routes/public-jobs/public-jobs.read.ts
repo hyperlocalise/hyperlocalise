@@ -17,7 +17,10 @@ import { buildAccessibleJobsWhere, canAccessProject } from "@/api/auth/team-acce
 import { db, schema } from "@/lib/database/client";
 import { normalizeSourcePath } from "@/lib/file-storage/records";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
-import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
+import {
+  readIncompleteFiles,
+  readJobFailureDetails,
+} from "@/lib/projects/jobs/job-failure-details";
 import type { KeyTranslationJobOutcome } from "@/lib/translation/key-translation-job-results";
 
 export type PublicJobOutputFile = {
@@ -114,6 +117,7 @@ export function toPublicJobEnvelope(job: AccessiblePublicJob) {
     lastError: job.lastError,
     outputFiles: publicJobOutputFiles(job),
     ...publicJobUnfinishedLocales(job.outcomePayload),
+    incompleteFiles: readIncompleteFiles(job.outcomePayload),
   };
 }
 

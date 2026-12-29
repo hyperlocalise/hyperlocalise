@@ -40,11 +40,6 @@ export const projectFileCatMapperMessages = defineMessages({
     id: "OfQ4bwN572",
     description: "CAT format check label when the translation exceeds the max length",
   },
-  lengthExceededMessage: {
-    defaultMessage: "Translation exceeds {maxLength} characters.",
-    id: "2n+HKSvXeZ",
-    description: "CAT format check message when the target is longer than the allowed max length",
-  },
   fileIntent: {
     defaultMessage: "Translate {filename} into {targetLocale}.",
     id: "N3sBMgFSjL",

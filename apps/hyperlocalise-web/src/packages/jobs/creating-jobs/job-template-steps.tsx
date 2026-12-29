@@ -19,7 +19,7 @@ import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
 import { jobTemplateStepsMessages as messages } from "./job-template-steps.messages";
@@ -129,10 +129,7 @@ export function JobTemplateSteps({
             <FormattedMessage {...messages.previewPending} />
           </Text>
         ) : preview.state === "loading" ? (
-          <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
-            <Spinner size="xs" />
-            <FormattedMessage {...messages.previewLoading} />
-          </Row>
+          <LoadingValue label={<FormattedMessage {...messages.previewLoading} />} width="lg" />
         ) : preview.state === "failed" ? (
           <Text tagName="span" tone="critical" size="inherit">
             {preview.message}

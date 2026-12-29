@@ -12,7 +12,11 @@
  */
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
-import type { MemoryEntryFilters } from "@/packages/memories/browsing-entries/memory-entry-filters";
+import {
+  DEFAULT_MEMORY_ENTRY_SORT,
+  MEMORY_ENTRY_SORTS,
+  type MemoryEntryFilters,
+} from "@/packages/memories/browsing-entries/memory-entry-filters";
 import {
   MEMORY_ENTRY_REVIEW_STATUSES,
   type MemoryEntryReviewStatus,
@@ -22,11 +26,10 @@ export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
 export const TM_ENTRY_SEARCH_MAX_LENGTH = 200;
 
-const TM_ENTRY_SORTS = ["created_at", "updated_at"] as const;
 const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
 
-/** The filters of the list, with its page and the entry that is open. */
-export type TmEntryListUrlState = MemoryEntryFilters & { cursor?: string; entry?: string };
+/** The filters of the list, with the entry that is open. */
+export type TmEntryListUrlState = MemoryEntryFilters & { entry?: string };
 
 export type TmEntryListApiQuery = {
   limit: string;
@@ -49,29 +52,11 @@ export type TmEntryListApiQuery = {
 
 const DEFAULT_STATE: TmEntryListUrlState = {
   search: "",
-  sort: "created_at",
-  sortDir: "desc",
+  ...DEFAULT_MEMORY_ENTRY_SORT,
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-const FILTER_KEYS = [
-  "search",
-  "sourceLocale",
-  "targetLocale",
-  "reviewStatus",
-  "sameAsSource",
-  "origin",
-  "provider",
-  "createdByUserId",
-  "modifiedFrom",
-  "modifiedTo",
-  "importBatchId",
-  "neverSuggested",
-  "sort",
-  "sortDir",
-] as const satisfies readonly (keyof TmEntryListUrlState)[];
 
 function readAllowedValue<T extends string>(
   searchParams: URLSearchParams,
@@ -135,7 +120,7 @@ export function parseCanonicalLocaleParam(value: string | null | undefined): str
 }
 
 export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmEntryListUrlState {
-  const sort = readAllowedValue(searchParams, "sort", TM_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
+  const sort = readAllowedValue(searchParams, "sort", MEMORY_ENTRY_SORTS) ?? DEFAULT_STATE.sort;
   const sortDir =
     readAllowedValue(searchParams, "sortDir", TM_ENTRY_SORT_DIRS) ?? DEFAULT_STATE.sortDir;
   const search = (searchParams.get("search") ?? "").trim().slice(0, TM_ENTRY_SEARCH_MAX_LENGTH);
@@ -157,7 +142,6 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     neverSuggested: searchParams.get("neverSuggested") === "true" ? true : undefined,
     sort,
     sortDir,
-    cursor: readTrimmedParam(searchParams, "cursor"),
     entry: readUuidParam(searchParams, "entry"),
   };
 }
@@ -206,9 +190,6 @@ export function buildTmEntryListSearchParams(state: TmEntryListUrlState): URLSea
   if (state.sortDir !== DEFAULT_STATE.sortDir) {
     params.set("sortDir", state.sortDir);
   }
-  if (state.cursor) {
-    params.set("cursor", state.cursor);
-  }
   if (state.entry) {
     params.set("entry", state.entry);
   }
@@ -218,24 +199,6 @@ export function buildTmEntryListSearchParams(state: TmEntryListUrlState): URLSea
 export function buildTmEntryListHref(pathname: string, state: TmEntryListUrlState): string {
   const query = buildTmEntryListSearchParams(state).toString();
   return query ? `${pathname}?${query}` : pathname;
-}
-
-export function tmEntryListFiltersEqual(
-  left: TmEntryListUrlState,
-  right: TmEntryListUrlState,
-): boolean {
-  return FILTER_KEYS.every((key) => (left[key] ?? "") === (right[key] ?? ""));
-}
-
-export function applyTmEntryListStatePatch(
-  current: TmEntryListUrlState,
-  patch: Partial<TmEntryListUrlState>,
-): TmEntryListUrlState {
-  const next = { ...current, ...patch };
-  if (patch.cursor === undefined && !tmEntryListFiltersEqual(current, next)) {
-    next.cursor = undefined;
-  }
-  return next;
 }
 
 export function clearTmEntryListFilters(state: TmEntryListUrlState): TmEntryListUrlState {
@@ -254,9 +217,8 @@ export function tmEntryListStateToApiQuery(
   const query: TmEntryListApiQuery = {
     limit: String(options?.limit ?? TM_ENTRY_PAGE_SIZE),
   };
-  const cursor = options?.cursor === undefined ? state.cursor : (options.cursor ?? undefined);
-  if (cursor) {
-    query.cursor = cursor;
+  if (options?.cursor) {
+    query.cursor = options.cursor;
   }
   if (state.search.trim()) {
     query.search = state.search.trim().slice(0, TM_ENTRY_SEARCH_MAX_LENGTH);
@@ -317,7 +279,7 @@ export function tmEntryListStateToBulkFilters(state: TmEntryListUrlState): TmEnt
     sort: _sort,
     sortDir: _sortDir,
     ...filters
-  } = tmEntryListStateToApiQuery(state, { cursor: null });
+  } = tmEntryListStateToApiQuery(state);
   return filters;
 }
 
@@ -326,14 +288,9 @@ export function hasTmEntryListFilters(state: TmEntryListUrlState): boolean {
   return Object.keys(tmEntryListStateToBulkFilters(state)).length > 0;
 }
 
-/** A stable key for the list's filters, ignoring sort, page and open entry. */
+/** A stable key for the list's filters, ignoring sort and open entry. */
 export function tmEntryListFilterKey(state: TmEntryListUrlState): string {
   return JSON.stringify(tmEntryListStateToBulkFilters(state));
-}
-
-export function tmEntryCursorStackStorageKey(memoryId: string, state: TmEntryListUrlState): string {
-  const filters = FILTER_KEYS.map((key) => `${key}=${state[key] ?? ""}`).join("&");
-  return `tm-entry-explorer-cursors:${memoryId}:${filters}`;
 }
 
 export function tmEntryScrollStorageKey(memoryId: string): string {
@@ -365,25 +322,6 @@ function writeSessionJson(key: string, value: unknown): void {
   } catch {
     // Ignore quota and private-mode failures.
   }
-}
-
-export function readTmEntryCursorStack(key: string): string[] {
-  const parsed = readSessionJson(key);
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-  return parsed.filter((item): item is string => typeof item === "string");
-}
-
-export function writeTmEntryCursorStack(key: string, stack: string[]): void {
-  writeSessionJson(key, stack);
-}
-
-export function canGoToPreviousTmEntryPage(input: {
-  cursor?: string;
-  cursorStack: readonly string[];
-}): boolean {
-  return Boolean(input.cursor) && input.cursorStack.length > 0;
 }
 
 export function readTmEntryScrollOffset(key: string): number | null {

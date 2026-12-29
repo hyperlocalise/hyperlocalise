@@ -12,11 +12,10 @@
  */
 import { and, asc, eq } from "drizzle-orm";
 import JSZip from "jszip";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
 import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
 import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
@@ -53,6 +52,7 @@ import {
   closeEditMode,
   expectListed,
   expectUpload,
+  expectUploaded,
   openEditMode,
   openScreenshotsPage,
   pickFiles,
@@ -523,7 +523,7 @@ describe("project Screenshots page", () => {
         pdf,
       ]);
       for (const name of ["Cart.png", "Pay.jpg", "Receipt.webp"]) {
-        await expectUpload(queue, name, messages.uploadDone);
+        await expectUploaded(queue, name);
       }
       await expectUpload(queue, tooLarge.name, messages.uploadTooLarge);
       await expectUpload(queue, pdf.name, messages.uploadInvalidType);
@@ -650,7 +650,7 @@ describe("screenshots on a version branch", () => {
         changed: 0,
         conflicted: 0,
       });
-      await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBranch);
+      await confirmMerge(page, dialog, BRANCH, "use_branch");
 
       await expectSaved(project.projectId, [
         savedPng("New cart", { strings: ["checkout.cart"] }),

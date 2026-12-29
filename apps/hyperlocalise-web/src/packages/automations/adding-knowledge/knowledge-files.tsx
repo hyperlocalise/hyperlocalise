@@ -192,7 +192,7 @@ export function KnowledgeFiles({
                     })}
                     onClick={() => removal.start(file)}
                   >
-                    <TrashIcon className="size-4" />
+                    <TrashIcon />
                   </Button>
                 )}
               </Box>

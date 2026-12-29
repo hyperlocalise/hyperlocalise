@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 
-import type { Icon } from "@phosphor-icons/react";
+import type { IconProps } from "@phosphor-icons/react";
+import type { ComponentType } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -39,7 +40,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-type Entry = { icon: Icon; name: string; meaning: string };
+type Entry = { icon: ComponentType<IconProps>; name: string; meaning: string };
 
 function IconList({ entries }: { entries: Entry[] }) {
   return (
@@ -63,13 +64,37 @@ function IconList({ entries }: { entries: Entry[] }) {
   );
 }
 
-const icons: Record<keyof typeof appIcons, Icon> = { ...appIcons };
+const icons: Record<keyof typeof appIcons, ComponentType<IconProps>> = { ...appIcons };
 
 const named = (name: keyof typeof appIcons, meaning: string): Entry => ({
   icon: icons[name],
   name,
   meaning,
 });
+
+/** The text beside an icon picks its size. Controls size the icons in them, so leave it out there. */
+export const Sizes: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Row spacing="0.5u" alignY="center">
+        <appIcons.JobsIcon className="size-3.5" aria-hidden />
+        <Text size="xsmall">14px, beside 12px text</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-4" aria-hidden />
+        <Text size="small">16px, beside 14px and 16px text</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-5" aria-hidden />
+        <Text size="small">20px, in the side rails and beside a page title</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <appIcons.JobsIcon className="size-6" aria-hidden />
+        <Text size="small">24px, on an empty screen</Text>
+      </Row>
+    </Rows>
+  ),
+};
 
 /** The left menu sets the icon of a feature, and every other place repeats it. */
 export const Features: Story = {
@@ -128,6 +153,21 @@ export const Statuses: Story = {
         named("PadlockIcon", "Locked or view only"),
         named("OpenPadlockIcon", "Not locked"),
         named("ProblemIcon", "A problem to fix"),
+      ]}
+    />
+  ),
+};
+
+/** They point the other way in right-to-left languages. */
+export const Directions: Story = {
+  render: () => (
+    <IconList
+      entries={[
+        named("BackIcon", "Back to where the person came from"),
+        named("ForwardIcon", "On to what comes next, or from an old value to a new one"),
+        named("PreviousIcon", "The previous page or item"),
+        named("NextIcon", "The next page or item, or the page that a row opens"),
+        named("DisclosureIcon", "Opens and closes a section, and points down once open"),
       ]}
     />
   ),

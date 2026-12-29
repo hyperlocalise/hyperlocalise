@@ -144,7 +144,7 @@ export const LoadMore: Story = {
     isFetchingMore: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Loading..." })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: /^Loading/ })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

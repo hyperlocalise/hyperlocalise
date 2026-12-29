@@ -119,6 +119,15 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 	if _, ok := checks[qapolicy.GrammarCheckType]; !ok {
 		checks[qapolicy.GrammarCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
 	}
+	if _, ok := checks[qapolicy.UneditedMatchCheckType]; !ok {
+		checks[qapolicy.UneditedMatchCheckType] = qaCheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[qapolicy.StrayTextCheckType]; !ok {
+		checks[qapolicy.StrayTextCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
+	if _, ok := checks[qapolicy.TagSpacesCheckType]; !ok {
+		checks[qapolicy.TagSpacesCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -373,15 +382,28 @@ func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
 	}
 }
 
-// keepGrammarCheck puts the project's saved grammar rule back into a request that does not name it:
-// an app from before the check existed sends every other check, and must not switch it off.
-func keepGrammarCheck(checks map[string]qaCheckSetting, saved []byte) {
+// keepNewerChecks puts the project's saved rules back into a request that does not name them: an app
+// from before a check existed sends every other check, and must not switch it off.
+func keepNewerChecks(checks map[string]qaCheckSetting, saved []byte) {
 	if checks == nil {
 		return
 	}
-	if _, named := checks[qapolicy.GrammarCheckType]; !named {
-		checks[qapolicy.GrammarCheckType] = qaChecksFromPolicy(saved)[qapolicy.GrammarCheckType]
+	for _, checkType := range []string{qapolicy.GrammarCheckType, qapolicy.UneditedMatchCheckType, qapolicy.StrayTextCheckType, qapolicy.TagSpacesCheckType} {
+		if _, named := checks[checkType]; !named {
+			checks[checkType] = qaChecksFromPolicy(saved)[checkType]
+		}
 	}
+}
+
+// keepAISpelling puts the project's saved choice about AI spelling back into a request that does not
+// name it: an app from before the choice existed must not switch it off.
+func keepAISpelling(checks map[string]qaCheckSetting, saved []byte) {
+	requested, named := checks[qapolicy.SpellingCheckType]
+	if !named || requested.AI != nil {
+		return
+	}
+	requested.AI = qaChecksFromPolicy(saved)[qapolicy.SpellingCheckType].AI
+	checks[qapolicy.SpellingCheckType] = requested
 }
 
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
@@ -390,7 +412,8 @@ func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaRepo
 		return nil, 0, err
 	}
 	keepCustomChecks(body.Checks, project.QaCheckPolicy)
-	keepGrammarCheck(body.Checks, project.QaCheckPolicy)
+	keepNewerChecks(body.Checks, project.QaCheckPolicy)
+	keepAISpelling(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)
@@ -604,7 +627,7 @@ func (api *qaReportAPI) getProjectQaRunDetail(ctx context.Context, actor qaRepor
 				filterSQL.WriteString(" and " + f + fmt.Sprintf(condition.sql, condition.arg))
 			}
 			if searchN > 0 {
-				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, searchN))
+				filterSQL.WriteString(" and " + qaFindingSearchSQL(f, search, searchN))
 			}
 			return filterSQL.String()
 		},

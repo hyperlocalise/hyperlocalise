@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   BookOpenTextIcon,
   ChartBarIcon,
   FunnelSimpleIcon,
@@ -36,6 +35,7 @@ import { homepageMessages } from "@/components/marketing/homepage/homepage.messa
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Title, TypographyLead, TypographyP } from "@/components/ui/typography";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
@@ -100,7 +100,7 @@ function FeaturedCampaign() {
         <TypographyP weight="medium" size="large" tone="primary">
           <span className="inline-flex items-center gap-2 group-hover:underline">
             <FormattedMessage {...shared.guideSectionLabel} />
-            <ArrowRightIcon aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+            <ForwardIcon aria-hidden className="size-5 shrink-0" />
           </span>
         </TypographyP>
       </div>
@@ -163,9 +163,9 @@ export function UseCaseDirectory() {
                           <FormattedMessage {...story.hero.headline} />
                         </TypographyP>
                       </div>
-                      <ArrowRightIcon
+                      <ForwardIcon
                         aria-hidden
-                        className="col-start-3 row-start-1 size-6 text-primary sm:col-start-4 rtl:rotate-180"
+                        className="col-start-3 row-start-1 size-6 text-primary sm:col-start-4"
                       />
                     </Link>
                   </li>

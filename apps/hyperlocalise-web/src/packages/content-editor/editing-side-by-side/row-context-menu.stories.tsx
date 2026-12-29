@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, screen, waitFor, within } from "storybook/test";
 
 import { createDropdownMenuController } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
@@ -36,9 +36,14 @@ const STRINGS = ["Save changes", "Delete workspace", "Invite people"].map(
     targetText: index === 0 ? "\u00c4nderungen speichern" : "",
     sourceLocale: "en",
     targetLocale: "de-DE",
-    status: "pending",
+    status: index === 0 ? "needs_review" : "pending",
+    // The first two share a limit.
+    ...(index < 2 ? { maxLength: 24 } : {}),
   }),
 );
+
+const openString = fn();
+const editLimit = fn();
 
 function StringRows() {
   const [controller] = useState(() => createDropdownMenuController<string>());
@@ -65,11 +70,11 @@ function StringRows() {
         selection={selection}
         row={{
           findSegment: (id) => STRINGS.find((string) => string.id === id),
-          focus: fn(),
+          focus: openString,
           approve: fn(),
           targetChange: fn(),
           addToIssueSheet: fn(),
-          shareUrlFor: () => "https://example.com/string",
+          isOpen: (id) => id === "string-2",
         }}
       />
     </Box>
@@ -89,7 +94,10 @@ function Example({ checked: initial }: { checked: string[] }) {
         hide: fn(),
         lock: fn(),
         editLabels: fn(),
+        editLimit,
+        deleteComments: fn(),
         createTask: fn(),
+        shareUrlOf: () => "https://example.com/string",
       }}
     >
       <StringRows />
@@ -106,8 +114,17 @@ export const OneString: Story = {
   render: () => <Example checked={[]} />,
   play: async ({ canvasElement }) => {
     await fireEvent.contextMenu(within(canvasElement).getByText("Save changes"));
-    const menu = await within(document.body).findByRole("menu");
+    const menu = await screen.findByRole("menu", { name: "String actions" });
     await waitFor(() => expect(menu).toBeVisible());
+    // It says what the string is now, before anyone opens it.
+    await expect(
+      within(menu).getByRole("menuitem", { name: /^Approve Needs review/ }),
+    ).toBeVisible();
+    await expect(
+      within(menu).getByRole("menuitem", { name: "Copy link to this string" }),
+    ).toBeVisible();
+    await fireEvent.click(within(menu).getByRole("menuitem", { name: "Open string" }));
+    await expect(openString).toHaveBeenCalledWith("string-0");
   },
 };
 
@@ -115,7 +132,14 @@ export const SeveralStrings: Story = {
   render: () => <Example checked={["string-0", "string-1"]} />,
   play: async ({ canvasElement }) => {
     await fireEvent.contextMenu(within(canvasElement).getByText("Save changes"));
-    const menu = await within(document.body).findByRole("menu", { name: /2/ });
-    await waitFor(() => expect(menu).toBeVisible());
+    const menu = await screen.findByRole("menu", { name: "Actions for 2 strings" });
+    await waitFor(() => expect(within(menu).getByText("2 selected strings")).toBeVisible());
+    // The strings differ, so no status stands beside Approve.
+    await expect(within(menu).getByRole("menuitem", { name: "Approve 2 strings" })).toBeVisible();
+    await expect(within(menu).queryByRole("menuitem", { name: "Open string" })).toBeNull();
+    await expect(within(menu).getByRole("menuitem", { name: "Delete comments…" })).toBeVisible();
+    // Both strings have the same limit, so it stands beside the item that changes it.
+    await fireEvent.click(within(menu).getByRole("menuitem", { name: "Character limit… 24" }));
+    await expect(editLimit).toHaveBeenCalledOnce();
   },
 };

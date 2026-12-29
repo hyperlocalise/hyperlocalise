@@ -99,6 +99,23 @@ export const ImageWithoutTranslation: Story = {
   args: { segment: { ...image, targetAssetUrl: null } },
 };
 
+/** The image is approved, and the person can't approve in its language. */
+export const ApprovedNeedsReviewer: Story = {
+  render: () => (
+    <ContentEditorEditorImageTargetSection
+      segment={{ ...image, status: "reviewed" }}
+      canEdit
+      needsReviewer
+      onUpload={fn()}
+      onRegenerate={fn()}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Ask a reviewer to change it/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Upload|Regenerate/ })).toBeNull();
+  },
+};
+
 export const ImageBeingMade: Story = {
   args: { segment: { ...image, targetAssetUrl: null }, isGenerating: true },
 };

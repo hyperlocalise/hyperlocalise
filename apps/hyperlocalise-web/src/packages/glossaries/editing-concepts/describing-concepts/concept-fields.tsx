@@ -19,16 +19,26 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { glossaryConceptEditorMessages as messages } from "../glossary-concept-editor.messages";
 import type { ConceptDraft } from "../glossary-concept-store";
+import { ConceptPictureField, type UploadConceptPicture } from "./concept-picture-field";
 
 /** What a concept means, for all its terms. */
 export function ConceptFields({
   primaryTerm,
   draft,
+  uploadingPicture,
+  pictureUrl,
+  onUploadPicture,
+  onUploadingPictureChange,
   onChange,
 }: {
   /** Follows the source term, so people can't type here. */
   primaryTerm: string;
   draft: ConceptDraft;
+  uploadingPicture: boolean;
+  pictureUrl: (fileId: string) => string;
+  /** Left out where the glossary can't hold pictures. */
+  onUploadPicture?: UploadConceptPicture;
+  onUploadingPictureChange: (uploading: boolean) => void;
   onChange: (patch: Partial<ConceptDraft>) => void;
 }) {
   return (
@@ -57,6 +67,17 @@ export function ConceptFields({
           onChange={(event) => onChange({ definition: event.target.value })}
         />
       </Field>
+      {onUploadPicture ? (
+        <ConceptPictureField
+          name={primaryTerm}
+          figure={draft.figure}
+          uploading={uploadingPicture}
+          pictureUrl={pictureUrl}
+          onUpload={onUploadPicture}
+          onUploadingChange={onUploadingPictureChange}
+          onChange={(figure) => onChange({ figure })}
+        />
+      ) : null}
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
           checked={draft.translatable}

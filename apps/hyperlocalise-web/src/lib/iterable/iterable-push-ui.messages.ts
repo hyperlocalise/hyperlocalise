@@ -47,13 +47,13 @@ export const iterablePushUiMessages = defineMessages({
     description: "Explains the selected automation overwrites newer Iterable locales on push",
   },
   pushPolicyKeepRemote: {
-    id: "alcSK9nCuh",
-    defaultMessage: "Keep Iterable locales that teammates edited after the last push.",
+    id: "U0oPgjHVin",
+    defaultMessage: "Keep Iterable locales that people edited after the last push.",
     description: "Explains the selected automation keeps newer Iterable locales",
   },
   searchItemsLabel: {
-    id: "Sgi+3mXXoM",
     defaultMessage: "Search templates and snippets",
+    id: "Sgi+3mXXoM",
     description: "Accessible label for the Iterable item search field",
   },
   loadingItems: {

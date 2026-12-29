@@ -18,11 +18,6 @@ export const trafficTabMessages = defineMessages({
     id: "cAVXvKrNnE",
     description: "Generic save button",
   },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "twYkbdGYuC",
-    description: "Pending label while a Hyperlab save is in progress",
-  },
   detailsCardTitle: {
     defaultMessage: "Name and schedule",
     id: "mnbqOj7NGl",
@@ -38,20 +33,20 @@ export const trafficTabMessages = defineMessages({
     id: "g/VG7uvDiS",
     description: "Hint for experiment rollout percentage",
   },
-  saveRollout: {
-    defaultMessage: "Save who sees it",
-    id: "D18krkXJyI",
-    description: "Button to save experiment rollout settings",
-  },
-  saveVariantSplits: {
-    defaultMessage: "Save version split",
-    id: "iEVziBnq7E",
-    description: "Button to save all variant rollout percentages",
-  },
   changeFailed: {
     defaultMessage: "Couldn't save the change",
     id: "KaDNOHQg1Z",
     description:
       "Title of the notice when a change to an experiment, one of its versions or a flag was not saved",
+  },
+  nameMissing: {
+    defaultMessage: "Enter a name.",
+    id: "BzKuDFOJ2I",
+    description: "Under the empty name of an experiment, after a press on Save changes",
+  },
+  splitWrong: {
+    defaultMessage: "Change the shares so that they add up to 100%.",
+    id: "cvD4bRmLEZ",
+    description: "Under the traffic shares of the versions, after a press on Save changes",
   },
 });

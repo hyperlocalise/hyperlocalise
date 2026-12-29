@@ -103,6 +103,8 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   project_overdue: "tasks",
   ai_credit_low: "workspace",
   ai_credit_used_up: "workspace",
+  auto_topup_failed: "workspace",
+  plan_change_requested: "workspace",
   webhook_stopped: "workspace",
   content_sync_failed: "workspace",
 };

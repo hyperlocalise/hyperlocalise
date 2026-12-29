@@ -24,11 +24,14 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { Meter } from "@/components/ui/meter";
 import { PageHeader } from "@/components/ui/page-header";
+import { PlanLimitMeter } from "@/components/ui/plan-limit";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import { formatDay, formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import type { AiCredit, BillingPlan, PlanOffer } from "./billing";
 import { billingSettingsContentMessages as messages } from "./billing.messages";
@@ -76,6 +79,7 @@ export function BillingPageView({
   offers,
   canManageBilling,
   aiCreditByFeature,
+  autoTopup,
   usageSectionId,
   plansSectionId,
   onViewPlans,
@@ -90,6 +94,8 @@ export function BillingPageView({
   canManageBilling: boolean;
   /** The `AiCreditByFeatureCard`. */
   aiCreditByFeature: ReactNode;
+  /** The `AutoTopupCard`, for a plan that can top up its AI credit. */
+  autoTopup?: ReactNode;
   /** The ids that links to a part of the page use. */
   usageSectionId: string;
   plansSectionId: string;
@@ -227,38 +233,40 @@ export function BillingPageView({
         </BillingCard>
       </Row>
 
+      {autoTopup}
+
       <Row spacing="2u" collapseBelow="large">
         {aiCreditByFeature}
 
         <BillingCard className="gap-2.5 lg:w-70.5 lg:shrink-0">
           <BillingCardHeader title={<FormattedMessage {...messages.workspaceLimits} />} />
           <Rows spacing="0">
-            {plan.limits.map((row) => (
-              <BillingCardRow
-                key={row.id}
-                label={row.label}
-                value={
-                  row.isUsageUnknown ? (
+            {plan.limits.map((row) =>
+              row.isUsageUnknown ? (
+                <BillingCardRow
+                  key={row.id}
+                  label={row.label}
+                  value={
                     <FormattedMessage
                       {...messages.planLimit}
                       values={{
                         granted: intl.formatNumber(row.granted, { maximumFractionDigits: 0 }),
                       }}
                     />
-                  ) : row.unlimited ? (
-                    <FormattedMessage {...messages.unlimited} />
-                  ) : (
-                    <FormattedMessage
-                      {...messages.usageUsed}
-                      values={{
-                        usage: intl.formatNumber(row.usage, { maximumFractionDigits: 0 }),
-                        granted: intl.formatNumber(row.granted, { maximumFractionDigits: 0 }),
-                      }}
-                    />
-                  )
-                }
-              />
-            ))}
+                  }
+                />
+              ) : (
+                <Box key={row.id} border="top" paddingY="1u">
+                  <PlanLimitMeter
+                    id={row.id}
+                    label={row.label}
+                    used={row.usage}
+                    limit={row.unlimited ? null : row.granted}
+                    plan={plan.name}
+                  />
+                </Box>
+              ),
+            )}
           </Rows>
         </BillingCard>
       </Row>
@@ -277,7 +285,7 @@ export function BillingPageView({
                 className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <FormattedMessage {...messages.viewAllInvoices} />
-                <ArrowSquareOutIcon aria-hidden className="size-3.5" />
+                <ArrowSquareOutIcon aria-hidden className="size-4" />
               </button>
             ) : null
           }
@@ -308,10 +316,10 @@ export function BillingPageView({
                           rel="noreferrer"
                           className="hover:underline"
                         >
-                          {intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })}
+                          {formatFullDay(invoice.createdAt, intl)}
                         </a>
                       ) : (
-                        intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
+                        formatFullDay(invoice.createdAt, intl)
                       )}
                     </Text>
                     <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -332,7 +340,7 @@ export function BillingPageView({
           {offers.map((offer) => {
             const isCurrentPlan = offer.id === plan.id;
             return (
-              <Box key={offer.id} border="top" paddingY="1.5u">
+              <Box key={offer.id} border="top" paddingY="1.5u" data-testid="billing-plan-offer">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
                     <Text size="small" weight="medium" tone="content">
@@ -516,10 +524,7 @@ function BillingAiCreditCard({
                 <FormattedMessage
                   {...messages.resetsOn}
                   values={{
-                    date: intl.formatDate(new Date(credit.resetAt), {
-                      month: "short",
-                      day: "numeric",
-                    }),
+                    date: formatDay(credit.resetAt, intl),
                   }}
                 />
               </Text>
@@ -532,6 +537,30 @@ function BillingAiCreditCard({
 }
 
 /** In place of the page while the plan loads, when it can't, or where billing is off. */
+/** The page while the plan loads: its cards, with what they hold still to come. */
+export function BillingPageLoading() {
+  return (
+    <Rows spacing="3u" aria-busy="true">
+      <BillingPageHeading />
+      {["credit", "limits"].map((row, index) => (
+        <Row key={row} spacing="2u" collapseBelow="large">
+          <BillingCard className="min-w-0 flex-1">
+            <LoadingRows
+              label={index === 0 ? <FormattedMessage {...messages.loadingTitle} /> : null}
+              rows={4}
+              value
+              flush
+            />
+          </BillingCard>
+          <BillingCard className="lg:w-70.5 lg:shrink-0">
+            <LoadingRows label={null} rows={4} value flush />
+          </BillingCard>
+        </Row>
+      ))}
+    </Rows>
+  );
+}
+
 export function BillingNoticeView({
   title,
   description,

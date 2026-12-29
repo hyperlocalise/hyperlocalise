@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -82,6 +83,11 @@ type Comment struct {
 	ResolvedBy *string `json:"resolvedBy,omitempty"`
 	// Whether the person asking may resolve or reopen it.
 	CanResolve bool `json:"canResolve"`
+	// When its author last changed the text. Null if they never did.
+	EditedAt *string `json:"editedAt"`
+	// Whether the person asking may change or delete it.
+	CanEdit   bool `json:"canEdit"`
+	CanDelete bool `json:"canDelete"`
 }
 
 func (api *Editor) RequireTranslationKey(r *http.Request, actor Actor, project Project, sourcePath, externalStringID string) (string, error) {
@@ -358,9 +364,13 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	approving := body.Approve != nil && *body.Approve
 	skippedApproved := false
 	saves := make([]*copySave, 0, len(keyIDs))
+	allowed := straytext.ForProject(tx, actor.OrganizationID, project.ID)
 	for i, occurrenceID := range keyIDs {
 		validation := copies[i].validation
 		validation.TargetText = body.Text
+		if validation.Allowed, err = allowed.For(r.Context(), targetLocale, validation.SourceText, body.Text); err != nil {
+			return nil, 0, err
+		}
 		if body.Group != nil {
 			if err = validateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
 				return nil, 0, err
@@ -403,7 +413,7 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 				skippedApproved = true
 				continue
 			}
-			return nil, 0, Failure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
+			return nil, 0, errEditorCatApproved()
 		}
 		if body.Group != nil && body.Group.isUnseen(before) {
 			stale.add(occurrenceID, before)
@@ -566,6 +576,9 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 		stale.add(keyID, before)
 		return nil, 0, stale.failure(r.Context(), tx, statusLocale, 1)
 	}
+	if err = RejectApproved(actor, before, statusLocale); err != nil {
+		return nil, 0, err
+	}
 	if body.SendBack && (before == nil || strings.TrimSpace(before.Text) == "") {
 		return nil, 0, errEditorCatSendBackUntranslated()
 	}
@@ -677,6 +690,9 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 	return result, 200, nil
 }
 
+// maxCommentLength is in bytes.
+const maxCommentLength = 16384
+
 type CommentInput struct {
 	SourcePath       string  `json:"sourcePath"`
 	TargetLocale     string  `json:"targetLocale"`
@@ -699,7 +715,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		return nil, 0, Failure(403, "forbidden", "Insufficient permissions")
 	}
 	text := Trim(body.Text)
-	if text == "" || len(text) > 16384 {
+	if text == "" || len(text) > maxCommentLength {
 		return nil, 0, Failure(400, "invalid_project_payload", "Invalid CAT payload")
 	}
 	target, err := api.RequireCommentTarget(r, actor, project, Trim(body.SourcePath), body.ExternalStringID)
@@ -751,7 +767,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	}
 	comment.AuthorUserID = &actor.UserID
 	comment.ParentCommentID = parentID
-	comment.CanResolve = actor.CanResolveComment(comment.Type, comment.AuthorUserID, parentID, locale)
+	actor.SetCommentRights(&comment, locale)
 	comment.MentionedUserIDs = mentionedUserIDs
 	createdAt := FormatGlossaryTime(created)
 	comment.CreatedAt = &createdAt
@@ -984,6 +1000,19 @@ const (
 	// locale, so new text would replace reviewed text. Approved text stays live.
 	saveApprovedRefused
 )
+
+func errEditorCatApproved() error {
+	return Failure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
+}
+
+// RejectApproved refuses to change an approved translation, its status included, for someone who
+// cannot approve in its locale. Pass the locked row.
+func RejectApproved(actor Actor, before *TranslationSnapshot, locale string) error {
+	if before != nil && before.Status == "approved" && !actor.CanApproveLocale(locale) {
+		return errEditorCatApproved()
+	}
+	return nil
+}
 
 // saveOverExisting decides how an editor save treats the translation it lands on.
 func saveOverExisting(before *TranslationSnapshot, text string, approving, canApprove bool) saveDecision {

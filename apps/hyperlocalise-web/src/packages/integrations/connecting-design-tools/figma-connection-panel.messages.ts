@@ -119,8 +119,8 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Shows the Figma brand bound to a connection",
   },
   enabled: {
-    defaultMessage: "Enabled",
-    id: "eqeg8nHR3p",
+    defaultMessage: "Turned on",
+    id: "j97pxfMBCR",
     description: "Badge shown when a Figma connection is enabled",
   },
   displayNameRequired: {

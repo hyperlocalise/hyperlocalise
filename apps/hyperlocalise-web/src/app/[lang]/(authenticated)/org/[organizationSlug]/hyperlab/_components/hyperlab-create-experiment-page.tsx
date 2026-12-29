@@ -14,7 +14,6 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -128,7 +127,6 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
         distributions={loadedFrom(useHyperlabDistributionsQuery(organizationSlug))}
         audiences={useHyperlabAudiencesQuery(organizationSlug).data ?? EMPTY_AUDIENCES}
         onSave={save}
-        listLink={<Link href={listPath} />}
         renderIssueLink={links.renderIssueLink}
         renderAudienceLink={links.renderAudienceLink}
         renderPackComparison={(variants) => (

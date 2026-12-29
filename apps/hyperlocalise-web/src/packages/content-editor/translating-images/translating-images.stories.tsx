@@ -96,6 +96,16 @@ export const Default: Story = {
   },
 };
 
+/** The French image is approved, and only a reviewer may replace it. The others can still change. */
+export const ApprovedNeedsReviewer: Story = {
+  args: { config: { ...meta.args.config, canReplaceApproved: false } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/Ask a reviewer to change it/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Regenerate the French image/ })).toBeNull();
+    await expect(canvas.getAllByRole("button", { name: /Remove BG/ })).toHaveLength(1);
+  },
+};
+
 /** A language's image couldn't be made, and the card says why. */
 export const OutOfAiCredit: Story = {
   render: (args) => {

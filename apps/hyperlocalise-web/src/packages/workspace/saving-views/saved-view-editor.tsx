@@ -137,7 +137,9 @@ const SavedViewForm = observer(function SavedViewForm({
             ? messages.nameTaken
             : problem === "nothing-to-save"
               ? messages.nothingToSave
-              : messages.savesFilters,
+              : savedViews.savesColumns
+                ? messages.savesFiltersAndColumns
+                : messages.savesFilters,
         )}
       </Text>
       {savedViews.failure}

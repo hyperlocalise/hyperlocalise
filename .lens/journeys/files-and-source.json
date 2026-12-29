@@ -54,6 +54,11 @@
               "id": "files.upload.blob",
               "title": "The other storage service takes the file",
               "who": "System"
+            },
+            {
+              "id": "files.upload.large",
+              "title": "A file of strings of up to 50 MB",
+              "who": "Manager"
             }
           ]
         },
@@ -105,7 +110,14 @@
             {
               "id": "files.video.review",
               "title": "Watch the translated video, approve it and download it",
-              "who": "Reviewer"
+              "who": "Reviewer",
+              "steps": [
+                {
+                  "id": "files.video.sound",
+                  "title": "See the sound of both languages on one time line, and where the translation runs too long",
+                  "who": "Reviewer"
+                }
+              ]
             },
             {
               "id": "files.video.failed",
@@ -151,8 +163,18 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.excel.sheets",
+              "title": "Choose which sheets of an Excel file are translated",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.word",
               "title": "Word keeps lists, styles and pictures",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.office.alt",
+              "title": "Translate the picture descriptions of Word and PowerPoint files",
               "who": "Manager"
             },
             {

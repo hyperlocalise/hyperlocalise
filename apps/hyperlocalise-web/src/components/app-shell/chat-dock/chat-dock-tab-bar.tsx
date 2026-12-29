@@ -94,7 +94,7 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                   onCloseTab(tab.id);
                 }}
               >
-                <XIcon className="size-3" />
+                <XIcon />
               </Button>
             </div>
           );

@@ -25,26 +25,6 @@ export const releasesActivityMessages = defineMessages({
     id: "Y3wCvMEa1j",
     description: "First-use guidance on the Releases page activity tab",
   },
-  activityCreated: {
-    defaultMessage: "{name} was created",
-    id: "rmslE3/5oJ",
-    description: "Releases activity entry when a distribution was created",
-  },
-  activityRevoked: {
-    defaultMessage: "{name} was revoked",
-    id: "rawGR3qzR1",
-    description: "Releases activity entry when a distribution was revoked",
-  },
-  activityMoved: {
-    defaultMessage: "{name} moved to another destination",
-    id: "jBI6kw4nRd",
-    description: "Releases activity entry when a distribution moved to another destination",
-  },
-  activityRotated: {
-    defaultMessage: "The hash of {name} was rotated",
-    id: "ljoXkGCA2x",
-    description: "Releases activity entry when a distribution's public hash was rotated",
-  },
   activityLoadFailed: {
     defaultMessage: "Couldn't load the release activity.",
     id: "RUMUgMLrMP",
@@ -90,16 +70,6 @@ export const releasesActivityMessages = defineMessages({
     id: "0bu2FhbbCd",
     description: "Activity filter that shows changes to experiments",
   },
-  today: {
-    defaultMessage: "Today · {date}",
-    id: "PIslO3maNA",
-    description: "Day heading in the activity feed for the current day",
-  },
-  yesterday: {
-    defaultMessage: "Yesterday · {date}",
-    id: "DEy5z0dXes",
-    description: "Day heading in the activity feed for the previous day",
-  },
   timeZone: {
     defaultMessage: "Times in {timeZone}",
     id: "cBd/lAKhTi",
@@ -121,30 +91,10 @@ export const releasesActivityMessages = defineMessages({
     id: "NWdMbygrn4",
     description: "Shown at the end of the activity feed",
   },
-  activityReleased: {
-    defaultMessage: "Release {sequence, number} of {name} was published",
-    id: "x0Ylc7UNEr",
-    description: "Activity entry for a published release of the distribution called name",
-  },
-  activityReleaseFailed: {
-    defaultMessage: "Release {sequence, number} of {name} failed",
-    id: "+tfLmg8N3o",
-    description: "Activity entry for a failed release of the distribution called name",
-  },
-  activityUpdated: {
-    defaultMessage: "The settings of {name} were changed",
-    id: "oVfE76afJT",
-    description: "Activity entry when the settings of the distribution called name were edited",
-  },
   translationCount: {
     defaultMessage: "{count, plural, one {# translation changed} other {# translations changed}}",
     id: "9i1N8lBfcA",
     description: "How many translations a release changed, in the activity feed",
-  },
-  activityMovedFromTo: {
-    defaultMessage: "From {from} to {to}",
-    id: "eJYq6JCNyg",
-    description: "Detail of a move in the activity feed; from and to are destination names",
   },
   activityChangedFields: {
     defaultMessage: "Changed: {fields}",
@@ -191,31 +141,6 @@ export const releasesActivityMessages = defineMessages({
     id: "8Ey21zBd/8",
     description: "Distribution setting inside a list of changed settings",
   },
-  experimentCreated: {
-    defaultMessage: "Experiment {name} was created",
-    id: "X16LInO/DY",
-    description: "Activity entry when a Hyperlab experiment was created",
-  },
-  experimentUpdated: {
-    defaultMessage: "Experiment {name} was updated",
-    id: "Q12v60opX7",
-    description: "Activity entry when a Hyperlab experiment was edited",
-  },
-  experimentActivated: {
-    defaultMessage: "Experiment {name} was activated",
-    id: "fe8InACjVY",
-    description: "Activity entry when a Hyperlab experiment became active",
-  },
-  experimentArchived: {
-    defaultMessage: "Experiment {name} was archived",
-    id: "y0JmPZHMbi",
-    description: "Activity entry when a Hyperlab experiment was archived",
-  },
-  experimentDrafted: {
-    defaultMessage: "Experiment {name} went back to draft",
-    id: "Dx+DJYMHj/",
-    description: "Activity entry when a Hyperlab experiment was set back to draft",
-  },
   partPacks: {
     defaultMessage: "Language packs",
     id: "qRw6Vcnv6A",
@@ -235,5 +160,81 @@ export const releasesActivityMessages = defineMessages({
     defaultMessage: "Flags",
     id: "QbRop+k2Nb",
     description: "Part of an experiment that was edited, in the activity feed",
+  },
+  releasePublished: {
+    defaultMessage: "{actor} published release {sequence, number} of {name}",
+    id: "hqsECj0eoF",
+    description: "Release activity: a person published a release of the distribution called name",
+  },
+  releaseFailed: {
+    defaultMessage: "{actor} tried to publish release {sequence, number} of {name}, but it failed",
+    id: "r8cPB1Le5M",
+    description: "Release activity: a release of the distribution called name failed",
+  },
+  distributionCreated: {
+    defaultMessage: "{actor} created {name}",
+    id: "yT/IwtRNGc",
+    description: "Release activity: a person created the distribution called name",
+  },
+  distributionUpdated: {
+    defaultMessage: "{actor} changed the settings of {name}",
+    id: "k+TCZe4AIz",
+    description: "Release activity: a person changed the distribution called name",
+  },
+  distributionMoved: {
+    defaultMessage: "{actor} moved {name} to another destination",
+    id: "bLWvtRTFaY",
+    description:
+      "Release activity: a person moved the distribution called name to another place that serves it",
+  },
+  distributionRotated: {
+    defaultMessage: "{actor} rotated the hash of {name}",
+    id: "tMo6631/iO",
+    description: "Release activity: a person gave the distribution called name a new public hash",
+  },
+  distributionRevoked: {
+    defaultMessage: "{actor} revoked {name}",
+    id: "iRfeGT+LUK",
+    description: "Release activity: a person revoked the distribution called name",
+  },
+  experimentAdded: {
+    defaultMessage: "{actor} created the experiment {name}",
+    id: "HN/uK9nxAD",
+    description: "Release activity: a person created a Hyperlab experiment",
+  },
+  experimentChanged: {
+    defaultMessage: "{actor} changed the experiment {name}",
+    id: "w+Xjz1Yh8j",
+    description: "Release activity: a person changed a Hyperlab experiment",
+  },
+  experimentTurnedOn: {
+    defaultMessage: "{actor} turned on the experiment {name}",
+    id: "yaOXcqkOfG",
+    description: "Release activity: a Hyperlab experiment became active",
+  },
+  experimentPutAway: {
+    defaultMessage: "{actor} archived the experiment {name}",
+    id: "9P6alKZcuL",
+    description: "Release activity: a person archived a Hyperlab experiment",
+  },
+  experimentBackToDraft: {
+    defaultMessage: "{actor} set the experiment {name} back to draft",
+    id: "YvkPPFMgCB",
+    description: "Release activity: a Hyperlab experiment became a draft again",
+  },
+  viewRelease: {
+    defaultMessage: "View release",
+    id: "fxilD/2SXQ",
+    description: "Button in the release activity that opens the release",
+  },
+  viewDistribution: {
+    defaultMessage: "View distribution",
+    id: "Nqt4lk9lkf",
+    description: "Button in the release activity that opens the distribution",
+  },
+  viewExperiment: {
+    defaultMessage: "View experiment",
+    id: "BtqyJtdz+P",
+    description: "Button in the release activity that opens the Hyperlab experiment",
   },
 });

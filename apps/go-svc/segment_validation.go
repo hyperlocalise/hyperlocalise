@@ -29,6 +29,8 @@ func (h *handler) composeSegmentValidation(
 
 		PlaceholderPatterns: req.PlaceholderPatterns,
 		CustomChecks:        segmentvalidate.CompileCustomChecks(req.CustomChecks),
+		AllowedTerms:        req.AllowedTerms,
+		Instructions:        req.Instructions,
 	})
 
 	if !spellingRequested {

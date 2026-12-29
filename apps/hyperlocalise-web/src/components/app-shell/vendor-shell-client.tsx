@@ -254,7 +254,7 @@ export function VendorShellClient({
                       <DropdownMenuSeparator />
                       <ThemeToggle variant="segmented" />
                       <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
-                        <GlobeIcon className="size-4" />
+                        <GlobeIcon />
                         <FormattedMessage {...localeDialogMessages.menuItem} />
                       </DropdownMenuItem>
                       <WhatsNewItem
@@ -263,16 +263,16 @@ export function VendorShellClient({
                       />
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<Link href="/auth/select-organization" />}>
-                        <BuildingsIcon className="size-4" />
+                        <BuildingsIcon />
                         <FormattedMessage {...vendorShellMessages.allWorkspaces} />
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setLeaveOpen(true)}>
-                        <UserMinusIcon className="size-4" />
+                        <UserMinusIcon />
                         <FormattedMessage {...vendorShellMessages.leaveWorkspace} />
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<SignOutLink />}>
-                        <SignOutIcon className="size-4" />
+                        <SignOutIcon />
                         <FormattedMessage {...navUserMessages.logOut} />
                       </DropdownMenuItem>
                     </DropdownMenuContent>

@@ -30,7 +30,6 @@ const meta = {
     },
     can: { edit: true, replace: true, delete: true },
     links: {
-      list: <a href="#memories" />,
       align: <a href="#align" />,
       analysis: <a href="#analysis" />,
       settings: <a href="#settings" />,
@@ -68,5 +67,5 @@ export const LiveFromTms: Story = {
 
 /** The TMS could not be reached, so not even the name is known. */
 export const Unread: Story = {
-  render: () => <UnreadMemoryHeader listLink={<a href="#memories" />} />,
+  render: () => <UnreadMemoryHeader />,
 };

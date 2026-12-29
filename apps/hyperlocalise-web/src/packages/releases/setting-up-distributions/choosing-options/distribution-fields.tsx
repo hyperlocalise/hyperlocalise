@@ -45,7 +45,7 @@ const FORMAT_ICONS = {
 
 export function DistributionFormatIcon({ format }: { format: DistributionFormat }) {
   const Icon = FORMAT_ICONS[format];
-  return <Icon aria-hidden className="size-3.5" />;
+  return <Icon aria-hidden className="size-4" />;
 }
 
 /** What apps read, in an `OptionRow`. */

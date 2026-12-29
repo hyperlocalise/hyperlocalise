@@ -83,7 +83,7 @@ export const SeveralBrands: Story = {
   play: async () => {
     await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await userEvent.click(await screen.findByRole("button", { name: "Edit Acme Shop Help" }));
-    await expect(screen.getByLabelText("Brand subdomain (optional)")).toHaveValue("acme-shop");
+    await expect(screen.getByLabelText("Brand subdomain Optional")).toHaveValue("acme-shop");
   },
 };
 

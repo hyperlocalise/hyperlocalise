@@ -23,8 +23,8 @@ export const contentEditorTmDiffersBadgeMessages = defineMessages({
   },
   differsHint: {
     defaultMessage:
-      "The memory has another translation for this exact text. Use the match, or keep yours if you mean it.",
-    id: "fkqfWPtuB1",
+      "The TM has another translation for this exact text. Use the match, or keep yours if you mean it.",
+    id: "NwosCYV9Xa",
     description:
       "Tooltip on the Differs badge of a translation memory match. The match is an approved translation of the same source text, and the string's own translation is not the same",
   },

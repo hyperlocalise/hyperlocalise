@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import type { ComponentProps, ReactNode } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -27,6 +27,7 @@ import {
   overviewCaughtUpStateFixture,
   overviewDefaultStateFixture,
   overviewEmptyFixture,
+  overviewFailedJobsStateFixture,
   overviewFixture,
   overviewPersonalStateFixture,
   overviewSetupStateFixture,
@@ -103,25 +104,20 @@ describe("DashboardPageView section status", () => {
     expect(within(links[0]!).getByRole("time")).toHaveAttribute("datetime", failedItem.updatedAt);
   });
 
-  it("shows project icons and descriptions alongside recent timestamps", () => {
+  it("shows project icons and descriptions, and when an automation last ran", () => {
     renderDashboard();
 
     const project = overviewFixture.projects[0]!;
     const automation = overviewFixture.automations[0]!;
-    const projectLink = screen
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === project.href)!;
+    const projectRow = screen.getByRole("link", { name: project.name }).closest("tr")!;
     const automationLink = screen
       .getAllByRole("link")
       .find(
         (link) => link.getAttribute("href") === automation.href && within(link).queryByRole("time"),
       )!;
 
-    expect(within(projectLink).getByText("🌐")).toBeInTheDocument();
-    expect(within(projectLink).getByText("Marketing site and product copy")).toBeInTheDocument();
-    expect(within(projectLink).queryByText("Native")).not.toBeInTheDocument();
-    expect(screen.getByText("No description yet")).toBeInTheDocument();
-    expect(within(projectLink).getByRole("time")).toHaveAttribute("datetime", project.latestJobAt);
+    expect(within(projectRow).getByText("🌐")).toBeInTheDocument();
+    expect(within(projectRow).getByText("Marketing site and product copy")).toBeInTheDocument();
     expect(within(automationLink).getByRole("time")).toHaveAttribute(
       "datetime",
       automation.updatedAt,
@@ -200,8 +196,8 @@ describe("DashboardPageView states", () => {
     expect(
       screen.getByText("6 open jobs across 2 projects. The next delivery is on Friday."),
     ).toBeInTheDocument();
-    expect(screen.getByText("75% reviewed")).toBeInTheDocument();
-    expect(screen.getByText("8% untranslated")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByLabelText(/8% untranslated/)).toBeInTheDocument();
     expect(screen.queryByText("Needs your attention")).not.toBeInTheDocument();
     expect(screen.queryByText("Connect your agent")).not.toBeInTheDocument();
     expect(screen.queryByText("Developer resources")).not.toBeInTheDocument();
@@ -230,6 +226,104 @@ describe("DashboardPageView states", () => {
 
     expect(screen.queryByRole("link", { name: /^Assign:/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^View: Checkout/ })).toBeInTheDocument();
+  });
+
+  it("dismisses a failure and keeps Undo when the section would be empty", async () => {
+    const dashboard = (props: Partial<ComponentProps<typeof DashboardPageView>>) => (
+      <IntlProvider locale="en" messages={{}}>
+        <TooltipProvider>
+          <DashboardPageView
+            organizationSlug="acme"
+            overview={overviewFixture}
+            adaptive={overviewFailedJobsStateFixture}
+            onNewRequest={() => undefined}
+            {...props}
+          />
+        </TooltipProvider>
+      </IntlProvider>
+    );
+    const failureDismissal = {
+      onSetDismissed: vi.fn(async () => undefined),
+      onReload: vi.fn(async () => undefined),
+    };
+    const { rerender } = render(dashboard({ failureDismissal }));
+    const dismiss = screen.getByRole("button", { name: /^Dismiss: en-US.json/ });
+    dismiss.focus();
+    fireEvent.click(dismiss);
+
+    const undo = await screen.findByRole("button", { name: /^Undo: en-US.json/ });
+    expect(failureDismissal.onSetDismissed).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "job_en-US.json" }),
+      true,
+    );
+    expect(screen.queryByRole("link", { name: /^View error: en-US.json/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(undo).toBeEnabled());
+
+    rerender(dashboard({ failureDismissal, adaptive: overviewDefaultStateFixture }));
+    expect(screen.getByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Undo: en-US.json/ }));
+    await waitFor(() =>
+      expect(failureDismissal.onSetDismissed).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "job_en-US.json" }),
+        false,
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Needs your attention" })).toBeNull(),
+    );
+  });
+
+  it("shows a dismissed failure as failed again when a retry failed", async () => {
+    const failureDismissal = {
+      onSetDismissed: async () => undefined,
+      onReload: async () => undefined,
+    };
+    const dashboard = (adaptive: typeof overviewFailedJobsStateFixture) => (
+      <IntlProvider locale="en" messages={{}}>
+        <TooltipProvider>
+          <DashboardPageView
+            organizationSlug="acme"
+            overview={overviewFixture}
+            adaptive={adaptive}
+            failureDismissal={failureDismissal}
+            onNewRequest={() => undefined}
+          />
+        </TooltipProvider>
+      </IntlProvider>
+    );
+    const { rerender } = render(dashboard(overviewFailedJobsStateFixture));
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss: en-US.json/ }));
+    await screen.findByRole("button", { name: /^Undo: en-US.json/ });
+
+    rerender(dashboard(overviewDefaultStateFixture));
+    expect(screen.getByRole("button", { name: /^Undo: en-US.json/ })).toBeInTheDocument();
+    rerender(dashboard(overviewFailedJobsStateFixture));
+    // The announcement for screen readers has the same text, outside the section.
+    const section = within(screen.getByRole("region", { name: "Needs your attention" }));
+    expect(section.queryByText("Dismissed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Dismiss: en-US.json/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^View error: en-US.json/ })).toBeInTheDocument();
+  });
+
+  it("says on the row why a failure was not dismissed", async () => {
+    renderDashboard({
+      adaptive: overviewFailedJobsStateFixture,
+      failureDismissal: {
+        onSetDismissed: () => Promise.reject(new Error("This job changed in the meantime.")),
+        onReload: async () => undefined,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Dismiss: help-center.json/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("This job changed in the meantime.");
+    expect(screen.getByRole("button", { name: /^Dismiss: help-center.json/ })).toBeInTheDocument();
+  });
+
+  it("offers no Dismiss on work that is only late", () => {
+    renderDashboard({
+      adaptive: overviewAttentionStateFixture,
+      failureDismissal: { onSetDismissed: async () => undefined, onReload: async () => undefined },
+    });
+    expect(screen.queryByRole("button", { name: /^Dismiss:/ })).not.toBeInTheDocument();
   });
 
   it("offers to load risks again after a failure", () => {
@@ -341,11 +435,14 @@ describe("DashboardPageView states", () => {
     });
 
     expect(
-      screen.getByText("You’re all caught up. All 14 languages have been reviewed."),
+      screen.getByText("You’re all caught up. All 14 languages are approved."),
     ).toBeInTheDocument();
-    expect(screen.getByText("All runs succeeded")).toBeInTheDocument();
+    expect(screen.getByText("All runs done")).toBeInTheDocument();
     expect(screen.getByText("3 resolved this week")).toBeInTheDocument();
-    expect(screen.getAllByText("Reviewed")).toHaveLength(3);
+    for (const { name } of overviewCaughtUpSnapshotFixture.projects) {
+      const row = screen.getByRole("link", { name }).closest("tr")!;
+      expect(within(row).getAllByText("Approved").length).toBeGreaterThan(0);
+    }
     expect(screen.queryByText("View queries")).not.toBeInTheDocument();
     expect(screen.getByText("Activity")).toBeInTheDocument();
   });

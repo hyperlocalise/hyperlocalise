@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { boolean, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { users } from "./organizations";
 
@@ -55,6 +55,7 @@ export const DEFAULT_USER_EDITOR_TEXT_SIZE: UserEditorTextSize = 100;
 /**
  * Account-scoped appearance: color theme, UI locale, timezone, clock, first day
  * of the week, and content editor row size (density, one line per string), its text size and the editor tips seen.
+ * Also how the person set up the columns of lists.
  * Notification email delivery stays on user_notification_preferences.
  */
 export const userPreferences = pgTable("user_preferences", {
@@ -77,6 +78,10 @@ export const userPreferences = pgTable("user_preferences", {
     .default(DEFAULT_USER_EDITOR_TEXT_SIZE),
   /** Content editor tips and tours someone has seen, so they don't repeat on another browser. */
   editorTipsSeen: text("editor_tips_seen").array().notNull().default([]),
+  /** Row height of every list. Null until the person picks one. */
+  tableRowSize: text("table_row_size").$type<UserEditorDensity>(),
+  /** Columns of the lists that the person changed, by list id: go-svc's `userTableLayout`. */
+  tableLayouts: jsonb("table_layouts").$type<Record<string, unknown>>().notNull().default({}),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

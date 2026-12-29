@@ -116,6 +116,74 @@ export const Default: Story = {
   },
 };
 
+const reviewOfManager = {
+  onApprove: fn(),
+  onBulkApprove: fn(),
+  onBulkHide: fn(),
+  onBulkUnhide: fn(),
+  onBulkLock: fn(),
+  onBulkUnlock: fn(),
+  onSetLocked: fn(),
+  onEditKeyTags: fn(),
+  onEditKeyLimits: fn(),
+  onDeleteComments: fn(),
+  onCreateKeyTask: fn(),
+};
+
+/** A right-click on a string opens what the person can do with it, and says its status. */
+export const RightClickOnString: Story = {
+  args: {
+    layoutPreset: "sidebars",
+    initialState: createContentEditorWorkspaceState(),
+    services: { validateFormat: mockValidateFormat },
+    review: reviewOfManager,
+  },
+  play: async ({ canvas, userEvent: user }) => {
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await canvas.findByText(/ready for localization/),
+    });
+    const menu = await screen.findByRole("menu", { name: "String actions" });
+    await waitFor(() =>
+      expect(within(menu).getByRole("menuitem", { name: /^Approve Needs review/ })).toBeVisible(),
+    );
+    await user.click(within(menu).getByRole("menuitem", { name: "Hide string" }));
+    await waitFor(() =>
+      expect(reviewOfManager.onBulkHide).toHaveBeenCalledWith(["seg-06"], expect.anything()),
+    );
+  },
+};
+
+/** The button of the open string offers the same to people who manage strings. */
+export const ManageFromTheButton: Story = {
+  args: RightClickOnString.args,
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("button", { name: "String actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Labels…" }));
+    await expect(reviewOfManager.onEditKeyTags).toHaveBeenCalledWith(
+      ["seg-02"],
+      expect.any(Function),
+    );
+  },
+};
+
+/** Right-clicking a ticked string sets one character limit on all of them. */
+export const LimitForSeveralStrings: Story = {
+  args: RightClickOnString.args,
+  play: async ({ canvas, userEvent: user }) => {
+    await user.click(await canvas.findByRole("button", { name: "Select" }));
+    await user.click(await canvas.findByRole("button", { name: /^Select all loaded/ }));
+    await user.pointer({
+      keys: "[MouseRight]",
+      target: await canvas.findByText(/ready for localization/),
+    });
+    await user.click(await screen.findByRole("menuitem", { name: /^Character limit…/ }));
+    await waitFor(() => expect(reviewOfManager.onEditKeyLimits).toHaveBeenCalled());
+    const [ids] = reviewOfManager.onEditKeyLimits.mock.lastCall!;
+    await expect(ids.length).toBeGreaterThan(1);
+  },
+};
+
 export const EmptyQueue: Story = {
   args: {
     initialState: createContentEditorWorkspaceState({ segments: [], selectedSegmentId: "" }),

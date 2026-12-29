@@ -15,7 +15,8 @@ import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { DoneMark, type DoneMarkState } from "@/components/ui/done-mark";
 
-import { memberPlace, MembersPageView } from "./members-page-view";
+import { MembersPageView } from "./members-page-view";
+import { memberPlace } from "./members-table";
 import type { MembersListMember, WorkspaceRole } from "./members";
 
 function createMember(overrides: Partial<MembersListMember> = {}): MembersListMember {
@@ -180,7 +181,7 @@ export const WithProjectAccess: Story = {
     },
   },
   play: async ({ canvas, args }) => {
-    await expect(canvas.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
+    await expect(canvas.getByRole("columnheader", { name: /^Projects/ })).toBeInTheDocument();
     await expect(canvas.getByText("All projects")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /Show what Mina Chen can see$/ }));
     await expect(args.projectAccess?.onOpen).toHaveBeenCalledWith(mina);

@@ -31,6 +31,7 @@ import {
   type ContentEditorStaleFile,
 } from "@/packages/content-editor/working-together/file-save";
 import { showingFilesMessages } from "@/packages/content-editor/showing-files/showing-files.messages";
+import { OfficeFilePages } from "./office-file-pages";
 import { officeFilesMessages } from "./office-files.messages";
 import { ContentEditorOfficeFilePreview } from "@/packages/content-editor/editing-office-files/converting/office-file-preview";
 import { isCatStoryOfficeAssetUrl } from "./office-story-assets";
@@ -41,6 +42,7 @@ import {
 } from "@/packages/content-editor/editing-office-files/converting/univer-host";
 import { useReportPresenceEdited } from "@/packages/content-editor/working-together/presence-edited";
 import { Button } from "@/components/ui/button";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -79,7 +81,9 @@ export function ContentEditorOfficeFileViewerPane({
   const intl = useIntl();
   const containerRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<ContentEditorUniverHostHandle | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<
+    { action: "open" } | { action: "save"; reason: string } | null
+  >(null);
   const [isMounting, setIsMounting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isEdited, setIsEdited] = useState(false);
@@ -99,7 +103,10 @@ export function ContentEditorOfficeFileViewerPane({
   };
   const readOnly = role === "source" || !canEdit;
   const loadSrc = src ?? (readOnly ? null : seedSrc);
-  const useStoryPreview = isCatStoryOfficeAssetUrl(loadSrc);
+  // A file nobody edits here is drawn as its pages. The editor below leaves out what it can't
+  // edit, such as pictures and headers.
+  const pagesSrc = readOnly && !isLoading ? loadSrc : null;
+  const useStoryPreview = !readOnly && isCatStoryOfficeAssetUrl(loadSrc);
 
   const emptyLabel =
     role === "source"
@@ -133,7 +140,7 @@ export function ContentEditorOfficeFileViewerPane({
       setPreviewSnapshot(null);
       setIsEdited(false);
 
-      if (isLoading) {
+      if (isLoading || pagesSrc) {
         setIsMounting(false);
         setError(null);
         return;
@@ -154,11 +161,11 @@ export function ContentEditorOfficeFileViewerPane({
             return;
           }
           await mountEditor(snapshot);
-        } catch (mountError) {
+        } catch {
           if (signal.aborted) {
             return;
           }
-          setError(mountError instanceof Error ? mountError.message : String(mountError));
+          setError({ action: "open" });
         } finally {
           if (!signal.aborted) {
             setIsMounting(false);
@@ -183,11 +190,11 @@ export function ContentEditorOfficeFileViewerPane({
           return;
         }
         await mountEditor(snapshot);
-      } catch (mountError) {
+      } catch {
         if (signal.aborted) {
           return;
         }
-        setError(mountError instanceof Error ? mountError.message : String(mountError));
+        setError({ action: "open" });
       } finally {
         if (!signal.aborted) {
           setIsMounting(false);
@@ -202,7 +209,7 @@ export function ContentEditorOfficeFileViewerPane({
       hostRef.current?.dispose();
       hostRef.current = null;
     };
-  }, [filename, isLoading, kind, loadSrc, readOnly, useStoryPreview]);
+  }, [filename, isLoading, kind, loadSrc, pagesSrc, readOnly, useStoryPreview]);
 
   async function handleSave(options?: { keepMine: boolean }) {
     if (!onSave) {
@@ -228,7 +235,10 @@ export function ContentEditorOfficeFileViewerPane({
         // The notice says why.
         return;
       }
-      setError(saveError instanceof Error ? saveError.message : String(saveError));
+      setError({
+        action: "save",
+        reason: saveError instanceof Error ? saveError.message : "",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -254,7 +264,7 @@ export function ContentEditorOfficeFileViewerPane({
         }
         onClick={() => void handleSave()}
       >
-        <FloppyDiskIcon className="size-3" aria-hidden data-icon="inline-start" />
+        <FloppyDiskIcon aria-hidden data-icon="inline-start" />
         <FormattedMessage {...officeFilesMessages.saveEdits} />
       </Button>
     ) : null;
@@ -295,11 +305,25 @@ export function ContentEditorOfficeFileViewerPane({
           </div>
         ) : null}
         {error ? (
-          <div className="absolute inset-x-0 bottom-2 z-10 px-3 text-center text-xs text-destructive">
-            {error}
+          <div className="absolute inset-x-3 top-3 z-20">
+            <FailureNotice
+              title={intl.formatMessage(
+                error.action === "save"
+                  ? officeFilesMessages.saveFailed
+                  : officeFilesMessages.pagesFailed,
+              )}
+              reason={
+                error.action === "save"
+                  ? error.reason
+                  : intl.formatMessage(officeFilesMessages.openFailedReason)
+              }
+              onDismiss={() => setError(null)}
+            />
           </div>
         ) : null}
-        {useStoryPreview && previewSnapshot ? (
+        {pagesSrc ? (
+          <OfficeFilePages kind={kind} src={pagesSrc} emptyLabel={emptyLabel} />
+        ) : useStoryPreview && previewSnapshot ? (
           <ContentEditorOfficeFilePreview
             snapshot={previewSnapshot}
             className="absolute inset-0 overflow-y-auto"

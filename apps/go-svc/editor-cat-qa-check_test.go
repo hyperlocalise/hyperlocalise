@@ -11,7 +11,7 @@ import (
 
 func TestEditorCatQaModesFollowPolicyAndDefaults(t *testing.T) {
 	require.Equal(t,
-		[]string{"same_as_source", "whitespace_only", "not_localized", "escaped_char_mismatch", "unreachable_plural_case"},
+		[]string{"same_as_source", "whitespace_only", "not_localized", "escaped_char_mismatch", "unreachable_plural_case", "stray_text", "tag_spaces"},
 		editorCatQaModes(nil, "fr"))
 
 	policy := []byte(`{"same_as_source":{"enabled":false,"severity":"warning"},

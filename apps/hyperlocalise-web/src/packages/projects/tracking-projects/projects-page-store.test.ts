@@ -33,20 +33,17 @@ describe("ProjectsPageStore", () => {
       createRow("project_docs", "Product Docs"),
     ];
 
-    store.loadMoreNativeProjects();
-    store.loadMoreTmsProjects();
-    expect(store.nativeVisibleCount).toBe(PROJECTS_PAGE_SIZE * 2);
-    expect(store.tmsVisibleCount).toBe(PROJECTS_PAGE_SIZE * 2);
+    store.loadMoreProjects();
+    expect(store.visibleCount).toBe(PROJECTS_PAGE_SIZE * 2);
 
     store.setSearchQuery("product");
     expect(store.filterProjects(projects).map((project) => project.id)).toEqual(["project_docs"]);
-    expect(store.nativeVisibleCount).toBe(PROJECTS_PAGE_SIZE);
-    expect(store.tmsVisibleCount).toBe(PROJECTS_PAGE_SIZE);
+    expect(store.visibleCount).toBe(PROJECTS_PAGE_SIZE);
 
-    store.loadMoreNativeProjects();
+    store.loadMoreProjects();
     store.setSourceFilter("native");
     expect(store.sourceFilter).toBe("native");
-    expect(store.nativeVisibleCount).toBe(PROJECTS_PAGE_SIZE);
+    expect(store.visibleCount).toBe(PROJECTS_PAGE_SIZE);
   });
 
   it("knows when a search or a filter hides a project", () => {

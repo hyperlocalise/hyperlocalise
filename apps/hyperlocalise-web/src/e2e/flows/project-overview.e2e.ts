@@ -19,42 +19,43 @@ import { projectOverviewFocusMessages as focusMessages } from "@/app/[lang]/(aut
 import { projectOverviewHeaderMessages as headerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-header.messages";
 import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
+import { filesToFinishMessages } from "@/packages/files/browsing-files/files-to-finish.messages";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
+  editorRow,
   readTranslations,
   SAVED,
   seedSourceFile,
   seedTranslations,
   signInMember,
 } from "../helpers/content-editor-fixture";
+import { expectQueueRows } from "../helpers/editor-actions";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { jobPath, seedJobChain, uploadSources } from "../helpers/job-page-fixture";
 import { createBranch } from "../helpers/project-branches";
-import {
-  saveLocalesButton,
-  toggleTargetLocale,
-  waitForLocalesSaved,
-} from "../helpers/project-locales";
+import { toggleTargetLocale, waitForLocalesSaved } from "../helpers/project-locales";
 import {
   expectLanguageRow,
   expectNextStep,
   expectNoOverviewButtons,
   languageName,
   languageRow,
+  languagesTable,
   openOverview,
   overviewButton,
   readLanguageOrder,
   readProgressFromDatabase,
 } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiPattern, uiPrefix, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** An AI job runs in the background. */
@@ -171,6 +172,71 @@ describe("project overview", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.overview.files
+  it(
+    "lists what is left in each file of a language, and opens a file on that work",
+    async () => {
+      const { page, project } = await signInWithProject();
+      const strings = (name: string, count: number) =>
+        Array.from({ length: count }, (_, index) => ({
+          key: `${name}.${index + 1}`,
+          sourceText: `Text ${index + 1} of ${name}`,
+        }));
+      for (const [name, count] of [
+        ["pricing", 4],
+        ["partners", 2],
+        ["done", 1],
+      ] as const) {
+        await seedSourceFile(project, `marketing/${name}.json`, strings(name, count));
+      }
+      await seedTranslations(project, FRENCH, {
+        "pricing.1": approved("Texte 1"),
+        "partners.1": needsReview("Texte 1"),
+        "partners.2": needsReview("Texte 2"),
+        "done.1": approved("Texte 1"),
+      });
+      const link = (name: string) => page.getByRole("link", { name: `${name}.json`, exact: true });
+      const filesLeft = page.getByRole("heading", {
+        name: uiText(filesToFinishMessages.headingCount, { count: 2 }),
+        exact: true,
+      });
+      /** Opens a file from the list, and checks that the editor shows only these strings of it. */
+      const openOnWork = async (name: string, sourceTexts: string[]) => {
+        await link(name).click();
+        await editorRow(page, sourceTexts[0]!).waitFor({
+          state: "visible",
+          timeout: PAGE_TIMEOUT_MS,
+        });
+        await expectQueueRows(page, sourceTexts);
+      };
+
+      await openOverview(page, project);
+      await languageRow(page, FRENCH).getByRole("rowheader").click();
+      await filesLeft.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      for (const [name, message, count] of [
+        ["pricing", projectFilesTreeMessages.stringsLeft, 3],
+        ["partners", projectFilesTreeMessages.stringsToReview, 2],
+      ] as const) {
+        await page
+          .getByRole("listitem")
+          .filter({ has: link(name) })
+          .getByText(uiText(message, { count }), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
+      // A finished file has nothing to do.
+      expect(await link("done").count()).toBe(0);
+
+      const texts = (name: string, count: number) =>
+        strings(name, count).map(({ sourceText }) => sourceText);
+      await openOnWork("pricing", texts("pricing", 4).slice(1));
+      // Going back finds the language still open.
+      await page.goBack();
+      await filesLeft.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+      await openOnWork("partners", texts("partners", 2));
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey project.overview.share
   it(
     "shows each language's share of the words in the database, without hidden strings",
@@ -210,7 +276,6 @@ describe("project overview", () => {
       });
 
       await toggleTargetLocale(page, project, JAPANESE);
-      await saveLocalesButton(page).click();
       await waitForLocalesSaved(page);
       await openOverview(page, project);
       await expectLanguageRow(page, JAPANESE, {
@@ -351,7 +416,7 @@ describe("project overview", () => {
     async () => {
       const SPANISH = "es-ES";
       const untouched = ["it-IT", JAPANESE, "ko-KR", "pt-BR"];
-      // The search field shows from seven languages, and a page of the table has six.
+      // The search field shows from seven languages, and a page of the table has eight.
       const { page, project } = await signInWithProject([FRENCH, GERMAN, SPANISH, ...untouched]);
       await seedSourceFile(project, SOURCE_PATH, [
         { key: "title", sourceText: "Your basket" },
@@ -376,7 +441,7 @@ describe("project overview", () => {
 
       await openOverview(page, project);
       const all = byName([FRENCH, GERMAN, SPANISH, ...untouched]);
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const chooseFrom = async (current: MessageDescriptor, option: MessageDescriptor) => {
         await overviewButton(page, current).click({ timeout: UI_TIMEOUT_MS });
@@ -390,7 +455,7 @@ describe("project overview", () => {
       await chooseFrom(languagesMessages.statusApproved, languagesMessages.statusNotStarted);
       await expectOrder(byName(untouched));
       await overviewButton(page, languagesMessages.removeStatusFilter).click();
-      await expectOrder(all.slice(0, 6));
+      await expectOrder(all);
 
       const search = page.getByRole("searchbox", {
         name: uiText(languagesMessages.searchPlaceholder),
@@ -400,14 +465,18 @@ describe("project overview", () => {
       await expectOrder([SPANISH]);
       await search.fill(JAPANESE);
       await expectOrder([JAPANESE]);
-      await overviewButton(page, languagesMessages.clearSearch).click();
-      await expectOrder(all.slice(0, 6));
+      await search.fill("");
+      await expectOrder(all);
 
       // Languages that are equally far stay in order of their names.
-      await chooseFrom(languagesMessages.sortAz, languagesMessages.sortMostTranslated);
-      await expectOrder([FRENCH, GERMAN, SPANISH, ...byName(untouched)].slice(0, 6));
-      await chooseFrom(languagesMessages.sortMostTranslated, languagesMessages.sortLeastTranslated);
-      await expectOrder([...byName(untouched), SPANISH, GERMAN]);
+      const translated = languagesTable(page)
+        .getByRole("columnheader", { name: uiPrefix(uiText(languagesMessages.columnTranslated)) })
+        .getByRole("button")
+        .first();
+      await translated.click();
+      await expectOrder([...byName([FRENCH, GERMAN]), SPANISH, ...byName(untouched)]);
+      await translated.click();
+      await expectOrder([...byName(untouched), SPANISH, ...byName([FRENCH, GERMAN])]);
     },
     TEST_TIMEOUT_MS,
   );

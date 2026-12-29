@@ -29,6 +29,11 @@
               "title": "A blank term, or a save that fails",
               "who": "Manager"
             },
+            {
+              "id": "term.concept.picture",
+              "title": "Add, replace or remove its picture",
+              "who": "Manager"
+            },
             { "id": "term.concept.editor", "title": "Add one from the editor", "who": "Manager" }
           ]
         },
@@ -128,12 +133,6 @@
             {
               "id": "term.import.smartling",
               "title": "Copy a Smartling glossary",
-              "bugs": [
-                {
-                  "ticket": "HL-2429",
-                  "title": "Copies from Smartling use addresses that Smartling doesn't document"
-                }
-              ],
               "who": "Manager"
             }
           ]

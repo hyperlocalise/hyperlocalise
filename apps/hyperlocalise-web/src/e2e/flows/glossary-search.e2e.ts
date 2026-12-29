@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { showMoreButton } from "../helpers/list-controls";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -25,23 +26,23 @@ import {
   conceptTable,
   enumLabel,
   expectConceptRows,
-  pager,
-  rangeLabel,
   searchConcepts,
   seedConcepts,
   snapshotTerms,
   statusChips,
+  conceptCount,
   type SeedConcept,
   type SeedTerm,
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
 import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
-import { languageNameText, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPrefix, uiText } from "../helpers/ui-text";
+import { nothingFoundMessages, nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 
 const TEST_TIMEOUT_MS = 240_000;
 /** The table's page size. */
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 50;
 
 const SOURCE = "en-US";
 const FRENCH = "fr-FR";
@@ -66,9 +67,14 @@ const FRENCH_OVERRIDES: Record<string, Partial<SeedTerm>> = {
   password: { status: "admitted", partOfSpeech: "noun" },
 };
 
+/** `itemaa` to `itemdz`, to fill the pages. */
+const FILLERS = ["a", "b", "c", "d"].flatMap((first) =>
+  [..."abcdefghijklmnopqrstuvwxyz"].map((second) => `item${first}${second}`),
+);
+
 /**
- * Twenty-three concepts: three pages. Each primary term is lowercase letters only, so no term is
- * part of another but for the shared `sign` prefix, and every term holds its concept's primary term.
+ * 127 concepts: three pages. Each primary term is lowercase letters only, so no term is part of
+ * another but for the shared `sign` prefix, and every term holds its concept's primary term.
  */
 const PRIMARY_TERMS = [
   "account",
@@ -94,7 +100,8 @@ const PRIMARY_TERMS = [
   "upload",
   "webhook",
   "workspace",
-] as const;
+  ...FILLERS,
+];
 
 const SIGN_CONCEPTS = ["signal", "signature", "signin", "signout", "signup"];
 
@@ -141,7 +148,7 @@ async function openSearchFixture(page: Page) {
     orderedIds,
     termById,
   };
-  await expectPage(page, fixture, 0);
+  await expectPages(page, fixture, 1);
   return fixture;
 }
 
@@ -155,34 +162,26 @@ function inOrder(fixture: Fixture, terms: readonly string[]) {
   return fixture.ordered.filter((term) => terms.includes(term));
 }
 
-/** Waits for one page of the unfiltered table: its rows, range label and pager. */
-async function expectPage(page: Page, fixture: Fixture, index: number) {
-  const terms = pageTerms(fixture, index);
+/** Waits for the unfiltered table to show its first pages of concepts, and to say how many. */
+async function expectPages(page: Page, fixture: Fixture, pages: number) {
+  const terms = fixture.ordered.slice(0, pages * PAGE_SIZE);
   await expectConceptRows(page, PRIMARY_TERMS, terms);
-  const from = index * PAGE_SIZE + 1;
-  await rangeLabel(page, from, from + terms.length - 1, PRIMARY_TERMS.length).waitFor({
+  await conceptCount(page, terms.length, PRIMARY_TERMS.length).waitFor({
     state: "visible",
     timeout: 30_000,
   });
-  const { previous, next } = pager(page);
-  const last = (index + 1) * PAGE_SIZE >= PRIMARY_TERMS.length;
-  await vi.waitFor(async () => {
-    expect(await previous.isDisabled()).toBe(index === 0);
-    expect(await next.isDisabled()).toBe(last);
-  }, SETTLED);
+  expect(await showMoreButton(page).count()).toBe(terms.length < PRIMARY_TERMS.length ? 1 : 0);
   return terms;
 }
 
-/** Waits for a filtered result that fits on one page: its rows, range label and no pager. */
+/** Waits for a filtered result that shows in full: its rows, how many, and no button for more. */
 async function expectOnlyResults(page: Page, terms: readonly string[]) {
   await expectConceptRows(page, PRIMARY_TERMS, terms);
-  await rangeLabel(page, 1, terms.length, terms.length).waitFor({
+  await conceptCount(page, terms.length, terms.length).waitFor({
     state: "visible",
     timeout: 30_000,
   });
-  const { previous, next } = pager(page);
-  expect(await previous.count()).toBe(0);
-  expect(await next.count()).toBe(0);
+  expect(await showMoreButton(page).count()).toBe(0);
 }
 
 /** Every term the glossary holds now, to compare before and after browsing. */
@@ -223,21 +222,16 @@ describe("glossary search, filters and pagination", () => {
 
   // @journey term.find
   it(
-    "HL-1391: pages forward and back through every concept once, with the right ranges and boundaries",
+    "HL-1391: shows more until every concept shows once, and keeps the ones above",
     async () => {
       const page = getE2ePage();
       const fixture = await openSearchFixture(page);
       const pageCount = Math.ceil(PRIMARY_TERMS.length / PAGE_SIZE);
-      const { previous, next } = pager(page);
 
-      const seen: string[] = [...pageTerms(fixture, 0)];
-      for (let index = 1; index < pageCount; index += 1) {
-        await next.click();
-        seen.push(...(await expectPage(page, fixture, index)));
-      }
-      for (let index = pageCount - 2; index >= 0; index -= 1) {
-        await previous.click();
-        await expectPage(page, fixture, index);
+      let seen: string[] = [];
+      for (let pages = 2; pages <= pageCount; pages += 1) {
+        await showMoreButton(page).click();
+        seen = await expectPages(page, fixture, pages);
       }
 
       // Every seeded concept, each once, in the table's order.
@@ -296,8 +290,8 @@ describe("glossary search, filters and pagination", () => {
       const fixture = await openSearchFixture(page);
       const before = await storedTerms(fixture);
       const germanHeader = conceptTable(page).getByRole("columnheader", {
-        name: languageNameText(GERMAN),
-        exact: true,
+        // The heading also names its menu.
+        name: uiPrefix(languageNameText(GERMAN)),
       });
       const missing = conceptRow(page, MISSING_GERMAN).getByText(
         uiText(tableMessages.missingTerm),
@@ -327,15 +321,15 @@ describe("glossary search, filters and pagination", () => {
 
   // @journey term.find
   it(
-    "HL-1391: narrows the search from page two to one result shown without paging back",
+    "HL-1391: narrows a longer list to the one result of a search",
     async () => {
       const page = getE2ePage();
       const fixture = await openSearchFixture(page);
       // A concept on the first page.
       const target = pageTerms(fixture, 0)[0]!;
 
-      await pager(page).next.click();
-      await expectPage(page, fixture, 1);
+      await showMoreButton(page).click();
+      await expectPages(page, fixture, 2);
 
       await searchConcepts(page, target);
       await expectOnlyResults(page, [target]);
@@ -345,25 +339,28 @@ describe("glossary search, filters and pagination", () => {
 
   // @journey term.find
   it(
-    "HL-1391: clears a combination with no matches back to the full count and the first page",
+    "HL-1391: clears a combination with no matches back to the full count and the first concepts",
     async () => {
       const page = getE2ePage();
       const fixture = await openSearchFixture(page);
-      await pager(page).next.click();
-      await expectPage(page, fixture, 1);
+      await showMoreButton(page).click();
+      await expectPages(page, fixture, 2);
 
       // No `sign…` concept has a deprecated term.
       const search = await searchConcepts(page, "sign");
       await chooseStatusChip(page, "deprecated");
       await expectConceptRows(page, PRIMARY_TERMS, []);
       await page
-        .getByText(uiText(tableMessages.noConcepts), { exact: true })
+        .getByText(uiText(nothingFoundTitles.concepts, { query: "sign" }), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 
-      await statusChips(page)
-        .getByRole("button", { name: uiText(tableMessages.clearFilters), exact: true })
+      await page
+        .getByTestId("page-glossary")
+        .getByRole("button", { name: uiText(nothingFoundMessages.clearFilters), exact: true })
         .click();
-      await expectPage(page, fixture, 0);
+      // The search stays when only the filters go.
+      await searchConcepts(page, "");
+      await expectPages(page, fixture, 1);
       // The search box may close once it is empty; when it stays open, it is empty.
       if (await search.isVisible()) {
         expect(await search.inputValue()).toBe("");
@@ -388,7 +385,7 @@ describe("glossary search, filters and pagination", () => {
       await listFilterButton(page, 1).waitFor({ state: "visible" });
       await removeListFilter(page, tableMessages.filterPartOfSpeechLabel);
       await listFilterButton(page, 0).waitFor({ state: "visible" });
-      await expectPage(page, fixture, 0);
+      await expectPages(page, fixture, 1);
     },
     TEST_TIMEOUT_MS,
   );

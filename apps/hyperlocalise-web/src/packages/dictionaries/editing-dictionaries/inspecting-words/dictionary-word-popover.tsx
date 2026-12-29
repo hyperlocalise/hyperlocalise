@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId } from "react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Language, LanguageList } from "@/components/ui/language";
 import { Badge } from "@/components/ui/badge";
@@ -34,33 +34,10 @@ import { Switch } from "@/components/ui/switch";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import type { DictionaryWord } from "../dictionary-word";
 import { isSpellcheckPhrase } from "@/lib/spellcheck-dictionary/normalize-word";
-import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { dictionaryWordPopoverMessages as messages } from "./dictionary-word-popover.messages";
 import { dictionaryWordsPanelMessages } from "../dictionary-words-panel.messages";
-
-export function formatAdded(createdAt: string, now: number, intl: IntlShape): string {
-  const date = new Date(createdAt);
-  const elapsed = now - date.getTime();
-  const timeZone = displayTimeZone(intl);
-  const daysAgo = calendarDaysBetween(date, new Date(now), timeZone);
-  if (daysAgo <= 0) {
-    const minutes = Math.round(elapsed / 60_000);
-    if (minutes < 60) {
-      return intl.formatRelativeTime(-Math.max(minutes, 0), "minute", { numeric: "auto" });
-    }
-    return intl.formatRelativeTime(-Math.round(minutes / 60), "hour", { numeric: "auto" });
-  }
-  if (daysAgo === 1) {
-    return intl.formatMessage(dictionaryWordsPanelMessages.yesterday);
-  }
-  const year = (at: Date) => calendarDay(at, timeZone).slice(0, 4);
-  return intl.formatDate(date, {
-    month: "short",
-    day: "numeric",
-    ...(year(date) === year(new Date(now)) ? {} : { year: "numeric" }),
-  });
-}
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 /** A word in the list. Selecting it shows who added it, Match case and where it applies. */
 export function DictionaryWordPopover({
@@ -83,7 +60,7 @@ export function DictionaryWordPopover({
   const intl = useIntl();
   const switchId = useId();
   const helpId = useId();
-  const when = formatAdded(word.createdAt, now, intl);
+  const when = formatRelativeTimestamp(word.createdAt, intl, now);
 
   return (
     <Popover>

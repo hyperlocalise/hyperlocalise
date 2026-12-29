@@ -15,4 +15,6 @@
 export const hyperlocaliseImageModelId = "openai/gpt-image-2.6-flare";
 export const hyperlocaliseVideoModelId = "bytedance/seedance-2.5";
 export const hyperlocaliseTtsModelId = "fish-audio/s2.1-pro";
+/** A small, fast text model for checks that run while someone types. */
+export const hyperlocaliseProofreadingModelId = "deepseek/deepseek-v4.1-flash";
 export const hyperlocaliseTranscribeModelId = "google/gemini-3.5-transcribe";

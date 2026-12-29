@@ -16,6 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/projecttm"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/reportcapture"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/memoryusage"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -152,6 +153,7 @@ type jobRef struct {
 	RunID          string
 	ProjectID      string
 	OrganizationID string
+	Metered        bool
 }
 
 // Prepare claims a job for the message's run and plans its chunks. Expected refusals fail the
@@ -182,7 +184,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if !claim.Claimed {
 		return skipped("not_claimed"), nil
 	}
-	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID}
+	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID, Metered: message.Metered}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
@@ -385,6 +387,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			PlaceholderPatterns:     patterns,
 			MemoryIDs:               memoryIDs,
 			FailedLocales:           failedLocales,
+			Metered:                 job.Metered,
 		},
 		StringCount:       len(entries),
 		PreparedLocales:   prepared,
@@ -496,7 +499,10 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		return out
 	}
 
-	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology)
+	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology, in.Policy.AIFill)
+	for _, text := range segments.NotReused {
+		answercheck.Rejected{Flow: answercheck.FlowFileJob, Reason: text.Reason, Locale: locale, Key: text.Key}.Log(ctx, p.logger)
+	}
 
 	// Reports' match analysis is best effort, as captureAnalysis is in the web app.
 	scores := make(map[string]int, len(result.AnalysisScores))

@@ -98,10 +98,10 @@ export const Default: Story = {
     await waitFor(async () =>
       expect(await overview.findByText("From the selected scan")).toBeInTheDocument(),
     );
-    await expect(await overview.findByText("2 languages have findings")).toBeInTheDocument();
+    await expect(await overview.findByText("2 languages have issues")).toBeInTheDocument();
     await expect(await overview.findByText("Scans daily")).toBeInTheDocument();
     await expect(await overview.findByText("128")).toBeInTheDocument();
-    const breakdown = within(canvas.getByRole("complementary", { name: "Breakdown of findings" }));
+    const breakdown = within(canvas.getByRole("complementary", { name: "Breakdown of QA issues" }));
     for (const section of ["Severity", "Check", "Language"]) {
       await expect(await breakdown.findByRole("region", { name: section })).toBeInTheDocument();
     }
@@ -115,7 +115,7 @@ export const Default: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Scan" })).toHaveTextContent(
       /^Scan: /,
     );
-    await expect(await canvas.findByText("Showing 4 of 4 findings")).toBeInTheDocument();
+    await expect(await canvas.findByText("4 QA issues")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
   },
 };
@@ -460,6 +460,8 @@ export const SettingsDiscardOnCancel: Story = {
       "When someone runs it",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    const question = within(await body.findByRole("alertdialog"));
+    await userEvent.click(question.getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     dialog = within(await body.findByRole("dialog"));
@@ -581,10 +583,10 @@ export const MqmScoring: Story = {
   parameters: { msw: { handlers: qaProjectMqmMswHandlers } },
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click((await canvas.findAllByRole("button", { name: /^Error / }))[0]!);
-    const details = within(await canvas.findByRole("complementary", { name: "Finding details" }));
+    const details = within(await canvas.findByRole("complementary", { name: "QA issue details" }));
     await expect(details.getByText(/25 points/)).toBeInTheDocument();
     await expect(details.getByText(/Accuracy/)).toBeInTheDocument();
-    await userEvent.click(details.getByRole("button", { name: "More actions for this finding" }));
+    await userEvent.click(details.getByRole("button", { name: "More actions for this issue" }));
     await userEvent.click(
       await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
         name: "Mark an error",
@@ -610,20 +612,20 @@ export const ChangeCheckSetting: Story = {
       "aria-selected",
       "true",
     );
-    await expect(dialog.getAllByText(/findings? in this scan/).length).toBeGreaterThan(0);
+    await expect(dialog.getAllByText(/issues? in this scan/).length).toBeGreaterThan(0);
   },
 };
 
 export const SearchFindings: Story = {
   play: async ({ canvas }) => {
-    const search = await canvas.findByRole("searchbox", { name: "Search findings" });
+    const search = await canvas.findByRole("searchbox", { name: "Search QA issues" });
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
     await userEvent.type(search, "pay_now");
-    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 QA issue"));
     // Escape empties the field, which brings every finding back at once.
     await userEvent.keyboard("{Escape}");
     await expect(search).toHaveValue("");
-    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 finding"));
+    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 QA issue"));
   },
 };
 

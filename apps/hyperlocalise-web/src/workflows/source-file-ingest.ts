@@ -28,7 +28,10 @@ import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { SourceFileIngestEventData } from "@/lib/workflow/types";
 import { isFigmaPluginSourcePath } from "@/lib/figma/figma-key-metadata";
 import { isBilingualDocumentFilename } from "@/lib/projects/files/bilingual-file-inspection";
-import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
+import {
+  readsWorkbookThroughGoSvc,
+  readsOfficeAltText,
+} from "@/lib/projects/files/source-file-import-settings-schema";
 import { scannedPdfEntries } from "@/lib/projects/files/scanned-pdf-entries";
 import { PARSER_ERROR_MARKER } from "@/lib/projects/files/cli-parser-failure-reason";
 import {
@@ -41,7 +44,8 @@ import {
   ensureVideoVariantsForSourceFileStep,
   extractBilingualDocumentEntriesStep,
   extractSourceIngestEntriesStep,
-  extractWorkbookWithHeadersFootersStep,
+  extractOfficeWithAltTextStep,
+  extractWorkbookStringsStep,
   extractOfficeSourceEntriesStep,
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
@@ -191,6 +195,7 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
           storedFileId: event.storedFileId,
           sourcePath: event.sourcePath,
           excelImportSettings: importSettings.excel,
+          officeImportSettings: importSettings.office,
         });
         const reconciliation = await reconcileSourceFileTranslationKeysStep({
           organizationId: event.organizationId,
@@ -254,10 +259,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       }
     }
 
-    const content = await getStoredFileContentStep(event.storedFileId, event.organizationId);
-
-    const workbookImportSettings =
-      inferredFormat === "xlsx"
+    // Some settings of an Office file are ones the sandbox's CLI does not know.
+    const officeImportSettings =
+      isOffice && inferredFormat !== "xls"
         ? await loadSourceFileImportSettingsStep({
             organizationId: event.organizationId,
             projectId: event.projectId,
@@ -273,14 +277,21 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
         sourcePath: event.sourcePath,
       });
     } else if (
-      workbookImportSettings &&
-      readsExcelHeadersFooters(event.sourcePath, workbookImportSettings)
+      officeImportSettings &&
+      readsWorkbookThroughGoSvc(event.sourcePath, officeImportSettings)
     ) {
-      extractedEntries = await extractWorkbookWithHeadersFootersStep({
+      extractedEntries = await extractWorkbookStringsStep({
         organizationId: event.organizationId,
         projectId: event.projectId,
         storedFileId: event.storedFileId,
-        importSettings: workbookImportSettings,
+        importSettings: officeImportSettings,
+      });
+    } else if (officeImportSettings && readsOfficeAltText(event.sourcePath, officeImportSettings)) {
+      extractedEntries = await extractOfficeWithAltTextStep({
+        organizationId: event.organizationId,
+        storedFileId: event.storedFileId,
+        sourcePath: event.sourcePath,
+        importSettings: officeImportSettings,
       });
     } else {
       const inputFilename = sanitizeSandboxFilename(
@@ -289,12 +300,15 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       ({ sandboxId } = await createSourceIngestSandboxStep());
 
       await prepareSourceIngestSandboxStep(sandboxId);
-      const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content, {
-        sourceTextOnly: true,
-      });
+      const written = await writeSourceIngestFileStep(
+        sandboxId,
+        inputFilename,
+        { id: event.storedFileId, organizationId: event.organizationId },
+        { sourceTextOnly: true },
+      );
 
       const importSettings =
-        workbookImportSettings ??
+        officeImportSettings ??
         (await loadSourceFileImportSettingsStep({
           organizationId: event.organizationId,
           projectId: event.projectId,
@@ -365,10 +379,9 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
       sourceFileVersionId: event.sourceFileVersionId,
       workflowRunId,
       entries,
-      // The path lets positional document keys follow their text. Only HTML reads the source
-      // here; other formats skip the extra step payload.
+      // The path lets positional document keys follow their text.
       sourcePath: event.sourcePath,
-      ...(/\.html?$/i.test(event.sourcePath) ? { sourceContent: content } : {}),
+      storedFileId: event.storedFileId,
     });
 
     ingestCompleted = true;

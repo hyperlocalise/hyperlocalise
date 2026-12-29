@@ -1,0 +1,26 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "count-stray-text_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/tools/count-stray-text",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//internal/i18n/answercheck",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)
+
+go_binary(
+    name = "count-stray-text",
+    embed = [":count-stray-text_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "count-stray-text_test",
+    srcs = ["main_test.go"],
+    embed = [":count-stray-text_lib"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

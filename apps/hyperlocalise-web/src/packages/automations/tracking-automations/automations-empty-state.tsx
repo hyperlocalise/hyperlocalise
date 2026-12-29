@@ -43,11 +43,11 @@ function AutomationPreview() {
         rows={AUTOMATION_SKETCH}
         renderRow={({ trigger, work }, delay) => (
           <>
-            <AutomationsIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
+            <AutomationsIcon weight="fill" className="size-3.5 shrink-0 text-muted-foreground" />
             <FirstRunLine width={trigger} />
             <FirstRunLine width={work} delay={delay} />
             <FirstRunMark delay={delay}>
-              <CheckIcon weight="bold" className="size-3 text-foreground" />
+              <CheckIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}

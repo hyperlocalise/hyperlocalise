@@ -12,13 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { announce, isComposing } from "@ui-sdk/core";
 import { TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ProblemIcon } from "@/components/ui/app-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -31,18 +29,18 @@ import { Text } from "@/components/ui/typography";
 import { EditOnly } from "@/components/ui/view-only-fields";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { contentLang } from "@/lib/i18n/content-language";
-import { videoTimecode, type VideoTextElement } from "@/lib/projects/files/video-refinements";
+import { mediaTime } from "@/lib/primitives/media/media-time";
+import type { VideoTextElement } from "@/lib/projects/files/video-refinements";
 import {
   ImageTextStateBadge,
   imageTextFieldId,
 } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
-import {
-  longerThanOriginal,
-  type ImageTextState,
-} from "@/packages/content-editor/editing-images/image-text-state";
+import type { ImageTextState } from "@/packages/content-editor/editing-images/image-text-state";
+import { MayNotFit } from "@/packages/content-editor/editing-images/may-not-fit";
+import { TextNumber } from "@/packages/content-editor/editing-images/text-number";
 import { videoTextListMessages as messages } from "./video-text-list.messages";
-import { isAtMoment } from "./video-text-state";
+import { videoTextLonger } from "./video-text-state";
 import { videoWorkspaceMessages } from "./video-workspace.messages";
 
 /** The id of the field with the original of one text, to move to it when people add a text. */
@@ -60,8 +58,6 @@ export type VideoTextListProps = {
   sourceLocale: string;
   targetLocale: string;
   selectedId: string | null;
-  /** Where the video stands, in seconds. */
-  time: number;
   disabled: boolean;
   /** Where each text stands, or null while there is no translated video to compare with. */
   stateOf: (element: VideoTextElement) => ImageTextState | null;
@@ -74,6 +70,8 @@ export type VideoTextListProps = {
   onNext: (id: string) => void;
   /** Escape in a translation. */
   onLeave: (id: string) => void;
+  /** What the agent changed in a text, under its translation. */
+  agentChangeOf?: (id: string, number: number) => ReactNode;
 };
 
 /**
@@ -86,7 +84,6 @@ export function VideoTextList({
   sourceLocale,
   targetLocale,
   selectedId,
-  time,
   disabled,
   stateOf,
   onSelect,
@@ -95,6 +92,7 @@ export function VideoTextList({
   onRestore,
   onNext,
   onLeave,
+  agentChangeOf,
 }: VideoTextListProps) {
   const intl = useIntl();
   const removed = useRemovedRow(elements, elementKey);
@@ -146,10 +144,8 @@ export function VideoTextList({
         const number = index + 1;
         const state = stateOf(element);
         const isSelected = element.id === selectedId;
-        const timecode = videoTimecode(element.timestamp);
-        const longer = element.keepOriginal
-          ? null
-          : longerThanOriginal(element.text, element.replacement);
+        const timecode = mediaTime(element.timestamp, { tenths: true });
+        const longer = videoTextLonger(element);
         const keepId = `${listId}-${element.id}-keep`;
         return (
           <Box
@@ -169,13 +165,9 @@ export function VideoTextList({
             <Rows spacing="1u">
               <Box paddingStart="1u">
                 <Row spacing="1u" alignY="center">
-                  <Badge
-                    variant={isAtMoment(element, time) ? "default" : "secondary"}
-                    size="sm"
-                    numeric="tabular"
-                  >
+                  <TextNumber state={state} mayNotFit={longer !== null} isPicked={isSelected}>
                     {intl.formatNumber(number)}
-                  </Badge>
+                  </TextNumber>
                   <Button
                     size="xs"
                     variant="ghost"
@@ -245,17 +237,10 @@ export function VideoTextList({
                   onKeyDown={(event) => onTranslationKeyDown(event, index)}
                 />
               )}
+              {agentChangeOf?.(element.id, number)}
               {longer === null ? null : (
                 <Box paddingX="1u">
-                  <Row spacing="0.5u" alignY="start">
-                    <ProblemIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-                    <Text size="small">
-                      <FormattedMessage
-                        {...messages.longer}
-                        values={{ percent: intl.formatNumber(longer, { style: "percent" }) }}
-                      />
-                    </Text>
-                  </Row>
+                  <MayNotFit longer={longer} />
                 </Box>
               )}
               <Box paddingX="1u">

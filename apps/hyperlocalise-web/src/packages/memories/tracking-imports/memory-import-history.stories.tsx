@@ -70,7 +70,7 @@ export const Default: Story = {
   play: async ({ args }) => {
     const dialog = within(await screen.findByRole("dialog"));
     await expect(dialog.getAllByText("marketing-2026.tmx")).toHaveLength(2);
-    await userEvent.click(dialog.getByRole("button", { name: "Load more" }));
+    await userEvent.click(dialog.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalled();
   },
 };

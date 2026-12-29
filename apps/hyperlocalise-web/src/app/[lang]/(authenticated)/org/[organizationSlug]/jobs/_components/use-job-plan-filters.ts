@@ -21,7 +21,7 @@ import type { JobPlanFilter } from "@/packages/jobs/tracking-jobs/job-plan-filte
 import { getJobTargetLocaleIds, type JobRow } from "./job-row";
 
 /**
- * The filters by language, person and due date above a list of jobs, with the languages and people
+ * The filters by language, person, due date and progress above a list of jobs, with the languages and people
  * to choose from. Those load when somebody opens the field, or when a link already filters by them.
  */
 export function useJobPlanFilters({
@@ -31,6 +31,7 @@ export function useJobPlanFilters({
   project,
   jobs,
   offersPeople,
+  offersProgress,
 }: {
   organizationSlug: string;
   value: JobPlanFilter;
@@ -40,6 +41,7 @@ export function useJobPlanFilters({
   /** The loaded jobs. Theirs are the only known languages of a TMS. */
   jobs: readonly JobRow[];
   offersPeople: boolean;
+  offersProgress: boolean;
 }): JobPlanFilters {
   const { client } = useGoSvcClient();
   const session = useOptionalAppShellSession();
@@ -65,6 +67,7 @@ export function useJobPlanFilters({
   return {
     value,
     onChange,
+    offersProgress,
     languages: {
       list: [
         ...new Set([

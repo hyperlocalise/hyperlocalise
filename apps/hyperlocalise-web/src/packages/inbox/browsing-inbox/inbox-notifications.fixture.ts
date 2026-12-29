@@ -344,6 +344,23 @@ export const workspaceUpdateFixtures = {
   ),
   aiCreditLow: workspaceUpdate("Acme", "ai_credit_low", 20),
   aiCreditUsedUp: workspaceUpdate("Acme", "ai_credit_used_up", 2),
+  autoTopupFailed: workspaceUpdate("Acme", "auto_topup_failed", 1, {
+    errorCode: "payment_failed",
+  }),
+  planRequested: {
+    ...workspaceUpdate("Acme", "plan_change_requested", 0.2, {
+      planFeatureId: "seats",
+      planName: "Starter",
+      planUsed: 5,
+      planLimit: 5,
+    }),
+    actor: {
+      userId: "user_lena",
+      displayName: "Lena Fischer",
+      email: "lena@example.com",
+      avatarUrl: null,
+    },
+  },
   webhookStopped: workspaceUpdate("Release notes to Slack", "webhook_stopped", 3),
   contentSyncFailed: workspaceUpdate(
     "Marketing site",

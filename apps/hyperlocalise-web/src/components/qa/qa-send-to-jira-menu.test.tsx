@@ -87,9 +87,9 @@ describe("QaSendToJiraMenu", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ["jira_not_connected", 400, "Connect your Jira account to send findings there."],
-    ["jira_pipes_needs_reauthorization", 400, "Connect your Jira account to send findings there."],
-    ["jira_credentials_invalid", 400, "Connect your Jira account to send findings there."],
+    ["jira_not_connected", 400, "Connect your Jira account to send QA issues there."],
+    ["jira_pipes_needs_reauthorization", 400, "Connect your Jira account to send QA issues there."],
+    ["jira_credentials_invalid", 400, "Connect your Jira account to send QA issues there."],
     ["jira_request_failed", 503, "Couldn't load Jira projects."],
   ])("explains %s", async (code, status, text) => {
     mocks.listJiraProjects.mockRejectedValue(goSvcError(code, status));
@@ -162,7 +162,7 @@ describe("QaSendToJiraMenu", () => {
     });
     expect(onSent.mock.calls[0]![1]).toMatchObject({
       reasons: [
-        "Created 1 of 2 Jira issues in Localization. The findings still selected have no issue.",
+        "Created 1 of 2 Jira issues in Localization. The QA issues still selected have no Jira issue.",
       ],
     });
   });
@@ -178,7 +178,7 @@ describe("QaSendToJiraMenu", () => {
     await chooseProject();
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(onSent.mock.calls[0]![1]).toMatchObject({
-      title: "This finding already has a Jira issue",
+      title: "This QA issue already has a Jira issue",
     });
   });
 
@@ -190,7 +190,7 @@ describe("QaSendToJiraMenu", () => {
     [goSvcError("jira_project_unavailable", 400), "You can’t create issues in this Jira project."],
     [
       goSvcError("jira_credentials_invalid", 400),
-      "Connect your Jira account to send findings there.",
+      "Connect your Jira account to send QA issues there.",
     ],
     [goSvcError("jira_request_failed", 503), undefined],
   ])("explains why nothing was sent: %s", async (error, text) => {
@@ -207,7 +207,7 @@ describe("QaSendToJiraMenu", () => {
   it("refuses too many findings before asking Jira", async () => {
     await openMenu(Array.from({ length: JIRA_QA_FINDING_ISSUES_MAX + 1 }, (_, i) => `f${i}`));
     expect(
-      await screen.findByText("Select 25 findings or fewer to send them to Jira."),
+      await screen.findByText("Select 25 QA issues or fewer to send them to Jira."),
     ).toBeInTheDocument();
     expect(mocks.listJiraProjects).not.toHaveBeenCalled();
   });

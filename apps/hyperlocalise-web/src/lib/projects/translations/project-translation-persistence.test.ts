@@ -100,6 +100,7 @@ vi.mock("@/lib/database/client", () => ({
 
 vi.mock("./project-translation-revisions", () => ({
   loadJobStartedAt: vi.fn(async () => null),
+  dateUndoneTranslations: vi.fn(async (_tx: unknown, input: { before: unknown }) => input.before),
   listLockedSegments: vi.fn(async () => new Set<string>()),
   lockedSegmentId: vi.fn((keyId: string, locale: string) => `${keyId}:${locale}`),
   translationSegmentNotLocked: vi.fn(() => ({ sql: "not locked" })),

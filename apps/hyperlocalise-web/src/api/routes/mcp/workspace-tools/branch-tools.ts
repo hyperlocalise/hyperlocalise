@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { OPERATION_STATUS_UNKNOWN } from "@/lib/go-svc/go-svc-operation";
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
 
 import { resolveProject } from "./workspace-resolvers";
@@ -23,8 +25,13 @@ import {
   nothingToChange,
   READ_TOOL,
   registerWorkspaceTool,
+  WorkspaceToolError,
+  type WorkspaceToolContext,
   type WorkspaceToolRegistry,
 } from "./workspace-tool";
+
+/** The MCP route is stopped after five minutes, so longer work is answered before that. */
+const BRANCH_WAIT_MS = 240_000;
 
 const branchField = z.string().trim().min(1).max(128).describe("The branch name.");
 const titleField = z.string().trim().max(256).nullable().optional();
@@ -40,8 +47,47 @@ function branchOf(branch: ProjectBranchRecord) {
     baseBranchId: branch.baseBranchId,
     fileCount: branch.fileCount,
     keyCount: branch.keyCount,
+    lastSyncedAt: branch.lastSyncedAt,
     mergedAt: branch.mergedAt,
   };
+}
+
+/**
+ * What an agent is told when this tool cannot say how the work ended. `ended` is how `branches`
+ * shows that it is done. Merged branches stay in that list and their names can be used again, so
+ * it must say whether it means an active branch.
+ */
+function stillRunning(code: string, work: string, ended: string) {
+  return new WorkspaceToolError(
+    code,
+    `${work} has not ended yet, or its progress could not be read. It goes on without this call. To keep waiting, call this tool again with the same input: that does not start the work twice while it is running. Or call branches: ${ended}`,
+  );
+}
+
+/**
+ * Waits for work on a branch that can take minutes, and returns the branch it ended with. `running`
+ * is what the caller is told when the work outlasts this tool, or can no longer be followed.
+ */
+async function waitForBranch(
+  { client, org, signal }: WorkspaceToolContext,
+  projectId: string,
+  start: (signal: AbortSignal) => Promise<{ branch: { id: string; name: string } }>,
+  running: WorkspaceToolError,
+) {
+  const limit = AbortSignal.timeout(BRANCH_WAIT_MS);
+  const untilLimit = AbortSignal.any([signal, limit]);
+  const { branch: done } = await start(untilLimit).catch((error: unknown) => {
+    const isUnknown = error instanceof GoSvcClientError && error.code === OPERATION_STATUS_UNKNOWN;
+    throw limit.aborted || isUnknown ? running : error;
+  });
+  // The operation's result holds only the branch's ID and name. The work is done, so a list that
+  // fails or stalls must not make it look as if it did not work.
+  const branches = await client.projectBranch.list(org, projectId, { signal: untilLimit }).then(
+    (answer) => answer.branches,
+    () => [],
+  );
+  const branch = branches.find((candidate) => candidate.id === done.id);
+  return { branch: branch ? branchOf(branch) : { id: done.id, name: done.name } };
 }
 
 export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
@@ -69,7 +115,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Create a project branch",
       description:
-        "Create a native project branch, copying files and strings from another active branch. Confirm the name with the user first.",
+        "Create a native project branch, copying files and strings from another active branch. A large branch can take minutes. Confirm the name with the user first.",
       annotations: CREATE_TOOL,
       input: z.object({
         project: projectField,
@@ -81,15 +127,28 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, name, title, baseBranchName }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.create(
-        org,
+      const body = {
+        name,
+        baseBranchName,
+        ...(title === undefined ? {} : { title: title || null }),
+      };
+      const { idempotencyKey } = await registry.repeatedCalls.branchChange({
+        type: "branch.create",
+        projectId: id,
+        body,
+      });
+      return waitForBranch(
+        context,
         id,
-        { name, baseBranchName, ...(title === undefined ? {} : { title: title || null }) },
-        { signal },
+        (signal) => client.projectBranch.createAndWait(org, id, body, { signal, idempotencyKey }),
+        stillRunning(
+          "branch_create_running",
+          "Creating the branch",
+          "it is ready when the list has an active branch with this name.",
+        ),
       );
-      return { branch: branchOf(branch) };
     },
   );
 
@@ -129,7 +188,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Sync a project branch",
       description:
-        "Bring what the parent changed since the last sync into this native branch: new strings, and source text and translations the branch did not change. Strings removed on the branch stay removed. Confirm with the user first.",
+        "Bring what the parent changed since the last sync into this native branch: new strings, and source text and translations the branch did not change. Strings removed on the branch stay removed. A large branch can take minutes. Confirm with the user first.",
       annotations: CHANGE_TOOL,
       input: z.object({
         project: projectField,
@@ -142,17 +201,26 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
           ),
       }),
     },
-    async ({ project, branch: name, strategy }, context) => {
-      const { client, org, signal } = context;
+    async ({ project, branch: name, strategy = "use_base" }, context) => {
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.sync(
-        org,
-        id,
+      const { idempotencyKey, startedAt } = await registry.repeatedCalls.branchChange({
+        type: "branch.sync",
+        projectId: id,
         name,
-        { strategy: strategy ?? "use_base" },
-        { signal },
+        body: { strategy },
+      });
+      return waitForBranch(
+        context,
+        id,
+        (signal) =>
+          client.projectBranch.syncAndWait(org, id, name, { strategy }, { signal, idempotencyKey }),
+        stillRunning(
+          "branch_sync_running",
+          "The sync",
+          `it is done when the active branch's lastSyncedAt is later than ${startedAt.toISOString()}.`,
+        ),
       );
-      return { branch: branchOf(branch) };
     },
   );
 
@@ -187,7 +255,7 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Merge a project branch",
       description:
-        "Merge a native branch into its parent, then remove the branch's files. Only what changed on the branch is written; strings removed on it stay on the parent. Run branch_changes first, and confirm with the user. This cannot be undone.",
+        "Merge a native branch into its parent, then remove the branch's files. Only what changed on the branch is written; strings removed on it stay on the parent. A large branch can take minutes. Run branch_changes first, and confirm with the user. This cannot be undone.",
       annotations: CHANGE_ONCE_TOOL,
       input: z.object({
         project: projectField,
@@ -200,10 +268,31 @@ export function registerBranchMcpTools(registry: WorkspaceToolRegistry) {
       }),
     },
     async ({ project, branch: name, strategy }, context) => {
-      const { client, org, signal } = context;
+      const { client, org } = context;
       const { id } = await resolveProject(context, project);
-      const { branch } = await client.projectBranch.merge(org, id, name, { strategy }, { signal });
-      return { branch: branchOf(branch) };
+      const { idempotencyKey } = await registry.repeatedCalls.branchChange({
+        type: "branch.merge",
+        projectId: id,
+        name,
+        body: { strategy },
+      });
+      return waitForBranch(
+        context,
+        id,
+        (signal) =>
+          client.projectBranch.mergeAndWait(
+            org,
+            id,
+            name,
+            { strategy },
+            { signal, idempotencyKey },
+          ),
+        stillRunning(
+          "branch_merge_running",
+          "The merge",
+          "it is done when no active branch has this name any more.",
+        ),
+      );
     },
   );
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -66,7 +67,7 @@ export function DomainStat({
 
   const trend = TREND[summary.direction];
   const day = { month: "short", day: "numeric", timeZone: "UTC" } as const;
-  const dates = history.map((point) => intl.formatDate(utcDay(point.date), day));
+  const dates = history.map((point) => formatDay(point.date, intl));
   const period = intl.formatDateTimeRange(
     utcDay(history[0]!.date),
     utcDay(history[history.length - 1]!.date),

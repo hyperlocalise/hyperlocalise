@@ -102,7 +102,6 @@ export function AddVariantDialog({
         failure={failure.notice}
         submitIcon={<PlusIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...experimentWordsMessages.addVariant} />}
-        submitDisabled={!key.trim()}
         pending={addition.isPending}
         onSubmit={() => addition.start()}
       >
@@ -110,6 +109,7 @@ export function AddVariantDialog({
           label={intl.formatMessage(experimentWordsMessages.variantKeyLabel)}
           placeholder={intl.formatMessage(messages.variantKeyPlaceholder)}
           value={key}
+          required={intl.formatMessage(messages.variantKeyRequired)}
           disabled={addition.isPending}
           onValueChange={setKey}
         />

@@ -12,6 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { ListEnd } from "@/components/ui/list-end";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import {
   ProjectFilesIcon,
@@ -21,7 +26,6 @@ import {
 } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
@@ -31,7 +35,6 @@ import {
   CheckCircleIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
-  FunnelSimpleIcon,
   GitBranchIcon,
   LinkIcon,
   TrashIcon,
@@ -68,23 +71,16 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   ViewToolbarActiveFilters,
+  ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
@@ -104,15 +100,16 @@ import {
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { LockedNote } from "@/components/ui/locked";
-import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { PageShell } from "@/components/ui/page-shell";
+import { NothingFound } from "@/components/ui/nothing-found";
 import {
   MatchStringsDialog,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
 } from "@/packages/screenshots/matching-strings/match-strings-dialog";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { screenshotsPageMessages as messages } from "./screenshots-page.messages";
 
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
@@ -170,13 +167,15 @@ export type ScreenshotsPageProps = {
   onRetry: () => void;
   screenshots: ProjectScreenshot[];
   total: number;
-  offset: number;
+  /** Screenshots that "Show more" adds. */
   pageSize: number;
-  onOffsetChange: (offset: number) => void;
+  /** Leave it out when every screenshot shows. */
+  onShowMore?: () => void;
+  isLoadingMore?: boolean;
   query: ProjectScreenshotsQueryState;
   onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
-  /** The person's saved views, above the search and filters. */
-  savedViews?: ReactNode;
+  /** The person's saved views, before the search and filters. */
+  savedViews?: SavedViews;
   files: string[];
   /** Match status of runs this page knows are going, by screenshot id. */
   matchStatusById: Record<string, ProjectScreenshotMatchStatus>;
@@ -257,9 +256,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
     onRetry,
     screenshots,
     total,
-    offset,
     pageSize,
-    onOffsetChange,
+    onShowMore,
+    isLoadingMore = false,
     query,
     onQueryChange,
     savedViews,
@@ -370,11 +369,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         controls={branchPicker}
         actions={
           <>
-            {canManage && showEmptyProject ? null : (
+            {canManage || showEmptyProject ? null : (
               <HeaderActionSlot>
-                {canManage ? (
-                  uploadButton
-                ) : isLoading ? (
+                {isLoading ? (
                   <Skeleton shape="control" />
                 ) : isError ? null : (
                   <LockedNote kind="viewOnly">
@@ -431,10 +428,13 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         </Empty>
       ) : (
         <>
-          <Rows spacing="1.5u">
-            {savedViews}
-            <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
-          </Rows>
+          <ScreenshotsToolbar
+            query={query}
+            onQueryChange={onQueryChange}
+            files={files}
+            savedViews={savedViews}
+            actions={canManage ? uploadButton : null}
+          />
 
           {!isError && screenshots.length > 0 ? (
             <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -450,9 +450,6 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
                 </Text>
               </label>
               {selectedIds.size === 0 ? downloadProgress : null}
-              <Box tagName="span" pushToEnd textTone="subtle">
-                <FormattedMessage {...messages.total} values={{ count: total }} />
-              </Box>
             </div>
           ) : isLoading ? (
             <SelectionRowSkeleton />
@@ -472,29 +469,18 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
               ))}
             </Grid>
           ) : screenshots.length === 0 ? (
-            <Empty frame="dashed">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <FunnelSimpleIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  <FormattedMessage {...messages.noResultsTitle} />
-                </EmptyTitle>
-                <EmptyDescription>
-                  <FormattedMessage {...messages.noResultsDescription} />
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    onQueryChange({ search: "", filter: "all", source: "all", sourcePath: null })
-                  }
-                >
-                  <FormattedMessage {...messages.clearFilters} />
-                </Button>
-              </EmptyContent>
-            </Empty>
+            <NothingFound
+              things="screenshots"
+              frame="dashed"
+              query={query.search}
+              isFiltered={
+                query.filter !== "all" || query.source !== "all" || query.sourcePath !== null
+              }
+              onClearSearch={() => onQueryChange({ search: "" })}
+              onClearFilters={() =>
+                onQueryChange({ filter: "all", source: "all", sourcePath: null })
+              }
+            />
           ) : (
             <Grid
               tagName="ul"
@@ -525,43 +511,23 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
             </Grid>
           )}
 
-          {total > pageSize ? (
-            <Row spacing="1u" alignX="end" alignY="center" textSize="small" width="auto">
-              <Text tagName="span" tone="subtle" size="inherit">
-                <FormattedMessage
-                  {...messages.pageRange}
-                  values={{
-                    from: Math.min(offset + 1, total),
-                    to: Math.min(offset + pageSize, total),
-                    total,
-                  }}
-                />
-              </Text>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={offset === 0}
-                onClick={() => onOffsetChange(Math.max(0, offset - pageSize))}
-              >
-                <FormattedMessage {...messages.previousPage} />
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={offset + pageSize >= total}
-                onClick={() => onOffsetChange(offset + pageSize)}
-              >
-                <FormattedMessage {...messages.nextPage} />
-              </Button>
-            </Row>
-          ) : null}
+          {isLoading || isError ? null : (
+            <ListEnd
+              things="screenshots"
+              shown={screenshots.length}
+              total={total}
+              step={pageSize}
+              onShowMore={onShowMore}
+              isLoadingMore={isLoadingMore}
+            />
+          )}
 
           <SelectionBar
             count={selectedIds.size}
             total={screenshots.length}
             failure={downloadFailure}
             result={bulkResult}
-            scope={total > screenshots.length ? "page" : "list"}
+            scope={total > screenshots.length ? "loaded" : "list"}
             allSelected={allOnPageSelected}
             onSelectAll={() => setSelected(pageIds, true)}
             onClear={() => onSelectedIdsChange(new Set())}
@@ -1022,14 +988,18 @@ function queryWith(
   }
 }
 
-function Toolbar({
+function ScreenshotsToolbar({
   query,
   onQueryChange,
   files,
+  savedViews,
+  actions,
 }: {
   query: ProjectScreenshotsQueryState;
   onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
   files: string[];
+  savedViews?: SavedViews;
+  actions: ReactNode;
 }) {
   const intl = useIntl();
   const sortItems: Array<{ value: ProjectScreenshotSort; label: string }> = [
@@ -1050,44 +1020,32 @@ function Toolbar({
     onQueryChange(queryWith(field, selected[field][0] === value ? null : value));
 
   return (
-    <Rows spacing="1u">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <SearchField
-          pageSearch
-          width="large"
-          value={query.search}
-          onValueChange={(search) => onQueryChange({ search })}
-          label={intl.formatMessage(messages.searchLabel)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-        />
-        <Row spacing="1u" pushToEnd alignY="center" width="auto">
+    <ListToolbar
+      views={savedViews ? <ViewToolbarSavedViews savedViews={savedViews} /> : undefined}
+      search={{
+        value: query.search,
+        onChange: (search) => onQueryChange({ search }),
+        label: intl.formatMessage(messages.searchLabel),
+        placeholder: intl.formatMessage(messages.searchPlaceholder),
+      }}
+      controls={
+        <>
           <ViewToolbarFilterMenu<ScreenshotFilterField>
             categories={categories}
             selectedValues={selected}
             onToggleValue={onToggleValue}
             activeCount={activeFilters.length}
           />
-          <Select
-            value={query.sort}
-            items={sortItems}
-            onValueChange={(next) => {
-              const sort = sortItems.find((item) => item.value === next)?.value;
-              if (sort) onQueryChange({ sort });
-            }}
-          >
-            <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.sortLabel)}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortItems.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Row>
-      </Row>
+          <ViewToolbarDisplayMenu
+            orderOptions={sortItems}
+            orderBy={query.sort}
+            onOrderByChange={(sort) => onQueryChange({ sort })}
+          />
+        </>
+      }
+      actions={actions}
+    >
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
       <ViewToolbarActiveFilters<ScreenshotFilterField>
         filters={activeFilters}
         categories={categories}
@@ -1097,7 +1055,7 @@ function Toolbar({
         onClearAll={() => onQueryChange({ filter: "all", source: "all", sourcePath: null })}
         variant="page"
       />
-    </Rows>
+    </ListToolbar>
   );
 }
 
@@ -1131,7 +1089,7 @@ function ScreenshotCard({
 }) {
   const intl = useIntl();
   const name = screenshotName(screenshot, intl);
-  const date = intl.formatDate(screenshot.createdAt, { dateStyle: "medium" });
+  const date = formatRelativeTimestamp(screenshot.createdAt, intl, undefined, { inSentence: true });
   const added = screenshot.createdBy?.name
     ? intl.formatMessage(messages.addedBy, { name: screenshot.createdBy.name, date })
     : intl.formatMessage(messages.addedAt, { date });
@@ -1277,7 +1235,7 @@ function ScreenshotCard({
                   />
                 }
               >
-                <Spinner size="xs" />
+                <Spinner size="sm" />
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {matchStatusLabel}
                 </Text>

@@ -461,7 +461,7 @@ export function TmsProviderCredentialPanel({
 
         {isCrowdinPatMode ? (
           <Field density="compact">
-            <FieldLabel htmlFor={baseUrlFieldId}>
+            <FieldLabel htmlFor={baseUrlFieldId} optional>
               {intl.formatMessage(tmsProviderCredentialPanelMessages.apiBaseUrlLabel)}
             </FieldLabel>
             <FieldDescription>{getTmsBaseUrlGuidance(intl, providerKind)}</FieldDescription>
@@ -482,7 +482,7 @@ export function TmsProviderCredentialPanel({
                   {intl.formatMessage(tmsProviderCredentialPanelMessages.reconnectOAuthApp)}
                   <CaretDownIcon
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform",
+                      "shrink-0 transition-transform",
                       oauthReconnectOpen && "rotate-180",
                     )}
                   />
@@ -553,7 +553,7 @@ export function TmsProviderCredentialPanel({
                   {intl.formatMessage(tmsProviderCredentialPanelMessages.advancedSettings)}
                   <CaretDownIcon
                     className={cn(
-                      "size-3.5 shrink-0 transition-transform",
+                      "shrink-0 transition-transform",
                       advancedSettingsOpen && "rotate-180",
                     )}
                   />
@@ -562,8 +562,8 @@ export function TmsProviderCredentialPanel({
             />
             <CollapsibleContent paddingTop="0.5u">
               <Field density="compact">
-                <FieldLabel htmlFor={baseUrlFieldId}>
-                  {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlOptionalLabel)}
+                <FieldLabel htmlFor={baseUrlFieldId} optional>
+                  {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlLabel)}
                 </FieldLabel>
                 <FieldDescription>{getTmsBaseUrlGuidance(intl, providerKind)}</FieldDescription>
                 <Input

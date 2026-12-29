@@ -59,6 +59,16 @@ The running stack uses memory. Run `make e2e-down` when you don't need it.
 
 It reads the `COPY` lines itself, so a new one needs no other change. It stops with an error at a line it can't follow, such as a `COPY` with a here-document. The hash does not cover the public image that a Dockerfile starts from: use `--rebuild` to get a newer one.
 
+### Billing tests
+
+`make e2e` also runs the [billing tests](/contributing/usage-metering#test-the-whole-way), which follow usage to the charge. They need Go, port 56379 free, and a checkout of our private billing service. Set its path once, for example in your shell profile:
+
+```bash
+export E2E_BILLING_REPO=<path to the checkout>
+```
+
+Without it, the script says that it skips them. It also leaves them out when you name test files.
+
 ### Keep builds fast
 
 A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it. Neither are `test-results` and log files, so a test run does not cause the next build either.
@@ -315,19 +325,21 @@ The AI mock works out each reply from the request:
 | A source text or message that contains `MOCK_AI_BUSY_2` | "Too many requests" (429) twice, then the usual reply, so you can test that the app tries again. Any number works. The mock counts by prompt, so make the text new in each test. A string in a file is counted for each language. One try of the app can be several requests, because its AI clients also try again on their own. |
 | A string in a file that contains `MOCK_AI_DROP_TAGS` | The translation without its inline tags, every time |
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
+| A string in a file that contains `MOCK_AI_STRAY` | The translation with Chinese letters at its end, every time. No answer to a European language with an English source may have them. |
+| A string in a file that contains `MOCK_AI_STRAY_ONCE` | The translation with Chinese letters at its end, until it is asked for again because its checks failed |
 | A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`, and a web search asks `What is new for <automation name>?`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
 | Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. |
 | A message to the workflow assistant that contains `MOCK_AI_EDIT_WORKFLOW` and a JSON list | The changes in the list, in the format of the assistant's tool, are made to the workflow |
 | A question of a workflow's **Decide** step | The answer that the step's inputs, or the text of an image, give for it: `MOCK_AI_ANSWER_kind=legal@0.9` answers the question `kind` with `legal`, 90% sure. Without `@` it is 95% sure. A yes or no question takes `yes` or `no`, and a score takes the number of its level, counted from 0. A question without an answer gets an unsure one. `MOCK_AI_REFUSE` makes the model decline. |
 | A workflow's **AI Agent** step whose prompt contains `MOCK_AI_AGENT_ANSWER` | What follows it on that line |
-| A prompt for an agent that contains `MOCK_AI_CALL_TOOL <tool> <JSON input>` | A call of that tool, then an answer with what the tool returned. With several of them, one call after the other. When the agent does not have the tool, the answer names the ones it has. |
+| A prompt for an agent that contains `MOCK_AI_CALL_TOOL <tool> <JSON input>` | A call of that tool, then an answer with what the tool returned. With several of them, one call after the other. When the agent does not have the tool, the answer names the ones it has. After `react` with a heart the answer is empty, as the tool asks. |
 | **Find context** in the editor, **Find string context** in a workflow, or a question to the agent in a query's comments | The mock searches the cloned repository for the string's text with the agent's own tool, and names every place: `src/cart.tsx:3`. When the text is nowhere, it answers that nothing was found. A question must hold its string in quotes, in the comment or in the query's title or description. `MOCK_AI_FAIL` and `MOCK_AI_BUSY_2` in the string or the question work as above. |
 | Chat message that asks about `the context of "<text>"`, as **Ask AI** does in the editor | The assistant's real tool searches every repository of the chat for the text, and the answer names each place. When the app asks which repository, answer with its name only, such as `harbour/shop`. |
 | An automation that reviews or summarizes the changes of a repository | The agent reads them with `git` in the clone. A review reports each new text with an unclosed `{`. A summary says how many lines each file got and lost. |
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
 | A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
-| The grammar check of a QA scan | No mistakes. In a translation that contains the word `MOCK_AI_GRAMMAR`, that word is wrong and should be "corrected". `MOCK_AI_FAIL` in a translation fails the check of every translation asked about with it. |
+| The grammar check, in the editor or a QA scan | No mistakes. In a translation that contains the word `MOCK_AI_GRAMMAR`, that word is wrong and should be "corrected". In a Japanese one, `以見` is a spelling mistake for `意見`. `MOCK_AI_FAIL` in a translation fails the check of every translation asked about with it. |
 | Translate an image to `fr-FR` | The same PNG, with the text it holds translated: "Sign out" becomes `[fr-FR] Sign out`. The text is stored in the file and not in its pixels. Make such an image with `pngWithText` and read it with `textInPng`, both in `helpers/image-file.ts`. Any other image has no text, and one that is not a PNG comes back as a one-pixel PNG. `MOCK_AI_FAIL` in the text or the file name fails it. Other image edits are refused. |
 | Translate a video to `fr-FR` | The same MP4, with the text it holds translated in the same way. Make such a video with `mp4WithText` and read it with `textInMp4`, both in `helpers/video-file.ts`. `MOCK_AI_FAIL` in the text fails it. |
 | Read the text in an image | The text it holds, one region for each line |
@@ -407,7 +419,7 @@ A test that claims or audits a website makes one. `newWebsiteDomain` in `helpers
 
 ### Harmonia
 
-`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person. See [Operating Harmonia](/contributing/harmonia).
+`harmonia`, the content editor's sync service, runs with the same Postgres, Valkey, WorkOS emulator and pooler as go-svc. `src/e2e/flows/harmonia.e2e.ts` uses the web app's client for it directly, without a page: `openHarmoniaFile` in `src/e2e/helpers/harmonia.ts` opens a file as a person, and `harmoniaFilePart` names some of its strings, as the editor does for a large file. See [Operating Harmonia](/contributing/harmonia).
 
 ### Connection pooler
 
@@ -560,7 +572,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document.
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-offline.e2e.ts` covers work without a connection, with one test each: approve and comment, close the tab before it is sent, and a string that someone else changed meanwhile. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document. `content-editor-large-file.e2e.ts` covers live editing of a file that is too large to follow whole. It adds more than 50,000 strings, so it takes minutes. `connection.following()` there says which strings the page follows. What the service sends for a part is in `harmonia.e2e.ts`, which needs no large file.
 
 ### Test Iris offline
 
@@ -757,7 +769,7 @@ Start from these helpers:
 | `helpers/offline-review-files.ts` | Read and change the targets of a downloaded CSV, Word or TMX file, and save it as Excel or Word does, also with tracked changes. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
 | `helpers/file-round-trip.ts` | Upload a file of one format, check its strings, approve translations and check the files that come back. It lists which flow covers each format. |
-| `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
+| `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. `branch-large.e2e.ts` pauses the worker that does it. |
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
@@ -769,6 +781,8 @@ Start from these helpers:
 | `helpers/command-menu.ts` | Open the command menu with the keyboard or its button, type in it, and read or choose its results. |
 | `helpers/accessibility.ts` | Move through a page with Tab, check that a dialog gives focus back, hear what a screen reader is told, find text that is too faint, and check that a page fits a small window. |
 | `helpers/preview-bundle.ts` | Make a `.hlpreview.zip` of one screen, also with strings the project does not have or with its HTML changed. |
+| `helpers/lottie-file.ts` | Make a Lottie animation with one text in it. |
+| `helpers/wav-file.ts` | Make a WAV file with one tone of a chosen length, for screens that draw a sound. |
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. The tests cover strings, editor suggestions, a step of an automation, a file sent by email, Lara Think, a language Lara does not have, and strings it refuses. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
@@ -799,6 +813,7 @@ Start from these helpers:
 | `helpers/github-review-fixture.ts` | Turn Auto-review on or off, open a pull request, add commits and comments as different people, and read or wait for what the bot writes. |
 | `helpers/string-context-fixture.ts` | Connect a repository and link it to a project, open a string's Key details, press **Find context**, change its note, and read the saved answers, note and design link. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
+| `helpers/branch-operations.ts` | Read the background work on a project's branches, wait for what its dialog says, and stop the worker half way. |
 | `helpers/failing-requests.ts` | Make some of a page's requests to go-svc fail, then let them through again, to test an error and its **Try again** button. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
@@ -829,7 +844,7 @@ Start from these helpers:
 | `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
 | `helpers/workflow-editor.ts` | Build a visual workflow on the canvas: start one from a template, add, connect and set up steps, save it, and read what keeps it from being published. |
-| `helpers/billing.ts` | Put a workspace on another plan. |
+| `helpers/billing.ts` | Put a workspace on another plan, read its plan and what it was charged for, and spend its allowance. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
 | `helpers/mcp-agent.ts` | Sign an MCP agent in as a person or as a new teammate with a role, upload a JSON source file as it does, and check the calls it is refused. |

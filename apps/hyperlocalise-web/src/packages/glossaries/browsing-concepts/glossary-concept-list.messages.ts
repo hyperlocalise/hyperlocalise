@@ -15,6 +15,18 @@
 import { defineMessages } from "react-intl";
 
 export const glossaryConceptListMessages = defineMessages({
+  selectAllShown: {
+    defaultMessage: "Select all concepts that show",
+    id: "8FLjL7KmQR",
+    description:
+      "Checkbox in the heading of a glossary's concepts, which selects the ones in the list",
+  },
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "i7frJPCUwx",
+    description:
+      "View above a glossary's concepts, a term status with how many concepts have it, such as Preferred 12",
+  },
   termsTitle: {
     defaultMessage: "Terms",
     id: "z4zuHgZE5R",
@@ -35,25 +47,10 @@ export const glossaryConceptListMessages = defineMessages({
     id: "+3bsgIfWXM",
     description: "Heading of the menu that picks which languages show as table columns",
   },
-  termStatusLabel: {
-    defaultMessage: "Term status",
-    id: "aEUgpkP1mg",
-    description: "Label before the term status filter chips",
-  },
   allStatuses: {
     defaultMessage: "All",
     id: "H+H+q+yswa",
     description: "Term status filter chip that shows every concept",
-  },
-  clearFilters: {
-    defaultMessage: "Clear",
-    id: "AQJkTWGY30",
-    description: "Link that clears the term status filter, search and other filters",
-  },
-  selectAllOnPage: {
-    defaultMessage: "Select all concepts on this page",
-    id: "bn3i6uW18Y",
-    description: "Accessible label for the header checkbox of the concepts table",
   },
   selectConcept: {
     defaultMessage: "Select {term}",
@@ -69,6 +66,17 @@ export const glossaryConceptListMessages = defineMessages({
     defaultMessage: "Review",
     id: "vcVWqwoukd",
     description: "Concepts table column header for the concept's review state",
+  },
+  updatedColumn: {
+    defaultMessage: "Modified",
+    id: "I0L6lwmaqL",
+    description: "Concepts table column header for when the concept last changed",
+  },
+  termWithStatus: {
+    defaultMessage: "{term} ({status})",
+    id: "uIUia1yJgQ",
+    description:
+      "A glossary term and how it may be used, such as Log in (Forbidden), in a list of terms",
   },
   actionsColumn: {
     defaultMessage: "Actions",
@@ -115,16 +123,6 @@ export const glossaryConceptListMessages = defineMessages({
     defaultMessage: "Superseded",
     id: "g5ENgQXIep",
     description: "Concept review state: replaced by a newer concept",
-  },
-  pageRange: {
-    defaultMessage: "{from}–{to} of {total} concepts",
-    id: "WDMRSzDavR",
-    description: "Concepts table footer: which concepts this page shows",
-  },
-  legendQa: {
-    defaultMessage: "Deprecated and forbidden terms are flagged by QA",
-    id: "f76OkKqf1/",
-    description: "Concepts table footer note on how QA treats deprecated and forbidden terms",
   },
   changeStatus: {
     defaultMessage: "Change status",
@@ -265,6 +263,11 @@ export const glossaryConceptListMessages = defineMessages({
     id: "bWmtHKaMZX",
     description: "Label for the term status filter",
   },
+  filterUsageLabel: {
+    defaultMessage: "Usage",
+    id: "QoobO3PlP6",
+    description: "Label for the filter by how a term may be used, such as Preferred or Forbidden",
+  },
   filterTypeLabel: {
     defaultMessage: "Type",
     id: "q7SdbOvVNG",
@@ -299,16 +302,6 @@ export const glossaryConceptListMessages = defineMessages({
     defaultMessage: "Refreshing concepts…",
     id: "1g8M6J7skz",
     description: "Loading signal shown while the concept list refetches",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "hwSDOPvp/l",
-    description: "Previous page button",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "wDyvFZ3QEZ",
-    description: "Next page button",
   },
   searchConceptsPlaceholder: {
     defaultMessage: "Search concepts",

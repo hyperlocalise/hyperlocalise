@@ -10,25 +10,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { ArrowDownIcon } from "@phosphor-icons/react";
+import { LIST_PAGE_SIZE, ListEnd } from "@/components/ui/list-end";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Title, TypographyP } from "@/components/ui/typography";
+import type { TableSort } from "@/components/ui/table-column-layout";
+import { TypographyP } from "@/components/ui/typography";
 
-import { FieldTableMenus } from "@/packages/custom-fields/listing-by-fields/field-table-menus";
 import type { FieldTableData } from "@/packages/custom-fields/listing-by-fields/field-table-view";
 
 import { JobBoard } from "./job-board";
 import { JobList, type JobListSelection } from "./job-list";
+import type { JobMenuEditing } from "./job-row-menu";
 import { JobTable } from "./job-table";
 import { jobsSectionMessages as messages } from "./jobs-section.messages";
-import type { JobsView } from "./jobs-view-switch";
+import type { JobsView } from "./job-list-controls";
 import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 
 /** Says that the jobs didn't load, and why. */
@@ -64,38 +64,6 @@ function BoardHeader({ title, description }: { title: string; description?: stri
   );
 }
 
-function TableTitle({ fields }: { fields: FieldTableData }) {
-  return (
-    <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-      <Title tagName="h2" typographyRole="card-title">
-        <FormattedMessage {...messages.allJobs} />
-      </Title>
-      <FieldTableMenus data={fields} />
-    </Row>
-  );
-}
-
-function ListHeader() {
-  return (
-    <Row spacing="0" alignX="spaceBetween" alignY="center">
-      <Title tagName="h2" typographyRole="card-title">
-        <FormattedMessage {...messages.allJobs} />
-      </Title>
-      <Row
-        tagName="span"
-        spacing="0.5u"
-        alignY="center"
-        textSize="small"
-        textTone="subtle"
-        width="auto"
-      >
-        <ArrowDownIcon aria-hidden className="size-4" />
-        <FormattedMessage {...messages.lastUpdated} />
-      </Row>
-    </Row>
-  );
-}
-
 /** There are no jobs at all, as opposed to none that match the filters. */
 function NoJobs({ fromTms, locales }: { fromTms: boolean; locales?: readonly string[] }) {
   return (
@@ -125,17 +93,23 @@ export function JobsSection({
   now,
   fromTms = false,
   isLoading,
-  isFiltered,
+  nothingFound,
   error,
   showProject,
   locales,
   selection,
   selectionBar,
+  editing,
   fields,
   notice,
+  sort = null,
+  onSortChange,
+  downloadNotice,
+  resetKey = "",
+  more,
   renderJobLink,
 }: {
-  /** Shown above the board. The list has its own heading. */
+  /** Shown above the board. */
   title: string;
   description?: string;
   view: JobsView;
@@ -147,7 +121,8 @@ export function JobsSection({
   fromTms?: boolean;
   isLoading: boolean;
   /** A search or filter narrows the jobs. */
-  isFiltered: boolean;
+  /** Set while a search or filters narrow the list, for when they leave no job. */
+  nothingFound?: ReactNode;
   /** What to say when the jobs didn't load, such as `JobsLoadError`. */
   error?: ReactNode;
   showProject: boolean;
@@ -157,34 +132,53 @@ export function JobsSection({
   selection?: JobListSelection;
   /** Shown under the jobs while some are selected. */
   selectionBar?: ReactNode;
+  /** What the menu of a job can change, for people who manage jobs. */
+  editing?: (jobId: string) => JobMenuEditing | null;
   /** The workspace's own fields, which the table needs. */
   fields?: FieldTableData;
   /** Why a value of the table was not saved. */
   notice?: ReactNode;
+  /** The column the list is sorted by. The table has its own in `fields`. */
+  sort?: TableSort | null;
+  /** Leave out for a list that can't be sorted. */
+  onSortChange?: (sort: TableSort | null) => void;
+  /** Why there is no file of the list. */
+  downloadNotice?: ReactNode;
+  /** Starts again at the first jobs when it changes, such as the search and the filters. */
+  resetKey?: string;
+  /** There are more jobs than the ones given here. */
+  more?: {
+    /** Gets the rest. Leave it out when that can't be done in this order. */
+    onLoad?: () => void;
+    isLoading: boolean;
+  };
   renderJobLink: JobLinkRenderer;
 }) {
-  const intl = useIntl();
   const table = view === "table" && fields ? fields : null;
+  const [limit, setLimit] = useState({ resetKey, count: LIST_PAGE_SIZE });
+  const shown = Math.min(limit.resetKey === resetKey ? limit.count : LIST_PAGE_SIZE, jobs.length);
+  const isWaitingForMore = more?.isLoading && shown === jobs.length;
+  const showMore = () => {
+    setLimit({ resetKey, count: shown + LIST_PAGE_SIZE });
+    // One step ahead, so the next press finds the jobs here.
+    if (shown + LIST_PAGE_SIZE >= jobs.length) more?.onLoad?.();
+  };
   const collection = {
-    emptyLabel: intl.formatMessage(messages.noMatches),
+    emptyLabel: nothingFound,
     isLoading,
     jobs,
     newJobIds,
     now,
     renderJobLink,
     showProject,
+    editing,
   };
 
   return (
     <Rows spacing="1.5u">
-      {view === "kanban" ? (
-        <BoardHeader title={title} description={description} />
-      ) : table ? (
-        <TableTitle fields={table} />
-      ) : (
-        <ListHeader />
-      )}
+      {view === "kanban" ? <BoardHeader title={title} description={description} /> : null}
       {table ? notice : null}
+      {view === "kanban" ? null : downloadNotice}
       {error ? (
         <Box
           borderRadius="panel"
@@ -196,14 +190,31 @@ export function JobsSection({
         >
           {error}
         </Box>
-      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
+      ) : !isLoading && jobs.length === 0 && !nothingFound ? (
         <NoJobs fromTms={fromTms} locales={locales} />
       ) : view === "kanban" ? (
         <JobBoard {...collection} />
       ) : table ? (
-        <JobTable {...collection} fields={table} selection={selection} />
+        <JobTable {...collection} fields={table} selection={selection} limit={shown} />
       ) : (
-        <JobList {...collection} selection={selection} />
+        <JobList
+          {...collection}
+          showNumbers={!fromTms}
+          selection={selection}
+          sort={sort}
+          onSortChange={onSortChange}
+          limit={shown}
+        />
+      )}
+      {view === "kanban" || isLoading || error ? null : (
+        <ListEnd
+          things="jobs"
+          shown={shown}
+          total={more ? null : jobs.length}
+          onShowMore={shown < jobs.length || more?.onLoad ? showMore : undefined}
+          isCapped={more !== undefined}
+          isLoadingMore={isWaitingForMore}
+        />
       )}
       {selectionBar}
     </Rows>

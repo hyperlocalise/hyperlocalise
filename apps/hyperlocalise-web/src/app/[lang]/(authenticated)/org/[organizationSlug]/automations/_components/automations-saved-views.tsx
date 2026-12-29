@@ -12,26 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
 
 import type { AutomationFilters } from "@/packages/automations/tracking-automations/tracked-automation";
 import { automationsViewFormat } from "@/packages/automations/tracking-automations/automations-view-format";
 
-/** The person's saved views of automations, above the list and its filters, and the form for one. */
+/** Gives the toolbar above the automations the person's saved views. */
 export function AutomationsSavedViews({
   organizationSlug,
   offersProject,
   offersType,
   filters,
   onOpen,
+  children,
 }: {
   organizationSlug: string;
   offersProject: boolean;
   offersType: boolean;
   filters: AutomationFilters;
   onOpen: (filters: AutomationFilters) => void;
+  children: (savedViews: SavedViews) => ReactNode;
 }) {
   const savedViews = useWorkspaceSavedViews({
     organizationSlug,
@@ -40,10 +43,5 @@ export function AutomationsSavedViews({
     state: filters,
     onOpen,
   });
-  return (
-    <>
-      <ViewToolbarSavedViews savedViews={savedViews} />
-      <SavedViewEditor savedViews={savedViews} />
-    </>
-  );
+  return children(savedViews);
 }

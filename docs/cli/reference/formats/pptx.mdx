@@ -22,6 +22,22 @@ Each paragraph is keyed by its slide part and its position among that slide's
 paragraphs, for example `ppt/slides/slide3.xml#4`. Keys follow the slide file,
 not the slide's current position, so reordering slides does not change keys.
 
+## Picture descriptions
+
+Pictures, shapes, charts, and tables can carry alternative text, which screen readers
+read aloud. It is copied unchanged unless the
+[`import_settings`](/cli/configuration/i18n-config) of the file mapping ask for
+it:
+
+```json
+{ "office": { "altText": true } }
+```
+
+Each description is then one entry, such as `ppt/slides/slide3.xml#alt:5`, and an
+older title is another, such as `ppt/slides/slide3.xml#alt:5:title`. Descriptions
+without letters and names of image files are skipped. This needs a CLI newer
+than 1.21.0.
+
 ## Formatting placeholders
 
 A paragraph is translated in the formatting that covers most of its text. Text

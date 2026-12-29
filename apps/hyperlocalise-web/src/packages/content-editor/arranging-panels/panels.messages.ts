@@ -108,6 +108,12 @@ export const contentEditorViewTitleMessages = defineMessages({
     id: "X+hYL/vYrv",
     description: "Name of the content editor panel with the project's guidelines and style guide",
   },
+  howTranslated: {
+    defaultMessage: "How it was translated",
+    id: "Hotkm/eKBa",
+    description:
+      "Name of the content editor panel that says who or what wrote the open string's translation, and the terms, matches and context AI used",
+  },
   styleGuide: {
     defaultMessage: "Style guide",
     id: "0zsSGqCSLu",

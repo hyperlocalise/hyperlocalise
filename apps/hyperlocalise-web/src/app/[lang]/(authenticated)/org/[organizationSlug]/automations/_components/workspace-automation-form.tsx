@@ -152,7 +152,7 @@ export function WorkspaceAutomationEditor({
         onConnectService={() =>
           window.open(buildOrganizationPath(organizationSlug, "integrations"), "_blank", "noopener")
         }
-        renderTriggerSettings={() => (
+        renderTriggerSettings={(unsaved) => (
           <TriggerSettings
             automationId={automationId}
             contentfulConnected={contentfulConnections.length > 0}
@@ -164,6 +164,7 @@ export function WorkspaceAutomationEditor({
             onChange={onChange}
             organizationSlug={organizationSlug}
             repositories={repositories}
+            unsaved={unsaved}
           />
         )}
       />

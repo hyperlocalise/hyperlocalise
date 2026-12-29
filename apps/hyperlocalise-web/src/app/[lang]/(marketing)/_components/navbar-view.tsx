@@ -519,7 +519,7 @@ export function NavbarView({ auth }: { auth: NavbarAuthState }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-16 border-b transition-[background-color,border-color,color,backdrop-filter] duration-300",
+        "above-view-transitions sticky top-0 z-40 h-16 border-b transition-[background-color,border-color,color,backdrop-filter] duration-300",
         onHero
           ? "border-transparent bg-transparent text-white"
           : "border-border bg-background/95 text-foreground backdrop-blur supports-[backdrop-filter]:bg-background/80",

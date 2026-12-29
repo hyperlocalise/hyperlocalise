@@ -99,7 +99,7 @@ export const Connected: Story = {
     await userEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() => expect(screen.getByText("acme/website")).toBeVisible());
     await userEvent.click(screen.getByRole("checkbox", { name: /acme\/mobile/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Enable 2" }));
+    await userEvent.click(screen.getByRole("button", { name: "Turn on 2" }));
     await expect(args.onEnableRepositories).toHaveBeenCalledWith(["101", "102"]);
   },
 };

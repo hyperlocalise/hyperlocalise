@@ -156,18 +156,18 @@ describe("GoSvcClient", () => {
 
     await client.projectBranch.list("acme", "project-1");
     await client.projectBranch.pickerOptions("acme", "project-1");
-    await client.projectBranch.create("acme", "project-1", {
+    await client.projectBranch.createAndWait("acme", "project-1", {
       name: "feature/checkout",
       baseBranchName: "main",
     });
     await client.projectBranch.update("acme", "project-1", "feature/checkout", {
       isProtected: true,
     });
-    await client.projectBranch.sync("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.syncAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_base",
     });
     await client.projectBranch.previewMerge("acme", "project-1", "feature/checkout");
-    await client.projectBranch.merge("acme", "project-1", "feature/checkout", {
+    await client.projectBranch.mergeAndWait("acme", "project-1", "feature/checkout", {
       strategy: "use_branch",
       propagateRemovals: true,
     });
@@ -1042,6 +1042,16 @@ describe("GoSvcClient", () => {
     expect(url).toBe(
       `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/overview/workload?job=job_1&job=job_2`,
     );
+  });
+
+  it("asks for the numbers of the given jobs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ numbers: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.job.numbers("acme", ["job_1", "job_2"]);
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/numbers?job=job_1&job=job_2`);
   });
 
   it("deletes issue-sheet resources with encoded path segments", async () => {

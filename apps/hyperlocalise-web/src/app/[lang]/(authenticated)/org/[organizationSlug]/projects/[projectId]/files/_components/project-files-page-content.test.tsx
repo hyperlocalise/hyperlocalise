@@ -94,6 +94,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: routerPushMock,
     replace: routerReplaceMock,
+    prefetch: () => {},
   }),
   useSearchParams: () => new URLSearchParams(searchParamsMock()),
 }));
@@ -124,20 +125,18 @@ vi.mock("./project-files-tree-panel", () => ({
   projectFilesQueryKey: () => ["project-files"],
   sortFilesByPath: (files: unknown[]) => files,
   ProjectFilesTreePanel: ({
-    onActivateFile,
+    onOpenFile,
     onLoadedFilesChange,
-    contentEditorOpenHint,
-    headerActions,
+    selectedSourcePath,
     fileActions,
     uploadedMark,
     doneLabelAt,
     locale,
   }: {
     locale?: string | null;
-    onActivateFile?: (sourcePath: string) => void;
+    onOpenFile: (sourcePath: string, options: { inNewTab: boolean }) => void;
+    selectedSourcePath: string | null;
     onLoadedFilesChange?: (files: (typeof enUsFile)[]) => void;
-    contentEditorOpenHint?: string | null;
-    headerActions?: ReactNode;
     uploadedMark?: ReactNode;
     doneLabelAt?: (sourcePath: string) => string | null;
     fileActions?: {
@@ -152,12 +151,14 @@ vi.mock("./project-files-tree-panel", () => ({
 
     return (
       <div>
-        {headerActions}
         {uploadedMark}
         <output aria-label="Language of the progress">{locale}</output>
         <output aria-label="Result on en.json">{doneLabelAt?.("en.json")}</output>
-        {contentEditorOpenHint ? <p>{contentEditorOpenHint}</p> : null}
-        <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
+        <output aria-label="Marked file">{selectedSourcePath}</output>
+        <button
+          type="button"
+          onClick={(event) => onOpenFile("en-US.json", { inNewTab: event.ctrlKey })}
+        >
           en-US.json
         </button>
         <output aria-label="File actions">
@@ -290,12 +291,12 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     });
   });
 
-  it("opens CAT when a project file is double-clicked", async () => {
+  it("opens a file with one click", async () => {
     const user = userEvent.setup();
 
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
@@ -308,7 +309,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
 
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
@@ -332,18 +333,38 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     expect(screen.getByLabelText("Language of the progress")).toHaveTextContent("all");
     expect(screen.getByRole("button", { name: /All languages/ })).toBeInTheDocument();
 
-    await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
     expect(routerPushMock).toHaveBeenCalledWith(
       "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
     );
   });
 
-  it("shows double-click guidance when a file is selected", () => {
+  it("opens a file in a new tab, and stays", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-    expect(
-      screen.getByText(/Double-click a file or use Open editor to edit vi/i),
-    ).toBeInTheDocument();
+    await user.keyboard("{Control>}");
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
+
+    expect(open).toHaveBeenCalledWith(
+      "/org/acme/projects/proj_1/files/content-editor?sourcePath=en-US.json&locale=vi&branch=main",
+      "_blank",
+      "noopener",
+    );
+    expect(routerPushMock).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it("leaves the address of the opened file, so that going back marks it", async () => {
+    searchParamsMock.mockReturnValue("locale=vi");
+    const user = userEvent.setup();
+    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
+
+    await user.click(screen.getByRole("button", { name: "en-US.json" }));
+
+    expect(window.location.search).toBe("?locale=vi&sourcePath=en-US.json");
+    window.history.replaceState(null, "", "/");
   });
 
   it("shows only the upload and import buttons in the header, whatever is selected", () => {
@@ -418,7 +439,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
       const user = userEvent.setup();
       renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
-      await user.dblClick(screen.getByRole("button", { name: "en-US.json" }));
+      await user.click(screen.getByRole("button", { name: "en-US.json" }));
       expect(routerPushMock).not.toHaveBeenCalled();
       expect(screen.queryByText(/no target language/i)).not.toBeInTheDocument();
 
@@ -429,18 +450,6 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     } finally {
       projectQueryMock.mockReturnValue(loadedQuery);
     }
-  });
-
-  it("shows when a requested native locale will fall back to a project locale", () => {
-    searchParamsMock.mockReturnValue("sourcePath=en-US.json&locale=ja-JP");
-
-    renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
-
-    expect(
-      screen.getByText(
-        "ja-JP is not a target language for this file. Double-click a file or use Open editor to edit vi.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("offers to keep approved translations only when the project sends them to review", async () => {

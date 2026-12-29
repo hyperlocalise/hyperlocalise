@@ -33,6 +33,7 @@ import { useViewAvailabilityContext } from "./views/use-content-editor-view-avai
 
 /** The panels that the tabs of the narrow workspace leave out. */
 const COMPACT_TOOLS: readonly ContentEditorViewId[] = [
+  "how-translated",
   "queries",
   "glossary",
   "guideline",

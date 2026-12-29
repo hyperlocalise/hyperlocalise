@@ -39,4 +39,9 @@ export const addVariantDialogMessages = defineMessages({
     id: "3T5J51f8kd",
     description: "Title of the notice in the dialog that adds a version to an experiment",
   },
+  variantKeyRequired: {
+    defaultMessage: "Enter a name for the version.",
+    id: "tRoxVz/pIA",
+    description: "Error when a version of an experiment is added or renamed without a name",
+  },
 });

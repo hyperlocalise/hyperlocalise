@@ -162,7 +162,7 @@ export function DocumentEditorBubbleToolbar({
             }
           >
             {intl.formatMessage(activeType.label)}
-            <CaretDownIcon className="size-3" />
+            <CaretDownIcon />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" width="xs">
             {DOCUMENT_BLOCK_TYPES.map((type) => (
@@ -171,7 +171,7 @@ export function DocumentEditorBubbleToolbar({
                 <Box tagName="span" flexSize="grow">
                   {intl.formatMessage(type.label)}
                 </Box>
-                {type.id === activeType.id ? <CheckIcon className="size-3.5" /> : null}
+                {type.id === activeType.id ? <CheckIcon /> : null}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

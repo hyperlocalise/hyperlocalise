@@ -15,6 +15,11 @@ const jobEventsLimit = 500
 // know as a workflow run, so the list leaves these out unless asked with `include=details`.
 const jobDetailsChangedEvent = "job_details_changed"
 
+// jobUndoneEvent records a person putting back every translation a job wrote. The job keeps its
+// status. Installed Iris copies ask for `details` and would read this one as a run, so it is listed
+// only with `include=undone`.
+const jobUndoneEvent = "job_undone"
+
 type jobEventRecord struct {
 	ID            string          `json:"id"`
 	JobID         string          `json:"jobId"`
@@ -28,7 +33,8 @@ type jobEventRecord struct {
 
 // orgJobEventsHandler returns a job's progress log oldest first. Past the cap
 // it keeps the newest events so terminal outcomes stay visible. Field changes are
-// included only with `include=details`.
+// included only with `include=details`, which also names the people and teams they point to, and
+// undos only with `include=undone`. A client can ask for both.
 func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) (any, int, error) {
 	jobID, ok := jobIDParam(r.PathValue("jobId"))
 	if !ok {
@@ -48,14 +54,22 @@ func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) 
 		return nil, 0, projectJobNotFound()
 	}
 
-	includeDetails := r.URL.Query().Get("include") == "details"
+	include := r.URL.Query()["include"]
+	includeDetails := slices.Contains(include, "details")
+	hidden := []string{}
+	if !includeDetails {
+		hidden = append(hidden, jobDetailsChangedEvent)
+	}
+	if !slices.Contains(include, "undone") {
+		hidden = append(hidden, jobUndoneEvent)
+	}
 	rows, err := api.pool.Query(r.Context(), `
         select id::text, job_id, workflow_run_id, actor_user_id::text, type, locale, payload, created_at
         from job_events
-        where organization_id = $1 and job_id = $2 and ($4 or type <> $5)
+        where organization_id = $1 and job_id = $2 and type <> all($4::text[])
         order by created_at desc, id desc
         limit $3`,
-		actor.organizationID, jobID, jobEventsLimit, includeDetails, jobDetailsChangedEvent,
+		actor.organizationID, jobID, jobEventsLimit, hidden,
 	)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list job events: %w", err)
@@ -77,5 +91,13 @@ func (api *projectAPI) orgJobEventsHandler(r *http.Request, actor projectActor) 
 		return nil, 0, fmt.Errorf("iterate job events: %w", err)
 	}
 	slices.Reverse(events)
-	return map[string][]jobEventRecord{"events": events}, http.StatusOK, nil
+	if !includeDetails {
+		return map[string]any{"events": events}, http.StatusOK, nil
+	}
+	rows.Close()
+	names, err := api.loadJobEventNames(r.Context(), actor.organizationID, events)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"events": events, "names": names}, http.StatusOK, nil
 }

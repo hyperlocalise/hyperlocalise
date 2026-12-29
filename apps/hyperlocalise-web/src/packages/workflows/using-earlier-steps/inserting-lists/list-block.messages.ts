@@ -39,8 +39,8 @@ export const listBlockMessages = defineMessages({
   },
   insertListHelp: {
     defaultMessage:
-      "Pick what each line shows. The message shows the first {limit, number} and then how many more there are.",
-    id: "wOngNFwVsy",
+      "Choose what each line shows. The message shows the first {limit, number} and then how many more there are.",
+    id: "Jg6ZGMLKAX",
     description:
       "Help at the foot of the menu that puts a list into a message; limit is how many items are shown",
   },

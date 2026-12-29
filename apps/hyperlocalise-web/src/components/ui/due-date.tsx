@@ -25,12 +25,19 @@ import {
   endOfCalendarDay,
 } from "@/lib/time-zone/calendar-day";
 import { getDueUrgency, type DueUrgency } from "@/lib/time-zone/due-urgency";
-import { formatRelativeTimestamp, formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import {
+  formatExactTime,
+  formatDay,
+  formatDistance,
+  formatFullDay,
+  formatTimeOfDay,
+} from "@/lib/time-zone/format-timestamp";
 
 import { Alert, AlertDescription } from "./alert";
 import { dueDateMessages as messages } from "./due-date.messages";
 import { NoValue } from "./no-value";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { Tooltip, TooltipTrigger } from "./tooltip";
+import { TimeTooltipContent } from "@/components/ui/relative-time";
 
 const MINUTE_MS = 60_000;
 
@@ -77,18 +84,14 @@ function formatDueDate(
   intl: IntlShape,
 ) {
   const timeZone = displayTimeZone(intl);
-  const isThisYear =
-    calendarDay(value, timeZone).slice(0, 4) === calendarDay(new Date(now), timeZone).slice(0, 4);
-  const date = isThisYear
-    ? intl.formatDate(value, { month: "short", day: "numeric" })
-    : intl.formatDate(value, { dateStyle: "medium" });
+  const date = formatDay(value, intl, now);
   if (urgency === "overdue") return intl.formatMessage(messages.overdue, { date });
   const days = calendarDaysBetween(new Date(now), value, timeZone);
   if (closed || days < 0 || days > 1) return date;
   if (days === 1) return intl.formatMessage(messages.tomorrow);
   if (isEndOfDay(value, timeZone)) return intl.formatMessage(messages.today);
   return intl.formatMessage(messages.todayAt, {
-    time: intl.formatTime(value, { hour: "numeric", minute: "2-digit" }),
+    time: formatTimeOfDay(value, intl),
   });
 }
 
@@ -101,7 +104,7 @@ export function DueDateIcon({ value, closed = false, now: fixedNow }: DueDateVal
       data-slot="due-date-icon"
       data-urgency={urgency}
       weight={urgency === "upcoming" ? "regular" : "fill"}
-      className={cn("size-3.5 shrink-0", ICON_CLASS_NAMES[urgency])}
+      className={cn("size-icon shrink-0", ICON_CLASS_NAMES[urgency])}
     />
   );
 }
@@ -165,12 +168,12 @@ export function DueDate({
   return (
     <Tooltip>
       <TooltipTrigger data-slot="due-date" render={date} />
-      <TooltipContent>
+      <TimeTooltipContent value={iso}>
         {intl.formatMessage(messages.exact, {
-          date: formatTimestamp(iso, intl),
-          distance: formatRelativeTimestamp(iso, intl, now, { distant: "relative" }),
+          date: formatExactTime(iso, intl),
+          distance: formatDistance(iso, intl, now),
         })}
-      </TooltipContent>
+      </TimeTooltipContent>
     </Tooltip>
   );
 }
@@ -184,7 +187,7 @@ export function usePassedDueDay(day: string, fixedNow?: number): string | undefi
   const today = calendarDay(new Date(useNow(fixedNow)), displayTimeZone(intl));
   if (!day || day >= today) return undefined;
   // Always with the year, as a wrong year is easy to miss.
-  const date = intl.formatDate(`${day}T00:00:00Z`, { dateStyle: "medium", timeZone: "UTC" });
+  const date = formatFullDay(day, intl);
   return intl.formatMessage(messages.passed, { date });
 }
 

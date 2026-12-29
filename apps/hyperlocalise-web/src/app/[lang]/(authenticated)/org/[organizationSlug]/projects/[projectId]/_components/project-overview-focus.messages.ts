@@ -59,8 +59,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: button or link that opens the job run",
   },
   reviewTitle: {
-    defaultMessage: "{name} ready for review",
-    id: "HVOF312GBm",
+    defaultMessage: "{name} needs review",
+    id: "bZowFDupRL",
     description: "Project overview focus panel: attention row title for a job waiting for review",
   },
   reviewSubtitleAssigned: {
@@ -86,8 +86,8 @@ export const projectOverviewFocusMessages = defineMessages({
       "Project overview focus panel: attention row subtitle with languages and the most common QA check",
   },
   viewFindings: {
-    defaultMessage: "View findings",
-    id: "0abVpa6cb0",
+    defaultMessage: "View issues",
+    id: "s7Y7Rg5FII",
     description: "Project overview focus panel: button that opens QA findings for a viewer",
   },
   openQa: {
@@ -133,8 +133,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: details of the running agent job",
   },
   agentDrafted: {
-    defaultMessage: "{done} of {total} proposals drafted",
-    id: "kTsUyTQTtl",
+    defaultMessage: "{done} of {total} suggestions drafted",
+    id: "L3H3+9aRpm",
     description: "Project overview focus panel: agent progress count",
   },
   agentPreparing: {
@@ -158,20 +158,22 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: button that opens the editor",
   },
   translationsReadyTitle: {
-    defaultMessage: "{count, plural, one {# translation} other {# translations}} ready for review",
-    id: "Pn8FgE+zd+",
+    defaultMessage:
+      "{count, plural, one {# translation needs review} other {# translations need review}}",
+    id: "qjNxOPt3+D",
     description: "Project overview focus panel: heading when agent proposals are ready",
   },
   jobsReadyTitle: {
-    defaultMessage: "{count, plural, one {# agent job} other {# agent jobs}} ready for review",
-    id: "9X/wZKYn0h",
+    defaultMessage:
+      "{count, plural, one {# agent job needs review} other {# agent jobs need review}}",
+    id: "FIc0OEAKla",
     description:
       "Project overview focus panel: heading when agent jobs are ready but counts are unknown",
   },
   reviewReadyDescription: {
     defaultMessage:
-      "The agent finished drafting for {count, plural, one {# language} other {# languages}}. Review the proposals before they're saved.",
-    id: "S+DLaoXXTf",
+      "The agent finished drafting for {count, plural, one {# language} other {# languages}}. Review the suggestions before they're saved.",
+    id: "3AY2DQj5xK",
     description: "Project overview focus panel: description when agent proposals are ready",
   },
   reviewReadyMeta: {
@@ -180,8 +182,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: status line under agent proposals ready",
   },
   reviewProposals: {
-    defaultMessage: "Review proposals",
-    id: "KXeuCXD+pF",
+    defaultMessage: "Review suggestions",
+    id: "ZyRx09WHaT",
     description: "Project overview focus panel: button that opens the proposal review sheet",
   },
   changesOnBranch: {
@@ -385,8 +387,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview focus panel: heading of the setup checklist",
   },
   setupProgress: {
-    defaultMessage: "{done} of {total} complete",
-    id: "6Xw+py1D4a",
+    defaultMessage: "{done} of {total} done",
+    id: "JOqezpmFyC",
     description: "Project overview focus panel: setup checklist progress",
   },
   setupSourceTitle: {
@@ -466,8 +468,8 @@ export const projectOverviewFocusMessages = defineMessages({
     description: "Project overview text of an empty project, for people who cannot set it up",
   },
   readyForReviewTitle: {
-    defaultMessage: "Ready for review",
-    id: "PPW2wpKu1P",
+    defaultMessage: "Needs review",
+    id: "T7oC1kINDK",
     description:
       "Project overview focus panel: title when every string is translated but some still need approval",
   },

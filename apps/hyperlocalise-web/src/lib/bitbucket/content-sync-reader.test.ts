@@ -50,7 +50,10 @@ describe("createBitbucketContentSyncReader", () => {
         json({ uuid: "{r1}", full_name: "acme/web", mainbranch: { name: "main" } }),
       )
       .mockResolvedValueOnce(
-        json({ name: "main", target: { hash: "abc", parents: [{ hash: "p1" }] } }),
+        json({
+          name: "main",
+          target: { hash: "abc", message: "Texts\n", parents: [{ hash: "p1" }] },
+        }),
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -60,6 +63,7 @@ describe("createBitbucketContentSyncReader", () => {
       branch: "main",
       commitSha: "abc",
       parentCommitShas: ["p1"],
+      message: "Texts\n",
     });
     expect(requestedUrls(fetchMock)).toEqual([repo, `${repo}/refs/branches/main`]);
   });

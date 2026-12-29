@@ -28,6 +28,7 @@ import type { TimeEntry, TimeEntryChange } from "./time-entry";
 import { editTimeDialogMessages as messages } from "./edit-time-dialog.messages";
 import { readLoggedMinutes, TimeEntryFields } from "./time-entry-fields";
 import { logTimeDialogMessages } from "./log-time-dialog.messages";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 /** Changes the day, time or note of a time entry, or deletes it. */
 export function EditTimeDialog({
@@ -82,10 +83,7 @@ export function EditTimeDialog({
   }
 
   // A day without a time zone, so it is read and shown as the same day everywhere.
-  const entryDate = intl.formatDate(entry.workDate.slice(0, 10), {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
+  const entryDate = formatFullDay(entry.workDate.slice(0, 10), intl);
 
   return (
     <>

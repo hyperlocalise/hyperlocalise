@@ -642,7 +642,8 @@ describe("NativeContentEditorService.getCatFile", () => {
     expect(result?.documentView).toEqual({
       externalStringId: "file_1",
       sourceAssetUrl: "/api/orgs/acme/projects/project_1/assets/stored_source_txt",
-      targetAssetUrl: "/api/orgs/acme/projects/project_1/assets/stored_target_txt",
+      targetAssetUrl:
+        "/api/orgs/acme/projects/project_1/files/translations/download?sourcePath=docs%2Fnotes.txt&locale=fr&preview=true",
       imageVariantId: "variant_txt",
     });
   });

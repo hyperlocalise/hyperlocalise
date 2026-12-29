@@ -44,6 +44,8 @@ export type NormalizedGlossaryConcept = {
   subject?: string | null;
   definition?: string | null;
   note?: string | null;
+  /** A stored picture (`file_…`) or an address on another site. */
+  figure?: string | null;
   glossaryUrl?: string | null;
   translatable?: boolean;
   sourceTerms: NormalizedGlossaryConceptTerm[];

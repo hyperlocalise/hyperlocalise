@@ -30,6 +30,7 @@ import type { GlossaryLinkRenderer } from "./glossary-concept-card";
 import { ContentEditorGlossaryGuidance } from "./glossary-guidance";
 import {
   matchedGlossaryConceptFixture,
+  picturedGlossaryConceptFixture,
   primaryTermFallbackGlossaryConceptFixture,
   sourceOnlyGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
@@ -168,6 +169,28 @@ export const Empty: Story = {
     });
     await expect(canvas.getByText(glossaryEmptyTitle)).toBeInTheDocument();
     await expect(canvas.getByText(glossaryEmptyDescription)).toBeInTheDocument();
+  },
+};
+
+/** The picture of a term shows with the card open or closed, and opens full size. */
+export const ConceptWithPicture: Story = {
+  args: {
+    intelligence: {
+      glossaryTerms: [],
+      glossaryConcepts: [picturedGlossaryConceptFixture, matchedGlossaryConceptFixture],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const user = userEvent.setup();
+    const picture = await canvas.findByRole("img", { name: "Bezel" });
+    await expect(picture).toBeVisible();
+    await user.click(canvas.getByRole("button", { name: /Bezel/, expanded: true }));
+    await expect(picture).toBeVisible();
+    await user.click(picture);
+    const page = within(canvasElement.ownerDocument.body);
+    const viewer = await page.findByRole("dialog", { name: "Bezel" });
+    await waitFor(() => expect(viewer).toBeVisible());
+    await user.keyboard("{Escape}");
   },
 };
 

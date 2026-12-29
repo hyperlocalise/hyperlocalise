@@ -19,6 +19,8 @@ import { useLayoutEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { useUnsavedChangesLeaveGuard } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard";
+import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
+import { audiencePageMessages } from "@/packages/hyperlab/building-audiences/audience-page.messages";
 import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
 import {
   HyperlabAudiencePage,
@@ -80,6 +82,13 @@ export const HyperlabAudienceDetail = observer(function HyperlabAudienceDetail({
         intl.formatMessage(loadErrorMessages.loadError),
       );
     },
+  });
+  useAppShellBreadcrumbAppend({
+    id: "hyperlab-audience",
+    label: isNew
+      ? intl.formatMessage(audiencePageMessages.newAudienceTitle)
+      : detailQuery.data?.audience.name,
+    isLoading: detailQuery.isLoading,
   });
   const patchDetail = (patch: Partial<AudienceDetailData>) =>
     queryClient.setQueryData<AudienceDetailData>(queryKey, (current) =>

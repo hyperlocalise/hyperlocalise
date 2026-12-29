@@ -306,11 +306,17 @@ describe("Guideline editing", () => {
       await titleBox(cancelled).fill("Cancelled title");
       await typeText(page, cancelled, "Cancelled text");
       await dialogButton(cancelled, "cancel").click();
+      await page
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click();
       await cancelled.waitFor(HIDDEN);
 
       const empty = await openEditor(page, detail, world);
       await expectEmptyRefused(page, empty);
       await dialogButton(empty, "cancel").click();
+      await page
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click();
       await empty.waitFor(HIDDEN);
 
       expect(await readGuideline(documentId)).toEqual(before);

@@ -144,6 +144,7 @@ function OpenList({
       aria-label={intl.formatMessage(messages.listLabel)}
       // No motion: it opens and closes with the typing itself, hundreds of times a day. Unseen until
       // it has its place.
+      // oxlint-disable-next-line hyperlocalise/start-end-classes -- It moves to a measured place on the screen.
       className="invisible fixed top-0 left-0 z-popover flex w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-56 flex-col rounded-xl bg-popover/95 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl"
       // The text box keeps the focus.
       onMouseDown={(event) => event.preventDefault()}

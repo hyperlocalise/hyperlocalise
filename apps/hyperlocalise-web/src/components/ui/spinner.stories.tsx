@@ -35,11 +35,11 @@ export const Default: Story = {
   },
 };
 
-/** From 12px to 20px. Match the text or the icons around it. */
+/** From 14px to 20px. Match the text or the icons around it. */
 export const Sizes: Story = {
   render: () => (
     <Row spacing="2u" alignY="center">
-      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+      {(["sm", "md", "lg"] as const).map((size) => (
         <Spinner key={size} size={size} />
       ))}
     </Row>

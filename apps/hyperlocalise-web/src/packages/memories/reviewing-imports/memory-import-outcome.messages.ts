@@ -21,8 +21,8 @@ export const memoryImportOutcomeMessages = defineMessages({
     description: "Heading when an import saved no entries",
   },
   nothingDescription: {
-    defaultMessage: "Every unit in the file was skipped. The memory is unchanged.",
-    id: "Xawj2gK5L4",
+    defaultMessage: "Every unit in the file was skipped. The TM is unchanged.",
+    id: "mt1BavIl7l",
     description: "Explains an import that saved no entries because it skipped every unit",
   },
   cancelledTitle: {
@@ -41,8 +41,8 @@ export const memoryImportOutcomeMessages = defineMessages({
     description: "Heading when the memory already held every translation of an import file",
   },
   unchangedDescription: {
-    defaultMessage: "The memory already has every translation in this file.",
-    id: "Wzt5/T0kO6",
+    defaultMessage: "The TM already has every translation in this file.",
+    id: "+A9pWPH+lO",
     description: "Explains an import that changed nothing",
   },
   partialTitle: {
@@ -52,13 +52,13 @@ export const memoryImportOutcomeMessages = defineMessages({
   },
   partialDescription: {
     defaultMessage:
-      "{skipped, plural, one {# unit was skipped. The rest of the file is in the memory.} other {# units were skipped. The rest of the file is in the memory.}}",
-    id: "f9u2ii1qii",
+      "{skipped, plural, one {# unit was skipped. The rest of the file is in the TM.} other {# units were skipped. The rest of the file is in the TM.}}",
+    id: "vht05OTEef",
     description: "Explains an import that saved some units of the file and skipped others",
   },
   completeTitle: {
-    defaultMessage: "Import complete",
-    id: "Z9eaYxIhJw",
+    defaultMessage: "Import done",
+    id: "Y1RQXFnK9R",
     description: "Heading when an import saved every unit it was asked to",
   },
   completeDescription: {
@@ -209,9 +209,8 @@ export const memoryImportOutcomeMessages = defineMessages({
     description: "Suggested fix for a TMX unit with only one language",
   },
   fixSourceExists: {
-    defaultMessage:
-      "To replace the translation in the memory, import the file again with Overwrite.",
-    id: "A/M3hZ37zh",
+    defaultMessage: "To replace the translation in the TM, import the file again with Overwrite.",
+    id: "pP1GrysV6Q",
     description: "Suggested fix for a unit skipped because the memory has another translation",
   },
   fixRepeated: {

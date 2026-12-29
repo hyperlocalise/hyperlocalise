@@ -93,6 +93,7 @@ describe("generateContentEditorAiRecommendation metering", () => {
 
   it("records the suggestion's tokens against the workspace's model", async () => {
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: { suggestion: "Speichern", reasoning: "Standard UI verb." },
       usage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
     });
@@ -104,6 +105,7 @@ describe("generateContentEditorAiRecommendation metering", () => {
       {
         organizationId: "org_1",
         source: "content_editor_ai_suggestion",
+        lineItemId: "ai.translate.tokens",
         tokenUsage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
         modelId: "anthropic/claude-sonnet-5.5",
         credentialSource: "byok",
@@ -113,8 +115,24 @@ describe("generateContentEditorAiRecommendation metering", () => {
     );
   });
 
+  it("records a rewrite as AI tokens", async () => {
+    generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
+      output: { suggestion: "Speichern", reasoning: "Shorter." },
+      usage: { inputTokens: 1200, outputTokens: 30, totalTokens: 1230 },
+    });
+
+    await generateContentEditorAiRecommendation({ ...meteringInput, rewrite: true });
+
+    expect(trackAiCallTokenUsageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ lineItemId: "ai.agent.tokens" }),
+      { defer: undefined },
+    );
+  });
+
   it("still records tokens when the suggestion is rejected after the call", async () => {
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: { suggestion: "Einstellungen speichern", reasoning: "Too long." },
       usage: { inputTokens: 800, outputTokens: 20, totalTokens: 820 },
     });
@@ -127,6 +145,7 @@ describe("generateContentEditorAiRecommendation metering", () => {
 
   it("names the caller's source when one is given", async () => {
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: { suggestion: "Speichern", reasoning: "Standard UI verb." },
       usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 },
     });
@@ -143,6 +162,7 @@ describe("generateContentEditorAiRecommendation metering", () => {
 
   it("hands the charge to the route to run after the response", async () => {
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: { suggestion: "Speichern", reasoning: "Standard UI verb." },
       usage: { inputTokens: 10, outputTokens: 2, totalTokens: 12 },
     });
@@ -192,6 +212,7 @@ describe("generateContentEditorAiRecommendation", () => {
       },
     });
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: {
         suggestion: "Dang nhap vao khong gian lam viec",
         reasoning: "Matches the sign-in screen tone and keeps the workspace metaphor.",
@@ -263,6 +284,7 @@ describe("generateContentEditorAiRecommendation", () => {
       },
     });
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: {
         suggestion: "Bonjour",
         reasoning: "Natural French greeting.",
@@ -341,6 +363,7 @@ describe("generateContentEditorAiRecommendation", () => {
       },
     });
     generateTextMock.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: {
         suggestion: "Bonjour",
         reasoning: "Natural French greeting.",

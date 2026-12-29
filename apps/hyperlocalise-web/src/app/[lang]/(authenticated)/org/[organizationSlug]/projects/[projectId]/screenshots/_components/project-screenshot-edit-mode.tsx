@@ -366,7 +366,7 @@ export function ProjectScreenshotEditMode({
         imageNotice={
           isMatching && activeRun?.kind === "relocate" ? (
             <Row spacing="1u" alignY="center" textSize="small">
-              <Spinner size="xs" />
+              <Spinner size="sm" />
               <FormattedMessage {...messages.replaced} />
             </Row>
           ) : imageResult.shown ? (

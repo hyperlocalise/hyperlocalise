@@ -41,7 +41,7 @@ import {
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty } from "../helpers/property-menu";
 import { createApiKey, expectRefused, jsonRequest, publicApiJson } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { waitForWaitingMessages, withWorkerPaused } from "../helpers/worker-lambdas";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
@@ -125,7 +125,7 @@ async function openNewEval(page: Page, project: NativeProjectFixture) {
   return {
     dialog,
     instructions: newPrompt.getByRole("textbox", {
-      name: uiText(dialogMessages.instructions),
+      name: optionalName(dialogMessages.instructions),
       exact: true,
     }),
     start: dialog.getByRole("button", { name: uiText(dialogMessages.start), exact: true }),

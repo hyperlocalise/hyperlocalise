@@ -12,19 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { LockedNote } from "@/components/ui/locked";
 import { NoValue } from "@/components/ui/no-value";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
   ContentEditorIcon,
+  ForwardIcon,
   ProjectFilesIcon,
   SettingsIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowRightIcon,
   CaretDownIcon,
   CheckIcon,
   DatabaseIcon,
@@ -139,11 +140,11 @@ function BranchSwitcher({
         render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
+        <GitBranchIcon data-icon="inline-start" />
         <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
           {currentBranch}
         </Text>
-        <CaretDownIcon className="size-3" />
+        <CaretDownIcon />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
         <Box paddingBottom="0.5u">
@@ -188,7 +189,7 @@ function BranchSwitcher({
                         <Text tagName="span" size="xsmall" weight="medium" tone="info">
                           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                             <FormattedMessage {...messages.switchBranch} />
-                            <ArrowRightIcon className="size-3" />
+                            <ForwardIcon className="size-3.5" />
                           </Row>
                         </Text>
                       </span>
@@ -211,7 +212,7 @@ function BranchSwitcher({
               className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
             >
               <FormattedMessage {...messages.manageBranches} />
-              <ArrowRightIcon className="size-3.5" />
+              <ForwardIcon className="size-3.5" />
             </Link>
           </Box>
         </Box>
@@ -431,7 +432,10 @@ export function ProjectOverviewHeader({
         hideAbove="small"
       >
         <Row spacing="1u" alignY="center" width="content">
-          <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
+          <SidebarSimpleIcon
+            className="size-4 text-muted-foreground rtl:-scale-x-100"
+            aria-hidden
+          />
           <Text tagName="span" size="small" weight="medium">
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
@@ -504,9 +508,7 @@ export function ProjectOverviewHeader({
             {title}
           </Title>
           {isLoading ? (
-            <Text tagName="span" size="small" tone="subtle" role="status">
-              <FormattedMessage {...messages.loadingProject} />
-            </Text>
+            <LoadingValue label={<FormattedMessage {...messages.loadingProject} />} width="lg" />
           ) : null}
           {meta}
           {dueDateFailure}

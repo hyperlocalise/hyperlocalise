@@ -32,7 +32,7 @@ import type {
   QeAnnotatedError,
 } from "@/packages/qa/setting-checks/mqm";
 
-import type { GrammarMistake } from "@/lib/qa/grammar-check";
+import type { GrammarMistake } from "@/lib/qa/grammar-mistake";
 
 import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";

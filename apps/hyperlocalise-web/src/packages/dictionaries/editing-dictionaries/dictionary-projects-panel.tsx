@@ -16,6 +16,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import type { RemovedRowState } from "@/hooks/use-removed-row";
 import { useState, type ReactNode } from "react";
 import {
@@ -301,12 +302,12 @@ function AssignProjectPicker({
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" sideOffset={6}>
         {loading ? (
-          <Box display="flex" alignY="center" alignX="center" spacing="1u" padding="2u">
-            <Spinner size="sm" />
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.assignableLoading} />
-            </Text>
-          </Box>
+          <LoadingRows
+            label={<FormattedMessage {...messages.assignableLoading} />}
+            rows={4}
+            density="compact"
+            icon
+          />
         ) : assignable.length === 0 ? (
           <Box
             display="flex"

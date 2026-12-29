@@ -83,7 +83,7 @@ func TestHTTPClientWriteTranslationMemoryCSV(t *testing.T) {
 	if result.Rows != 2 || result.Segments != 2 {
 		t.Errorf("unexpected result: %+v", result)
 	}
-	if got, want := fmt.Sprint(*filter), "map[sourceLocaleIds:[en-US] tmUids:[tm1] translationLocaleIds:[fr-FR]]"; got != want {
+	if got, want := fmt.Sprint(*filter), "map[searchOptions:map[highlightMatches:false requestedResultsCount:10000] sourceLocaleIds:[en-US] tmUids:[tm1] translationLocaleIds:[fr-FR]]"; got != want {
 		t.Errorf("filter = %s, want %s", got, want)
 	}
 	want := strings.Join(smartlingTMCSVHeader, ",") + `

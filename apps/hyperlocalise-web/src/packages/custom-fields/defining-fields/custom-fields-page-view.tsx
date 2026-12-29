@@ -33,8 +33,8 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -124,9 +124,7 @@ export function CustomFieldsPageView({
         }
       />
       {isPending ? (
-        <Box display="flex" alignX="center" paddingY="5u">
-          <Spinner />
-        </Box>
+        <LoadingRows rows={4} density="two-lines" icon value frame="outline" />
       ) : loadError !== null ? (
         <LoadError title={loadError} onRetry={onRetry} />
       ) : removed.rows.length === 0 ? (

@@ -44,10 +44,15 @@ import {
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
 } from "@/packages/content-editor/showing-checks/guideline-check-rules";
+import {
+  EDITOR_GRAMMAR_CHECK_DEBOUNCE_MS,
+  mergeGrammarFormatChecks,
+} from "@/packages/content-editor/showing-checks/grammar-check-rules";
 import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { ContentEditorSessionExpiredError } from "@/components/content-editor/shared/content-editor-session-expired-error";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
+import { UNEDITED_MATCH_CHECK_ID } from "@/lib/qa/unedited-match";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
@@ -130,12 +135,19 @@ export class ContentEditorReviewController {
   private ports: ContentEditorReviewControllerPorts;
   private selectedSegmentDisposer?: IReactionDisposer;
   private visibleSegmentsDisposer?: IReactionDisposer;
+  private memoryMatchesDisposer?: IReactionDisposer;
   private disposed = false;
   private validationTimeout: ReturnType<typeof setTimeout> | null = null;
   private validationAbortController: AbortController | null = null;
   private guidelineTimeout: ReturnType<typeof setTimeout> | null = null;
   private guidelineAbortController: AbortController | null = null;
   private guidelineExplainAbortController: AbortController | null = null;
+  private grammarTimeout: ReturnType<typeof setTimeout> | null = null;
+  private grammarAbortController: AbortController | null = null;
+  /** The last live grammar answer of each string. It holds for exactly this text. */
+  private grammarAnswers = new Map<string, { text: string; checks: ContentEditorFormatCheck[] }>();
+  /** Strings whose unedited match row comes from the matches the editor has, not from a scan. */
+  private liveUneditedMatches = new Set<string>();
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
   /** How many problems the checks found in each string's saved text. */
@@ -154,6 +166,8 @@ export class ContentEditorReviewController {
     const previousValidateFormat = this.ports.services?.validateFormat;
     const previousResolveServerTargetQaChecks = this.ports.services?.resolveServerTargetQaChecks;
     const previousRunGuidelineCheck = this.ports.services?.runGuidelineCheck;
+    const previousRunGrammarCheck = this.ports.services?.runGrammarCheck;
+    const previousCheckUneditedMatch = this.ports.services?.checkUneditedMatch;
     const wasStarted = Boolean(this.selectedSegmentDisposer);
     this.ports = ports;
     if (!wasStarted) return;
@@ -164,10 +178,17 @@ export class ContentEditorReviewController {
       this.revalidateOpenChecks();
       return;
     }
+    const selectedId = this.workspace.queue.selectedSegmentId;
+    const selected = selectedId ? this.workspace.getSegmentView(selectedId) : undefined;
+    if (!selected) return;
     if (previousRunGuidelineCheck !== ports.services?.runGuidelineCheck) {
-      const selectedId = this.workspace.queue.selectedSegmentId;
-      const selected = selectedId ? this.workspace.getSegmentView(selectedId) : undefined;
-      if (selected) this.scheduleGuidelineCheck(selected, selected.targetText);
+      this.scheduleGuidelineCheck(selected, selected.targetText);
+    }
+    if (previousRunGrammarCheck !== ports.services?.runGrammarCheck) {
+      this.scheduleGrammarCheck(selected, selected.targetText);
+    }
+    if (previousCheckUneditedMatch !== ports.services?.checkUneditedMatch) {
+      this.refreshUneditedMatch(selected.id);
     }
   }
 
@@ -184,6 +205,7 @@ export class ContentEditorReviewController {
       if (selected && this.canValidateSegmentTarget(selectedId)) {
         void this.runChecks(selected, selected.targetText);
         this.scheduleGuidelineCheck(selected, selected.targetText);
+        this.scheduleGrammarCheck(selected, selected.targetText);
       }
     }
 
@@ -230,15 +252,31 @@ export class ContentEditorReviewController {
       (segmentId) => {
         if (!segmentId) {
           this.abortGuidelineCheck();
+          this.abortGrammarCheck();
           return;
         }
         const segment = this.workspace.getSegmentView(segmentId);
         if (segment) {
           void this.runChecks(segment, segment.targetText);
           this.scheduleGuidelineCheck(segment, segment.targetText);
+          this.scheduleGrammarCheck(segment, segment.targetText);
         }
       },
       { fireImmediately: true },
+    );
+
+    // Matches load after the other checks have run, and are forgotten when a string is approved.
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = reaction(
+      () => {
+        const segmentId = this.workspace.queue.selectedSegmentId;
+        return { segmentId, matches: this.memoryMatchesFor(segmentId) };
+      },
+      ({ segmentId }) => this.refreshUneditedMatch(segmentId),
+      {
+        equals: (before, after) =>
+          before.segmentId === after.segmentId && before.matches === after.matches,
+      },
     );
 
     this.visibleSegmentsDisposer?.();
@@ -311,6 +349,8 @@ export class ContentEditorReviewController {
     this.selectedSegmentDisposer = undefined;
     this.visibleSegmentsDisposer?.();
     this.visibleSegmentsDisposer = undefined;
+    this.memoryMatchesDisposer?.();
+    this.memoryMatchesDisposer = undefined;
   }
 
   invalidateFileScope() {
@@ -329,6 +369,7 @@ export class ContentEditorReviewController {
     this.validationAbortController?.abort();
     this.validationAbortController = null;
     this.abortGuidelineCheck();
+    this.abortGrammarCheck();
     for (const controller of this.segmentValidationControllers.values()) {
       controller.abort();
     }
@@ -507,6 +548,7 @@ export class ContentEditorReviewController {
       void this.runChecks(segment, value);
     }, SEGMENT_VALIDATION_DEBOUNCE_MS);
     this.scheduleGuidelineCheck(segment, value);
+    this.scheduleGrammarCheck(segment, value);
   }
 
   private abortGuidelineCheck() {
@@ -574,6 +616,71 @@ export class ContentEditorReviewController {
     }
   }
 
+  private abortGrammarCheck() {
+    if (this.grammarTimeout) {
+      clearTimeout(this.grammarTimeout);
+      this.grammarTimeout = null;
+    }
+    this.grammarAbortController?.abort();
+    this.grammarAbortController = null;
+  }
+
+  private scheduleGrammarCheck(segment: ContentEditorSegment, value: string) {
+    if (segment.id !== this.workspace.queue.selectedSegmentId) {
+      return;
+    }
+    this.abortGrammarCheck();
+    if (
+      !this.ports.services?.runGrammarCheck ||
+      !value.trim() ||
+      this.isAssetSegment(segment) ||
+      !this.canValidateSegmentTarget(segment.id)
+    ) {
+      if (this.grammarAnswers.delete(segment.id)) {
+        this.commitGrammarChecks(segment.id, []);
+      }
+      return;
+    }
+    // A text that has its answer is only shown again, by the settings and dictionaries of now.
+    const isAnswered = this.grammarAnswers.get(segment.id)?.text === value;
+    this.grammarTimeout = setTimeout(
+      () => {
+        this.grammarTimeout = null;
+        void this.runGrammarCheck(segment, value);
+      },
+      isAnswered ? 0 : EDITOR_GRAMMAR_CHECK_DEBOUNCE_MS,
+    );
+  }
+
+  private async runGrammarCheck(segment: ContentEditorSegment, value: string) {
+    const runGrammarCheck = this.ports.services?.runGrammarCheck;
+    if (!runGrammarCheck || this.workspace.queue.selectedSegmentId !== segment.id) {
+      return;
+    }
+    const abortController = new AbortController();
+    this.grammarAbortController = abortController;
+    try {
+      const checks = await runGrammarCheck(segment, value, { signal: abortController.signal });
+      if (
+        checks === null ||
+        this.disposed ||
+        abortController.signal.aborted ||
+        this.workspace.queue.selectedSegmentId !== segment.id ||
+        this.workspace.getSegmentView(segment.id)?.targetText !== value
+      ) {
+        return;
+      }
+      this.grammarAnswers.set(segment.id, { text: value, checks });
+      this.commitGrammarChecks(segment.id, checks);
+    } catch {
+      // Typing goes on without it, and the next change asks again.
+    } finally {
+      if (this.grammarAbortController === abortController) {
+        this.grammarAbortController = null;
+      }
+    }
+  }
+
   private formatChecksFor(segmentId: string) {
     return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
   }
@@ -606,10 +713,78 @@ export class ContentEditorReviewController {
       [
         ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isOtherFailure(check)),
+          this.withLiveUneditedMatch(
+            segmentId,
+            this.withLiveGrammar(
+              segmentId,
+              checks.filter((check) => !isOtherFailure(check)),
+            ),
+          ),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],
+      this.workspace.queue.selectedSegmentId === segmentId,
+    );
+  }
+
+  /** The live answer is newer than what a scan found in the same text. */
+  private withLiveGrammar(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    const answer = this.grammarAnswers.get(segmentId);
+    return answer && answer.text === this.workspace.getSegmentView(segmentId)?.targetText
+      ? mergeGrammarFormatChecks(checks, answer.checks)
+      : checks;
+  }
+
+  private memoryMatchesFor(segmentId: string) {
+    return this.workspace.intelligenceState.bySegment[segmentId]?.translationMemoryMatches;
+  }
+
+  /** Adds the live row, unless a scan already found the same in this text. */
+  private withLiveUneditedMatch(segmentId: string, checks: ContentEditorFormatCheck[]) {
+    this.liveUneditedMatches.delete(segmentId);
+    const checkUneditedMatch = this.ports.services?.checkUneditedMatch;
+    const matches = this.memoryMatchesFor(segmentId);
+    const segment = this.workspace.getSegmentView(segmentId);
+    if (
+      !checkUneditedMatch ||
+      !matches?.length ||
+      !segment ||
+      this.isAssetSegment(segment) ||
+      checks.some((check) => check.id === UNEDITED_MATCH_CHECK_ID)
+    ) {
+      return checks;
+    }
+    const saved = this.workspace.getServerTarget?.(segmentId);
+    const check = checkUneditedMatch(
+      segment,
+      segment.targetText,
+      matches,
+      saved?.text === segment.targetText ? saved.origin : undefined,
+    );
+    if (!check) return checks;
+    this.liveUneditedMatches.add(segmentId);
+    return [...checks, check];
+  }
+
+  private refreshUneditedMatch(segmentId: string) {
+    const current = this.formatChecksFor(segmentId);
+    const hadLiveRow = this.liveUneditedMatches.has(segmentId);
+    const others = hadLiveRow
+      ? current.filter((check) => check.id !== UNEDITED_MATCH_CHECK_ID)
+      : current;
+    const next = this.withLiveUneditedMatch(segmentId, others);
+    if (!hadLiveRow && next === others) return;
+    this.workspace.setFormatChecks(
+      segmentId,
+      next,
+      this.workspace.queue.selectedSegmentId === segmentId,
+    );
+  }
+
+  private commitGrammarChecks(segmentId: string, grammarChecks: ContentEditorFormatCheck[]) {
+    this.workspace.setFormatChecks(
+      segmentId,
+      mergeGrammarFormatChecks(this.formatChecksFor(segmentId), grammarChecks),
       this.workspace.queue.selectedSegmentId === segmentId,
     );
   }

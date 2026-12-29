@@ -31,8 +31,8 @@ export const addToGlossaryMessages = defineMessages({
     description: "Default team glossary name and helper copy when adding from CAT",
   },
   addToGlossaryNoteFallback: {
-    defaultMessage: "Shared with teammates.",
-    id: "HdldZ1uNLS",
+    defaultMessage: "Shared with other members.",
+    id: "M4H/tfQ3tg",
     description: "Fallback CAT add-concept note when the project has no team name",
   },
   addToGlossaryPickerLabel: {
@@ -109,5 +109,20 @@ export const addToGlossaryMessages = defineMessages({
     defaultMessage: "Couldn't create the team glossary",
     id: "kKeFiZ0v0W",
     description: "Fallback error when CAT cannot create a team glossary",
+  },
+  addToGlossaryPickerRequired: {
+    defaultMessage: "Choose a glossary.",
+    id: "zSQH6OqDCF",
+    description: "Error when a term is added in the editor without a glossary",
+  },
+  addToGlossaryNameRequired: {
+    defaultMessage: "Enter a name for the glossary.",
+    id: "ed1Jvlweux",
+    description: "Error when a glossary is created in the editor without a name",
+  },
+  addToGlossaryPrimaryRequired: {
+    defaultMessage: "Enter the term.",
+    id: "HYQpUOhynh",
+    description: "Error when a term is added to a glossary in the editor without its source text",
   },
 });

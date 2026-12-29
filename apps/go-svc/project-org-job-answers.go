@@ -157,6 +157,9 @@ func (api *projectAPI) orgJobDeclineHandler(r *http.Request, actor projectActor)
 			`j.id = $1 and j.organization_id = $2`, jobID, actor.organizationID); err != nil {
 			return nil, 0, err
 		}
+		if err := recordJobAssigneeChange(ctx, tx, actor, jobID, &jobAssignee{Kind: "user", UserID: actor.userID}); err != nil {
+			return nil, 0, err
+		}
 	}
 	if _, err := tx.Exec(ctx, `
         insert into job_task_answers (job_id, user_id, organization_id, answer, reason)

@@ -155,13 +155,13 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   scoringHelp: {
     defaultMessage:
-      "Each finding costs points for each source word. A language passes at the threshold with no critical error. The Run QA steps of workflows use this score.",
-    id: "p0iCmyJ8Pk",
+      "Each issue costs points for each source word. A language passes at the threshold with no critical error. The Run QA steps of workflows use this score.",
+    id: "tk1lz9sAU3",
     description: "Help text for the quality score checkbox",
   },
   penaltyScale: {
-    defaultMessage: "Points per finding",
-    id: "8iJtYD4dYd",
+    defaultMessage: "Points per issue",
+    id: "cd+aS54+yp",
     description: "Heading over the MQM severity penalty tiles",
   },
   penaltyScaleHelp: {
@@ -256,6 +256,12 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "sedmHUVgso",
     description: "One-line help for the same-as-source QA check",
   },
+  check_stray_text: {
+    defaultMessage:
+      "Letters from another writing system, an AI model's notes, or broken characters.",
+    id: "WnxVIx6LKx",
+    description: "One-line help for the stray text QA check",
+  },
   check_unreachable_plural_case: {
     defaultMessage: "A plural form the target language never uses.",
     id: "+LdmJgSFd1",
@@ -270,6 +276,12 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "Leading, trailing or non-breaking spaces differ from the source.",
     id: "T3oTI3Prix",
     description: "One-line help for the leading and trailing whitespace QA check",
+  },
+  check_tag_spaces: {
+    defaultMessage: "A space beside a tag such as '<b>' is missing or extra.",
+    id: "TLGTwtnyTG",
+    description:
+      "One-line help for the QA check of spaces around tags. Keep <b> as an example tag.",
   },
   check_placeholder_mismatch: {
     defaultMessage: "A placeholder such as '{name}' is missing or extra.",
@@ -297,6 +309,22 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "9zuKb4zuEh",
     description: "One-line help for the spelling QA check",
   },
+  aiSpelling: {
+    defaultMessage: "Chinese and Japanese spelling",
+    id: "7xK1jB4x/B",
+    description: "Label of the QA setting that lets AI check spelling in Chinese and Japanese",
+  },
+  aiSpellingHelp: {
+    defaultMessage:
+      "The spellchecker has no dictionary for these languages. AI finds wrong characters instead, in scans and while you type. Uses AI credit.",
+    id: "jpBDdCts1/",
+    description: "Help under the QA setting that lets AI check spelling in Chinese and Japanese",
+  },
+  aiSpellingToggle: {
+    defaultMessage: "Check with AI",
+    id: "MyQeCKznLc",
+    description: "Checkbox that lets AI check spelling in Chinese and Japanese",
+  },
   check_glossary_violation: {
     defaultMessage: "A glossary term is not translated as approved, or a forbidden term is used.",
     id: "EObJQ4p+z9",
@@ -311,6 +339,12 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "The first letter's case differs from the source.",
     id: "4+39WZ0Y1Q",
     description: "One-line help for the capitalization QA check",
+  },
+  check_unedited_match: {
+    defaultMessage:
+      "The translation is the same as a close TM match, whose source text is different.",
+    id: "C2zMmilTAt",
+    description: "One-line help for the unedited memory match QA check",
   },
   check_custom_check: {
     defaultMessage:
@@ -330,13 +364,13 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   check_grammar: {
     defaultMessage:
-      "AI finds words that break a grammar rule, and suggests a fix. Runs in scans, not in the editor.",
-    id: "k45swamhvX",
+      "AI finds words that break a grammar rule, and suggests a fix, in scans and while you type. Uses AI credit.",
+    id: "vgAGYIky1W",
     description: "One-line help for the grammar QA check",
   },
   findingsInScan: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
-    id: "fD7Ir9HJQX",
+    defaultMessage: "{count, plural, one {# issue} other {# issues}} in this scan",
+    id: "jTmp7xRPgF",
     description: "QA settings: how many findings a check has in the scan shown on the page",
   },
   levelMustFix: {
@@ -440,8 +474,8 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Project QA settings: label for the quality estimate threshold input",
   },
   estimationThresholdHelp: {
-    defaultMessage: "Strings the AI estimate scores below this, from 0 to 100, become findings.",
-    id: "xJq0vm9kAc",
+    defaultMessage: "Strings the AI estimate scores below this, from 0 to 100, become issues.",
+    id: "b7A6Hc3uuB",
     description: "Project QA settings: help text for the quality estimate threshold",
   },
   estimationThresholdFloor: {

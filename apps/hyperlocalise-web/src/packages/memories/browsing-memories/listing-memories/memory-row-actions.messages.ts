@@ -47,8 +47,8 @@ export const memoryRowActionsMessages = defineMessages({
     description: "Menu item that opens the past imports and exports of a translation memory",
   },
   delete: {
-    defaultMessage: "Delete memory",
-    id: "ChQpbSVpIW",
+    defaultMessage: "Delete translation memory",
+    id: "ef4wnOmPAh",
     description: "Menu item that deletes a translation memory",
   },
 });

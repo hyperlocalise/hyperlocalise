@@ -127,7 +127,6 @@ export function GlossaryInterchangeReport({
       <GlossaryImportReview
         run={run}
         glossaryName={glossaryName}
-        backLink={<OrgNavLink href={glossaryHref} />}
         newImportLink={<OrgNavLink href={`${importsHref}/new`} />}
         renderRunLink={(committedId, props) => (
           <OrgNavLink href={`${importsHref}/${committedId}`} {...props} />
@@ -166,7 +165,6 @@ export function GlossaryInterchangeReport({
       run={run}
       entries={reportQuery.data.entries}
       glossaryName={glossaryName}
-      backLink={<OrgNavLink href={importsHref} />}
       onDownload={download}
     />
   );

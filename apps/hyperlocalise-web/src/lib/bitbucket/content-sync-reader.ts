@@ -123,7 +123,12 @@ export function createBitbucketContentSyncReader(input: {
           .map((parent) => asRecord(parent)?.hash)
           .filter((hash): hash is string => typeof hash === "string")
       : [];
-    return ok({ branch, commitSha, parentCommitShas: parents });
+    return ok({
+      branch,
+      commitSha,
+      parentCommitShas: parents,
+      ...(typeof target?.message === "string" ? { message: target.message } : {}),
+    });
   }
 
   async function listFiles(options: {

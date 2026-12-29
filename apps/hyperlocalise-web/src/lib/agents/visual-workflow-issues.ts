@@ -37,7 +37,7 @@ export const VISUAL_WORKFLOW_STEP_RULES: Partial<Record<VisualCatalogType, strin
   "logic.for_each":
     "At least one step must be connected to Each item. Those steps run once per item and connect only to each other: none of them may connect to a step outside the loop. The flow carries on after the loop from Done, which runs once at the end. A Loop cannot sit inside another Loop or a Retry, nor hold a Retry.",
   "logic.retry":
-    "At least one step must be connected to Attempt. Those steps are tried again when one of them fails, and connect only to each other. The flow carries on from Succeeded, or from Exhausted when every attempt failed. A Retry cannot sit inside another Retry or a Loop, nor hold a Loop. When the steps it repeats send or change something, the person accepts on the Retry step that a retry may do that twice.",
+    "At least one step must be connected to Attempt. Those steps are tried again when one of them fails, and connect only to each other. The flow carries on from Done, or from Exhausted when every attempt failed. A Retry cannot sit inside another Retry or a Loop, nor hold a Loop. When the steps it repeats send or change something, the person accepts on the Retry step that a retry may do that twice.",
   "logic.try_catch":
     "At least one step must be connected to Try. Those steps connect only to each other. Catch runs when one of them fails, Success when none does, and Finally after either. The Try steps of two Try / Catch steps may sit one wholly inside the other, never partly.",
   "logic.merge":

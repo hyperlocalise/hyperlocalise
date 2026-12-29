@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -153,4 +154,60 @@ func TestMemoryEntryUsageAndNeverSuggestedFilter(t *testing.T) {
 	require.Equal(t, map[string]int{"Stale": 4, "Unused": 0}, counts)
 	rec := memoryRequest(memory.api, memory.scope, http.MethodGet, memory.scope.OrgPath("/translation-memories/"+memory.id+"/entries?neverSuggested=no"), "")
 	require.Equal(t, 400, rec.Code)
+}
+
+func TestMemoryEntryListSortsByEveryColumn(t *testing.T) {
+	memory := newMemoryReplaceTest(t, "admin")
+	add := func(source, target, status string, suggested int) {
+		id := mustMemoryEntry(t, memory.scope, memory.id, "en-US", "fr-FR", source, target)
+		memory.exec(`update memory_entries set review_status=$2 where id=$1`, id, status)
+		if suggested > 0 {
+			require.NoError(t, memoryusage.Record(t.Context(), memory.scope.Pool, map[string]int{id: suggested}, time.Now()))
+		}
+	}
+	long := strings.Repeat("z", 3000)
+	add("apple", "Pomme", "approved", 0)
+	add("Banana", "Élan", "rejected", 12)
+	add("cherry", "eau", "pending", 3)
+	add(long, "Zèbre", "approved", 12)
+
+	// One entry at a time, so every step goes through a cursor.
+	list := func(sort, dir string) []string {
+		var sources []string
+		cursor := ""
+		for range 5 {
+			rec := memoryRequest(memory.api, memory.scope, http.MethodGet, memory.scope.OrgPath("/translation-memories/"+memory.id+"/entries?limit=1&sort="+sort+"&sortDir="+dir+"&cursor="+cursor), "")
+			require.Equal(t, 200, rec.Code, rec.Body.String())
+			var page struct {
+				MemoryEntries []memoryEntryRecord `json:"memoryEntries"`
+				NextCursor    *string             `json:"nextCursor"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &page))
+			for _, entry := range page.MemoryEntries {
+				sources = append(sources, entry.SourceText[:5])
+			}
+			if page.NextCursor == nil {
+				break
+			}
+			require.Less(t, len(*page.NextCursor), 1000)
+			cursor = *page.NextCursor
+		}
+		return sources
+	}
+	for sort, want := range map[string][]string{
+		"source_text": {"apple", "Banan", "cherr", "zzzzz"},
+		"target_text": {"cherr", "Banan", "apple", "zzzzz"},
+		"created_at":  {"apple", "Banan", "cherr", "zzzzz"},
+	} {
+		require.Equal(t, want, list(sort, "asc"), sort)
+		slices.Reverse(want)
+		require.Equal(t, want, list(sort, "desc"), sort)
+	}
+	// Two entries are equal here, and the id orders them.
+	review := list("review_status", "asc")
+	require.Equal(t, []string{"cherr", "Banan"}, review[:2])
+	require.ElementsMatch(t, []string{"apple", "zzzzz"}, review[2:])
+	suggested := list("suggested_count", "desc")
+	require.ElementsMatch(t, []string{"Banan", "zzzzz"}, suggested[:2])
+	require.Equal(t, []string{"cherr", "apple"}, suggested[2:])
 }

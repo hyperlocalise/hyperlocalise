@@ -91,6 +91,7 @@ const defaultDependencies: VisualDecideNodeDependencies = {
     trackAiCallTokenUsage({
       organizationId: input.organizationId,
       source: VISUAL_DECIDE_USAGE_SOURCE,
+      lineItemId: "ai.agent.tokens",
       tokenUsage: extractAiSdkTokenUsage(input.usage),
       modelId: input.modelId,
       // Decision models run on our AI Gateway key; there is no workspace key for them.

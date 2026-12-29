@@ -26,11 +26,6 @@ export const guidelineUploadFormMessages = defineMessages({
     id: "izZh6/vvzr",
     description: "Description for the guideline upload page",
   },
-  backToGuideline: {
-    defaultMessage: "Back to Guideline",
-    id: "fGjKs76+lc",
-    description: "Link back to the Guideline page from the upload page",
-  },
   appliesToHeading: {
     defaultMessage: "Applies to",
     id: "c5rN3aZahB",

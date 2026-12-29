@@ -38,7 +38,6 @@ const meta = {
     status: "ready",
     onRetry: fn(),
     glossaryName: "Product terminology",
-    backLink: <a href="/org/acme/glossaries/glossary-1" />,
     reportLink: (runId) => <a href={`/org/acme/glossaries/glossary-1/imports/${runId}`} />,
     hasMore: true,
     loadingMore: false,
@@ -51,7 +50,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalledOnce();
   },
 };

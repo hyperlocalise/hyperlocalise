@@ -20,6 +20,7 @@ import { NumberSource } from "@/components/ui/estimate";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LineChart } from "@/components/ui/line-chart";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text, Title } from "@/components/ui/typography";
 
 import type { KeywordIdea, SerpResult } from "../keyword-idea";
@@ -71,6 +72,7 @@ export function KeywordAnalysis({
                 estimated={!sample}
                 points={history.map(({ month, volume }) => ({
                   label: intl.formatDate(monthDate(month), { month: "short", timeZone: "UTC" }),
+                  // oxlint-disable-next-line hyperlocalise/one-date-look -- A month without a day.
                   title: intl.formatDate(monthDate(month), fullMonth),
                   value: volume,
                 }))}
@@ -101,8 +103,8 @@ export function KeywordAnalysis({
           </Text>
         </Box>
         {loading ? (
-          <Box tagName="p" padding="2u" textSize="small" textTone="subtle">
-            {t(shared.serpLoading)}
+          <Box paddingX="1u">
+            <LoadingRows label={t(shared.serpLoading)} rows={5} density="two-lines" icon />
           </Box>
         ) : failure ? (
           <Box padding="2u">{failure}</Box>

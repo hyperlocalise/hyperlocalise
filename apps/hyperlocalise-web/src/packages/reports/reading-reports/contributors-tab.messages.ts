@@ -62,13 +62,13 @@ export const contributorsTabMessages = defineMessages({
     description: "Column heading: the target languages the person worked on",
   },
   finishedColumn: {
-    id: "58CdeEANig",
-    defaultMessage: "Finished",
+    id: "SqE1Xnu2aL",
+    defaultMessage: "Done",
     description: "Column heading: units the person finished",
   },
   unchangedColumn: {
-    id: "72umAa8/V7",
     defaultMessage: "Kept unchanged",
+    id: "72umAa8/V7",
     description: "Column heading: units the person finished without changing the given text",
   },
   heavyEditColumn: {

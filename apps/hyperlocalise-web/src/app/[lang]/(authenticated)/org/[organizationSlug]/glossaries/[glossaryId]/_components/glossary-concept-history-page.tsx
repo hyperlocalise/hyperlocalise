@@ -21,7 +21,6 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import type { GlossaryHistoryPageResponse } from "@/lib/glossary/glossary-api.schema";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -31,13 +30,14 @@ import {
   GlossaryCompareVersionsDialog,
   type ComparedVersions,
 } from "@/packages/glossaries/tracking-glossary-changes/glossary-compare-versions-dialog";
+import type { GlossaryWayBack } from "@/packages/glossaries/tracking-glossary-changes/glossary-changes";
 import { glossaryConceptHistoryMessages as messages } from "@/packages/glossaries/tracking-glossary-changes/glossary-concept-history.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
 import { useGlossary } from "./use-glossary";
 
 const PAGE_SIZE = 50;
 
-/** Every change to one concept and its terms, with a way to undo each one. */
+/** Every change to one concept and its terms, with the way back from each one. */
 export function GlossaryConceptHistoryPage({
   organizationSlug,
   glossaryId,
@@ -61,7 +61,6 @@ export function GlossaryConceptHistoryPage({
   const { kind, locale } = filters;
   const [compared, setCompared] = useState<ComparedVersions | null>(null);
   const [compareOpen, setCompareOpen] = useState(false);
-  const conceptHref = `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`;
   const category = conceptHistoryCategories(kind);
 
   const conceptQuery = useQuery({
@@ -115,17 +114,16 @@ export function GlossaryConceptHistoryPage({
   useAppShellBreadcrumbAppend({
     id: "glossary-concept-history",
     label: conceptName ?? intl.formatMessage(messages.titleFallback),
+    href: `/org/${organizationSlug}/glossaries/${glossaryId}/concepts/${conceptId}`,
     isLoading: conceptQuery.isLoading,
   });
 
-  const restore = async (eventId: string) => {
+  const restore = async (eventId: string, way: GlossaryWayBack) => {
+    const change = [organizationSlug, glossaryId, conceptId, eventId] as const;
     try {
-      await goSvcClient.glossary.concepts.historyRestore(
-        organizationSlug,
-        glossaryId,
-        conceptId,
-        eventId,
-      );
+      await (way === "version"
+        ? goSvcClient.glossary.concepts.historyRestoreVersion(...change)
+        : goSvcClient.glossary.concepts.historyRestore(...change));
     } catch (error) {
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed)), {
         cause: error,
@@ -156,7 +154,6 @@ export function GlossaryConceptHistoryPage({
     <>
       <GlossaryConceptHistory
         conceptName={conceptName}
-        backLink={<OrgNavLink href={conceptHref} />}
         languages={glossary?.languages.map((language) => language.locale) ?? []}
         filters={filters}
         onFiltersChange={setFilters}

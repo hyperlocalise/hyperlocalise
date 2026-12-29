@@ -231,7 +231,7 @@ export const ContentfulConnectionGone: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/disabled or no longer exists/)).toBeInTheDocument();
+    await expect(canvas.getByText(/turned off or no longer exists/)).toBeInTheDocument();
   },
 };
 

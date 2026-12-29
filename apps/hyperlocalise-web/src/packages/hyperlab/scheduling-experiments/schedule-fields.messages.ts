@@ -39,8 +39,8 @@ export const scheduleFieldsMessages = defineMessages({
     description: "Label for experiment timezone",
   },
   scheduleNonexistent: {
-    defaultMessage: "That local time does not exist when clocks jump forward. Pick another time.",
-    id: "/S7CREbQ3+",
+    defaultMessage: "That local time does not exist when clocks jump forward. Choose another time.",
+    id: "hDi7lCnIQB",
     description: "Error when a scheduled wall time is skipped by DST",
   },
   scheduleAmbiguous: {
@@ -77,5 +77,25 @@ export const scheduleFieldsMessages = defineMessages({
     defaultMessage: "This time happens twice",
     id: "6zUdFn9qao",
     description: "Label of the choice between the two times a clock shows when clocks go back",
+  },
+  startDateMissing: {
+    defaultMessage: "Enter the day it starts.",
+    id: "t8NpXL0un0",
+    description: "Under the empty field, after a press on Save changes on an experiment",
+  },
+  startTimeMissing: {
+    defaultMessage: "Enter the time it starts.",
+    id: "wqYB19Krt2",
+    description: "Under the empty field, after a press on Save changes on an experiment",
+  },
+  endDateMissing: {
+    defaultMessage: "Enter the day it ends.",
+    id: "a+1fcg+nvc",
+    description: "Under the empty field, after a press on Save changes on an experiment",
+  },
+  endTimeMissing: {
+    defaultMessage: "Enter the time it ends.",
+    id: "qKHfxD+uk2",
+    description: "Under the empty field, after a press on Save changes on an experiment",
   },
 });

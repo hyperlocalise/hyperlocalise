@@ -703,6 +703,30 @@ describe("project content sync routes", () => {
       });
     });
 
+    it("saves a commit message, keeps it when a save leaves it out, and clears it", async () => {
+      stubBitbucket();
+      loadBitbucketAccessMock.mockResolvedValue(ok({ accessToken: "bitbucket-token" }));
+      const { admin, project } = await seedWorkspace();
+      const headers = await projectFixture.authHeadersFor(admin);
+      const param = paramFor(admin, project.id);
+      const save = async (commitMessage?: string) => {
+        const json = bitbucketBody(commitMessage === undefined ? {} : { commitMessage });
+        const response = await routeFor().$put({ query: {}, param, json }, { headers });
+        const body = (await response.json()) as {
+          sync?: { syncConfig: { commitMessage?: string } };
+        };
+        return { status: response.status, commitMessage: body.sync?.syncConfig.commitMessage };
+      };
+
+      const saved = { status: 200, commitMessage: "WEB-12 Texts" };
+      expect(await save(" WEB-12 Texts ")).toEqual(saved);
+      // An app from before the setting does not send it.
+      expect(await save()).toEqual(saved);
+      expect((await save("Two\nlines")).status).toBe(400);
+      expect((await save("x".repeat(201))).status).toBe(400);
+      expect(await save("")).toEqual({ status: 200, commitMessage: undefined });
+    });
+
     it("refuses a repository whose path now names another one, or a workspace with no connection", async () => {
       stubBitbucket();
       const { admin, project } = await seedWorkspace();

@@ -25,6 +25,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { connectionStateMessages } from "@/packages/integrations/browsing-integrations/connection-state.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
+import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { db, schema } from "@/lib/database/client";
@@ -273,7 +274,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     });
     expect(await readSyncRuns(page, project)).toHaveLength(2);
 
-    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
+    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Sign out"\n}\n' });
     await setGitLabMode(gitlab, "down");
     // The server writes this reason, so there is no app message to import.
     const reason = "GitLab couldn't be reached. Check the connection in Integrations.";
@@ -430,7 +431,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     // The settings show as plain text, with nothing to change them with.
     await page.getByText(uiText(syncMessages.scheduleDaily), { exact: true }).waitFor();
     expect(await scheduleField(page).count()).toBe(0);
-    for (const label of [syncMessages.syncNow, syncMessages.save, syncMessages.remove]) {
+    for (const label of [syncMessages.syncNow, saveFormMessages.saveChanges, syncMessages.remove]) {
       expect(await page.getByRole("button", { name: uiText(label), exact: true }).count()).toBe(0);
     }
     const refused = await Promise.all([
@@ -479,7 +480,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
       timeout: UI_TIMEOUT,
     });
 
-    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
+    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Sign out"\n}\n' });
     await runScheduledSyncs();
     expect(await readContentSync(page, project)).toMatchObject({ sync: null, runs: [] });
     expect(await readSourceFiles(project.projectId)).toEqual(files);

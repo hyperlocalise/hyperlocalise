@@ -138,10 +138,11 @@ describe("Send back in the string menu", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Send back to translator…" }));
 
     const confirm = await screen.findByRole("button", { name: "Send back" });
-    expect(confirm).toHaveProperty("disabled", true);
+    await user.click(confirm);
+    expect(screen.getByText("Enter what the translator should change.")).toBeInTheDocument();
+    expect(onSendBack).not.toHaveBeenCalled();
 
     await user.type(screen.getByRole("textbox", { name: "Reason" }), "  Use the longer label.  ");
-    expect(confirm).toHaveProperty("disabled", false);
     await user.click(confirm);
 
     await waitFor(() =>

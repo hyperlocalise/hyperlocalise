@@ -28,10 +28,21 @@ export const jobActionsMessages = defineMessages({
     id: "FMwo8I+LLV",
     description: "Button label to retry a failed or cancelled job",
   },
+  retryLanguages: {
+    defaultMessage: "Retry {count, plural, one {# language} other {# languages}}",
+    id: "hBCLp+nJk6",
+    description: "Button that retries only the languages a finished job could not translate",
+  },
   markAsFailed: {
     defaultMessage: "Mark as failed",
     id: "dveuxEzy1E",
     description: "Button label to open the mark-as-failed confirmation dialog",
+  },
+  undoTranslations: {
+    defaultMessage: "Undo translations…",
+    id: "LPHd3h2snv",
+    description:
+      "Menu item on a finished job that opens a dialog to undo the translations it saved",
   },
   openEditor: {
     defaultMessage: "Open editor",

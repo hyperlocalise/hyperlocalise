@@ -53,7 +53,7 @@ export function WorkflowRealTestDialog({
       <List size="small">
         {steps.map((step) => (
           <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
-            <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            <BroadcastIcon weight="bold" className="mt-0.5 size-4 shrink-0 text-warning" />
             <Box tagName="span" display="grid" spacing="0.25u">
               <Text tagName="span" size="inherit">
                 <Text tagName="span" weight="medium" size="inherit">

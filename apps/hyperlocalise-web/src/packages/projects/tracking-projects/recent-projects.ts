@@ -10,10 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useSyncExternalStore } from "react";
+
 import { getBrowserLocalStorage } from "@/lib/primitives/browser-local-storage/browser-local-storage";
 
 const RECENT_PROJECTS_STORAGE_VERSION = 1;
 const RECENT_PROJECTS_LIMIT = 20;
+const RECENT_PROJECTS_SHOWN = 5;
 
 export type RecentProjectVisit = {
   projectId: string;
@@ -108,10 +111,24 @@ export function resolveRecentProjects(
   },
 ) {
   const projectsById = new Map(projects.map((project) => [project.id, project]));
-  const limit = options?.limit ?? 5;
+  const limit = options?.limit ?? RECENT_PROJECTS_SHOWN;
 
   return readRecentProjectVisits(organizationSlug, options?.storage)
     .map((visit) => projectsById.get(visit.projectId))
     .filter((project): project is { id: string; name: string } => project !== undefined)
     .slice(0, limit);
+}
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * How many projects were opened in this browser, up to as many as a list shows, before the projects
+ * themselves have loaded. 0 on the server.
+ */
+export function useLastRecentProjectCount(organizationSlug: string) {
+  return useSyncExternalStore(
+    subscribeToNothing,
+    () => Math.min(readRecentProjectVisits(organizationSlug).length, RECENT_PROJECTS_SHOWN),
+    () => 0,
+  );
 }

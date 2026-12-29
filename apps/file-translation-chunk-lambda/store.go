@@ -109,6 +109,8 @@ type chunkStore interface {
 	PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error)
 	// Examples are approved translations similar to each string, in the order of items.
 	Examples(ctx context.Context, work chunkWork, items []pendingString) ([][]promptctx.TranslationExample, error)
+	// SaveExamples keeps the examples each string is translated with, so the editor can show them.
+	SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error
 	// AIDisabledBy reads the switches again, before each call to the model.
 	AIDisabledBy(ctx context.Context, work chunkWork) (aipolicy.DisabledBy, error)
 	Settle(ctx context.Context, outcome chunkOutcome) (settleResult, error)
@@ -170,11 +172,25 @@ func (s *postgresStore) MarkReceived(ctx context.Context, chunkID string) error 
 	return pipeline.MarkChunkReceived(ctx, s.pool, chunkID)
 }
 
+// While a new job is translating, PostgreSQL has no statistics for it and expects each part of the
+// job to be one row. A plain join then walks every string of the job to find the chunk's few. This
+// starts from the chunk's index whatever the statistics say: only the chunk's ID is in the
+// materialized part, and `offset 0` keeps the source text a lookup for each string found.
 const pendingStringsSQL = `
+with chunk_segments as materialized (
+  select job_id, locale, key, status, attempts, glossary_retried
+  from file_translation_segments
+  where chunk_id = $3::uuid
+)
 select s.key, st.source_text, s.attempts, s.glossary_retried
-from file_translation_segments s
-join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.status = 'pending'
+from chunk_segments s
+cross join lateral (
+  select ordinal, source_text
+  from file_translation_strings
+  where job_id = s.job_id and key = s.key
+  offset 0
+) st
+where s.job_id = $1 and s.locale = $2 and s.status = 'pending'
 order by st.ordinal`
 
 func (s *postgresStore) PendingStrings(ctx context.Context, work chunkWork) ([]pendingString, error) {
@@ -198,6 +214,33 @@ func (s *postgresStore) Examples(ctx context.Context, work chunkWork, items []pe
 		ProjectID: work.ProjectID, SourceLocale: work.SourceLocale, TargetLocale: work.Locale,
 		Texts: texts, Limit: projecttm.JobExamples,
 	})
+}
+
+func (s *postgresStore) SaveExamples(ctx context.Context, work chunkWork, items []pendingString) error {
+	type row struct {
+		Key      string                         `json:"key"`
+		Examples []promptctx.TranslationExample `json:"examples"`
+	}
+	rows := make([]row, 0, len(items))
+	for _, item := range items {
+		if len(item.Examples) > 0 {
+			rows = append(rows, row{Key: item.Key, Examples: item.Examples})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(rows)
+	if err != nil {
+		return err
+	}
+	_, err = s.pool.Exec(ctx, `
+update file_translation_segments s
+set examples = u.examples
+from jsonb_to_recordset($4::jsonb) as u(key text, examples jsonb)
+where s.job_id = $1 and s.locale = $2 and s.chunk_id = $3::uuid and s.key = u.key and s.status = 'pending'`,
+		work.JobID, work.Locale, work.ChunkID, payload)
+	return err
 }
 
 type decisionRow struct {

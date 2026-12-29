@@ -25,6 +25,10 @@ import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/hando
 import { automationTemplatesFixture, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsCreatePageContent } from "./automations-create-page-content";
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: true }),
+}));
+
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   createVisualWorkflow: vi.fn(),
@@ -58,10 +62,6 @@ vi.mock("./visual-workflows-api", () => ({ createVisualWorkflowsApi: () => ({}) 
 
 vi.mock("@/lib/billing/use-ai-features-access", () => ({
   useAiFeaturesAccess: () => ({ status: "allowed" }),
-}));
-
-vi.mock("@/components/billing/upgrade-plan-button", () => ({
-  UpgradePlanButton: () => <button type="button">Upgrade plan</button>,
 }));
 
 function renderPage(props: Partial<ComponentProps<typeof AutomationsCreatePageContent>> = {}) {
@@ -168,8 +168,8 @@ describe("AutomationsCreatePageContent", () => {
     // The workflow templates stay visible to show what the upgrade brings, but cannot be started.
     expect(screen.getByText("AI translation on upload")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^AI translation on upload/ })).toBeNull();
-    expect(screen.getAllByText("Workflows come with a higher plan.").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Upgrade plan" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Workflows aren’t in your plan").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Change plan" }).length).toBeGreaterThan(0);
   });
 
   it("says who can build a workflow to a role that cannot", () => {

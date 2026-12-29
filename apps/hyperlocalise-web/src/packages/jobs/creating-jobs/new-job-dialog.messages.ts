@@ -107,8 +107,8 @@ export const createJobDialogMessages = defineMessages({
     description: "Empty state when Crowdin project members cannot be listed",
   },
   noOrgMembers: {
-    defaultMessage: "No organization members available.",
-    id: "vvT35LUoRE",
+    defaultMessage: "No members available.",
+    id: "tTmBVueT4n",
     description: "Empty state when organization members cannot be listed",
   },
   submit: {
@@ -251,24 +251,9 @@ export const createJobDialogMessages = defineMessages({
     description: "Footer summary when the string count is a lower bound",
   },
   nothingToDo: {
-    defaultMessage: "Every string in these files is already done for the picked languages.",
-    id: "0WQR7HJWll",
+    defaultMessage: "Every string in these files is already done for the chosen languages.",
+    id: "yE+AtLK4JT",
     description: "Footer hint when a filtered scope matches no strings",
-  },
-  needTitleHint: {
-    defaultMessage: "Add a title",
-    id: "Kadl1Jzwoh",
-    description: "Footer hint when the job has no title",
-  },
-  needFilesHint: {
-    defaultMessage: "Pick at least one file",
-    id: "dIaZ/rej6L",
-    description: "Footer hint when no file is picked",
-  },
-  needLocalesHint: {
-    defaultMessage: "Pick at least one language",
-    id: "es9jX+OjU9",
-    description: "Footer hint when no language is picked",
   },
   reviewTeamOption: {
     defaultMessage: "{team} (first to claim)",

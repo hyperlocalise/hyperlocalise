@@ -420,18 +420,20 @@ func TestQaFindingSearch(t *testing.T) {
 func TestQaReportFindingsSearch(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "admin")
 	runID := mustQaRun(t, scope, scope.ProjectID, "succeeded", 4, 0, 4)
-	insert := func(key, message, source, target, status string) {
+	insert := func(key, message, source, target, status string) string {
+		id := uuid.NewString()
 		_, err := scope.Pool.Exec(t.Context(), `
             insert into translation_qa_findings (
                 id, run_id, organization_id, project_id, key, target_locale, check_type, severity, category, message, source_text, target_text, status
             ) values ($1, $2, $3, $4, $5, 'fr-FR', 'length', 'warning', 'qa', $6, $7, $8, $9)`,
-			uuid.NewString(), runID, scope.OrganizationID, scope.ProjectID, key, message, source, target, status)
+			id, runID, scope.OrganizationID, scope.ProjectID, key, message, source, target, status)
 		require.NoError(t, err)
+		return id
 	}
 	insert("checkout.pay_now", "Use the approved term", "Pay now", "Régler maintenant", "open")
 	insert("checkoutXpay", "Too long", "Total", "Total 100%", "open")
 	insert("help.summer", "Too long", "Summer hours", "Horaires d'e\u0301te\u0301", "open")
-	insert("help.closed", "Too long", "Pay later", "Payer plus tard", "ignored")
+	closedID := insert("help.closed", "Too long", "Pay later", "Payer plus tard", "ignored")
 
 	for _, base := range []string{
 		scope.OrgPath("/qa-reports/findings"),
@@ -449,6 +451,7 @@ func TestQaReportFindingsSearch(t *testing.T) {
 			{name: "literal percent", query: "search=0%25", want: []string{"checkoutXpay"}},
 			{name: "every status", query: "search=pay", want: []string{"checkout.pay_now", "checkoutXpay", "help.closed"}},
 			{name: "with another filter", query: "search=pay&status=open&severity=warning&locale=fr-FR", want: []string{"checkout.pay_now", "checkoutXpay"}},
+			{name: "a finding's ID", query: "search=" + closedID, want: []string{"help.closed"}},
 			{name: "nothing", query: "search=nowhere", want: []string{}},
 		} {
 			rec := qaReportRequest(api, scope, http.MethodGet, base+"?"+tc.query, "")

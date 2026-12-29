@@ -66,7 +66,7 @@ function DictionaryPreview() {
               <SpellcheckWave waves={wave} delay={delay} />
             </Box>
             <FirstRunMark delay={delay}>
-              <CheckIcon weight="bold" className="size-3 text-foreground" />
+              <CheckIcon weight="bold" className="size-3.5 text-foreground" />
             </FirstRunMark>
           </>
         )}

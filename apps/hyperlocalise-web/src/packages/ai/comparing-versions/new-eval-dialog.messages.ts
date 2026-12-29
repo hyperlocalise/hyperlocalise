@@ -21,8 +21,8 @@ export const newEvalDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Both versions translate the same approved strings, and an AI judge picks the better translation of each.",
-    id: "gRm0BFjCcQ",
+      "Both versions translate the same approved strings, and an AI judge chooses the better translation of each.",
+    id: "VXFsmLAW7r",
     description: "What an eval does, at the top of the dialog that starts one",
   },
   start: {
@@ -106,8 +106,8 @@ export const newEvalDialogMessages = defineMessages({
     description: "Option: how many strings to pick at most",
   },
   sizeHelp: {
-    defaultMessage: "Picked from the translations your team has approved.",
-    id: "8YztDYAycU",
+    defaultMessage: "Chosen from the translations your team has approved.",
+    id: "RNmcWyIMSl",
     description: "Help text of the field with the number of strings",
   },
   testSetOption: {
@@ -223,8 +223,8 @@ export const newEvalDialogMessages = defineMessages({
     description: "Field: what a version is told in addition to its prompt",
   },
   instructionsPlaceholder: {
-    defaultMessage: "Optional, such as “Address the reader informally”",
-    id: "GksQsGP8jA",
+    defaultMessage: "Such as “Address the reader informally”",
+    id: "qahNL7GYVI",
     description: "Placeholder of the instructions field, with an example",
   },
   prompt: {

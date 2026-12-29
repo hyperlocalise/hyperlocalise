@@ -14,6 +14,7 @@
  * The workspace's own fields: a manager adds them in the settings, people fill them in on a job, in
  * the table of jobs and when they create a job or a project. A translator reads them only.
  */
+import { chooseDisplay } from "../helpers/list-controls";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -23,8 +24,9 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 import { definingFieldsMessages } from "@/packages/custom-fields/defining-fields/defining-fields.messages";
 import { fillingInFieldsMessages } from "@/packages/custom-fields/filling-in-fields/filling-in-fields.messages";
+import { tableColumnsMessages } from "@/components/ui/table-columns.messages";
 import { listingByFieldsMessages } from "@/packages/custom-fields/listing-by-fields/listing-by-fields.messages";
-import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { jobListControlsMessages } from "@/packages/jobs/tracking-jobs/job-list-controls.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 
@@ -124,8 +126,7 @@ async function readJobValues(jobIds: readonly string[]) {
 }
 
 async function openTable(page: Page, scope: Page | Locator, label: string) {
-  const view = scope.getByRole("radio", { name: label, exact: true });
-  await view.click({ timeout: UI_TIMEOUT_MS });
+  await chooseDisplay(page, scope, label);
 }
 
 /** The row of a job or project in the table, by the name people read. */
@@ -138,7 +139,10 @@ function tableRow(page: Page, name: string) {
 async function chooseFromColumn(page: Page, field: string, action: Parameters<typeof uiText>[0]) {
   await page
     .getByRole("columnheader", { name: field })
-    .getByRole("button", { name: field, exact: true })
+    .getByRole("button", {
+      name: uiText(tableColumnsMessages.columnMenu, { name: field }),
+      exact: true,
+    })
     .click();
   await page.getByRole("menuitem", { name: uiText(action), exact: true }).click();
 }
@@ -315,7 +319,7 @@ describe("the workspace's own fields", () => {
       const jobsPath = organizationPath(admin.organizationSlug, "/jobs");
       await openPage(page, jobsPath, "page-jobs");
       await waitForSettledPage(page);
-      await openTable(page, page, uiText(jobsViewSwitchMessages.viewModeTable));
+      await openTable(page, page, uiText(jobListControlsMessages.viewModeTable));
 
       // A number in the cell: Enter saves it.
       for (const [job, amount] of [
@@ -349,7 +353,7 @@ describe("the workspace's own fields", () => {
       }, SAVED);
 
       // The largest budget comes first, and jobs without one last. A reload keeps it.
-      await chooseFromColumn(page, "Budget", listingByFieldsMessages.sortDown);
+      await page.getByRole("button", { name: "Budget", exact: true }).click();
       const names = page.getByRole("rowheader");
       const firstNames = async () => (await names.allTextContents()).slice(0, 2);
       const sorted = [

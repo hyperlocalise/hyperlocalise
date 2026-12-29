@@ -83,6 +83,7 @@ describe("promptMarkdownEditorImageSource", () => {
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await expect(resultPromise).resolves.toBeNull();
   });
 });

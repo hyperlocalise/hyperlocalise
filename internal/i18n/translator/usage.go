@@ -39,6 +39,7 @@ const (
 
 type usageCollectorKey struct{}
 
+// WithUsageCollector returns a context whose model calls add their tokens to usage.
 func WithUsageCollector(ctx context.Context, usage *Usage) context.Context {
 	if usage == nil {
 		return ctx
@@ -46,12 +47,38 @@ func WithUsageCollector(ctx context.Context, usage *Usage) context.Context {
 	return context.WithValue(ctx, usageCollectorKey{}, usage)
 }
 
+// SetUsage adds the tokens of one model call to the context's collector: a caller that asks more
+// than once with the same context gets the sum. The collector is not safe for concurrent calls.
 func SetUsage(ctx context.Context, usage Usage) {
 	collector, ok := ctx.Value(usageCollectorKey{}).(*Usage)
 	if !ok || collector == nil {
 		return
 	}
-	*collector = NormalizeUsage(usage, UsageTotalFallbackInputOutput)
+	collector.add(NormalizeUsage(usage, UsageTotalFallbackInputOutput))
+}
+
+// add sums the token counts. RawProviderUsage stays that of the latest call that has one.
+func (u *Usage) add(other Usage) {
+	u.InputTokens += other.InputTokens
+	u.OutputTokens += other.OutputTokens
+	u.TotalTokens += other.TotalTokens
+	u.PromptTokens += other.PromptTokens
+	u.CompletionTokens += other.CompletionTokens
+	u.CachedInputTokens += other.CachedInputTokens
+	u.CacheWriteInputTokens += other.CacheWriteInputTokens
+	u.ReasoningTokens += other.ReasoningTokens
+	u.TextInputTokens += other.TextInputTokens
+	u.ImageInputTokens += other.ImageInputTokens
+	u.AudioInputTokens += other.AudioInputTokens
+	u.TextOutputTokens += other.TextOutputTokens
+	u.ImageOutputTokens += other.ImageOutputTokens
+	u.AudioOutputTokens += other.AudioOutputTokens
+	u.ToolInputTokens += other.ToolInputTokens
+	u.AcceptedPredictionTokens += other.AcceptedPredictionTokens
+	u.RejectedPredictionTokens += other.RejectedPredictionTokens
+	if len(other.RawProviderUsage) > 0 {
+		u.RawProviderUsage = other.RawProviderUsage
+	}
 }
 
 // NormalizeUsage fills compatibility aliases and derives total tokens when the

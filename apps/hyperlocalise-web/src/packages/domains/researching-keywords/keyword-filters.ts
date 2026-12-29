@@ -25,7 +25,7 @@ export type KeywordFilters = Record<
   string
 >;
 export type KeywordSort = {
-  field: "keyword" | "volume" | "kd" | "cpc" | "competition";
+  field: "keyword" | "volume" | "kd" | "cpc" | "competition" | "intent";
   direction: "asc" | "desc";
 };
 

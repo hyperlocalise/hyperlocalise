@@ -11,6 +11,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -482,7 +484,7 @@ func (k lokaliseKey) text(locale string) string {
 	return ""
 }
 
-// Smartling lists a memory's entries, which are compared with the text here.
+// Smartling lists a memory's strings, which are compared with the text here.
 
 func (s *smartling) SearchGlossary(context.Context, MatchQuery) ([]GlossaryMatch, error) {
 	return nil, ErrUnsupported
@@ -499,23 +501,19 @@ func (s *smartling) SearchMemory(ctx context.Context, query MatchQuery) ([]Memor
 	if err != nil {
 		return nil, err
 	}
-	entries, err := smartlingListUpTo[smartlingTMEntry](ctx, s,
-		smartlingMemoryAPI+"/accounts/"+url.PathEscape(account)+"/translation-memories/"+url.PathEscape(query.MemoryID)+"/entries",
-		url.Values{"sourceLocaleId": {query.SourceLanguage}, "targetLocaleIds": {query.TargetLanguage}}, smartlingTMEntryLimit, smartlingMemoryLimit)
+	found, err := s.api.MemoryStrings(ctx, account, tmsapi.SmartlingMemoryStrings{
+		MemoryUID: query.MemoryID, SourceLocale: query.SourceLanguage, TargetLocales: []string{strings.TrimSpace(query.TargetLanguage)},
+	}, smartlingMemoryLimit)
 	if err != nil {
-		return nil, err
+		return nil, refusedBy("Smartling", err)
 	}
 	matches := []MemoryMatch{}
-	for _, entry := range entries {
-		target := ""
-		for _, translation := range entry.Translations {
-			if strings.TrimSpace(translation.TargetLocaleID) == strings.TrimSpace(query.TargetLanguage) {
-				target = strings.TrimSpace(translation.TranslationText)
-				break
-			}
+	for _, item := range found {
+		if strings.TrimSpace(item.TranslationLocaleID) != strings.TrimSpace(query.TargetLanguage) {
+			continue
 		}
 		matches = appendTextMatch(matches, query, strings.Fields, MemoryMatch{
-			MemoryID: query.MemoryID, SegmentID: entry.EntryUID, SourceText: strings.TrimSpace(entry.SourceText), TargetText: target,
+			MemoryID: query.MemoryID, SegmentID: item.UID, SourceText: strings.TrimSpace(item.SourceText), TargetText: strings.TrimSpace(item.TranslationText),
 		})
 	}
 	return bestMatches(matches, query.Limit), nil

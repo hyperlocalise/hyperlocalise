@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -29,4 +30,24 @@ func nameSearchPatterns(raw string) []string {
 		patterns[i] = containsPattern(word)
 	}
 	return patterns
+}
+
+// everyWordClause finds rows where every word is in one of the columns, in any order and not all in
+// the same one: "checkout german" finds a German query about checkout. It adds one argument per
+// word. Nothing typed matches every row.
+func everyWordClause(raw string, args []any, columns ...string) (string, []any) {
+	words := nameSearchPatterns(raw)
+	if len(words) == 0 {
+		return "true", args
+	}
+	clauses := make([]string, len(words))
+	for i, pattern := range words {
+		args = append(args, pattern)
+		matches := make([]string, len(columns))
+		for j, column := range columns {
+			matches[j] = fmt.Sprintf("%s ilike $%d", column, len(args))
+		}
+		clauses[i] = "(" + strings.Join(matches, " or ") + ")"
+	}
+	return "(" + strings.Join(clauses, " and ") + ")", args
 }

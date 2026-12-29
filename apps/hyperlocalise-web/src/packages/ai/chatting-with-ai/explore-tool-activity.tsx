@@ -13,11 +13,10 @@
  * Version 2.0 or later.
  */
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { ScrambleText } from "dot-anime-react";
-import { useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { FadingLine } from "@/components/ui/fading-line";
 import { Task, TaskContent, TaskTrigger } from "./showing-activity/task";
 import { Text } from "@/components/ui/typography";
 import {
@@ -97,7 +96,6 @@ export function ExploreToolActivity({
   renderToolPart: (part: ToolPart, index: number) => ReactNode;
 }) {
   const intl = useIntl();
-  const shouldReduceMotion = useReducedMotion();
   const latestPart = parts.at(-1);
   const isLive = parts.some(isToolPartRunning);
   const hasFailed = parts.some(isToolPartFailed);
@@ -124,14 +122,7 @@ export function ExploreToolActivity({
         role="status"
         aria-live="polite"
       >
-        <ScrambleText
-          key={`${latestPart.toolCallId}:${liveLabel}`}
-          text={liveLabel}
-          duration={600}
-          interval={28}
-          animate={!shouldReduceMotion}
-          className="block truncate"
-        />
+        <FadingLine lineKey={`${latestPart.toolCallId}:${liveLabel}`}>{liveLabel}</FadingLine>
       </div>
     );
   }
@@ -144,7 +135,7 @@ export function ExploreToolActivity({
         <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
           {rollupLabel}
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
+        <CaretDownIcon className="size-4 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
       </TaskTrigger>
       <TaskContent>{parts.map((part, index) => renderToolPart(part, index))}</TaskContent>
     </Task>

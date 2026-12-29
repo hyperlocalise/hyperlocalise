@@ -104,6 +104,12 @@ describe("content sync config", () => {
       ...gitlab,
       providerFolder: "locales",
     });
+    expect(
+      normalizeStoredContentSyncConfig({ ...gitlab, commitMessage: " WEB-12 Texts " }),
+    ).toMatchObject({ commitMessage: "WEB-12 Texts" });
+    expect(normalizeStoredContentSyncConfig({ ...gitlab, commitMessage: " " })).not.toHaveProperty(
+      "commitMessage",
+    );
   });
 
   it("asks a Bitbucket sync for a folder and language file paths, and runs it by hand", () => {

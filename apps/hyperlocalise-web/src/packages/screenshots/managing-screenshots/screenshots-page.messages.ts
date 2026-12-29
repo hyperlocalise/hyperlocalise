@@ -102,11 +102,6 @@ export const screenshotsPageMessages = defineMessages({
     id: "7bOARqhz06",
     description: "Accessible label of the screenshot search field",
   },
-  sortLabel: {
-    defaultMessage: "Sort",
-    id: "w7VmUbNBaE",
-    description: "Accessible label of the screenshot sort menu",
-  },
   sortNewest: {
     defaultMessage: "Newest first",
     id: "aZhR+uJord",
@@ -445,36 +440,6 @@ export const screenshotsPageMessages = defineMessages({
     id: "jXtxl8q096",
     description: "Body of the empty Screenshots page for people who cannot upload",
   },
-  noResultsTitle: {
-    defaultMessage: "No screenshots match",
-    id: "/CeQuO733r",
-    description: "Title when no screenshots match the search and filters",
-  },
-  noResultsDescription: {
-    defaultMessage: "Try another search or clear the filters.",
-    id: "Un99xAtvnF",
-    description: "Body when no screenshots match the search and filters",
-  },
-  clearFilters: {
-    defaultMessage: "Clear filters",
-    id: "zXxKkgzd+w",
-    description: "Button that resets the screenshot search and filters",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "cJk08upDvM",
-    description: "Button that shows the previous page of screenshots",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "PlHvVFjUcu",
-    description: "Button that shows the next page of screenshots",
-  },
-  pageRange: {
-    defaultMessage: "{from}–{to} of {total}",
-    id: "GyCl+0yQaV",
-    description: "Which screenshots are on the current page, for example '1–48 of 120'",
-  },
   untitled: {
     defaultMessage: "Untitled screenshot",
     id: "AOg8krsspw",
@@ -491,8 +456,8 @@ export const screenshotsPageMessages = defineMessages({
     description: "Summary of the match-after-upload scope",
   },
   matchScopeSummaryKeys: {
-    defaultMessage: "{count, plural, one {# picked string} other {# picked strings}}",
-    id: "HSMDgAXlpd",
+    defaultMessage: "{count, plural, one {# chosen string} other {# chosen strings}}",
+    id: "NAe6Wbghor",
     description: "Summary of the match-after-upload scope",
   },
   afterUpload: {

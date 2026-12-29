@@ -11,9 +11,9 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -211,7 +211,7 @@ export function TermDetailsToggle({ open, onToggle }: { open: boolean; onToggle:
       aria-label={intl.formatMessage(open ? messages.collapseTerm : messages.expandTerm)}
       onClick={onToggle}
     >
-      <CaretDownIcon className={open ? "" : "-rotate-90"} />
+      <DisclosureIcon open={open} />
     </Button>
   );
 }

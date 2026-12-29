@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const suggestionsMessages = defineMessages({
   aiRecommendation: {
-    defaultMessage: "AI recommendation",
-    id: "nkxYJYYDTw",
+    defaultMessage: "AI suggestion",
+    id: "dNpKtx97p3",
     description: "Heading for the AI translation recommendation panel",
   },
   use: {
@@ -31,8 +31,8 @@ export const suggestionsMessages = defineMessages({
     description: "Button to regenerate an existing AI translation recommendation",
   },
   getRecommendation: {
-    defaultMessage: "Get recommendation",
-    id: "MN2GW5Szxo",
+    defaultMessage: "Get suggestion",
+    id: "19SkR+PxXD",
     description: "Button to request an AI translation recommendation",
   },
   generateAiSuggestion: {
@@ -46,9 +46,9 @@ export const suggestionsMessages = defineMessages({
     description: "Loading label while an AI translation suggestion is generated",
   },
   aiReasoning: {
-    defaultMessage: "<b>Reasoning:</b> {reasoning}",
-    id: "TE3bLZyBSZ",
-    description: "AI recommendation reasoning with bold label prefix; b wraps the label",
+    defaultMessage: "<b>AI's explanation:</b> {reasoning}",
+    id: "g3BkPPf81e",
+    description: "Why AI suggests this translation, in its own words; b wraps the label",
   },
   aiSuggestionEmpty: {
     defaultMessage: "Generate a translation suggestion for this string.",

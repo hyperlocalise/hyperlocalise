@@ -35,12 +35,15 @@ export function HyperlabAudienceSelector({
   value,
   onChange,
   hint,
+  unsaved,
   renderAudienceLink,
 }: {
   audiences: readonly { id: string; name: string }[];
   value: string;
   onChange: (next: string) => void;
   hint?: string;
+  /** Changed on a page that isn't saved yet. */
+  unsaved?: boolean;
   /** A link without content, to the chosen audience. */
   renderAudienceLink: (audienceId: string) => ReactElement;
 }) {
@@ -53,7 +56,7 @@ export function HyperlabAudienceSelector({
 
   return (
     <Field>
-      <FieldLabel>
+      <FieldLabel unsaved={unsaved}>
         <FormattedMessage {...messages.audienceOptional} />
       </FieldLabel>
       <Row spacing="1u" alignY="center">

@@ -12,13 +12,19 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { autumnCheckMock, organizationHasOwnModelKeyMock, readAiDisabledByMock } = vi.hoisted(
-  () => ({
-    autumnCheckMock: vi.fn(),
-    organizationHasOwnModelKeyMock: vi.fn(),
-    readAiDisabledByMock: vi.fn(),
-  }),
-);
+const {
+  autoTopupIsComingMock,
+  autumnCheckMock,
+  organizationHasOwnModelKeyMock,
+  readAiDisabledByMock,
+} = vi.hoisted(() => ({
+  autoTopupIsComingMock: vi.fn(),
+  autumnCheckMock: vi.fn(),
+  organizationHasOwnModelKeyMock: vi.fn(),
+  readAiDisabledByMock: vi.fn(),
+}));
+
+vi.mock("@/lib/billing/auto-topup", () => ({ autoTopupIsComing: autoTopupIsComingMock }));
 
 vi.mock("autumn-js", () => ({
   Autumn: class Autumn {
@@ -72,6 +78,23 @@ describe("ensureAiFeaturesAllowed", () => {
   afterEach(() => {
     autumnCheckMock.mockReset();
     organizationHasOwnModelKeyMock.mockReset();
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])("allows work at an empty balance when a top-up is coming: %s", async (isComing, ok) => {
+    mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+    autoTopupIsComingMock.mockResolvedValueOnce(isComing);
+
+    const result = await ensureAiFeaturesAllowed({
+      organizationId: "org_123",
+      projectId: "project_1",
+      autumnApiKey: "autumn_key",
+    });
+
+    expect(result.ok).toBe(ok);
+    expect(autoTopupIsComingMock).toHaveBeenCalledWith("org_123", "autumn_key");
   });
 
   it("allows in tests when no Autumn key is provided", async () => {

@@ -43,7 +43,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, userEvent }) => {
     await screen.findByText("Help Center");
-    const confirm = screen.getByRole("button", { name: "Delete memory" });
+    const confirm = screen.getByRole("button", { name: "Delete translation memory" });
     await expect(confirm).toBeDisabled();
     await userEvent.type(screen.getByRole("textbox"), "Product UI");
     await waitFor(() => expect(confirm).toBeEnabled());

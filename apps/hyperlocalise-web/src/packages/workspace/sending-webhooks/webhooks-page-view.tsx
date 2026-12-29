@@ -28,12 +28,14 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { SettingsPageBody } from "@/packages/workspace/browsing-settings/settings-layout";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { CreateWebhookDialog, type WebhookProjectOption } from "./create-webhook-dialog";
 import { WEBHOOK_EVENTS } from "./webhook-events";
@@ -177,9 +179,12 @@ export function WebhooksPageView({
 
         <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {isPending ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.loading} />
-            </Text>
+            <LoadingRows
+              label={<FormattedMessage {...messages.loading} />}
+              density="two-lines"
+              value
+              frame="outline"
+            />
           ) : isError ? (
             <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
           ) : endpoints.length === 0 ? (
@@ -227,10 +232,7 @@ export function WebhooksPageView({
                               <FormattedMessage
                                 {...messages.previousSecretActive}
                                 values={{
-                                  date: intl.formatDate(endpoint.previousSecretExpiresAt, {
-                                    dateStyle: "medium",
-                                    timeStyle: "short",
-                                  }),
+                                  date: formatTimestamp(endpoint.previousSecretExpiresAt, intl),
                                 }}
                               />
                             </Badge>
@@ -359,10 +361,7 @@ export function WebhooksPageView({
               <FormattedMessage
                 {...messages.previousSecretValidUntil}
                 values={{
-                  date: intl.formatDate(revealedSecret.previousSecretExpiresAt, {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }),
+                  date: formatTimestamp(revealedSecret.previousSecretExpiresAt, intl),
                 }}
               />
             </Text>

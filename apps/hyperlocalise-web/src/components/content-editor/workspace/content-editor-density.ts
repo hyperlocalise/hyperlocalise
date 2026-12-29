@@ -27,6 +27,10 @@ import {
   isContentEditorTextSize,
   type ContentEditorTextSize,
 } from "@/packages/content-editor/choosing-row-size/text-size";
+import {
+  isContentEditorTmMatchDetail,
+  type ContentEditorTmMatchDetail,
+} from "@/packages/content-editor/reusing-translations/tm-match-details";
 import { DEFAULT_USER_EDITOR_DENSITY } from "@/lib/database/schema/user-preferences";
 
 /**
@@ -180,4 +184,25 @@ export function readContentEditorContextNotes(): boolean {
 
 export function writeContentEditorContextNotes(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_CONTEXT_NOTES_STORAGE_KEY, String(show));
+}
+
+/**
+ * This browser's choice of which details memory matches leave out, separated by commas. None by
+ * default. It keeps what is hidden, so that a detail added later shows.
+ */
+export const CONTENT_EDITOR_HIDDEN_TM_MATCH_DETAILS_STORAGE_KEY =
+  "content-editor-hidden-tm-match-details:v1";
+
+export function readContentEditorHiddenTmMatchDetails(): ContentEditorTmMatchDetail[] {
+  const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_HIDDEN_TM_MATCH_DETAILS_STORAGE_KEY);
+  return (stored ?? "").split(",").filter(isContentEditorTmMatchDetail);
+}
+
+export function writeContentEditorHiddenTmMatchDetails(
+  hidden: readonly ContentEditorTmMatchDetail[],
+) {
+  writeBrowserLocalStorageItem(
+    CONTENT_EDITOR_HIDDEN_TM_MATCH_DETAILS_STORAGE_KEY,
+    hidden.join(","),
+  );
 }

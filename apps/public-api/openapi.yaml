@@ -6377,9 +6377,9 @@ components:
               additionalProperties: true
               description: >-
                 The saved sync: `provider`, `connectionId`, `resourceKey`, `providerFolder`,
-                `projectFolder`, for Git providers `branch` and `pathTemplate`, and for a GitLab or
-                Bitbucket sync that runs on push `gitlabWebhook` or `bitbucketWebhookId`. It holds no
-                secrets.
+                `projectFolder`, for Git providers `branch`, `pathTemplate` and `commitMessage`, and for
+                a GitLab or Bitbucket sync that runs on push `gitlabWebhook` or `bitbucketWebhookId`.
+                It holds no secrets.
             schedule: { type: string, enum: [manual, hourly, daily] }
             nextRunAt: { type: [string, "null"], format: date-time }
             updatedAt: { type: string, format: date-time }

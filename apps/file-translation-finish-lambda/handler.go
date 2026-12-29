@@ -33,16 +33,13 @@ type batchResponse struct {
 }
 
 type finishHandler struct {
-	logger  *slog.Logger
-	store   finishStore
-	results resultStore
-	files   fileStore
-	jobs    jobStore
-	// prepare is the prepare queue, sent a follow-up job's first message.
-	prepare     pipeline.Queue
+	logger      *slog.Logger
+	store       finishStore
+	results     resultStore
+	files       fileStore
+	jobs        jobStore
 	maxReceives int
 	now         func() time.Time
-	newRunID    func() string
 }
 
 func (h *finishHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -109,7 +106,7 @@ func (h *finishHandler) handleRecord(ctx context.Context, record events.SQSMessa
 		return h.skipStale(ctx, run, final)
 	}
 
-	result, err := h.finish(ctx, h.logger, run, final)
+	result, err := h.finish(ctx, h.logger, run)
 	if err != nil {
 		if final && !result.Settled {
 			result = h.giveUp(ctx, run, result)
@@ -154,8 +151,7 @@ func (h *finishHandler) skipStale(ctx context.Context, run runState, final bool)
 }
 
 // giveUp fails a job whose finish failed on its last delivery, so it does not wait hours for the
-// sweeper. Like the web app's workflow, its locales get a follow-up job. It returns result with
-// what it did.
+// sweeper. It returns result with what it did.
 func (h *finishHandler) giveUp(ctx context.Context, run runState, result finishResult) finishResult {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), giveUpTimeout)
 	defer cancel()
@@ -168,17 +164,13 @@ func (h *finishHandler) giveUp(ctx context.Context, run runState, result finishR
 		result.Outcome = outcomeNotOwned
 		return result
 	}
-	targets := run.Plan.TargetLocales
-	followUpJobID, _ := h.followUp(ctx, h.logger, run, targets, true)
-	result.FollowUp = followUpJobID != ""
 	err = h.jobs.Fail(ctx, joblifecycle.FailInput{
 		JobID:         run.JobID,
 		ProjectID:     projectIDOf(run),
 		WorkflowRunID: run.RunID,
 		Code:          codeFinishFailed,
 		Message:       genericFailureReason,
-		FailedLocales: joblifecycle.RemainingLocales(targets, nil),
-		FollowUpJobID: followUpJobID,
+		FailedLocales: joblifecycle.UniqueLocales(run.Plan.TargetLocales),
 	})
 	switch {
 	case errors.Is(err, joblifecycle.ErrNotOwned):

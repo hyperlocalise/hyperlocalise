@@ -27,16 +27,17 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     description:
       "In the editor's empty string list, names the quick filter that is on and its option, such as QA issues, Placeholders",
   },
-  activeSearch: {
-    defaultMessage: "Search: “{search}”",
-    id: "Ys2EIOfE0j",
-    description: "In the editor's empty string list, quotes the search that is on",
-  },
-  activeWholeWordSearch: {
-    defaultMessage: "Whole word: “{search}”",
-    id: "IgohjvSXFf",
+  wholeWordSearch: {
+    defaultMessage: "Whole words only",
+    id: "P7y19R2tbI",
     description:
-      "In the editor's empty string list, quotes the search that is on when it finds whole words only",
+      "In the editor's empty string list, below the search that found nothing, says that it only finds whole words",
+  },
+  regexSearch: {
+    defaultMessage: "Regular expression",
+    id: "BgrTfSSYPq",
+    description:
+      "In the editor's empty string list, below the search that found nothing, says that it is a regular expression",
   },
   activeStatuses: {
     defaultMessage: "Status: {statuses}",
@@ -70,11 +71,5 @@ export const contentEditorQueueEmptyStateMessages = defineMessages({
     defaultMessage: "Filters on",
     id: "9xbZIXuOQa",
     description: "Accessible name of the list of filters on, in the editor's empty string list",
-  },
-  reset: {
-    defaultMessage: "Reset filters",
-    id: "0CvDcz35zY",
-    description:
-      "Button in the editor's empty string list that turns off the filter, search and tags and shows every string",
   },
 });

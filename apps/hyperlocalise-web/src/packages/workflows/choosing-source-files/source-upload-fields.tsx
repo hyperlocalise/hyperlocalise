@@ -29,9 +29,9 @@ import { Label } from "@/components/ui/label";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import {
   MAX_SOURCE_PATH_PATTERNS,
@@ -420,17 +420,11 @@ function ProjectMatchSummary({
   }
   if (!paths && !files.failed) {
     return (
-      <Row
-        tagName="p"
-        spacing="1u"
-        alignY="center"
-        textSize="xsmall"
-        textTone="subtle"
-        width="auto"
-      >
-        <Spinner size="xs" />
-        <FormattedMessage {...messages.matchLoading} />
-      </Row>
+      <LoadingText
+        label={<FormattedMessage {...messages.matchLoading} />}
+        lines={2}
+        size="xsmall"
+      />
     );
   }
   if (!paths) return null;

@@ -201,7 +201,7 @@ function Question({ question }: { question: StringQuestion }) {
             <Text size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.createdAt}
-                values={{ time: <RelativeTime value={question.createdAt} /> }}
+                values={{ time: <RelativeTime inSentence value={question.createdAt} /> }}
               />
             </Text>
           </Rows>

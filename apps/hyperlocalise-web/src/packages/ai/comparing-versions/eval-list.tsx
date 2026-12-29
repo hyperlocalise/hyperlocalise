@@ -11,11 +11,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { Button } from "@/components/ui/button";
+import { CellText } from "@/components/ui/cell-text";
 import {
   Empty,
   EmptyContent,
@@ -25,27 +28,18 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Language } from "@/components/ui/language";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableRowHeader,
-} from "@/components/ui/table";
-import { Text } from "@/components/ui/typography";
+import { RowName } from "@/components/ui/row-name";
+import { statusSortValue } from "@/components/ui/status-badge";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 
 import type { NamedEvalRun } from "./eval";
-import { EvalBadge } from "./eval-badges";
+import { EvalBadge, evalStatusKind } from "./eval-badges";
 import { evalListMessages as messages } from "./eval-list.messages";
 
 /** Every eval of a workspace, the newest first. */
@@ -73,18 +67,73 @@ export function EvalList({
     </Button>
   );
   const isEmpty = evals?.length === 0;
+  const table = useTableLayout("evals");
+  const nameOf = ({ candidate, baseline }: NamedEvalRun) =>
+    intl.formatMessage(messages.versus, { candidate: candidate.name, baseline: baseline.name });
+  const columns: GroupedTableColumn<NamedEvalRun>[] = [
+    {
+      id: "name",
+      label: intl.formatMessage(messages.name),
+      primary: true,
+      sortValue: nameOf,
+      cell: (evalRun) => (
+        <RowName name={renderLink(evalRun, nameOf(evalRun))} fullName={nameOf(evalRun)} />
+      ),
+    },
+    {
+      id: "result",
+      label: intl.formatMessage(messages.result),
+      kind: "status",
+      width: "wide",
+      minRem: 9,
+      sortValue: ({ run }) => statusSortValue(evalStatusKind(run)),
+      cell: ({ run }) => <EvalBadge run={run} />,
+    },
+    {
+      id: "project",
+      label: intl.formatMessage(messages.project),
+      width: "medium",
+      minRem: 8,
+      sortValue: ({ testSet }) => testSet.projectName,
+      cell: ({ testSet }) => <CellText>{testSet.projectName}</CellText>,
+    },
+    {
+      id: "language",
+      label: intl.formatMessage(messages.language),
+      width: "medium",
+      minRem: 8,
+      sortValue: ({ testSet }) => testSet.targetLocale,
+      cell: ({ testSet }) => <Language locale={testSet.targetLocale} show="name" />,
+    },
+    {
+      id: "strings",
+      label: intl.formatMessage(messages.strings),
+      numeric: true,
+      width: "narrow",
+      minRem: 6,
+      sortValue: ({ testSet }) => testSet.stringCount,
+      cell: ({ testSet }) => intl.formatNumber(testSet.stringCount),
+    },
+    {
+      id: "started",
+      label: intl.formatMessage(messages.started),
+      kind: "date",
+      ...TIME_COLUMN_SIZE,
+      sortValue: ({ run }) => Date.parse(run.createdAt),
+      cell: ({ run }) => <RelativeTime value={run.createdAt} />,
+    },
+  ];
 
   return (
     <PageShell data-testid="page-evals">
-      <PageHeader
+      <ListToolbar
         title={intl.formatMessage(messages.title)}
         // An empty list has the button in its middle.
+        controls={isEmpty ? undefined : <TableColumnsMenu columns={columns} table={table} />}
         actions={isEmpty ? undefined : newButton}
       />
       {error && !evals ? (
         <LoadError title={intl.formatMessage(messages.loadFailed)} onRetry={onRetry} />
-      ) : !evals ? (
-        <Skeleton height={160} width="full" />
       ) : isEmpty ? (
         <Empty>
           <EmptyMedia>
@@ -101,65 +150,15 @@ export function EvalList({
           <EmptyContent>{newButton}</EmptyContent>
         </Empty>
       ) : (
-        <Table
-          aria-label={intl.formatMessage(messages.title)}
-          stackBelow="medium"
-          frame="outline"
-          rowHover
-        >
-          <TableHeader>
-            <TableRow>
-              <TableHead>
-                <FormattedMessage {...messages.name} />
-              </TableHead>
-              <TableHead>
-                <FormattedMessage {...messages.strings} />
-              </TableHead>
-              <TableHead width="wide">
-                <FormattedMessage {...messages.result} />
-              </TableHead>
-              <TableHead width="compact">
-                <FormattedMessage {...messages.started} />
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {evals.map((evalRun) => {
-              const { run, baseline, candidate, testSet } = evalRun;
-              const name = intl.formatMessage(messages.versus, {
-                candidate: candidate.name,
-                baseline: baseline.name,
-              });
-              return (
-                <TableRow key={run.id}>
-                  <TableRowHeader overflow="anywhere">{renderLink(evalRun, name)}</TableRowHeader>
-                  <TableCell label={intl.formatMessage(messages.strings)}>
-                    <Rows spacing="0.25u">
-                      <Text size="small" breakBehavior="anywhere">
-                        {testSet.projectName}
-                      </Text>
-                      <Row spacing="1u" wrap="wrap" textSize="xsmall" textTone="subtle">
-                        <Language locale={testSet.targetLocale} show="name" />
-                        <Text tagName="span" size="inherit" tone="inherit">
-                          <FormattedMessage
-                            {...messages.stringCount}
-                            values={{ count: testSet.stringCount }}
-                          />
-                        </Text>
-                      </Row>
-                    </Rows>
-                  </TableCell>
-                  <TableCell label={intl.formatMessage(messages.result)}>
-                    <EvalBadge run={run} />
-                  </TableCell>
-                  <TableCell label={intl.formatMessage(messages.started)} tone="subtle">
-                    <RelativeTime value={run.createdAt} />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <ListTable
+          ariaLabel={intl.formatMessage(messages.title)}
+          columns={columns}
+          table={table}
+          things="evals"
+          rows={evals ?? []}
+          isLoading={!evals}
+          getRowId={({ run }) => run.id}
+        />
       )}
     </PageShell>
   );

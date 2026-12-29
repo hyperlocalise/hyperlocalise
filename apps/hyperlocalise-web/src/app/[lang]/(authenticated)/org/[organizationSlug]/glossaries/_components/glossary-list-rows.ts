@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { IntlShape } from "@formatjs/intl";
 
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
@@ -19,7 +18,7 @@ import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organi
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import { toNativeGlossaryLocale } from "@/lib/providers/adapters/crowdin/crowdin-glossary-language";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import type { GlossaryListRow } from "@/packages/glossaries/browsing-glossaries/glossary-list";
 
@@ -27,10 +26,7 @@ import { glossaryListRowsMessages } from "./glossary-list-rows.messages";
 
 export type ApiGlossary = GlossaryRecord;
 
-export type GlossaryListIntl = Pick<
-  IntlShape,
-  "formatMessage" | "formatDate" | "formatRelativeTime"
->;
+export type GlossaryListIntl = TimestampIntl;
 
 function resolveMessage(
   intl: GlossaryListIntl,

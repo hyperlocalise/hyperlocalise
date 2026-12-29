@@ -20,9 +20,8 @@ import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
-import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { useAction } from "@/hooks/use-action";
 import { contentLang } from "@/lib/i18n/content-language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -173,7 +172,7 @@ export function ContentEditorEditGlossaryTermDialog({
         }
         submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...messages.save} />}
-        submitDisabled={!patch || isEmpty}
+        submitDisabled={!patch && !isEmpty}
         pending={save.isPending}
         onSubmit={() => {
           if (patch) save.start(patch);
@@ -187,9 +186,7 @@ export function ContentEditorEditGlossaryTermDialog({
             onRetry={reload}
           />
         ) : !concept ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner size="lg" />
-          </Box>
+          <LoadingFields fields={3} />
         ) : !draft ? (
           <LoadError
             size="compact"
@@ -204,7 +201,7 @@ export function ContentEditorEditGlossaryTermDialog({
               lang={contentLang(shownTerm.locale)}
               dir={localeDirection(shownTerm.locale)}
               value={draft.term}
-              error={isEmpty ? intl.formatMessage(messages.termRequired) : undefined}
+              required={intl.formatMessage(messages.termRequired)}
               disabled={save.isPending}
               maxLength={1000}
               onValueChange={(term) => setDraft({ ...draft, term })}

@@ -30,6 +30,29 @@ export const jobFailureNoticeMessages = defineMessages({
     id: "+J2Mtr2eCz",
     description: "Lists locales that did not finish in a file translation job",
   },
+  incompleteFile: {
+    defaultMessage:
+      "{language}: {failed, number} of {total, plural, one {# string} other {# strings}} untranslated",
+    id: "XBUdWJ5Gv8",
+    description:
+      "A language whose file can be downloaded although a few of its strings have no translation",
+  },
+  incompleteFilesHint: {
+    defaultMessage:
+      "These files have untranslated strings. You can download them, but they aren't sent to integrations.",
+    id: "AhEc8MUIWT",
+    description: "Above the files of languages where a few strings failed",
+  },
+  downloadIncomplete: {
+    defaultMessage: "Download {name}",
+    id: "qugdGpqFLy",
+    description: "Label of the button that downloads the incomplete file of a language",
+  },
+  downloadIncompleteFailed: {
+    defaultMessage: "Couldn't download {name}",
+    id: "K+1lMxUSaU",
+    description: "Shown when the incomplete file of a language could not be downloaded",
+  },
   followUpLink: {
     defaultMessage: "Open retry job",
     id: "taC1Y4ZVNm",

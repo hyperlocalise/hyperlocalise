@@ -111,7 +111,7 @@ function ContentEditorStoryDemo() {
       options: [
         { value: "untranslated", label: "Untranslated" },
         { value: "needs_review", label: "Needs review" },
-        { value: "reviewed", label: "Reviewed" },
+        { value: "reviewed", label: "Approved" },
       ],
     },
     {
@@ -200,7 +200,7 @@ function ContentEditorStoryDemo() {
                 id: "ai",
                 label: "AI Agent",
                 active: (selectedFilters.origin ?? []).includes("ai"),
-                icon: <UnicornIcon className="size-3" aria-hidden />,
+                icon: <UnicornIcon className="size-3.5" aria-hidden />,
                 onToggle: () => toggleFilter("origin", "ai"),
               },
             ]}

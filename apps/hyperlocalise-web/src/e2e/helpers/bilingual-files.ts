@@ -29,7 +29,8 @@ const XLIFF_TYPE = "application/xliff+xml";
 /** An inline tag, such as a link's start: a `<ph>` that holds the tag, or an empty `<x/>`. */
 const INLINE_TAG = /<ph\b[^>]*>[^<]*<\/ph>|<(?:ph|x)\b[^>]*\/>/g;
 
-async function openOverflowAction(page: Page, label: MessageDescriptor) {
+/** Picks an entry of the editor's More actions menu. */
+export async function openOverflowAction(page: Page, label: MessageDescriptor) {
   await page
     .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
     .first()

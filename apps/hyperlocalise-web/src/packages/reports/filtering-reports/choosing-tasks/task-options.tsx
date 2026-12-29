@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/combobox";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
 import type { ReportProject, ReportTask } from "../report-settings";
@@ -44,7 +45,15 @@ export function TaskOptions({
   return (
     <ComboboxContent>
       <ComboboxEmpty>
-        {intl.formatMessage(search.loading ? messages.tasksLoading : messages.noTasks)}
+        {search.loading ? (
+          <LoadingRows
+            label={intl.formatMessage(messages.tasksLoading)}
+            rows={4}
+            density="two-lines"
+          />
+        ) : (
+          intl.formatMessage(messages.noTasks)
+        )}
       </ComboboxEmpty>
       <ComboboxList>
         {(task: ReportTask) => (

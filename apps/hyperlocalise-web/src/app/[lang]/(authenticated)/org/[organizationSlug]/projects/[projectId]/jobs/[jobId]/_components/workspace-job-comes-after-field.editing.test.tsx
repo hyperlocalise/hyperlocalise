@@ -160,7 +160,7 @@ describe("WorkspaceJobComesAfterField for a manager", () => {
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
-        "Couldn't change what this job comes afterThat job already comes after this one. Pick another job.",
+        "Couldn't change what this job comes afterThat job already comes after this one. Choose another job.",
       ),
     );
   });

@@ -86,7 +86,6 @@ func TestCrowdinSearchGlossary(t *testing.T) {
 
 func TestSearchMemory(t *testing.T) {
 	t.Parallel()
-	const smartlingToken = `{"response":{"code":"SUCCESS","data":`
 	for name, test := range map[string]struct {
 		kind, authMode, call, answer string
 		query                        MatchQuery
@@ -124,11 +123,12 @@ func TestSearchMemory(t *testing.T) {
 		},
 		"lokalise, another project's memory": {kind: "lokalise", query: MatchQuery{MemoryID: "2:translation-memory"}, want: `[]`},
 		"smartling": {
-			kind: "smartling", call: "GET /translation-memory-api/v2/accounts/acct/translation-memories/tm/entries",
-			answer: smartlingToken + `{"items":[
-				{"entryUid":"e1","sourceText":"Sign in","sourceLocaleId":"en","translations":[{"targetLocaleId":"fr","translationText":"Connexion"}]},
-				{"entryUid":"e2","sourceText":"Sign in","sourceLocaleId":"en","translations":[{"targetLocaleId":"de","translationText":"Anmelden"}]},
-				{"entryUid":"e3","sourceText":"Log out","sourceLocaleId":"en","translations":[{"targetLocaleId":"fr","translationText":"Quitter"}]}]}}}`,
+			kind: "smartling", call: "POST /tm-graphql-api/v2/accounts/acct/graphql",
+			// One answer for the search and for its strings.
+			answer: `{"data":{"createStringSearch":{"searchUid":"s","stringCount":3},"browseStringSearch":{"tmStrings":[
+				{"tmStringUid":"e1","sourceText":"Sign in","translationLocaleId":"fr","translationText":"Connexion"},
+				{"tmStringUid":"e2","sourceText":"Sign in","translationLocaleId":"de","translationText":"Anmelden"},
+				{"tmStringUid":"e3","sourceText":"Log out","translationLocaleId":"fr","translationText":"Quitter"}]}}}`,
 			query: MatchQuery{MemoryID: "tm"},
 			want:  `[{"externalMemoryId":"tm","memoryName":"","externalSegmentId":"e1","sourceText":"Sign in","targetText":"Connexion","matchScore":100}]`,
 		},

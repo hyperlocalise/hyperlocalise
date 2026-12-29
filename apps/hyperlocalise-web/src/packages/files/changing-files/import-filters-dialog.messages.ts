@@ -144,6 +144,32 @@ export const importFiltersDialogMessages = defineMessages({
     id: "XBjtqyv7fx",
     description: "Placeholder for JSON sibling character-limit fields",
   },
+  excelSheetsLabel: {
+    defaultMessage: "Sheets",
+    id: "h4icz+CEiu",
+    description: "Label for the sheets of an Excel file that are translated",
+  },
+  excelSheetsAll: {
+    defaultMessage: "All sheets",
+    id: "6/YDQbXb7g",
+    description: "Checkbox above the sheets of an Excel file: translate every one of them",
+  },
+  excelSheetsHint: {
+    defaultMessage:
+      "A sheet you clear stays in the file as it is. New sheets are translated, hidden ones never are.",
+    id: "d4c48dKGr4",
+    description: "Below the sheets of an Excel file, each with a checkbox",
+  },
+  excelSheetsLoadFailed: {
+    defaultMessage: "Couldn't load the sheets",
+    id: "EZVM0gDZqm",
+    description: "Error when the names of the sheets of an Excel file fail to load",
+  },
+  noSheet: {
+    defaultMessage: "Choose at least one sheet.",
+    id: "5RbcCwbMci",
+    description: "Error under the sheets of an Excel file, when none is ticked",
+  },
   excelHeaderLabel: {
     defaultMessage: "Header",
     id: "Vm6zFjXhK/",
@@ -194,6 +220,17 @@ export const importFiltersDialogMessages = defineMessages({
     defaultMessage: "Translate the text printed at the top and bottom of each page",
     id: "FTB4Bjndzk",
     description: "Checkbox: translate the page headers and footers of an Excel file",
+  },
+  officeAltTextLabel: {
+    defaultMessage: "Picture descriptions",
+    id: "x7AOuPdJrG",
+    description: "Label for the alternative text of pictures in a Word or PowerPoint file",
+  },
+  officeAltTextHint: {
+    defaultMessage: "Translate the alternative text of pictures, shapes, charts and tables",
+    id: "RQeVbCNHCr",
+    description:
+      "Checkbox: translate the alternative text that screen readers read aloud in a Word or PowerPoint file",
   },
   excelColumnPlaceholder: {
     defaultMessage: "Auto",

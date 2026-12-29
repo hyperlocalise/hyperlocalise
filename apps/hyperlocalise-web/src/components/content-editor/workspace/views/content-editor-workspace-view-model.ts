@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiMarkRow } from "@/components/content-editor/side-by-side/use-ai-marks";
 import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { isServerQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
@@ -192,6 +193,15 @@ export function selectWorkspacePermissions(store: Workspace) {
   };
 }
 
+/**
+ * Whether the string is approved and the person cannot approve it, so its image, video or document
+ * stays as it is. A connected tool keeps its own rules.
+ */
+export function selectNeedsReviewer(store: Workspace, segment: ContentEditorSegment) {
+  const { canEdit, canApprove, isNativeProject } = selectWorkspacePermissions(store);
+  return isNativeProject && canEdit && !canApprove && segment.status === "reviewed";
+}
+
 /** Uploads a screenshot and marks the string as uploading until it finishes. */
 export function selectUploadVisualContext(store: Workspace) {
   const onUploadVisualContext = readViewInputs(store).dependencies.editing.onUploadVisualContext;
@@ -370,7 +380,7 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
         return count === undefined ? null : badge(count, "count");
       }
       return badge(
-        store.segments.comments.get(segment.id)?.length ?? segment.comments?.length ?? 0,
+        store.segments.commentsOf(segment.id)?.length ?? segment.comments?.length ?? 0,
         "count",
       );
     }
@@ -591,6 +601,26 @@ export function selectHasQueries(store: Workspace): boolean | undefined {
         Boolean(inputs.organizationSlug && inputs.projectId) &&
         selectWorkspacePermissions(store).isNativeProject
     : undefined;
+}
+
+/** What the side by side list needs to know about each loaded row to say that AI translated it. */
+export function selectAiMarkRows(store: Workspace): AiMarkRow[] {
+  const { sourcePath } = store.fileContext;
+  return readViewInputs(store).queueSegments.flatMap((segment) => {
+    const target = store.getServerTarget(segment.id);
+    const path = segment.sourcePath ?? sourcePath;
+    return target?.text.trim() && path
+      ? [
+          {
+            segmentId: segment.id,
+            sourcePath: path,
+            origin: target.origin,
+            version: target.version,
+            approved: target.status === "approved",
+          },
+        ]
+      : [];
+  });
 }
 
 /** The native issue link for a string, when the project tracks issues per key. */

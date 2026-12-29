@@ -146,6 +146,9 @@ export const fileTranslationSegments = pgTable(
     // joblifecycle's causes). A pending string keeps its last model error here.
     failureCode: text("failure_code"),
     chunkId: uuid("chunk_id"),
+    // The similar translations the model saw with this string (promptctx.TranslationExample in
+    // Go), closest first. Null when it saw none, or on jobs from before this column.
+    examples: jsonb("examples").$type<Array<{ source: string; target: string; score?: number }>>(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

@@ -47,9 +47,9 @@ export const qaScanMessages = defineMessages({
     id: "nkRTkzumcl",
   },
   failedNoResults: {
-    defaultMessage: "No findings from this run are available.",
+    defaultMessage: "No issues from this run are available.",
+    id: "gqQhmFMldH",
     description: "QA scan failure result availability",
-    id: "/JNYEjMNVT",
   },
   lastCompleted: {
     defaultMessage: "Last completed scan: {date}",
@@ -149,9 +149,9 @@ export const qaScanMessages = defineMessages({
   },
   stopScanBody: {
     defaultMessage:
-      "Findings from this scan won\u2019t be saved. The last completed scan stays available, and you can run a new scan any time.",
+      "Issues from this scan won\u2019t be saved. The last completed scan stays available, and you can run a new scan any time.",
+    id: "XF4zwdEAca",
     description: "QA stop scan confirmation body",
-    id: "eGcX9Yu5hD",
   },
   keepRunning: {
     defaultMessage: "Keep running",
@@ -202,40 +202,40 @@ export const qaScanMessages = defineMessages({
   },
   uncheckedSegments: {
     defaultMessage:
-      "Couldn't check {count, plural, one {# string} other {# strings}} in this scan. Their older findings stay open, and the next scan checks them again.",
+      "Couldn't check {count, plural, one {# string} other {# strings}} in this scan. Their older issues stay open, and the next scan checks them again.",
+    id: "a5sKO5xdLP",
     description: "QA run notice when some segments could not be checked",
-    id: "pkV7QtX3hm",
   },
   carryIncomplete: {
     defaultMessage:
-      "Earlier review decisions didn\u2019t carry over to this scan. Findings you ignored or reclassified before may show again; the next scan carries them.",
+      "Earlier review decisions didn\u2019t carry over to this scan. Issues you ignored or reclassified before may show again; the next scan carries them.",
+    id: "QVERH3H+Ew",
     description:
       "QA run notice when ignores and reclassifications from earlier scans were not copied",
-    id: "dZDkxNottH",
   },
   scoreUnavailable: {
-    defaultMessage: "Couldn't calculate the quality score for this scan. Findings are complete.",
+    defaultMessage: "Couldn't calculate the quality score for this scan. Issues are complete.",
+    id: "J9ZeAqR190",
     description: "QA run notice when the MQM quality score could not be calculated",
-    id: "kUk5BDDWgn",
   },
   qualityEstimateIncomplete: {
     defaultMessage:
-      "Quality estimates stopped before every string was scored. Older estimate findings stay open.",
+      "Quality estimates stopped before every string was scored. Older issues from estimates stay open.",
+    id: "aYCQAhA52N",
     description: "QA run notice when the per-segment quality estimate did not finish",
-    id: "7gD4SKGJ9d",
   },
   grammarIncomplete: {
     defaultMessage:
-      "The grammar check did not reach every string. Older grammar findings stay open.",
+      "The AI check of grammar and spelling did not reach every string. Its older issues stay open.",
+    id: "ASerHdKRT5",
     description:
       "QA run notice when the AI grammar check did not finish, such as when AI credit ran out",
-    id: "x0+Y3aTCc2",
   },
   guidelineCheckHalted: {
     defaultMessage:
-      "Guideline checks stopped before every translation was reviewed. Findings from this scan are incomplete, and older guideline findings stay open.",
+      "Guideline checks stopped before every translation was reviewed. Issues from this scan are incomplete, and older guideline issues stay open.",
+    id: "vQWg1hZ1B/",
     description: "QA run notice when guideline checks halted mid-scan",
-    id: "WaSnm7wizj",
   },
   latest: {
     defaultMessage: "View latest scan",

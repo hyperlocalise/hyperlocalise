@@ -143,8 +143,8 @@ export const inboxNotificationsMessages = defineMessages({
       "Short label for the notification type about proposed glossary terms that wait for the reader's review",
   },
   reviewProposals: {
-    defaultMessage: "Review proposals",
-    id: "w9aEIpRDfP",
+    defaultMessage: "Review suggestions",
+    id: "+ACRCSkRSz",
     description:
       "Inbox panel for proposed glossary terms: button that opens the glossary's review queue",
   },
@@ -195,6 +195,18 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where the workspace has no AI credit left, in the inbox list",
   },
+  autoTopupFailedType: {
+    defaultMessage: "Auto top-up failed",
+    id: "VEFrokTqwG",
+    description:
+      "Short label for the notification type where AI credit could not be topped up, in the inbox list",
+  },
+  planRequestType: {
+    defaultMessage: "Bigger plan wanted",
+    id: "wMY54NqzxS",
+    description:
+      "Short label for the notification type where someone asks an admin for a bigger plan, in the inbox list",
+  },
   webhookStoppedType: {
     defaultMessage: "Webhook switched off",
     id: "roUsG6TbBm",
@@ -238,6 +250,11 @@ export const inboxNotificationsMessages = defineMessages({
     id: "cSfaUxZioZ",
     description: "Inbox panel for admins of a workspace without AI credit",
   },
+  planRequestPlan: {
+    defaultMessage: "This workspace is on {plan}.",
+    id: "k8Fmnv6802",
+    description: "Inbox panel for admins, under who asks for a bigger plan. plan is its name",
+  },
   webhookStoppedPanel: {
     defaultMessage:
       "Too many deliveries failed in a row, so this webhook was switched off and gets no more events. Fix the address it sends to, then switch it on again.",
@@ -276,8 +293,8 @@ export const inboxNotificationsMessages = defineMessages({
   },
   sourceChangedPanel: {
     defaultMessage:
-      "{count, plural, one {The source text of # approved string changed, so its translation is in review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations are in review again. Check that they still fit.}}",
-    id: "9lqA2wJ/6d",
+      "{count, plural, one {The source text of # approved string changed, so its translation needs review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations need review again. Check that they still fit.}}",
+    id: "2VMGcFwujS",
     description: "Inbox panel for changed source text: what happened and what the reader does next",
   },
   sourceChangedFiles: {
@@ -374,8 +391,8 @@ export const inboxNotificationsMessages = defineMessages({
       "Inbox notification preview when the reader is assigned a job and we do not know by whom",
   },
   jobReadyForReview: {
-    defaultMessage: "This job is ready for your review",
-    id: "vzBNXFf/lJ",
+    defaultMessage: "This job needs your review",
+    id: "SzSl4PsXXZ",
     description: "Inbox notification preview when a job assigned to the reader reaches review",
   },
   jobOpened: {
@@ -402,8 +419,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Inbox filter and badge label for job assignment notifications",
   },
   jobReadyForReviewType: {
-    defaultMessage: "Ready for review",
-    id: "9Y72Akzq1G",
+    defaultMessage: "Needs review",
+    id: "QQX0ku2N0K",
     description: "Inbox filter and badge label for job ready-for-review notifications",
   },
   jobAvailable: {
@@ -631,8 +648,8 @@ export const inboxNotificationsMessages = defineMessages({
     description: "Reason a proposed glossary term was rejected: it breaks the style guide",
   },
   glossaryPanelLabel: {
-    defaultMessage: "Glossary proposal",
-    id: "JT4gZLxQya",
+    defaultMessage: "Term suggestion",
+    id: "h7jqNsWrvq",
     description: "Accessible label of the inbox panel about a reviewed glossary proposal",
   },
   glossaryPanelReason: {

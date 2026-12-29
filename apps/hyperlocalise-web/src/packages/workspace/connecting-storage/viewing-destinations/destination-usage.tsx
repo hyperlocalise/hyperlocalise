@@ -29,6 +29,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { useAction } from "@/hooks/use-action";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { cdnDestinationsPageContentMessages as messages } from "../destinations.messages";
 import type { DestinationUsage, StorageDestination, UsedDistribution } from "../destinations";
@@ -99,7 +100,7 @@ function UsageList({
                   ),
                 })}
                 <Row spacing="1u" alignY="start">
-                  <ProjectsIcon aria-hidden className="size-4 shrink-0" />
+                  <ProjectsIcon aria-hidden className="size-3.5 shrink-0" />
                   <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
                     {distribution.projectName}
                   </Text>
@@ -111,7 +112,7 @@ function UsageList({
                     {...messages.lastRelease}
                     values={{
                       sequence: distribution.lastReleaseSequence,
-                      date: intl.formatDate(distribution.lastReleasedAt, { dateStyle: "medium" }),
+                      date: formatFullDay(distribution.lastReleasedAt, intl),
                     }}
                   />
                 ) : (

@@ -16,10 +16,10 @@ import type { ReactNode } from "react";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
-/** Stands in an `OptionRow` in place of a value: why there is nothing to choose, or not yet. */
+/** Stands in an `OptionRow` in place of a value: why there is nothing to choose. While it loads, the words are only for screen readers. */
 export function OptionNote({
   state = "empty",
   children,
@@ -27,10 +27,16 @@ export function OptionNote({
   state?: "empty" | "loading" | "failed";
   children: ReactNode;
 }) {
+  if (state === "loading") {
+    return (
+      <Box paddingX="1u" paddingY="0.5u" role="status">
+        <LoadingValue label={children} width="lg" />
+      </Box>
+    );
+  }
   return (
     <Box paddingX="1u" paddingY="0.5u">
       <Row spacing="1u" alignY="center">
-        {state === "loading" ? <Spinner /> : null}
         <Text
           tagName="span"
           size="small"

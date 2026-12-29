@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -25,6 +26,8 @@ import {
 } from "./edit-tm-segment";
 import { ContentEditorPluralSuggestionCoverage } from "./plural-suggestion-coverage";
 import { ContentEditorTmFragmentList } from "./tm-fragment-list";
+import type { ContentEditorTmMatchDetail } from "./tm-match-details";
+import { ContentEditorTmMatchDetailsMenu } from "./tm-match-details-menu";
 import { ContentEditorTmMatchList } from "./tm-match-list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
 import type { ContentEditorTmSegmentRequests } from "./tm-segment";
@@ -96,6 +99,32 @@ export const Matches: Story = {};
 
 export const ReadOnly: Story = { args: { onUse: undefined, renderEditDialog: undefined } };
 
+/** A name that is not known, or that the memory hides from this person, is left out. */
+export const Provenance: Story = {
+  args: {
+    matches: [
+      {
+        ...matches[0]!,
+        provenance: {
+          approvedBy: "Ada Lovelace",
+          projectName: "Mobile app",
+          lastChangedAt: "2026-12-03T12:00:00.000Z",
+        },
+      },
+      {
+        ...matches[1]!,
+        provenance: { addedBy: "Grace Hopper", lastChangedAt: "2026-11-18T12:00:00.000Z" },
+      },
+      { ...matches[2]!, provenance: { lastChangedAt: "2025-06-02T12:00:00.000Z" } },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Approved by Ada Lovelace")).toBeVisible();
+    await expect(canvas.getByText("Project: Mobile app")).toBeVisible();
+    await expect(canvas.getByText("Added by Grace Hopper")).toBeVisible();
+  },
+};
+
 /** The translation says something else than the exact match: the badge says so, the words show how. */
 export const DiffersFromTranslation: Story = {
   args: {
@@ -110,7 +139,7 @@ export const DiffersFromTranslation: Story = {
     ).toEqual(["Zahl", "Übersetzungen"]);
     await userEvent.hover(canvas.getByText("Differs"));
     await waitFor(() =>
-      expect(screen.getByRole("tooltip")).toHaveTextContent("The memory has another translation"),
+      expect(screen.getByRole("tooltip")).toHaveTextContent("The TM has another translation"),
     );
   },
 };
@@ -224,6 +253,38 @@ export const EditEntryNotLoaded: Story = {
     await expect(
       await within(dialog).findByDisplayValue(matches[0]!.targetText),
     ).toBeInTheDocument();
+  },
+};
+
+function MatchesWithDetailsMenu() {
+  const [hidden, setHidden] = useState<ContentEditorTmMatchDetail[]>(["memory"]);
+  return (
+    <Rows spacing="1u" align="stretch">
+      <Rows spacing="0" align="end">
+        <ContentEditorTmMatchDetailsMenu
+          hidden={hidden}
+          onShownChange={(detail, shown) =>
+            setHidden(shown ? hidden.filter((other) => other !== detail) : [...hidden, detail])
+          }
+        />
+      </Rows>
+      <ContentEditorTmMatchList matches={matches} hiddenDetails={hidden} onUse={fn()} />
+    </Rows>
+  );
+}
+
+/** People choose what each match shows. The score and the warnings always do. */
+export const ChooseDetails: Story = {
+  render: () => <MatchesWithDetailsMenu />,
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByText("Dashboard card")).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Match details" }));
+    const source = await screen.findByRole("menuitemcheckbox", { name: "Source text" });
+    await waitFor(() => expect(source).toBeVisible());
+    await userEvent.click(source);
+    await expect(canvas.queryByText(matches[0]!.sourceText)).not.toBeInTheDocument();
+    await expect(canvas.getByText(matches[0]!.targetText)).toBeInTheDocument();
+    await expect(source).toBeVisible();
   },
 };
 

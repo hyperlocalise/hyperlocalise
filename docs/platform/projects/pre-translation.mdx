@@ -23,8 +23,8 @@ Open the project, then **Settings**, and find **Pre-translation**.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Translation memory match threshold** | 100% (exact only) | The lowest match score a job fills a string with, from 50% to 100%. Strings filled from a match under 100% always need review. |
-| **Confirm exact matches** | Off | Saves 100% matches as approved instead of sending them to review. |
-| **Lock confirmed exact matches** | Off | Also locks those strings, so they skip post-editing. Needs **Confirm exact matches**. |
+| **Approve exact matches** | Off | Saves 100% matches as approved instead of sending them to review. |
+| **Lock approved exact matches** | Off | Also locks those strings, so they skip post-editing. Needs **Approve exact matches**. |
 | **Translate the rest with AI** | On | Off, strings without a memory match stay empty for your team. The translated file keeps their source text. |
 | **Show AI your past translations** | Off | With each string, AI sees up to three approved translations of similar strings, so it follows the wording and style your team already approved. See [Show AI your past translations](#show-ai-your-past-translations). |
 | **Strict terminology** | Off | On, a string whose AI translation still breaks a glossary term after the retry is left empty for your team. Off, the translation is saved for review and kept out of translation memory. |
@@ -47,7 +47,7 @@ The examples are sent to the AI model with the string, so each job uses more tok
 
 ## Change settings for one job
 
-In **Create translation job**, select **Change pre-translation for this job** and adjust any setting. Settings you leave alone come from the project. A job that turns off **Confirm exact matches** does not lock anything either.
+In **Create translation job**, select **Change pre-translation for this job** and adjust any setting. Settings you leave alone come from the project. A job that turns off **Approve exact matches** does not lock anything either.
 
 To have AI translate every string that is empty or rejected, select **Force translate untranslated strings** instead. The job skips translation memory, and it translates even when the project has **Translate the rest with AI** off. Existing translations stay, and **Strict terminology** still applies.
 
@@ -55,7 +55,7 @@ To have AI translate every string that is empty or rejected, select **Force tran
 
 | Goal | Settings |
 | --- | --- |
-| **Fast updates to a mature product** | Threshold 100%, **Confirm exact matches** and **Lock confirmed exact matches** on. Reviewers only see new and changed text. |
+| **Fast updates to a mature product** | Threshold 100%, **Approve exact matches** and **Lock approved exact matches** on. Reviewers only see new and changed text. |
 | **Maximum reuse on similar content** | Threshold 85% to 95%. Close matches are filled but still go to review. |
 | **Human translation only** | **Translate the rest with AI** off. Memory fills what it can, and your team translates the rest. |
 | **Regulated or brand-critical copy** | **Strict terminology** on. A string never ships with a broken required term. See [Regulated content](/platform/guides/regulated-content). |

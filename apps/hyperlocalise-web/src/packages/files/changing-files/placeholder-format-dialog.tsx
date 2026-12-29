@@ -88,7 +88,6 @@ export function PlaceholderFormatDialog({
     () => readPlaceholderPatternsText(patternsText),
     [patternsText],
   );
-  const patternsInvalid = !usesProjectPatterns && patternsDraftState.invalid;
 
   const formatLabel = intl.formatMessage(messages.formatLabel);
 
@@ -100,7 +99,14 @@ export function PlaceholderFormatDialog({
       description={<FormattedMessage {...messages.description} />}
       submitLabel={<FormattedMessage {...messages.save} />}
       submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
-      submitDisabled={messageFormat === null || patternsInvalid}
+      submitDisabled={messageFormat === null}
+      // The example under the patterns is not saved.
+      hasChanges={
+        settings != null &&
+        (messageFormat !== settings.messageFormat ||
+          usesProjectPatterns !== settings.usesProjectPlaceholderPatterns ||
+          (!usesProjectPatterns && patternsText !== settings.placeholderPatterns.join("\n")))
+      }
       pending={saving}
       failure={failure}
       onSubmit={() => {

@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const distributionsMessages = defineMessages({
+  tableLabel: {
+    defaultMessage: "Distributions",
+    id: "LshJ61iJG3",
+    description: "Accessible name of the list of a project's distributions",
+  },
   title: {
     defaultMessage: "Distributions",
     id: "pkhKfBOFcd",
@@ -43,8 +48,8 @@ export const distributionsMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Create a distribution, pick files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
-    id: "oFr4DBZLn8",
+      "Create a distribution, choose files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
+    id: "6tXg2mUk/r",
     description: "Empty-state description for CDN distributions",
   },
   hostedCdn: {

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useMemo, useRef, type FocusEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, type FocusEvent, type ReactNode } from "react";
 import type { Editor, Extensions } from "@tiptap/core";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -40,9 +40,12 @@ import { markdownEditorMessages } from "./markdown-editor.messages";
 import type { MarkdownImages } from "./markdown-editor.types";
 import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
 import type { MarkdownMentions, ParsedMarkdownMention } from "./mention-links";
+import { useMentionReader } from "./mention-reader";
 import { createMarkdownMentionExtension } from "./mentioning/mention-extension";
 import { getMentionListLabels, type MentionListLabels } from "./mentioning/mention-list";
+import { MentionButton } from "./mentioning/mention-button";
 import { isMentionClick, useMentionClicks } from "./mentioning/open-mention";
+import { createReaderMentionsExtension } from "./mentioning/reader-mentions";
 import { markdownBaseExtensions } from "./showing-markdown/markdown-extensions";
 import {
   markdownPlaceholderStyles,
@@ -73,6 +76,7 @@ function useMarkdownEditorExtensions(
   getMentionLabels: () => MentionListLabels,
   getPlaceholder: () => string,
 ) {
+  const readerId = useMentionReader();
   return useMemo(
     () =>
       [
@@ -85,8 +89,9 @@ function useMarkdownEditorExtensions(
         }),
         createMarkdownSlashCommandExtension(getSlashConfig),
         createMarkdownMentionExtension({ getMentions, getLabels: getMentionLabels }),
+        createReaderMentionsExtension(readerId),
       ] as unknown as Extensions,
-    [getSlashConfig, getMentions, getMentionLabels, getPlaceholder],
+    [getSlashConfig, getMentions, getMentionLabels, getPlaceholder, readerId],
   );
 }
 
@@ -109,6 +114,8 @@ export function MarkdownEditor({
   mentions = null,
   images = null,
   imageButton = false,
+  footer,
+  autoFocus = false,
   onUploadingChange,
 }: {
   id?: string;
@@ -133,6 +140,13 @@ export function MarkdownEditor({
   images?: MarkdownImages | null;
   /** Shows a button below the text to add an image, for a variant without a toolbar. */
   imageButton?: boolean;
+  /**
+   * Stands at the end of a row below the text, such as a Send button. The row starts with buttons to
+   * mention someone and to add an image, where those are on.
+   */
+  footer?: ReactNode;
+  /** Puts the cursor after the text, for a field that opens after a click. */
+  autoFocus?: boolean;
   /** Tells when an upload starts and ends. Text sent before that would miss the image. */
   onUploadingChange?: (isUploading: boolean) => void;
 }) {
@@ -236,6 +250,7 @@ export function MarkdownEditor({
     content: value,
     contentType: "markdown",
     editable: !disabled,
+    autofocus: autoFocus ? "end" : false,
     immediatelyRender: false,
     onCreate: ({ editor: activeEditor }) => {
       onInitialContent?.(activeEditor.getMarkdown());
@@ -313,6 +328,13 @@ export function MarkdownEditor({
     );
   }
 
+  const addImageButton = images ? (
+    <AddImageButton
+      disabled={disabled || isUploading}
+      onFiles={(files) => void uploadImageFiles(editor, files)}
+    />
+  ) : null;
+
   return (
     <div
       ref={rootRef}
@@ -345,11 +367,25 @@ export function MarkdownEditor({
             : "max-h-[32rem] min-h-[8rem] resize-y overflow-auto",
         )}
       />
-      {images && imageButton ? (
-        <AddImageButton
-          disabled={disabled || isUploading}
-          onFiles={(files) => void uploadImageFiles(editor, files)}
-        />
+      {footer ? (
+        <Box
+          display="flex"
+          alignX="spaceBetween"
+          alignY="center"
+          spacing="1u"
+          paddingX="1u"
+          paddingBottom="1u"
+        >
+          <Box display="flex" alignY="center" spacing="0.25u">
+            {mentions ? <MentionButton editor={editor} disabled={disabled} /> : null}
+            {addImageButton}
+          </Box>
+          <Box display="flex" alignY="center" spacing="1u">
+            {footer}
+          </Box>
+        </Box>
+      ) : imageButton ? (
+        addImageButton
       ) : null}
       {uploadFailure ? <Box padding="1u">{uploadFailure}</Box> : null}
       {isUploading ? (

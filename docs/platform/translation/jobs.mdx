@@ -13,10 +13,31 @@ Above the jobs of the workspace or of one project, select **Filter** and choose 
 - **Language**: jobs that translate into any of the languages you tick.
 - **Assigned to**: jobs of the people you tick. **Me** is whoever reads the list, **No one** finds jobs that nobody has yet, and **AI agent** finds the ones that AI does by itself.
 - **Due date**: **Overdue**, **Today**, **Next 7 days** and **No due date**, or the days you pick. **Overdue** leaves out jobs that are done or cancelled. **Next 7 days** starts today. Days follow the time zone in your **Preferences**.
+- **Progress**: **Not started**, **Partly translated**, **Translated, not all approved** and **All approved**. Hidden strings don't count, and a job in several languages counts each string once for each language. Jobs without strings, such as a sync, are left out while you filter by progress.
 
 You can tick several values of a field: the list shows jobs with any of them. A job has to match every field you filter by. The filters are in the page's address, so you can share a link, and **Save view** keeps them for later. A view with **Me** or **Today** stays current.
 
-**My Jobs** has **Language** and **Due date**. So do jobs from an external TMS, because the people there are not members of your workspace.
+**My Jobs** has **Language**, **Due date** and **Progress**. Jobs from an external TMS have **Language** and **Due date** only, because the people there are not members of your workspace, and Hyperlocalise doesn't have their strings to count. In **My Jobs**, a filter by progress leaves those jobs out.
+
+## See how big each job is
+
+The jobs list can show three columns with numbers for native jobs. They are off at first. To turn them on, select **Columns** above the list, then tick the ones you want:
+
+- **Words**: the words of the source strings. A string counts once, however many languages the job has.
+- **Progress**: how much is translated. The green part of the bar is approved.
+- **Open comments**: comments on the job's strings, in its languages, that nobody has resolved. Replies don't count on their own.
+
+A dash means that the job has no strings. The numbers load after the jobs. Your choice stays with your account.
+
+## Download the jobs list
+
+To work with your jobs in a spreadsheet, select **Download** above the list, then **CSV** or **Excel**. It works on the jobs of the workspace, of one project, and of a connected TMS.
+
+- The file has every job that matches your search and filters, also the ones that the page doesn't show because the list is long. Ticked jobs don't narrow it down.
+- It has the columns you see, in their order, including your own fields in the **Table** view, and a link to each job. Turn on **Words**, **Progress** or **Open comments** under **Columns** first if you want them in the file.
+- Jobs are sorted as in the list. Times follow the time zone in your **Preferences**.
+
+A file holds up to 10,000 jobs. If more match, filter the list and download each part. The board has no columns, so switch to the list or the table to download.
 
 ## Due dates and ordering
 
@@ -24,7 +45,7 @@ Native jobs can carry a **due date** set in the workspace, through visual workfl
 
 A date in the past shows a warning when you create a job or change several at once. You can still save it, for work that is already late. Days follow the time zone in your **Preferences**.
 
-On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Pick assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
+On **My Jobs** and the jobs kanban, open work is sorted with the soonest due date first; jobs without a due date appear after dated work. Cards and the job detail page show relative due text and highlight overdue items. **Choose assignee** rules can treat urgent work differently using **Due within (hours)** when the workflow passes a due date into the step.
 
 ## Mark a job or a file as urgent
 
@@ -82,7 +103,7 @@ Native **file translation** and **proofread** jobs on uploaded project files sho
 The feed includes:
 
 - **Created** — when the job was created and by whom, when known.
-- **Run cards** — one card per workflow attempt, labeled with the Hyperlocalise agent. The badge moves through **Preparing** (context, glossary, translation memory, reading the file), **Translating**, then **Finished**, **Failed**, or **Stopped** if you cancel or mark the job failed.
+- **Run cards** — one card per workflow attempt, labeled with the Hyperlocalise agent. The badge moves through **Preparing** (context, glossary, translation memory, reading the file), **Translating**, then **Done**, **Failed**, or **Stopped** if you cancel or mark the job failed.
 - **Per locale** — waiting, translating, retrying, done, or failed, with translated string counts (for example `120 / 340`) and how many strings were reused from translation memory or existing translations.
 - **Detailed steps** — expand a run card to see stages such as strings extracted, translation memory reuse, per-locale progress updates, locale retries, and completion.
 - **Your actions** — cancel, retry, mark as failed, or mark done appear as separate rows when you use those controls. Proofread and post-edit jobs show who marked the job done.
@@ -110,7 +131,7 @@ A **key job** is a job for people on a chosen set of strings rather than a file.
 
 A key job made with **Add to a job…** runs no AI translation. Its page shows how many visible strings it holds, and **Open Editor** opens the project's Content Editor filtered to the job's strings. A string hidden after it joined stays in the job but is left out of its count, its progress, and the queue, unless you choose the **Hidden** filter.
 
-**Add to a job…** in the Content Editor's selection menu, with **Job type** set to **AI translation**, makes a key job of kind translation instead, as **Translation** does for files. It runs right away: it fills missing translations of its strings in the chosen languages, and Needs review ones that only repeat the source (or, if asked, replaces all not approved yet), saves them as **Needs review**, and ends **Succeeded**, listing any languages where some strings failed, or **Failed** if none could be translated. A failed run can be retried; the retry skips strings already translated. It counts towards the workspace's open-job limit like other AI jobs, and is charged once, for the job and the AI it used.
+**Add to a job…** in the Content Editor's selection menu, with **Job type** set to **AI translation**, makes a key job of kind translation instead, as **Translation** does for files. It runs right away: it fills missing translations of its strings in the chosen languages, and Needs review ones that only repeat the source (or, if asked, replaces all not approved yet), saves them as **Needs review**, and ends **Done**, listing any languages where some strings failed, or **Failed** if none could be translated. A failed run can be retried; the retry skips strings already translated. It counts towards the workspace's open-job limit like other AI jobs, and is charged once, for the job and the AI it used.
 
 Reports counts key jobs as it counts file jobs. A key job for people gets its word counts and match bands when it is created, and again when strings are added to it; approvals and edits made inside it count as its review work. An AI translation of chosen strings counts the strings it plans to translate and each one it saves, and its AI use shows under AI usage.
 
@@ -137,11 +158,24 @@ For a translation job in a queued or failed state, the detail page can offer **R
 
 When some languages of a failed job finished, its panel on the project overview also offers **Retry 2 languages** (or however many are left) and lists them. Only those languages run again: the finished ones keep their translations and output files. **Retry job** runs every language again. The job's activity shows which languages a retry covered.
 
+A file job can also succeed with some languages missing, for example when the AI provider was busy for a while. Its page then says **Some languages still need translation** and offers **Retry 1 language** (or however many are left). The same job runs again for those languages only, and you pay only for the AI the retry uses. If the retry finishes no language, it is not charged for AI tokens, as with any failed job: the job keeps the languages it had, and you can try again. If you cancel the retry, the job is cancelled but keeps the files it had.
+
+When at most 5% of a language's strings failed, the job also makes a file for that language. The job page shows how many strings are not translated, with a button to download the file. Those strings hold their source text, or are empty in formats such as XLIFF. The language still counts as unfinished: the file is not sent to integrations or listed with the job's finished files. For a file in a project, a retry keeps the translations already saved and sends only the strings that failed to the AI. For a file outside a project, it translates the whole language again.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
+
+### Clear failures you no longer need
+
+A failed job stays under **Needs your attention** on the Overview, and in its project's failed count, until it is settled:
+
+- **On its own.** A failed file translation leaves once later jobs have translated the same file into every language it covered.
+- **When someone dismisses it.** Select **Dismiss** on its row on the Overview, or select failed jobs in **Jobs** and choose **Dismiss failures**. This applies to everyone in the workspace. Workspace managers and the person who created the job can do it. **Undo** on the Overview brings it back.
+
+Either way the job stays in **Jobs** as **Failed**, with its error. If someone retries it and it fails again, it asks for attention again. Failed content syncs, and jobs from a connected TMS, can't be dismissed.
 
 ## Stop an active native job
 
-For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed.
+For a native job that is queued, running, or waiting for review, select **Cancel job** and confirm when you want to stop it. Cancellation does not undo output or external actions that already completed. To take back translations that were saved, see [Undo a job's translations](#undo-a-jobs-translations).
 
 When other jobs wait for this one, the dialog asks what you mean:
 
@@ -152,13 +186,29 @@ Cancelling several jobs from the jobs list works the same way: tick **Also cance
 
 **Mark as failed** is a separate recovery action for active native jobs. It prevents the current workflow from later updating the job and removes it from the active queue. Use it when you have decided to abandon that attempt, rather than treating it as a refresh button.
 
+## Undo a job's translations
+
+When an AI translation or review job has ended, someone who can manage the project can take back what it saved. Open the job, select **More job actions**, then **Undo translations…**. For a job with several languages, choose one or keep **All languages of the job**.
+
+The strings go back to what they were before the job, and strings that had no translation are empty again. These stay as they are, and the result says how many there are:
+
+- Translations that someone edited or approved after the job.
+- Strings that a person locked. A lock that the job set on an exact translation memory match is removed with its translation.
+- Strings whose source text waits for review.
+
+The undo also removes the drafts that the job saved in translation memories for those strings. Drafts that someone corrected in the memory stay. It doesn't change files, pull requests or releases that were already delivered. The job itself, its cost and its status stay the same.
+
+A large undo takes a while. You can leave the page: it goes on without you. If it stops part way, the strings already undone stay undone, and you can undo again to finish the rest. You can't undo while the job is queued or running, or on a protected branch. If you retry a job after an undo, it translates those strings again.
+
+The workspace's activity log shows one entry for each undo. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/undo-translations`, with an optional `targetLocale`, always answers `202` with an operation to follow.
+
 ## Finish a job for people
 
-When the work on a translate, post-edit or proofread job is finished, select **Mark done** and confirm. The job moves to **Succeeded** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the job. The file language shows as **Ready** after this, even if some strings are still unfinished.
+When the work on a translate, post-edit or proofread job is finished, select **Mark done** and confirm. The job moves to **Done** and can't be reopened. Strings that are not finished stay as they are, and later edits no longer count towards the job. The file language shows as **Ready** after this, even if some strings are still unfinished.
 
 Reviewers, localization managers, and admins can mark any such job done. Anyone else with job access can mark done only a job assigned to them.
 
-Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Complete anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-job-for-people).
+Mark done checks that every string of the job has a translation in each of its languages. If some are still empty, the job's owner can't mark it done: the dialog says how many are left and links to them in the editor. A reviewer, localization manager, or admin can select **Mark done anyway**, and the job's activity records who completed it and how many strings were left. In the API, `POST /v1/orgs/{slug}/jobs/{jobId}/mark-done` answers `409 untranslated_strings` with `details.count`, and `?completeWithUntranslated=true` completes it anyway for reviewers and managers only (`403 untranslated_override_forbidden` for anyone else). A job waiting for this one opens about a minute later, and its owner gets a **Job open** notice in their Inbox and by email. Key jobs are finished the same way. Automation can do the same with [Complete a task for people](/platform/api#complete-a-job-for-people).
 
 Whoever made the job (or the author of the automation that made it) gets a **Job done** notice, unless they marked it done themselves. When a job is cancelled, its maker and its owner get a **Job cancelled** notice. When a job has no maker, the workspace's localization managers are told instead.
 
@@ -240,7 +290,7 @@ A post-edit or proofread job can be made to come after another job in the same p
 
 - A waiting job shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier job.
 - It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the job opens counts on the earlier job.
-- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the job opens too. If the earlier job otherwise failed or was cancelled, the job keeps waiting: retry the earlier job, cancel the waiting job, or delete the earlier job to open the job without it.
+- It opens, as **Needs review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the job opens too. If the earlier job otherwise failed or was cancelled, the job keeps waiting: retry the earlier job, cancel the waiting job, or delete the earlier job to open the job without it.
 - Reports counts work saved in the editor on the job that was open when it was saved, and shows a waiting job's cost in what is still to come.
 
 ## Hand off the result

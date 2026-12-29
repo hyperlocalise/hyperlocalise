@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowRightIcon,
   CaretDownIcon,
   FunnelSimpleIcon,
   GitPullRequestIcon,
@@ -26,6 +25,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
 import { Box } from "./layout/box";
+import { ForwardIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "./layout/grid";
 import { Row } from "./layout/row";
@@ -84,7 +84,6 @@ const meta = {
     revealOnHover: { control: "boolean" },
     surface: { control: "inline-radio", options: ["dark", "neutral"] },
     disabledLook: { control: "inline-radio", options: ["dimmed", "plain", "hidden"] },
-    iconSize: { control: "inline-radio", options: ["medium", "large"] },
     children: { control: "text" },
     pendingLabel: { control: "text" },
     disabledReason: { control: "text" },
@@ -156,7 +155,7 @@ export const IconOnly: Story = {
     <Row spacing="1.5u" alignY="center" wrap="wrap">
       {iconSizes.map((size) => (
         <Button key={size} size={size} variant="outline" aria-label={`Open project, ${size}`}>
-          <ArrowRightIcon />
+          <ForwardIcon />
         </Button>
       ))}
     </Row>

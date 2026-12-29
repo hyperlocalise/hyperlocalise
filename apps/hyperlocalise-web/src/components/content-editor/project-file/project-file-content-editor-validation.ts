@@ -27,6 +27,7 @@ import type {
   ContentEditorFormatCheckCategory,
 } from "@/packages/strings/describing-strings/string-types";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { capAcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
@@ -86,23 +87,52 @@ export type ContentEditorSegmentValidationError =
   | { code: "invalid_response"; message: string }
   | { code: "service_error"; message: string };
 
+/** What the project asked for that the stray text check would report. */
+export type StrayTextAllowance = Pick<ValidateSegmentBody, "allowedTerms" | "instructions">;
+
+type SegmentValidationInput = {
+  sourceText: string;
+  targetText: string;
+  sourcePath: string;
+  targetLocale: string;
+  maxLength?: number;
+  messageFormat?: MessageFormat | null;
+  placeholderPatterns?: readonly string[] | null;
+  acceptedWords?: readonly string[];
+  /** The entries of acceptedWords accepted only as written. */
+  caseSensitiveWords?: readonly string[];
+  signal?: AbortSignal;
+  intl: ContentEditorFormatMessageIntl;
+  policy?: QaCheckPolicy;
+  /** Read only when the stray text check finds something, which is rare. */
+  loadStrayTextAllowance?: () => Promise<StrayTextAllowance>;
+};
+
 export async function fetchCatSegmentValidation(
-  input: {
-    sourceText: string;
-    targetText: string;
-    sourcePath: string;
-    targetLocale: string;
-    maxLength?: number;
-    messageFormat?: MessageFormat | null;
-    placeholderPatterns?: readonly string[] | null;
-    acceptedWords?: readonly string[];
-    /** The entries of acceptedWords accepted only as written. */
-    caseSensitiveWords?: readonly string[];
-    signal?: AbortSignal;
-    intl: ContentEditorFormatMessageIntl;
-    policy?: QaCheckPolicy;
-  },
+  input: SegmentValidationInput,
   goSvcClient: GoSvcClient,
+): Promise<Result<ContentEditorFormatCheck[], ContentEditorSegmentValidationError>> {
+  const result = await requestSegmentValidation(input, goSvcClient);
+  if (
+    !input.loadStrayTextAllowance ||
+    isErr(result) ||
+    !result.value.some((check) => check.id === "qa-stray-text")
+  ) {
+    return result;
+  }
+  let allowance: StrayTextAllowance;
+  try {
+    allowance = await input.loadStrayTextAllowance();
+  } catch {
+    return result;
+  }
+  return requestSegmentValidation(input, goSvcClient, allowance);
+}
+
+async function requestSegmentValidation(
+  input: SegmentValidationInput,
+  goSvcClient: GoSvcClient,
+  allowance?: StrayTextAllowance,
 ): Promise<Result<ContentEditorFormatCheck[], ContentEditorSegmentValidationError>> {
   if (!CAT_SEGMENT_VALIDATION_ENABLED) {
     return ok([]);
@@ -148,6 +178,7 @@ export async function fetchCatSegmentValidation(
               ? { caseSensitiveWords: accepted.caseSensitiveWords }
               : {}),
             ...(customChecks.length > 0 ? { customChecks } : {}),
+            ...allowance,
             modes,
           },
           { signal: input.signal },

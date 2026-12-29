@@ -24,6 +24,9 @@ export type SavedVersion = {
   provenance: "manual" | "translation_job" | "import" | "agent";
   /** Whether a machine or a person wrote this version's text. */
   origin: TranslationOrigin;
+  /** The job that wrote it. */
+  sourceJobId?: string | null;
+  /** What other strings changed with it share, such as a job or a save of identical strings. */
   operationId: string | null;
   restoredFromRevisionId: string | null;
   /** True for the version the translation holds now. */

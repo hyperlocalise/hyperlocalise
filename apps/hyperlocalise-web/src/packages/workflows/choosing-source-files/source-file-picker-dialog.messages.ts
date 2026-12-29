@@ -116,8 +116,8 @@ export const sourceFilePickerDialogMessages = defineMessages({
   },
   tooMany: {
     defaultMessage:
-      "Pick at most {max, plural, one {# file or folder} other {# files and folders}}. Check a parent folder to cover several at once.",
-    id: "+i0FRC4xHg",
+      "Choose at most {max, plural, one {# file or folder} other {# files and folders}}. Check a parent folder to cover several at once.",
+    id: "oZOIQRrkIN",
     description:
       "Error in the Source upload file picker when too many files and folders are checked",
   },

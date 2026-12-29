@@ -27,16 +27,16 @@ type fixedGuidelineClassifier struct {
 
 func (c *fixedGuidelineClassifier) Name() string { return "typesafe-ai/jev" }
 
-func (c *fixedGuidelineClassifier) Classify(_ context.Context, _ any, questions map[string]check.BooleanQuestion) (map[string]float64, error) {
+func (c *fixedGuidelineClassifier) Classify(_ context.Context, _ any, questions map[string]check.BooleanQuestion) (check.Classification, error) {
 	c.calls++
 	if c.err != nil {
-		return nil, c.err
+		return check.Classification{}, c.err
 	}
 	out := make(map[string]float64, len(questions))
 	for id := range questions {
 		out[id] = c.fill
 	}
-	return out, nil
+	return check.Classification{Probabilities: out, InputTokens: 900}, nil
 }
 
 type fixedGuidelineModel struct {
@@ -63,6 +63,10 @@ type recordingGuidelineMeter struct {
 	tokens     []autumn.TrackTokensRequest
 }
 
+func (m *recordingGuidelineMeter) CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error) {
+	return m.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &requiredUSD})
+}
+
 func (m *recordingGuidelineMeter) Check(_ context.Context, req autumn.CheckRequest) (autumn.CheckResponse, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -80,11 +84,11 @@ func (m *recordingGuidelineMeter) Track(_ context.Context, req autumn.TrackReque
 	return nil
 }
 
-func (m *recordingGuidelineMeter) TrackTokens(_ context.Context, req autumn.TrackTokensRequest) error {
+func (m *recordingGuidelineMeter) TrackTokensCharged(_ context.Context, req autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.tokens = append(m.tokens, req)
-	return nil
+	return autumn.TrackTokensResponse{}, nil
 }
 
 func withGuidelineCheck(env *guidelineTestEnv, classifier check.Classifier, explainer check.Model, meter guidelineCheckMeter) {

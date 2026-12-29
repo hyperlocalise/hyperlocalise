@@ -19,25 +19,26 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   AiCostLine,
   AiCostWarning,
-  ChangePlanButton,
+  aiCreditWayOut,
   isOutOfCredit,
   isShortOfCredit,
   StartAnyway,
   type AiCost,
 } from "@/components/ui/ai-cost";
+import { PlanWayOutButton } from "@/components/ui/plan-limit";
 import { Button } from "@/components/ui/button";
 import { LockedNote } from "@/components/ui/locked";
-import { Badge } from "@/components/ui/badge";
+import { AskReviewerNote } from "@/packages/content-editor/translating-media/ask-reviewer-note";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
+import { useSoundPeaks } from "@/components/ui/use-sound-peaks";
 import { cn } from "@/lib/primitives/cn";
+import { claimPlayback } from "@/lib/primitives/media/one-at-a-time";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
 import {
@@ -46,6 +47,16 @@ import {
   videoRefinementInstructions,
   type VideoTextElement,
 } from "@/lib/projects/files/video-refinements";
+import {
+  NextStep,
+  PictureStudio,
+  type StudioLanguages,
+} from "@/packages/content-editor/arranging-pictures/picture-studio";
+import type { StudioViews } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
+import { AgentWordChange } from "@/packages/content-editor/asking-the-agent/agent-word-change";
+import { AskAgent } from "@/packages/content-editor/asking-the-agent/ask-agent";
+import { useAgentWords } from "@/packages/content-editor/asking-the-agent/use-agent-words";
+import type { PictureAgent } from "@/packages/content-editor/asking-the-agent/word-changes";
 import { imageTextFieldId } from "@/packages/content-editor/editing-images/image-text-list";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { TextFrames, textFrameId } from "@/packages/content-editor/editing-images/text-frames";
@@ -56,9 +67,9 @@ import {
 import { useVideoRefinements } from "./use-video-refinements";
 import { ContentEditorVideoInspector } from "./video-inspector";
 import type { VideoRefinementRequests } from "./video-refinement-requests";
-import { VideoStage } from "./video-stage";
+import { VideoStage, VideoTitle } from "./video-stage";
 import { videoSourceFieldId } from "./video-text-list";
-import { inTimeOrder, isAtMoment, videoTextState } from "./video-text-state";
+import { inTimeOrder, isAtMoment, videoTextLonger, videoTextState } from "./video-text-state";
 import { VideoTimeline } from "./video-timeline";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
@@ -81,9 +92,17 @@ export function ContentEditorVideoWorkspace(props: {
   targetLocale: string;
   sourcePaneVisible: boolean;
   canEdit: boolean;
+  /** `canEdit` is false because the translation is approved and the person cannot approve it. */
+  needsReviewer?: boolean;
   isBusy: boolean;
   isLoading: boolean;
   actions: ReactNode;
+  /** The video in every language, beside the stage. */
+  languages?: StudioLanguages;
+  /** How much room the picture gets. */
+  views?: StudioViews;
+  /** Whom to ask for other words. */
+  agent?: PictureAgent;
   onDirtyChange: (dirty: boolean) => void;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
   /** How to find the text in a frame, or null for a video the app does not keep. */
@@ -103,6 +122,10 @@ export function ContentEditorVideoWorkspace(props: {
   const listId = useId();
   const sourceRef = useRef<HTMLVideoElement>(null);
   const targetRef = useRef<HTMLVideoElement>(null);
+  const pauseBothRef = useRef(() => {
+    sourceRef.current?.pause();
+    targetRef.current?.pause();
+  });
   const requestRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(false);
   const generatingRef = useRef(false);
@@ -114,7 +137,7 @@ export function ContentEditorVideoWorkspace(props: {
   const [tab, setTab] = useState("text");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [durations, setDurations] = useState({ source: 0, target: 0 });
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasSound, setHasSound] = useState(true);
   const [showFrames, setShowFrames] = useState(true);
@@ -131,6 +154,10 @@ export function ContentEditorVideoWorkspace(props: {
     setMediaErrors((current) => ({ ...current, target: false }));
     if (targetSrc) setView("target");
   }
+  // A translation may be longer, and people have to reach its end.
+  const duration = Math.max(durations.source, targetSrc ? durations.target : 0);
+  const sourceSound = useSoundPeaks(sourceSrc);
+  const targetSound = useSoundPeaks(targetSrc);
   const dirty = !refinements.isApplied;
   const busy = props.isBusy || generating || extracting || refinements.status === "loading";
   const hasLoadFailed = refinements.failure === "load" || refinements.failure === "conflict";
@@ -140,12 +167,42 @@ export function ContentEditorVideoWorkspace(props: {
   const displaySource = view === "source" || !targetSrc;
   const activeRole: VideoRole = displaySource ? "source" : "target";
   const comparison = props.sourcePaneVisible && Boolean(targetSrc);
-  const canCompare = Boolean(sourceSrc && !displaySource && !comparison);
+  const canCompare = Boolean(sourceSrc && !displaySource);
   const compare = useHoldToCompare(canCompare);
   const stateOf = (element: VideoTextElement) => (targetSrc ? videoTextState(element) : null);
   // Also what people saved earlier and never generated.
   const needsVersion = dirty || draft.elements.some((element) => stateOf(element) === "outdated");
   const framed = isPlaying ? [] : draft.elements.filter((element) => isAtMoment(element, time));
+
+  // A text that stays as it is has no words to change.
+  const agentTexts = draft.elements.flatMap((element, index) =>
+    element.keepOriginal
+      ? []
+      : [
+          {
+            id: element.id,
+            number: index + 1,
+            source: element.text,
+            translation: element.replacement,
+            isPicked: element.id === selectedId,
+          },
+        ],
+  );
+  const agentWords = useAgentWords({
+    agent: props.agent,
+    texts: agentTexts,
+    canChange: !busy && !hasLoadFailed,
+    onChange: (words) => {
+      const texts = new Map(words.map(({ id, text }) => [id, text]));
+      setDraft({
+        ...draft,
+        elements: draft.elements.map((element) => ({
+          ...element,
+          replacement: texts.get(element.id) ?? element.replacement,
+        })),
+      });
+    },
+  });
 
   useEffect(() => {
     mountedRef.current = true;
@@ -171,6 +228,15 @@ export function ContentEditorVideoWorkspace(props: {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [losesWork]);
+
+  // The original is heard as well as seen while people compare. Side by side it is only heard.
+  useEffect(() => {
+    const [source, target] = [sourceRef.current, targetRef.current];
+    if (!compare.held || !isPlaying || !source || !target) return;
+    source.currentTime = target.currentTime;
+    source.play().catch(() => undefined);
+    return () => source.pause();
+  }, [compare.held, isPlaying]);
 
   const videoOf = (role: VideoRole) => (role === "source" ? sourceRef : targetRef).current;
 
@@ -223,9 +289,18 @@ export function ContentEditorVideoWorkspace(props: {
     });
     focusField(videoSourceFieldId(listId, element.id), element.id, true);
   }
+  function play(role: VideoRole) {
+    claimPlayback(pauseBothRef.current);
+    // It can't play when the file is broken, which the video itself reports.
+    videoOf(role)
+      ?.play()
+      .catch(() => setIsPlaying(false));
+  }
+  /** Goes on at the same moment, and keeps playing. */
   function changeView(value: VideoRole) {
-    seek(time);
+    seek(videoOf(activeRole)?.currentTime ?? time);
     setView(value);
+    if (isPlaying) play(value);
   }
   function togglePlaying() {
     const video = videoOf(activeRole);
@@ -235,8 +310,7 @@ export function ContentEditorVideoWorkspace(props: {
       return;
     }
     videoOf(displaySource ? "target" : "source")?.pause();
-    // It can't play when the file is broken, which the video itself reports.
-    void video.play().catch(() => undefined);
+    play(activeRole);
   }
   function updateTime(role: VideoRole, currentTime: number) {
     if (activeRole !== role) return;
@@ -252,15 +326,8 @@ export function ContentEditorVideoWorkspace(props: {
   }
   async function extract() {
     const video = sourceRef.current;
-    if (
-      !findFrameText ||
-      !video ||
-      !editable ||
-      requestRef.current ||
-      video.readyState < 2 ||
-      video.seeking
-    )
-      return;
+    // A frame that is still loading is waited for below, so that the button never does nothing.
+    if (!findFrameText || !video || !editable || requestRef.current || video.readyState < 1) return;
     seek(time);
     // Capture the source's actual decoded frame, never a translated preview frame.
     const timestamp = video.currentTime;
@@ -347,6 +414,8 @@ export function ContentEditorVideoWorkspace(props: {
       if (isUnsaved && !(await refinements.save())) return;
       await props.onRegenerate({ instructions });
       await refinements.markMade(draft);
+      // The new video has them.
+      agentWords.keepAll();
       if (mountedRef.current) setView("target");
     } catch (cause) {
       if (mountedRef.current) {
@@ -372,20 +441,9 @@ export function ContentEditorVideoWorkspace(props: {
         className={
           comparison ? undefined : cn("[grid-area:1/1]", isPeeking ? "z-10" : !active && "hidden")
         }
-        action={
-          comparison ? (
-            <Button
-              size="xs"
-              variant={active ? "secondary" : "ghost"}
-              aria-pressed={active}
-              onClick={() => changeView(role)}
-            >
-              {intl.formatMessage(source ? messages.listenOriginal : messages.listenTranslation)}
-            </Button>
-          ) : null
-        }
+        showsTitle={comparison}
         isLoading={!source && props.isLoading}
-        isMuted={!active || !hasSound}
+        isMuted={!hasSound || !(compare.held ? source : active)}
         startTime={time}
         hasFailed={mediaErrors[role]}
         overlay={
@@ -399,6 +457,7 @@ export function ContentEditorVideoWorkspace(props: {
                         number: draft.elements.indexOf(element) + 1,
                         bounds: element.bounds,
                         state: source ? null : stateOf(element),
+                        mayNotFit: videoTextLonger(element) !== null,
                       },
                     ]
                   : [],
@@ -409,7 +468,7 @@ export function ContentEditorVideoWorkspace(props: {
             />
           ) : null
         }
-        onDuration={source || !sourceSrc ? setDuration : undefined}
+        onDuration={(seconds) => setDurations((current) => ({ ...current, [role]: seconds }))}
         onFrameReady={source ? () => setLoadedSource(true) : undefined}
         onPlayingChange={(playing) => {
           if (active) setIsPlaying(playing);
@@ -430,315 +489,303 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <Box
-      minHeight="0"
-      flexSize="grow"
-      overflow="scrollY"
-      scrollbarGutter="both"
-      background="faint"
-      padding={{ base: "1.5u", small: "3u" }}
-    >
-      <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
-        <div
-          className={cn(
-            "grid items-start gap-5",
-            // Two videos need the room that one leaves for the list.
-            comparison
-              ? "@6xl:grid-cols-[minmax(0,1fr)_22rem]"
-              : "@3xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_25rem]",
-          )}
-        >
-          <Rows spacing="2u" minWidth="0">
-            <Row
-              spacing="1.5u"
-              alignX="spaceBetween"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-            >
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-                <Tabs
-                  value={displaySource ? "source" : "target"}
-                  onValueChange={(value) => changeView(value === "source" ? "source" : "target")}
-                >
-                  <TabsList aria-label={intl.formatMessage(messages.viewTabs)}>
-                    <TabsTrigger value="source">
-                      {intl.formatMessage(messages.original)}
-                    </TabsTrigger>
-                    <TabsTrigger value="target" disabled={!targetSrc}>
-                      {intl.formatMessage(messages.translated)}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-                {draft.elements.length ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    aria-pressed={showFrames}
-                    onClick={() => setShowFrames(!showFrames)}
-                  >
-                    {intl.formatMessage(
-                      showFrames ? imageViewerMessages.hideLayers : imageViewerMessages.showLayers,
-                    )}
-                  </Button>
-                ) : null}
-                {canCompare ? (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    aria-pressed={compare.held}
-                    {...compare.buttonProps}
-                  >
-                    {intl.formatMessage(imageViewerMessages.holdToCompare)}
-                    <Shortcut keys={HOLD_TO_COMPARE_KEY} />
-                  </Button>
-                ) : null}
-              </Row>
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-                <Badge variant="secondary">
-                  {intl.formatMessage(
-                    busy
-                      ? messages.pending
-                      : needsVersion
-                        ? messages.dirty
-                        : targetSrc
-                          ? messages.clean
-                          : messages.emptyTarget,
-                  )}
-                </Badge>
-                {props.actions}
-                {targetSrc ? (
-                  <Button variant="outline" size="xs" render={<a href={targetSrc} download />}>
-                    {intl.formatMessage(messages.download)}
-                  </Button>
-                ) : null}
-              </Row>
-            </Row>
-            <div
-              className={cn(
-                "grid gap-3",
-                comparison &&
-                  "@3xl:grid-cols-2 @3xl:gap-y-0 @3xl:[&>section]:row-span-3 @3xl:[&>section]:grid @3xl:[&>section]:grid-rows-subgrid",
-              )}
-            >
-              {renderVideo("source")}
-              {renderVideo("target")}
-            </div>
-            <VideoTimeline
-              time={time}
-              duration={duration}
-              isPlaying={isPlaying}
-              hasSound={hasSound}
-              disabled={!duration || extracting}
-              elements={draft.elements}
-              stateOf={stateOf}
-              onSeek={seek}
-              onPlayPause={togglePlaying}
-              onSoundChange={setHasSound}
-              onFullscreen={() => {
-                // A video on the whole screen gets the browser's own controls.
-                void videoOf(activeRole)
-                  ?.requestFullscreen?.()
-                  .catch(() => undefined);
-              }}
-              onOpenText={openText}
-              readTime={() => videoOf(activeRole)?.currentTime}
+    <PictureStudio
+      views={props.views}
+      languages={props.languages?.({
+        isOriginalShown: displaySource && !comparison && Boolean(targetSrc),
+        onShowOriginal: () => changeView("source"),
+        onShowLocalised: () => targetSrc && changeView("target"),
+        saveFirst: async () => !isUnsaved || refinements.save(),
+      })}
+      panelLabel={intl.formatMessage(messages.panel)}
+      isComparing={comparison}
+      bar={
+        <>
+          {comparison ? null : (
+            <VideoTitle
+              title={intl.formatMessage(displaySource ? messages.original : messages.translated)}
+              locale={displaySource ? props.sourceLocale : targetLocale}
             />
-          </Rows>
-          <aside
-            aria-label={intl.formatMessage(messages.panel)}
-            className={cn(
-              "flex min-w-0 flex-col border border-border-faint bg-card",
-              // Beside the video, the list scrolls by itself and the video stays in view.
-              comparison
-                ? "@6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-9rem)]"
-                : "@3xl:sticky @3xl:top-0 @3xl:max-h-[calc(100dvh-9rem)]",
-            )}
-          >
-            {props.canEdit ? null : (
-              <Box padding="2u" paddingBottom="0">
+          )}
+          <Box pushToEnd>
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {props.actions}
+              {targetSrc ? (
+                <Button variant="outline" size="xs" render={<a href={targetSrc} download />}>
+                  {intl.formatMessage(messages.download)}
+                </Button>
+              ) : null}
+            </Row>
+          </Box>
+        </>
+      }
+      stage={
+        <>
+          {renderVideo("source")}
+          {renderVideo("target")}
+        </>
+      }
+      tools={
+        draft.elements.length || (canCompare && !comparison) ? (
+          <>
+            {draft.elements.length ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-pressed={showFrames}
+                onClick={() => setShowFrames(!showFrames)}
+              >
+                {intl.formatMessage(
+                  showFrames ? imageViewerMessages.hideLayers : imageViewerMessages.showLayers,
+                )}
+              </Button>
+            ) : null}
+            {canCompare && !comparison ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-pressed={compare.held}
+                {...compare.buttonProps}
+              >
+                {intl.formatMessage(imageViewerMessages.holdToCompare)}
+                <Shortcut keys={HOLD_TO_COMPARE_KEY} />
+              </Button>
+            ) : null}
+          </>
+        ) : null
+      }
+      time={
+        <VideoTimeline
+          time={time}
+          duration={duration}
+          isPlaying={isPlaying}
+          hasSound={hasSound}
+          disabled={!duration || extracting}
+          original={{ locale: props.sourceLocale, sound: sourceSound }}
+          translation={targetSrc ? { locale: targetLocale, sound: targetSound } : null}
+          heard={displaySource || compare.held ? "original" : "translation"}
+          onHeardChange={(heard) => changeView(heard === "original" ? "source" : "target")}
+          elements={draft.elements}
+          selectedId={selectedId}
+          stateOf={stateOf}
+          onSeek={seek}
+          onPlayPause={togglePlaying}
+          onSoundChange={setHasSound}
+          onFullscreen={() => {
+            // A video on the whole screen gets the browser's own controls.
+            void videoOf(activeRole)
+              ?.requestFullscreen?.()
+              .catch(() => undefined);
+          }}
+          onOpenText={openText}
+          readTime={() => videoOf(activeRole)?.currentTime}
+        />
+      }
+      panel={
+        <>
+          {props.canEdit ? null : (
+            <Box padding="2u" paddingBottom="0">
+              {props.needsReviewer ? (
+                <AskReviewerNote />
+              ) : (
                 <LockedNote kind="viewOnly">
                   <FormattedMessage {...messages.askToChange} />
                 </LockedNote>
-              </Box>
-            )}
-            {refinements.status === "loading" ? (
-              <Box padding="2u">
-                <Spinner />
-              </Box>
-            ) : refinements.failure === "load" ? null : (
-              <ContentEditorVideoInspector
-                draft={draft}
-                onChange={setDraft}
-                texts={{
-                  id: listId,
-                  sourceLocale: props.sourceLocale,
-                  targetLocale,
-                  selectedId,
-                  time,
-                  stateOf,
-                  onSelect: selectText,
-                  onChange: (id, change) =>
-                    setDraft({
-                      ...draft,
-                      elements: draft.elements.map((element) =>
-                        element.id === id ? { ...element, ...change } : element,
-                      ),
-                    }),
-                  onRemove: (id) =>
-                    setDraft({
-                      ...draft,
-                      elements: draft.elements.filter((element) => element.id !== id),
-                    }),
-                  onRestore: (element, index) =>
-                    setDraft({
-                      ...draft,
-                      elements: inTimeOrder(draft.elements.toSpliced(index, 0, element)),
-                    }),
-                  onNext: (id) => openText(id, false),
-                  onLeave: (id) => {
-                    const frame = document.getElementById(textFrameId(listId, id));
-                    // Without a frame there is nothing to go to, only the field to leave.
-                    if (frame) frame.focus();
-                    else document.getElementById(imageTextFieldId(listId, id))?.blur();
-                  },
-                }}
-                onExtract={() => void extract()}
-                onAdd={addText}
-                canExtract={Boolean(findFrameText)}
-                frameReady={loadedSource && !mediaErrors.source}
-                extracting={extracting}
-                canEdit={props.canEdit && Boolean(props.onRegenerate)}
-                isBusy={busy}
-                tab={tab}
-                onTabChange={setTab}
-                action={
-                  refinements.canSave && props.canEdit ? (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      pending={refinements.status === "saving"}
-                      pendingLabel={intl.formatMessage(messages.saving)}
-                      disabled={!isUnsaved || busy || hasLoadFailed}
-                      onClick={() => void refinements.save()}
-                    >
-                      {intl.formatMessage(messages.save)}
-                    </Button>
-                  ) : null
-                }
-              />
-            )}
-            {refinements.failure ? (
-              <>
-                <Separator />
-                <Box padding="2u">
-                  <Rows spacing="1u">
-                    <Text role="alert" size="small" tone="critical">
-                      {intl.formatMessage(
-                        {
-                          load: messages.loadError,
-                          save: messages.saveError,
-                          conflict: messages.conflict,
-                        }[refinements.failure],
-                      )}
-                    </Text>
-                    <Row spacing="0" width="auto" constrainChildren={false}>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          if (hasLoadFailed) refinements.reload();
-                          else void refinements.save();
-                        }}
-                      >
-                        {intl.formatMessage(
-                          refinements.failure === "conflict"
-                            ? messages.reload
-                            : imageViewerMessages.retry,
-                        )}
-                      </Button>
-                    </Row>
-                  </Rows>
-                </Box>
-              </>
-            ) : null}
-            {props.canEdit ? (
-              <>
-                <Separator />
-                <Box display="flex" flexDirection="column" spacing="1.5u" padding="2u">
-                  {error ? (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  ) : null}
-                  {notice ? (
-                    <Text role="status" size="small" tone="subtle">
-                      {notice}
-                    </Text>
-                  ) : null}
-                  {tooLong ? (
-                    <Alert variant="destructive">
-                      <AlertDescription>{intl.formatMessage(messages.length)}</AlertDescription>
-                    </Alert>
-                  ) : null}
-                  {props.onRegenerate && props.aiCost ? (
-                    <>
-                      {isShortOfCredit(props.aiCost) ? (
-                        <Alert intent="warning" size="compact" announce="polite">
-                          <AlertDescription>
-                            <AiCostWarning cost={props.aiCost} />
-                          </AlertDescription>
-                        </Alert>
-                      ) : null}
-                      <Text tagName="div" size="small" tone="subtle">
-                        <AiCostLine cost={props.aiCost} />
-                      </Text>
-                    </>
-                  ) : null}
-                  {props.aiCost && isOutOfCredit(props.aiCost) && !generating ? (
-                    <ChangePlanButton cost={props.aiCost} />
-                  ) : props.onRegenerate ? (
-                    <Button
-                      pending={generating || props.isBusy}
-                      pendingLabel={intl.formatMessage(messages.generating)}
-                      disabled={
-                        !editable ||
-                        !sourceSrc ||
-                        props.isLoading ||
-                        tooLong ||
-                        hasLoadFailed ||
-                        refinements.status === "saving"
-                      }
-                      onClick={() => void generate()}
-                    >
-                      <UnicornIcon data-icon="inline-start" aria-hidden />
-                      {isShortOfCredit(props.aiCost) ? (
-                        <StartAnyway />
-                      ) : (
-                        intl.formatMessage(targetSrc ? messages.regenerate : messages.generate)
-                      )}
-                    </Button>
-                  ) : null}
-                  <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
+              )}
+            </Box>
+          )}
+          {refinements.status === "loading" ? (
+            <Box padding="2u">
+              <Spinner />
+            </Box>
+          ) : refinements.failure === "load" ? null : (
+            <ContentEditorVideoInspector
+              draft={draft}
+              onChange={setDraft}
+              texts={{
+                id: listId,
+                sourceLocale: props.sourceLocale,
+                targetLocale,
+                selectedId,
+                stateOf,
+                onSelect: selectText,
+                onChange: (id, change) =>
+                  setDraft({
+                    ...draft,
+                    elements: draft.elements.map((element) =>
+                      element.id === id ? { ...element, ...change } : element,
+                    ),
+                  }),
+                onRemove: (id) =>
+                  setDraft({
+                    ...draft,
+                    elements: draft.elements.filter((element) => element.id !== id),
+                  }),
+                onRestore: (element, index) =>
+                  setDraft({
+                    ...draft,
+                    elements: inTimeOrder(draft.elements.toSpliced(index, 0, element)),
+                  }),
+                onNext: (id) => openText(id, false),
+                onLeave: (id) => {
+                  const frame = document.getElementById(textFrameId(listId, id));
+                  // Without a frame there is nothing to go to, only the field to leave.
+                  if (frame) frame.focus();
+                  else document.getElementById(imageTextFieldId(listId, id))?.blur();
+                },
+                agentChangeOf: (id, number) => (
+                  <AgentWordChange
+                    words={agentWords}
+                    id={id}
+                    number={number}
+                    locale={targetLocale}
+                    disabled={busy}
+                  />
+                ),
+              }}
+              onExtract={() => void extract()}
+              onAdd={addText}
+              canExtract={Boolean(findFrameText)}
+              frameReady={loadedSource && !mediaErrors.source}
+              extracting={extracting}
+              canEdit={props.canEdit && Boolean(props.onRegenerate)}
+              isBusy={busy}
+              tab={tab}
+              onTabChange={setTab}
+              action={
+                refinements.canSave && props.canEdit ? (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    pending={refinements.status === "saving"}
+                    pendingLabel={intl.formatMessage(messages.saving)}
+                    disabled={!isUnsaved || busy || hasLoadFailed}
+                    onClick={() => void refinements.save()}
+                  >
+                    {intl.formatMessage(messages.save)}
+                  </Button>
+                ) : null
+              }
+            />
+          )}
+          {refinements.failure ? (
+            <Box border="top" borderTone="faint" padding="2u">
+              <Rows spacing="1u">
+                <Text role="alert" size="small" tone="critical">
+                  {intl.formatMessage(
+                    {
+                      load: messages.loadError,
+                      save: messages.saveError,
+                      conflict: messages.conflict,
+                    }[refinements.failure],
+                  )}
+                </Text>
+                <Row spacing="0" width="auto" constrainChildren={false}>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      if (hasLoadFailed) refinements.reload();
+                      else void refinements.save();
+                    }}
+                  >
                     {intl.formatMessage(
-                      !props.onRegenerate
-                        ? messages.unavailable
-                        : !needsVersion
-                          ? messages.generateHint
-                          : !refinements.canSave
-                            ? messages.draftHint
-                            : isUnsaved
-                              ? messages.unsavedHint
-                              : messages.savedHint,
+                      refinements.failure === "conflict"
+                        ? messages.reload
+                        : imageViewerMessages.retry,
                     )}
+                  </Button>
+                </Row>
+              </Rows>
+            </Box>
+          ) : null}
+          {props.agent && props.canEdit && agentTexts[0] ? (
+            <AskAgent
+              agent={props.agent}
+              words={agentWords}
+              pickedNumber={(agentTexts.find((text) => text.isPicked) ?? agentTexts[0]).number}
+              disabled={busy || hasLoadFailed}
+            />
+          ) : null}
+          {props.canEdit ? (
+            <NextStep
+              hint={intl.formatMessage(
+                !props.onRegenerate
+                  ? messages.unavailable
+                  : !needsVersion
+                    ? messages.generateHint
+                    : !refinements.canSave
+                      ? messages.draftHint
+                      : isUnsaved
+                        ? messages.unsavedHint
+                        : messages.savedHint,
+              )}
+            >
+              {error ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : null}
+              {notice ? (
+                <Text role="status" size="small" tone="subtle">
+                  {notice}
+                </Text>
+              ) : null}
+              {tooLong ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{intl.formatMessage(messages.length)}</AlertDescription>
+                </Alert>
+              ) : null}
+              {props.onRegenerate && props.aiCost ? (
+                <>
+                  {isShortOfCredit(props.aiCost) ? (
+                    <Alert intent="warning" size="compact" announce="polite">
+                      <AlertDescription>
+                        <AiCostWarning cost={props.aiCost} />
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
+                  <Text tagName="div" size="small" tone="subtle">
+                    <AiCostLine cost={props.aiCost} />
                   </Text>
-                </Box>
-              </>
-            ) : null}
-          </aside>
-        </div>
-      </div>
-    </Box>
+                </>
+              ) : null}
+              {props.aiCost && isOutOfCredit(props.aiCost) && !generating ? (
+                <PlanWayOutButton wayOut={aiCreditWayOut(props.aiCost)} />
+              ) : props.onRegenerate ? (
+                <Button
+                  variant={targetSrc && !needsVersion ? "outline" : "default"}
+                  pending={generating || props.isBusy}
+                  pendingLabel={intl.formatMessage(messages.generating)}
+                  disabled={
+                    !editable ||
+                    !sourceSrc ||
+                    props.isLoading ||
+                    tooLong ||
+                    hasLoadFailed ||
+                    refinements.status === "saving"
+                  }
+                  onClick={() => void generate()}
+                >
+                  <UnicornIcon data-icon="inline-start" aria-hidden />
+                  {isShortOfCredit(props.aiCost) ? (
+                    <StartAnyway />
+                  ) : (
+                    intl.formatMessage(
+                      !targetSrc
+                        ? messages.generate
+                        : needsVersion
+                          ? messages.update
+                          : messages.regenerate,
+                    )
+                  )}
+                </Button>
+              ) : null}
+            </NextStep>
+          ) : null}
+        </>
+      }
+    />
   );
 }

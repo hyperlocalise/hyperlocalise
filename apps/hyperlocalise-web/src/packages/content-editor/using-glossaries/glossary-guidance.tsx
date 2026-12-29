@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
-import { GlossariesIcon } from "@/components/ui/app-icons";
+import { PlusIcon } from "@phosphor-icons/react";
+import { BackIcon, GlossariesIcon } from "@/components/ui/app-icons";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -363,7 +363,7 @@ export function ContentEditorGlossaryGuidance({
             aria-label={intl.formatMessage(glossaryGuidanceMessages.addToGlossaryBack)}
             onClick={() => setAddingConcept(null)}
           >
-            <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+            <BackIcon />
           </Button>
           <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
             <FormattedMessage {...addToGlossaryMessages.addToGlossaryTitle} />
@@ -424,7 +424,7 @@ export function ContentEditorGlossaryGuidance({
                   paddingX="3u"
                   textAlign="center"
                 >
-                  <GlossariesIcon className="size-7 text-muted-foreground" aria-hidden="true" />
+                  <GlossariesIcon className="size-6 text-muted-foreground" aria-hidden="true" />
                   <GlossaryGuidanceEmptyState sourceText={sourceText} />
                 </Box>
               ) : (

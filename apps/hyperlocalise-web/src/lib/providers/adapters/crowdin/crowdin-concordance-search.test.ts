@@ -274,7 +274,7 @@ describe("crowdinTmsProvider.loadStyleGuideForAgent", () => {
             {
               data: {
                 id: 2,
-                name: "Disabled",
+                name: "Turned off",
                 action: "assist",
                 isEnabled: false,
                 config: { prompt: "Ignore" },

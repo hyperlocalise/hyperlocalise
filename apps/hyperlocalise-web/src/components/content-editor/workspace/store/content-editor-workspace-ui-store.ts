@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { StudioView } from "@/packages/content-editor/arranging-pictures/use-studio-keys";
 import { makeAutoObservable } from "mobx";
 
 import type { SegmentActivityFilter } from "@/packages/content-editor/viewing-activity/activity-kinds";
@@ -29,6 +30,7 @@ import {
   readContentEditorOneLine,
   readContentEditorNearbyStrings,
   readContentEditorContextNotes,
+  readContentEditorHiddenTmMatchDetails,
   readContentEditorScreenshotColumn,
   readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
@@ -41,6 +43,7 @@ import {
   writeContentEditorOneLine,
   writeContentEditorNearbyStrings,
   writeContentEditorContextNotes,
+  writeContentEditorHiddenTmMatchDetails,
   writeContentEditorScreenshotColumn,
   writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
@@ -51,6 +54,7 @@ import {
 import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
+import type { ContentEditorTmMatchDetail } from "@/packages/content-editor/reusing-translations/tm-match-details";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -131,6 +135,9 @@ export class ContentEditorWorkspaceUiStore {
   showNearbyStrings = readContentEditorNearbyStrings();
   /** Show each string's context note under its source text. */
   showContextNotes = readContentEditorContextNotes();
+  /** The details that memory matches leave out. */
+  hiddenTmMatchDetails: readonly ContentEditorTmMatchDetail[] =
+    readContentEditorHiddenTmMatchDetails();
   /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
   showSpaces = readContentEditorShowSpaces();
   /** Show what changed in the open string's translation, kept while moving between strings. */
@@ -152,6 +159,8 @@ export class ContentEditorWorkspaceUiStore {
   fileViewImageLayersDirty = false;
   /** Video editor has unsaved edits that should block approve. */
   fileViewVideoDirty = false;
+  /** How much room the open image or video gets. */
+  pictureView: StudioView = "studio";
   /** Document/HTML editor has unsaved edits that should block approve. */
   fileViewDocumentReviewBlocked = true;
   /** Generate/regenerate instructions dialog is open. */
@@ -302,6 +311,17 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorContextNotes(show);
   }
 
+  setTmMatchDetailShown(detail: ContentEditorTmMatchDetail, shown: boolean) {
+    if (this.hiddenTmMatchDetails.includes(detail) !== shown) {
+      return;
+    }
+
+    this.hiddenTmMatchDetails = shown
+      ? this.hiddenTmMatchDetails.filter((hidden) => hidden !== detail)
+      : [...this.hiddenTmMatchDetails, detail];
+    writeContentEditorHiddenTmMatchDetails(this.hiddenTmMatchDetails);
+  }
+
   setTrackChanges(track: boolean) {
     if (this.trackChanges === track) {
       return;
@@ -398,6 +418,10 @@ export class ContentEditorWorkspaceUiStore {
     this.fileViewVideoDirty = false;
     this.fileViewDocumentReviewBlocked = true;
     this.fileViewGenerateDialogOpen = false;
+  }
+
+  setPictureView(view: StudioView) {
+    this.pictureView = view;
   }
 
   setFileViewImageLayersDirty(dirty: boolean) {

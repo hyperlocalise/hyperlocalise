@@ -21,6 +21,13 @@ import {
 
 import { HyperlabExperimentActivity } from "./experiment-activity";
 
+const person = (displayName: string) => ({
+  kind: "user",
+  userId: displayName,
+  displayName,
+  credentialId: null,
+});
+
 const meta = {
   title: "Packages/Hyperlab/Editing experiments/HyperlabExperimentActivity",
   component: HyperlabExperimentActivity,
@@ -30,28 +37,29 @@ const meta = {
       {
         id: "3",
         createdAt: "2026-09-08T04:30:00.000Z",
-        eventType: "experiment.updated",
-        actorName: "Ana Silva",
+        eventType: "hyperlab_experiment_status_changed",
+        actor: person("Ana Silva"),
         status: "active",
       },
       {
         id: "2",
         createdAt: "2026-09-07T10:00:00.000Z",
-        eventType: "experiment.updated",
-        actorName: "Ken Mori",
+        eventType: "hyperlab_experiment_updated",
+        actor: person("Ken Mori"),
         part: "flags",
       },
       {
         id: "1",
         createdAt: "2026-09-06T09:00:00.000Z",
-        eventType: "experiment.created",
-        actorName: null,
+        eventType: "hyperlab_experiment_created",
+        actor: null,
       },
     ]),
     isForbidden: false,
     hasMore: true,
     isLoadingMore: false,
     onLoadMore: fn(),
+    now: Date.parse("2026-09-08T15:00:00.000Z"),
   },
 } satisfies Meta<typeof HyperlabExperimentActivity>;
 

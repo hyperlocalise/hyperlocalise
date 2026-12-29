@@ -107,7 +107,9 @@ export function selectOverviewAssignments(jobs: readonly JobRow[], now: number):
   return jobs
     .filter(
       (job) =>
-        !isClosedJobStatus(job.status) && !isStaleJob({ ...job, dueDate: jobDueDate(job) }, now),
+        !isClosedJobStatus(job.status) &&
+        !job.failureSettled &&
+        !isStaleJob({ ...job, dueDate: jobDueDate(job) }, now),
     )
     .toSorted(
       (a, b) =>

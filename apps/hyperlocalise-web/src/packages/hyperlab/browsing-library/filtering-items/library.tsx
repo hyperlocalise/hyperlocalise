@@ -12,20 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useState, type ReactNode } from "react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
+import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { PageActions } from "@/components/ui/page-actions";
-import { SearchField } from "@/components/ui/search-field";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { useTableLayout } from "@/components/ui/use-table-layout";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
-  ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
   ViewToolbarViews,
   type ViewToolbarActiveFilter,
@@ -36,19 +34,19 @@ import {
   experimentState,
 } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { EXPERIMENT_STATE_MESSAGES } from "@/packages/hyperlab/running-experiments/status-badge";
-import { HyperlabEmptyState } from "@/packages/hyperlab/showing-pages/empty-state";
-import { HyperlabTable, HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
 import {
   usageOf,
   usedInProject,
   type HyperlabUsage,
 } from "@/packages/hyperlab/tracking-usage/usage";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/create-flag-dialog.messages";
 
 import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
 
@@ -56,51 +54,44 @@ type FilterField = "state" | "kind";
 
 type Filters = { query: string; state: string | null; kind: string | null };
 
-type LibraryOrder = "updated" | "name" | "usage";
-
 const NO_FILTERS: Filters = { query: "", state: null, kind: null };
 
-/** The views, filters, sort order and pages of one shared library. */
+/** The views, filters and pages of one shared library. The latest change is first. */
 export function HyperlabLibrary<T extends LibraryItem>({
+  listId,
+  things,
+  ariaLabel,
   items,
   projectId,
-  nameOf,
   searchTextOf,
   kinds,
   searchLabel,
-  headers,
-  renderRow,
+  columns,
   createAction,
   footer,
 }: {
+  /** For `useTableLayout`. */
+  listId: string;
+  things: "flags" | "audiences";
+  ariaLabel: string;
   items: readonly T[];
   projectId?: string;
-  nameOf: (item: T) => string;
   searchTextOf: (item: T) => string;
   kinds?: { labels: Record<string, MessageDescriptor>; of: (item: T) => string };
   searchLabel: MessageDescriptor;
-  headers: ReactNode[];
-  renderRow: (item: T) => ReactNode;
+  columns: readonly GroupedTableColumn<T>[];
   createAction: ReactNode;
   footer: ReactNode;
 }) {
   const intl = useIntl();
   const [view, setView] = useState("workspace");
   const [filters, setFilters] = useState(NO_FILTERS);
-  const [order, setOrder] = useState<LibraryOrder>("updated");
-  const [descending, setDescending] = useState(true);
-  const [page, setPage] = useState(1);
+  const table = useTableLayout(listId);
 
-  const updateFilters = (next: Partial<Filters>) => {
+  const updateFilters = (next: Partial<Filters>) =>
     setFilters((current) => ({ ...current, ...next }));
-    setPage(1);
-  };
-  const reset = () => {
-    setView("workspace");
-    updateFilters(NO_FILTERS);
-  };
 
-  const query = filters.query.trim().toLocaleLowerCase();
+  // The latest change is first, until people sort by a column.
   const visible = items
     .filter((item) => {
       const usage = usageOf(item);
@@ -110,21 +101,10 @@ export function HyperlabLibrary<T extends LibraryItem>({
         (!filters.state ||
           usage.experiments.some((experiment) => experimentState(experiment) === filters.state)) &&
         (!filters.kind || kinds?.of(item) === filters.kind) &&
-        searchTextOf(item).toLocaleLowerCase().includes(query)
+        matchesWords(filters.query, [searchTextOf(item)])
       );
     })
-    .sort((left, right) => {
-      const byName = nameOf(left).localeCompare(nameOf(right), intl.locale);
-      const compared =
-        order === "name"
-          ? byName
-          : order === "usage"
-            ? usageOf(left).experiments.length - usageOf(right).experiments.length
-            : left.updatedAt.localeCompare(right.updatedAt);
-      return (descending ? -compared : compared) || byName;
-    });
-  const current = paginate(visible, page);
-
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   const categories: ViewToolbarFilterCategory<FilterField>[] = [
     {
       id: "state",
@@ -148,7 +128,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
       : []),
   ];
   const activeFilters: ViewToolbarActiveFilter<FilterField | "query">[] = [
-    ...(query
+    ...(filters.query.trim()
       ? [
           {
             id: "query",
@@ -175,94 +155,84 @@ export function HyperlabLibrary<T extends LibraryItem>({
 
   return (
     <Rows spacing="1.5u">
-      <Rows spacing="0">
-        <ViewToolbar variant="page">
-          <ViewToolbarViews
-            views={[
-              {
-                id: "workspace",
-                label: intl.formatMessage(messages.viewWorkspace),
-                kind: "system",
-              },
-              ...(projectId === undefined
-                ? []
-                : [
-                    {
-                      id: "project",
-                      label: intl.formatMessage(messages.viewProject),
-                      kind: "system" as const,
-                    },
-                  ]),
-              { id: "unused", label: intl.formatMessage(messages.viewUnused), kind: "system" },
-            ]}
-            selectedViewId={view}
-            onSelectView={(next) => {
-              setView(next);
-              setPage(1);
-            }}
-          />
-          <ViewToolbarControls>
-            <SearchField
-              pageSearch
-              size="compact"
-              width="small"
-              value={filters.query}
-              onValueChange={(query) => updateFilters({ query })}
-              label={intl.formatMessage(searchLabel)}
-              placeholder={intl.formatMessage(searchLabel)}
-            />
-            <ViewToolbarFilterMenu
-              categories={categories}
-              selectedValues={{
-                ...(filters.state ? { state: [filters.state] } : {}),
-                ...(filters.kind ? { kind: [filters.kind] } : {}),
-              }}
-              onToggleValue={(field, value) =>
-                updateFilters({ [field]: filters[field] === value ? null : value })
-              }
-              activeCount={(filters.state ? 1 : 0) + (filters.kind ? 1 : 0)}
-            />
-            <ViewToolbarDisplayMenu
-              orderOptions={[
-                { value: "updated", label: intl.formatMessage(messages.orderUpdated) },
-                { value: "name", label: intl.formatMessage(messages.orderName) },
-                { value: "usage", label: intl.formatMessage(messages.orderUsage) },
+      <SearchMatchProvider matcher={wordsMatcher(filters.query)}>
+        <ListToolbar
+          views={
+            <ViewToolbarViews
+              views={[
+                {
+                  id: "workspace",
+                  label: intl.formatMessage(messages.viewWorkspace),
+                  kind: "system",
+                },
+                ...(projectId === undefined
+                  ? []
+                  : [
+                      {
+                        id: "project",
+                        label: intl.formatMessage(messages.viewProject),
+                        kind: "system" as const,
+                      },
+                    ]),
+                { id: "unused", label: intl.formatMessage(messages.viewUnused), kind: "system" },
               ]}
-              orderBy={order}
-              onOrderByChange={(next) => {
-                setOrder(next);
-                setDescending(next !== "name");
-              }}
-              orderDirection={descending ? "desc" : "asc"}
-              onOrderDirectionToggle={() => setDescending((value) => !value)}
+              selectedViewId={view}
+              onSelectView={setView}
             />
-            {createAction ? <PageActions>{createAction}</PageActions> : null}
-          </ViewToolbarControls>
-        </ViewToolbar>
-        <ViewToolbarActiveFilters
-          variant="page"
-          filters={activeFilters}
-          onRemove={(field) => updateFilters({ [field]: field === "query" ? "" : null })}
-          onClearAll={() => updateFilters(NO_FILTERS)}
-        />
-      </Rows>
-      {visible.length === 0 ? (
-        <HyperlabEmptyState
-          title={<FormattedMessage {...messages.noMatches} />}
-          description={<FormattedMessage {...messages.noMatchesHint} />}
-          action={
-            <Button type="button" size="sm" variant="outline" onClick={reset}>
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
           }
+          search={{
+            value: filters.query,
+            onChange: (query) => updateFilters({ query }),
+            label: intl.formatMessage(searchLabel),
+            placeholder: intl.formatMessage(searchLabel),
+          }}
+          controls={
+            <>
+              <ViewToolbarFilterMenu
+                categories={categories}
+                selectedValues={{
+                  ...(filters.state ? { state: [filters.state] } : {}),
+                  ...(filters.kind ? { kind: [filters.kind] } : {}),
+                }}
+                onToggleValue={(field, value) =>
+                  updateFilters({ [field]: filters[field] === value ? null : value })
+                }
+                activeCount={(filters.state ? 1 : 0) + (filters.kind ? 1 : 0)}
+              />
+              <TableColumnsMenu columns={columns} table={table} />
+            </>
+          }
+          actions={createAction}
+        >
+          <ViewToolbarActiveFilters
+            variant="page"
+            filters={activeFilters}
+            onRemove={(field) => updateFilters({ [field]: field === "query" ? "" : null })}
+            onClearAll={() => updateFilters(NO_FILTERS)}
+          />
+        </ListToolbar>
+      </SearchMatchProvider>
+      {visible.length === 0 ? (
+        <NothingFound
+          things={things}
+          query={filters.query}
+          isFiltered={view !== "workspace" || filters.state !== null || filters.kind !== null}
+          onClearSearch={() => updateFilters({ query: "" })}
+          onClearFilters={() => {
+            setView("workspace");
+            updateFilters({ ...NO_FILTERS, query: filters.query });
+          }}
         />
       ) : (
-        <>
-          <HyperlabTable rows="stack" headers={headers}>
-            {current.items.map(renderRow)}
-          </HyperlabTable>
-          <ListPagination page={current} onPageChange={setPage} />
-        </>
+        <ListTable
+          ariaLabel={ariaLabel}
+          columns={columns}
+          table={table}
+          rows={visible}
+          things="libraryItems"
+          resetKey={JSON.stringify([view, filters])}
+          getRowId={(item) => item.id}
+        />
       )}
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         {footer}
@@ -271,21 +241,15 @@ export function HyperlabLibrary<T extends LibraryItem>({
   );
 }
 
-export function UpdatedCell({ value }: { value: string }) {
+/** When an item last changed, as the last column of its library. */
+export function useUpdatedColumn<T extends LibraryItem>(): GroupedTableColumn<T> {
   const intl = useIntl();
-  return (
-    <HyperlabTableCell label={<FormattedMessage {...audienceLibraryMessages.columnUpdated} />}>
-      <time dateTime={value} className="whitespace-nowrap">
-        {intl.formatDate(value, { dateStyle: "medium" })}
-      </time>
-    </HyperlabTableCell>
-  );
-}
-
-export function ChevronCell() {
-  return (
-    <HyperlabTableCell width="icon" tone="subtlest" stackAtEnd>
-      <CaretRightIcon aria-hidden className="rtl:rotate-180" />
-    </HyperlabTableCell>
-  );
+  return {
+    id: "updated",
+    label: intl.formatMessage(audienceLibraryMessages.columnUpdated),
+    kind: "date",
+    ...TIME_COLUMN_SIZE,
+    sortValue: (item) => Date.parse(item.updatedAt),
+    cell: (item) => <RelativeTime value={item.updatedAt} />,
+  };
 }

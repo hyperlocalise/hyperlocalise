@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConceptPicture } from "@/packages/glossaries/showing-pictures/concept-picture";
 import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
 import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Column } from "@/components/ui/layout/column";
@@ -369,6 +370,13 @@ export function ContentEditorGlossaryConceptCard({
               showUntranslatableBadge={isUntranslatable}
             />
           ))}
+        </Box>
+      ) : null}
+
+      {/* Shown closed as well: a picture says more about a term than its name does. */}
+      {concept.pictureUrl ? (
+        <Box paddingY="0.5u">
+          <ConceptPicture name={concept.primaryTerm} imageUrl={concept.pictureUrl} size="small" />
         </Box>
       ) : null}
 

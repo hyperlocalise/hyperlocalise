@@ -316,9 +316,13 @@ export function escapeOoxmlText(text: string): string {
   );
 }
 
+type AttributePatch = { start: number; end: number; text: string };
+
 /** Writes a part back out, regenerating pending paragraphs and copying everything else. */
 export class OoxmlRenderer {
   private readonly pending = new Map<OoxmlNode, (out: string[]) => void>();
+  /** New values for attributes of a start tag, in the order they are written. */
+  private readonly attributes = new Map<OoxmlNode, AttributePatch[]>();
   private readonly dirty = new Set<OoxmlNode>();
   private readonly parentOf = new Map<OoxmlNode, OoxmlNode>();
 
@@ -337,12 +341,22 @@ export class OoxmlRenderer {
 
   replace(node: OoxmlNode, write: (out: string[]) => void) {
     this.pending.set(node, write);
-    for (
-      let parent = this.parentOf.get(node);
-      parent && !this.dirty.has(parent);
-      parent = this.parentOf.get(parent)
-    ) {
-      this.dirty.add(parent);
+    this.markDirty(this.parentOf.get(node));
+  }
+
+  /** Writes `patch.text` over that part of the node's start tag. */
+  replaceAttribute(node: OoxmlNode, patch: AttributePatch) {
+    const patches = [...(this.attributes.get(node) ?? []), patch];
+    this.attributes.set(
+      node,
+      patches.toSorted((a, b) => a.start - b.start),
+    );
+    this.markDirty(node);
+  }
+
+  private markDirty(from: OoxmlNode | undefined) {
+    for (let node = from; node && !this.dirty.has(node); node = this.parentOf.get(node)) {
+      this.dirty.add(node);
     }
   }
 
@@ -361,6 +375,10 @@ export class OoxmlRenderer {
       return;
     }
     let pos = node.start;
+    for (const patch of this.attributes.get(node) ?? []) {
+      out.push(this.content.slice(pos, patch.start), patch.text);
+      pos = patch.end;
+    }
     for (const child of node.children) {
       out.push(this.content.slice(pos, child.start));
       this.render(out, child);

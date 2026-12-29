@@ -98,7 +98,7 @@ async function choosePretranslation(name: string) {
 
 const submit = () => userEvent.click(screen.getByRole("button", { name: "Translate with agent" }));
 
-const AI_FILL = /Strings without a memory match go to AI/;
+const AI_FILL = /Strings without a TM match go to AI/;
 
 describe("CreateTranslationJobDialog", () => {
   afterEach(() => {
@@ -180,7 +180,7 @@ describe("CreateTranslationJobDialog", () => {
     await choosePretranslation("Change for this job");
     expect(await screen.findByRole("checkbox", { name: AI_FILL })).toBeInTheDocument();
     expect(
-      screen.queryByRole("checkbox", { name: /Save 100% memory matches as approved/ }),
+      screen.queryByRole("checkbox", { name: /Save 100% TM matches as approved/ }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("checkbox", { name: /Lock the strings that are confirmed/ }),

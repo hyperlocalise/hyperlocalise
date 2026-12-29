@@ -120,4 +120,9 @@ export const availabilityMessages = defineMessages({
     id: "QZBr8D5URU",
     description: "Error in the availability dialog",
   },
+  daysRequired: {
+    defaultMessage: "Choose the first and the last day.",
+    id: "EUu3S+kN3t",
+    description: "Error when time away is added without both days",
+  },
 });

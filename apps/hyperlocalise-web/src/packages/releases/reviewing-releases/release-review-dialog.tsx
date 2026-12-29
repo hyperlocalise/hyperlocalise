@@ -23,12 +23,14 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { ReleaseLoad } from "@/packages/releases/browsing-distributions/release-load";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { PublishStatus } from "./publishing-releases/publish-status";
 import { ReleaseReceiptView } from "./publishing-releases/release-receipt";
@@ -151,16 +153,13 @@ export function ReleaseReviewDialog({
             {...messages.comparedWithLive}
             values={{
               sequence: review.baseline.sequence,
-              releasedAt: intl.formatDate(review.baseline.releasedAt, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              }),
+              releasedAt: formatTimestamp(review.baseline.releasedAt, intl),
             }}
           />
         ) : review ? (
           <FormattedMessage {...messages.firstRelease} />
         ) : (
-          <FormattedMessage {...messages.loading} />
+          <LoadingValue label={<FormattedMessage {...messages.loading} />} width="lg" />
         )
       }
       showDescription

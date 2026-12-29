@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const memoryImportReportMessages = defineMessages({
-  back: {
-    defaultMessage: "Back to translation memory",
-    id: "fhVxnd1XfU",
-    description: "Link from an import report to its translation memory",
-  },
   title: {
     defaultMessage: "Import report",
     id: "WgTwa4eiEE",

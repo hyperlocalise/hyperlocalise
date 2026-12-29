@@ -13,11 +13,12 @@
 import { PROJECT_ICON_COLOR_MESSAGES } from "@/packages/projects/choosing-project-icons/project-icon-picker.messages";
 import { parseProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import type { TimelineAction, TimelineActor } from "@/components/ui/timeline";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
+import { storedGlossaryPictureId } from "@/packages/glossaries/showing-pictures/glossary-picture";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { calendarDay, calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { glossaryActivityMessages as messages } from "./glossary-changes.messages";
 
@@ -56,8 +57,10 @@ export type GlossaryHistoryEvent = {
   term?: string | null;
   locale?: string | null;
   conceptExists?: boolean;
-  /** Whether the concept can go back to how it was before this. */
+  /** Whether this change can be taken back. */
   restorable?: boolean;
+  /** Whether the values this change made can be put back, because others came after it. */
+  versionRestorable?: boolean;
   occurredAt: string;
 };
 
@@ -137,6 +140,14 @@ function iconValue(value: unknown, intl: IntlShape) {
   });
 }
 
+/** An uploaded picture, by the start of its id, because its full id says nothing to people. */
+function pictureValue(value: string, intl: IntlShape) {
+  const id = storedGlossaryPictureId(value);
+  return id
+    ? intl.formatMessage(messages.valuePicture, { code: id.replace("file_", "").slice(0, 6) })
+    : value;
+}
+
 /** A field value as people read it: languages by name, switches as On and Off. */
 export function glossaryFieldValue(field: string, value: unknown, intl: IntlShape): string {
   if (field === "icon") return iconValue(value, intl);
@@ -156,6 +167,7 @@ export function glossaryFieldValue(field: string, value: unknown, intl: IntlShap
     );
   }
   if (typeof value === "string") {
+    if (field === "figure") return pictureValue(value, intl);
     if (LOCALE_FIELDS.has(field)) return formatLocaleDisplayName(intl, value);
     return ENUM_FIELDS.has(field) ? readableEnumLabel(value) : value;
   }
@@ -302,63 +314,45 @@ function describeTermUpdate(
   return intl.formatMessage(messages.termUpdated, { fields, term });
 }
 
-export function glossaryDayLabel(value: string, intl: IntlShape, now = new Date()) {
-  const daysAgo = calendarDaysBetween(value, now, displayTimeZone(intl));
-  if (daysAgo === 0) return intl.formatMessage(messages.today);
-  if (daysAgo === 1) return intl.formatMessage(messages.yesterday);
-  return intl.formatDate(value, { dateStyle: "full" });
-}
-
-/** Splits events, newest first, into one group per day in `timeZone`. */
-export function groupGlossaryEventsByDay<Event extends { occurredAt: string }>(
-  events: readonly Event[],
-  timeZone: string,
-) {
-  const days: { key: string; occurredAt: string; events: Event[] }[] = [];
-  for (const event of events) {
-    const key = calendarDay(event.occurredAt, timeZone);
-    const last = days.at(-1);
-    if (last?.key === key) last.events.push(event);
-    else days.push({ key, occurredAt: event.occurredAt, events: [event] });
+/** What was done, for the picture beside a change. */
+export function glossaryEventAction({
+  eventType,
+  attributes,
+  category,
+}: GlossaryHistoryEvent): TimelineAction {
+  if (attributes.restoredFromEventId) return "restore";
+  switch (eventType) {
+    case "reviewed":
+      return attributes.decision === "reject" ? "fail" : "approve";
+    case "proposed":
+    case "created":
+      return "add";
+    case "imported":
+      return "import";
+    case "deleted":
+      return "remove";
+    default:
+      return category === "projects" ? "assign" : "edit";
   }
-  return days;
 }
 
-/** A run of similar entries longer than this is cut to its first ones. */
-export const HISTORY_RUN_LIMIT = 4;
-const HISTORY_RUN_SHOWN = 2;
-
-export type GlossaryHistoryRun = {
-  id: string;
-  shown: GlossaryHistoryEvent[];
-  hidden: GlossaryHistoryEvent[];
-};
+/** Who made a change. */
+export function glossaryEventActor(event: GlossaryHistoryEvent): TimelineActor {
+  return {
+    kind: "user",
+    name: event.actorDisplayName,
+    userId: event.actorUserId,
+    avatarUrl: event.actorAvatarUrl,
+  };
+}
 
 /**
- * Groups neighbouring changes one person made of one kind on one day in `timeZone`, and hides
- * most of a long run, so a bulk edit does not push everything else off the page.
+ * How to go back from a change. `version` puts back the values the change made, when others came
+ * after it. `undo` takes the newest change back, or brings a deleted term back.
  */
-export function collapseGlossaryHistoryRuns(
-  events: readonly GlossaryHistoryEvent[],
-  timeZone: string,
-): GlossaryHistoryRun[] {
-  const runs: { key: string; events: GlossaryHistoryEvent[] }[] = [];
-  for (const event of events) {
-    const key = [
-      event.actorUserId ?? event.actorDisplayName,
-      event.category ?? event.eventType,
-      calendarDay(event.occurredAt, timeZone),
-    ].join("|");
-    const last = runs.at(-1);
-    if (last?.key === key) last.events.push(event);
-    else runs.push({ key, events: [event] });
-  }
-  return runs.map((run) => {
-    const cut = run.events.length > HISTORY_RUN_LIMIT ? HISTORY_RUN_SHOWN : run.events.length;
-    return {
-      id: run.events[0]!.id,
-      shown: run.events.slice(0, cut),
-      hidden: run.events.slice(cut),
-    };
-  });
+export type GlossaryWayBack = "version" | "undo";
+
+export function glossaryWayBack(event: GlossaryHistoryEvent): GlossaryWayBack | null {
+  if (event.versionRestorable) return "version";
+  return event.restorable ? "undo" : null;
 }

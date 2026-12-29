@@ -13,6 +13,7 @@
 import type { IntlShape } from "react-intl";
 
 import { availabilityMessages as messages } from "./availability.messages";
+import { formatDay } from "@/lib/time-zone/format-timestamp";
 
 /** Away, or free to take on more work than now. */
 export type AvailabilityKind = "away" | "has_time";
@@ -64,10 +65,6 @@ export function availabilityLabel(intl: IntlShape, period: Omit<AvailabilityPeri
     });
   }
   return intl.formatMessage(isAway ? messages.awayNow : messages.hasTimeNow, {
-    day: intl.formatDate(`${period.endsOn}T00:00:00Z`, {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    }),
+    day: formatDay(period.endsOn, intl),
   });
 }

@@ -1,0 +1,127 @@
+name: Harmonia compatibility
+
+# Replays what released Iris and web clients send against this change, so that every released version
+# can still connect. See docs/contributing/protobuf.mdx.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - proto/harmonia/**
+      - internal/harmonia/**
+      - internal/harmoniafeed/**
+      - internal/harmoniagateway/**
+      - internal/harmoniaservice/**
+      - internal/contenteditor/**
+      - internal/queries/**
+      - apps/harmonia/**
+      - apps/go-svc/harmonia*
+      - apps/go-svc/testdata/harmonia-queues/**
+      - apps/hyperlocalise-web/drizzle/**
+      - apps/hyperlocalise-web/src/lib/harmonia/**
+      - apps/hyperlocalise-web/pnpm-lock.yaml
+      - go.mod
+      - .github/workflows/harmonia-compatibility.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harmonia-compatibility-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recorded-clients:
+    name: Recorded clients
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: hyperlocalise
+          POSTGRES_USER: hyperlocalise
+          POSTGRES_PASSWORD: hyperlocalise
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hyperlocalise -d hyperlocalise"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      valkey:
+        image: valkey/valkey:9
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgres://hyperlocalise:hyperlocalise@127.0.0.1:5432/hyperlocalise?sslmode=disable
+      VALKEY_URL: redis://127.0.0.1:6379
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The next step compares with the base commit.
+          fetch-depth: 0
+
+      # A recording stands for builds that people still run. New files are fine, but none may change
+      # or go.
+      - name: Check that recordings are unchanged
+        run: |
+          changed="$(git diff --no-renames --diff-filter=MTD --name-only "${BASE_SHA}...HEAD" -- \
+            'internal/harmonia/recordings/*.binpb' \
+            apps/go-svc/testdata/harmonia-queues \
+            apps/hyperlocalise-web/src/lib/harmonia/recorded-queues)"
+          if [ -n "$changed" ]; then
+            echo "::error::Recorded Harmonia clients must not change or be deleted. Restore these files, and keep the server able to read them:"
+            echo "$changed"
+            exit 1
+          fi
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+
+      - name: Bootstrap Go toolchain
+        uses: ./.github/actions/go-bootstrap
+        with:
+          go-version-file: go.mod
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1
+        with:
+          node-version: "24.24.0"
+          working-directory: apps/hyperlocalise-web
+          cache: true
+          run-install: false
+
+      - name: Install hyperlocalise-web dependencies
+        id: install
+        working-directory: apps/hyperlocalise-web
+        run: vp install --frozen-lockfile
+
+      # Each test step runs even when another failed, so one run reports everything.
+      - name: Replay connections against the schema and the gateway
+        if: "!cancelled()"
+        run: go test ./internal/harmonia/... ./internal/harmoniagateway
+
+      - name: Send stored edits with the current client
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        run: vp test run src/lib/harmonia/harmonia-client.test.ts src/lib/harmonia/indexed-db-replica.test.ts
+
+      - name: Migrate the database
+        id: migrate
+        if: "!cancelled() && steps.install.outcome == 'success'"
+        working-directory: apps/hyperlocalise-web
+        run: vp run db:migrate
+
+      - name: Apply recorded edits to a database
+        if: "!cancelled() && steps.migrate.outcome == 'success'"
+        run: go test -v -run '^TestHarmonia(AcceptsRecordedClients|ReplaysRecordedQueues)$' ./apps/go-svc
+        env:
+          # Fails, instead of skipping, without a database.
+          GO_SVC_INTEGRATION: "1"

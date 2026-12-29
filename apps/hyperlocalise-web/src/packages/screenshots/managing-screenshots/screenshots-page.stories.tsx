@@ -39,9 +39,7 @@ const meta = {
     onRetry: fn(),
     screenshots: projectScreenshotsFixture,
     total: projectScreenshotsFixture.length,
-    offset: 0,
     pageSize: 48,
-    onOffsetChange: fn(),
     query: DEFAULT_PROJECT_SCREENSHOTS_QUERY,
     onQueryChange: fn(),
     files: projectScreenshotFilesFixture,
@@ -117,7 +115,7 @@ export const Populated: Story = {
     await expect(canvas.getByText("12 strings")).toBeInTheDocument();
     await expect(canvas.getByText("4 automatic")).toBeInTheDocument();
     await expect(canvas.getByText("Matching strings")).toBeInTheDocument();
-    await expect(canvas.getByText("Added by Ada Lovelace Dec 1, 2026")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Added by Ada Lovelace Dec 1(, 2026)?$/)).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Upload screenshots" })).toBeInTheDocument();
   },
 };
@@ -173,12 +171,12 @@ export const NoResults: Story = {
     query: { ...DEFAULT_PROJECT_SCREENSHOTS_QUERY, filter: "unbound" },
   },
   play: async ({ canvas, args }) => {
-    await expect(canvas.getByText("No screenshots match")).toBeInTheDocument();
+    await expect(canvas.getByText("No screenshots match your filters")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Strings.*No strings/ })).toBeInTheDocument();
     // The empty list's own, below the one in the row of active filters.
     await userEvent.click(canvas.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
+    // What was typed stays.
     await expect(args.onQueryChange).toHaveBeenCalledWith({
-      search: "",
       filter: "all",
       source: "all",
       sourcePath: null,
@@ -273,7 +271,7 @@ export const UploadWithMatchScope: Story = {
     await userEvent.click(within(upload).getByRole("button", { name: /^Change which/ }));
     const scope = await body.findByRole("dialog", { name: "Match strings after upload" });
     await userEvent.click(within(scope).getByRole("combobox", { name: "Look for" }));
-    await userEvent.click(await body.findByRole("option", { name: "Strings I pick" }));
+    await userEvent.click(await body.findByRole("option", { name: "Strings I choose" }));
     await userEvent.click(await within(scope).findByRole("checkbox", { name: /checkout\.title/ }));
     await userEvent.click(within(scope).getByRole("button", { name: "Use these strings" }));
     await expect(args.onMatchAfterUploadScopeChange).toHaveBeenCalledWith({

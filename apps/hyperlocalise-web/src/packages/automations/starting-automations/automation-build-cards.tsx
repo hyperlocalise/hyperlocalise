@@ -79,13 +79,13 @@ function BuildCardBody({
 
 function WorkflowCard({
   access,
-  upgradeButton,
+  planNotice,
   creating,
   disabled,
   onCreate,
 }: {
   access: Exclude<AutomationWorkflowAccess, "hidden">;
-  upgradeButton: ReactNode;
+  planNotice: ReactNode;
   creating: boolean;
   /** Another workflow, such as one from a template, is being created. */
   disabled: boolean;
@@ -126,22 +126,13 @@ function WorkflowCard({
       <BuildCardBody
         {...body}
         badge={
-          access === "upgrade" ? (
-            <Badge variant="outline">
-              <FormattedMessage {...messages.workflowUpgrade} />
-            </Badge>
-          ) : (
+          access === "upgrade" ? null : (
             <PadlockIcon aria-hidden className="size-4 text-muted-foreground" />
           )
         }
         footer={
           access === "upgrade" ? (
-            <Rows spacing="1u" alignX="start">
-              <Text tagName="span" size="small" tone="subtle">
-                <FormattedMessage {...accessMessages.workflowUpgradeNote} />
-              </Text>
-              {upgradeButton}
-            </Rows>
+            planNotice
           ) : (
             <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...accessMessages.workflowRestrictedNote} />
@@ -158,7 +149,7 @@ export function AutomationBuildCards({
   agentHref,
   renderLink,
   workflowAccess,
-  upgradeButton,
+  planNotice,
   creatingWorkflow = false,
   disabled = false,
   createFailure,
@@ -167,8 +158,8 @@ export function AutomationBuildCards({
   agentHref: string;
   renderLink: AutomationLinkRenderer;
   workflowAccess: AutomationWorkflowAccess;
-  /** Offered with the workflow card on a plan without workflows. */
-  upgradeButton: ReactNode;
+  /** Says which plan has workflows, on the card of a workspace without them. */
+  planNotice: ReactNode;
   creatingWorkflow?: boolean;
   /** Another workflow, such as one from a template, is being created. */
   disabled?: boolean;
@@ -199,7 +190,7 @@ export function AutomationBuildCards({
         <Rows spacing="1u">
           <WorkflowCard
             access={workflowAccess}
-            upgradeButton={upgradeButton}
+            planNotice={planNotice}
             creating={creatingWorkflow}
             disabled={disabled || creatingWorkflow}
             onCreate={onCreateWorkflow}

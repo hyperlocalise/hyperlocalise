@@ -222,9 +222,9 @@ describe("WorkspaceMemoryEntries", () => {
     sessionStorage.clear();
   });
 
-  it("opens a saved view with its search, from the first page", async () => {
+  it("opens a saved view with its search", async () => {
     const user = userEvent.setup();
-    navigation.search = "search=invoice&cursor=cursor-2";
+    navigation.search = "search=invoice";
     apiMocks.savedViews = [
       {
         id: "view_1",
@@ -289,7 +289,7 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByText("No entries match this search.")).toBeInTheDocument();
+      expect(screen.getByText("No TM entries match “invoice”")).toBeInTheDocument();
     });
     expect(apiMocks.listEntries).toHaveBeenCalledWith(
       "acme",
@@ -325,7 +325,7 @@ describe("WorkspaceMemoryEntries", () => {
     expect(apiMocks.listEntries).toHaveBeenCalledTimes(2);
   });
 
-  it("pages forward with the server cursor and can return to the first page", async () => {
+  it("adds the next entries below the ones that show", async () => {
     const user = userEvent.setup();
     const first = createEntry({
       id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -363,42 +363,13 @@ describe("WorkspaceMemoryEntries", () => {
       expect(screen.getByText("First page")).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Show 1 more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Second page")).toBeInTheDocument();
     });
-    expect(navigation.replace).toHaveBeenCalledWith(expect.stringContaining("cursor=cursor-2"), {
-      scroll: false,
-    });
-    expect(screen.getByRole("button", { name: "Previous" })).toBeEnabled();
-
-    await user.click(screen.getByRole("button", { name: "Previous" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("First page")).toBeInTheDocument();
-    });
-  });
-
-  it("disables Previous on a deep-linked page when the cursor stack is missing", async () => {
-    navigation.search = "cursor=cursor-3";
-    apiMocks.listEntries.mockResolvedValue(
-      jsonResponse(
-        createPage([createEntry({ sourceText: "Deep page" })], {
-          total: 150,
-          nextCursor: "cursor-4",
-          pagination: { limit: 50, returned: 1, hasMore: true },
-        }),
-      ),
-    );
-
-    renderExplorer();
-
-    await waitFor(() => {
-      expect(screen.getByText("Deep page")).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+    expect(screen.getByText("First page")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
   });
 
   it("restores search, filters, and sort from the URL", async () => {
@@ -481,13 +452,13 @@ describe("WorkspaceMemoryEntries", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
 
     resolveStale?.(jsonResponse(createPage([createEntry({ sourceText: "Stale checkout" })])));
 
     await waitFor(() => {
-      expect(screen.getByText("Invoice latest")).toBeInTheDocument();
+      expect(screen.getByText("Invoice", { selector: "mark" })).toBeInTheDocument();
     });
     expect(screen.queryByText("Stale checkout")).not.toBeInTheDocument();
   });
@@ -525,8 +496,8 @@ describe("WorkspaceMemoryEntries", () => {
     expect(screen.getByText("Checkout")).toBeInTheDocument();
   });
 
-  it("resets an invalid cursor to the first page", async () => {
-    navigation.search = "cursor=expired";
+  it("starts again when the place in the list is no longer valid", async () => {
+    const user = userEvent.setup();
     apiMocks.listEntries.mockImplementation(
       async (_org: string, _memoryId: string, query?: { cursor?: string }) => {
         if (query?.cursor) {
@@ -536,21 +507,24 @@ describe("WorkspaceMemoryEntries", () => {
             status: 400,
           });
         }
-        return jsonResponse(createPage([createEntry()]));
+        return jsonResponse(
+          createPage([createEntry()], {
+            total: 2,
+            nextCursor: "expired",
+            pagination: { limit: 50, returned: 1, hasMore: true },
+          }),
+        );
       },
     );
 
     renderExplorer();
+    await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
 
-    await waitFor(() => {
-      expect(screen.getByText("Checkout")).toBeInTheDocument();
-    });
     expect(
-      screen.getAllByText("That page is no longer valid. Showing the first page.").length,
+      (await screen.findAllByText("The list has changed, so it starts at the first entries again."))
+        .length,
     ).toBeGreaterThan(0);
-    expect(navigation.replace).toHaveBeenCalledWith("/en/org/acme/translation-memories/mem_1", {
-      scroll: false,
-    });
+    expect(await screen.findByText("Checkout")).toBeInTheDocument();
   });
 
   it("counts suggestions, and offers the unused filter only once six months are known", async () => {
@@ -600,11 +574,11 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByRole("radio", { name: "Drafts · 3" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Drafts 3" })).toBeInTheDocument();
     });
-    expect(screen.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(screen.getByRole("radio", { name: "Drafts · 3" }));
+    await user.click(screen.getByRole("button", { name: "Drafts 3" }));
 
     expect(navigation.replace).toHaveBeenCalledWith(
       expect.stringContaining("reviewStatus=pending"),
@@ -619,14 +593,30 @@ describe("WorkspaceMemoryEntries", () => {
     renderExplorer();
 
     await waitFor(() => {
-      expect(screen.getByRole("radio", { name: "Approved" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Approved" })).toBeInTheDocument();
     });
-    await user.click(screen.getByRole("radio", { name: "Approved" }));
+    await user.click(screen.getByRole("button", { name: "Approved" }));
 
     expect(navigation.replace).toHaveBeenCalledWith(
       expect.stringContaining("reviewStatus=approved"),
       { scroll: false },
     );
+  });
+
+  it("sorts by a heading", async () => {
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+    const user = userEvent.setup();
+    renderExplorer();
+
+    await screen.findByRole("button", { name: "Checkout" });
+    const heading = screen.getByRole("columnheader", { name: /^Translation/ });
+    await user.click(within(heading).getAllByRole("button")[0]!);
+
+    await waitFor(() => {
+      const url = String(navigation.replace.mock.calls.at(-1)?.[0]);
+      expect(url).toContain("sort=target_text");
+      expect(url).toContain("sortDir=asc");
+    });
   });
 
   it("names the shared locale pair in the column headers", async () => {

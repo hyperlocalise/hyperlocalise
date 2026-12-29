@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
-import { hasCapability } from "@/api/auth/policy";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { pageAccess } from "../../_components/page-access";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
 import { ProjectOverviewPageContent } from "./_components/project-overview-page-content";
@@ -43,8 +43,7 @@ async function ProjectOverviewPageLoader({
     <ProjectOverviewPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      canEdit={hasCapability(auth.membership.role, "projects:write")}
-      canReview={hasCapability(auth.membership.role, "reviews:approve")}
+      {...pageAccess.projectOverview(auth.membership.role)}
     />
   );
 }

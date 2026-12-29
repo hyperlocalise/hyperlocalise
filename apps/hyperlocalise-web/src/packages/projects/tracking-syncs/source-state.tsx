@@ -12,9 +12,12 @@
  */
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
+import { NoValue } from "@/components/ui/no-value";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { SyncState } from "@/components/ui/sync-state";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text } from "@/components/ui/typography";
 
 import type { ContentSource, SourceTrigger, SyncCause } from "./content-source";
 import { sourceStateMessages as messages } from "./source-state.messages";
@@ -89,6 +92,27 @@ function sourceWord(outcome: SourceOutcome): Word {
   }
 }
 
+/** For sorting a list by how its syncs are doing. */
+export const sourceStatusKind = (outcome: SourceOutcome) => sourceWord(outcome).kind;
+
+/** When a sync that never ran starts, where that is known. */
+export function SourceStart({ source }: { source: Pick<ContentSource, "status" | "trigger"> }) {
+  const start = source.status === "never" ? FIRST_START[source.trigger] : undefined;
+  if (!start) return <NoValue />;
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger
+        render={<Text tagName="span" display="block" size="small" tone="subtle" lineClamp={1} />}
+      >
+        <FormattedMessage {...start} />
+      </TooltipTrigger>
+      <TooltipContent>
+        <FormattedMessage {...start} />
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** The circle and word of one run, or of a sync where its time already shows. */
 export function SourceOutcomeBadge({ outcome }: { outcome: SourceOutcome }) {
   const { kind, message, values } = sourceWord(outcome);
@@ -115,7 +139,7 @@ function StateDetail({
   if (!lastSyncedAt) {
     return <FormattedMessage {...messages.nothingSyncedYet} />;
   }
-  const time = <RelativeTime value={lastSyncedAt} />;
+  const time = <RelativeTime inSentence value={lastSyncedAt} />;
   if (status === "synced") {
     return time;
   }

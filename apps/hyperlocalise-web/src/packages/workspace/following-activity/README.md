@@ -17,5 +17,5 @@ What happened in a workspace, and who did it.
 />
 ```
 
-The package doesn't load the log. `ActivityLogsPageContent` in the app does. The content editor shows the entries of one
-string with `WorkspaceActivityLogList`, which has the app's links.
+The package doesn't load the log. `ActivityLogsPageContent` in the app does. `activityLogTimelineActor` names who did an
+entry in any other `Timeline`.

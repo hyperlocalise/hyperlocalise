@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { listEndText } from "../helpers/list-controls";
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -38,14 +40,18 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 /** The concepts table shows this many concepts a page. */
-const CONCEPT_PAGE_SIZE = 10;
+const CONCEPT_PAGE_SIZE = 50;
 /** What the bulk change stores for a Deprecated term. */
 const DEPRECATED = "obsolete";
 const PREFERRED = "preferred";
 
+/** `itemaa` to `itembn`, to fill the first page. */
+const FILLERS = [..."abcdefghijklmnopqrstuvwxyz"]
+  .map((letter) => `itema${letter}`)
+  .concat([..."abcdefghijklmn"].map((letter) => `itemb${letter}`));
+
 /**
- * Twelve concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the
- * first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
+ * 52 concepts, so the table has two pages sorted by primary term: `apple` to `juice` on the first, `kale` and `lemon` on the second. `cheese` and `egg` have a German term but no French
  * one.
  */
 const SEED: GlossaryContent = {
@@ -58,6 +64,9 @@ const SEED: GlossaryContent = {
   grape: { "en-US": "grape", "fr-FR": "raisin", "de-DE": "Traube" },
   honey: { "en-US": "honey", "fr-FR": "miel", "de-DE": "Honig" },
   ice: { "en-US": "ice", "fr-FR": "glace", "de-DE": "Eis" },
+  ...Object.fromEntries(
+    FILLERS.map((name) => [name, { "en-US": name, "fr-FR": `${name} fr`, "de-DE": `${name} de` }]),
+  ),
   juice: { "en-US": "juice", "fr-FR": "jus", "de-DE": "Saft" },
   kale: { "en-US": "kale", "fr-FR": "chou frisé", "de-DE": "Grünkohl" },
   lemon: { "en-US": "lemon", "fr-FR": "citron", "de-DE": "Zitrone" },
@@ -195,7 +204,7 @@ describe("glossary bulk actions", () => {
       );
       // The status chip counts concepts with a deprecated term.
       await page
-        .getByRole("group", { name: uiText(messages.termStatusLabel) })
+        .getByRole("group", { name: uiText(viewToolbarMessages.builtInViews), exact: true })
         .getByRole("button", {
           name: new RegExp(`${uiText(termUsageStatusMessages.statusDeprecated)}\\s*2$`),
         })
@@ -215,8 +224,8 @@ describe("glossary bulk actions", () => {
       const { glossary, path } = await openSeededGlossary(page);
       const before = await countConceptsAndTerms(glossary.id);
 
-      await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).check();
-      // The page has ten of the twelve concepts.
+      await page.getByRole("checkbox", { name: uiText(messages.selectAllShown) }).check();
+      // The page has 50 of the 52 concepts.
       await selectionBar(page, CONCEPT_PAGE_SIZE).waitFor({
         state: "visible",
         timeout: UI_TIMEOUT_MS,
@@ -264,9 +273,10 @@ describe("glossary bulk actions", () => {
       );
 
       await openGlossaryTable(page, path, SECOND_PAGE);
-      await page
-        .getByText(uiText(messages.pageRange, { from: 1, to: 2, total: 2 }))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await listEndText(page, "concepts", { shown: 2, total: 2 }).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       for (const concept of FIRST_PAGE) {
         expect(await conceptCheckbox(page, concept).count()).toBe(0);
       }
@@ -328,7 +338,7 @@ describe("glossary bulk actions", () => {
       await clearSelection(page);
       await selectionBar(page).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(
-        await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).isChecked(),
+        await page.getByRole("checkbox", { name: uiText(messages.selectAllShown) }).isChecked(),
       ).toBe(false);
       for (const concept of FIRST_PAGE) {
         await conceptRow(page, concept).waitFor({ state: "visible" });

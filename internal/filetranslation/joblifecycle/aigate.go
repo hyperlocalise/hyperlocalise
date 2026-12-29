@@ -113,8 +113,7 @@ func CheckAIFeatures(ctx context.Context, db DB, client *autumn.Client, organiza
 	if ownModelKey {
 		return nil
 	}
-	required := minAICreditUSD
-	credit, err := client.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	credit, err := client.CheckAICredit(ctx, organizationID, minAICreditUSD)
 	if err != nil {
 		return &AIFeaturesError{Code: CodeAIFeaturesCheckFailed, Message: "Unable to verify AI credit.", Cause: err}
 	}

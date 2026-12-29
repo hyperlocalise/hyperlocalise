@@ -14,11 +14,6 @@
 import { defineMessages } from "react-intl";
 
 export const evalReportMessages = defineMessages({
-  back: {
-    defaultMessage: "Evals",
-    id: "Pg+sdG7Myh",
-    description: "Link from an eval back to the list of evals",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this eval",
     id: "om6lLg4niT",
@@ -63,8 +58,8 @@ export const evalReportMessages = defineMessages({
   },
   judgeUnchecked: {
     defaultMessage:
-      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it picks as you do.",
-    id: "zS5aBUGil3",
+      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it chooses as you do.",
+    id: "x27eT8J/xd",
     description:
       "Asks people to compare translations themselves, because the AI judge isn't checked yet",
   },

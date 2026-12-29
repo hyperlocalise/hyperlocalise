@@ -11,9 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
 
-import { QaFindingsSkeleton, QaNoMatches } from "./qa-findings-skeleton";
+import { QaFindingsSkeleton, QaNoFindings } from "./qa-findings-skeleton";
 
 const meta = {
   title: "Packages/QA/Reviewing findings/QA Findings Skeleton",
@@ -28,7 +27,7 @@ type Story = StoryObj<typeof meta>;
 /** While the findings load. */
 export const Loading: Story = {};
 
-/** The filters leave nothing to show. */
-export const NoMatches: Story = {
-  render: () => <QaNoMatches message="No findings match these filters." onClear={fn()} />,
+/** Nothing to list, although no filter hides anything. */
+export const NoFindings: Story = {
+  render: () => <QaNoFindings message="No findings." />,
 };

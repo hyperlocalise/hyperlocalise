@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -169,7 +168,6 @@ const GlossaryImport = observer(function GlossaryImport({
       store={store}
       glossaryName={glossary.name}
       conceptCount={conceptCountQuery.data?.total ?? 0}
-      backLink={<OrgNavLink href={glossaryHref} />}
       canManage={canManage}
       tmsGlossaries={
         tms && { provider: tms.connection?.displayName ?? null, glossaries: tms.glossaries }

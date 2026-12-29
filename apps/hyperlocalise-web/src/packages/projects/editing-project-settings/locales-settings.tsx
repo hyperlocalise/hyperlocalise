@@ -29,53 +29,30 @@ import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import type { ProjectSettingsSectionProps } from "./project-settings-section";
 import { ProjectTargetLocaleRemovalDialog } from "./project-target-locale-removal-dialog";
-import { SectionSave } from "./saving-sections/section-save";
+import type { LocalesSettingState } from "./use-locales-setting";
 
-/** The languages of a project. It asks before a save that removes some of them. */
+/** The languages of a project. They save at once, and it asks before some are removed. */
 export function LocalesSettings({
   project,
   localesEditable,
-  removedLocales,
-  onCancelRemoval,
-  onConfirmRemoval,
-  values,
-  errors,
-  isSaving,
-  isDirty,
-  done,
-  failure,
-  onChange,
-  onSubmit,
-}: ProjectSettingsSectionProps & {
+  locales,
+}: {
   project: Pick<ProjectListRow, "sourceLocale" | "targetLocales" | "sourceLocaleLocked">;
   /** Off for a project of a connected TMS, whose languages are changed there. */
   localesEditable: boolean;
-  /** Languages the save would remove; it asks while this is not empty. */
-  removedLocales: readonly string[];
-  onCancelRemoval: () => void;
-  onConfirmRemoval: () => void;
+  locales: LocalesSettingState;
 }) {
   const intl = useIntl();
   const sourceLocked = project.sourceLocaleLocked === true;
 
-  function changeSourceLocale(sourceLocale: string) {
-    onChange("sourceLocale", sourceLocale);
-    // Nothing is translated into its own locale.
-    const targets = values.targetLocales.filter(
-      (locale) => locale.toLowerCase() !== sourceLocale.toLowerCase(),
-    );
-    if (targets.length !== values.targetLocales.length) onChange("targetLocales", targets);
-  }
-
   return (
-    <Rows spacing="3u">
+    <Rows spacing="4u">
       <PageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.localesTitle} />}
       />
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <Rows spacing="2u">
         {localesEditable ? null : (
           <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.localesReadOnlyDescription} />
@@ -87,79 +64,89 @@ export function LocalesSettings({
               <SettingsItem
                 control="select"
                 label={<FormattedMessage {...messages.sourceLocaleDetail} />}
-                done={sourceLocked ? <LockedIcon kind="viewOnly" size="sm" /> : null}
+                done={
+                  sourceLocked ? (
+                    <LockedIcon kind="viewOnly" size="sm" />
+                  ) : (
+                    locales.doneAt("sourceLocale")
+                  )
+                }
                 description={
                   sourceLocked ? (
                     <FormattedMessage {...messages.sourceLocaleLockedDescription} />
                   ) : null
                 }
                 note={
-                  errors.sourceLocale ? (
-                    <FieldError errors={[{ message: errors.sourceLocale }]} />
+                  locales.errors.sourceLocale ? (
+                    <FieldError errors={[{ message: locales.errors.sourceLocale }]} />
                   ) : null
                 }
               >
                 {sourceLocked ? (
                   <Text size="small" weight="medium">
-                    {values.sourceLocale ? <Language locale={values.sourceLocale} /> : <NoValue />}
+                    {locales.sourceLocale ? (
+                      <Language locale={locales.sourceLocale} />
+                    ) : (
+                      <NoValue />
+                    )}
                   </Text>
                 ) : (
                   <LocaleMenu
                     name={intl.formatMessage(messages.sourceLocaleDetail)}
-                    value={values.sourceLocale || null}
+                    value={locales.sourceLocale || null}
                     placeholder={intl.formatMessage(messages.chooseSourceLocale)}
                     locales={COMMON_LOCALES}
                     allowOther
                     showCaret
-                    disabled={isSaving}
-                    onValueChange={changeSourceLocale}
+                    disabled={locales.isSaving}
+                    onValueChange={locales.changeSource}
                   />
                 )}
               </SettingsItem>
               <SettingsItem
                 control="select"
                 label={<FormattedMessage {...messages.targetLocalesDetail} />}
+                done={locales.doneAt("targetLocales")}
               >
                 <LocalesMenu
                   name={intl.formatMessage(messages.targetLocalesDetail)}
                   placeholder={intl.formatMessage(messages.changeTargetLocales)}
                   action={intl.formatMessage(messages.changeTargetLocales)}
-                  value={values.targetLocales}
-                  sourceLocale={values.sourceLocale}
+                  value={locales.targetLocales}
+                  sourceLocale={locales.sourceLocale}
                   showCaret
-                  disabled={isSaving}
-                  onValueChange={(targetLocales) =>
-                    onChange("targetLocales", targetLocales.toSorted())
-                  }
+                  disabled={locales.isSaving}
+                  onValueChange={locales.changeTargets}
+                  onOpenChange={(open) => {
+                    if (!open) locales.finishTargets();
+                  }}
                 />
               </SettingsItem>
               <Box paddingBottom="2u">
                 <Rows spacing="1u">
                   <Text tagName="span" size="small">
                     <LanguageList
-                      locales={values.targetLocales}
+                      locales={locales.targetLocales}
                       show="full"
                       empty={<FormattedMessage {...messages.noTargetLocales} />}
                     />
                   </Text>
                   <FieldError
-                    errors={errors.targetLocales ? [{ message: errors.targetLocales }] : undefined}
+                    errors={
+                      locales.errors.targetLocales
+                        ? [{ message: locales.errors.targetLocales }]
+                        : undefined
+                    }
                   />
                 </Rows>
               </Box>
             </Rows>
             <ProjectTargetLocaleRemovalDialog
-              removedLocales={removedLocales}
-              onCancel={onCancelRemoval}
-              onConfirm={onConfirmRemoval}
+              removedLocales={locales.removed}
+              onCancel={locales.cancelRemoval}
+              onConfirm={locales.confirmRemoval}
             />
-            <SectionSave
-              isSaving={isSaving}
-              done={done}
-              disabled={!isDirty}
-              label={<FormattedMessage {...messages.saveLocalesSettings} />}
-            />
-            {failure}
+            {locales.failure}
           </>
         ) : (
           <Rows spacing="0">
@@ -181,7 +168,7 @@ export function LocalesSettings({
             </SettingsItem>
           </Rows>
         )}
-      </form>
+      </Rows>
     </Rows>
   );
 }

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingValue } from "@/components/ui/loading-shapes";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { NoValue } from "@/components/ui/no-value";
 import { DueDate } from "@/components/ui/due-date";
 import { IntegrationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
@@ -29,7 +31,7 @@ import {
   TranslateIcon,
   UserIcon,
 } from "@phosphor-icons/react";
-import type { IntlShape, MessageDescriptor } from "react-intl";
+import { FormattedMessage, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { LanguageList } from "@/components/ui/language";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -51,7 +53,7 @@ import {
 
 import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
 import { jobDetailLayoutHelpersMessages as messages } from "./job-detail-layout-helpers.messages";
-import { formatJobDetailDate, isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
+import { isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
 import type {
   JobDetailViewMetric,
   JobDetailViewProperty,
@@ -192,17 +194,26 @@ export function jobDetailTaskMetrics(
 
   return [
     {
+      id: "files",
       icon: FileIcon,
       label:
-        (input.localeReadinessLoading ? intl.formatMessage(messages.loadingProgress) : wordsToDo) ??
+        (input.localeReadinessLoading ? (
+          <LoadingValue label={intl.formatMessage(messages.loadingProgress)} />
+        ) : (
+          wordsToDo
+        )) ??
         input.sourceFilesMetric ??
         intl.formatMessage(messages.sourceFilesLinked),
     },
     {
+      id: "updated",
       icon: ClockIcon,
-      label: intl.formatMessage(messages.updatedAt, {
-        date: formatJobDetailDate(input.updatedAt, intl),
-      }),
+      label: (
+        <FormattedMessage
+          {...messages.updatedAt}
+          values={{ date: <RelativeTime value={input.updatedAt} inSentence /> }}
+        />
+      ),
     },
   ];
 }
@@ -216,11 +227,11 @@ export function jobDetailTaskProperties(
 } {
   const payload = input.externalProviderPayload;
   const readiness = resolveTaskLocaleReadiness(input);
-  const progressLabel = input.localeReadinessLoading
-    ? intl.formatMessage(messages.loadingProgress)
-    : readiness
-      ? formatReadinessProgress(readiness, intl)
-      : null;
+  const progressLabel = input.localeReadinessLoading ? (
+    <LoadingValue label={intl.formatMessage(messages.loadingProgress)} />
+  ) : readiness ? (
+    formatReadinessProgress(readiness, intl)
+  ) : null;
   const providerName = formatProviderKind(input.externalProviderKind);
   const targetLocales = resolveProviderTargetLocales(
     input.externalProviderKind,
@@ -318,6 +329,20 @@ export function jobDetailTaskProperties(
   ];
 
   return { properties, secondaryProperties };
+}
+
+/** What a job is called, for a path or another page that only names it. */
+export function jobRecordName(job: JobDetailRecord) {
+  return shortJobTitle(
+    job.externalTitle ??
+      getInputPayloadMetadataTitle(job) ??
+      nativeJobSourceFileDisplayLabel({
+        inputPayload: job.inputPayload,
+        sourceFilename: job.sourceFilename,
+        sourcePath: job.sourcePath,
+      }) ??
+      job.id,
+  );
 }
 
 export function jobDetailTaskLayoutFromRecord(

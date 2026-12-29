@@ -15,6 +15,7 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { listEndText } from "../helpers/list-controls";
 import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 import { memoryEntryToolbarMessages } from "@/packages/memories/browsing-entries/memory-entry-toolbar.messages";
 import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
@@ -23,6 +24,7 @@ import { deleteMemoryEntriesDialogMessages } from "@/packages/memories/deleting-
 import { memoryEntryReviewMessages } from "@/packages/memories/describing-entries/memory-entry-review.messages";
 import { workspaceMemoryEntriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/workspace-memory-entries.messages";
 import { memoryEntrySheetMessages } from "@/packages/memories/editing-entries/memory-entry-sheet.messages";
+import { memoryEntryHistoryMessages } from "@/packages/memories/editing-entries/tracing-changes/memory-entry-history.messages";
 import { replaceInMemoryDialogMessages } from "@/packages/memories/replacing-text/replace-in-memory-dialog.messages";
 import { placeholderCheckMessages } from "@/packages/memories/editing-entries/checking-placeholders/placeholder-check.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
@@ -96,7 +98,7 @@ import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/sa
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { chooseProperty } from "../helpers/property-menu";
 import { deleteDialog } from "../helpers/delete-dialog";
-import { uiText } from "../helpers/ui-text";
+import { optionalName, uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const pageMessages = {
@@ -112,6 +114,7 @@ const listMessages = {
   ...workspaceMemoryEntriesMessages,
 };
 const detailMessages = memoryEntrySheetMessages;
+const historyMessages = memoryEntryHistoryMessages;
 const replaceMessages = replaceInMemoryDialogMessages;
 const placeholderMessages = placeholderCheckMessages;
 const stateMessages = memoryEntryReviewMessages;
@@ -169,14 +172,12 @@ async function tickEntries(page: Page, sourceTexts: readonly string[]) {
 
 /** Shows only the entries with one review state, and waits until the list has them. */
 async function openReviewView(page: Page, name: string, shown: { shown: number; total: number }) {
-  await page.getByRole("radio", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
+  await page.getByRole("button", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
   await waitForShownCount(page, shown);
 }
 
 async function waitForShownCount(page: Page, shown: { shown: number; total: number }) {
-  await page
-    .getByText(uiText(listMessages.showingCount, shown), { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await listEndText(page, "entries", shown).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** The ids of the entries that a snapshot holds and a later one does not. */
@@ -324,7 +325,9 @@ describe("translation memory entries", () => {
       await dialog
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
-      await textField(dialog, uiText(addMemoryEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await textField(dialog, optionalName(addMemoryEntryDialogMessages.keyLabel)).fill(
+        "home.greeting",
+      );
       await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
       await page
         .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })
@@ -345,6 +348,81 @@ describe("translation memory entries", () => {
           metadata: { segmentKey: "home.greeting" },
         }),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.form
+  it(
+    "says everything that is missing in a form at once, and asks before typed text is lost",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Abbrechen", targetText: "Annuler", sourceLocale: "de-DE" },
+      ]);
+
+      await openMemoryPage(page, slug, memory.id);
+      const addEntry = uiText(pageMessages.addEntry);
+      const openForm = () =>
+        openDialog(
+          page,
+          page.getByRole("button", { name: addEntry, exact: true }).first(),
+          uiText(pageMessages.addEntryDialogTitle),
+        );
+      const dialog = await openForm();
+      const source = textField(dialog, uiText(pageMessages.sourceTextLabel));
+      const target = textField(dialog, uiText(pageMessages.targetTextLabel));
+      const submit = dialog.getByRole("button", { name: addEntry, exact: true });
+      const mistake = (message: "sourceTextRequired" | "targetTextRequired") =>
+        dialog.getByText(uiText(addMemoryEntryDialogMessages[message]), { exact: true });
+      const toFix = (count: number) =>
+        dialog.getByText(uiText(formDialogMessages.fieldsToFix, { count }), { exact: true });
+      const hasFocus = (field: Locator) =>
+        field.evaluate((element) => element === document.activeElement);
+
+      // Nothing is marked before the button is pressed.
+      await source.waitFor({ state: "visible" });
+      expect(await mistake("sourceTextRequired").count()).toBe(0);
+      expect(await submit.isEnabled()).toBe(true);
+
+      await submit.click();
+      await toFix(2).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await mistake("sourceTextRequired").waitFor({ state: "visible" });
+      await mistake("targetTextRequired").waitFor({ state: "visible" });
+      await vi.waitFor(async () => expect(await hasFocus(source)).toBe(true));
+
+      await source.fill("Speichern");
+      await toFix(1).waitFor({ state: "visible" });
+      await mistake("sourceTextRequired").waitFor({ state: "hidden" });
+      await submit.click();
+      await vi.waitFor(async () => expect(await hasFocus(target)).toBe(true));
+
+      // Closing asks first, and going back keeps what was typed.
+      const question = page.getByRole("alertdialog", {
+        name: uiText(formDialogMessages.discardTitle),
+      });
+      await page.keyboard.press("Escape");
+      await question
+        .getByRole("button", { name: uiText(formDialogMessages.keepEditing), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await question.waitFor({ state: "hidden" });
+      expect(await source.inputValue()).toBe("Speichern");
+
+      await dialog
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
+        .click();
+      await question
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(Object.keys(await snapshotEntries(memory.id))).toEqual(entryIds);
+
+      // A form without anything typed closes at once.
+      const empty = await openForm();
+      expect(await textField(empty, uiText(pageMessages.sourceTextLabel)).inputValue()).toBe("");
+      await page.keyboard.press("Escape");
+      await empty.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await question.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );
@@ -512,13 +590,13 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Sign out", targetText: "Se déconnecter" },
         { sourceText: "Log in", targetText: "Se connecter" },
         { sourceText: "Save changes", targetText: "Enregistrer" },
       ]);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Save changes"]);
+      await tickEntries(page, ["Sign out", "Save changes"]);
       // Someone else saves an entry after this page read it.
       await db
         .update(schema.memoryEntries)
@@ -534,7 +612,7 @@ describe("translation memory entries", () => {
       expect(await snapshotEntries(memory.id)).toEqual(edited);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Save changes"]);
+      await tickEntries(page, ["Sign out", "Save changes"]);
       await returnToDraft.click();
       await waitForResult(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
       const after = await snapshotEntries(memory.id);
@@ -625,7 +703,7 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Sortir", reviewStatus: "rejected" },
+        { sourceText: "Sign out", targetText: "Sortir", reviewStatus: "rejected" },
         { sourceText: "Log in", targetText: "Entrer", reviewStatus: "rejected" },
         // Rejected and a copy, so the first clean up takes it.
         { sourceText: "Reset", targetText: "Reset", reviewStatus: "rejected" },
@@ -659,14 +737,14 @@ describe("translation memory entries", () => {
     async () => {
       const page = getE2ePage();
       const { slug, memory, entryIds } = await signInWithMemory(page, [
-        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Sign out", targetText: "Se déconnecter" },
         { sourceText: "Log in", targetText: "Se connecter" },
         { sourceText: "Save changes", targetText: "Enregistrer" },
       ]);
       const before = await snapshotEntries(memory.id);
 
       await openMemoryPage(page, slug, memory.id);
-      await tickEntries(page, ["Log out", "Log in"]);
+      await tickEntries(page, ["Sign out", "Log in"]);
       const deleteSelected = selectionButton(page, uiText(listMessages.deleteSelected));
       await deleteSelected.click();
       const dialog = page.getByRole("alertdialog", {
@@ -885,17 +963,15 @@ describe("translation memory entries", () => {
       await selectionButton(page, uiText(listMessages.approveSelected)).click();
       await waitForResult(page, uiText(listMessages.bulkApproved, { count: 1 }));
 
-      // The history is the details' only list, oldest first.
+      // The history is the details' only list, newest first.
       const reopened = await openEntryDetails(page, "Save changes");
       await vi.waitFor(async () => {
         const history = await reopened.getByRole("listitem").allInnerTexts();
         expect(history).toEqual([
-          expect.stringContaining(uiText(detailMessages.eventCreated)),
-          expect.stringContaining(uiText(detailMessages.eventUpdated)),
-          expect.stringContaining(uiText(detailMessages.eventReviewed)),
+          expect.stringContaining(uiText(historyMessages.reviewed, { name })),
+          expect.stringContaining(uiText(historyMessages.updated, { name })),
+          expect.stringContaining(uiText(historyMessages.version, { version: 1 })),
         ]);
-        expect(history[1]).toContain(name);
-        expect(history[2]).toContain(name);
       }, SAVED);
       const events = await db
         .select({
@@ -987,6 +1063,11 @@ describe("translation memory entries", () => {
         { sourceText: "Basket", targetText: "Panier" },
       ]);
       const { userId } = await localIds(identity);
+      const [person] = await db
+        .select({ firstName: schema.users.firstName, lastName: schema.users.lastName })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId));
+      const name = [person?.firstName, person?.lastName].filter(Boolean).join(" ");
       const entryId = entryIds[0]!;
       const auth = await openMemoryPage(page, slug, memory.id);
       const entryUrl = goSvcOrgUrl(
@@ -1006,7 +1087,7 @@ describe("translation memory entries", () => {
       const details = await openEntryDetails(page, "Basket");
       const restoreFirst = details
         .getByRole("listitem")
-        .filter({ hasText: uiText(detailMessages.eventCreated) })
+        .filter({ hasText: uiText(historyMessages.version, { version: 1 }) })
         .getByRole("button", { name: uiText(detailMessages.restoreVersion), exact: true });
       await restoreFirst.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await changedWords(details, "del")).toEqual(["Panier"]);
@@ -1049,7 +1130,7 @@ describe("translation memory entries", () => {
         { version: 3, targetText: "Sac" },
       ]);
       await details
-        .getByText(uiText(detailMessages.eventRestored, { version: 1 }), { exact: true })
+        .getByText(uiText(historyMessages.restored, { name, version: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
@@ -1169,7 +1250,7 @@ describe("translation memory entries", () => {
       const page = getE2ePage();
       const { identity, slug, memory, entryIds } = await signInWithMemory(page, [
         { sourceText: "Save changes", targetText: "Enregistrer", reviewStatus: "pending" },
-        { sourceText: "Log out", targetText: "Sortir", reviewStatus: "pending" },
+        { sourceText: "Sign out", targetText: "Sortir", reviewStatus: "pending" },
       ]);
       const [saveId, logOutId] = entryIds;
       const signInAs = async (role: "translator" | "reviewer") => {
@@ -1225,7 +1306,7 @@ describe("translation memory entries", () => {
       expect((await reviewer.review(logOutId!, 1, "rejected")).status).toBe(200);
       // A reviewer can change an entry's state in its details, but not its text.
       await openMemoryPage(page, slug, memory.id);
-      const reviewDetails = await openEntryDetails(page, "Log out");
+      const reviewDetails = await openEntryDetails(page, "Sign out");
       await reviewDetails
         .getByRole("button", { name: uiText(detailMessages.changeReviewState), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
@@ -1289,7 +1370,7 @@ describe("translation memory entries", () => {
         await callGoSvc(auth, "POST", url("entries"), {
           sourceLocale: "en-US",
           targetLocale: "fr-FR",
-          sourceText: "Log out",
+          sourceText: "Sign out",
           targetText: "Quitter",
         }),
         await callGoSvc(auth, "PATCH", url("entries", entryId!), {

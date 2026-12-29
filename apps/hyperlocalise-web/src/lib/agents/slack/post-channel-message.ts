@@ -21,6 +21,8 @@ import {
 import { SlackNotConnectedError } from "@/lib/agents/slack/slack-not-connected-error";
 import { env } from "@/lib/env";
 
+import { escapeSlackText, slackButtonBlock, type SlackButton } from "./slack-look";
+
 type SlackChat = Chat<{ slack: Adapter<unknown, unknown> }>;
 
 export type SlackOutboundFile = { data: Buffer; filename: string; mimeType?: string };
@@ -31,6 +33,18 @@ type SlackOutboundAdapter = {
   getInstallation: (teamId: string) => Promise<{ botToken?: string } | null>;
   postChannelMessage: (channelId: string, message: SlackPostableMessage) => Promise<unknown>;
   postMessage: (threadId: string, message: SlackPostableMessage) => Promise<unknown>;
+  webClient: {
+    chat: {
+      postMessage: (message: {
+        channel: string;
+        thread_ts?: string;
+        text: string;
+        blocks: object[];
+        unfurl_links: boolean;
+        unfurl_media: boolean;
+      }) => Promise<{ ts?: string }>;
+    };
+  };
   withBotToken: <T>(token: string, fn: () => T, options?: { installationId?: string }) => T;
 };
 
@@ -74,6 +88,13 @@ function toCanonicalSlackChannelId(channelId: string) {
   return channelId.startsWith("slack:") ? channelId : `slack:${channelId}`;
 }
 
+/** What a phone or a computer shows when a message comes in: the words without their Markdown. */
+function plainSlackText(markdown: string): string {
+  return escapeSlackText(
+    markdown.replaceAll(/\[([^\]]*)\]\([^)]*\)/g, "$1").replaceAll(/\*\*|`|^> /gm, ""),
+  );
+}
+
 /** The Slack `ts` of a posted message, which is also the id of the thread it starts. */
 function readPostedMessageTs(posted: unknown): string | null {
   if (typeof posted !== "object" || posted === null) return null;
@@ -94,6 +115,8 @@ export async function postSlackChannelMessage(input: {
   threadTs?: string;
   /** Uploaded in the same place, ahead of the text. */
   files?: SlackOutboundFile[];
+  /** Under the text, to open a page. */
+  button?: SlackButton;
 }): Promise<{ ts: string | null }> {
   const connector = await findSlackConnectorForOrganization(input.organizationId);
   const teamId = getSlackConnectorTeamId(connector);
@@ -110,18 +133,30 @@ export async function postSlackChannelMessage(input: {
 
   const channelId = toCanonicalSlackChannelId(input.channelId);
   const threadTs = input.threadTs?.trim();
-  const message = {
-    markdown: input.text,
-    ...(input.files?.length ? { files: input.files } : {}),
-  };
+  const { button } = input;
+  const files = input.files?.length ? { files: input.files } : {};
+  const send = (message: SlackPostableMessage) =>
+    threadTs
+      ? adapter.postMessage(`${channelId}:${threadTs}`, message)
+      : adapter.postChannelMessage(channelId, message);
   // Chat SDK: bare strings post as plain Slack `text` (no markdown). Use
   // `{ markdown }` so Slack renders via `markdown_text`.
   const posted = await adapter.withBotToken(
     installation.botToken,
-    () =>
-      threadTs
-        ? adapter.postMessage(`${channelId}:${threadTs}`, message)
-        : adapter.postChannelMessage(channelId, message),
+    async () => {
+      if (!button) return send({ markdown: input.text, ...files });
+      // `markdown_text` can't go with a button, and the SDK has no blocks of its own for both.
+      if (input.files?.length) await send({ markdown: "", ...files });
+      const raw = await adapter.webClient.chat.postMessage({
+        channel: channelId.replace(/^slack:/, ""),
+        ...(threadTs ? { thread_ts: threadTs } : {}),
+        text: plainSlackText(input.text),
+        blocks: [{ type: "markdown", text: input.text }, slackButtonBlock(button)],
+        unfurl_links: false,
+        unfurl_media: false,
+      });
+      return { raw };
+    },
     { installationId: teamId },
   );
   return { ts: readPostedMessageTs(posted) };

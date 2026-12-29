@@ -43,6 +43,7 @@ import { useOptionalUserPreferences } from "@/components/user-preferences/user-p
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
 import {
+  advancedQueueFilterScope,
   advancedQueueFilterSupportsCommentText,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -144,6 +145,8 @@ export interface ContentEditorWorkspaceContainerProps {
   referenceFileCount?: number;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
+  onCopyTranslation?: (unsavedCount: number) => void;
+  copyTranslationProgress?: { completed: number; total?: number } | null;
   onImportBilingualFile?: CatBilingualImportHandler;
   isImportingBilingualFile?: boolean;
   findReplace?: ContentEditorFindReplaceHandlers;
@@ -201,6 +204,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     referenceFileCount,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
+    onCopyTranslation,
+    copyTranslationProgress,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
@@ -330,6 +335,26 @@ const ContentEditorWorkspaceContainerObserver = observer(
             review.onEditKeyTags?.([...store.queue.checkedSegmentIds], () => store.clearChecked());
           }
         : undefined,
+      onBulkEditLimits: review?.onEditKeyLimits
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onEditKeyLimits?.([...store.queue.checkedSegmentIds], () =>
+              store.clearChecked(),
+            );
+          }
+        : undefined,
+      onBulkDeleteComments: review?.onDeleteComments
+        ? () => {
+            if (isQueueBulkBlocked) {
+              return;
+            }
+            review.onDeleteComments?.([...store.queue.checkedSegmentIds], () =>
+              store.clearChecked(),
+            );
+          }
+        : undefined,
     };
 
     const rowMenuSelection: ContentEditorRowMenuSelectionActions = {
@@ -344,7 +369,10 @@ const ContentEditorWorkspaceContainerObserver = observer(
       unlock: bulkActions.onBulkUnlock,
       approveSource: bulkActions.onBulkApproveSource,
       editLabels: bulkActions.onBulkEditTags,
+      editLimit: bulkActions.onBulkEditLimits,
+      deleteComments: bulkActions.onBulkDeleteComments,
       createTask: bulkActions.onBulkCreateTask,
+      shareUrlOf: controller.resolvedBuildSegmentShareUrl,
     };
 
     return (
@@ -421,6 +449,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
             {...bulkActions}
             onDownloadFilteredView={onDownloadFilteredView}
             isDownloadingFilteredView={isDownloadingFilteredView}
+            onCopyTranslation={onCopyTranslation}
+            copyTranslationProgress={copyTranslationProgress}
             onImportBilingualFile={onImportBilingualFile}
             isImportingBilingualFile={isImportingBilingualFile}
             findReplace={findReplace}
@@ -463,13 +493,12 @@ const ContentEditorWorkspaceContainerObserver = observer(
               queueFilter={controller.queueFilter}
               queueFilterQualifier={queueFilterQualifier}
               queueAdvanced={queueAdvanced}
-              onResetQueueFilters={() => {
+              onClearQueueFilters={() => {
                 controller.handleQueueFilterChange("all");
                 onQueueFilterQualifierChange?.(undefined);
-                // A key job's scope is where the strings come from, not a filter: it stays.
-                onQueueAdvancedChange?.(
-                  queueAdvanced?.jobId ? { jobId: queueAdvanced.jobId } : undefined,
-                );
+                onQueueAdvancedChange?.(advancedQueueFilterScope(queueAdvanced));
+              }}
+              onClearQueueSearch={() => {
                 if (onQueueSearchChange) {
                   onQueueSearchChange("");
                 } else {
@@ -480,6 +509,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
                 onQueueSearchChange &&
                 onQueueAdvancedChange &&
                 queueSearch?.trim() &&
+                // Comments are searched for words, not for a pattern.
+                !queueAdvanced?.regex &&
                 advancedQueueFilterSupportsCommentText(store.fileContext.providerKind)
                   ? () => {
                       onQueueAdvancedChange({

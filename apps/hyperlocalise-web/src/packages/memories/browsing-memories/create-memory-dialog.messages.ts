@@ -22,8 +22,8 @@ export const createMemoryDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Start with an empty memory. You can add entries by hand, from projects, or from a file later.",
-    id: "j+2LSM1Sbu",
+      "Start with an empty TM. You can add entries by hand, from projects, or from a file later.",
+    id: "CFiMUE+3dc",
     description: "Description of the dialog that creates an empty translation memory",
   },
   nameLabel: {
@@ -32,8 +32,8 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Label of the name field when creating a translation memory",
   },
   namePlaceholder: {
-    defaultMessage: "Memory name",
-    id: "Hx1SkgFv7E",
+    defaultMessage: "Translation memory",
+    id: "c7xpLda6r/",
     description: "Shown in the empty name field when creating a translation memory",
   },
   nameRequired: {
@@ -58,8 +58,8 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Shown in the empty description field when creating a translation memory",
   },
   sourceLocaleHint: {
-    defaultMessage: "The source language can't change once the memory has entries.",
-    id: "lRCp/UVtZL",
+    defaultMessage: "The source language can't change once the TM has entries.",
+    id: "JYTdgvkDZT",
     description:
       "Beside the button that creates a translation memory: when its source language becomes fixed",
   },
@@ -87,8 +87,8 @@ export const createMemoryDialogMessages = defineMessages({
       "Button in the create translation memory dialog that switches to creating a memory from a file",
   },
   create: {
-    defaultMessage: "Create memory",
-    id: "sYWyxrtfVt",
+    defaultMessage: "Create translation memory",
+    id: "jim+ElCWFp",
     description: "Button that creates an empty translation memory",
   },
   createFailed: {

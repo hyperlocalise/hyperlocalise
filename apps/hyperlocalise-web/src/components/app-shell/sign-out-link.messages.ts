@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const signOutLinkMessages = defineMessages({
   confirmUnsaved: {
-    defaultMessage: "You have changes that are not saved. Log out anyway?",
-    id: "q7a3xPoL2O",
+    defaultMessage: "You have changes that are not saved. Sign out anyway?",
+    id: "562QapL/Hd",
     description: "Browser question shown when someone logs out from a page with unsaved changes",
   },
 });

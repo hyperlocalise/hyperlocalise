@@ -15,6 +15,33 @@
 import { defineMessages } from "react-intl";
 
 export const overviewPageMessages = defineMessages({
+  projectColumn: {
+    defaultMessage: "Project",
+    id: "LZJ7yrJIJn",
+    description: "Heading of the column with project names, in the workspace overview",
+  },
+  languagesColumn: {
+    defaultMessage: "Languages",
+    id: "QMP3Py0I5p",
+    description:
+      "Heading of the column with a project's target languages, in the workspace overview",
+  },
+  approvedColumn: {
+    defaultMessage: "Approved",
+    id: "UEddwOpZMQ",
+    description: "Heading of the column with how much of a project's translations is approved",
+  },
+  jobsColumn: {
+    defaultMessage: "Jobs",
+    id: "oWaWxx7mFH",
+    description:
+      "Heading of the column with a project's open or failed jobs, in the workspace overview",
+  },
+  dueColumn: {
+    defaultMessage: "Due",
+    id: "H8D+Z9UNGW",
+    description: "Heading of the column with a project's next due date, in the workspace overview",
+  },
   pageTitle: {
     defaultMessage: "Overview",
     id: "6xnpnIBioo",
@@ -171,8 +198,8 @@ export const overviewPageMessages = defineMessages({
     description: "Automation run status badge for running runs",
   },
   runStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "B+9mu1WlLc",
+    defaultMessage: "Done",
+    id: "qvr1cSL5Oa",
     description: "Automation run status badge for succeeded runs",
   },
   runStatusFailed: {

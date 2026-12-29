@@ -86,7 +86,7 @@ export function TranslationImportOptions({
                 {
                   value: "approved",
                   label: intl.formatMessage(messages.approveAll),
-                  icon: <ChecksIcon aria-hidden className="size-3.5 text-success" />,
+                  icon: <ChecksIcon aria-hidden className="size-4 text-success" />,
                 },
               ]}
             />
@@ -112,12 +112,12 @@ export function TranslationImportOptions({
                 {
                   value: "keep",
                   label: intl.formatMessage(messages.keepApproved),
-                  icon: <PadlockIcon aria-hidden className="size-3.5" />,
+                  icon: <PadlockIcon aria-hidden className="size-4" />,
                 },
                 {
                   value: "replace",
                   label: intl.formatMessage(messages.replaceApproved),
-                  icon: <ArrowsClockwiseIcon aria-hidden className="size-3.5 text-warning" />,
+                  icon: <ArrowsClockwiseIcon aria-hidden className="size-4 text-warning" />,
                 },
               ]}
             />
@@ -152,12 +152,12 @@ export function TranslationImportOptions({
             {
               value: "skip",
               label: intl.formatMessage(messages.skipSame),
-              icon: <SkipForwardIcon aria-hidden className="size-3.5" />,
+              icon: <SkipForwardIcon aria-hidden className="size-4" />,
             },
             {
               value: "import",
               label: intl.formatMessage(messages.importSame),
-              icon: <DownloadSimpleIcon aria-hidden className="size-3.5" />,
+              icon: <DownloadSimpleIcon aria-hidden className="size-4" />,
             },
           ]}
         />

@@ -46,8 +46,8 @@ export const navUserMessages = defineMessages({
     description: "Billing settings link in the user menu",
   },
   logOut: {
-    defaultMessage: "Log out",
-    id: "TbfAHmBI7l",
+    defaultMessage: "Sign out",
+    id: "kZ/cB6aIT7",
     description: "Sign-out action in the user account menu",
   },
 });

@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { branchesPageMessages as messages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { placeholderFormatDialogMessages as formatMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
@@ -42,14 +43,17 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import {
   branchRow,
-  confirmDelete,
+  confirmMerge,
   createBranch,
   createBranchButton,
+  newBranchButton,
+  openBranchMenu,
   deleteBranch,
-  deleteButton,
+  deleteItem,
   fillBranchForm,
   mergeButton,
   openBranchesPage,
+  openMergeDialog,
   openDeleteDialog,
   readBranchContent,
   readBranches,
@@ -126,28 +130,39 @@ async function expectRefused(
   await expectFailure(page, body.message);
 }
 
-/** Confirms deleting a branch that the server must keep. */
+/** The page doesn't offer to delete the branch, and the server refuses it. */
 async function expectDeleteRefused(
   page: Page,
   project: NativeProjectFixture,
   branchName: string,
   error: string,
 ) {
-  const branchesPage = await openBranchesPage(page, project);
+  const { branchesPage, call } = await openBranchesPageWithApi(page, project);
   const before = await readBranches(project.projectId);
-  const dialog = await openDeleteDialog(page, branchesPage, branchName);
-  await expectRefused(
-    page,
-    { method: "DELETE", path: `/branches/${encodeURIComponent(branchName)}` },
-    { status: 409, error },
-    () => confirmDelete(dialog),
-  );
-  // The dialog stays open with the reason in it.
-  await dialog.press("Escape");
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-  expect(await branchRow(branchesPage, branchName).isVisible()).toBe(true);
+  const menu = await openBranchMenu(branchesPage, branchName);
+  expect(await deleteItem(menu).getAttribute("aria-disabled")).toBe("true");
+  await menu.press("Escape");
+  expect(await call("DELETE", [branchName])).toEqual({ status: 409, error });
   expect(await readBranches(project.projectId)).toEqual(before);
   return branchesPage;
+}
+
+type BranchNode = { name: string; children: BranchTree };
+type BranchTree = BranchNode[];
+
+/** The first branch of the list with the ones shown under it, or null while it loads. */
+async function readBranchTree(tree: Locator): Promise<BranchNode | null> {
+  if ((await tree.count()) === 0) return null;
+  return tree.evaluate((root) => {
+    const read = (item: Element): BranchNode => ({
+      // Only the name, without a badge such as Default beside it.
+      name: item.querySelector("[data-slot=tree-list-name] > *")?.textContent?.trim() ?? "",
+      children: [...item.querySelectorAll("[data-slot=tree-list-item]")]
+        .filter((other) => other.parentElement?.closest("[data-slot=tree-list-item]") === item)
+        .map(read),
+    });
+    return root.firstElementChild ? read(root.firstElementChild) : null;
+  });
 }
 
 /** Opens the Branches page and returns a function that calls its routes as the signed-in person. */
@@ -205,10 +220,14 @@ describe("creating version branches", () => {
       const branchName = "feature/checkout";
       const branchesPage = await createBranch(page, project, branchName);
       const row = branchRow(branchesPage, branchName);
-      await row
-        .getByText(uiText(messages.fileCount, { fileCount: 1 }))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await row.innerText()).toContain(uiText(messages.keyCount, { keyCount: 3 }));
+      for (const fact of [
+        uiText(messages.fileCount, { count: 1 }),
+        uiText(messages.stringCount, { count: 3 }),
+      ]) {
+        await row
+          .getByText(fact, { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
       expect((await readBranches(projectId))[branchName]).toEqual({
         title: null,
         parent: "main",
@@ -226,7 +245,7 @@ describe("creating version branches", () => {
 
   // @journey branch.create.from
   it(
-    "copies the branch chosen under Copy from, and goes back to main once that one is deleted",
+    "copies the branch chosen under Copy from, and starts with main the next time",
     async () => {
       const { page, project } = await signInWithProject();
       const { projectId } = project;
@@ -247,12 +266,65 @@ describe("creating version branches", () => {
       expect((await readBranches(projectId)).hotfix).toMatchObject({ parent: release.name });
       expect(await readBranchContent(projectId, "hotfix")).toEqual(releaseContent);
 
-      // Without a reload, so the form still has the deleted branch as its choice.
-      await fillBranchForm(page, branchesPage, { name: "patch", copyFrom: "hotfix" });
+      // Without a reload.
       await deleteBranch(page, branchesPage, "hotfix");
       await submitBranch(page, branchesPage, { name: "patch" });
       expect((await readBranches(projectId)).patch).toMatchObject({ parent: "main" });
       expect(await readBranchContent(projectId, "patch")).toEqual(main);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey branch.tree
+  it(
+    "shows each branch under the one it was copied from, also in a search and once it is merged",
+    async () => {
+      const { page, project } = await signInWithProject();
+      await createBranch(page, project, "release");
+      await createBranch(page, project, "hotfix", { copyFrom: "release" });
+      const branchesPage = await createBranch(page, project, "docs");
+      const tree = branchesPage.getByRole("list", {
+        name: uiText(messages.tableLabel),
+        exact: true,
+      });
+      const expectTree = (expected: BranchTree) =>
+        expect
+          .poll(() => readBranchTree(tree), { timeout: UI_TIMEOUT_MS })
+          .toEqual({ name: "main", children: expected });
+
+      await vi.waitFor(async () => {
+        const main = await readBranchTree(tree);
+        expect(main?.name).toBe("main");
+        expect(main?.children.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual([
+          { name: "docs", children: [] },
+          { name: "release", children: [{ name: "hotfix", children: [] }] },
+        ]);
+      }, SAVED);
+      await branchRow(branchesPage, "release")
+        .getByText(uiText(messages.openBranches, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The ones above a match stay, so people see where it came from.
+      const search = branchesPage.getByRole("searchbox", { name: uiText(messages.searchLabel) });
+      await search.fill("hotfix");
+      const hotfixOnly = [{ name: "release", children: [{ name: "hotfix", children: [] }] }];
+      await expectTree(hotfixOnly);
+      await search.fill("");
+
+      // Merged branches go last, still under the one they came from.
+      const dialog = await openMergeDialog(page, branchesPage, "hotfix", {
+        added: 0,
+        changed: 0,
+        conflicted: 0,
+      });
+      await confirmMerge(page, dialog, "hotfix", "use_base");
+      const docsDialog = await openMergeDialog(page, branchesPage, "docs", {
+        added: 0,
+        changed: 0,
+        conflicted: 0,
+      });
+      await confirmMerge(page, docsDialog, "docs", "use_base");
+      await expectTree([...hotfixOnly, { name: "docs", children: [] }]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -263,22 +335,38 @@ describe("creating version branches", () => {
     async () => {
       const { page, project } = await signInWithProject();
       const { projectId } = project;
-      const branchesPage = await createBranch(page, project, "release");
+      await createBranch(page, project, "release");
       const before = await readBranches(projectId);
       expect(Object.keys(before).sort()).toEqual(["main", "release"]);
 
-      expect(await createBranchButton(branchesPage).isDisabled()).toBe(true);
-      for (const { name, status, error } of [
-        { name: "has space", status: 400, error: "invalid_branch_name" },
-        { name: "-release", status: 400, error: "invalid_branch_name" },
-        { name: "feature//cart", status: 400, error: "invalid_branch_name" },
-        { name: "release", status: 409, error: "branch_name_taken" },
-        { name: "main", status: 409, error: "branch_name_taken" },
+      const { branchesPage, call } = await openBranchesPageWithApi(page, project);
+      for (const { name, status, error, reason } of [
+        {
+          name: "-release",
+          status: 400,
+          error: "invalid_branch_name",
+          reason: messages.nameInvalid,
+        },
+        {
+          name: "feature//cart",
+          status: 400,
+          error: "invalid_branch_name",
+          reason: messages.nameInvalid,
+        },
+        { name: "release", status: 409, error: "branch_name_taken", reason: messages.nameTaken },
+        { name: "main", status: 409, error: "branch_name_taken", reason: messages.nameTaken },
       ]) {
-        await fillBranchForm(page, branchesPage, { name });
-        await expectRefused(page, { method: "POST", path: "/branches" }, { status, error }, () =>
-          createBranchButton(branchesPage).click(),
-        );
+        const dialog = await fillBranchForm(page, branchesPage, { name });
+        await createBranchButton(dialog).click();
+        await dialog
+          .getByText(uiText(reason), { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await page.reload();
+        await branchRow(branchesPage, "main").waitFor({
+          state: "visible",
+          timeout: UI_TIMEOUT_MS,
+        });
+        expect(await call("POST", [], { name }), name).toEqual({ status, error });
         expect(await readBranches(projectId), name).toEqual(before);
       }
     },
@@ -401,7 +489,9 @@ describe("deleting version branches", () => {
       const before = await readBranches(projectId);
 
       const dialog = await openDeleteDialog(page, branchesPage, "release");
-      await dialog.getByRole("button", { name: uiText(messages.cancel), exact: true }).click();
+      await dialog
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
+        .click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readBranches(projectId)).toEqual(before);
       expect(await readBranchContent(projectId, "release")).toEqual(main);
@@ -451,10 +541,15 @@ describe("deleting version branches", () => {
       await seedSourceFile(project, SOURCE_PATH, STRINGS);
       const { branchesPage, call } = await openBranchesPageWithApi(page, project);
       const row = branchRow(branchesPage, "main");
-      // The switch shows that this person can manage the branch, so its actions are left out.
-      await row.getByRole("switch").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await row.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await row.getByText(uiText(messages.defaultBadge), { exact: true }).count()).toBe(1);
-      expect(await row.getByRole("button").count()).toBe(0);
+      expect(await mergeButton(branchesPage, "main").count()).toBe(0);
+      const menu = await openBranchMenu(branchesPage, "main");
+      // This person can manage the branch, and still isn't offered to delete it.
+      expect(
+        await menu.getByRole("menuitem", { name: uiText(messages.protect), exact: true }).count(),
+      ).toBe(1);
+      expect(await deleteItem(menu).count()).toBe(0);
       const content = await readBranchContent(projectId, "main");
       const before = await readBranches(projectId);
 
@@ -508,10 +603,14 @@ describe("who can manage version branches", () => {
         state: "visible",
         timeout: UI_TIMEOUT_MS,
       });
-      expect(await createBranchButton(branchesPage).count()).toBe(0);
+      expect(await newBranchButton(branchesPage).count()).toBe(0);
       expect(await mergeButton(branchesPage, "release").count()).toBe(0);
-      expect(await deleteButton(branchesPage, "release").count()).toBe(0);
-      expect(await branchesPage.getByRole("switch").count()).toBe(0);
+      const menu = await openBranchMenu(branchesPage, "release");
+      for (const item of [messages.protect, messages.deleteBranch]) {
+        expect(await menu.getByRole("menuitem", { name: uiText(item), exact: true }).count()).toBe(
+          0,
+        );
+      }
 
       const forbidden = { status: 403, error: "forbidden" };
       expect(await call("POST", [], { name: "hotfix" })).toEqual(forbidden);

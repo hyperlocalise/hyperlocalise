@@ -5,6 +5,8 @@ How large a file can be before the browser copy of it (the replica) is too slow 
 - `run.ts`: measures the client's own codec, record code and `IndexedDbReplica` on made-up text. It
   needs no database. The usage is at the top of the file.
 - `run-in-browser.ts`: the same in an installed browser, such as Safari. No heap or size on disk.
+- `limit.ts`: what a limit on the replica's size depends on (HL-1106). It fills the database with many
+  files, in Chromium, Firefox or Safari's engine.
 
 ## Results, 23 December 2026
 
@@ -69,6 +71,32 @@ file of 10,000 segments, one run each:
 The space was still taken 15 s after the database was closed, and after a reload. Whether Safari
 frees it later, such as when it quits, was not tested. Deleting a database did not lower the figure
 within the same page either. Firefox and Chromium stayed near the size of one copy.
+
+## How large the replica may become
+
+28 December 2026, before rows had a database of their own. Files of 5,000 strings, Apple M2,
+Playwright's Chromium and Firefox, and Safari's engine in a small window. "Counted" is the size of the
+rows as the client sends them. "Clear all" is what signing out did, the slowest of one to six runs.
+
+| Counted | Strings   | On disk: Chromium, Firefox, Safari | Clear all: Chromium, Firefox, Safari |
+| ------- | --------- | ---------------------------------- | ------------------------------------ |
+| 35 MB   | 100,000   | 31, 36, 64 MB                      | 98, 60, 77 ms                        |
+| 100 MB  | 270,000   | 83, 96, 185 MB                     | 121, 520, 303 ms                     |
+| 250 MB  | 700,000   | 215, 249, 450 MB                   | 283, 388, 815 ms                     |
+| 500 MB  | 1,400,000 | 428, 497, 900 MB                   | 534, 1,159, 2,940 ms                 |
+
+- **The limit is 100 MB, counted.** Signing out waits at most a second for the rows to go. At 250 MB a
+  computer half as fast would need longer than that.
+- **A fuller database is hardly slower.** Loading a file took 9 to 25 ms, and 65 ms in Firefox at
+  500 MB. One change took 1 to 4 ms.
+- **The space of removed files is used again** in all three. Only Chromium also gives it back.
+- **Clearing the rows left them in the browser's files** in Firefox and Safari, also after a restart.
+  Deleting the database removed them, in 3 to 68 ms.
+- **Japanese text** took as much space as Latin text.
+
+With the rows in a database of their own, signing out at 270,000 strings took 95, 10 and 24 ms, and no
+rows were found in the browser's files afterwards. The replica counts about a fifth more than the
+client receives, so its 100 MB are about 230,000 strings.
 
 ## Limits of these numbers
 

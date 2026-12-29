@@ -463,7 +463,7 @@ const LOCALES =
     " ",
   );
 const CHECKS =
-  "placeholder_mismatch glossary_violation spelling numbers_mismatch punctuation_mismatch length format same_as_source not_localized whitespace_mismatch character_case_mismatch unreachable_plural_case guideline quality_estimate".split(
+  "placeholder_mismatch glossary_violation spelling numbers_mismatch punctuation_mismatch length format same_as_source not_localized whitespace_mismatch character_case_mismatch unreachable_plural_case stray_text tag_spaces guideline quality_estimate".split(
     " ",
   );
 const falling = (values: string[], top: number) =>

@@ -32,8 +32,8 @@ export const nearbyStringsMessages = defineMessages({
       "Icon link beside a string shown for context in the filtered string list. key is the string's key",
   },
   notTranslated: {
-    defaultMessage: "Not translated",
-    id: "aPoL1oA5xv",
+    defaultMessage: "Untranslated",
+    id: "FhXrTBWepx",
     description:
       "In place of the translation of a string shown for context in the filtered string list, when it has none",
   },

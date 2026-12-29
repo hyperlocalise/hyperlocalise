@@ -76,12 +76,12 @@ async function openJobsPage(page: Page, workspace: CrowdinJobsWorkspace) {
 }
 
 async function openTab(page: Page, source: "native" | "tms") {
-  const tab = page.getByRole("tab", { name: uiText(jobsPageViewMessages[source]), exact: true });
+  const tab = page.getByRole("button", { name: uiText(jobsPageViewMessages[source]), exact: true });
   await tab.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // A click before the page hydrates does nothing, so click until the tab is selected.
   await vi.waitFor(async () => {
-    if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
-    expect(await tab.getAttribute("aria-selected")).toBe("true");
+    if ((await tab.getAttribute("aria-pressed")) !== "true") await tab.click();
+    expect(await tab.getAttribute("aria-pressed")).toBe("true");
   }, SETTLED);
 }
 

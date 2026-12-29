@@ -21,9 +21,7 @@ const meta = {
   parameters: {
     layout: "fullscreen",
   },
-  args: {
-    membersLink: <a href="#members" />,
-  },
+  args: {},
 } satisfies Meta<typeof RolePermissionsPageView>;
 
 export default meta;
@@ -34,9 +32,6 @@ export const Default: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Role permissions" }),
     ).toBeInTheDocument();
-    await expect((await canvas.findAllByRole("link", { name: "Members" })).length).toBeGreaterThan(
-      0,
-    );
     await expect(
       await canvas.findByRole("table", { name: "Role permission matrix" }),
     ).toBeInTheDocument();

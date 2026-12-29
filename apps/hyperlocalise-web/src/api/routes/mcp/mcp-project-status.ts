@@ -10,8 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
-import { countProjectTranslationKeysForProject } from "@/lib/projects/translations/project-translation-service";
+import { countProjectKeyStatesByLocale } from "@/lib/projects/translations/project-translation-service";
 
 export const MCP_PROJECT_STATUS_COVERAGE_SOURCE = "native_overlay" as const;
 
@@ -23,13 +22,19 @@ export type McpProjectLocaleStatus = {
   needsReview: number;
   approved: number;
   hidden: number;
+  removed: number;
 };
+
+/** Says what the numbers count: a project's and a file's differ, and other tools list fewer. */
+export const MCP_PROJECT_STATUS_COUNTS =
+  "`locales` counts the strings of the whole project; `files` counts one file's. `total` is every string the source files hold now, hidden ones included, as in list_translations. `hidden` strings that are also `removed` (no longer in their source file) are not in `total`.";
 
 export type McpProjectStatus = {
   projectId: string;
   sourceLocale: string | null;
   targetLocales: string[];
   coverageSource: typeof MCP_PROJECT_STATUS_COVERAGE_SOURCE;
+  counts: string;
   locales: McpProjectLocaleStatus[];
   files?: Array<{
     sourcePath: string;
@@ -37,63 +42,11 @@ export type McpProjectStatus = {
   }>;
 };
 
-const localeQueueFilters = [
-  "untranslated",
-  "needs_review",
-  "reviewed",
-  "hidden",
-] as const satisfies readonly ProjectFileContentEditorQueueFilter[];
-
-async function countLocaleStatus(input: {
-  organizationId: string;
-  projectId: string;
-  locale: string;
-  sourcePaths?: readonly string[] | null;
-}): Promise<McpProjectLocaleStatus> {
-  const countInput = {
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    targetLocale: input.locale,
-    sourcePaths: input.sourcePaths,
-  };
-
-  const [total, untranslated, needsReview, approved, hidden] = await Promise.all([
-    countProjectTranslationKeysForProject(countInput),
-    ...localeQueueFilters.map((queueFilter) =>
-      countProjectTranslationKeysForProject({
-        ...countInput,
-        queueFilter,
-      }),
-    ),
-  ]);
-
-  return {
-    locale: input.locale,
-    total,
-    translated: needsReview + approved,
-    untranslated,
-    needsReview,
-    approved,
-    hidden,
-  };
-}
-
-async function countLocales(input: {
-  organizationId: string;
-  projectId: string;
-  targetLocales: string[];
-  sourcePaths?: readonly string[] | null;
-}): Promise<McpProjectLocaleStatus[]> {
-  return Promise.all(
-    input.targetLocales.map((locale) =>
-      countLocaleStatus({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        locale,
-        sourcePaths: input.sourcePaths,
-      }),
-    ),
-  );
+async function countLocales(
+  input: Parameters<typeof countProjectKeyStatesByLocale>[0],
+): Promise<McpProjectLocaleStatus[]> {
+  const counts = await countProjectKeyStatesByLocale(input);
+  return counts.map((count) => ({ ...count, translated: count.needsReview + count.approved }));
 }
 
 export async function loadMcpProjectStatus(input: {
@@ -114,6 +67,7 @@ export async function loadMcpProjectStatus(input: {
     sourceLocale: input.sourceLocale,
     targetLocales: input.targetLocales,
     coverageSource: MCP_PROJECT_STATUS_COVERAGE_SOURCE,
+    counts: MCP_PROJECT_STATUS_COUNTS,
     locales,
   };
 

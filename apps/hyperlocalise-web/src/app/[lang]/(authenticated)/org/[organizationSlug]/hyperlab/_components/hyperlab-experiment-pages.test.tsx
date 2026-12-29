@@ -52,6 +52,9 @@ const mocks = vi.hoisted(() => {
 });
 
 // Only the React build that Next bundles has this; the one the tests run on does not.
+vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
+  useAppShellBreadcrumbAppend: () => undefined,
+}));
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   addTransitionType: vi.fn(),
@@ -153,10 +156,10 @@ describe("HyperlabExperimentsPage", () => {
     expect(screen.queryByRole("link", { name: "New experiment" })).toBeNull();
 
     await user.click(screen.getByText("Archived"));
-    expect(await screen.findByText("No experiments match")).toBeTruthy();
+    expect(await screen.findByText("No experiments match your filters")).toBeTruthy();
     expect(window.location.search).toBe("?view=archived");
 
-    await user.click(screen.getByRole("button", { name: "Show all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await screen.findByRole("link", { name: experiment.name })).toBeTruthy();
     expect(window.location.search).toBe("");
   });

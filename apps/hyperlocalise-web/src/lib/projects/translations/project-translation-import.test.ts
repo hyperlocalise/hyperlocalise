@@ -83,6 +83,7 @@ vi.mock("@/lib/sync/sync-changes", async (importOriginal) => ({
 
 vi.mock("./project-translation-revisions", () => ({
   loadJobStartedAt: vi.fn(async () => null),
+  dateUndoneTranslations: vi.fn(async (_tx: unknown, input: { before: unknown }) => input.before),
   projectTranslationRevisionColumns: {},
   recordProjectTranslationRevisions: vi.fn(async () => new Map()),
   writeProjectTranslations: vi.fn(
@@ -120,6 +121,7 @@ describe("resolveImportedEntryKeys", () => {
     ).toEqual({
       keys: sourceKeys,
       entries: { "common.systemDefault": "Préférences système", "common.create": "Créer" },
+      unmatchedKeys: ["u3"],
     });
   });
 

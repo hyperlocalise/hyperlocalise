@@ -13,9 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { DoneMark } from "@/components/ui/done-mark";
-import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 
 import { ProjectFilesHeader } from "./project-files-header";
 
@@ -25,26 +23,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     count: 128,
-    actions: (
-      <>
-        <LocaleMenu
-          name="Language of the work left"
-          value="fr-FR"
-          locales={["fr-FR", "de-DE"]}
-          onValueChange={() => undefined}
-          showCaret
-        />
-        <BranchFilter
-          allowAllBranches={false}
-          branches={[
-            { name: "main", title: null },
-            { name: "feature-checkout", title: "Feature checkout" },
-          ]}
-          selectedBranch="main"
-          onSelectedBranchChange={() => undefined}
-        />
-      </>
-    ),
+    work: { total: 211, left: 130, toReview: 19, approved: 62 },
   },
 } satisfies Meta<typeof ProjectFilesHeader>;
 
@@ -52,9 +31,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Project files" })).toBeVisible();
-    await expect(canvas.getByText("128 files")).toBeVisible();
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole("heading", { name: "128 files" })).toBeVisible();
+    // On a phone, a number is above what it counts.
+    await expect(canvasElement).toHaveTextContent(/130\s*strings left/);
+    await expect(canvasElement).toHaveTextContent(/19\s*to review/);
+    await expect(canvasElement).toHaveTextContent(/62\s*approved/);
   },
 };
 
@@ -72,11 +54,10 @@ export const MoreThanLoaded: Story = {
   },
 };
 
-export const Loading: Story = { args: { status: "loading", count: 0 } };
+export const Loading: Story = { args: { isLoading: true, count: 0, work: "loading" } };
 
-export const Failed: Story = {
-  args: { status: "failed", count: 0 },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Couldn't load files")).toBeVisible();
-  },
-};
+/** The files are here, and how much of them is done is on its way. */
+export const ProgressLoading: Story = { args: { work: "loading" } };
+
+/** Images and other files without strings. */
+export const NothingToCount: Story = { args: { count: 3, work: null } };

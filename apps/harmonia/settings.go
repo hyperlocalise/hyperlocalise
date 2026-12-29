@@ -8,10 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Masterminds/semver/v3"
-	"github.com/hyperlocalise/hyperlocalise/internal/harmonia"
 	"github.com/hyperlocalise/hyperlocalise/internal/postgres"
-	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -32,7 +29,6 @@ type settings struct {
 	maxSubscriptionsPerOrganization int
 	connectionMetricNamespace       string
 	connectionMetricName            string
-	versionPolicy                   harmonia.VersionPolicy
 }
 
 func settingsFromEnv() (settings, error) {
@@ -75,31 +71,7 @@ func settingsFromEnv() (settings, error) {
 	if err != nil {
 		return settings{}, err
 	}
-	s.versionPolicy, err = versionPolicyFromEnv()
-	return s, err
-}
-
-// versionPolicyFromEnv reads the oldest clients to accept. A malformed minimum stops the service
-// from starting, since VersionPolicy would skip it and let every client in.
-func versionPolicyFromEnv() (harmonia.VersionPolicy, error) {
-	policy := harmonia.VersionPolicy{
-		MinimumProtocol:       harmoniav1.ProtocolVersion_PROTOCOL_VERSION_1,
-		MinimumClientVersions: map[harmoniav1.ClientKind]string{},
-	}
-	for name, kind := range map[string]harmoniav1.ClientKind{
-		"HARMONIA_MIN_IRIS_VERSION": harmoniav1.ClientKind_CLIENT_KIND_IRIS,
-		"HARMONIA_MIN_WEB_VERSION":  harmoniav1.ClientKind_CLIENT_KIND_WEB,
-	} {
-		minimum := strings.TrimSpace(os.Getenv(name))
-		if minimum == "" {
-			continue
-		}
-		if _, err := semver.StrictNewVersion(minimum); err != nil {
-			return harmonia.VersionPolicy{}, fmt.Errorf("%s must be a version such as 1.40.0", name)
-		}
-		policy.MinimumClientVersions[kind] = minimum
-	}
-	return policy, nil
+	return s, nil
 }
 
 func valueOr(value, fallback string) string {

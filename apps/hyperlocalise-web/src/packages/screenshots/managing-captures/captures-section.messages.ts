@@ -377,8 +377,8 @@ export const capturesSectionMessages = defineMessages({
     description: "Help for a node whose key no string has",
   },
   ambiguousHelp: {
-    defaultMessage: "This key is in several files. Pick the string this element shows.",
-    id: "IQq00WjaqC",
+    defaultMessage: "This key is in several files. Choose the string this element shows.",
+    id: "K+5HvgfoC6",
     description: "Help for a node whose key is in several files",
   },
   unboundHelp: {

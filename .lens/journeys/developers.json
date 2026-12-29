@@ -265,6 +265,11 @@
           "steps": [
             { "id": "dev.report.task", "title": "Read the report of one job", "who": "Developer" }
           ]
+        },
+        {
+          "id": "dev.api.pages",
+          "title": "Read a list of millions of rows page by page",
+          "who": "Developer"
         }
       ]
     },
@@ -323,6 +328,11 @@
       "title": "AI assistants",
       "steps": [
         { "id": "dev.assistant", "title": "Sign an assistant in", "who": "Developer" },
+        {
+          "id": "dev.assistant.workspace",
+          "title": "Choose which workspace the assistant works in",
+          "who": "Developer"
+        },
         { "id": "dev.assistant-project", "title": "Set up and change a project", "who": "Admin" },
         {
           "id": "dev.assistant-file",

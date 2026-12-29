@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DomainHeaderEnd } from "@/packages/domains/tracking-domains/domain-page-header";
 import type { ReactNode } from "react";
 import { Estimate, NumberSource } from "@/components/ui/estimate";
 import { NoValue } from "@/components/ui/no-value";
@@ -20,9 +21,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { StatGroup } from "@/components/ui/stat";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
+import { formatFullDay } from "@/lib/time-zone/format-timestamp";
 
 import { domainMetricMessages as messages } from "./domain-metric.messages";
 import { DomainOverviewTables } from "./domain-overview-tables";
@@ -111,6 +112,43 @@ export function DomainOverview({
 
   return (
     <Box display="grid" spacing="3u">
+      {sampleRankings ? null : (
+        <DomainHeaderEnd>
+          <Text tagName="span" size="xsmall" tone="subtle">
+            {snapshot ? (
+              <FormattedMessage
+                {...overviewMessages.capturedAt}
+                values={{ date: formatFullDay(snapshot.capturedAt, intl) }}
+              />
+            ) : (
+              <FormattedMessage {...overviewMessages.noSnapshot} />
+            )}
+          </Text>
+          {onRefresh ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              pending={isRefreshing}
+              pendingLabel={<FormattedMessage {...overviewMessages.refreshing} />}
+              onClick={onRefresh}
+            >
+              <ArrowClockwiseIcon data-icon="inline-start" />
+              <FormattedMessage {...overviewMessages.refresh} />
+            </Button>
+          ) : null}
+        </DomainHeaderEnd>
+      )}
+      {failed ? (
+        <Text size="small" tone="critical" role="alert">
+          <FormattedMessage {...overviewMessages.loadError} />
+        </Text>
+      ) : null}
+      {sampleRankings ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.sampleData} />
+        </Text>
+      ) : null}
       <StatGroup>
         {metrics.map((metric) => (
           <DomainStat
@@ -122,55 +160,11 @@ export function DomainOverview({
           />
         ))}
       </StatGroup>
-      {!sampleRankings ? (
-        <Box tagName="section" display="grid" spacing="1.5u">
-          <Row
-            spacing="1.5u"
-            alignX="spaceBetween"
-            alignY="center"
-            wrap="wrap"
-            constrainChildren={false}
-            width="auto"
-          >
-            <TypographyP size="small" tone="subtle">
-              {snapshot ? (
-                <FormattedMessage
-                  {...overviewMessages.capturedAt}
-                  values={{ date: intl.formatDate(snapshot.capturedAt, { dateStyle: "medium" }) }}
-                />
-              ) : (
-                <FormattedMessage {...overviewMessages.noSnapshot} />
-              )}
-            </TypographyP>
-            {onRefresh ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                pending={isRefreshing}
-                pendingLabel={<FormattedMessage {...overviewMessages.refreshing} />}
-                onClick={onRefresh}
-              >
-                <ArrowClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage {...overviewMessages.refresh} />
-              </Button>
-            ) : null}
-          </Row>
-          {failed ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...overviewMessages.loadError} />
-            </TypographyP>
-          ) : null}
-          {snapshot ? <DomainOverviewTables overview={snapshot} /> : null}
-        </Box>
-      ) : (
-        <>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.sampleData} />
-          </TypographyP>
-          <DomainOverviewTables overview={sampleRankings} sample />
-        </>
-      )}
+      {sampleRankings ? (
+        <DomainOverviewTables overview={sampleRankings} sample />
+      ) : snapshot ? (
+        <DomainOverviewTables overview={snapshot} />
+      ) : null}
     </Box>
   );
 }

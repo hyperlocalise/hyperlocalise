@@ -42,6 +42,11 @@ export const contentEditorSegmentSendBackMessages = defineMessages({
     id: "uUUX5R6cCl",
     description: "Placeholder in the send back reason field",
   },
+  reasonRequired: {
+    defaultMessage: "Enter what the translator should change.",
+    id: "MoHedNCmi5",
+    description: "Error when a string is sent back to the translator without a reason",
+  },
   confirm: {
     defaultMessage: "Send back",
     id: "fl0cBo5bMP",

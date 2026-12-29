@@ -91,8 +91,8 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog title for the content sync action node",
   },
   nodeContentSyncHint: {
-    defaultMessage: "Pull source files into a project and push ready translations back.",
-    id: "CBccpuuEIS",
+    defaultMessage: "Import source files into a project and push ready translations back.",
+    id: "5lxjVSyCbo",
     description: "Catalog description for the content sync action node",
   },
   nodeCreatePullRequest: {
@@ -207,8 +207,8 @@ export const addingStepsMessages = defineMessages({
   },
   nodeListReviewWorkHint: {
     defaultMessage:
-      "Find each file and language with translations waiting for review that nobody has a job for.",
-    id: "BiPlMrxmBu",
+      "Find each file and language with translations that need review and that nobody has a job for.",
+    id: "igAIaYIQ6N",
     description: "Catalog description for the step that lists files and languages with review work",
   },
   nodeFileRead: {
@@ -252,8 +252,8 @@ export const addingStepsMessages = defineMessages({
     description: "Catalog description for the update job node",
   },
   nodePickAssignee: {
-    defaultMessage: "Pick assignee",
-    id: "5V5XZ84WTf",
+    defaultMessage: "Choose assignee",
+    id: "TGNEhEhPTo",
     description: "Catalog title for the step that chooses who does a piece of work",
   },
   nodePickAssigneeHint: {

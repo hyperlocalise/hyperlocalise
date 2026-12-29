@@ -26,21 +26,11 @@ type runState struct {
 	JobStatus    string
 	JobRunID     string
 	JobProjectID string
-	JobInput     jobInput
 }
 
-// jobInput is the part of the job's input_payload the plan does not carry.
-type jobInput struct {
-	SourceLocale string `json:"sourceLocale"`
-	// Pretranslation is the job's changes to the project's pre-translation settings, which a
-	// follow-up job keeps.
-	Pretranslation map[string]any `json:"pretranslation"`
-}
-
-// persistRow is one finished string of a locale, as loadPipelinePersistBatch reads it.
+// persistRow is one finished string of a locale.
 type persistRow struct {
 	Key        string
-	Ordinal    int
 	SourceText string
 	Text       string
 	Status     string
@@ -94,7 +84,8 @@ type finishStore interface {
 	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
-	PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error)
+	// FinishedStrings reads every finished string of a locale, in file order.
+	FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
 	// TokenUsage sums the tokens the chunks of each locale used.
 	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
@@ -108,8 +99,6 @@ type postgresStore struct {
 	lockPool *pgxpool.Pool
 }
 
-const finishLockPrefix = "file_translation_finish:"
-
 // Lock takes a session advisory lock on a connection held until unlock, so two deliveries of the
 // same finish message never work at once. A Lambda that dies drops its connection and the lock
 // with it.
@@ -122,7 +111,7 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 	if err != nil {
 		return nil, false, fmt.Errorf("acquire lock connection: %w", err)
 	}
-	key := finishLockPrefix + jobID
+	key := pipeline.FinishLockPrefix + jobID
 	var acquired bool
 	if err := conn.QueryRow(ctx, `select pg_try_advisory_lock(hashtextextended($1, 0))`, key).Scan(&acquired); err != nil {
 		conn.Release()
@@ -147,20 +136,19 @@ func (s *postgresStore) Lock(ctx context.Context, jobID string) (func(), bool, e
 
 const loadRunSQL = `
 select r.job_id, r.workflow_run_id, r.status, r.organization_id::text, r.model, r.source_locale, r.plan,
-       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, ''),
-       coalesce(j.input_payload, '{}'::jsonb)
+       coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''), coalesce(j.project_id, '')
 from file_translation_runs r
 left join jobs j on j.id = r.job_id
 where r.job_id = $1`
 
 func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bool, error) {
 	var (
-		run               runState
-		planRaw, inputRaw []byte
+		run     runState
+		planRaw []byte
 	)
 	err := s.pool.QueryRow(ctx, loadRunSQL, jobID).Scan(
 		&run.JobID, &run.RunID, &run.Status, &run.OrganizationID, &run.Model, &run.SourceLocale, &planRaw,
-		&run.JobStatus, &run.JobRunID, &run.JobProjectID, &inputRaw,
+		&run.JobStatus, &run.JobRunID, &run.JobProjectID,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return runState{}, false, nil
@@ -171,8 +159,6 @@ func (s *postgresStore) LoadRun(ctx context.Context, jobID string) (runState, bo
 	if err := json.Unmarshal(planRaw, &run.Plan); err != nil {
 		return runState{}, false, fmt.Errorf("read run plan: %w", err)
 	}
-	// An input the job's schema no longer reads only loses what a follow-up keeps.
-	_ = json.Unmarshal(inputRaw, &run.JobInput)
 	return run, true, nil
 }
 
@@ -228,22 +214,27 @@ func (s *postgresStore) LocaleProgress(ctx context.Context, jobID string) (map[s
 	return locales, nil
 }
 
-const persistBatchSQL = `
-select s.key, st.ordinal, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
+// finishedStringsSQL has no limit on purpose: the order comes from file_translation_strings, so a
+// query for one batch would read and sort the whole locale again.
+const finishedStringsSQL = `
+select s.key, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
 from file_translation_segments s
 join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
-where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review') and st.ordinal > $3
-order by st.ordinal
-limit $4`
+where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review')
+order by st.ordinal`
 
-func (s *postgresStore) PersistBatch(ctx context.Context, jobID, locale string, afterOrdinal, limit int) ([]persistRow, error) {
-	rows, err := s.pool.Query(ctx, persistBatchSQL, jobID, locale, afterOrdinal, limit)
+func (s *postgresStore) FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error) {
+	rows, err := s.pool.Query(ctx, finishedStringsSQL, jobID, locale)
 	if err != nil {
 		return nil, fmt.Errorf("load finished strings: %w", err)
 	}
+	return collectFinishedStrings(rows)
+}
+
+func collectFinishedStrings(rows pgx.Rows) ([]persistRow, error) {
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (persistRow, error) {
 		var r persistRow
-		err := row.Scan(&r.Key, &r.Ordinal, &r.SourceText, &r.Text, &r.Status, &r.Origin, &r.Approved, &r.Locked)
+		err := row.Scan(&r.Key, &r.SourceText, &r.Text, &r.Status, &r.Origin, &r.Approved, &r.Locked)
 		return r, err
 	})
 }

@@ -65,11 +65,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "8Wsdxcak0K",
     description: "Confirm button to update a team member’s role",
   },
-  backToTeams: {
-    defaultMessage: "Back to teams",
-    id: "wtUAi5KCmb",
-    description: "Link back to the workspace teams list",
-  },
   pageTitleFallback: {
     defaultMessage: "Team",
     id: "gI8N/Ms4so",
@@ -100,11 +95,6 @@ export const teamDetailPageViewMessages = defineMessages({
     defaultMessage: "Add member",
     id: "+ImwzEWoEE",
     description: "Button to open the add team member dialog",
-  },
-  loading: {
-    defaultMessage: "Loading team...",
-    id: "JS3/JRN7Fy",
-    description: "Loading state for the team detail page",
   },
   loadFailed: {
     defaultMessage: "Couldn't load the team.",
