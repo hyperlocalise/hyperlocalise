@@ -438,7 +438,19 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const results = [];
 
       // Sequential on purpose: each save reads and writes the same project rows.
+      // Once a check cannot run, the rows after it are not tried: waiting for each would outlast the
+      // request, and its answer says which rows were saved.
+      let checkFailure: { error: "qa_check_unavailable"; message: string } | null = null;
       for (const update of updates) {
+        if (checkFailure) {
+          results.push({
+            translationKeyId: update.translationKeyId,
+            targetLocale: update.targetLocale,
+            ok: false as const,
+            ...checkFailure,
+          });
+          continue;
+        }
         if (!project.targetLocales.includes(update.targetLocale)) {
           results.push({
             translationKeyId: update.translationKeyId,
@@ -477,6 +489,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         });
 
         if (!result.ok) {
+          if (result.error === "qa_check_unavailable") {
+            checkFailure = { error: result.error, message: result.message };
+          }
           results.push({
             translationKeyId: update.translationKeyId,
             targetLocale: update.targetLocale,

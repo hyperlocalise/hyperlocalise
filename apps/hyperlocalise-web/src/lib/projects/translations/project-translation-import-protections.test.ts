@@ -145,12 +145,14 @@ async function translationOf(keyId: string) {
 describe("importApprovedTranslationsFromEntries with protections", () => {
   it("skips hidden, locked, equal-to-source and approved strings by default", async () => {
     const seed = await seedFile();
+    // The cut would fall inside the emoji.
+    const longKey = `${"k".repeat(198)}😀${"k".repeat(100)}`;
     const result = await importApprovedProjectTranslationsFromEntries({
       organizationId: seed.organizationId,
       projectId: seed.projectId,
       sourcePath: "locales/en.json",
       targetLocale: "fr-FR",
-      entries: { ...entries, blank: " ", gone: "Parti" },
+      entries: { ...entries, blank: " ", gone: "Parti", [longKey]: "Long" },
       actorUserId: seed.userId,
       status: "needs_review",
       protections: {},
@@ -163,14 +165,14 @@ describe("importApprovedTranslationsFromEntries with protections", () => {
       locked: 1,
       equalToSource: 1,
       keptApproved: 1,
-      skipped: 6,
+      skipped: 7,
       skippedKeys: {
         hidden: ["hidden"],
         locked: ["locked"],
         equalToSource: ["brand"],
         keptApproved: ["approved"],
         empty: ["blank"],
-        unmatched: ["gone"],
+        unmatched: ["gone", `${"k".repeat(198)}…`],
       },
     });
     expect(await translationOf(seed.keyId("open"))).toEqual({

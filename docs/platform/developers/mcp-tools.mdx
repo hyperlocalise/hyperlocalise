@@ -44,7 +44,7 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 | `query_glossary`           | Ranked concept-linked hits for a source string and locale pair                                                                                                          |
 | `create_glossary_concept`  | Create concept-linked source and target terms in a native glossary                                                                                                      |
 | `upload_sources`           | Upload a source file to a project using UTF-8 `content` or binary `contentBase64`                                                                                       |
-| `download_translations` | Download a target file in the source format (`projectId`, `sourcePath`, `locale`, optional `approvedOnly`, `skipUntranslatedStrings`, `offset`, `limit`); text as UTF-8, Office/PDF/dotLottie as base64 |
+| `download_translations` | Download a target file in the source format (`projectId`, `sourcePath`, `locale`, optional `approvedOnly`, `skipUntranslatedStrings`, `offset`, `limit`, `contentHash`); text as UTF-8, Office/PDF/dotLottie as base64 |
 | `query_translation_memory` | Search approved translation-memory entries for exact and lexical matches, optionally scoped by project or memory                                                        |
 | `get_knowledge_memory`     | Read organization-wide or project-specific `Memory.md` guidelines                                                                                                       |
 | `check_guidelines`         | Check source or translated segments against workspace and project guidelines, with cited passages                                                                       |
@@ -57,11 +57,11 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 
 `upload_sources` uploads one source file using the same native or external TMS path as `POST /v1/files`. It needs the admin, localization manager or developer role. For a project shared with you, it also needs a manager share on all languages. Provide exactly one of `content` or `contentBase64`. Native uploads are queued for background ingestion so their keys become available to `list_translations`. The maximum payload size is 25 MiB. This tool does not create a translation job; use `run_workflow` for that.
 
-`download_translations` returns the same target file as a download in the app, the public API and CLI `sync pull`: a file in the source file's own format and structure, such as nested JSON, Markdown, YAML or gettext. The response includes `filename`, `contentType`, `locale`, `sourcePath`, `content`, `contentEncoding`, `totalLength` and `nextOffset`. Text files set `contentEncoding` to `utf8`. Office files, PDFs, and dotLottie archives set it to `base64` and put encoded bytes in `content`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out.
+`download_translations` returns the same target file as a download in the app, the public API and CLI `sync pull`: a file in the source file's own format and structure, such as nested JSON, Markdown, YAML or gettext. The response includes `filename`, `contentType`, `locale`, `sourcePath`, `content`, `contentEncoding`, `totalLength`, `nextOffset` and `contentHash`. Text files set `contentEncoding` to `utf8`. Office files, PDFs, and dotLottie archives set it to `base64` and put encoded bytes in `content`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out.
 
 - `approvedOnly`: write only approved translations. Other strings keep their source text.
 - `skipUntranslatedStrings`: leave strings without a translation out of the file. JSON and YAML only; other formats return `skip_untranslated_strings_unsupported`.
-- `limit` and `offset`: read a large file in parts, counted in characters of `content`. Call again with `offset` set to `nextOffset` until it is `null`, then join the parts. Decode base64 only after joining.
+- `limit`, `offset` and `contentHash`: a call returns at most `limit` characters of `content`, 100,000 unless you set it. When `nextOffset` is not `null`, call again with `offset` set to it and `contentHash` set to the one you got, then join the parts. `file_changed` means that the file changed in between: start again without both. Decode base64 only after joining.
 
 Images, audio and video return `unsupported_binary_download`. PDF responses may include `overflowKeys` when block text could not fit after wrapping. HTML export failures return `html_export_failed`. PDF export failures return `pdf_export_failed`; scripts that need complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar) return `pdf_script_unsupported`, as does text no bundled font covers. Latin, Chinese, Japanese, Korean, Vietnamese, Thai, and Lao targets are supported.
 
@@ -320,9 +320,9 @@ Creating, syncing or merging a large branch can take minutes. After four minutes
 | `use_translation_as_source` | Use one locale of a Word or Excel file as a source file of another project                |
 | `export_editor_strings` | Export strings as CSV, TMX or XLIFF text, with the ID and review status of each in `strings` (at most 500 a call; continue from `nextOffset`) |
 
-`import_translations` runs in the background and returns an `importId`. Changed strings go to review. By default it skips approved translations and text that equals the source. Pass `overwriteApproved: true` to replace approved translations, which needs the right to approve in that locale, and `allowEqualToSource: true` for text that stays the same, such as product names. Hidden strings, locked strings and text that fails a must-fix QA check are always skipped. `get_import` returns the `status`, the number `imported`, and for each reason in `skipped` a `message`, a `count` and up to 100 `keys`.
+`import_translations` runs in the background and returns an `importId`. Changed strings go to review. By default it skips approved translations and text that equals the source. Pass `overwriteApproved: true` to replace approved translations, which needs the right to approve in that locale, and `allowEqualToSource: true` for text that stays the same, such as product names. Hidden strings, locked strings and text that fails a must-fix QA check are always skipped. `get_import` returns the `status`, the number `imported`, and for each reason in `skipped` a `message`, a `count` and up to 100 `keys`. Keys over 200 characters are shortened.
 
-In the CSV of `export_editor_strings`, a cell that a spreadsheet would run as a formula starts with an apostrophe. `escaped_columns` names those cells, and importing the file in the Content Editor removes the apostrophe again.
+Match the entries of `strings` in an `export_editor_strings` answer to the file by `key` and `sourcePath`, not by position. In its CSV, a cell that a spreadsheet would run as a formula starts with an apostrophe. `escaped_columns` names those cells, and importing the file in the Content Editor removes the apostrophe again.
 
 ### Board setup
 
@@ -384,6 +384,7 @@ In the CSV of `export_editor_strings`, a cell that a spreadsheet would run as a 
 | `source_file_not_found`                        | The requested source path does not exist in the accessible project                                                                   |
 | `translations_not_found`                       | The source file has no translation keys available to reconstruct                                                                     |
 | `source_file_too_large`                        | The translation reconstruction exceeds the public API key limit                                                                      |
+| `file_changed` | The file changed between two parts of a download. Download it again from the start |
 | `translation_file_unavailable` | The source file has no stored version to build the translated file from |
 | `skip_untranslated_strings_unsupported` | `skipUntranslatedStrings` works for JSON and YAML only |
 | `internal_error` | Something failed on our side. Try again |

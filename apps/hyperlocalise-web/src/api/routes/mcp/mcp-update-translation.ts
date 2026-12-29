@@ -129,7 +129,7 @@ export function validateMcpTranslationTarget(input: {
   ).filter((issue) => issue.kind !== "extra-token");
 }
 
-const MARKUP_CHECK_TIMEOUT_MS = 30_000;
+const MARKUP_CHECK_TIMEOUT_MS = 5_000;
 
 /** The markers of the source text that the translation lacks. */
 function missingMarkupSpans(sourceText: string, targetText: string) {

@@ -21,6 +21,7 @@ vi.mock("@/lib/projects/files/project-translation-file-download", () => ({
 }));
 
 import { downloadMcpTranslations } from "./mcp-download-translations";
+import { mcpDownloadTranslationsInputSchema } from "./mcp-download-translations.schema";
 
 const INPUT = {
   organizationId: "org_1",
@@ -62,6 +63,7 @@ describe("downloadMcpTranslations", () => {
         content: "# Bonjour\n",
         totalLength: 10,
         nextOffset: null,
+        contentHash: expect.stringMatching(/^[0-9a-f]{64}$/),
       },
     });
   });
@@ -92,14 +94,16 @@ describe("downloadMcpTranslations", () => {
 
     const parts: string[] = [];
     let offset: number | null = 0;
+    let contentHash: string | undefined;
     while (offset !== null) {
-      const result = await downloadMcpTranslations({ ...INPUT, offset, limit: 7 });
+      const result = await downloadMcpTranslations({ ...INPUT, offset, limit: 7, contentHash });
       if (!result.ok) throw new Error(result.error);
       expect(result.value.totalLength).toBe(whole.length);
       // An emoji cut in two would not survive as JSON text.
       expect(result.value.content.isWellFormed()).toBe(true);
       parts.push(result.value.content);
       offset = result.value.nextOffset;
+      contentHash = result.value.contentHash;
     }
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.join("")).toBe(whole);
@@ -109,13 +113,65 @@ describe("downloadMcpTranslations", () => {
     });
   });
 
-  it.each([
-    ["a PDF whose bytes are text", new TextEncoder().encode("%PDF-1.4"), "application/pdf"],
-    ["bytes that are not text", new Uint8Array([0xff, 0xfe, 0x00]), "application/octet-stream"],
-  ])("returns %s as base64", async (_name, content, contentType) => {
-    loadDownload.mockResolvedValue(file(content, contentType));
+  it("refuses the next part of a file that changed", async () => {
+    loadDownload.mockResolvedValueOnce(file("Bonjour, monde", "text/markdown"));
+    const first = await downloadMcpTranslations({ ...INPUT, limit: 7 });
+    if (!first.ok) throw new Error(first.error);
+    loadDownload.mockResolvedValueOnce(file("Salut, monde", "text/markdown"));
+
+    expect(
+      await downloadMcpTranslations({
+        ...INPUT,
+        limit: 7,
+        offset: first.value.nextOffset!,
+        contentHash: first.value.contentHash,
+      }),
+    ).toMatchObject({ ok: false, error: "file_changed" });
+  });
+
+  it("takes an offset only with the hash of the earlier part", () => {
+    const input = { projectId: "project_1", sourcePath: "docs/guide.md", locale: "fr-FR" };
+    const accepts = (part: object) =>
+      mcpDownloadTranslationsInputSchema.safeParse({ ...input, ...part }).success;
+
+    expect(accepts({})).toBe(true);
+    expect(accepts({ offset: 5 })).toBe(false);
+    expect(accepts({ offset: 5, contentHash: "abc" })).toBe(true);
+  });
+
+  it("does not return a large file whole unless asked", async () => {
+    loadDownload.mockResolvedValue(file("a".repeat(250_000), "text/markdown"));
 
     expect(await downloadMcpTranslations(INPUT)).toMatchObject({
+      value: { totalLength: 250_000, nextOffset: 100_000 },
+    });
+  });
+
+  it("returns a CSV as text when the browser called it an Excel file", async () => {
+    loadDownload.mockResolvedValue(file("key,text\n", "application/vnd.ms-excel"));
+
+    expect(await downloadMcpTranslations({ ...INPUT, sourcePath: "strings.csv" })).toMatchObject({
+      value: { contentEncoding: "utf8", content: "key,text\n" },
+    });
+  });
+
+  it.each([
+    [
+      "a PDF whose bytes are text",
+      new TextEncoder().encode("%PDF-1.4"),
+      "application/pdf",
+      "a.pdf",
+    ],
+    [
+      "bytes that are not text",
+      new Uint8Array([0xff, 0xfe, 0x00]),
+      "application/octet-stream",
+      "a.md",
+    ],
+  ])("returns %s as base64", async (_name, content, contentType, sourcePath) => {
+    loadDownload.mockResolvedValue(file(content, contentType));
+
+    expect(await downloadMcpTranslations({ ...INPUT, sourcePath })).toMatchObject({
       value: { contentEncoding: "base64", content: Buffer.from(content).toString("base64") },
     });
   });

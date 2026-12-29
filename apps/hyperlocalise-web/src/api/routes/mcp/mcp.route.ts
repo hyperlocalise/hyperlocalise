@@ -2807,7 +2807,7 @@ async function createMcpServerForRequest(
       title: "Download translated file",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Download one source file in one target locale, written in the source file's own format, as the app does. Text formats, such as JSON, YAML, Markdown and HTML, return UTF-8 text; Office, PDF and dotLottie files return base64 in `content` with `contentEncoding` set to `base64`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out. A file can be megabytes: pass `limit` to read it in parts and call again with `offset` set to `nextOffset`, or use list_translations or export_editor_strings with a filter to read only some strings. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
+        "Download one source file in one target locale, written in the source file's own format, as the app does. Text formats, such as JSON, YAML, Markdown and HTML, return UTF-8 text; Office, PDF and dotLottie files return base64 in `content` with `contentEncoding` set to `base64`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out. A long file comes in parts: while `nextOffset` is not null, call again with `offset` set to it and with the `contentHash` you got, and join the parts. `file_changed` means that you must start again. To read only some strings, use list_translations or export_editor_strings with a filter. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
       inputSchema: mcpDownloadTranslationsInputSchema,
     },
     async ({ projectId, locale, ...request }) => {

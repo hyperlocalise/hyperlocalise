@@ -65,6 +65,15 @@ export type TranslationImportSkipReason = (typeof translationImportSkipReasons)[
 /** Keys an import lists for each reason; the counts say how many there were. */
 export const MAX_SKIPPED_IMPORT_KEYS = 100;
 
+/** Characters kept of a listed key. In some formats a key is a whole paragraph of source text. */
+export const MAX_SKIPPED_IMPORT_KEY_LENGTH = 200;
+
+export function shortSkippedImportKey(key: string): string {
+  if (key.length <= MAX_SKIPPED_IMPORT_KEY_LENGTH) return key;
+  // Half an emoji at the cut could not be stored as JSON.
+  return `${key.slice(0, MAX_SKIPPED_IMPORT_KEY_LENGTH - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
+}
+
 const skippedImportKeysSchema = z.partialRecord(
   z.enum(translationImportSkipReasons),
   z.array(z.string()),

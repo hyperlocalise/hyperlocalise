@@ -10,13 +10,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createHash } from "node:crypto";
+
 import { isErr } from "@/lib/primitives/result/results";
 import {
   loadProjectTranslationFileDownload,
   type ProjectTranslationExportOptions,
-  type ProjectTranslationFileDownload,
   type ProjectTranslationFileDownloadError,
 } from "@/lib/projects/files/project-translation-file-download";
+import {
+  inferSupportedTranslationFileFormat,
+  isOfficeTranslationFileFormat,
+  isPdfTranslationFileFormat,
+} from "@/lib/translation/file-formats";
+
+import { DEFAULT_MCP_DOWNLOAD_LIMIT } from "./mcp-download-translations.schema";
 
 export type McpDownloadTranslationsDetail = {
   filename: string;
@@ -30,6 +38,8 @@ export type McpDownloadTranslationsDetail = {
   totalLength: number;
   /** Where the next part starts; null when `content` ends the file. */
   nextOffset: number | null;
+  /** Names this version of the file. The next part must come from the same one. */
+  contentHash: string;
   /** PDF block keys that could not fit after wrapping (PDF downloads only). */
   overflowKeys?: string[];
 };
@@ -41,13 +51,26 @@ export type McpDownloadTranslationsResult =
 /** Pictures and recordings, which an agent cannot use as text and which can be very large. */
 const MEDIA_CONTENT_TYPE = /^(?:image|audio|video)\//i;
 
-/** Formats sent as bytes, also when their bytes happen to be valid text. */
 const BINARY_CONTENT_TYPE = /pdf|zip|officedocument|msword|ms-excel|ms-powerpoint/i;
 
 const OVERFLOW_KEYS_HEADER = "X-Hyperlocalise-Overflow-Keys";
 
-function encodeContent(file: ProjectTranslationFileDownload, bytes: Uint8Array) {
-  if (!BINARY_CONTENT_TYPE.test(file.contentType)) {
+/**
+ * Whether the file is sent as bytes, also when they happen to be valid text. The format decides:
+ * the content type is the one the browser gave at upload, and Windows calls a CSV an Excel file.
+ */
+function isBinaryFile(sourcePath: string, contentType: string) {
+  const format = inferSupportedTranslationFileFormat(sourcePath);
+  return format
+    ? isOfficeTranslationFileFormat(format) ||
+        isPdfTranslationFileFormat(format) ||
+        // A dotLottie archive, whose format is also the one of plain Lottie JSON.
+        /zip/i.test(contentType)
+    : BINARY_CONTENT_TYPE.test(contentType);
+}
+
+function encodeContent(isBinary: boolean, bytes: Uint8Array) {
+  if (!isBinary) {
     try {
       const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       return { content, contentEncoding: "utf8" as const };
@@ -59,8 +82,8 @@ function encodeContent(file: ProjectTranslationFileDownload, bytes: Uint8Array) 
 }
 
 /** `content` from `offset`, at most `limit` characters, never cutting one emoji in two. */
-function contentPart(content: string, offset: number, limit: number | undefined) {
-  let end = limit === undefined ? content.length : Math.min(offset + limit, content.length);
+function contentPart(content: string, offset: number, limit: number) {
+  let end = Math.min(offset + limit, content.length);
   const cutsPair =
     end < content.length && /[\uD800-\uDBFF]/.test(content[end - 1] ?? "") && end > offset;
   if (cutsPair) end += 1;
@@ -114,9 +137,10 @@ export async function downloadMcpTranslations(
     locale: string;
     offset?: number;
     limit?: number;
+    contentHash?: string;
   } & Pick<ProjectTranslationExportOptions, "approvedOnly" | "skipUntranslatedStrings">,
 ): Promise<McpDownloadTranslationsResult> {
-  const { offset = 0, limit, ...request } = input;
+  const { offset = 0, limit = DEFAULT_MCP_DOWNLOAD_LIMIT, contentHash, ...request } = input;
   const download = await loadProjectTranslationFileDownload(request);
   if (isErr(download)) {
     return { ok: false, ...downloadFailure(download.error) };
@@ -135,7 +159,21 @@ export async function downloadMcpTranslations(
   }
 
   const bytes = new Uint8Array(await new Response(file.content).arrayBuffer());
-  const { content, contentEncoding } = encodeContent(file, bytes);
+  // Every call writes the file again, so a translation saved between two calls would move the text
+  // of the next part.
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  if (contentHash !== undefined && contentHash !== hash) {
+    return {
+      ok: false,
+      error: "file_changed",
+      message:
+        "The file changed since the earlier part. Drop the parts you have and download it again from the start, without offset and contentHash.",
+    };
+  }
+  const { content, contentEncoding } = encodeContent(
+    isBinaryFile(input.sourcePath, file.contentType),
+    bytes,
+  );
   const overflowKeys = file.headers[OVERFLOW_KEYS_HEADER]?.split(",");
   return {
     ok: true,
@@ -146,6 +184,7 @@ export async function downloadMcpTranslations(
       sourcePath: input.sourcePath,
       contentEncoding,
       ...contentPart(content, offset, limit),
+      contentHash: hash,
       ...(overflowKeys ? { overflowKeys } : {}),
     },
   };

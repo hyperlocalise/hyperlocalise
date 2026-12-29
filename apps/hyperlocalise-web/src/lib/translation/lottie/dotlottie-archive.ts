@@ -291,6 +291,8 @@ export async function applyDotLottieTextTranslations(
     zip.value.file(
       file.name,
       JSON.stringify(applyLottieTextTranslations(payload.value, entryValues)),
+      // The same translations always give the same bytes.
+      { date: file.date, createFolders: false },
     );
   }
 

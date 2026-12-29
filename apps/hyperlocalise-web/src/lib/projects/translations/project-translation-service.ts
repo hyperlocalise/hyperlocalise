@@ -37,6 +37,7 @@ import {
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import {
   MAX_SKIPPED_IMPORT_KEYS,
+  shortSkippedImportKey,
   type SkippedImportKeys,
   type TranslationImportSkipReason,
   type TranslationImportStatus,
@@ -2452,7 +2453,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
         unmatched: entryKeys.length,
         unchanged: 0,
         ...(input.protections
-          ? { skippedKeys: { unmatched: entryKeys.slice(0, MAX_SKIPPED_IMPORT_KEYS) } }
+          ? {
+              skippedKeys: {
+                unmatched: entryKeys.slice(0, MAX_SKIPPED_IMPORT_KEYS).map(shortSkippedImportKey),
+              },
+            }
           : {}),
       };
     }
@@ -2535,7 +2540,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const skippedKeys: SkippedImportKeys = {};
     const noteSkipped = (reason: TranslationImportSkipReason, key: string) => {
       const listed = (skippedKeys[reason] ??= []);
-      if (listed.length < MAX_SKIPPED_IMPORT_KEYS) listed.push(key);
+      if (listed.length < MAX_SKIPPED_IMPORT_KEYS) listed.push(shortSkippedImportKey(key));
     };
     for (const key of unmatchedKeys) noteSkipped("unmatched", key);
     let hidden = 0;

@@ -208,7 +208,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     "get_import",
     {
       title: "Get the result of an import",
-      description: `Read how an import_translations call went: its status, how many strings it imported, and how many it skipped for each reason, with up to ${MAX_SKIPPED_IMPORT_KEYS} of their keys. While the status is queued, waiting_for_source or importing, call again later.`,
+      description: `Read how an import_translations call went: its status, how many strings it imported, and how many it skipped for each reason, with up to ${MAX_SKIPPED_IMPORT_KEYS} of their keys, very long ones shortened. While the status is queued, waiting_for_source or importing, call again later.`,
       annotations: READ_TOOL,
       input: z.object({
         project: projectField,
@@ -346,7 +346,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Export strings as a bilingual file",
       description:
-        "Export the strings that match a filter as a CSV, TMX or XLIFF file with source and translation, returned as text. `strings` gives the ID, key and review status of each exported string, in the file's order; `status` is null without a translation. In a CSV, a cell that a spreadsheet would run as a formula starts with an apostrophe, and `escaped_columns` names those cells. At most 500 strings a call; when `truncated` is true, call again with `offset` set to `nextOffset`.",
+        "Export the strings that match a filter as a CSV, TMX or XLIFF file with source and translation, returned as text. `strings` gives the ID, key and review status of each exported string; `status` is null without a translation. Match them to the file by `key` and `sourcePath`, not by position, because an XLIFF file groups strings by source file. In a CSV, a cell that a spreadsheet would run as a formula starts with an apostrophe, and `escaped_columns` names those cells. At most 500 strings a call; when `truncated` is true, call again with `offset` set to `nextOffset`.",
       annotations: READ_TOOL,
       input: z.object({
         project: projectField,
