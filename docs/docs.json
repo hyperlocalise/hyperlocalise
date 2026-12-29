@@ -101,8 +101,7 @@
     "indexing": "navigable",
     "metatags": {
       "og:site_name": "Hyperlocalise Docs",
-      "twitter:card": "summary_large_image",
-      "og:image": "https://hyperlocalise.dev/images/share.png"
+      "twitter:card": "summary_large_image"
     },
     "organization": {
       "id": "https://www.hyperlocalise.com/#organization",

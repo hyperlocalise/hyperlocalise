@@ -13,7 +13,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { fillMetadataSegment } from "next/dist/lib/metadata/get-metadata-route";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -22,18 +21,19 @@ import {
 } from "@/components/marketing/use-case/use-case-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-import { buildUseCaseArticleJsonLd } from "./build-use-case-article-json-ld";
+import { buildUseCaseArticleJsonLd, getUseCaseOgImageUrl } from "./build-use-case-article-json-ld";
 import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
 
-/** The address Next.js serves this folder's `opengraph-image.tsx` at. */
-function servedOgImageUrl(slug: string): string {
-  const folder = import.meta.dirname;
-  expect(existsSync(path.join(folder, "opengraph-image.tsx"))).toBe(true);
+describe("getUseCaseOgImageUrl", () => {
+  it("names the address Next.js serves the image at, which is its folder path", () => {
+    // Next.js adds a generated code to the address when a folder on the way is a `(group)`.
+    const { pathname } = new URL(getUseCaseOgImageUrl("[slug]", "en"));
+    const file = `${decodeURI(pathname).replace("/en/", "/[lang]/")}.tsx`;
 
-  const segment = folder.split(`${path.sep}src${path.sep}app`).at(-1)!.replaceAll(path.sep, "/");
-  const pathname = fillMetadataSegment(segment, { lang: "en", slug }, "opengraph-image", false);
-  return `https://www.hyperlocalise.com${pathname}`;
-}
+    expect(file).toBe("/[lang]/use-cases/[slug]/opengraph-image.tsx");
+    expect(existsSync(path.join(import.meta.dirname, "../../../..", file))).toBe(true);
+  });
+});
 
 describe("buildUseCaseArticleJsonLd", () => {
   it("emits a guide Article for every use-case slug", () => {
@@ -58,8 +58,7 @@ describe("buildUseCaseArticleJsonLd", () => {
         inLanguage: "en",
         url: `https://www.hyperlocalise.com/en/use-cases/${slug}`,
         mainEntityOfPage: { "@id": `https://www.hyperlocalise.com/en/use-cases/${slug}` },
-        image: servedOgImageUrl(slug),
-        thumbnailUrl: servedOgImageUrl(slug),
+        image: `https://www.hyperlocalise.com/en/use-cases/${slug}/opengraph-image`,
         author: { "@id": "https://www.hyperlocalise.com/#organization" },
         publisher: { "@id": "https://www.hyperlocalise.com/#organization" },
       });
