@@ -40,7 +40,13 @@ const (
 	serverWriteTimeout      = 75 * time.Second
 	// serverIdleTimeout is longer than the load balancer keeps an unused connection. Otherwise a
 	// request it sends just as this closes the connection is answered with a 502.
-	serverIdleTimeout = 180 * time.Second
+	serverIdleTimeout     = 180 * time.Second
+	serverShutdownTimeout = 10 * time.Second
+	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
+	telemetryShutdownReserve = 2 * time.Second
+	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
+	// is interrupted.
+	backgroundInterruptReserve = 2 * time.Second
 
 	defaultHunspellDictDir = "/usr/share/hunspell"
 )
@@ -73,11 +79,6 @@ func main() {
 	shutdownTelemetry, err := initTelemetry(context.Background())
 	if err != nil {
 		slog.Warn("configure telemetry failed; continuing without tracing", "error", err)
-	}
-
-	budget, err := newShutdownBudget(os.Getenv(goSvcShutdownTimeoutEnv), shutdownTelemetry != nil)
-	if err != nil {
-		fatal("configure shutdown", err)
 	}
 
 	port := os.Getenv("PORT")
@@ -482,12 +483,17 @@ func main() {
 		slog.Info("received shutdown signal: no longer accepting new requests")
 		stopLoops()
 
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), budget.total)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), serverShutdownTimeout)
 		defer cancel()
-		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, budget.work)
+
+		serverBudget := serverShutdownTimeout
+		if shutdownTelemetry != nil {
+			serverBudget -= telemetryShutdownReserve
+		}
+		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
 		// Work that would not finish in time is told so, while it can still record that.
-		interrupt := time.AfterFunc(budget.interruptAfter, backgroundWork.Interrupt)
+		interrupt := time.AfterFunc(serverBudget-backgroundInterruptReserve, backgroundWork.Interrupt)
 		defer interrupt.Stop()
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			slog.Warn("graceful shutdown failed", "error", err)
