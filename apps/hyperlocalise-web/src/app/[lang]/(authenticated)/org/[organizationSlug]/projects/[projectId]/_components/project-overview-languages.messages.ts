@@ -232,31 +232,6 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "dCW/ya1ON4",
     description: "Hint when the search hides languages that match the status filter",
   },
-  pagination: {
-    defaultMessage: "Language pages",
-    id: "BH1ZQ1Yn3T",
-    description: "Accessible label for language table pagination",
-  },
-  showingRange: {
-    defaultMessage: "Showing {first, number}–{last, number} of {total, number} languages",
-    id: "1XZIE8J0Vq",
-    description: "Which languages the current page shows",
-  },
-  pageOf: {
-    defaultMessage: "Page {page, number} of {count, number}",
-    id: "YlJw7576VW",
-    description: "Current language table page",
-  },
-  previousPage: {
-    defaultMessage: "Previous page",
-    id: "wN+BJDu2D/",
-    description: "Shows the previous page of languages",
-  },
-  nextPage: {
-    defaultMessage: "Next page",
-    id: "jjUqisNQHp",
-    description: "Shows the next page of languages",
-  },
   wordsCount: {
     defaultMessage: "{count, plural, one {# word} other {# words}}",
     id: "tm8c+wYCsf",

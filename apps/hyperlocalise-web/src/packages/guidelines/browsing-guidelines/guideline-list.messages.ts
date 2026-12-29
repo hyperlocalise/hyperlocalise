@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const guidelineListMessages = defineMessages({
+  viewAll: {
+    defaultMessage: "All",
+    id: "/PqOukrzFa",
+    description: "View above the list of guidelines that shows all of them",
+  },
   title: {
     defaultMessage: "Guidelines",
     id: "H7CL9Uh45J",

@@ -58,6 +58,7 @@ export type SavedSync = {
     projectFolder: string;
     branch?: string;
     pathTemplate?: string;
+    commitMessage?: string;
     contentTypeIds?: string[];
     container?: SyncContainer;
     items?: ContentSyncItem[];
@@ -202,6 +203,8 @@ export type SyncDraft = {
   /** Empty reads the default branch. */
   branch: string;
   pathTemplate: string;
+  /** Repositories only. Empty uses ours. */
+  commitMessage: string;
   /** Contentful only: what to bring in. */
   contentTypeIds: string[];
   /** Services with containers only: the one chosen. */
@@ -229,6 +232,7 @@ const EMPTY_DRAFT: SyncDraft = {
   projectFolder: "",
   branch: "",
   pathTemplate: "",
+  commitMessage: "",
   contentTypeIds: [],
   container: null,
   items: [],
@@ -253,6 +257,7 @@ export function savedSyncDraft(saved: SavedSync | null): SyncDraft | null {
         projectFolder: saved.syncConfig.projectFolder,
         branch: saved.syncConfig.branch ?? "",
         pathTemplate: saved.syncConfig.pathTemplate ?? "",
+        commitMessage: saved.syncConfig.commitMessage ?? "",
         contentTypeIds: saved.syncConfig.contentTypeIds ?? [],
         container: saved.syncConfig.container ?? null,
         items: saved.syncConfig.items ?? [],

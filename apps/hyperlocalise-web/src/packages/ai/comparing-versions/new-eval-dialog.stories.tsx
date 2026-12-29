@@ -138,6 +138,23 @@ export const WithEarlierEvals: Story = {
   },
 };
 
+/** The workspace translates German with another model than our default. */
+export const ModelInUse: Story = {
+  args: {
+    modelInUse: (locale) => (locale === "de-DE" ? "openai/gpt-6-astra" : undefined),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Website/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Language/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /German/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("GPT-6 Astra"),
+    );
+    await expect(screen.getByRole("combobox", { name: /^New/ })).toHaveTextContent("GPT-6 Luna");
+  },
+};
+
 export const SameModel: Story = {
   args: { startModels: { baseline: "openai/gpt-6-luna", candidate: "openai/gpt-6-luna" } },
   play: async ({ userEvent }) => {

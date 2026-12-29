@@ -36,16 +36,13 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
 import { ReleasesFirstUse } from "@/packages/releases/browsing-distributions/releases-states";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
 import {
   EMPTY_HISTORY_FILTERS,
   type ReleaseHistoryFilters,
-  type ReleaseHistoryPage,
-  type ReleaseHistoryPosition,
+  type ReleaseHistoryList,
   type ReleaseSummary,
 } from "./release-comparisons";
 import { releaseHistoryMessages as messages } from "./release-history.messages";
@@ -201,29 +198,33 @@ function useReleaseColumns(
   ];
 }
 
-/** Every release of a distribution, newest first, one server page at a time. */
+/** Every release of a distribution, newest first. */
 export function ReleaseHistory({
-  page: { releases, total, nextCursor, publishers },
+  history: { releases, total, publishers },
   isRefreshing,
-  position,
-  onPositionChange,
+  filters,
+  onFiltersChange,
+  onShowMore,
+  isLoadingMore = false,
   onOpenRelease,
 }: {
-  page: ReleaseHistoryPage;
-  /** Whether another page is on its way, while this one still shows. */
+  history: ReleaseHistoryList;
+  /** Other filters are on their way, while the old releases still show. */
   isRefreshing: boolean;
-  /** Held by the caller, so it survives opening a comparison. */
-  position: ReleaseHistoryPosition;
-  onPositionChange: (position: ReleaseHistoryPosition) => void;
+  /** Held by the caller, so they survive opening a comparison. */
+  filters: ReleaseHistoryFilters;
+  onFiltersChange: (filters: ReleaseHistoryFilters) => void;
+  /** Gets the older releases. Leave it out when all are here. */
+  onShowMore?: () => void;
+  isLoadingMore?: boolean;
   onOpenRelease: (releaseId: string) => void;
 }) {
   const intl = useIntl();
-  const { filters, cursors } = position;
   const table = useTableLayout("releases");
   const columns = useReleaseColumns(onOpenRelease);
 
   function updateFilters(next: Partial<ReleaseHistoryFilters>) {
-    onPositionChange({ filters: { ...filters, ...next }, cursors: [] });
+    onFiltersChange({ ...filters, ...next });
   }
 
   const dateLabel = formatDateRange(intl, filters.dates);
@@ -267,8 +268,6 @@ export function ReleaseHistory({
     );
   }
 
-  const pageNumber = cursors.length + 1;
-  const start = cursors.length * LIST_PAGE_SIZE;
   return (
     <Rows
       tagName="section"
@@ -329,25 +328,8 @@ export function ReleaseHistory({
             rows={releases}
             getRowId={({ id }) => id}
             onRowClick={({ id }) => onOpenRelease(id)}
-            isPartial={releases.length < total}
-          />
-          <ListPagination
-            page={{
-              items: releases,
-              page: pageNumber,
-              pageCount: Math.max(pageNumber, Math.ceil(total / LIST_PAGE_SIZE)),
-              start: start + 1,
-              end: Math.min(start + LIST_PAGE_SIZE, total),
-              total,
-            }}
-            onPageChange={(next) => {
-              if (next < pageNumber) {
-                onPositionChange({ filters, cursors: cursors.slice(0, -1) });
-              } else if (nextCursor !== null && !isRefreshing) {
-                // Until the next page arrives, `nextCursor` still belongs to the one before it.
-                onPositionChange({ filters, cursors: [...cursors, nextCursor] });
-              }
-            }}
+            things="releases"
+            serverPages={{ total, onShowMore, isLoadingMore }}
           />
         </Box>
       )}

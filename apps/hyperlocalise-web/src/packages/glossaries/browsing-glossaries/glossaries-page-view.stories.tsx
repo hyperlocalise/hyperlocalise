@@ -404,7 +404,7 @@ export const LoadMore: Story = {
   play: async ({ canvas, args, userEvent }) => {
     // The TMS rows wait: Workspace glossaries that have not loaded could come before them.
     await expect(canvas.queryByText("Phrase Term Base")).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onNativeLoadMore).toHaveBeenCalledTimes(1);
     await expect(args.onExternalLoadMore).not.toHaveBeenCalled();
   },
@@ -419,7 +419,7 @@ export const LoadsWithoutJumps: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "[data-slot=page-header]", "thead", "tbody tr:nth-child(2)"],
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
       loadedText: "Phrase",
     });
   },

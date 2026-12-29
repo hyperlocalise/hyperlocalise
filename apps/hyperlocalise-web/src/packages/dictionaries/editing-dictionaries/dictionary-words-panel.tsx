@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
 import { useState, type ReactNode } from "react";
@@ -337,35 +338,15 @@ export function DictionaryWordsPanel({
 
   const footer =
     words.length > 0 && words.length < total ? (
-      <Box
-        display="flex"
-        flexWrap="wrap"
-        alignY="center"
-        alignX="center"
-        spacing="1.5u"
-        border="top"
-        paddingX="1.5u"
-        paddingY="1u"
-        textSize="xsmall"
-        textTone="subtle"
-      >
-        {hasMore && !loadError?.more ? (
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            disabled={loadingMore}
-            onClick={onLoadMore}
-          >
-            <FormattedMessage
-              {...messages.showMore}
-              values={{ count: intl.formatNumber(Math.min(pageSize, total - words.length)) }}
-            />
-          </Button>
-        ) : null}
-        <FormattedMessage
-          {...messages.showing}
-          values={{ shown: intl.formatNumber(words.length), total: intl.formatNumber(total) }}
+      <Box border="top" paddingX="1.5u" paddingY="1u">
+        <ListEnd
+          things="entries"
+          shown={words.length}
+          total={total}
+          step={pageSize}
+          isCapped
+          onShowMore={hasMore && !loadError?.more ? onLoadMore : undefined}
+          isLoadingMore={loadingMore}
         />
       </Box>
     ) : null;

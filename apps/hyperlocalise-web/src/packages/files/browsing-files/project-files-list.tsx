@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import type { ComponentProps, ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -73,19 +74,12 @@ export function ProjectFilesList<File extends BrowsedFile>({
       ) : (
         <ProjectFilesTable {...table} />
       )}
-      {more ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          width="full"
-          pending={more.loading}
-          pendingLabel={<FormattedMessage {...messages.loadingMore} />}
-          onClick={more.onLoad}
-        >
-          <FormattedMessage {...messages.loadMore} />
-        </Button>
-      ) : null}
+      <ListEnd
+        things="files"
+        shown={table.files.length}
+        onShowMore={more?.onLoad}
+        isLoadingMore={more?.loading}
+      />
     </Rows>
   );
 }

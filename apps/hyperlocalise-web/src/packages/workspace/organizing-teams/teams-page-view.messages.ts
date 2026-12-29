@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const teamsPageViewMessages = defineMessages({
+  searchPlaceholder: {
+    defaultMessage: "Search teams…",
+    id: "n2NWNSJXaH",
+    description: "Placeholder of the search above the list of teams",
+  },
   columnTeam: {
     defaultMessage: "Team",
     id: "h11M7dgCU3",

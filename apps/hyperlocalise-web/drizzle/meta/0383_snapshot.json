@@ -1,5 +1,5 @@
 {
-  "id": "94bf8638-191a-4a4c-af1e-63c151bb3a23",
+  "id": "1400b963-b3b5-4a7a-906e-ebd4f2023c88",
   "prevId": "4ccb9401-e75f-4a63-a006-2275b9e6add0",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -52721,6 +52714,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "reference_origin": {
+          "name": "reference_origin",
+          "type": "project_translation_origin",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

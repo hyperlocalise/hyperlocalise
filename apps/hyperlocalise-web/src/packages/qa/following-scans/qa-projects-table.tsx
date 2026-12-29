@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { ClipboardTextIcon, GearIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -195,13 +196,12 @@ export function QaProjectsTable({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0" alignX="end">
-        <TableColumnsMenu columns={columns} table={table} />
-      </Row>
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
       <ListTable
         ariaLabel={intl.formatMessage(m.projects)}
         columns={columns}
         table={table}
+        things="projects"
         rows={rows}
         getRowId={({ id }) => id}
         rowMenu={({ id, row }) => ({

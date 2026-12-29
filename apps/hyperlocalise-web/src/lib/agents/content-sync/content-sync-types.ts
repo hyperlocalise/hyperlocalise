@@ -128,6 +128,19 @@ export const CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE = "contentful_content_sync";
 /** `{{locale}}` marks where a file's language code sits in its path. */
 export const CONTENT_SYNC_LOCALE_PLACEHOLDER = "{{locale}}";
 
+/** What a sync writes without a message of its own. The same in every language. */
+export const DEFAULT_SYNC_COMMIT_MESSAGE = "chore(i18n): update translations";
+
+/** The longest commit message of a sync. It is also a review's title, which GitLab cuts at 255. */
+export const SYNC_COMMIT_MESSAGE_MAX_LENGTH = 200;
+
+/** One line, because it is also the title of the pull or merge request. */
+export const syncCommitMessageSchema = z
+  .string()
+  .trim()
+  .max(SYNC_COMMIT_MESSAGE_MAX_LENGTH)
+  .regex(/^\P{Cc}*$/u, "invalid_commit_message");
+
 const folderPathSchema = z
   .string()
   .trim()
@@ -208,6 +221,11 @@ export const contentSyncConfigSchema = z.object({
    * code names a project locale the way the other integrations match them (`fr` for `fr-FR`).
    */
   pathTemplate: z.string().trim().max(512).optional(),
+  /**
+   * Git providers: the message of the sync's commits and the title of the reviews it opens; ours
+   * when empty. A save that leaves it out keeps the saved one, for apps that don't know it.
+   */
+  commitMessage: syncCommitMessageSchema.optional(),
   /**
    * GitLab: the workspace connection the sync runs with, chosen in the Sync panel and filled in
    * when a sync is saved. A sync saved without one (a visual workflow step, or one from before

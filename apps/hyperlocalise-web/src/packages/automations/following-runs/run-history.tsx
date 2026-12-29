@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -374,13 +375,12 @@ export function RunHistoryTable({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0" alignX="end">
-        <TableColumnsMenu columns={columns} table={table} />
-      </Row>
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
       <ListTable
         ariaLabel={intl.formatMessage(runHistoryMessages.historyTable)}
         columns={columns}
         table={table}
+        things="runs"
         rows={runs}
         getRowId={({ id }) => id}
         onRowClick={toggle}

@@ -20,6 +20,7 @@ var CheckTypes = map[string]struct{}{
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
 	CustomCheckType: {}, GrammarCheckType: {}, UneditedMatchCheckType: {}, StrayTextCheckType: {},
+	TagSpacesCheckType: {},
 }
 
 // CustomCheckType is the check that runs the rules a project wrote itself.
@@ -38,6 +39,10 @@ const UneditedMatchCheckType = "unedited_match"
 // StrayTextCheckType is the check that finds text a translation model left in by mistake: letters
 // from another writing system, or its own notes.
 const StrayTextCheckType = "stray_text"
+
+// TagSpacesCheckType is the check that compares the spaces around the tags inside a string with
+// the source.
+const TagSpacesCheckType = "tag_spaces"
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
@@ -148,6 +153,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		GrammarCheckType:          {Enabled: false, Severity: "warning"},
 		UneditedMatchCheckType:    {Enabled: false, Severity: "warning"},
 		StrayTextCheckType:        {Enabled: true, Severity: "warning"},
+		TagSpacesCheckType:        {Enabled: true, Severity: "warning"},
 	}
 }
 
@@ -242,6 +248,9 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 	}
 	if _, ok := checks[StrayTextCheckType]; !ok {
 		checks[StrayTextCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
+	if _, ok := checks[TagSpacesCheckType]; !ok {
+		checks[TagSpacesCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
 	}
 	if len(checks) != len(CheckTypes) {
 		return false

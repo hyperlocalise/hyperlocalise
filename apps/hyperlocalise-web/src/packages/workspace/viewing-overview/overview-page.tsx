@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import type { ReactNode } from "react";
 import { ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -42,7 +43,7 @@ import { OverviewGreeting } from "./greeting-people/overview-greeting";
 import { KeptRoom } from "./kept-room";
 import { OverviewActivityRow } from "./listing-work/activity-row";
 import { OverviewAutomationRow } from "./listing-work/automation-row";
-import { OverviewProjectRow } from "./listing-work/project-row";
+import { OverviewProjectsTable } from "./listing-work/projects-table";
 import { OverviewQueryRow } from "./listing-work/query-row";
 import { OverviewFeed, OverviewSectionHeader } from "./listing-work/section";
 import type { OverviewProjectItem, OverviewRisk, WorkspaceOverviewSnapshot } from "./overview";
@@ -52,14 +53,11 @@ import {
   OVERVIEW_ASSIGNMENT_LIMIT,
   type OverviewAdaptiveState,
   type OverviewMode,
-  type OverviewProgressState,
 } from "./overview-mode";
 import { overviewPageMessages as messages } from "./overview-page.messages";
 import { overviewStateMessages as stateMessages } from "./overview-state.messages";
 
 export type { OverviewFailureDismissal };
-
-const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
 
 export type OverviewSectionStatus = {
   isLoading?: boolean;
@@ -233,7 +231,7 @@ export function OverviewPage({
   };
 
   const activitySection = (
-    <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[420px] lg:shrink-0">
+    <Rows key="activity" spacing="1.5u">
       <OverviewSectionHeader
         label={intl.formatMessage(messages.activityLabel)}
         href={links.jobs}
@@ -255,18 +253,11 @@ export function OverviewPage({
           ))}
         </ItemGroup>
       </OverviewFeed>
-    </div>
+    </Rows>
   );
 
   const projectsSection = (
-    <Box
-      display="flex"
-      width="full"
-      minWidth="0"
-      flexSize="grow"
-      flexDirection="column"
-      spacing="1.5u"
-    >
+    <Rows tagName="section" spacing="1.5u">
       <OverviewSectionHeader
         label={intl.formatMessage(messages.projectsLabel)}
         href={links.projects}
@@ -277,40 +268,24 @@ export function OverviewPage({
         {...feedStatus("projects", overview.projects.length)}
         emptyMessage={intl.formatMessage(messages.projectsEmpty)}
       >
-        <ItemGroup frame="outline">
-          {overview.projects.map((project) => (
-            <OverviewProjectRow
-              key={project.id}
-              project={project}
-              avatar={renderProjectAvatar(project)}
-              progress={adaptive.progressByProjectId.get(project.id) ?? PROGRESS_UNAVAILABLE}
-              assignedCount={
-                isPersonal
-                  ? mode.assignments.filter((job) => job.projectId === project.id).length
-                  : 0
-              }
-              showAwaitingLanguages={mode.kind === "attention"}
-              now={now}
-              onOpen={() => onOpenProject?.(project.id)}
-              jobNames={jobNames}
-              renderLink={renderLink}
-            />
-          ))}
-        </ItemGroup>
+        <OverviewProjectsTable
+          projects={overview.projects}
+          progressByProjectId={adaptive.progressByProjectId}
+          assignedCountOf={(projectId) =>
+            isPersonal ? mode.assignments.filter((job) => job.projectId === projectId).length : 0
+          }
+          renderAvatar={renderProjectAvatar}
+          now={now}
+          onOpen={onOpenProject}
+          renderLink={renderLink}
+        />
       </OverviewFeed>
-    </Box>
+    </Rows>
   );
 
   const queriesSection =
     queriesEnabled && mode.kind !== "caught_up" ? (
-      <Box
-        display="flex"
-        width="full"
-        minWidth="0"
-        flexSize="grow"
-        flexDirection="column"
-        spacing="1.5u"
-      >
+      <Rows key="queries" spacing="1.5u">
         <OverviewSectionHeader
           label={intl.formatMessage(messages.boardLabel)}
           href={links.queries}
@@ -321,22 +296,17 @@ export function OverviewPage({
           {...feedStatus("board", overview.board.length)}
           emptyMessage={intl.formatMessage(messages.boardEmpty)}
         >
-          {overview.board.map((issue) => (
-            <OverviewQueryRow key={issue.id} issue={issue} renderLink={renderLink} />
-          ))}
+          <ItemGroup frame="outline">
+            {overview.board.map((issue) => (
+              <OverviewQueryRow key={issue.id} issue={issue} renderLink={renderLink} />
+            ))}
+          </ItemGroup>
         </OverviewFeed>
-      </Box>
+      </Rows>
     ) : null;
 
   const automationsSection = automationsEnabled ? (
-    <Box
-      display="flex"
-      width="full"
-      minWidth="0"
-      flexSize="grow"
-      flexDirection="column"
-      spacing="1.5u"
-    >
+    <Rows key="automations" spacing="1.5u">
       <OverviewSectionHeader
         label={intl.formatMessage(messages.automationsLabel)}
         href={links.automations}
@@ -353,12 +323,12 @@ export function OverviewPage({
           ))}
         </ItemGroup>
       </OverviewFeed>
-    </Box>
+    </Rows>
   ) : null;
 
   const waitingSection =
     isPersonal && queriesEnabled ? (
-      <div className="flex w-full min-w-0 flex-col gap-3 lg:w-[500px] lg:shrink-0">
+      <Rows key="waiting" spacing="1.5u">
         <OverviewSectionHeader
           label={intl.formatMessage(stateMessages.waitingLabel)}
           href={links.queries}
@@ -376,18 +346,24 @@ export function OverviewPage({
             errorMessage={errorMessage}
             loadingLabel={loadingLabel}
           >
-            {adaptive.personal.data?.waiting.map((issue) => (
-              <OverviewQueryRow
-                key={issue.id}
-                issue={issue}
-                askedName={issue.askedName}
-                renderLink={renderLink}
-              />
-            ))}
+            <ItemGroup frame="outline">
+              {adaptive.personal.data?.waiting.map((issue) => (
+                <OverviewQueryRow
+                  key={issue.id}
+                  issue={issue}
+                  askedName={issue.askedName}
+                  renderLink={renderLink}
+                />
+              ))}
+            </ItemGroup>
           </OverviewFeed>
         )}
-      </div>
+      </Rows>
     ) : null;
+
+  const sideSections = (
+    isPersonal ? [waitingSection] : [activitySection, queriesSection, automationsSection]
+  ).filter((section) => section !== null);
 
   const getStarted = mode.kind === "loading" ? null : adaptive.getStarted;
   const getStartedSection = getStarted ? (
@@ -538,16 +514,16 @@ export function OverviewPage({
       {isSetup ? null : (
         <>
           {qaAttentionCard}
-          <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
-            {isPersonal ? waitingSection : activitySection}
-            {projectsSection}
-          </Row>
-          {!isPersonal && (queriesSection || automationsSection) ? (
-            <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
-              {queriesSection}
-              {automationsSection}
-            </Row>
-          ) : null}
+          {projectsSection}
+          <Grid
+            tagName="section"
+            columns={{ base: 1, large: sideSections.length > 1 ? 2 : 1 }}
+            spacing="3u"
+          >
+            {sideSections.slice(0, 2)}
+          </Grid>
+          {/* The last of three has a line of its own. */}
+          {sideSections[2]}
         </>
       )}
     </PageShell>

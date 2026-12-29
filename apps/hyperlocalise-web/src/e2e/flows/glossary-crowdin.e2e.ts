@@ -29,7 +29,7 @@ import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-conc
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { glossariesTableMessages } from "@/packages/glossaries/browsing-glossaries/listing-glossaries/glossaries-table.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { organizationPath } from "../constants";
@@ -172,11 +172,11 @@ function groupLoadError(page: Page) {
  */
 async function searchLibrary(page: Page, query: string) {
   const box = page.getByRole("searchbox", {
-    name: uiText(workspaceListHeaderMessages.search),
+    name: uiText(listToolbarMessages.search),
     exact: true,
   });
   const open = page.getByTestId("page-glossaries").getByRole("button", {
-    name: uiText(workspaceListHeaderMessages.search),
+    name: uiText(listToolbarMessages.search),
     exact: true,
   });
   for (let attempt = 0; attempt < 3 && !(await box.isVisible()); attempt += 1) {

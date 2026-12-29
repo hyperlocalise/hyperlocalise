@@ -12,13 +12,13 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { DomainPageHeader } from "./domain-page-header";
+import { DomainHeaderEnd, DomainPageHeader } from "./domain-page-header";
 import { DomainStatusBadge } from "./domain-status-badge";
 
 const meta = {
   title: "Packages/Domains/Tracking domains/Domain page header",
   component: DomainPageHeader,
-  args: { titleVisibility: "visible", title: "acme.com" },
+  args: { domainKey: "acme.com" },
 } satisfies Meta<typeof DomainPageHeader>;
 
 export default meta;
@@ -28,3 +28,11 @@ export const Default: Story = {};
 
 /** One domain's pages show whether it is verified. */
 export const WithStatus: Story = { args: { badge: <DomainStatusBadge status="verified" /> } };
+
+/** The page below puts when it was measured at the end of the title. */
+export const WithEnd: Story = {
+  args: {
+    badge: <DomainStatusBadge status="verified" />,
+    children: <DomainHeaderEnd>Measured Sep 10, 2026</DomainHeaderEnd>,
+  },
+};

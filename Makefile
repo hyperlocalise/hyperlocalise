@@ -96,6 +96,12 @@ build-operations-lambda: ## build the operations Lambda bootstrap binary
 	@mkdir -p dist/operations-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/operations-lambda/bootstrap ./apps/operations-lambda
 
+# go-svc's own program: it runs the generation jobs when the Lambda runtime starts it.
+.PHONY: build-iris-generation-lambda
+build-iris-generation-lambda: ## build the iris-generation Lambda bootstrap binary
+	@mkdir -p dist/iris-generation-lambda
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/iris-generation-lambda/bootstrap ./apps/go-svc
+
 .PHONY: check-build-public-api
 check-build-public-api: ## check standalone public API service build
 	@go build -o /dev/null ./apps/public-api

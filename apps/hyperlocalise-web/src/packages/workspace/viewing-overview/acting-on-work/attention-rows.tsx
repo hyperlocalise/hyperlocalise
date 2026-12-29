@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusBadge } from "@/components/ui/status-badge";
+import { ItemGroup } from "@/components/ui/item";
 import type { ReactNode } from "react";
 import { CalendarBlankIcon, GitBranchIcon, type Icon } from "@phosphor-icons/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -22,7 +24,6 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { DueDate } from "@/components/ui/due-date";
-import { Rows } from "@/components/ui/layout/rows";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 import { isOverviewJobKind, type OverviewRisk } from "../overview";
@@ -32,9 +33,11 @@ import { overviewStateMessages as messages } from "../overview-state.messages";
 import { OverviewActionRow } from "./action-row";
 
 function riskTitle(risk: OverviewRisk, jobNames: OverviewJobNames, intl: IntlShape) {
-  const title = risk.title
-    ? jobNames.title(risk.title)
-    : intl.formatMessage(messages.contentSyncFailed);
+  return risk.title ? jobNames.title(risk.title) : intl.formatMessage(messages.contentSyncFailed);
+}
+
+/** The title with the languages in words, for a button. */
+function riskName(risk: OverviewRisk, title: string, intl: IntlShape) {
   return risk.targetLocales.length > 0
     ? `${title} · ${formatLanguageList(risk.targetLocales, intl)}`
     : title;
@@ -57,11 +60,15 @@ function riskDetail(risk: OverviewRisk, jobNames: OverviewJobNames, intl: IntlSh
 function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape): ReactNode {
   switch (risk.kind) {
     case "delivery_failed":
-      return intl.formatMessage(
-        risk.source === "release" ? messages.releaseFailed : messages.syncBlocked,
+      return (
+        <StatusBadge status="failed">
+          {intl.formatMessage(
+            risk.source === "release" ? messages.releaseFailed : messages.syncBlocked,
+          )}
+        </StatusBadge>
       );
     case "job_failed":
-      return intl.formatMessage(messages.jobFailed);
+      return <StatusBadge status="failed">{intl.formatMessage(messages.jobFailed)}</StatusBadge>;
     case "overdue":
     case "due_soon":
       return risk.dueAt ? <DueDate value={risk.dueAt} now={now} /> : null;
@@ -173,10 +180,11 @@ export function OverviewAttentionRows({
 }) {
   const intl = useIntl();
   return (
-    <Rows tagName="ul" spacing="1u">
+    <ItemGroup frame="outline">
       {dismissal.risks.map((risk) => {
         const mark = dismissal.markOf(risk);
         const title = riskTitle(risk, jobNames, intl);
+        const name = riskName(risk, title, intl);
         const dismissLabel = intl.formatMessage(mark ? doneMarkMessages.undo : messages.dismiss);
         // A provider's own jobs are assigned in the provider.
         const canAssign = canManageJobs && !risk.projectId?.startsWith("ext:");
@@ -186,6 +194,8 @@ export function OverviewAttentionRows({
             icon={riskIcon(risk)}
             tone={risk.kind === "due_soon" ? "warning" : "destructive"}
             title={title}
+            name={name}
+            languages={risk.targetLocales}
             detail={riskDetail(risk, jobNames, intl)}
             status={mark ? null : riskStatus(risk, now, intl)}
             mark={mark}
@@ -198,7 +208,7 @@ export function OverviewAttentionRows({
                   disabled={dismissal.isPending}
                   aria-label={intl.formatMessage(messages.actionLabel, {
                     action: dismissLabel,
-                    title,
+                    title: name,
                   })}
                   onClick={() => dismissal.setDismissed(risk, !mark)}
                 >
@@ -221,6 +231,6 @@ export function OverviewAttentionRows({
           />
         );
       })}
-    </Rows>
+    </ItemGroup>
   );
 }

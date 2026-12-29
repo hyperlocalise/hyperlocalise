@@ -100,13 +100,14 @@ type CheckOutsideCli =
   | "custom_check"
   | "grammar"
   | "unedited_match"
-  | "stray_text";
+  | "stray_text"
+  | "tag_spaces";
 
 /**
  * Older sandbox CLIs reject an error severity on guidelines; go-svc runs that check, not the CLI.
  * The CLI rejects the checks it does not know: the scan's estimate phase runs `quality_estimate` and
  * `grammar`, go-svc `custom_check`, and the scan itself `unedited_match`. A CLI that knows `stray_text`
- * runs it when the policy leaves it out, and the scan then applies the level the project chose.
+ * and `tag_spaces` runs them when the policy leaves them out, and the scan then applies the level the project chose.
  */
 function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, CheckOutsideCli> {
   const {
@@ -115,6 +116,7 @@ function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, CheckOutsideCli
     grammar: _grammar,
     unedited_match: _uneditedMatch,
     stray_text: _strayText,
+    tag_spaces: _tagSpaces,
     ...checks
   } = policy;
   // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.

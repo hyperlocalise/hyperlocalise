@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LIST_PAGE_SIZE } from "@/components/ui/list-end";
 import { NoValue } from "@/components/ui/no-value";
 import { createContext, use, useMemo, type ReactNode } from "react";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
@@ -68,7 +69,7 @@ import { ProjectPinButton, type ProjectPinning } from "./project-pin-button";
 import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
-export const PROJECTS_PAGE_SIZE = 12;
+export const PROJECTS_PAGE_SIZE = LIST_PAGE_SIZE;
 
 /** How a TMS is shown. The app has the names and logos. */
 export type ProjectProviderDisplay = {
@@ -499,8 +500,6 @@ export function ProjectsTable({
   groupLabel,
   totalCount = projects.length,
   suppressEmpty = false,
-  hasMore = false,
-  onLoadMore,
   onEditProject,
   onDeleteProject,
   onCopyProject,
@@ -530,8 +529,6 @@ export function ProjectsTable({
   groupLabel?: string;
   totalCount?: number;
   suppressEmpty?: boolean;
-  hasMore?: boolean;
-  onLoadMore?: () => void;
   onEditProject?: (project: ProjectListRow) => void;
   onDeleteProject?: (project: ProjectListRow) => void;
   onCopyProject?: (project: ProjectListRow) => void;
@@ -645,15 +642,6 @@ export function ProjectsTable({
             />
           ))
         : null}
-      {hasMore && projectsQuery.isSuccess && onLoadMore ? (
-        <TableRow>
-          <TableCell colSpan={span} align="center">
-            <Button type="button" variant="outline" size="sm" onClick={onLoadMore}>
-              <FormattedMessage {...projectsTableMessages.loadMore} />
-            </Button>
-          </TableCell>
-        </TableRow>
-      ) : null}
     </TableBody>
   );
 }

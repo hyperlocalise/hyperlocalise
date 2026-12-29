@@ -24,7 +24,7 @@ import type {
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
-import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
+import { LIST_PAGE_SIZE } from "@/components/ui/list-end";
 import { dateRangeWindow } from "@/packages/releases/comparing-releases/date-range";
 import type { ReleaseHistoryFilters } from "@/packages/releases/comparing-releases/release-comparisons";
 import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
@@ -75,15 +75,16 @@ export function useReleaseHistoryQuery(
   scope: DistributionsScope,
   distributionId: string,
   filters: ReleaseHistoryFilters,
-  cursor: number | null,
 ) {
   const intl = useIntl();
   const timeZone = displayTimeZone(intl);
-  return useQuery({
-    queryKey: [...historyQueryKey(scope), distributionId, "list", filters, cursor, timeZone],
+  return useInfiniteQuery({
+    queryKey: [...historyQueryKey(scope), distributionId, "list", filters, timeZone],
     retry: retryLoad,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<OtaReleaseHistoryPage> => {
+    initialPageParam: null as number | null,
+    getNextPageParam: (page: OtaReleaseHistoryPage) => page.nextCursor,
+    queryFn: async ({ pageParam: cursor }): Promise<OtaReleaseHistoryPage> => {
       const response = await distributionsApi()[":distributionId"].releases.$get({
         param: { ...scope, distributionId },
         query: {

@@ -10,9 +10,10 @@ The releases of a distribution, and what each one changed.
 
 ```tsx
 <ReleaseHistory
-  page={page}
-  position={position}
-  onPositionChange={setPosition}
+  history={history}
+  filters={filters}
+  onFiltersChange={setFilters}
+  onShowMore={loadOlder}
   onOpenRelease={open}
   {...rest}
 />

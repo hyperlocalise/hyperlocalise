@@ -15,6 +15,7 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { listEndText } from "../helpers/list-controls";
 import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 import { memoryEntryToolbarMessages } from "@/packages/memories/browsing-entries/memory-entry-toolbar.messages";
 import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
@@ -171,14 +172,12 @@ async function tickEntries(page: Page, sourceTexts: readonly string[]) {
 
 /** Shows only the entries with one review state, and waits until the list has them. */
 async function openReviewView(page: Page, name: string, shown: { shown: number; total: number }) {
-  await page.getByRole("radio", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
+  await page.getByRole("button", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
   await waitForShownCount(page, shown);
 }
 
 async function waitForShownCount(page: Page, shown: { shown: number; total: number }) {
-  await page
-    .getByText(uiText(listMessages.showingCount, shown), { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await listEndText(page, "entries", shown).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** The ids of the entries that a snapshot holds and a later one does not. */
@@ -349,6 +348,81 @@ describe("translation memory entries", () => {
           metadata: { segmentKey: "home.greeting" },
         }),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.form
+  it(
+    "says everything that is missing in a form at once, and asks before typed text is lost",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Abbrechen", targetText: "Annuler", sourceLocale: "de-DE" },
+      ]);
+
+      await openMemoryPage(page, slug, memory.id);
+      const addEntry = uiText(pageMessages.addEntry);
+      const openForm = () =>
+        openDialog(
+          page,
+          page.getByRole("button", { name: addEntry, exact: true }).first(),
+          uiText(pageMessages.addEntryDialogTitle),
+        );
+      const dialog = await openForm();
+      const source = textField(dialog, uiText(pageMessages.sourceTextLabel));
+      const target = textField(dialog, uiText(pageMessages.targetTextLabel));
+      const submit = dialog.getByRole("button", { name: addEntry, exact: true });
+      const mistake = (message: "sourceTextRequired" | "targetTextRequired") =>
+        dialog.getByText(uiText(addMemoryEntryDialogMessages[message]), { exact: true });
+      const toFix = (count: number) =>
+        dialog.getByText(uiText(formDialogMessages.fieldsToFix, { count }), { exact: true });
+      const hasFocus = (field: Locator) =>
+        field.evaluate((element) => element === document.activeElement);
+
+      // Nothing is marked before the button is pressed.
+      await source.waitFor({ state: "visible" });
+      expect(await mistake("sourceTextRequired").count()).toBe(0);
+      expect(await submit.isEnabled()).toBe(true);
+
+      await submit.click();
+      await toFix(2).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await mistake("sourceTextRequired").waitFor({ state: "visible" });
+      await mistake("targetTextRequired").waitFor({ state: "visible" });
+      await vi.waitFor(async () => expect(await hasFocus(source)).toBe(true));
+
+      await source.fill("Speichern");
+      await toFix(1).waitFor({ state: "visible" });
+      await mistake("sourceTextRequired").waitFor({ state: "hidden" });
+      await submit.click();
+      await vi.waitFor(async () => expect(await hasFocus(target)).toBe(true));
+
+      // Closing asks first, and going back keeps what was typed.
+      const question = page.getByRole("alertdialog", {
+        name: uiText(formDialogMessages.discardTitle),
+      });
+      await page.keyboard.press("Escape");
+      await question
+        .getByRole("button", { name: uiText(formDialogMessages.keepEditing), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await question.waitFor({ state: "hidden" });
+      expect(await source.inputValue()).toBe("Speichern");
+
+      await dialog
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
+        .click();
+      await question
+        .getByRole("button", { name: uiText(formDialogMessages.discard), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(Object.keys(await snapshotEntries(memory.id))).toEqual(entryIds);
+
+      // A form without anything typed closes at once.
+      const empty = await openForm();
+      expect(await textField(empty, uiText(pageMessages.sourceTextLabel)).inputValue()).toBe("");
+      await page.keyboard.press("Escape");
+      await empty.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await question.count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

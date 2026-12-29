@@ -2785,6 +2785,7 @@ export function ProjectFileContentEditorWorkspace({
         contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
       ),
       canEdit: Boolean(contentEditorFile?.canEditTranslations),
+      canReplaceApproved: !isNativeProject || contentEditorFile?.canApproveTranslations !== false,
       localeProgress,
       onSaveTranslation: async (
         segment: ContentEditorSegment,

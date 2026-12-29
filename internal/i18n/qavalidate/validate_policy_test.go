@@ -113,16 +113,19 @@ func TestLoadPolicyAddsUnreachablePluralDefault(t *testing.T) {
 	}
 }
 
-func TestLoadPolicyAddsStrayTextDefault(t *testing.T) {
+func TestLoadPolicyAddsNewerDefaults(t *testing.T) {
 	policy := DefaultPolicy()
 	delete(policy.Checks, checkStrayText)
+	delete(policy.Checks, checkTagSpaces)
 
 	got, err := LoadPolicy(writePolicyFile(t, marshalPolicy(t, policy)))
 	if err != nil {
 		t.Fatalf("LoadPolicy: %v", err)
 	}
-	if setting := got.Checks[checkStrayText]; !setting.Enabled || setting.Severity != "warning" {
-		t.Fatalf("stray text = %+v", setting)
+	for _, name := range []string{checkStrayText, checkTagSpaces} {
+		if setting := got.Checks[name]; !setting.Enabled || setting.Severity != "warning" {
+			t.Fatalf("%s = %+v", name, setting)
+		}
 	}
 }
 
@@ -242,6 +245,7 @@ func TestTypeForCheck(t *testing.T) {
 		{check: segmentvalidate.Check{ID: "qa-character-case-mismatch"}, want: "character_case_mismatch"},
 		{check: segmentvalidate.Check{ID: "qa-unreachable-plural-case"}, want: checkUnreachablePlural},
 		{check: segmentvalidate.Check{ID: "qa-stray-text"}, want: checkStrayText},
+		{check: segmentvalidate.Check{ID: "qa-tag-spaces"}, want: checkTagSpaces},
 		{check: segmentvalidate.Check{ID: "length"}, want: "length"},
 		{check: segmentvalidate.Check{ID: "placeholder-parity", Category: "placeholder"}, want: "placeholder_mismatch"},
 		{check: segmentvalidate.Check{ID: "format-parity", Category: "format"}, want: "format"},

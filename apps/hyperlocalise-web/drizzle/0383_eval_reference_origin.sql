@@ -1,0 +1,1 @@
+ALTER TABLE "eval_test_strings" ADD COLUMN "reference_origin" "project_translation_origin";

@@ -24,6 +24,7 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -43,6 +44,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Text, Title } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
+import {
+  DEFAULT_SYNC_COMMIT_MESSAGE,
+  SYNC_COMMIT_MESSAGE_MAX_LENGTH,
+} from "@/lib/agents/content-sync/content-sync-types";
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
 
 import {
@@ -429,23 +434,49 @@ function RepositoryAutomationForm({
               />
             </Row>
             {form.pullTranslationsEnabled ? (
-              <ProjectSelectField
-                id="pull-translations-project"
-                label={intl.formatMessage(
-                  repositoryAutomationSettingsPanelMessages.hyperlocaliseProjectLabel,
-                )}
-                description={intl.formatMessage(
-                  repositoryAutomationSettingsPanelMessages.pullTranslationsProjectDescription,
-                )}
-                placeholder={intl.formatMessage(
-                  repositoryAutomationSettingsPanelMessages.selectProjectPlaceholder,
-                )}
-                value={form.pullTranslationsProjectId}
-                projects={projects}
-                disabled={formDisabled || isLoadingProjects}
-                error={fieldErrors.pullTranslationsProjectId}
-                onChange={(projectId) => updateForm({ pullTranslationsProjectId: projectId })}
-              />
+              <>
+                <ProjectSelectField
+                  id="pull-translations-project"
+                  label={intl.formatMessage(
+                    repositoryAutomationSettingsPanelMessages.hyperlocaliseProjectLabel,
+                  )}
+                  description={intl.formatMessage(
+                    repositoryAutomationSettingsPanelMessages.pullTranslationsProjectDescription,
+                  )}
+                  placeholder={intl.formatMessage(
+                    repositoryAutomationSettingsPanelMessages.selectProjectPlaceholder,
+                  )}
+                  value={form.pullTranslationsProjectId}
+                  projects={projects}
+                  disabled={formDisabled || isLoadingProjects}
+                  error={fieldErrors.pullTranslationsProjectId}
+                  onChange={(projectId) => updateForm({ pullTranslationsProjectId: projectId })}
+                />
+                <Rows spacing="1u">
+                  <Label htmlFor="pull-translations-commit-message">
+                    <FormattedMessage
+                      {...repositoryAutomationSettingsPanelMessages.commitMessageLabel}
+                    />
+                  </Label>
+                  <Text size="xsmall" tone="subtle">
+                    <FormattedMessage
+                      {...repositoryAutomationSettingsPanelMessages.commitMessageDescription}
+                    />
+                  </Text>
+                  <Input
+                    id="pull-translations-commit-message"
+                    dir="auto"
+                    lang=""
+                    maxLength={SYNC_COMMIT_MESSAGE_MAX_LENGTH}
+                    value={form.pullTranslationsCommitMessage}
+                    placeholder={DEFAULT_SYNC_COMMIT_MESSAGE}
+                    disabled={formDisabled}
+                    onChange={(event) =>
+                      updateForm({ pullTranslationsCommitMessage: event.target.value })
+                    }
+                  />
+                </Rows>
+              </>
             ) : null}
 
             <Row spacing="2u" alignX="spaceBetween" alignY="start">

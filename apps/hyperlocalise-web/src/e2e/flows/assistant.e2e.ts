@@ -17,8 +17,10 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { agentReactionMessages } from "@/packages/inbox/following-conversations/agent-reaction.messages";
 import { conversationMessageListMessages } from "@/packages/inbox/following-conversations/conversation-message-list.messages";
 import { conversationPanelMessages } from "@/packages/inbox/following-conversations/conversation-panel.messages";
 import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
@@ -47,6 +49,7 @@ import {
 import { waitForFileJob } from "../helpers/file-job-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
+import { languageName } from "../helpers/project-overview";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -213,6 +216,80 @@ describe("the assistant at work", () => {
         );
       }, REPLY_TIMEOUT_MS);
       expect(await readChatJobs(conversationId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("the assistant's reactions", () => {
+  useE2eBrowser();
+
+  /** The mark on the person's message, by what it says to a screen reader. */
+  const reaction = (page: Page, label: string) =>
+    page.locator("[data-slot='message-reaction']").filter({ hasText: label });
+  const waitForReaction = (page: Page, label: string) =>
+    reaction(page, label).waitFor({ state: "visible", timeout: REPLY_TIMEOUT_MS });
+
+  // @journey flow.chat.react
+  it(
+    "answers thanks with a heart only, and good news with an emoji and words",
+    async () => {
+      const { page, admin } = await signInAsAdmin();
+      await openNewChat(page, admin);
+      const thanks = `Perfect, thank you ${label()}! MOCK_AI_CALL_TOOL react {"emoji":"❤️"}`;
+      await send(page, thanks);
+      const heart = uiText(agentReactionMessages.heart);
+      await waitForReaction(page, heart);
+      const conversationId = await openedChatId(page);
+      // The heart is the reply: it has no words, and the next message can be written.
+      await vi.waitFor(async () => {
+        expect(await readMessages(conversationId)).toEqual([`user: ${thanks}`, "agent: ❤️"]);
+        expect(await readRunStatuses(conversationId)).toEqual(["completed"]);
+      }, REPLY_TIMEOUT_MS);
+
+      const news = `We launched in Japan ${label()}! MOCK_AI_CALL_TOOL react {"emoji":"🎉"}`;
+      await send(page, news);
+      const party = uiText(agentReactionMessages.party);
+      await waitForReaction(page, party);
+      await waitForText(page, "The tool returned:");
+      await vi.waitFor(async () => {
+        expect(await readRunStatuses(conversationId)).toEqual(["completed", "completed"]);
+      }, REPLY_TIMEOUT_MS);
+
+      // Each mark stays on its message.
+      await page.reload({ waitUntil: "load" });
+      await waitForReaction(page, heart);
+      await waitForReaction(page, party);
+      expect(await reaction(page, heart).count()).toBe(1);
+      expect(await reaction(page, party).count()).toBe(1);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey flow.chat.react
+  it(
+    "shows the flags of the languages it took on",
+    async () => {
+      const { page, admin } = await signInAsAdmin();
+      const project = await provisionNativeProjectFixture(admin, "Chat flags E2E");
+      const filename = `flags-${label()}.json`;
+      await openNewChat(page, admin);
+      await attachFile(page, page, {
+        name: filename,
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify({ pay: "Pay now" })),
+      });
+      await send(page, `Please translate this to French in ${project.projectName}`);
+      await waitForText(page, `I queued ${filename} for fr-FR.`);
+
+      const tookOn = uiText(agentReactionMessages.tookOn, { languages: languageName("fr-FR") });
+      await waitForReaction(page, tookOn);
+      const conversationId = await openedChatId(page);
+      expect(await readChatJobs(conversationId)).toHaveLength(1);
+
+      await page.reload({ waitUntil: "load" });
+      await waitForReaction(page, tookOn);
+      expect(await reaction(page, tookOn).innerText()).toContain("🇫🇷");
     },
     TEST_TIMEOUT_MS,
   );

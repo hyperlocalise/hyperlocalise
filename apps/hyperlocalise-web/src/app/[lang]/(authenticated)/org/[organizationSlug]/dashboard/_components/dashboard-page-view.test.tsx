@@ -104,25 +104,20 @@ describe("DashboardPageView section status", () => {
     expect(within(links[0]!).getByRole("time")).toHaveAttribute("datetime", failedItem.updatedAt);
   });
 
-  it("shows project icons and descriptions alongside recent timestamps", () => {
+  it("shows project icons and descriptions, and when an automation last ran", () => {
     renderDashboard();
 
     const project = overviewFixture.projects[0]!;
     const automation = overviewFixture.automations[0]!;
-    const projectLink = screen
-      .getAllByRole("link")
-      .find((link) => link.getAttribute("href") === project.href)!;
+    const projectRow = screen.getByRole("link", { name: project.name }).closest("tr")!;
     const automationLink = screen
       .getAllByRole("link")
       .find(
         (link) => link.getAttribute("href") === automation.href && within(link).queryByRole("time"),
       )!;
 
-    expect(within(projectLink).getByText("🌐")).toBeInTheDocument();
-    expect(within(projectLink).getByText("Marketing site and product copy")).toBeInTheDocument();
-    expect(within(projectLink).queryByText("Native")).not.toBeInTheDocument();
-    expect(screen.getByText("No description yet")).toBeInTheDocument();
-    expect(within(projectLink).getByRole("time")).toHaveAttribute("datetime", project.latestJobAt);
+    expect(within(projectRow).getByText("🌐")).toBeInTheDocument();
+    expect(within(projectRow).getByText("Marketing site and product copy")).toBeInTheDocument();
     expect(within(automationLink).getByRole("time")).toHaveAttribute(
       "datetime",
       automation.updatedAt,
@@ -201,8 +196,8 @@ describe("DashboardPageView states", () => {
     expect(
       screen.getByText("6 open jobs across 2 projects. The next delivery is on Friday."),
     ).toBeInTheDocument();
-    expect(screen.getByText("75% approved")).toBeInTheDocument();
-    expect(screen.getByText("8% untranslated")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.getByLabelText(/8% untranslated/)).toBeInTheDocument();
     expect(screen.queryByText("Needs your attention")).not.toBeInTheDocument();
     expect(screen.queryByText("Connect your agent")).not.toBeInTheDocument();
     expect(screen.queryByText("Developer resources")).not.toBeInTheDocument();
@@ -444,7 +439,10 @@ describe("DashboardPageView states", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("All runs done")).toBeInTheDocument();
     expect(screen.getByText("3 resolved this week")).toBeInTheDocument();
-    expect(screen.getAllByText("Approved")).toHaveLength(3);
+    for (const { name } of overviewCaughtUpSnapshotFixture.projects) {
+      const row = screen.getByRole("link", { name }).closest("tr")!;
+      expect(within(row).getAllByText("Approved").length).toBeGreaterThan(0);
+    }
     expect(screen.queryByText("View queries")).not.toBeInTheDocument();
     expect(screen.getByText("Activity")).toBeInTheDocument();
   });

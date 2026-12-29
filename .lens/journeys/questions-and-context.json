@@ -34,8 +34,7 @@
             {
               "id": "query.comment.change",
               "title": "Change or delete your own comment on a string or file",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "query.comment.follow",

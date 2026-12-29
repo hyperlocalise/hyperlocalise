@@ -299,6 +299,10 @@
     "defaultMessage": "Failed",
     "description": "Project overview sheet: run history event"
   },
+  "+Acjd5AG8D": {
+    "defaultMessage": "Overdue",
+    "description": "Figure above the list of projects: how many with open jobs are past their due date"
+  },
   "+AifIeqm8y": {
     "defaultMessage": "You have {assignments} in {languages}.",
     "description": "Overview subtitle for a translator: assignments is a text such as 3 assignments, languages one such as 2 languages"
@@ -314,10 +318,6 @@
   "+BIG9LZ8QO": {
     "defaultMessage": "Agent",
     "description": "Badge beside an AI agent in the @ mention popover"
-  },
-  "+BP6ejutVt": {
-    "defaultMessage": "No Overview snapshot yet. Refresh to capture this market.",
-    "description": "Overview has no cached provider snapshot"
   },
   "+Bi4v9L1e7": {
     "defaultMessage": "Clear",
@@ -643,10 +643,6 @@
     "defaultMessage": "For developers",
     "description": "Persona tag on use case pages for developers"
   },
-  "+Q/7CMzBwx": {
-    "defaultMessage": "Activity",
-    "description": "Heading above the workspace activity feed"
-  },
   "+Q1YYBcFG/": {
     "defaultMessage": "Priority",
     "description": "Bulk action menu label to change priority on selected issues"
@@ -770,6 +766,10 @@
   "+TAJxozALX": {
     "defaultMessage": "When a GTM brief is approved, localize landing page copy for each target market. Draft FR and DE first, route for review, publish to staging, and notify #gtm.",
     "description": "Agent instructions in campaign setup mock"
+  },
+  "+THSd23yuO": {
+    "defaultMessage": "{label} {count}",
+    "description": "View above the list of members, a role with how many people have it, such as Admin 2"
   },
   "+TUZFnKCgV": {
     "defaultMessage": "Repeated",
@@ -1455,6 +1455,10 @@
     "defaultMessage": "Renews {date}",
     "description": "Under 'No AI credit left': the day the workspace's AI credit renews"
   },
+  "+vjW18Q2IC": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# language} other {# languages}}",
+    "description": "Below a list that shows some of its languages: how many of them show, and how many there are"
+  },
   "+vo4SLCr4M": {
     "defaultMessage": "New strings from GitHub are translated, scored and routed to a vendor reviewer automatically, no Enterprise upgrade needed.",
     "description": "Crowdin alternative page: timeline event 3 body"
@@ -2103,10 +2107,6 @@
     "defaultMessage": "Unedited TM match",
     "description": "QA review: check for a translation used from a similar translation memory entry without a change"
   },
-  "/MSF8xAJVo": {
-    "defaultMessage": "Mentions by engine",
-    "description": "Heading above AI engine mention scores"
-  },
   "/Mgvc/pCne": {
     "defaultMessage": "Archived",
     "description": "Shown beside a row after an item was archived. An Undo button stands in the same row."
@@ -2186,6 +2186,10 @@
   "/PiYD1phmT": {
     "defaultMessage": "Video",
     "description": "Names a video player for screen readers"
+  },
+  "/PqOukrzFa": {
+    "defaultMessage": "All",
+    "description": "View above the list of guidelines that shows all of them"
   },
   "/PvtDEahT8": {
     "defaultMessage": "Convert file",
@@ -2326,10 +2330,6 @@
   "/UxIWxVrwO": {
     "defaultMessage": "Use these strings",
     "description": "Button that saves the match scope used after upload"
-  },
-  "/UzbpX/kCf": {
-    "defaultMessage": "Group by…",
-    "description": "Placeholder of the search in the menu to group a list"
   },
   "/V+pwbP4s9": {
     "defaultMessage": "Not listed.",
@@ -4111,10 +4111,6 @@
     "defaultMessage": "Merged and shipped",
     "description": "github-release-localisation use case page: scenario › events › #4 › title"
   },
-  "0h2AsWZyeE": {
-    "defaultMessage": "Load more",
-    "description": "Button at the end of an issue list that loads the next issues"
-  },
   "0h6xMq4IcN": {
     "defaultMessage": "Distribution sections",
     "description": "Accessible label for the tabs on a distribution page"
@@ -4330,6 +4326,10 @@
   "0oefDgMMaG": {
     "defaultMessage": "Major",
     "description": "MQM penalty level: major, 5 points"
+  },
+  "0pGFmEuR9w": {
+    "defaultMessage": "Answers that name you",
+    "description": "Heading above a bar for every AI assistant: the share of its answers that name the brand"
   },
   "0pg6zXLFtI": {
     "defaultMessage": "Role permissions",
@@ -4562,6 +4562,10 @@
   "0yYluNWSVW": {
     "defaultMessage": "Public hash",
     "description": "Label of a live distribution's public hash"
+  },
+  "0yn2gWbZxF": {
+    "defaultMessage": "Couldn't open payment details",
+    "description": "Title of the message shown when the page for payment details does not open"
   },
   "0z1+HeNyrg": {
     "defaultMessage": "Not available for this file",
@@ -4878,6 +4882,10 @@
   "1B4aT4LjmI": {
     "defaultMessage": "Access",
     "description": "Activity log event type group for access credentials"
+  },
+  "1B5zXzOMss": {
+    "defaultMessage": "This translation is approved. Ask a reviewer to change it.",
+    "description": "Follows 'View only.' at an approved image, video or document, for people who can't approve in its language"
   },
   "1B8EjwXb+s": {
     "defaultMessage": "Query",
@@ -5383,10 +5391,6 @@
     "defaultMessage": "Choose {date} or later.",
     "description": "Error below a date field when the date typed is before the first one allowed"
   },
-  "1XZIE8J0Vq": {
-    "defaultMessage": "Showing {first, number}–{last, number} of {total, number} languages",
-    "description": "Which languages the current page shows"
-  },
   "1XfD1U3TWk": {
     "defaultMessage": "Content Editor",
     "description": "Project sidebar navigation item for the Content Editor"
@@ -5474,6 +5478,10 @@
   "1aF+sE/DYh": {
     "defaultMessage": "Top {shown, number} of {count, plural, one {# term} other {# terms}} found",
     "description": "How many terms the search found, when only the best ones are listed"
+  },
+  "1aFcV2xxcO": {
+    "defaultMessage": "Paused, because several payments failed. Update your card so that AI credit can be bought again.",
+    "description": "In the auto top-up section, when it stopped after failed payments"
   },
   "1aPolC1+z5": {
     "defaultMessage": "Source · {locale}",
@@ -5722,6 +5730,10 @@
   "1nKOINRW9k": {
     "defaultMessage": "One email with what you have not read in the Inbox. Late work and work due soon never waits for it.",
     "description": "Describes the choice Once a day of notification emails"
+  },
+  "1nW5ed1Rxv": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# workflow} other {# workflows}}",
+    "description": "Below a list that shows some of its workflows: how many of them show, and how many there are"
   },
   "1navinr0tk": {
     "defaultMessage": "{names} +{count}",
@@ -6007,6 +6019,10 @@
     "defaultMessage": "Upload",
     "description": "Step in a featured workflow's flow: a source file is uploaded"
   },
+  "2+Y2hKscuC": {
+    "defaultMessage": "No domains match “{query}”",
+    "description": "Title in a list of domains when a search found nothing. The query is what people typed"
+  },
   "2+azzvwwBt": {
     "defaultMessage": "Releases",
     "description": "Project sidebar navigation item for over-the-air distributions, experiments and release activity"
@@ -6171,6 +6187,10 @@
     "defaultMessage": "Starts with AI translation",
     "description": "Badge on a job template that starts with an AI translation job"
   },
+  "24+Qu6ws02": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# dictionary} other {# dictionaries}}",
+    "description": "Below a list that shows some of its dictionaries: how many of them show, and how many there are"
+  },
   "243KiajcVk": {
     "defaultMessage": "Connect Intercom so new or changed source articles enter the same localisation workflow instead of a spreadsheet handoff.",
     "description": "Intercom integration FAQ answer about freshness"
@@ -6258,6 +6278,10 @@
   "26uyfoaW4I": {
     "defaultMessage": "French, German",
     "description": "Placeholder for optional focus languages on the localisation audit form"
+  },
+  "26v+pJg6Qe": {
+    "defaultMessage": "Loading…",
+    "description": "Instead of the words on the button below a list while the next rows are on their way"
   },
   "27Ij3QBoyk": {
     "defaultMessage": "Add photos and files",
@@ -6415,6 +6439,10 @@
     "defaultMessage": "Market experiments",
     "description": "Lokalise alternative page: gain card title"
   },
+  "2E6Zlfmnjm": {
+    "defaultMessage": "No teams match “{query}”",
+    "description": "Title in a list of teams when a search found nothing. The query is what people typed"
+  },
   "2E6hU45GUg": {
     "defaultMessage": "Aa",
     "description": "Badge on a dictionary word that is accepted only in its exact casing"
@@ -6427,17 +6455,9 @@
     "defaultMessage": "Turn on Slack agent",
     "description": "Aria label for the Slack agent enable switch"
   },
-  "2EMfW9NCLA": {
-    "defaultMessage": "Workspace",
-    "description": "View showing workspace-managed resources"
-  },
   "2EYNOGqY2N": {
     "defaultMessage": "{count, number} due soon",
     "description": "After a person's open jobs: how many of them are due within 24 hours"
-  },
-  "2EajxuD3uM": {
-    "defaultMessage": "{count, plural, one {# event loaded} other {# events loaded}}",
-    "description": "Count of activity events loaded in the feed so far"
   },
   "2El07LhKHm": {
     "defaultMessage": "live",
@@ -6891,10 +6911,6 @@
     "defaultMessage": "A product launch goes live in six markets on the same day",
     "description": "marketing-localisation use case page: scenario › title"
   },
-  "2ZgeAgNXl3": {
-    "defaultMessage": "Previous page",
-    "description": "Button that shows the previous page of a Releases page table"
-  },
   "2a9969NmAV": {
     "defaultMessage": "QA failure on hero headline",
     "description": "Issue row title in content ops mock"
@@ -6946,10 +6962,6 @@
   "2bcqIKg6pj": {
     "defaultMessage": "International growth teams that want each market to get the version that works there, not just a translation of the home market.",
     "description": "market-experimentation use case FAQ answer 8"
-  },
-  "2bkfmxsRMt": {
-    "defaultMessage": "{percent}% untranslated",
-    "description": "Share of a project with no translation"
   },
   "2bsWQjcWxE": {
     "defaultMessage": "Content Editor action",
@@ -7699,10 +7711,6 @@
     "defaultMessage": "Resize files panel",
     "description": "Accessible name for the horizontal handle that resizes the CAT files panel"
   },
-  "365g3IGZa5": {
-    "defaultMessage": "All",
-    "description": "View showing all resources"
-  },
   "365hv53lyE": {
     "defaultMessage": "Keep your translation memory, glossaries and file formats. Add guideline checks, market research, creative localisation and review workflows without waiting for an Enterprise contract or a marketplace app.",
     "description": "Crowdin alternative page: hero body"
@@ -8187,6 +8195,10 @@
     "defaultMessage": "No strings to show.",
     "description": "In place of the translations of a picture in every language when there are none"
   },
+  "3QMQaLgyyb": {
+    "defaultMessage": "Search domains…",
+    "description": "Placeholder of the search above the list of domains"
+  },
   "3QQCUtg+VD": {
     "defaultMessage": "{field} of the list item this line is for",
     "description": "Tooltip of the pill that reads a field of the current item inside a list block; field is the field's name"
@@ -8446,10 +8458,6 @@
   "3bRbz/W+U/": {
     "defaultMessage": "Native query",
     "description": "Issue Sheet link kind for a native issue"
-  },
-  "3bYYLdUKAu": {
-    "defaultMessage": "Applies to every research view.",
-    "description": "Research locale scope help"
   },
   "3bcQMgduJp": {
     "defaultMessage": "Template",
@@ -8943,10 +8951,6 @@
     "defaultMessage": "Email addresses",
     "description": "Names the field of the Invite member dialog for one or more email addresses"
   },
-  "3xXiVgOezJ": {
-    "defaultMessage": "That page is no longer valid. Showing the first page.",
-    "description": "Status announced when a translation memory entry cursor can no longer be used"
-  },
   "3xa+IqbvLl": {
     "defaultMessage": "Choose a workspace",
     "description": "Page title for selecting which workspace to open"
@@ -8982,6 +8986,10 @@
   "3zOQAJ9ZJz": {
     "defaultMessage": "Stop workflow",
     "description": "Catalog title for the terminal workflow stop node"
+  },
+  "3zWOVZYDFN": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# eval} other {# evals}}",
+    "description": "Below a list that shows some of its evals: how many of them show, and how many there are"
   },
   "4+39WZ0Y1Q": {
     "defaultMessage": "The first letter's case differs from the source.",
@@ -9135,6 +9143,10 @@
     "defaultMessage": "Use a token from a non-admin user with the Developer role on the projects to sync (Reporter can only pull), and the api scope to send merge requests; with read_api and read_repository only, syncs pull and say translations weren't sent. On GitLab 19.2 or later you can use a fine-grained token instead: grant Code Download and Push plus Merge Request Create and Read on the selected projects. Set an expiry.",
     "description": "Hint describing which access token to create on a company's own GitLab server"
   },
+  "4325GtMPZV": {
+    "defaultMessage": "{total, plural, one {# file} other {# files}}",
+    "description": "Below a list that shows all of its files: how many there are"
+  },
   "434eO1Lyrl": {
     "defaultMessage": "Any role",
     "description": "Placeholder in the role picker on the assign job step when no role is chosen"
@@ -9178,6 +9190,10 @@
   "44pqWnLnX7": {
     "defaultMessage": "Open chat",
     "description": "Button to open the public web chat page"
+  },
+  "44qBHHVYDw": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# release} other {# releases}}",
+    "description": "Below a list that shows some of its releases: how many of them show, and how many there are"
   },
   "44w8B0VKNi": {
     "defaultMessage": "Japan checkout test",
@@ -9378,10 +9394,6 @@
   "4Du6BR3WfX": {
     "defaultMessage": "Saved changes go live at the next release. Until then, apps keep getting the published version.",
     "description": "Description of the CDN distribution settings dialog"
-  },
-  "4E5IJ5HOXW": {
-    "defaultMessage": "{percent}% to review",
-    "description": "Share of a project that is translated but not reviewed"
   },
   "4E5sIZJVGk": {
     "defaultMessage": "Translation context",
@@ -9935,6 +9947,10 @@
     "defaultMessage": "Connect your Linear account to send queries there.",
     "description": "Shown on a query when the person has not connected their Linear account"
   },
+  "4ZqcFNJjSh": {
+    "defaultMessage": "Saving…",
+    "description": "Button that saves auto top-up on the billing page, while it is saving"
+  },
   "4a6951lNsm": {
     "defaultMessage": "Approved locales go back as separate unpublished copies, so you can check them in Loops before they go live.",
     "description": "Loops integration marketing overview paragraph"
@@ -10235,6 +10251,10 @@
     "defaultMessage": "Tools",
     "description": "Disabled AI node slot label for tools"
   },
+  "4oURAm97Bh": {
+    "defaultMessage": "Couldn't buy more AI credit. Check auto top-up in Billing before the credit runs out, because AI features stop then.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
+  },
   "4oWir+lPBP": {
     "defaultMessage": "Recent syncs",
     "description": "Heading of the list of recent project sync runs"
@@ -10459,6 +10479,10 @@
     "defaultMessage": "Smartling is an enterprise translation platform. It combines translation management, AI translation and optional human translation services for web, app and document content.",
     "description": "Compare page short answer paragraph for Hyperlocalise vs Smartling"
   },
+  "4xMCO1eEQB": {
+    "defaultMessage": "{total, plural, one {# dictionary} other {# dictionaries}}",
+    "description": "Below a list that shows all of its dictionaries: how many there are"
+  },
   "4xWA7S+djj": {
     "defaultMessage": "Not in the source",
     "description": "Label before the placeholders and tags that only the translation has"
@@ -10558,6 +10582,10 @@
   "5/JlWQIS80": {
     "defaultMessage": "Translation context",
     "description": "Label for the translation context copied to each new project"
+  },
+  "5/UtGmPfSg": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# issue} other {# issues}}",
+    "description": "Below a list that shows some of its website audit issues: how many of them show, and how many there are"
   },
   "5/WLgOghNt": {
     "defaultMessage": "From another project",
@@ -10778,6 +10806,10 @@
   "59Q275cQ4o": {
     "defaultMessage": "{name} asks for more projects",
     "description": "Update for an admin, who can change the plan. name is the person who asks, such as: Lena Fischer asks for more projects"
+  },
+  "59VRTMix1e": {
+    "defaultMessage": "{total, plural, one {# glossary} other {# glossaries}}",
+    "description": "Below a list that shows all of its glossaries: how many there are"
   },
   "59p9FMTLku": {
     "defaultMessage": "Files uploaded, cache not cleared",
@@ -13019,6 +13051,10 @@
     "defaultMessage": "Changes not saved",
     "description": "Title of the error shown when saving CDN distribution settings fails"
   },
+  "6gAZKJMfru": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# import} other {# imports}}",
+    "description": "Below a list that shows some of its imports: how many of them show, and how many there are"
+  },
   "6gNShj6TN8": {
     "defaultMessage": "Watch the film",
     "description": "Opens the Iris launch film on YouTube from the product update announcement card"
@@ -13763,6 +13799,10 @@
     "defaultMessage": "Export",
     "description": "Menu item that exports a translation memory"
   },
+  "7Bgmmx+U01": {
+    "defaultMessage": "No teams match these filters",
+    "description": "Title in a list of teams when its filters leave nothing"
+  },
   "7C8lHx0bgo": {
     "defaultMessage": "View error",
     "description": "Button to open the details of a failed job"
@@ -13975,6 +14015,10 @@
     "defaultMessage": "Nothing found. Share the page with Hyperlocalise in Notion.",
     "description": "Shown when Notion has no page or database to choose from"
   },
+  "7LU70S/dm/": {
+    "defaultMessage": "{total, plural, one {# language} other {# languages}}",
+    "description": "Below a list that shows all of its languages: how many there are"
+  },
   "7Lk6kDvXtT": {
     "defaultMessage": "Costs",
     "description": "Reports tab: money spent"
@@ -14150,6 +14194,10 @@
   "7UoNPs2uZA": {
     "defaultMessage": "Related",
     "description": "Relationship kind: symmetric related issue"
+  },
+  "7Uoe3Fr1Lh": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# suggestion} other {# suggestions}}",
+    "description": "Below a list that shows some of its proposals: how many of them show, and how many there are"
   },
   "7VATPRMl7o": {
     "defaultMessage": "Create project",
@@ -15219,6 +15267,10 @@
     "defaultMessage": "language mapping",
     "description": "Distribution setting inside a list of changed settings"
   },
+  "8FLjL7KmQR": {
+    "defaultMessage": "Select all concepts that show",
+    "description": "Checkbox in the heading of a glossary's concepts, which selects the ones in the list"
+  },
   "8FTjmvTiu5": {
     "defaultMessage": "Group name",
     "description": "Label of a language group's name box"
@@ -15446,6 +15498,10 @@
   "8O4XoaZDm2": {
     "defaultMessage": "Couldn't undo the change.",
     "description": "Shown where someone pressed Undo on a job or a change to many strings, when it fails"
+  },
+  "8OA5ioxhYs": {
+    "defaultMessage": "Name or email…",
+    "description": "Placeholder of the search above the list of members"
   },
   "8OEQF4LpKr": {
     "defaultMessage": "{count} marked P1",
@@ -16539,6 +16595,10 @@
     "defaultMessage": "From one global version to what each market prefers",
     "description": "market-experimentation use case page: shift › title"
   },
+  "98AdqYR7ZB": {
+    "defaultMessage": "{label} {count}",
+    "description": "View above the list of domains, a status with how many have it, such as Verified 4"
+  },
   "98swJOkrbB": {
     "defaultMessage": "detached a guideline document from a project",
     "description": "Activity log action for guideline document project detached"
@@ -16722,6 +16782,10 @@
   "9H2dfwimiv": {
     "defaultMessage": "The Iris app is free to download. Generating video, voice and images uses AI credit, and paid plans include monthly credit starting at $20 a month. The pricing page lists the rate for every model, so you can compare per minute with {competitor}.",
     "description": "Compare page FAQ answer about pricing on video pages. {competitor} is the other product"
+  },
+  "9H7fJmq5iM": {
+    "defaultMessage": "Commit message",
+    "description": "Setting on the content sync action for the message of its commits"
   },
   "9HgH2eyOWT": {
     "defaultMessage": "Strings: {value}",
@@ -17551,6 +17615,10 @@
     "defaultMessage": "Add column",
     "description": "Button that adds a new column to a project's queries"
   },
+  "9ltKv10h/f": {
+    "defaultMessage": "No domains match these filters",
+    "description": "Title in a list of domains when its filters leave nothing"
+  },
   "9m9Xt4qLVL": {
     "defaultMessage": "Translate {language} with the agent?",
     "description": "Project overview dialog: title for one language"
@@ -17847,13 +17915,13 @@
     "defaultMessage": "Keeps a run's updates together. The first message of a run starts the thread.",
     "description": "Help under the Reply in the thread checkbox of a Slack step"
   },
+  "9yfjrb1zQH": {
+    "defaultMessage": "Off",
+    "description": "Auto top-up is off, for people who can't change it"
+  },
   "9yja2gkowg": {
     "defaultMessage": "English (United States)",
     "description": "Display name for BCP-47 locale en-US"
-  },
-  "9yljEAQK89": {
-    "defaultMessage": "Jobs view mode",
-    "description": "Accessible label for the row versus board view toggle"
   },
   "9z/1rz6Ufw": {
     "defaultMessage": "Build visual workflows with loops, branching, webhooks, reviewer pauses and external MCP servers, with dry runs and published versions.",
@@ -18142,10 +18210,6 @@
   "A9Spc3lhL7": {
     "defaultMessage": "Couldn't load what this affects",
     "description": "Error when the experiments a change reaches could not be loaded"
-  },
-  "A9V2j23Vmp": {
-    "defaultMessage": "Load more",
-    "description": "Button to load more rows in a grouped workspace table"
   },
   "A9Vsc3os+g": {
     "defaultMessage": "Cancelled: you no longer need to work on it",
@@ -18547,10 +18611,6 @@
     "defaultMessage": "AI credit is used up in {title}",
     "description": "Subject of an email about one notification. title is the name of the workspace"
   },
-  "AQJkTWGY30": {
-    "defaultMessage": "Clear",
-    "description": "Link that clears the term status filter, search and other filters"
-  },
   "AQK5dD4sdp": {
     "defaultMessage": "Loading help centers…",
     "description": "Shown while the Intercom help centers load"
@@ -18706,6 +18766,10 @@
   "AWyeKx6+QU": {
     "defaultMessage": "This Mailchimp account has no campaigns or HTML templates yet.",
     "description": "Shown when Mailchimp has nothing to choose from"
+  },
+  "AX3GpbEjXx": {
+    "defaultMessage": "Auto top-up has no saved card to buy more AI credit with. Add a card in Billing before the credit runs out, because AI features stop then.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
   },
   "AX4bE25lbf": {
     "defaultMessage": "Call workflow",
@@ -19855,10 +19919,6 @@
     "defaultMessage": "Push source files",
     "description": "localisation-cli-and-api use case page: guide › steps › #2 › title"
   },
-  "BH1ZQ1Yn3T": {
-    "defaultMessage": "Language pages",
-    "description": "Accessible label for language table pagination"
-  },
   "BH3cs7sGM9": {
     "defaultMessage": "What Domains checks",
     "description": "Eyebrow for the Domains solutions section"
@@ -20070,6 +20130,10 @@
   "BSUN7CXAO7": {
     "defaultMessage": "The connector is for visibility and workflow. How jobs sync back is configured per workspace so Smartling can remain the source of truth for approved translations.",
     "description": "Smartling integration FAQ answer about writeback"
+  },
+  "BTcRR45+oP": {
+    "defaultMessage": "{total, plural, one {# suggestion} other {# suggestions}}",
+    "description": "Below a list that shows all of its proposals: how many there are"
   },
   "BTh60apGiA": {
     "defaultMessage": "This folder is new. It's made when you save.",
@@ -20494,6 +20558,10 @@
   "Blj86uOXDW": {
     "defaultMessage": "Set from the entries this TM already has.",
     "description": "Explains where the preselected source locale of a new translation memory entry comes from"
+  },
+  "Bmea0GzR67": {
+    "defaultMessage": "Not measured yet",
+    "description": "Overview has no cached provider snapshot"
   },
   "Bmh0Lmd2wi": {
     "defaultMessage": "No translated PDF yet. Showing the source file.",
@@ -20930,10 +20998,6 @@
   "C3/uLnFZyi": {
     "defaultMessage": "Add concept",
     "description": "Button to add a glossary concept"
-  },
-  "C31IoV3z9k": {
-    "defaultMessage": "Load more",
-    "description": "Button to load more projects in the list"
   },
   "C3BHoWLi1z": {
     "defaultMessage": "Only the source text comes in. Fields already translated in Contentful stay as they are there.",
@@ -22595,6 +22659,10 @@
     "defaultMessage": "Target keeps the required placeholders and ICU structure.",
     "description": "CAT format check pass message when placeholders and ICU match the source"
   },
+  "DC5M954dbe": {
+    "defaultMessage": "AI credit that is left",
+    "description": "Under the amount labelled 'When less than': what the amount is compared with"
+  },
   "DCZsXIDVdi": {
     "defaultMessage": "Notes on a job that only managers see",
     "description": "Title of a product update about notes for managers on a job"
@@ -22603,9 +22671,17 @@
     "defaultMessage": "{language} word progress",
     "description": "Accessible label for one language's progress bar"
   },
+  "DCzSp9uOXQ": {
+    "defaultMessage": "Add a card to turn on auto top-up.",
+    "description": "In the auto top-up section, for a workspace without a saved card"
+  },
   "DD44xzgJP2": {
     "defaultMessage": "Legal copy to in-house reviewer",
     "description": "localisation-operations use case page: guide › steps › #2 › visual › items › #1 › label"
+  },
+  "DDUSir1dQO": {
+    "defaultMessage": "Actions for {domain}",
+    "description": "Name of the button that opens the menu of one domain in the list"
   },
   "DDi2MuKYvy": {
     "defaultMessage": "Medium brush",
@@ -22891,6 +22967,10 @@
     "defaultMessage": "No jobs with Reports data match.",
     "description": "Shown when the job search finds nothing"
   },
+  "DOPSHWAnOu": {
+    "defaultMessage": "{total, plural, one {# QA issue} other {# QA issues}}",
+    "description": "Below a list that shows all of its findings: how many there are"
+  },
   "DOjRTxApCC": {
     "defaultMessage": "Enter a name.",
     "description": "Error under the name of a translation memory when it is empty"
@@ -23119,6 +23199,10 @@
     "defaultMessage": "Row size",
     "description": "Label for the editor row size (density) select"
   },
+  "Daz0/m2QA5": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# change} other {# changes}}",
+    "description": "Below a list that shows some of its changes: how many of them show, and how many there are"
+  },
   "Db/ZKVeQMb": {
     "defaultMessage": "Edit language mapping",
     "description": "Title of the dialog that edits a mapping rule"
@@ -23302,6 +23386,10 @@
   "DkZw/V9A8M": {
     "defaultMessage": "Start translation",
     "description": "Project overview dialog: confirm button"
+  },
+  "Dki/a3VY7N": {
+    "defaultMessage": "Monthly limit",
+    "description": "Label of the most that auto top-up may charge in a month, in US dollars"
   },
   "DlHvwBH/gs": {
     "defaultMessage": "Apps have no other language yet. Release another language before you turn off {language}.",
@@ -24135,6 +24223,10 @@
     "defaultMessage": "Add webhook endpoint",
     "description": "Title of the dialog that adds a webhook endpoint"
   },
+  "EKFX8B04uH": {
+    "defaultMessage": "The list has changed, so it starts at the first entries again.",
+    "description": "Status announced when a translation memory entry cursor can no longer be used"
+  },
   "EKKe83+bWg": {
     "defaultMessage": "Missing in the translation",
     "description": "Tooltip and hidden text of a red chip in the source text: the translation lacks this tag or placeholder"
@@ -24182,10 +24274,6 @@
   "ELSdrDpZU8": {
     "defaultMessage": "Search in",
     "description": "Label of the find and replace scope picker"
-  },
-  "ELUkide5r6": {
-    "defaultMessage": "Load more",
-    "description": "Load another page of import history"
   },
   "ELa0f1e6vV": {
     "defaultMessage": "Nobody here: work no rule matches stops the workflow at this step, and its error branch can take over.",
@@ -24530,10 +24618,6 @@
   "EZ0iYWNVvs": {
     "defaultMessage": "Reset settings",
     "description": "Button label to reset repository automation settings"
-  },
-  "EZJA2vCIbx": {
-    "defaultMessage": "Status",
-    "description": "Accessible label of the status filter on the automations list"
   },
   "EZVM0gDZqm": {
     "defaultMessage": "Couldn't load the sheets",
@@ -24955,6 +25039,10 @@
     "defaultMessage": "On a schedule",
     "description": "Trigger option: runs start on a recurring schedule"
   },
+  "Esr+pd13CW": {
+    "defaultMessage": "Several payments for more AI credit failed, so auto top-up is paused. Update the card in Billing before the credit runs out, because AI features stop then.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
+  },
   "EswiUotcsI": {
     "defaultMessage": "The entries stay in {provider}",
     "description": "Title in place of the entries of a translation memory that is read live from a TMS"
@@ -25183,6 +25271,10 @@
     "defaultMessage": "Failed",
     "description": "Deep audit run status: failed"
   },
+  "F/EA95zAs9": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# item} other {# items}}",
+    "description": "Below a list that shows some of its items: how many of them show, and how many there are"
+  },
   "F/MRja++5U": {
     "defaultMessage": "Contents",
     "description": "Verification file field"
@@ -25351,10 +25443,6 @@
     "defaultMessage": "Projects are linked and every glossary and memory is copied into Hyperlocalise.",
     "description": "Smartling alternative page: timeline event 1 body"
   },
-  "F6V26YfJpm": {
-    "defaultMessage": "My jobs lists",
-    "description": "Accessible label for the tabs that switch between assigned and created jobs"
-  },
   "F6X8Sh27Q0": {
     "defaultMessage": "Approved",
     "description": "CAT queue filter option for approved segments"
@@ -25426,6 +25514,10 @@
   "F8KJVUEeeq": {
     "defaultMessage": "How jobs fill strings first. Each job can change this.",
     "description": "Project settings pre-translation section description"
+  },
+  "F8OkkNfR2s": {
+    "defaultMessage": "Couldn't measure this language.",
+    "description": "Overview load error"
   },
   "F8dRl91XI1": {
     "defaultMessage": "Failed",
@@ -25875,6 +25967,10 @@
     "defaultMessage": "{group}:",
     "description": "Read before a row within a group, for screen readers; group is the group's name"
   },
+  "FRMOLywGfh": {
+    "defaultMessage": "{total, plural, one {# eval} other {# evals}}",
+    "description": "Below a list that shows all of its evals: how many there are"
+  },
   "FRRCcGcc6B": {
     "defaultMessage": "Use template",
     "description": "Button that fills the new-guideline content with the starter template"
@@ -26199,6 +26295,10 @@
     "defaultMessage": "Hyperlocalise logo",
     "description": "Alt text for the Hyperlocalise logo image in the marketing navbar"
   },
+  "FeFH30MT5v": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# file} other {# files}}",
+    "description": "Below a list that shows some of its files: how many of them show, and how many there are"
+  },
   "FeKzTc49sM": {
     "defaultMessage": "File formats from XLIFF to Office",
     "description": "Phrase alternative page: keep list item"
@@ -26379,10 +26479,6 @@
     "defaultMessage": "TM segments",
     "description": "Smartling alternative page: migration step 2 visual metric label"
   },
-  "FkCZDI3RHO": {
-    "defaultMessage": "{count, plural, one {# active job} other {# active jobs}}",
-    "description": "Accessible label for the active-job count badge on a My Jobs tab"
-  },
   "FkLEYWNws0": {
     "defaultMessage": "Context",
     "description": "App shell breadcrumb title for a project context section"
@@ -26466,10 +26562,6 @@
   "FmiZ7uOw2/": {
     "defaultMessage": "No position",
     "description": "Read by screen readers for the dash that stands where a tracked keyword has no position"
-  },
-  "Fmk1xIlDfO": {
-    "defaultMessage": "Review state",
-    "description": "Accessible label for the All, Drafts and Rejected tabs above the translation memory entries"
   },
   "Fn/nrZx7P/": {
     "defaultMessage": "Permissions",
@@ -26731,6 +26823,10 @@
     "defaultMessage": "Use fallback",
     "description": "Fallback text input behavior"
   },
+  "FzORlCROzF": {
+    "defaultMessage": "{total, plural, one {# translation memory} other {# translation memories}}",
+    "description": "Below a list that shows all of its memories: how many there are"
+  },
   "FzbjR4t79d": {
     "defaultMessage": "Translated {done} of {total, plural, one {# language} other {# languages}}.",
     "description": "Run card summary when the run finished"
@@ -26926,6 +27022,10 @@
   "G6YoRjTmj7": {
     "defaultMessage": "Remove {text} at {start}",
     "description": "Accessible name of the button that removes a string's time range from a video: the string's source text and the start time"
+  },
+  "G6a+X0f7E8": {
+    "defaultMessage": "Spaces around tags",
+    "description": "QA review: tag_spaces, a space beside a tag inside the text is missing or extra"
   },
   "G6aiREcgX6": {
     "defaultMessage": "Update workspace settings",
@@ -27359,10 +27459,6 @@
     "defaultMessage": "Send translations back to review",
     "description": "Option that sends approved translations back to review when the source changes"
   },
-  "GRBZS77KwX": {
-    "defaultMessage": "Previous",
-    "description": "Button to go to the previous translation memory entry page"
-  },
   "GRIFisAvFT": {
     "defaultMessage": "off",
     "description": "Value a flag that is switched off returns"
@@ -27567,10 +27663,6 @@
     "defaultMessage": "Keep product names such as AcmePay untranslated across all markets.",
     "description": "Brand guideline terms body in content ops mock"
   },
-  "GaI70g/j4P": {
-    "defaultMessage": "Previous",
-    "description": "Button that shows the previous page of deep audit findings"
-  },
   "GaP1SWFTQ1": {
     "defaultMessage": "Still comparing. A large glossary can take a few minutes. Nothing changes until you confirm.",
     "description": "Second line under the import preview progress when it takes more than ten seconds"
@@ -27634,6 +27726,10 @@
   "GdHerVjKOy": {
     "defaultMessage": "translatable",
     "description": "Name of a glossary field in a list of changes"
+  },
+  "GdIU2JzCpp": {
+    "defaultMessage": "Show {count, number} more",
+    "description": "Button below a list that shows the next rows. The number is how many rows it adds"
   },
   "GdIexqljLQ": {
     "defaultMessage": "{actor} asks for more integrations. Open Billing to change your plan.",
@@ -27726,10 +27822,6 @@
   "GhUPA5N0AG": {
     "defaultMessage": "Review the rest",
     "description": "Button: gives every string that nobody has checked to the reviewer"
-  },
-  "GhaGBYBJyO": {
-    "defaultMessage": "Load more",
-    "description": "Loads older activity"
   },
   "GhoCtaHiLJ": {
     "defaultMessage": "QA scan failed",
@@ -28103,10 +28195,6 @@
     "defaultMessage": "Access until {date}",
     "description": "Current plan access end date when cancellation is scheduled"
   },
-  "GyCl+0yQaV": {
-    "defaultMessage": "{from}–{to} of {total}",
-    "description": "Which screenshots are on the current page, for example '1–48 of 120'"
-  },
   "GyuayBWVz0": {
     "defaultMessage": "Columns of this project",
     "description": "Heading above the columns that this project added to its queries"
@@ -28134,10 +28222,6 @@
   "GzdUfM35EF": {
     "defaultMessage": "Page",
     "description": "Overview page path column"
-  },
-  "Gzhr1noMVG": {
-    "defaultMessage": "Updated {time}",
-    "description": "When a project last changed; time is relative, such as 12 minutes ago"
   },
   "Gzi/nANiPD": {
     "defaultMessage": "Project",
@@ -28402,6 +28486,10 @@
   "H86C657YI2": {
     "defaultMessage": "Turn on email agent",
     "description": "Aria label for the email agent enable switch"
+  },
+  "H8D+Z9UNGW": {
+    "defaultMessage": "Due",
+    "description": "Heading of the column with a project's next due date, in the workspace overview"
   },
   "H8Qkib4/mJ": {
     "defaultMessage": "Linguists you want to keep",
@@ -28823,6 +28911,10 @@
     "defaultMessage": "Couldn't translate the image.",
     "description": "Job failure reason when image translation failed"
   },
+  "HTVz3lg6Bo": {
+    "defaultMessage": "Also the title of new pull requests. One that is already open keeps its title.",
+    "description": "Description of the commit message field of a repository's automation"
+  },
   "HTcZ+D8lcp": {
     "defaultMessage": "Paste a Braze REST API key and choose your cluster in workspace Integrations. Hyperlocalise checks access before saving.",
     "description": "Braze setup step description"
@@ -28910,6 +29002,10 @@
   "HXDlcFikiq": {
     "defaultMessage": "Show API key",
     "description": "AI engine and job model selection · showKey"
+  },
+  "HXf8SFUt+K": {
+    "defaultMessage": "Enter whole dollars, from {min} to {max}.",
+    "description": "Under an amount of auto top-up that can't be saved. min and max are amounts of money"
   },
   "HXjWr7cWRg": {
     "defaultMessage": "Create job",
@@ -29671,6 +29767,10 @@
     "defaultMessage": "{count, plural, one {# required field is empty} other {# required fields are empty}}",
     "description": "Says how many required custom fields of a job or project are empty"
   },
+  "I3lwXdDLCo": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# screenshot} other {# screenshots}}",
+    "description": "Below a list that shows some of its screenshots: how many of them show, and how many there are"
+  },
   "I3ntblrtBR": {
     "defaultMessage": "{passed} passed, {toFix} to fix.",
     "description": "How many technical checks passed and failed"
@@ -30007,6 +30107,10 @@
     "defaultMessage": "Job marked as urgent",
     "description": "Name of the notification email people get when a job was marked as urgent"
   },
+  "INeeUKe4F6": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# member} other {# members}}",
+    "description": "Below a list that shows some of its members: how many of them show, and how many there are"
+  },
   "INfNObIYYl": {
     "defaultMessage": "Entire workspace",
     "description": "View of a shared Hyperlab library with every item"
@@ -30110,6 +30214,10 @@
   "ITtQhWheUJ": {
     "defaultMessage": "No files yet",
     "description": "Shown under a new project's name before any source file is imported"
+  },
+  "ITxDpqoRf/": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# job} other {# jobs}}",
+    "description": "Below a list that shows some of its jobs: how many of them show, and how many there are"
   },
   "IUAmkErctN": {
     "defaultMessage": "No help centers found",
@@ -31987,6 +32095,10 @@
     "defaultMessage": "Conversations",
     "description": "Inbox filter field: conversations, by where they came from"
   },
+  "Jnexj0FGg+": {
+    "defaultMessage": "There is no saved card, so no AI credit is bought. Add a card.",
+    "description": "In the auto top-up section, when it is on but the card was removed"
+  },
   "JnnRDzuWA2": {
     "defaultMessage": "Glossary breaks",
     "description": "localisation-quality-monitoring use case page: guide › steps › #4 › visual › metrics › #2 › label"
@@ -32071,6 +32183,10 @@
     "defaultMessage": "One brief",
     "description": "marketing-localisation use case page: scenario › events › #1 › title"
   },
+  "JrwRVozTx1": {
+    "defaultMessage": "{total, plural, one {# item} other {# items}}",
+    "description": "Below a list that shows all of its items: how many there are"
+  },
   "Js/YC1WiM0": {
     "defaultMessage": "Yes. A typical loop is: branch push or PR, strings exported to Crowdin, translations reviewed, locale files returned as a PR.",
     "description": "Crowdin integration FAQ answer about GitHub"
@@ -32114,6 +32230,10 @@
   "JtgSTGZ1FT": {
     "defaultMessage": "When TMs have an equally good match, the higher one wins",
     "description": "Heading of the note on how a project picks between translation memories"
+  },
+  "Ju3GNZrCT6": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# API key} other {# API keys}}",
+    "description": "Below a list that shows some of its API keys: how many of them show, and how many there are"
   },
   "JuUmCTYvsg": {
     "defaultMessage": "Copy secret",
@@ -32566,6 +32686,10 @@
   "KC+Rj0JocZ": {
     "defaultMessage": "When a locale-suffixed Braze copy already exists, import it into the project. The default never overwrites work already in Hyperlocalise.",
     "description": "Help text for the choice about copies of Braze templates in other languages"
+  },
+  "KCEa7L8Cgn": {
+    "defaultMessage": "{total, plural, one {# screenshot} other {# screenshots}}",
+    "description": "Below a list that shows all of its screenshots: how many there are"
   },
   "KCFYEP2kSl": {
     "defaultMessage": "Remove",
@@ -33987,6 +34111,10 @@
     "defaultMessage": "Credential ID",
     "description": "HTTP node auth token label"
   },
+  "LDYMkARMRq": {
+    "defaultMessage": "Add a card",
+    "description": "Button of the auto top-up section. It opens the page for payment details"
+  },
   "LDzobdTWNW": {
     "defaultMessage": "Engineering unblocked",
     "description": "Smartling alternative page: timeline event 3 title"
@@ -34451,6 +34579,10 @@
     "defaultMessage": "Source ({locale})",
     "description": "Heading for the source file pane in CAT File view"
   },
+  "LZJ7yrJIJn": {
+    "defaultMessage": "Project",
+    "description": "Heading of the column with project names, in the workspace overview"
+  },
   "LZWPMY2GrG": {
     "defaultMessage": "Once this string has one, you see here who or what wrote it.",
     "description": "Explains the empty How it was translated panel"
@@ -34602,6 +34734,10 @@
   "LgyzYOcSb/": {
     "defaultMessage": "Slack",
     "description": "Automation product visual integration source name"
+  },
+  "Lh8FslCVCi": {
+    "defaultMessage": "All",
+    "description": "View above the list of domains that shows all of them"
   },
   "LhH3NlAW/M": {
     "defaultMessage": "Turn on endpoint",
@@ -34847,10 +34983,6 @@
     "defaultMessage": "Couldn't load the preview.",
     "description": "Empty state when the Lottie animation preview fails to load"
   },
-  "Lrf2H5BuEP": {
-    "defaultMessage": "Search",
-    "description": "Accessible label for list search"
-  },
   "LryO1c0plF": {
     "defaultMessage": "{count} more",
     "description": "Project overview focus panel: link to the jobs page when more attention items exist"
@@ -34950,6 +35082,10 @@
   "Lvi06Dtb0e": {
     "defaultMessage": "Hyperlocalise",
     "description": "Accessible label for the large brand wordmark image centered on the marketing footer image"
+  },
+  "LvjFm+HTqM": {
+    "defaultMessage": "No grouping",
+    "description": "In the display menu of a table: the choice that shows its rows as one list"
   },
   "Lvrd1itzcD": {
     "defaultMessage": "Import/export history",
@@ -35395,10 +35531,6 @@
     "defaultMessage": "Missing meta description on /features (FR)",
     "description": "Domains mock UI sample audit issue"
   },
-  "MFBsxdpfed": {
-    "defaultMessage": "Load more files",
-    "description": "Button to load the next page of project files"
-  },
   "MFGOpEQQzt": {
     "defaultMessage": "Objects",
     "description": "Project icon picker category heading"
@@ -35450,10 +35582,6 @@
   "MHGSRfE0a7": {
     "defaultMessage": "Audit failed",
     "description": "Title when a public localisation audit fails"
-  },
-  "MHGgvnCeaP": {
-    "defaultMessage": "{count, plural, one {# issue} other {# issues}}",
-    "description": "Number of deep audit findings matching the filters"
   },
   "MHOYy5Rwc3": {
     "defaultMessage": "Chat and automations use this connection. Automations name a project by its path, so pointing it at another server moves them too, and chats stop using projects from the old one.",
@@ -35947,10 +36075,6 @@
     "defaultMessage": "Pages sampled",
     "description": "Heading for sampled pages on a localisation audit result"
   },
-  "Mb+6tFSPF+": {
-    "defaultMessage": "Load more",
-    "description": "Button to load more workspace issues"
-  },
   "Mb0MzC8HDO": {
     "defaultMessage": "Every market signs off, and the approved copy is ready for the next campaign.",
     "description": "ad-creative-localisation use case page: scenario › events › #4 › body"
@@ -36139,6 +36263,10 @@
     "defaultMessage": "No CDN distributions in this workspace yet. Create one on a native project.",
     "description": "Empty state when Hyperlab has no OTA distributions to bind"
   },
+  "Mm8jtFMK7O": {
+    "defaultMessage": "Show more",
+    "description": "Button below a list that shows the next rows, when it is not known how many there are"
+  },
   "MmAZf2UTdJ": {
     "defaultMessage": "{used, number} of {limit, number} used",
     "description": "In a list of the plan's limits, when more is used than the plan has: 7 of 5 used"
@@ -36294,6 +36422,10 @@
   "MsLC2ttSM5": {
     "defaultMessage": "Style guide",
     "description": "Accessible label for the project style guide editor"
+  },
+  "MsLmV6KemK": {
+    "defaultMessage": "{total, plural, one {# run} other {# runs}}",
+    "description": "Below a list that shows all of its runs: how many there are"
   },
   "MsP2r78tdg": {
     "defaultMessage": "Help",
@@ -37871,10 +38003,6 @@
     "defaultMessage": "Job and strings",
     "description": "Card subtitle of a Check progress step that checks a job and its strings"
   },
-  "NyfIu9clsR": {
-    "defaultMessage": "Captured {date}",
-    "description": "Overview snapshot timestamp"
-  },
   "Nz+YK7tAee": {
     "defaultMessage": "The eval now shows how often the AI judge chose as you did.",
     "description": "Text shown when no translations are left to compare"
@@ -37910,10 +38038,6 @@
   "O+Rhddgv8v": {
     "defaultMessage": "Descending",
     "description": "Issue list sort direction descending"
-  },
-  "O+SyRYA2GG": {
-    "defaultMessage": "Loading...",
-    "description": "Pending label while a grouped workspace table loads more rows"
   },
   "O+emHrgUxr": {
     "defaultMessage": "Review",
@@ -37978,6 +38102,14 @@
   "O2g9Hc7ySZ": {
     "defaultMessage": "Match case",
     "description": "Find and replace option: only match the same upper and lower case"
+  },
+  "O2giP9PUVp": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# glossary} other {# glossaries}}",
+    "description": "Below a list that shows some of its glossaries: how many of them show, and how many there are"
+  },
+  "O303oQGXO6": {
+    "defaultMessage": "Update card",
+    "description": "Button of the auto top-up section. It opens the page for payment details"
   },
   "O3GC76fqH9": {
     "defaultMessage": "No jobs",
@@ -38210,6 +38342,10 @@
   "OFZoTGQLF5": {
     "defaultMessage": "Source file changes on Bitbucket",
     "description": "Bitbucket workflow step label"
+  },
+  "OFeR4irwmg": {
+    "defaultMessage": "At most {limit} a month.",
+    "description": "The monthly limit of auto top-up, for people who can't change it. limit is an amount of money"
   },
   "OG7tuiP21U": {
     "defaultMessage": "QA checks",
@@ -38559,6 +38695,10 @@
     "defaultMessage": "Preparing",
     "description": "Status of an eval that is picking its strings and examples"
   },
+  "OVLQeeFCEy": {
+    "defaultMessage": "The card was declined when more AI credit was bought. Check the card in Billing before the credit runs out, because AI features stop then.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
+  },
   "OVQQGazcyO": {
     "defaultMessage": "Couldn't search for terms",
     "description": "Title of the error when the search for terms failed"
@@ -38598,6 +38738,10 @@
   "OXEFOVtWZB": {
     "defaultMessage": "To avoid an interruption, switch your app to a replacement key first.",
     "description": "Advice before revoking a Hyperlab API key"
+  },
+  "OXFL5Gpi8O": {
+    "defaultMessage": "{total, plural, one {# import} other {# imports}}",
+    "description": "Below a list that shows all of its imports: how many there are"
   },
   "OXN/jcX34Y": {
     "defaultMessage": "Search pages",
@@ -38802,6 +38946,10 @@
   "OebStHzX3X": {
     "defaultMessage": "Daylight journal",
     "description": "Sample article category in the Domains live preview"
+  },
+  "Oeeafqjsny": {
+    "defaultMessage": "“{prompt}”",
+    "description": "Heading of the answers of AI assistants: the prompt they were asked, in quotation marks"
   },
   "OelBHPTmB9": {
     "defaultMessage": "Experiment",
@@ -39302,6 +39450,10 @@
   "P/pTxjwRBx": {
     "defaultMessage": "Org",
     "description": "Badge and option for an org-controlled glossary"
+  },
+  "P/xzQFIi57": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# experiment} other {# experiments}}",
+    "description": "Below a list that shows some of its experiments: how many of them show, and how many there are"
   },
   "P00zooNS7L": {
     "defaultMessage": "{count, plural, one {Undo # translation} other {Undo # translations}}",
@@ -40343,10 +40495,6 @@
     "defaultMessage": "Partly imported",
     "description": "Heading when an import saved some units and skipped others"
   },
-  "PlHvVFjUcu": {
-    "defaultMessage": "Next",
-    "description": "Button that shows the next page of screenshots"
-  },
   "PlXzo5qzKb": {
     "defaultMessage": "No TM entries match your filters",
     "description": "Title in a list of TM entries when the filters that are on, such as a status, leave none"
@@ -40358,6 +40506,10 @@
   "PmG/4bTauY": {
     "defaultMessage": "Something went wrong. Try again.",
     "description": "Generic toast when a webhook endpoint action fails"
+  },
+  "PmJs+88+VY": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# entry} other {# entries}}",
+    "description": "Below a list that shows some of its entries: how many of them show, and how many there are"
   },
   "PmPfVWTjmU": {
     "defaultMessage": "traduction automatique",
@@ -41211,6 +41363,10 @@
     "defaultMessage": "Cancel",
     "description": "Closes the custom QA check form without changes"
   },
+  "QMP3Py0I5p": {
+    "defaultMessage": "Languages",
+    "description": "Heading of the column with a project's target languages, in the workspace overview"
+  },
   "QMV/TnT8BY": {
     "defaultMessage": "Does Hyperlocalise work with Phrase?",
     "description": "Compare page FAQ question for Hyperlocalise vs Phrase"
@@ -41775,6 +41931,10 @@
     "defaultMessage": "Read the repository and follow your instructions. Bitbucket skills apply automatically.",
     "description": "Description for the Bitbucket agent repository tool"
   },
+  "QmS0Q7NgEg": {
+    "defaultMessage": "{total, plural, one {# event} other {# events}}",
+    "description": "Below a list that shows all of its events: how many there are"
+  },
   "QmSbWirtRR": {
     "defaultMessage": "https://example.com",
     "description": "Placeholder for a term reference URL"
@@ -41838,6 +41998,10 @@
   "QoOSt8AsRt": {
     "defaultMessage": "Rotate the hash to give apps a new address. Revoke to stop publishing for good.",
     "description": "Explains rotating the hash and revoking"
+  },
+  "QoobO3PlP6": {
+    "defaultMessage": "Usage",
+    "description": "Label for the filter by how a term may be used, such as Preferred or Forbidden"
   },
   "Qp0mbuwPGa": {
     "defaultMessage": "Already in glossary",
@@ -42619,6 +42783,10 @@
     "defaultMessage": "MCP Server",
     "description": "Tool badge when an automation uses an MCP server"
   },
+  "RLui8mKZy0": {
+    "defaultMessage": "{total, plural, one {# concept} other {# concepts}}",
+    "description": "Below a list that shows all of its concepts: how many there are"
+  },
   "RM9TE8svPT": {
     "defaultMessage": "Couldn't load activity.",
     "description": "Error when the activity panel can't load"
@@ -42706,6 +42874,10 @@
   "RQHkQ5b21r": {
     "defaultMessage": "Review",
     "description": "Project overview focus panel: button that opens the review sheet"
+  },
+  "RQO3ia9ng4": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# team} other {# teams}}",
+    "description": "Below a list that shows some of its teams: how many of them show, and how many there are"
   },
   "RQeVbCNHCr": {
     "defaultMessage": "Translate the alternative text of pictures, shapes, charts and tables",
@@ -42894,6 +43066,10 @@
   "RWq9LNpVUq": {
     "defaultMessage": "Add at least one step.",
     "description": "Error shown when a job template has no steps"
+  },
+  "RWrodfkvXE": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# translation memory} other {# translation memories}}",
+    "description": "Below a list that shows some of its memories: how many of them show, and how many there are"
   },
   "RWvsGUOpwb": {
     "defaultMessage": "Slow connection",
@@ -43606,6 +43782,10 @@
   "Ryc/+M2rsA": {
     "defaultMessage": "Couldn't export words for this language.",
     "description": "Error when exporting dictionary words fails"
+  },
+  "RycH1q6wgg": {
+    "defaultMessage": "Showing the first {shown, number}",
+    "description": "Below a list that shows its first rows, when it is not known how many there are"
   },
   "RzM+WCX0Ml": {
     "defaultMessage": "Ignored",
@@ -44703,6 +44883,10 @@
     "defaultMessage": "{count, plural, one {# attempt} other {# attempts}}",
     "description": "Card subtitle of a Retry step"
   },
+  "SlpkmwvNHJ": {
+    "defaultMessage": "Overdue",
+    "description": "Figure above a list of jobs: how many are past their due date"
+  },
   "SlyxSf9F4s": {
     "defaultMessage": "Compared with release {sequence, number}",
     "description": "Which release the shown release is compared with"
@@ -44723,9 +44907,17 @@
     "defaultMessage": "Unavailable",
     "description": "Fallback for unavailable import metadata"
   },
+  "Sn3aIu6w6+": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# page} other {# pages}}",
+    "description": "Below a list that shows some of its pages: how many of them show, and how many there are"
+  },
   "Sn6kOXsVRj": {
     "defaultMessage": "The file has no target language",
     "description": "Problem with an XLIFF import file"
+  },
+  "SnaE2tC7lm": {
+    "defaultMessage": "{total, plural, one {# page} other {# pages}}",
+    "description": "Below a list that shows all of its pages: how many there are"
   },
   "So4bx2xzG1": {
     "defaultMessage": "Same page. Two markets.",
@@ -44738,10 +44930,6 @@
   "SoBpyZvv53": {
     "defaultMessage": "Test in one country, then roll the winner to the rest",
     "description": "Hyperlab mock UI experiments use case description"
-  },
-  "SowGQ5aJoL": {
-    "defaultMessage": "Load more",
-    "description": "Load another page of glossary interchange history"
   },
   "SpO4+ZARuJ": {
     "defaultMessage": "Emerging · 240 ranking keywords",
@@ -45155,10 +45343,6 @@
     "defaultMessage": "Translate title, meta description, summary, and body, and push them as unpublished language variations of the post.",
     "description": "HubSpot capability description"
   },
-  "T4iROdWYVY": {
-    "defaultMessage": "Competitors",
-    "description": "Name of the table of competing brands, read out by screen readers"
-  },
   "T4irs19vqc": {
     "defaultMessage": "Related articles",
     "description": "Heading for related blog posts on a blog post page"
@@ -45178,6 +45362,10 @@
   "T538d2j6a5": {
     "defaultMessage": "Previous",
     "description": "Button that shows the previous page of a table"
+  },
+  "T5vA6cqYXf": {
+    "defaultMessage": "Refresh",
+    "description": "Refresh provider-backed Overview"
   },
   "T5viB+0VZZ": {
     "defaultMessage": "Answer queries and change their status",
@@ -45551,6 +45739,10 @@
     "defaultMessage": "{count, plural, one {# job} other {# jobs}}",
     "description": "Count of open jobs on a project card"
   },
+  "TLGTwtnyTG": {
+    "defaultMessage": "A space beside a tag such as '<b>' is missing or extra.",
+    "description": "One-line help for the QA check of spaces around tags. Keep <b> as an example tag."
+  },
   "TLwiRcRw9F": {
     "defaultMessage": "TM segments",
     "description": "Crowdin alternative page: migration step 2 visual metric label"
@@ -45819,6 +46011,10 @@
     "defaultMessage": "Up to date",
     "description": "help-center-localisation use case page: hero › visual › primary › locales › #1 › note"
   },
+  "TVpv+ieBf/": {
+    "defaultMessage": "When less than",
+    "description": "Label of an amount in US dollars: AI credit is bought when less than this much is left"
+  },
   "TW8F48aPTu": {
     "defaultMessage": "+{count}",
     "description": "Hidden assignee count shown after the first name in the job detail picker"
@@ -45874,10 +46070,6 @@
   "TXSZ3cXaZk": {
     "defaultMessage": "All projects",
     "description": "Placeholder for browsing live TMS resources across all projects"
-  },
-  "TXSylA6G5j": {
-    "defaultMessage": "Next page",
-    "description": "Button that shows the next page of a Releases page table"
   },
   "TXYoZ1G3+g": {
     "defaultMessage": "Another sync in this project already uses this repository folder and branch. Change that sync, or choose a different folder or branch.",
@@ -46146,6 +46338,10 @@
   "Tk1aHRURhZ": {
     "defaultMessage": "DeepL translates text. Hyperlocalise is the TMS, market research and compliance workflow around it.",
     "description": "Compare index card summary for Hyperlocalise vs DeepL"
+  },
+  "Tk6wWeWD3p": {
+    "defaultMessage": "Measured {date}",
+    "description": "Overview snapshot timestamp"
   },
   "TkZQBrClRg": {
     "defaultMessage": "{actor} asks for a bigger plan",
@@ -46867,6 +47063,10 @@
     "defaultMessage": "Couldn't read the source text from the file.",
     "description": "Job failure reason when no source text could be read"
   },
+  "UEddwOpZMQ": {
+    "defaultMessage": "Approved",
+    "description": "Heading of the column with how much of a project's translations is approved"
+  },
   "UEdzPg1HYx": {
     "defaultMessage": "The source language can't change after entries are added.",
     "description": "Explains when the source language of a translation memory without entries becomes fixed"
@@ -47054,6 +47254,10 @@
   "ULbw4vbSFq": {
     "defaultMessage": "Remove file",
     "description": "Button that confirms removing a reference file from a job"
+  },
+  "ULhwu6ZAtq": {
+    "defaultMessage": "{total, plural, one {# API key} other {# API keys}}",
+    "description": "Below a list that shows all of its API keys: how many there are"
   },
   "ULxc6xDCK/": {
     "defaultMessage": "Added, removed, or sentence-split paragraphs and edits blocked by QA keep only the file copy. Edit them in a string view: {keys}",
@@ -47302,10 +47506,6 @@
   "UU6j1+KroM": {
     "defaultMessage": "Switch, or start on top",
     "description": "Compare page title of a decision consideration on TMS pages"
-  },
-  "UUVsiR1kfI": {
-    "defaultMessage": "Rejected · {count}",
-    "description": "Tab that shows rejected translation memory entries, with how many there are"
   },
   "UUeRn5DbXl": {
     "defaultMessage": "Check that your translation still fits, then keep it or change it.",
@@ -48007,10 +48207,6 @@
     "defaultMessage": "Try again",
     "description": "Button that reads a translation memory from its TMS again after that failed"
   },
-  "UxD7Hy8Ypk": {
-    "defaultMessage": "Refresh data",
-    "description": "Refresh provider-backed Overview"
-  },
   "UxGF7FfgaV": {
     "defaultMessage": "{project} · {file}",
     "description": "Where an example sentence is from: project name and file path"
@@ -48475,6 +48671,10 @@
     "defaultMessage": "Import with automation",
     "description": "Title of the dialog for choosing which automation to ingest"
   },
+  "VEFrokTqwG": {
+    "defaultMessage": "Auto top-up failed",
+    "description": "Short label for the notification type where AI credit could not be topped up, in the inbox list"
+  },
   "VEHKmr6W1d": {
     "defaultMessage": "Release",
     "description": "Automation product visual workflow destination name"
@@ -48766,10 +48966,6 @@
   "VQLITOJ5hz": {
     "defaultMessage": "{count, plural, one {{locale} isn't a target language of this project, so only the source is uploaded. Add it in project settings to import translations.} other {{locale} aren't target languages of this project, so only the source is uploaded. Add them in project settings to import translations.}}",
     "description": "Shown on a bilingual file whose target locales the project does not translate into. {locale} lists the locales from the file, {count} how many"
-  },
-  "VQkHrkX7dY": {
-    "defaultMessage": "Drafts · {count}",
-    "description": "Tab that shows draft translation memory entries, with how many there are"
   },
   "VQlscm0GM7": {
     "defaultMessage": "New due date",
@@ -49178,6 +49374,10 @@
   "VhOMdNaHf8": {
     "defaultMessage": "Stopped at: {page}. We don't get around blocks. Your team can allow our visits.",
     "description": "Under the title that says bot protection stopped a visit. page is a kind of page, such as Pricing page"
+  },
+  "VhWzOVeMOU": {
+    "defaultMessage": "{total, plural, one {# notification} other {# notifications}}",
+    "description": "Below a list that shows all of its notifications: how many there are"
   },
   "VhvPvEqliZ": {
     "defaultMessage": "Connect Figma",
@@ -49963,6 +50163,10 @@
     "defaultMessage": "Save tools",
     "description": "Button that saves which tools of an MCP server automations may call"
   },
+  "WCw3ekhlt3": {
+    "defaultMessage": "{total, plural, one {# member} other {# members}}",
+    "description": "Below a list that shows all of its members: how many there are"
+  },
   "WCzohOaFyx": {
     "defaultMessage": "Tuesday",
     "description": "Weekday option for scheduled automation"
@@ -49974,10 +50178,6 @@
   "WD2GBPAHGg": {
     "defaultMessage": "Missing",
     "description": "Concepts table cell for a language that has no term yet"
-  },
-  "WDMRSzDavR": {
-    "defaultMessage": "{from}–{to} of {total} concepts",
-    "description": "Concepts table footer: which concepts this page shows"
   },
   "WDXgc9tX6V": {
     "defaultMessage": "Turn on {providerName} tokens",
@@ -50863,6 +51063,10 @@
     "defaultMessage": "Identifier",
     "description": "Label for the project issue ID prefix field"
   },
+  "WqbEvj8vp/": {
+    "defaultMessage": "Commit message",
+    "description": "Label of the field for the message of the commit with translations"
+  },
   "Wqf1WOuwWI": {
     "defaultMessage": "OAuth and PAT setup",
     "description": "Crowdin capability title"
@@ -50946,6 +51150,10 @@
   "WuvfsCrtqG": {
     "defaultMessage": "Duplicate · charged once",
     "description": "QA review: badge on a finding that describes the same problem as another finding on the segment, so the score charges only the more severe one"
+  },
+  "WvD+IbDLv3": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# guideline} other {# guidelines}}",
+    "description": "Below a list that shows some of its guidelines: how many of them show, and how many there are"
   },
   "WvQ86it+Md": {
     "defaultMessage": "View run details",
@@ -52607,6 +52815,10 @@
     "defaultMessage": "Cancel",
     "description": "Closes the question before something is deleted, and keeps it"
   },
+  "Y15cx+Dnaw": {
+    "defaultMessage": "All jobs",
+    "description": "View above a list of jobs that shows jobs of every status"
+  },
   "Y19LAzxjpx": {
     "defaultMessage": "Weekly",
     "description": "Scheduled cadence option for weekly runs"
@@ -52826,6 +53038,10 @@
   "YAO+VJY4NH": {
     "defaultMessage": "PNG, JPEG or WebP, up to {limit}. Translators see it beside the string.",
     "description": "Below the area where people add a picture to a glossary concept. Limit is a size, such as 5 MB"
+  },
+  "YAPBnKM+mA": {
+    "defaultMessage": "{mentioned, number} of {total, plural, one {# assistant names you.} other {# assistants name you.}}",
+    "description": "Under the prompt: how many of the AI assistants that answered name the brand"
   },
   "YAYH7gCMxP": {
     "defaultMessage": "Language",
@@ -53135,10 +53351,6 @@
     "defaultMessage": "Remove Web Search tool",
     "description": "Accessible label to remove the Web Search tool"
   },
-  "YOh+BFQwr3": {
-    "defaultMessage": "Showing {shown} of {total, plural, one {# matching entry} other {# matching entries}}",
-    "description": "Footer of the translation memory entry list with how many entries this page shows"
-  },
   "YOkA/SNcpj": {
     "defaultMessage": "Create the automation",
     "description": "Braze setup step title"
@@ -53230,10 +53442,6 @@
   "YTHen+BFSu": {
     "defaultMessage": "Since {date}",
     "description": "Active date filter with a start and no end"
-  },
-  "YToMeLyMVY": {
-    "defaultMessage": "Load more",
-    "description": "Button that loads more proposals"
   },
   "YToRIe9hSd": {
     "defaultMessage": "Accepting invitation to {name}…",
@@ -53627,10 +53835,6 @@
     "defaultMessage": "Search keys and text",
     "description": "QA review: placeholder of the search field above the findings"
   },
-  "YkWm74hjVM": {
-    "defaultMessage": "Loading more…",
-    "description": "Button label while the next page of project files is loading"
-  },
   "YklJ6uCC2I": {
     "defaultMessage": "{name} retry queued",
     "description": "Project overview focus panel: attention row title for a job that is being retried"
@@ -53646,10 +53850,6 @@
   "YkxvISUXc3": {
     "defaultMessage": "translation · {type}",
     "description": "Translation job kind label including string or file type"
-  },
-  "YlJw7576VW": {
-    "defaultMessage": "Page {page, number} of {count, number}",
-    "description": "Current language table page"
   },
   "YlNYKWNMnX": {
     "defaultMessage": "Gemini 3.6 Flash",
@@ -53858,6 +54058,10 @@
   "Yufc3xUxcH": {
     "defaultMessage": "What to fix",
     "description": "Heading above the problems of an import file, grouped by problem"
+  },
+  "YuxJpChYyr": {
+    "defaultMessage": "This translation is approved. Ask a reviewer to restore a version.",
+    "description": "Toast when a restore is refused because the translation is approved and the person cannot approve"
   },
   "Yv+8bUdEJ6": {
     "defaultMessage": "Yes. Glossary rule \"Product names: never translate\" applies. Flag MOB-1 and link the onboarding strings.",
@@ -54175,6 +54379,10 @@
     "defaultMessage": "Original changed",
     "description": "Below a language whose version was made from an earlier original"
   },
+  "Z6yzfpwKgi": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# concept} other {# concepts}}",
+    "description": "Below a list that shows some of its concepts: how many of them show, and how many there are"
+  },
   "Z73RWKPiOM": {
     "defaultMessage": "Line {line} is longer than {max} characters.",
     "description": "Validation error for a custom placeholder pattern that is too long"
@@ -54234,6 +54442,10 @@
   "Z99fVSK2K8": {
     "defaultMessage": "Slator Language AI 50 Under 50",
     "description": "Slator recognition name on the startups page"
+  },
+  "Z9LuX79mjc": {
+    "defaultMessage": "{total, plural, one {# issue} other {# issues}}",
+    "description": "Below a list that shows all of its website audit issues: how many there are"
   },
   "Z9UXghXRdE": {
     "defaultMessage": "HeyGen is a strong choice for creating avatar videos and translating talking heads.",
@@ -54587,6 +54799,10 @@
     "defaultMessage": "Audited",
     "description": "Label for the completed-at date on a localisation audit result"
   },
+  "ZNEavm2UZ1": {
+    "defaultMessage": "Auto top-up failed",
+    "description": "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack"
+  },
   "ZNjUhfQtO0": {
     "defaultMessage": "Crowdin task IDs",
     "description": "Crowdin task IDs whose status the progress step reports"
@@ -54878,6 +55094,10 @@
   "Zb8F40oW0y": {
     "defaultMessage": "Couldn't reopen the job",
     "description": "Fallback error toast when reopening a job fails"
+  },
+  "Zbe0FkSoXd": {
+    "defaultMessage": "Due in 7 days",
+    "description": "Figure above the list of projects: how many with open jobs are due in the next 7 days"
   },
   "ZbfvPf0x4a": {
     "defaultMessage": "Updated",
@@ -55715,6 +55935,10 @@
     "defaultMessage": "Name",
     "description": "Label for the team name field"
   },
+  "a7IfNs8yVr": {
+    "defaultMessage": "No members match these filters",
+    "description": "Title in a list of members when its filters leave nothing"
+  },
   "a87XexUze1": {
     "defaultMessage": "Upload files",
     "description": "Project overview focus panel: button that opens the files page to upload"
@@ -55858,10 +56082,6 @@
   "aETfzS7hAL": {
     "defaultMessage": "{count, plural, one {and # more} other {and # more}}",
     "description": "Ends a long list of rows with a problem: how many are not listed"
-  },
-  "aEUgpkP1mg": {
-    "defaultMessage": "Term status",
-    "description": "Label before the term status filter chips"
   },
   "aEV1u/sG6o": {
     "defaultMessage": "Instructions",
@@ -56318,10 +56538,6 @@
   "aaUbeOOqma": {
     "defaultMessage": "Searched names and language codes.",
     "description": "Under a search of languages that found nothing, says which texts were searched"
-  },
-  "aaZ+fOJPdY": {
-    "defaultMessage": "Loading...",
-    "description": "Button label while more workspace issues are loading"
   },
   "aaZVrMV4FV": {
     "defaultMessage": "Remove this sync?",
@@ -57271,6 +57487,10 @@
     "defaultMessage": "Loading actions…",
     "description": "Shown while the messages inside a Customer.io campaign load"
   },
+  "bAy6JcCqAx": {
+    "defaultMessage": "Enter whole dollars, at least what you buy each time and at most {max}.",
+    "description": "Under the monthly limit of auto top-up when it can't be saved. max is an amount of money"
+  },
   "bB2SOd9+aY": {
     "defaultMessage": "Add language",
     "description": "Button that adds a required language"
@@ -57747,6 +57967,10 @@
     "defaultMessage": "Contentful",
     "description": "Contentful provider label on the content sync action"
   },
+  "bWknqgTllT": {
+    "defaultMessage": "Buy AI credit automatically",
+    "description": "Checkbox that turns auto top-up on. The amounts below it show once it is ticked"
+  },
   "bWmtHKaMZX": {
     "defaultMessage": "Status",
     "description": "Label for the term status filter"
@@ -57883,6 +58107,10 @@
     "defaultMessage": "Target columns",
     "description": "Label for the columns that translations are written to, one for each language"
   },
+  "bcg5D44WPQ": {
+    "defaultMessage": "Save",
+    "description": "Button that saves auto top-up on the billing page"
+  },
   "bcwWdmGLE1": {
     "defaultMessage": "Stopped",
     "description": "QA workspace badge for a scan a member stopped"
@@ -57975,6 +58203,10 @@
     "defaultMessage": "AI comes with {plan}",
     "description": "The workspace's plan has no AI. {plan} is the smallest plan that has it"
   },
+  "bg5WqFms1B": {
+    "defaultMessage": "{total, plural, one {# change} other {# changes}}",
+    "description": "Below a list that shows all of its changes: how many there are"
+  },
   "bgBxfM3T8M": {
     "defaultMessage": "Couldn't connect these steps",
     "description": "Title of the notice beside a step when the line dropped on it is not allowed. The reason follows."
@@ -58018,6 +58250,10 @@
   "bhzcM1bpb0": {
     "defaultMessage": "Select {name}",
     "description": "Accessible label of the checkbox on a screenshot card"
+  },
+  "biYLfBAL+Y": {
+    "defaultMessage": "Also the title of new pull requests. One that is already open keeps its title.",
+    "description": "Help text for the commit message field of a GitHub or Bitbucket sync"
   },
   "bib+S1ppwH": {
     "defaultMessage": "What happens after a test wins?",
@@ -58131,10 +58367,6 @@
     "defaultMessage": "Glossary terms checked",
     "description": "Customer.io workflow step label"
   },
-  "bn3i6uW18Y": {
-    "defaultMessage": "Select all concepts on this page",
-    "description": "Accessible label for the header checkbox of the concepts table"
-  },
   "bnIBIPeVFP": {
     "defaultMessage": "Key",
     "description": "Project QA key column"
@@ -58150,6 +58382,10 @@
   "bo3MEqikB/": {
     "defaultMessage": "Cancel",
     "description": "Project overview dialog: cancel button"
+  },
+  "bo3MRV7Jqe": {
+    "defaultMessage": "Search",
+    "description": "Name of the search field in the line above a list"
   },
   "boAE79e4n0": {
     "defaultMessage": "New flag",
@@ -58250,10 +58486,6 @@
   "bsFq9xBSFX": {
     "defaultMessage": "Couldn't verify membership",
     "description": "Access denied page title when WorkOS membership lookup fails"
-  },
-  "bsLhx1FaYZ": {
-    "defaultMessage": "View",
-    "description": "Name of the switch between the list and the table of projects"
   },
   "bsU0qqr6A2": {
     "defaultMessage": "Overview",
@@ -58907,10 +59139,6 @@
     "defaultMessage": "Layout check",
     "description": "ad-creative-localisation use case page: hero › visual › floating › title"
   },
-  "cJk08upDvM": {
-    "defaultMessage": "Previous",
-    "description": "Button that shows the previous page of screenshots"
-  },
   "cJoA3WyajT": {
     "defaultMessage": "Attached to this draft",
     "description": "Title of the attached guidelines mock card"
@@ -58946,10 +59174,6 @@
   "cLOHJr+Msx": {
     "defaultMessage": "{name} changed {changed, number} of these {total, plural, one {# identical string} other {# identical strings}} first. Choose which text stays.",
     "description": "In the note under a row that stands for several identical strings, after a save to all of them was refused. {name} is the person who saved first, {changed} how many of the {total} strings they changed"
-  },
-  "cLYjlhwQ80": {
-    "defaultMessage": "Prompt",
-    "description": "Heading above the prompt that AI assistants answered"
   },
   "cLcD+lmoNa": {
     "defaultMessage": "What is Domains, in one sentence?",
@@ -59275,6 +59499,10 @@
     "defaultMessage": "Unit",
     "description": "Accessible name of the unit switch"
   },
+  "ccr35W0VD/": {
+    "defaultMessage": "Due in 7 days",
+    "description": "Figure above a list of jobs: how many are due within the next seven days"
+  },
   "ccsZ4Se9/y": {
     "defaultMessage": "Run failed",
     "description": "Short label for the notification type about a failed workflow or automation run"
@@ -59474,10 +59702,6 @@
   "ckoDE4DXps": {
     "defaultMessage": "Repair box",
     "description": "Button that attaches a drawn box to a previously linked string"
-  },
-  "cktE0Q3Py7": {
-    "defaultMessage": "View settings",
-    "description": "Accessible label for the activity feed view options"
   },
   "ckyBEf9Wig": {
     "defaultMessage": "Clear results",
@@ -61491,10 +61715,6 @@
     "defaultMessage": "Resolved",
     "description": "Issue status resolved"
   },
-  "e+ec0C7jOE": {
-    "defaultMessage": "Next",
-    "description": "Button to go to the next translation memory entry page"
-  },
   "e+fUJS8rqe": {
     "defaultMessage": "The GitLab connection's token needs the api scope and at least the Maintainer role in the repository.",
     "description": "Help under the checkbox that runs a GitLab sync on every push"
@@ -61522,6 +61742,10 @@
   "e/9ReOPLxH": {
     "defaultMessage": "Couldn't load the Zendesk help center. Check the connection in Integrations.",
     "description": "Error in place of the sections and languages of a Zendesk help center"
+  },
+  "e/BhBU2yT3": {
+    "defaultMessage": "Auto top-up couldn't buy more AI credit",
+    "description": "Inbox update for admins; the workspace's name is shown above"
   },
   "e/PY3Vij/+": {
     "defaultMessage": "Add language",
@@ -61570,10 +61794,6 @@
   "e18M4A0kqC": {
     "defaultMessage": "Pricing",
     "description": "Marketing footer resource link label for the pricing page"
-  },
-  "e1B3gUK8Pv": {
-    "defaultMessage": "{start}–{end} of {total}",
-    "description": "Range of rows shown on the current page of a Releases page table"
   },
   "e1ZCr/FmBQ": {
     "defaultMessage": "Assignee",
@@ -61626,10 +61846,6 @@
   "e3Ri2dN99z": {
     "defaultMessage": "Australia and New Zealand's leading startup accelerator.",
     "description": "Short description under the Startmate name"
-  },
-  "e3gMYEHqTG": {
-    "defaultMessage": "{count, plural, one {# dictionary} other {# dictionaries}}",
-    "description": "Status label showing how many dictionaries exist"
   },
   "e3o5ny2S7S": {
     "defaultMessage": "Voyez le monde sous un autre jour.",
@@ -62471,10 +62687,6 @@
     "defaultMessage": "Score",
     "description": "QA finding details: what it costs in the score"
   },
-  "ecdsgUhYoz": {
-    "defaultMessage": "Last updated",
-    "description": "Jobs list label for Last updated"
-  },
   "ecuiDTvUrZ": {
     "defaultMessage": "Poor",
     "description": "Rating label for a poor localisation audit score"
@@ -63235,6 +63447,10 @@
     "defaultMessage": "Unsaved changes",
     "description": "Title for unsaved changes confirmation when closing issue details"
   },
+  "f67//N1pmW": {
+    "defaultMessage": "{total, plural, one {# job} other {# jobs}}",
+    "description": "Below a list that shows all of its jobs: how many there are"
+  },
   "f697pDeGl6": {
     "defaultMessage": "Crowdin task deleted",
     "description": "Success toast after deleting a Crowdin task"
@@ -63246,10 +63462,6 @@
   "f74EauXx1y": {
     "defaultMessage": "Lokalise integration for localization workflows | Hyperlocalise",
     "description": "Lokalise integration marketing page meta title"
-  },
-  "f76OkKqf1/": {
-    "defaultMessage": "Deprecated and forbidden terms are flagged by QA",
-    "description": "Concepts table footer note on how QA treats deprecated and forbidden terms"
   },
   "f7G04QgkqV": {
     "defaultMessage": "GPT-5.6 Sol",
@@ -63339,6 +63551,10 @@
     "defaultMessage": "AI translation on upload",
     "description": "Title of the workflow template that translates each new source file with AI"
   },
+  "fBZdlXq3Sf": {
+    "defaultMessage": "Also the title of new pull or merge requests. One that is already open keeps its title.",
+    "description": "Help text under the commit message setting of the content sync action"
+  },
   "fBZeEK+H9P": {
     "defaultMessage": "Created {count} of {total} Linear issues in {destination}. The QA issues still selected have no Linear issue.",
     "description": "Shown in the bar of selected findings when only some QA findings were filed as Linear issues"
@@ -63414,6 +63630,10 @@
   "fE2uj5RP3t": {
     "defaultMessage": "Automations come with {plan}",
     "description": "The workspace's plan has no automations. {plan} is the smallest plan that has them"
+  },
+  "fE5JjvInVb": {
+    "defaultMessage": "Answers",
+    "description": "Name of the list with the answer of every AI assistant, read out by screen readers"
   },
   "fEEIZSoVpB": {
     "defaultMessage": "How do I migrate translation memory and glossaries from Lokalise?",
@@ -63638,6 +63858,10 @@
   "fM2wynVWWB": {
     "defaultMessage": "Search members…",
     "description": "Placeholder in the Crowdin assignee picker search field"
+  },
+  "fM4OcKFZ8F": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# run} other {# runs}}",
+    "description": "Below a list that shows some of its runs: how many of them show, and how many there are"
   },
   "fMEDofN5Rc": {
     "defaultMessage": "Connect once with OAuth. The agent works with your existing workspace permissions.",
@@ -63886,6 +64110,10 @@
   "fWsr0xOvHn": {
     "defaultMessage": "{count, plural, one {# page} other {# pages}}",
     "description": "Number of pages a past deep audit run rendered"
+  },
+  "fWtyWOy+6I": {
+    "defaultMessage": "{total, plural, one {# entry} other {# entries}}",
+    "description": "Below a list that shows all of its entries: how many there are"
   },
   "fWuwMfc5jn": {
     "defaultMessage": "Tagged",
@@ -64243,10 +64471,6 @@
     "defaultMessage": "Original · {locale}",
     "description": "Image viewer: original"
   },
-  "fmvxxXdsfk": {
-    "defaultMessage": "View",
-    "description": "Label for list view choices"
-  },
   "fn5L+2ghbm": {
     "defaultMessage": "{percent}% reused",
     "description": "Share of strings reused from translation memory in the Translation pipeline illustration on the marketing homepage language section"
@@ -64391,6 +64615,10 @@
     "defaultMessage": "Project",
     "description": "Label of the project to browse in the Source upload file picker"
   },
+  "fuZXKIAt3x": {
+    "defaultMessage": "{label} {count}",
+    "description": "View above My jobs, one of the two lists with how many of its jobs are not finished, such as Assigned to me 5"
+  },
   "fuc1N2+Kuo": {
     "defaultMessage": "Job Accepted",
     "description": "Activity log event type label for a person accepting a job given to them"
@@ -64498,10 +64726,6 @@
   "fyEzPpTPcl": {
     "defaultMessage": "Workspace creation isn't available right now. Contact support if this continues.",
     "description": "Error when workspace creation is not configured on the server"
-  },
-  "fyGsiwzZTm": {
-    "defaultMessage": "Next",
-    "description": "Button that shows the next page of deep audit findings"
   },
   "fyH7TCxfxI": {
     "defaultMessage": "Description",
@@ -65175,6 +65399,10 @@
     "defaultMessage": "{position} / {total}",
     "description": "Current segment position in side-by-side CAT view footer"
   },
+  "gLqAo0UyC7": {
+    "defaultMessage": "Buy more AI credit when it runs low, so that AI features don't stop. Credit you buy never expires.",
+    "description": "Under the title of the auto top-up section on the billing page"
+  },
   "gLwbnoGaiP": {
     "defaultMessage": "{count, plural, one {# list was left as the repository has it} other {# lists were left as the repository has them}} until every item in it is approved",
     "description": "Count of JSON lists a GitLab sync run left unchanged because an item had no approved text"
@@ -65214,6 +65442,10 @@
   "gNcY+Sq+33": {
     "defaultMessage": "Help Center",
     "description": "Label of the dropdown that picks an Intercom Help Center"
+  },
+  "gNf46gwqcW": {
+    "defaultMessage": "{total, plural, one {# source} other {# sources}}",
+    "description": "Below a list that shows all of its sources: how many there are"
   },
   "gNvYeNMIFi": {
     "defaultMessage": "Couldn't reach the queue that starts evals.",
@@ -65838,6 +66070,10 @@
   "go8T/ow9x/": {
     "defaultMessage": "{rendered} of {discovered} pages rendered",
     "description": "Progress of a running deep audit"
+  },
+  "goExL0PIPg": {
+    "defaultMessage": "Charged to your saved card each time",
+    "description": "Under the amount of AI credit to buy each time"
   },
   "goHDd0IC3Q": {
     "defaultMessage": "Workspace ID: {teamId}",
@@ -66923,6 +67159,10 @@
     "defaultMessage": "Target languages",
     "description": "Shown on the button that opens the list of target languages while none is chosen, when creating a translation memory"
   },
+  "hYUS4c+zd7": {
+    "defaultMessage": "{total, plural, one {# string} other {# strings}}",
+    "description": "Below a list that shows all of its strings: how many there are"
+  },
   "hYf59A1gvw": {
     "defaultMessage": "Strings fit, but does the message?",
     "description": "Lokalise alternative page: reason 2 title"
@@ -67435,10 +67675,6 @@
     "defaultMessage": "Choose which projects can use this shared translation data.",
     "description": "How to use a translation memory in projects"
   },
-  "hwSDOPvp/l": {
-    "defaultMessage": "Previous",
-    "description": "Previous page button"
-  },
   "hwVCjSdcIZ": {
     "defaultMessage": "Hyperlocalise plans include the TMS, AI credit and agent runs, listed on our pricing page. {competitor} publishes its own plans. Because Hyperlocalise replaces both the TMS and the review rounds and rework after translation, compare it with the whole launch cost, not one tool.",
     "description": "Compare page FAQ answer about pricing on TMS pages. {competitor} is the TMS"
@@ -67667,6 +67903,10 @@
     "defaultMessage": "Diagnostics",
     "description": "Glossary interchange diagnostics heading"
   },
+  "i58cTI23Cd": {
+    "defaultMessage": "Couldn't save auto top-up",
+    "description": "Title of the message shown when auto top-up can't be saved"
+  },
   "i5DLXs4qms": {
     "defaultMessage": "Only empty languages",
     "description": "Choice about existing translations: import them only where the project has none"
@@ -67726,6 +67966,10 @@
   "i7fJFsjuCQ": {
     "defaultMessage": "{count, plural, one {# string changed on both branches. It gets {name}'s text.} other {# strings changed on both branches. They get {name}'s text.}}",
     "description": "Warning before a merge that keeps this branch where both changed a string"
+  },
+  "i7frJPCUwx": {
+    "defaultMessage": "{label} {count}",
+    "description": "View above a glossary's concepts, a term status with how many concepts have it, such as Preferred 12"
   },
   "i7jUi/9j+f": {
     "defaultMessage": "Older",
@@ -68519,10 +68763,6 @@
     "defaultMessage": "QA passed · draft written to CMS · #content notified",
     "description": "SEO blog mock step 5"
   },
-  "ieSONIOcEN": {
-    "defaultMessage": "All jobs",
-    "description": "Jobs list label for All jobs"
-  },
   "iegB0PoeA5": {
     "defaultMessage": "Clean up",
     "description": "Button that opens translation memory clean-up actions"
@@ -69074,6 +69314,10 @@
   "j4GfJyGLYE": {
     "defaultMessage": "Apps will no longer receive this JSON value.",
     "description": "Text beside the delete button of an always-on setting"
+  },
+  "j4SojR93kg": {
+    "defaultMessage": "Buy",
+    "description": "Label of an amount in US dollars: how much AI credit is bought each time"
   },
   "j4ZBLO+/10": {
     "defaultMessage": "Current version",
@@ -70015,10 +70259,6 @@
     "defaultMessage": "It can't be saved past or ignored, and its job stays open. Managers can still ignore it.",
     "description": "Explains the Must fix level of a QA check, below its name in a list"
   },
-  "jjUqisNQHp": {
-    "defaultMessage": "Next page",
-    "description": "Shows the next page of languages"
-  },
   "jjWf4HCMEr": {
     "defaultMessage": "Model",
     "description": "Row: the AI model of a version"
@@ -70331,6 +70571,10 @@
     "defaultMessage": "Edit description",
     "description": "Accessible label for the button that edits a job description"
   },
+  "jyatAKysYD": {
+    "defaultMessage": "{count}+",
+    "description": "A figure above a list of jobs when there are more than could be counted, such as 100+"
+  },
   "jydKZyXHW+": {
     "defaultMessage": "Least busy",
     "description": "Pick assignee strategy: the person with the fewest open jobs"
@@ -70478,6 +70722,10 @@
   "k15HfZEC8T": {
     "defaultMessage": "Expand term details",
     "description": "Accessible label for expanding a glossary term row"
+  },
+  "k1ILRM1xWD": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# notification} other {# notifications}}",
+    "description": "Below a list that shows some of its notifications: how many of them show, and how many there are"
   },
   "k1OeGxmTdJ": {
     "defaultMessage": "Add connection",
@@ -71455,6 +71703,10 @@
     "defaultMessage": "Reply…",
     "description": "Button at the end of a thread on a query that opens a box to write a reply"
   },
+  "kdDuluX3QR": {
+    "defaultMessage": "{total, plural, one {# query} other {# queries}}",
+    "description": "Below a list that shows all of its queries: how many there are"
+  },
   "kdGPpCpall": {
     "defaultMessage": "1 Jul – 30 Sep",
     "description": "Reports mock UI date range label"
@@ -71611,10 +71863,6 @@
     "defaultMessage": "A note from the founders",
     "description": "Heading for the founders note section on the company page"
   },
-  "kk44Wn7fCS": {
-    "defaultMessage": "Group",
-    "description": "Menu to group a list by a custom field"
-  },
   "kk7P1KZHUg": {
     "defaultMessage": "Saved. The image shows your latest changes.",
     "description": "Image viewer: saved"
@@ -71682,6 +71930,10 @@
   "knhexLkbYQ": {
     "defaultMessage": "research",
     "description": "Job kind label for research jobs"
+  },
+  "knjgZ/sqNf": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# distribution} other {# distributions}}",
+    "description": "Below a list that shows some of its distributions: how many of them show, and how many there are"
   },
   "knnldYo6rZ": {
     "defaultMessage": "Choose a project to see its files.",
@@ -72003,10 +72255,6 @@
     "defaultMessage": "Match case",
     "description": "Term field in the preview of a glossary import"
   },
-  "l3Ddrs+nua": {
-    "defaultMessage": "{percent}% approved",
-    "description": "Share of a project that is reviewed"
-  },
   "l3DwRVMTDv": {
     "defaultMessage": "This branch has no source files yet.",
     "description": "Empty state when the selected branch has no files for a CDN distribution"
@@ -72311,6 +72559,10 @@
     "defaultMessage": "Keep the meaning.\nKeep the structure.",
     "description": "Title for the text and documents format panel"
   },
+  "lGqCrnowJx": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# string} other {# strings}}",
+    "description": "Below a list that shows some of its strings: how many of them show, and how many there are"
+  },
   "lH6AbCkzBn": {
     "defaultMessage": "Save",
     "description": "Save button on the import filter dialog"
@@ -72366,6 +72618,10 @@
   "lKWIncOb9w": {
     "defaultMessage": "Couldn't update the schedule. Try again.",
     "description": "QA review: scheduleError"
+  },
+  "lKwDHLm1VW": {
+    "defaultMessage": "Open jobs",
+    "description": "Figure above a list of jobs: how many are not finished"
   },
   "lL3u/hCPNt": {
     "defaultMessage": "No ranking pages in this market yet.",
@@ -73303,10 +73559,6 @@
     "defaultMessage": "Your internet works, the problem is on our side.",
     "description": "Under the title of a page that can't open because our servers don't answer"
   },
-  "lx599Z7rNo": {
-    "defaultMessage": "All actors",
-    "description": "Option for showing activity from every actor"
-  },
   "lx9ilObId6": {
     "defaultMessage": "Couldn't add the sync.",
     "description": "Failure when creating a repository sync"
@@ -74159,6 +74411,10 @@
     "defaultMessage": "<actor></actor> added <b>{words}</b> and {more, plural, one {# more word} other {# more words}} to {locale}",
     "description": "Activity: someone added words to a locale; only some are named"
   },
+  "mT1ngHhqip": {
+    "defaultMessage": "Couldn't load auto top-up",
+    "description": "Shown in the auto top-up section of the billing page when it can't be loaded"
+  },
   "mTGFuAS/YG": {
     "defaultMessage": "Spellcheck may start flagging {count, plural, one {this word} other {these words}} again in {projects}.",
     "description": "What deleting an active dictionary does to the projects that use it. {projects} is a list of project names"
@@ -74783,6 +75039,10 @@
     "defaultMessage": "Still to come and forecast are estimated from the rates of unfinished paid work in open jobs",
     "description": "Under the budgets table: where the columns Still to come and Forecast come from. Both carry the sign for an estimate"
   },
+  "muYOw6BRwv": {
+    "defaultMessage": "Leave it empty for no limit",
+    "description": "Under the most that auto top-up may charge in a month"
+  },
   "mueYt91aj/": {
     "defaultMessage": "Leave spoken audio in its original language.",
     "description": "Video refinement workspace: preserveHint"
@@ -74899,6 +75159,10 @@
     "defaultMessage": "Runs with the {service} account of someone who left. Choose the content again to use yours.",
     "description": "Says that the person whose account a sync uses is no longer known"
   },
+  "mzePSab/LG": {
+    "defaultMessage": "Auto top-up",
+    "description": "Title of the billing section for buying AI credit automatically"
+  },
   "n+16SoFB99": {
     "defaultMessage": "Saving reads the file again.",
     "description": "Beside the Save button of the import filters"
@@ -75007,6 +75271,10 @@
     "defaultMessage": "Translated snippets are saved next to the original, such as Welcome_Banner_fr-FR, ready to drop into localised templates.",
     "description": "Iterable capability description"
   },
+  "n2NWNSJXaH": {
+    "defaultMessage": "Search teams…",
+    "description": "Placeholder of the search above the list of teams"
+  },
   "n2P9EORJgi": {
     "defaultMessage": "Choose at least one target language.",
     "description": "Error when creating a translation memory without a target language"
@@ -75014,6 +75282,10 @@
   "n2ruO1jmY0": {
     "defaultMessage": "Untitled",
     "description": "Stands in for the title of a Notion page that has none"
+  },
+  "n34UXtR6BE": {
+    "defaultMessage": "Auto top-up failed in {title}",
+    "description": "Subject of an email about one notification. title is the name of the workspace"
   },
   "n3G74L1ESt": {
     "defaultMessage": "This audit looks stuck",
@@ -75603,6 +75875,10 @@
     "defaultMessage": "All",
     "description": "Filter option that shows every value"
   },
+  "nQfrpGLQ1V": {
+    "defaultMessage": "{total, plural, one {# automation} other {# automations}}",
+    "description": "Below a list that shows all of its automations: how many there are"
+  },
   "nQlrtK1ITQ": {
     "defaultMessage": "Assignee user IDs",
     "description": "Comma-separated Crowdin user IDs to assign the job to"
@@ -75670,6 +75946,10 @@
   "nVpf5SOxZJ": {
     "defaultMessage": "via {name}",
     "description": "Shows the API key used to perform an activity"
+  },
+  "nVzXMpgZvI": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# source} other {# sources}}",
+    "description": "Below a list that shows some of its sources: how many of them show, and how many there are"
   },
   "nWFlqvGqyw": {
     "defaultMessage": "Keep your memory, glossaries and files. Get self-serve tools for culture, SEO, creative and compliance, plus branches, webhooks and OTA delivery, so the work doesn't depend on buying services.",
@@ -76491,10 +76771,6 @@
     "defaultMessage": "Delete {name}?",
     "description": "Title of the dialog shown before a glossary concept is deleted"
   },
-  "o3p71/uZL5": {
-    "defaultMessage": "Pagination",
-    "description": "Accessible label for the Releases page pagination controls"
-  },
   "o41qBuxIPN": {
     "defaultMessage": "New lines are charged",
     "description": "Label of the rate card's default unit for new lines"
@@ -77235,6 +77511,10 @@
     "defaultMessage": "Choose the placeholder syntax used by this file. Translation checks compare placeholders between source and target using this syntax. Import and export are not affected.",
     "description": "Intro text for the per-file placeholder format dialog"
   },
+  "oWaWxx7mFH": {
+    "defaultMessage": "Jobs",
+    "description": "Heading of the column with a project's open or failed jobs, in the workspace overview"
+  },
   "oX2cGAk4jU": {
     "defaultMessage": "Several repository syncs in one project",
     "description": "Title of a product update about syncing with code repositories"
@@ -77350,6 +77630,10 @@
   "obN/tl+Sdr": {
     "defaultMessage": "Run ID",
     "description": "QA run ID label"
+  },
+  "obNnmKKqIG": {
+    "defaultMessage": "Drafts {count}",
+    "description": "Tab that shows draft translation memory entries, with how many there are"
   },
   "obPRJzPie2": {
     "defaultMessage": "Day 1",
@@ -77739,6 +78023,10 @@
     "defaultMessage": "The translation adds a non-breaking space, which its language often needs, such as before a currency sign. New scans no longer flag this.",
     "description": "QA finding from an older scan: the translation has more non-breaking spaces than the source, which newer scans accept"
   },
+  "oppXMfRoA0": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# event} other {# events}}",
+    "description": "Below a list that shows some of its events: how many of them show, and how many there are"
+  },
   "oppq51uTAm": {
     "defaultMessage": "Size",
     "description": "Pick assignee input: how big the work is"
@@ -78011,6 +78299,10 @@
     "defaultMessage": "Couldn't load HubSpot content.",
     "description": "Error in place of the HubSpot content tree"
   },
+  "p/Smt2MmuS": {
+    "defaultMessage": "Commit message",
+    "description": "Label of the field for the message of the commits a repository sync makes"
+  },
   "p/WK7VIWpj": {
     "defaultMessage": "Availability",
     "description": "Table column"
@@ -78034,6 +78326,10 @@
   "p0Ob+E7lGF": {
     "defaultMessage": "Resolved",
     "description": "On a folded comment thread that someone resolved, when it is not known who"
+  },
+  "p0W+qkw6Mm": {
+    "defaultMessage": "The saved payment method or the settings can't be used to buy AI credit, so auto top-up was turned off. Check them in Billing and turn it on again before the credit runs out, because AI features stop then.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
   },
   "p0v6lfirUH": {
     "defaultMessage": "{characters, plural, one {# character} other {# characters}}",
@@ -78338,6 +78634,10 @@
   "pFpARtxHD8": {
     "defaultMessage": "Save project",
     "description": "Submit button to save a project"
+  },
+  "pFqQg+JZaN": {
+    "defaultMessage": "{total, plural, one {# release} other {# releases}}",
+    "description": "Below a list that shows all of its releases: how many there are"
   },
   "pFs8Nf4YzJ": {
     "defaultMessage": "Unnamed term",
@@ -78850,10 +79150,6 @@
   "pZV2prEBX4": {
     "defaultMessage": "Show all workspace experiments",
     "description": "Button that shows every experiment in the workspace instead of this project's"
-  },
-  "pZxnm3kzHw": {
-    "defaultMessage": "Couldn't load the Overview snapshot.",
-    "description": "Overview load error"
   },
   "pZzJNiijOV": {
     "defaultMessage": "View affected entries",
@@ -79434,6 +79730,10 @@
   "pyx4/JXUpj": {
     "defaultMessage": "Engineering adds the flag once. After that, growth and localisation teams can create variants and run market tests from the workspace.",
     "description": "market-experimentation use case FAQ answer 3"
+  },
+  "pz+bLq9tLB": {
+    "defaultMessage": "{total, plural, one {# domain} other {# domains}}",
+    "description": "Below a list that shows all of its domains: how many there are"
   },
   "pz4PCSDSoL": {
     "defaultMessage": "This help center is already connected.",
@@ -80195,6 +80495,10 @@
     "defaultMessage": "Description",
     "description": "Label for the translation memory description field"
   },
+  "qUW+S5UqzX": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# QA issue} other {# QA issues}}",
+    "description": "Below a list that shows some of its findings: how many of them show, and how many there are"
+  },
   "qUkjFGNBvs": {
     "defaultMessage": "Copy manifest URL",
     "description": "Button that copies the public manifest URL of the live release"
@@ -80699,6 +81003,10 @@
     "defaultMessage": "Cancel",
     "description": "Button that closes the leave workspace dialog without leaving"
   },
+  "qr6C0mZNm6": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# automation} other {# automations}}",
+    "description": "Below a list that shows some of its automations: how many of them show, and how many there are"
+  },
   "qrNR1BnHwp": {
     "defaultMessage": "{count, plural, one {Unlocking # string} other {Unlocking # strings}}",
     "description": "Content Editor bulk bar, while the selected strings are being unlocked"
@@ -80958,6 +81266,10 @@
   "qzHf50ItfM": {
     "defaultMessage": "lemma",
     "description": "Name of a glossary field in a list of changes"
+  },
+  "qznBJ+1ISE": {
+    "defaultMessage": "How often the same answers name them.",
+    "description": "Under the heading 'Competitors', above the table of competing brands"
   },
   "qzupTaytsB": {
     "defaultMessage": "No activity yet",
@@ -81426,10 +81738,6 @@
   "rHfaews8rn": {
     "defaultMessage": "{count, plural, one {# person} other {# people}}",
     "description": "Beside the buttons of the Invite member dialog: how many people are invited"
-  },
-  "rHgDi+1P/T": {
-    "defaultMessage": "Grouped by {name}",
-    "description": "Shown while a list is grouped by a custom field"
   },
   "rHh2CqoXbz": {
     "defaultMessage": "Instructions tell the agent exactly what to check, flag, and ignore on every run.",
@@ -81946,6 +82254,10 @@
   "rdbBuOsUWy": {
     "defaultMessage": "Connected",
     "description": "Status of an identity provider or directory that works"
+  },
+  "rdeWKHTPAa": {
+    "defaultMessage": "{charged} charged this month",
+    "description": "Under the monthly limit of auto top-up. charged is an amount of money, such as: $40.00 charged this month"
   },
   "rdfpAWNtSn": {
     "defaultMessage": "The unit has only one language",
@@ -82603,6 +82915,10 @@
     "defaultMessage": "Choose a connection",
     "description": "Placeholder of the Contentful connection picker of a sync"
   },
+  "s4sH7M3yM6": {
+    "defaultMessage": "{total, plural, one {# workflow} other {# workflows}}",
+    "description": "Below a list that shows all of its workflows: how many there are"
+  },
   "s5GeNQJ49h": {
     "defaultMessage": "Include draft documents on import",
     "description": "Checkbox in the Sanity settings of an automation"
@@ -82838,6 +83154,10 @@
   "sHEScxEFix": {
     "defaultMessage": "Editor",
     "description": "Top chrome tab for the visual workflow canvas"
+  },
+  "sHKkweDuDR": {
+    "defaultMessage": "Rejected {count}",
+    "description": "Tab that shows rejected translation memory entries, with how many there are"
   },
   "sHLZ/8LZoH": {
     "defaultMessage": "Web search",
@@ -83827,10 +84147,6 @@
     "defaultMessage": "Scheduled",
     "description": "Automation run trigger source label for scheduled runs"
   },
-  "t+U4gZ1jHN": {
-    "defaultMessage": "Loading…",
-    "description": "Label of the load more button at the end of an issue list while the next issues load"
-  },
   "t+oFsbXP9M": {
     "defaultMessage": "Translation memory",
     "description": "Accessible label of the best translation memory match shown inline in a side-by-side row"
@@ -83922,6 +84238,10 @@
   "t2I2Yj3t0M": {
     "defaultMessage": "Notify Slack",
     "description": "Catalog title for the notify Slack action node"
+  },
+  "t2q8haDKVb": {
+    "defaultMessage": "Buys {amount} when less than {threshold} is left.",
+    "description": "What auto top-up does, for people who can't change it. Both are amounts of money, such as: Buys $20.00 when less than $5.00 is left."
   },
   "t2sfIOY2Zy": {
     "defaultMessage": "Select your key in the model picker to use it. Your workspace defaults are unchanged.",
@@ -84683,6 +85003,10 @@
     "defaultMessage": "No description",
     "description": "Empty state when an issue has no description"
   },
+  "tXN2Py+LBc": {
+    "defaultMessage": "Couldn't load more entries",
+    "description": "Says that the next entries of a translation memory did not load, after a press on Show more"
+  },
   "tXZ8YklgV8": {
     "defaultMessage": "What you get",
     "description": "Heading for the integration capabilities section"
@@ -84722,6 +85046,10 @@
   "tZ64yYuboY": {
     "defaultMessage": "Heading 2",
     "description": "Slash menu item for a level-2 heading"
+  },
+  "tZiLQ5+UJ/": {
+    "defaultMessage": "{total, plural, one {# experiment} other {# experiments}}",
+    "description": "Below a list that shows all of its experiments: how many there are"
   },
   "tZkO4BrIat": {
     "defaultMessage": "Inactive",
@@ -84846,6 +85174,10 @@
   "tePjGq4NMG": {
     "defaultMessage": "Target",
     "description": "Label for the target text field on a translation memory entry"
+  },
+  "teW4gBlFlH": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# domain} other {# domains}}",
+    "description": "Below a list that shows some of its domains: how many of them show, and how many there are"
   },
   "teb/MLBOxo": {
     "defaultMessage": "Saving the character limit",
@@ -85122,6 +85454,10 @@
   "tsDqk9P5Ui": {
     "defaultMessage": "Create a flag first, then add it here.",
     "description": "Empty state when attaching a flag but none exist"
+  },
+  "tsHu55u0zQ": {
+    "defaultMessage": "Competitors",
+    "description": "Heading above the table of competing brands"
   },
   "tsN6wGlUZC": {
     "defaultMessage": "Target ICU structure must match {tokens} from the source string.",
@@ -85695,10 +86031,6 @@
     "defaultMessage": "Upload a video and get a translated, lip-synced version with little set-up.",
     "description": "Compare page description of a HeyGen strength"
   },
-  "uIR8RuFMK1": {
-    "defaultMessage": "External TMS",
-    "description": "View showing external TMS resources"
-  },
   "uIUia1yJgQ": {
     "defaultMessage": "{term} ({status})",
     "description": "A glossary term and how it may be used, such as Log in (Forbidden), in a list of terms"
@@ -85782,6 +86114,10 @@
   "uMQekR4yJi": {
     "defaultMessage": "Couldn't verify the bucket",
     "description": "Title of the error when a bucket check failed"
+  },
+  "uMWSh7u/Io": {
+    "defaultMessage": "{total, plural, one {# guideline} other {# guidelines}}",
+    "description": "Below a list that shows all of its guidelines: how many there are"
   },
   "uMZ8GNZmEi": {
     "defaultMessage": "Editor with TM, glossary and validation",
@@ -86023,10 +86359,6 @@
     "defaultMessage": "Turn the flag on for this variant",
     "description": "Label of the switch in the assignment dialog"
   },
-  "uXYEgj6n3Z": {
-    "defaultMessage": "Role",
-    "description": "Label for the role filter on the workspace members list"
-  },
   "uXkk9nvslN": {
     "defaultMessage": "Technical",
     "description": "Deep audit dimension: technical localisation checks"
@@ -86238,10 +86570,6 @@
   "uezq4iCKPf": {
     "defaultMessage": "Lines break where the speaker pauses and keep names, numbers and units together. Lines too wide are split, not shrunk.",
     "description": "video-localisation use case page: capabilities › items › #3 › body"
-  },
-  "uf4QfE1j90": {
-    "defaultMessage": "{count, plural, one {# language needs review} other {# languages need review}}",
-    "description": "How many languages of a project wait for review"
   },
   "ufFJx4vPTD": {
     "defaultMessage": "Reading",
@@ -87355,6 +87683,10 @@
     "defaultMessage": "Adding a string means opening the TMS, finding the project, and uploading by hand.",
     "description": "localisation-for-ai-coding-agents use case page: shift › before › #1"
   },
+  "vRZ6vVo62L": {
+    "defaultMessage": "{total, plural, one {# distribution} other {# distributions}}",
+    "description": "Below a list that shows all of its distributions: how many there are"
+  },
   "vRm7n5oNu5": {
     "defaultMessage": "What is left before the settings page is fully translated?",
     "description": "localisation-for-ai-coding-agents use case page: guide › steps › #4 › visual › messages › #1 › text"
@@ -87643,6 +87975,10 @@
     "defaultMessage": "Show full text",
     "description": "QA findings list: show all of a long source and translation"
   },
+  "vcGD4pQOh2": {
+    "defaultMessage": "No members match “{query}”",
+    "description": "Title in a list of members when a search found nothing. The query is what people typed"
+  },
   "vcGZKbeWXC": {
     "defaultMessage": "Enter a whole number from {min} to {max}.",
     "description": "Error under a number field with a value outside its range"
@@ -87815,6 +88151,10 @@
     "defaultMessage": "Temporary credentials expire. Releases fail after that until you replace them.",
     "description": "Warns that a session token makes the credentials temporary"
   },
+  "vhWdTs823O": {
+    "defaultMessage": "Also the title of new merge requests. One that is already open keeps its title.",
+    "description": "Help text for the commit message field of a GitLab sync"
+  },
   "vhieXbkbZZ": {
     "defaultMessage": "Do prices, dates, buttons, and examples make sense in each market?",
     "description": "Body of the contextual dimension on the localisation audit landing page methodology"
@@ -87946,6 +88286,10 @@
   "vqTN2vHJyc": {
     "defaultMessage": "Couldn't update this document.",
     "description": "Error when updating a guideline document fails"
+  },
+  "vqcBFXmg3B": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# query} other {# queries}}",
+    "description": "Below a list that shows some of its queries: how many of them show, and how many there are"
   },
   "vqnGGky5hg": {
     "defaultMessage": "This project has no files with strings yet.",
@@ -88407,10 +88751,6 @@
     "defaultMessage": "First workflow live",
     "description": "Crowdin alternative page: timeline event 3 title"
   },
-  "w7VmUbNBaE": {
-    "defaultMessage": "Sort",
-    "description": "Accessible label of the screenshot sort menu"
-  },
   "w7g0b+ClZZ": {
     "defaultMessage": "Search people and teams",
     "description": "Placeholder of the search field in the list of people and teams to add to a job"
@@ -88562,10 +88902,6 @@
   "wDqbr0tXTn": {
     "defaultMessage": "Keys",
     "description": "Export option: include string keys and entry identifiers"
-  },
-  "wDyvFZ3QEZ": {
-    "defaultMessage": "Next",
-    "description": "Next page button"
   },
   "wE2aWK0R0x": {
     "defaultMessage": "All",
@@ -88746,10 +89082,6 @@
   "wMxGDB1lvE": {
     "defaultMessage": "Status",
     "description": "Label for term status metadata"
-  },
-  "wN+BJDu2D/": {
-    "defaultMessage": "Previous page",
-    "description": "Shows the previous page of languages"
   },
   "wNFnoTPkkO": {
     "defaultMessage": "Translate your first file",
@@ -89242,6 +89574,10 @@
   "wkXL+SvV0U": {
     "defaultMessage": "Uploaded style guide",
     "description": "Label for uploaded PDF in brand mock"
+  },
+  "wknm0s83kK": {
+    "defaultMessage": "Showing {shown, number} of {total, number}",
+    "description": "Below one group of a list that shows some of its rows: how many of how many"
   },
   "wkszhCK+cz": {
     "defaultMessage": "Sees the project and its strings.",
@@ -90070,10 +90406,6 @@
   "xFn0NDIq1p": {
     "defaultMessage": "Provider",
     "description": "Job property row label for TMS provider name"
-  },
-  "xFt1TKRrap": {
-    "defaultMessage": "{from}–{to} of {total}",
-    "description": "Range of deep audit findings shown on this page"
   },
   "xFvWFYfmZH": {
     "defaultMessage": "Remove error",
@@ -91039,6 +91371,10 @@
     "defaultMessage": "Draw on the image, then say what to change",
     "description": "Tooltip for the markup image edit action"
   },
+  "xzv8K13uFb": {
+    "defaultMessage": "Showing {shown, number} of {total, plural, one {# project} other {# projects}}",
+    "description": "Below a list that shows some of its projects: how many of them show, and how many there are"
+  },
   "y+3JTd7d5T": {
     "defaultMessage": "No languages match your filters",
     "description": "Title in a list of languages when the filters that are on, such as a status, leave none"
@@ -91411,6 +91747,10 @@
     "defaultMessage": "Every string in these files is already done for the chosen languages.",
     "description": "Footer hint when a filtered scope matches no strings"
   },
+  "yE8HcIY0SS": {
+    "defaultMessage": "The share of each assistant’s answers.",
+    "description": "Under the heading 'Answers that name you', above a bar for every AI assistant"
+  },
   "yELbhJ7Fvl": {
     "defaultMessage": "Guidance that powers global growth in every market",
     "description": "Guideline mock UI section heading"
@@ -91678,6 +92018,10 @@
   "yQmsspgIs4": {
     "defaultMessage": "Resend",
     "description": "Resend integration product name on marketing detail page"
+  },
+  "yQzo46HEFF": {
+    "defaultMessage": "{total, plural, one {# team} other {# teams}}",
+    "description": "Below a list that shows all of its teams: how many there are"
   },
   "yRRevnNvnn": {
     "defaultMessage": "Source message syntax",
@@ -92567,10 +92911,6 @@
     "defaultMessage": "URL",
     "description": "Label for the address of the Contentful webhook"
   },
-  "z3rfJZn/iw": {
-    "defaultMessage": "All time",
-    "description": "Activity log range option for all time"
-  },
   "z3ue4b1pDJ": {
     "defaultMessage": "A connected TMS",
     "description": "Import source choice: a glossary in the connected translation management system"
@@ -92606,10 +92946,6 @@
   "z4rUx70ZGg": {
     "defaultMessage": "removed words from a dictionary",
     "description": "Action for a dictionary_words_removed activity"
-  },
-  "z4rY7Y3WKu": {
-    "defaultMessage": "Load more",
-    "description": "Load more button for activity logs"
   },
   "z4xg9NsV3U": {
     "defaultMessage": "Couldn't start this chat. Try again.",
@@ -93163,6 +93499,10 @@
     "defaultMessage": "Would get {variant}",
     "description": "Result while the experiment is not running"
   },
+  "zVStsr4Q75": {
+    "defaultMessage": "{count, plural, one {# more language} other {# more languages}}",
+    "description": "Button that opens a menu with the languages that don't fit in the line"
+  },
   "zVZgI6z1bs": {
     "defaultMessage": "Link the Notion pages that hold your style guides and market guidance. Hyperlocalise uses each page as a guideline and follows every change to it.",
     "description": "Notion integration marketing overview paragraph"
@@ -93226,6 +93566,10 @@
   "zXjfpVBeqC": {
     "defaultMessage": "Week 4",
     "description": "Lokalise alternative page: timeline event 4 time"
+  },
+  "zXoINirB2j": {
+    "defaultMessage": "Auto top-up reached its monthly limit, so it buys no more AI credit for now. AI features stop when the credit runs out. You can raise the limit in Billing.",
+    "description": "Why auto top-up failed, for an admin, in the Inbox and in an email"
   },
   "zXwfng7DaZ": {
     "defaultMessage": "Couldn't remove the relationship",
@@ -93874,6 +94218,10 @@
   "zzKnktXE9T": {
     "defaultMessage": "{place}. {position} of {count}.",
     "description": "Content editor: screen reader announcement while choosing where to move a panel with the keyboard. {place} is where it would go, such as Below Grid; {position} and {count} are numbers"
+  },
+  "zzNfUS24IB": {
+    "defaultMessage": "{total, plural, one {# project} other {# projects}}",
+    "description": "Below a list that shows all of its projects: how many there are"
   },
   "zzn4n9v7SB": {
     "defaultMessage": "Create project",

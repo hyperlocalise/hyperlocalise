@@ -44,8 +44,9 @@ vi.mock("@/lib/agents/video-generation", () => ({
 }));
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
+import { mp4WithText } from "@/e2e/helpers/video-file";
 import { db, schema } from "@/lib/database/client";
-import { isErr, isOk } from "@/lib/primitives/result/results";
+import { err, isErr, isOk } from "@/lib/primitives/result/results";
 
 import {
   localizeVideoUrlTranslation,
@@ -233,4 +234,50 @@ describe("video URL translation approved locks", () => {
       },
     });
   });
+
+  it.each(["generated", "uploaded"] as const)(
+    "keeps an approval made while the %s video was being stored",
+    async (how) => {
+      const { key, organization, project, translation } =
+        await createApprovedVideoUrlTranslationFixture();
+      const setStatus = (status: "approved" | "needs_review") =>
+        db
+          .update(schema.projectTranslations)
+          .set({ status })
+          .where(eq(schema.projectTranslations.id, translation.id));
+      await setStatus("needs_review");
+      createStoredFile.mockImplementationOnce(async () => {
+        await setStatus("approved");
+        return { id: "file_new" };
+      });
+      const file = {
+        content: Buffer.from(mp4WithText("new")),
+        contentType: "video/mp4",
+        filename: "hero.mp4",
+      };
+      fetchVideoBytesFromUrl.mockResolvedValue({ ok: true, value: file });
+      regenerateVideoFromAttachment.mockResolvedValue({
+        video: file.content,
+        mimeType: "video/mp4",
+      });
+
+      const target = {
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: key.id,
+        targetLocale: "fr-FR",
+        origin: "https://app.example.com",
+      };
+      const result =
+        how === "generated"
+          ? await localizeVideoUrlTranslation({ ...target, sourceLocale: "en-US" })
+          : await replaceVideoUrlTranslationBytes({ ...target, ...file });
+
+      expect(createStoredFile).toHaveBeenCalledOnce();
+      expect(result).toEqual(err({ code: "approved_locked" }));
+      await expect(
+        getTranslation({ translationKeyId: key.id, targetLocale: "fr-FR" }),
+      ).resolves.toMatchObject({ text: translation.text, status: "approved" });
+    },
+  );
 });

@@ -109,6 +109,7 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 
 	page := c.call(http.MethodGet, "/runs/"+runID+"/results?winner=candidate&limit=30", "", http.StatusOK)
 	require.Len(t, page["results"], 30)
+	require.Subset(t, page["results"].([]any)[0], map[string]any{"referenceFromAI": false})
 	require.EqualValues(t, 30, page["nextOffset"])
 	page = c.call(http.MethodGet, "/runs/"+runID+"/results?winner=candidate&limit=30&offset=30", "", http.StatusOK)
 	require.Len(t, page["results"], 9)
@@ -123,7 +124,8 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 		}
 		for _, raw := range pairs {
 			pair, _ := raw.(map[string]any)
-			require.Len(t, pair, 4)
+			require.Len(t, pair, 5)
+			require.NotEmpty(t, pair["key"])
 			candidateFirst := pair["first"] == "candidate text"
 			sides[candidateFirst]++
 			choice := "second"
@@ -139,7 +141,8 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 	require.Positive(t, sides[true])
 	require.Positive(t, sides[false])
 	one := c.call(http.MethodGet, "/runs/"+runID, "", http.StatusOK)
-	require.Subset(t, one["judgeCheck"], map[string]any{"status": "unchecked", "choices": 39.0, "agreement": 1.0})
+	require.Subset(t, one["judgeCheck"], map[string]any{"status": "trusted", "choices": 39.0, "choicesNeeded": 31.0, "people": 1.0, "possible": true, "agreement": 1.0})
+	require.Equal(t, map[string]any{runID: one["judgeCheck"]}, c.call(http.MethodGet, "/runs", "", http.StatusOK)["judgeChecks"])
 	// The page names what a run compared, also when newer versions fill the list.
 	c.create("/versions", "version", `{"name":"Newer","model":"openai/gpt-6-luna"}`)
 	for _, answer := range []map[string]any{one, c.call(http.MethodGet, "/runs", "", http.StatusOK)} {
@@ -161,6 +164,60 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 	stranger.call(http.MethodPut, "/runs/"+runID+"/choices/"+pairID, `{"choice":"first"}`, http.StatusNotFound)
 	stranger.call(http.MethodPost, "/runs", fmt.Sprintf(`{"testSetId":%q,"baselineVersionId":%q,"candidateVersionId":%q}`, setID, today, other), http.StatusNotFound)
 	stranger.call(http.MethodPost, "/test-sets", setBody, http.StatusNotFound)
+}
+
+// A reviewer helps to check the judge of a run in their project, and sees nothing else of it.
+func TestReviewersOnlyComparePairs(t *testing.T) {
+	c, _ := newEvalClient(t, "admin")
+	c.seedApproved(30)
+	setID := c.create("/test-sets", "testSet", fmt.Sprintf(`{"projectId":%q,"name":"Set","targetLocale":"de-DE"}`, c.scope.ProjectID))
+	a := c.create("/versions", "version", `{"name":"A","model":"openai/a"}`)
+	b := c.create("/versions", "version", `{"name":"B","model":"openai/b"}`)
+	run, _ := c.call(http.MethodPost, "/runs", fmt.Sprintf(`{"testSetId":%q,"baselineVersionId":%q,"candidateVersionId":%q}`, setID, a, b), http.StatusAccepted)["run"].(map[string]any)
+	runID, _ := run["id"].(string)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := c.scope.Pool.Exec(t.Context(), sql, args...)
+		require.NoError(t, err)
+	}
+	exec(`
+        with chunk as (insert into eval_chunks (run_id, ordinal, status) values ($1::uuid, 0, 'done') returning id)
+        insert into eval_results (run_id, test_string_id, chunk_id, baseline, candidate, winner, decided_by)
+        select $1::uuid, t.id, chunk.id, '{"text":"a"}', '{"text":"b"}', 'candidate', 'judge'
+        from eval_test_strings t, chunk where t.test_set_id = $2::uuid`, runID, setID)
+	stringID := ""
+	require.NoError(t, c.scope.Pool.QueryRow(t.Context(), `select test_string_id::text from eval_results where run_id = $1 limit 1`, runID).Scan(&stringID))
+	pairs, choice := "/runs/"+runID+"/blind-pairs", "/runs/"+runID+"/choices/"+stringID
+
+	as := func(role string) evalClient {
+		exec(`update organization_memberships set role = $3 where organization_id = $1 and user_id = $2`, c.scope.OrganizationID, c.scope.UserID, role)
+		member := c
+		member.h = workspaceHandler(c.scope, role, stubWorkspaceFlags{enabled: true})
+		return member
+	}
+	// Not in the project's team, the run doesn't exist for them.
+	exec(`delete from team_memberships where user_id = $1`, c.scope.UserID)
+	reviewer := as("reviewer")
+	reviewer.call(http.MethodGet, pairs, "", http.StatusNotFound)
+	reviewer.call(http.MethodPut, choice, `{"choice":"first"}`, http.StatusNotFound)
+
+	// With a grant for another language, they may open the project but not compare.
+	exec(`insert into project_access_grants (organization_id, project_id, user_id, role, locales) values ($1, $2, $3, 'reviewer', '{fr-FR}')`,
+		c.scope.OrganizationID, c.scope.ProjectID, c.scope.UserID)
+	reviewer.call(http.MethodGet, pairs, "", http.StatusForbidden)
+
+	exec(`update project_access_grants set locales = '{de-DE}' where project_id = $1`, c.scope.ProjectID)
+	answer := reviewer.call(http.MethodGet, pairs, "", http.StatusOK)
+	require.Len(t, answer["pairs"], 20)
+	require.Subset(t, answer, map[string]any{"sourceLocale": "en-US", "targetLocale": "de-DE"})
+	reviewer.call(http.MethodPut, choice, `{"choice":"tie"}`, http.StatusNoContent)
+	for _, path := range []string{"/runs", "/runs/" + runID, "/runs/" + runID + "/results", "/versions", "/test-sets"} {
+		reviewer.call(http.MethodGet, path, "", http.StatusForbidden)
+	}
+	// Someone who only translates can't approve either.
+	as("translator").call(http.MethodGet, pairs, "", http.StatusForbidden)
+
+	require.Subset(t, as("admin").call(http.MethodGet, "/runs/"+runID, "", http.StatusOK)["judgeCheck"], map[string]any{"people": 1.0, "choices": 0.0})
 }
 
 func TestEvalRunIsRefused(t *testing.T) {

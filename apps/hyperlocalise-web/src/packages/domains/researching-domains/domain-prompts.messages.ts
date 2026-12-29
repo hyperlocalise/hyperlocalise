@@ -15,10 +15,23 @@
 import { defineMessages } from "react-intl";
 
 export const domainPromptsMessages = defineMessages({
-  promptLabel: {
-    defaultMessage: "Prompt",
-    id: "cLYjlhwQ80",
-    description: "Heading above the prompt that AI assistants answered",
+  promptTitle: {
+    defaultMessage: "“{prompt}”",
+    id: "Oeeafqjsny",
+    description:
+      "Heading of the answers of AI assistants: the prompt they were asked, in quotation marks",
+  },
+  mentionCount: {
+    defaultMessage:
+      "{mentioned, number} of {total, plural, one {# assistant names you.} other {# assistants name you.}}",
+    id: "YAPBnKM+mA",
+    description: "Under the prompt: how many of the AI assistants that answered name the brand",
+  },
+  answersLabel: {
+    defaultMessage: "Answers",
+    id: "fE5JjvInVb",
+    description:
+      "Name of the list with the answer of every AI assistant, read out by screen readers",
   },
   emptyTitle: {
     defaultMessage: "Prompts can’t be run yet",

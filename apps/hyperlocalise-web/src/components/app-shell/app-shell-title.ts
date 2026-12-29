@@ -968,12 +968,10 @@ export function getAppShellBreadcrumbs(
   }
 
   if (section === "evals" && subsection) {
-    return [
-      routeCrumb(intl, "evals", buildOrgPath(organizationSlug, "evals")),
-      ...(projectSection === "review"
-        ? [{ label: formatBlindReviewTitle(intl), isSubpage: true }]
-        : []),
-    ];
+    // Reviewers open only the review page, so its path doesn't lead to the list.
+    return projectSection === "review"
+      ? [routeCrumb(intl, "evals"), { label: formatBlindReviewTitle(intl), isSubpage: true }]
+      : [routeCrumb(intl, "evals", buildOrgPath(organizationSlug, "evals"))];
   }
 
   if (section === "dictionaries" && subsection) {

@@ -569,6 +569,14 @@ describe("MCP translator tools", () => {
               }),
             )
           ).output.results[0],
+        sendBack: async () =>
+          readToolResult<Record<string, unknown>>(
+            await callMcpTool(headers, "set_translation_status", {
+              projectId,
+              ...row,
+              status: "needs_review",
+            }),
+          ),
         stored: async () => {
           const [translation] = await db
             .select({
@@ -596,6 +604,10 @@ describe("MCP translator tools", () => {
         error: "translation_approved",
         message: expect.stringContaining("reviewer"),
       });
+      expect(await seeded.sendBack()).toMatchObject({
+        isError: true,
+        output: { error: "translation_approved" },
+      });
       // Asking for a status follows the same rule.
       expect(await seeded.single("Nouveau titre", "needs_review")).toMatchObject({
         isError: true,
@@ -615,6 +627,13 @@ describe("MCP translator tools", () => {
         output: { targetText: "Titre", status: "approved" },
       });
       expect(await seeded.stored()).toEqual(seeded.approved);
+    });
+
+    it("a reviewer can send it back to review", async () => {
+      const seeded = await seedApproved("reviewer");
+
+      expect(await seeded.sendBack()).toMatchObject({ isError: false });
+      expect(await seeded.stored()).toMatchObject({ text: "Titre", status: "needs_review" });
     });
 
     it("a reviewer can change it", async () => {

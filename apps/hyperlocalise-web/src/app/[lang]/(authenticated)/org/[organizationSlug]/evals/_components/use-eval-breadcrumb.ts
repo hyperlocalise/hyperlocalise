@@ -20,7 +20,7 @@ import { evalListMessages } from "@/packages/ai/comparing-versions/eval-list.mes
 
 /** Puts the name of an eval in the path. `href` leads to it from a page under it. */
 export function useEvalBreadcrumb(
-  query: { data: NamedEvalRun | undefined; isPending: boolean },
+  query: { data: NamedEvalRun | undefined; isLoading: boolean },
   href?: string,
 ) {
   const intl = useIntl();
@@ -33,6 +33,6 @@ export function useEvalBreadcrumb(
         })
       : undefined,
     href,
-    isLoading: query.isPending,
+    isLoading: query.isLoading,
   });
 }

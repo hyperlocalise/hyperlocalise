@@ -44,14 +44,4 @@ export const jobsSectionMessages = defineMessages({
     id: "lIiqPuUhzd",
     description: "Description of an empty list of jobs from the connected TMS",
   },
-  lastUpdated: {
-    defaultMessage: "Last updated",
-    id: "ecdsgUhYoz",
-    description: "Jobs list label for Last updated",
-  },
-  allJobs: {
-    defaultMessage: "All jobs",
-    id: "ieSONIOcEN",
-    description: "Jobs list label for All jobs",
-  },
 });

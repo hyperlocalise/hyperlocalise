@@ -140,7 +140,12 @@ function blobId(text: string) {
  */
 function fakeReader(input: {
   target?: Record<string, string>;
-  syncBranch?: { files: Record<string, string>; parent?: string; commitPaths?: string[] };
+  syncBranch?: {
+    files: Record<string, string>;
+    parent?: string;
+    commitPaths?: string[];
+    message?: string;
+  };
 }): Reader {
   const target = input.target ?? {};
   const branch = input.syncBranch;
@@ -161,6 +166,7 @@ function fakeReader(input: {
                 branch: name ?? "",
                 commitSha: "sync-head",
                 parentCommitShas: [branch.parent ?? "abc"],
+                message: branch.message,
               })
             : err({ code: "content_sync_branch_not_found", message: "none" }),
     ),
@@ -233,13 +239,14 @@ function deliver(input: {
   sourceFiles?: { relativePath: string; projectPath: string; content: Buffer }[];
   template?: string;
   sourceTextEditable?: boolean;
+  commitMessage?: string;
 }) {
   const template = input.template ?? syncConfig.pathTemplate!;
   return deliverGitLabTranslations({
     organizationId: "org-1",
     projectId: "project-1",
     runId: "run-12345678",
-    syncConfig: { ...syncConfig, pathTemplate: template },
+    syncConfig: { ...syncConfig, pathTemplate: template, commitMessage: input.commitMessage },
     reader: input.reader,
     writer: input.writer,
     head,
@@ -453,6 +460,43 @@ describe("deliverGitLabTranslations", () => {
     expect(opened.pullRequestUrl).toBe(review.url);
     expect(none.commitFiles).not.toHaveBeenCalled();
     expect(none.upsertReview).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the sync's own commit message, also as the title of the merge request", async () => {
+    prefilled({ "fr-FR": { title: "Accueil" } });
+    const writer = fakeWriter(null);
+
+    await deliver({ reader: fakeReader({}), writer, commitMessage: "WEB-12 Update translations" });
+
+    expect(writer.commitFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "WEB-12 Update translations" }),
+    );
+    expect(writer.upsertReview).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "WEB-12 Update translations" }),
+    );
+  });
+
+  it("commits the same change again when the branch has another message than the one set", async () => {
+    prefilled({ "fr-FR": { title: "Accueil" } });
+    const run = async (message: string, commitMessage?: string) => {
+      const writer = fakeWriter({ state: "open" });
+      await deliver({
+        reader: fakeReader({
+          target: { "locales/fr.json": '{\n  "title": "Vieux"\n}\n' },
+          syncBranch: { files: { "locales/fr.json": '{\n  "title": "Accueil"\n}\n' }, message },
+        }),
+        writer,
+        repositoryPaths: ["locales/en.json", "locales/fr.json"],
+        commitMessage,
+      });
+      return writer.commitFiles.mock.calls.length;
+    };
+
+    expect(await run("chore(i18n): update translations (run-1)", "WEB-12 Texts")).toBe(1);
+    // Git ends a message with a line break.
+    expect(await run("WEB-12 Texts\n", "WEB-12 Texts")).toBe(0);
+    // Ours names the run, so another run's message is no reason to commit again.
+    expect(await run("chore(i18n): update translations (run-1)")).toBe(0);
   });
 
   it("reads and hashes the branch's changed files when the provider lists no blob ids", async () => {

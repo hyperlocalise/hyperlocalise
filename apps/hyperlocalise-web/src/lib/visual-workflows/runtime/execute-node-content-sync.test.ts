@@ -50,6 +50,7 @@ function contentSyncNode(
     resourceKey: string;
     providerFolder: string;
     projectFolder: string;
+    commitMessage: string;
   }> = {},
 ) {
   return {
@@ -64,6 +65,7 @@ function contentSyncNode(
       providerFolder: overrides.providerFolder ?? "locales",
       projectFolder: overrides.projectFolder ?? "github/acme/web",
       pathTemplate: "{{locale}}.json",
+      commitMessage: overrides.commitMessage,
       onError: "stop" as const,
     },
   };
@@ -131,5 +133,27 @@ describe("executeVisualWorkflowNode content sync", () => {
 
     expect(result.ok).toBe(true);
     expect(mocks.executeContentSyncConfig).toHaveBeenCalledOnce();
+    expect(mocks.executeContentSyncConfig.mock.calls[0]![0].syncConfig).not.toHaveProperty(
+      "commitMessage",
+    );
+  });
+
+  it("fills in the commit message from the trigger, on one line of a safe length", async () => {
+    mocks.selectRows.mockResolvedValue([{ id: projectId }]);
+    mocks.executeContentSyncConfig.mockResolvedValue(
+      ok({ pulled: { uploaded: 0, skipped: 0, failed: 0 }, pushed: { written: 0 } }),
+    );
+    const run = async (ticket: string) => {
+      const result = await executeVisualWorkflowNode({
+        organizationId,
+        context: createVisualWorkflowExecutionContext({ triggerInput: { ticket } }),
+        node: contentSyncNode({ commitMessage: "{{ trigger.ticket }} Texts" }),
+      });
+      expect(result.ok).toBe(true);
+      return mocks.executeContentSyncConfig.mock.lastCall![0].syncConfig.commitMessage;
+    };
+
+    expect(await run("WEB-12\n")).toBe("WEB-12 Texts");
+    expect(await run("x".repeat(300))).toBe("x".repeat(200));
   });
 });

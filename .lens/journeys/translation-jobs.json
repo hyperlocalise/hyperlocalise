@@ -106,7 +106,7 @@
           "title": "Says when they are away, and automatic assignment skips them",
           "who": "Translator",
           "steps": [
-            { "id": "assign.away.workload", "title": "Whoever gives out work sees who knows the language and who has the fewest open jobs", "who": "Manager", "missing": "No test yet." },
+            { "id": "assign.away.workload", "title": "Whoever gives out work sees who knows the language and who has the fewest open jobs", "who": "Manager" },
             { "id": "assign.away.shown", "title": "Whoever gives out the job sees who is away", "who": "Manager" },
             { "id": "assign.away.agency", "title": "The agency's lead sees which freelancer is away", "who": "Agency" },
             { "id": "assign.away.time", "title": "Says they have time, and gets the job when others are just as busy", "who": "Translator" }
@@ -136,8 +136,7 @@
             {
               "id": "ai.undo",
               "title": "Undo everything that a job translated, in one language or all",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -400,8 +399,7 @@
         {
           "id": "manage.history",
           "title": "See who changed what on a job, with the old and the new value",
-          "who": "Manager",
-          "missing": "No test yet."
+          "who": "Manager"
         }
       ]
     },

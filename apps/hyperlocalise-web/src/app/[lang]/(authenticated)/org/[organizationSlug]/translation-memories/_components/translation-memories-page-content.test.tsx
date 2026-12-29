@@ -144,6 +144,7 @@ const ONE_MEMORY = {
 };
 
 function search(text: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 }
 
@@ -252,7 +253,7 @@ describe("TranslationMemoriesPageContent", () => {
     expect(await screen.findByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("Without 1 TM that reports no count")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All sources 3" })).toBeInTheDocument();
     // Stored copies of the TMS's memories would show them twice.
     expect(mocks.listMemories.mock.lastCall![1]).toMatchObject({ source: "native" });
     expect(mocks.totals).toHaveBeenCalledWith("acme", { source: "native" }, expect.anything());

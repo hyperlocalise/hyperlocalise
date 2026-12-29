@@ -51,7 +51,7 @@ export const FileDidNotOpen: Story = {
 export const MoreFiles: Story = {
   args: { more: { loading: false, onLoad: fn() } },
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more files" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.more?.onLoad).toHaveBeenCalled();
   },
 };

@@ -102,11 +102,6 @@ export const screenshotsPageMessages = defineMessages({
     id: "7bOARqhz06",
     description: "Accessible label of the screenshot search field",
   },
-  sortLabel: {
-    defaultMessage: "Sort",
-    id: "w7VmUbNBaE",
-    description: "Accessible label of the screenshot sort menu",
-  },
   sortNewest: {
     defaultMessage: "Newest first",
     id: "aZhR+uJord",
@@ -444,21 +439,6 @@ export const screenshotsPageMessages = defineMessages({
     defaultMessage: "Screenshots added to this project will show here.",
     id: "jXtxl8q096",
     description: "Body of the empty Screenshots page for people who cannot upload",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "cJk08upDvM",
-    description: "Button that shows the previous page of screenshots",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "PlHvVFjUcu",
-    description: "Button that shows the next page of screenshots",
-  },
-  pageRange: {
-    defaultMessage: "{from}–{to} of {total}",
-    id: "GyCl+0yQaV",
-    description: "Which screenshots are on the current page, for example '1–48 of 120'",
   },
   untitled: {
     defaultMessage: "Untitled screenshot",

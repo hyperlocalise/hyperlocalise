@@ -438,6 +438,7 @@ export function OptionInput({
   | "disabled"
   | "maxLength"
   | "dir"
+  | "lang"
   | "inputMode"
   | "autoFocus"
   | "spellCheck"

@@ -15,14 +15,20 @@
 import { defineMessages } from "react-intl";
 
 export const workspaceMemoryEntriesMessages = defineMessages({
+  moreFailed: {
+    defaultMessage: "Couldn't load more entries",
+    id: "tXN2Py+LBc",
+    description:
+      "Says that the next entries of a translation memory did not load, after a press on Show more",
+  },
   error: {
     defaultMessage: "Couldn't load entries.",
     id: "ycIN0wql4U",
     description: "Error state when translation memory entries fail to load",
   },
   invalidCursor: {
-    defaultMessage: "That page is no longer valid. Showing the first page.",
-    id: "3xXiVgOezJ",
+    defaultMessage: "The list has changed, so it starts at the first entries again.",
+    id: "EKFX8B04uH",
     description: "Status announced when a translation memory entry cursor can no longer be used",
   },
   bulkReviewFailed: {

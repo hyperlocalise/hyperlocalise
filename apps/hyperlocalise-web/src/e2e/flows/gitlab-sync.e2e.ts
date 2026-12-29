@@ -21,6 +21,7 @@ import * as XLSX from "xlsx";
 
 import { saveFormMessages } from "@/components/ui/save-form.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
+import { DEFAULT_SYNC_COMMIT_MESSAGE } from "@/lib/agents/content-sync/content-sync-types";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -224,6 +225,45 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       { iid: 2, state: "opened" },
     ]);
     expect((await readGitLabFiles(gitlab, branch))[FRENCH_FILE]).toContain("Votre panier est vide");
+  });
+
+  // @journey connect.message
+  it("commits with the team's own message, and changes it on the open merge request", async () => {
+    const world = await provisionGitLabSync(getE2ePage(), FILES);
+    const { page, gitlab, project } = world;
+    const setCommitMessage = async (message: string) => {
+      await openSyncSettings(page, project);
+      await page
+        .getByRole("textbox", { name: uiText(syncMessages.commitMessageLabel), exact: true })
+        .fill(message);
+      await saveSyncSettings(page);
+    };
+    await runSync(world);
+    await seedTranslations(project, "fr-FR", { signOut: approved("Se déconnecter") });
+
+    await setCommitMessage("SHOP-12 Update translations");
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", written: 1 });
+    const first = await readGitLabProject(gitlab);
+    const mergeRequest = { iid: 1, state: "opened", title: "SHOP-12 Update translations" };
+    expect(first.mergeRequests).toMatchObject([mergeRequest]);
+    const branch = first.mergeRequests[0]!.source_branch;
+    expect(first.commitMessages[branch]).toBe("SHOP-12 Update translations");
+
+    // The same translations: the branch gets the new message, and the title stays as it was.
+    await setCommitMessage("SHOP-30 Update translations");
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", pushError: null });
+    const changed = await readGitLabProject(gitlab);
+    expect(changed.mergeRequests).toMatchObject([mergeRequest]);
+    expect(changed.commitMessages[branch]).toBe("SHOP-30 Update translations");
+    expect((await readGitLabFiles(gitlab, branch))[FRENCH_FILE]).toContain("Se déconnecter");
+
+    // Without one, the next translations go with ours again.
+    await setCommitMessage("");
+    await seedTranslations(project, "fr-FR", { "cart.checkout": approved("Passer commande") });
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", written: 1 });
+    expect((await readGitLabProject(gitlab)).commitMessages[branch]).toContain(
+      DEFAULT_SYNC_COMMIT_MESSAGE,
+    );
   });
 
   // @journey connect.gitlab.changes

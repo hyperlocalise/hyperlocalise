@@ -15,6 +15,27 @@
 import { defineMessages } from "react-intl";
 
 export const domainListMessages = defineMessages({
+  viewAll: {
+    defaultMessage: "All",
+    id: "Lh8FslCVCi",
+    description: "View above the list of domains that shows all of them",
+  },
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "98AdqYR7ZB",
+    description:
+      "View above the list of domains, a status with how many have it, such as Verified 4",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Search domains…",
+    id: "3QMQaLgyyb",
+    description: "Placeholder of the search above the list of domains",
+  },
+  actionsForDomain: {
+    defaultMessage: "Actions for {domain}",
+    id: "DDUSir1dQO",
+    description: "Name of the button that opens the menu of one domain in the list",
+  },
   pageTitle: {
     defaultMessage: "Domains",
     id: "HGWh4sPGlW",

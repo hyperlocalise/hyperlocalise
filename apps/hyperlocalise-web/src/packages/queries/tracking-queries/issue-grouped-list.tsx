@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { ForwardIcon } from "@/components/ui/app-icons";
 import { NoValue } from "@/components/ui/no-value";
 import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
@@ -19,7 +20,6 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -379,8 +379,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   hasMore,
   empty,
   error,
-  loadMoreLabel,
-  loadingMoreLabel,
+  total = null,
   onLoadMore,
   onIssueActivate,
   className,
@@ -403,8 +402,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   hasMore?: boolean;
   empty: ReactNode;
   error: ReactNode;
-  loadMoreLabel?: ReactNode;
-  loadingMoreLabel?: ReactNode;
+  /** Every query the filters keep, when that is known. */
+  total?: number | null;
   onLoadMore?: () => void;
   onIssueActivate: (issue: T) => void;
   className?: string;
@@ -546,20 +545,13 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           : null}
       </div>
 
-      {hasMore && onLoadMore ? (
-        <Row spacing="0" alignX="center">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onLoadMore}
-            pending={isFetchingMore}
-            pendingLabel={loadingMoreLabel ?? intl.formatMessage(messages.loadingMore)}
-            shape="pill"
-          >
-            {loadMoreLabel ?? intl.formatMessage(messages.loadMore)}
-          </Button>
-        </Row>
-      ) : null}
+      <ListEnd
+        things="queries"
+        shown={issues.length}
+        total={hasMore ? total : issues.length}
+        onShowMore={hasMore ? onLoadMore : undefined}
+        isLoadingMore={isFetchingMore}
+      />
     </Rows>
   );
 }

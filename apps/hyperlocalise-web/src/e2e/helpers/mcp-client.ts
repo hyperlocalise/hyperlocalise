@@ -182,6 +182,8 @@ export async function callMcpTool(
   accessToken: string,
   name: string,
   args: Record<string, unknown> = {},
+  /** How long to wait for the answer: a minute, unless the tool may take longer. */
+  options: { timeout?: number } = {},
 ): Promise<McpToolAnswer> {
   const client = new Client({ name: "hyperlocalise-e2e", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
@@ -189,7 +191,7 @@ export async function callMcpTool(
   });
   try {
     await client.connect(transport);
-    const result = await client.callTool({ name, arguments: args });
+    const result = await client.callTool({ name, arguments: args }, undefined, options);
     const [content] = result.content as Array<{ type: string; text?: string }>;
     let body: Record<string, unknown>;
     try {

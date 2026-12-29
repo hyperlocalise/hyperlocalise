@@ -15,25 +15,15 @@
 import { defineMessages } from "react-intl";
 
 export const listingByFieldsMessages = defineMessages({
+  noGroup: {
+    defaultMessage: "No grouping",
+    id: "LvjFm+HTqM",
+    description: "In the display menu of a table: the choice that shows its rows as one list",
+  },
   noValue: {
     defaultMessage: "No value",
     id: "Q67wozSJX2",
     description: "Filter for jobs or projects that have no value for a custom field",
-  },
-  group: {
-    defaultMessage: "Group",
-    id: "kk44Wn7fCS",
-    description: "Menu to group a list by a custom field",
-  },
-  groupedBy: {
-    defaultMessage: "Grouped by {name}",
-    id: "rHgDi+1P/T",
-    description: "Shown while a list is grouped by a custom field",
-  },
-  groupSearch: {
-    defaultMessage: "Group by…",
-    id: "/UzbpX/kCf",
-    description: "Placeholder of the search in the menu to group a list",
   },
   rowActions: {
     defaultMessage: "Actions",

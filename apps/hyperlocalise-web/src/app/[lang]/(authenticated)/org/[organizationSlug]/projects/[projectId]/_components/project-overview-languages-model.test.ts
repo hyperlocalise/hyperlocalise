@@ -21,7 +21,6 @@ import {
   countLanguagesByFilter,
   deriveLanguageStatus,
   filterLanguageRows,
-  paginate,
   wordProgressTotals,
   openJobsByLocale,
 } from "./project-overview-languages-model";
@@ -122,15 +121,6 @@ describe("language rows", () => {
     ).toEqual(["French", "German", "Spanish"]);
     expect(filterLanguageRows(rows, { query: "ger", filter: "needs-review" })).toHaveLength(1);
     expect(filterLanguageRows(rows, { query: "ger", filter: "approved" })).toEqual([]);
-  });
-});
-
-describe("paginate", () => {
-  it("clamps the page and reports the visible range", () => {
-    const items = Array.from({ length: 32 }, (_, index) => index);
-    expect(paginate(items, 1, 6)).toMatchObject({ page: 1, pageCount: 6, first: 1, last: 6 });
-    expect(paginate(items, 9, 6)).toMatchObject({ page: 6, first: 31, last: 32 });
-    expect(paginate([], 1, 6)).toMatchObject({ page: 1, pageCount: 1, first: 0, last: 0 });
   });
 });
 

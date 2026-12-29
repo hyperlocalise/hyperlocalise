@@ -70,7 +70,7 @@ export const Default: Story = {
     }
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
     await expect(canvas.getByText("59.7K")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "All sources 3" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
   },
 };
@@ -288,7 +288,7 @@ export const ProviderFailed: Story = {
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin did not answer.")).toBeInTheDocument();
     await expect(canvas.getByText("Without the TMs of Crowdin")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Workspace (1)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Workspace 1" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Provider" })).toBeInTheDocument();
   },
 };
@@ -320,7 +320,7 @@ export const NoFilterMatches: Story = {
   play: async ({ canvas, args, userEvent }) => {
     await expect(canvas.getByText("No translation memories match “xyz”")).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "Provider (0)", pressed: true }),
+      canvas.getByRole("button", { name: "Provider 0", pressed: true }),
     ).toBeInTheDocument();
     // The totals are those of the whole library.
     await expect(canvas.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
@@ -332,7 +332,7 @@ export const NoFilterMatches: Story = {
 export const LoadMore: Story = {
   args: { hasMore: true },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
   },
 };
@@ -348,7 +348,7 @@ export const LoadsWithoutJumps: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
       loadedText: "Product UI",
     });
   },

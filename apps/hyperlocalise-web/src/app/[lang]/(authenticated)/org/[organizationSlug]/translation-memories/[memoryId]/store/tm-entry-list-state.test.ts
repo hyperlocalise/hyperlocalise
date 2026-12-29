@@ -27,19 +27,15 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  applyTmEntryListStatePatch,
   buildTmEntryListHref,
   buildTmEntryListSearchParams,
-  canGoToPreviousTmEntryPage,
   clearTmEntryListFilters,
   hasTmEntryListFilters,
   modifiedDateToApiDateTime,
   parseTmEntryListSearchParams,
-  readTmEntryCursorStack,
   tmEntryListFilterKey,
   tmEntryListStateToApiQuery,
   tmEntryListStateToBulkFilters,
-  writeTmEntryCursorStack,
   type TmEntryListUrlState,
 } from "./tm-entry-list-state";
 
@@ -57,7 +53,6 @@ const FULL_STATE: TmEntryListUrlState = {
   neverSuggested: true,
   sort: "updated_at",
   sortDir: "asc",
-  cursor: "cursor.token",
   entry: "33333333-3333-4333-8333-333333333333",
 };
 
@@ -115,24 +110,6 @@ describe("tm-entry-list-state", () => {
     expect(restored.targetLocale).toBe("fr-FR");
   });
 
-  it("resets the cursor when filters or sort change", () => {
-    const withSearch = applyTmEntryListStatePatch(FULL_STATE, { search: "invoice" });
-    expect(withSearch.cursor).toBeUndefined();
-    expect(withSearch.search).toBe("invoice");
-
-    const withSort = applyTmEntryListStatePatch(FULL_STATE, { sort: "created_at" });
-    expect(withSort.cursor).toBeUndefined();
-
-    const withEntry = applyTmEntryListStatePatch(FULL_STATE, {
-      entry: "44444444-4444-4444-8444-444444444444",
-    });
-    expect(withEntry.cursor).toBe("cursor.token");
-
-    const withCursor = applyTmEntryListStatePatch(FULL_STATE, { cursor: "next.token" });
-    expect(withCursor.cursor).toBe("next.token");
-    expect(withCursor.search).toBe("checkout");
-  });
-
   it("clears filters without dropping the selected entry or sort", () => {
     const cleared = clearTmEntryListFilters(FULL_STATE);
 
@@ -146,7 +123,7 @@ describe("tm-entry-list-state", () => {
   });
 
   it("maps explorer state to the cursor-paginated API query", () => {
-    expect(tmEntryListStateToApiQuery(FULL_STATE)).toEqual({
+    expect(tmEntryListStateToApiQuery(FULL_STATE, { cursor: "cursor.token" })).toEqual({
       limit: "50",
       cursor: "cursor.token",
       search: "checkout",
@@ -164,7 +141,7 @@ describe("tm-entry-list-state", () => {
       sortDir: "asc",
     });
 
-    expect(tmEntryListStateToApiQuery(FULL_STATE, { limit: 25, cursor: null })).toEqual({
+    expect(tmEntryListStateToApiQuery(FULL_STATE, { limit: 25 })).toEqual({
       limit: "25",
       search: "checkout",
       sourceLocale: "en-US",
@@ -201,27 +178,14 @@ describe("tm-entry-list-state", () => {
     ).toEqual({});
   });
 
-  it("keys filters without sort, page or open entry", () => {
+  it("keys filters without sort or open entry", () => {
     const base = { search: "", sort: "created_at", sortDir: "desc" } as const;
-    expect(tmEntryListFilterKey({ ...base, cursor: "next", entry: FULL_STATE.entry })).toBe(
+    expect(tmEntryListFilterKey({ ...base, entry: FULL_STATE.entry })).toBe(
       tmEntryListFilterKey({ ...base, sort: "updated_at", sortDir: "asc" }),
     );
     expect(tmEntryListFilterKey({ ...base, reviewStatus: "rejected" })).not.toBe(
       tmEntryListFilterKey(base),
     );
-  });
-
-  it("persists and restores the cursor walk stack", () => {
-    const key = "tm-entry-explorer-cursors:test";
-    writeTmEntryCursorStack(key, ["", "cursor-2"]);
-    expect(readTmEntryCursorStack(key)).toEqual(["", "cursor-2"]);
-    expect(readTmEntryCursorStack("missing")).toEqual([]);
-  });
-
-  it("allows Previous only when a recovered previous cursor exists", () => {
-    expect(canGoToPreviousTmEntryPage({ cursor: "cursor-3", cursorStack: [] })).toBe(false);
-    expect(canGoToPreviousTmEntryPage({ cursor: undefined, cursorStack: [""] })).toBe(false);
-    expect(canGoToPreviousTmEntryPage({ cursor: "cursor-2", cursorStack: [""] })).toBe(true);
   });
 
   it("keeps a period in the link and asks for the day it starts on", () => {

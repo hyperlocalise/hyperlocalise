@@ -34,9 +34,7 @@ function view(overrides: Partial<ComponentProps<typeof ScreenshotsPage>> = {}) {
         onRetry={vi.fn()}
         screenshots={projectScreenshotsFixture}
         total={projectScreenshotsFixture.length}
-        offset={0}
         pageSize={48}
-        onOffsetChange={vi.fn()}
         query={DEFAULT_PROJECT_SCREENSHOTS_QUERY}
         onQueryChange={vi.fn()}
         files={[]}
@@ -81,11 +79,11 @@ describe("ScreenshotsPage", () => {
     expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
   });
 
-  it("shows editors Upload in the reserved space, without a read-only notice", () => {
+  it("shows editors Upload in the line above the list, without a read-only notice", () => {
     const { rerender } = render(view(loading));
     rerender(view());
 
-    expect(slot("screenshots-header-action")[0]).toContainElement(uploadButton());
+    expect(slot("list-toolbar")[0]).toContainElement(uploadButton());
     expect(screen.queryByText(READ_ONLY_NOTICE)).toBeNull();
     expect(screen.queryAllByTestId("screenshots-selection-skeleton")).toHaveLength(0);
     expect(slot("screenshot-card-skeleton")).toHaveLength(0);

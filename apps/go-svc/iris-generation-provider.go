@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aisdk"
+	"github.com/hyperlocalise/hyperlocalise/internal/elevenlabs"
+	"github.com/hyperlocalise/hyperlocalise/internal/fal"
 )
 
 const (
@@ -54,6 +56,40 @@ type irisProviderRequest struct {
 	// Voices maps brand voices named in Fields (a dialogue's lines) to their
 	// provider voice ids; Voice is already resolved.
 	Voices map[string]string
+	// Resume is the vendor job an earlier, interrupted run of this job started. A provider that
+	// can waits for it instead of starting another.
+	Resume *irisProviderJob
+	// Started is told the vendor job as soon as there is one. It may be nil.
+	Started func(irisProviderJob)
+}
+
+// runIrisProviderJob waits for the vendor job req resumes when it is one of this provider and
+// endpoint, and starts one otherwise, or when the vendor no longer has it. run gets nil to start
+// a job.
+func runIrisProviderJob[T any](req irisProviderRequest, provider irisModelProvider, endpoint string, run func(resume *irisProviderJob) (T, error)) (T, error) {
+	if resume := req.Resume; resume != nil && resume.Provider == provider && resume.Endpoint == endpoint && resume.ID != "" {
+		result, err := run(resume)
+		if !irisProviderJobGone(err) {
+			return result, err
+		}
+	}
+	return run(nil)
+}
+
+func irisProviderJobGone(err error) bool {
+	if falErr, ok := fal.AsError(err); ok {
+		return falErr.StatusCode == http.StatusNotFound
+	}
+	if elevenLabsErr, ok := elevenlabs.AsError(err); ok {
+		return elevenLabsErr.StatusCode == http.StatusNotFound
+	}
+	return false
+}
+
+func (req irisProviderRequest) started(job irisProviderJob) {
+	if req.Started != nil {
+		req.Started(job)
+	}
 }
 
 type irisProviderInput struct {
@@ -149,8 +185,7 @@ type irisGatewayProvider struct {
 	decide *aisdk.Client
 }
 
-func newIrisGatewayProvider() *irisGatewayProvider {
-	apiKey := strings.TrimSpace(os.Getenv("AI_GATEWAY_API_KEY"))
+func newIrisGatewayProvider(apiKey string) *irisGatewayProvider {
 	if apiKey == "" {
 		return nil
 	}
@@ -167,8 +202,7 @@ func newIrisGatewayProvider() *irisGatewayProvider {
 
 // newIrisOpenAIProvider talks to OpenAI directly when the managed gateway key
 // is unset. Used for Iris translate (and other chat completions) locally.
-func newIrisOpenAIProvider() *irisGatewayProvider {
-	apiKey := strings.TrimSpace(os.Getenv("OPENAI_API_KEY"))
+func newIrisOpenAIProvider(apiKey string) *irisGatewayProvider {
 	if apiKey == "" {
 		return nil
 	}

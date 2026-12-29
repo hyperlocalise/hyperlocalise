@@ -87,13 +87,13 @@ export const Default: Story = {
       "aria-pressed",
       "true",
     );
-    await expect(await canvas.findByRole("status")).toHaveTextContent("4 issues");
+    await expect(await canvas.findByRole("status")).toHaveTextContent("4 QA issues");
     await expect(
       await canvas.findByText("The translation is missing {count}."),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Query WEB-14")).toBeInTheDocument();
     await expect(await canvas.findByText("Needs recheck")).toBeInTheDocument();
-    await expect(await canvas.findByText("Showing 4 of 4 issues")).toBeInTheDocument();
+    await expect(await canvas.findByText("4 QA issues")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("checkbox", { name: "Select all open (3)" }),
     ).toBeInTheDocument();
@@ -267,10 +267,10 @@ export const LoadMore: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await expect(canvas.queryByText("checkout.pay_now")).not.toBeInTheDocument();
-    await expect(canvas.getByText("Showing 1 of 4 issues")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await expect(canvas.getByText("Showing 1 of 4 QA issues")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Show \d+ more$/ }));
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
-    await expect(canvas.getByText("Showing 4 of 4 issues")).toBeInTheDocument();
+    await expect(canvas.getByText("4 QA issues")).toBeInTheDocument();
   },
 };
 
@@ -282,7 +282,7 @@ export const SearchFindings: Story = {
     const search = canvas.getByRole("searchbox", { name: "Search QA issues" });
     await expect(search).toHaveFocus();
     await userEvent.type(search, "PAY_now");
-    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 issue"));
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 QA issue"));
     await expect(canvas.getByText("pay_now", { selector: "mark" }).parentElement).toHaveTextContent(
       "checkout.pay_now",
     );

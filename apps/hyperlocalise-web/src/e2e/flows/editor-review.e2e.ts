@@ -10,12 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { readFile } from "node:fs/promises";
+
 import { and, asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
+import { fileHistoryMessages } from "@/packages/content-editor/viewing-activity/file-history.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
 import { stringHistoryMessages } from "@/packages/content-editor/viewing-activity/string-history.messages";
 import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
@@ -59,6 +63,7 @@ import {
   downloadApprovedTranslations,
   openFilesPage,
   uploadFileInBrowser,
+  waitForImport,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -495,6 +500,68 @@ describe("reviewer in the editor", () => {
       await choose(dialog, uiText(filters.actorLabel), uiText(filters.actorUser));
       await byReviewer.first().waitFor();
       expect(await byTranslator.count()).toBe(0);
+    },
+    TIMEOUT,
+  );
+
+  // @journey editor.history > editor.history.versions
+  it(
+    "says what each upload of the source file changed, and downloads the file as it was",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const owner = await loginWithRole(page, "admin");
+      const project = await provisionNativeProjectFixture(owner, "Editor file history");
+      const name = "history.json";
+      const versions = [
+        { cart: "Your cart", pay: "Pay now", help: "Need help?" },
+        { cart: "Your basket", pay: "Pay now", shipping: "Shipping" },
+      ].map((strings) => `${JSON.stringify(strings, null, 2)}\n`);
+      for (const content of versions) {
+        await waitForImport(project.projectId, name, undefined, () =>
+          uploadFileInBrowser(page, project, { name, mimeType: "application/json", content }),
+        );
+      }
+
+      await openContentEditor(page, project, name);
+      await editorRow(page, "Your basket").waitFor();
+      await page
+        .getByRole("button", { name: uiText(contentEditorOverflowMenuMessages.triggerAria) })
+        .click();
+      await page
+        .getByRole("menuitem", { name: uiText(contentEditorOverflowMenuMessages.fileActivity) })
+        .click();
+      const dialog = page.getByRole("dialog", {
+        name: uiText(contentEditorActivityLogMessages.title),
+      });
+      const uploads = dialog
+        .locator('[data-slot="timeline-entry"]')
+        .filter({ has: button(page, uiText(fileHistoryMessages.download)) });
+      await vi.waitFor(async () => expect(await uploads.count()).toBe(2), SAVED);
+
+      // Newest first. Only the newest is the file that the editor shows.
+      const [second, first] = [uploads.nth(0), uploads.nth(1)];
+      const counts = (entry: Locator, message: MessageDescriptor, count: number) =>
+        entry.getByText(uiText(message, { count }), { exact: true });
+      await counts(second, fileHistoryMessages.stringsAdded, 1).waitFor();
+      await counts(second, fileHistoryMessages.stringsChanged, 1).waitFor();
+      await counts(second, fileHistoryMessages.stringsRemoved, 1).waitFor();
+      await counts(first, fileHistoryMessages.stringsAdded, 3).waitFor();
+      const current = uiText(fileHistoryMessages.current);
+      await second.getByText(current, { exact: true }).waitFor();
+      expect(await first.getByText(current, { exact: true }).count()).toBe(0);
+
+      for (const [entry, content] of [
+        [first, versions[0]],
+        [second, versions[1]],
+      ] as const) {
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          button(entry, uiText(fileHistoryMessages.download)).click(),
+        ]);
+        expect(download.suggestedFilename()).toBe(name);
+        expect(await readFile(await download.path(), "utf8")).toBe(content);
+      }
     },
     TIMEOUT,
   );

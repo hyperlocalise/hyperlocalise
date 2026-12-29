@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LanguageRoute } from "@/components/ui/language";
 import { Rows } from "@/components/ui/layout/rows";
@@ -39,10 +40,18 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 
-import { isEvalWorking, type EvalJudgeCheck, type EvalSummary, type NamedEvalRun } from "./eval";
+import {
+  isEvalWorking,
+  isMissingStrings,
+  isWinningModel,
+  type EvalJudgeCheck,
+  type EvalSummary,
+  type NamedEvalRun,
+} from "./eval";
 import { EvalBadge } from "./eval-badges";
 import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
+import { UseWinningModel, type WinningModel } from "./use-winning-model";
 
 const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
   queue_unavailable: messages.queue_unavailable,
@@ -60,6 +69,8 @@ export function EvalReport({
   onCancel,
   formatModel,
   reviewLink,
+  reviewUrl,
+  winner,
   children,
 }: {
   /** Undefined while it loads. */
@@ -71,6 +82,10 @@ export function EvalReport({
   /** Turns `openai/gpt-6-luna` into a name. */
   formatModel: (model: string) => string;
   reviewLink: ReactElement;
+  /** The whole address of the same page, to send to people who can approve the translations. */
+  reviewUrl: string;
+  /** Lets people use the new model. Left out while that isn't known, or when it isn't possible. */
+  winner?: WinningModel;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
 }) {
@@ -150,15 +165,32 @@ export function EvalReport({
             }
             description={<OutcomeReason summary={run.summary} />}
             actions={
-              <Button
-                variant={judgeCheck.status === "unchecked" ? "default" : "outline"}
-                render={reviewLink}
-              >
-                <FormattedMessage {...messages.review} />
-              </Button>
+              <>
+                <CopyButton value={reviewUrl} size="default">
+                  <FormattedMessage {...messages.copyReviewLink} />
+                </CopyButton>
+                <Button
+                  variant={
+                    judgeCheck.status === "unchecked" && judgeCheck.possible !== false
+                      ? "default"
+                      : "outline"
+                  }
+                  render={reviewLink}
+                >
+                  <FormattedMessage {...messages.review} />
+                </Button>
+              </>
             }
           >
             <JudgeCheck check={judgeCheck} judge={formatModel(run.judgeModel)} />
+            {winner && isWinningModel(loaded) ? (
+              <UseWinningModel
+                model={formatModel(candidate.model)}
+                locale={testSet.targetLocale}
+                emphasis={judgeCheck.status === "trusted"}
+                winner={winner}
+              />
+            ) : null}
           </Section>
           <VersionTable evalRun={loaded} summary={run.summary} formatModel={formatModel} />
         </>
@@ -216,6 +248,14 @@ const percent = (intl: IntlShape, share: number) =>
 function OutcomeReason({ summary }: { summary: EvalSummary }) {
   const intl = useIntl();
   const { outcome, winRate, passMark, baseline, candidate } = summary;
+  if (outcome === "too_few" && isMissingStrings(summary)) {
+    return (
+      <FormattedMessage
+        {...messages.notComparedWhy}
+        values={{ compared: summary.compared, strings: summary.strings }}
+      />
+    );
+  }
   if (outcome === "too_few") {
     return (
       <FormattedMessage
@@ -239,6 +279,7 @@ function OutcomeReason({ summary }: { summary: EvalSummary }) {
 function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) {
   const intl = useIntl();
   const { status, choices, choicesNeeded } = check;
+  const canCheck = status === "unchecked" && check.possible !== false;
   const agreement = percent(intl, check.agreement);
   const progress = intl.formatMessage(messages.judgeProgress, { choices, needed: choicesNeeded });
   return (
@@ -250,20 +291,27 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
       <AlertDescription>
         <Rows spacing="1.5u">
           <Text size="small">
-            {status === "unchecked" ? (
+            {canCheck ? (
               <FormattedMessage
                 {...messages.judgeUnchecked}
                 values={{ left: Math.max(1, choicesNeeded - choices) }}
               />
+            ) : status === "unchecked" ? (
+              <FormattedMessage {...messages.judgeCannotBeChecked} />
             ) : (
               <FormattedMessage
                 {...(status === "trusted" ? messages.judgeTrusted : messages.judgeNotTrusted)}
                 values={{ agreement, choices }}
               />
             )}{" "}
+            {check.people ? (
+              <>
+                <FormattedMessage {...messages.people} values={{ people: check.people }} />{" "}
+              </>
+            ) : null}
             <FormattedMessage {...messages.judgeModel} values={{ model: judge }} />
           </Text>
-          {status === "unchecked" ? (
+          {canCheck ? (
             <Rows spacing="0.5u">
               <Meter
                 label={intl.formatMessage(messages.judgeTitle)}
@@ -299,10 +347,27 @@ function VersionTable({
   ] as const;
   type Role = (typeof roles)[number];
 
-  const rows: { key: keyof typeof messages; value: (role: Role) => ReactNode }[] = [
+  const { references } = summary;
+  const rows: {
+    key: keyof typeof messages;
+    note?: ReactNode;
+    value: (role: Role) => ReactNode;
+  }[] = [
     { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
     { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
-    { key: "similarity", value: ({ result }) => percent(intl, result.similarity / 100) },
+    {
+      key: "similarity",
+      note:
+        references === undefined ? undefined : (
+          <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
+        ),
+      value: ({ result }) =>
+        references === 0 ? (
+          <FormattedMessage {...messages.notMeasured} />
+        ) : (
+          percent(intl, result.similarity / 100)
+        ),
+    },
     { key: "model", value: ({ version }) => formatModel(version.model) },
     { key: "examples", value: ({ version }) => intl.formatNumber(version.exampleCount) },
     {
@@ -361,10 +426,15 @@ function VersionTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map(({ key, value }) => (
+          {rows.map(({ key, note, value }) => (
             <TableRow key={key} alignY="top">
               <TableRowHeader weight="regular" tone="subtle" overflow="wrap">
                 <FormattedMessage {...messages[key]} />
+                {note ? (
+                  <Text size="xsmall" tone="subtle">
+                    {note}
+                  </Text>
+                ) : null}
               </TableRowHeader>
               {roles.map((role) => (
                 <TableCell key={role.role} overflow="anywhere">

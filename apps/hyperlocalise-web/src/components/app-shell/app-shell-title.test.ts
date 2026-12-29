@@ -593,7 +593,7 @@ describe("the path of every page", () => {
     ["glossaries/g1/concepts/c1/history", "[Glossaries] / [g1] / Concept history"],
     ["translation-memories/m1/settings", "[Translation Memories] / [m1] / Settings"],
     ["translation-memories/m1/analysis", "[Translation Memories] / [m1] / Match analysis"],
-    ["evals/e1/review", "[Evals] / Blind review"],
+    ["evals/e1/review", "Evals / Blind review"],
     ["hyperlab/experiments/new", "[Hyperlab] / [Experiments] / New experiment"],
     ["settings/integrations/storage", "[Settings] / [Integrations] / Storage"],
     ["integrations/canva/claim", "[Integrations] / Connect Canva"],

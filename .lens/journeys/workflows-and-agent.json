@@ -306,8 +306,7 @@
             {
               "id": "flow.chat.react",
               "title": "The agent reacts to your message, and shows the flags of the languages it takes on",
-              "who": "Anyone",
-              "missing": "No test yet."
+              "who": "Anyone"
             }
           ]
         }

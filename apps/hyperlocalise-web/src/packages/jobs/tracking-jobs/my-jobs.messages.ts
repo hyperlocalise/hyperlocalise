@@ -13,6 +13,12 @@
 import { defineMessages } from "react-intl";
 
 export const myJobsMessages = defineMessages({
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "fuZXKIAt3x",
+    description:
+      "View above My jobs, one of the two lists with how many of its jobs are not finished, such as Assigned to me 5",
+  },
   acceptOrDecline: {
     defaultMessage: "Accept or decline",
     id: "ny1A2QNpeX",
@@ -35,11 +41,6 @@ export const myJobsMessages = defineMessages({
     id: "isOysgRcix",
     description: "Link on an unclaimed job in My jobs to its page, where the reader can claim it",
   },
-  tabsAriaLabel: {
-    defaultMessage: "My jobs lists",
-    id: "F6V26YfJpm",
-    description: "Accessible label for the tabs that switch between assigned and created jobs",
-  },
   assignedTab: {
     defaultMessage: "Assigned to me",
     id: "qeeSJl75WM",
@@ -49,11 +50,6 @@ export const myJobsMessages = defineMessages({
     defaultMessage: "Created by me",
     id: "zirutH7PO0",
     description: "Section heading for jobs created by the current user",
-  },
-  activeCountAria: {
-    defaultMessage: "{count, plural, one {# active job} other {# active jobs}}",
-    id: "FkCZDI3RHO",
-    description: "Accessible label for the active-job count badge on a My Jobs tab",
   },
   sectionAttention: {
     defaultMessage: "Needs your attention",

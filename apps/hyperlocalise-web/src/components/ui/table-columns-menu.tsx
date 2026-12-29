@@ -13,9 +13,8 @@
  * Version 2.0 or later.
  */
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -34,6 +33,7 @@ import { tableColumnName, type TableControlledColumn } from "./table-column-head
 import { isColumnShown, orderColumns, showColumn } from "./table-column-layout";
 import { tableColumnsMessages as messages } from "./table-columns.messages";
 import type { TableLayoutState } from "./use-table-layout";
+import { ViewToolbarIconButton } from "./view-toolbar";
 
 /** Row size, which columns to show, and the way back, above a list whose columns people can change. */
 export function TableColumnsMenu({
@@ -46,6 +46,7 @@ export function TableColumnsMenu({
   /** What it stands beside: filters, or a `PropertyMenu`. */
   look?: "filter" | "property";
 }) {
+  const intl = useIntl();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -53,12 +54,15 @@ export function TableColumnsMenu({
           look === "property" ? (
             <PropertyPill icon={<ColumnsIcon />} />
           ) : (
-            <Button type="button" variant="quiet" size="compact" shape="pill" />
+            <ViewToolbarIconButton label={intl.formatMessage(messages.columns)} />
           )
         }
       >
-        {look === "property" ? null : <ColumnsIcon data-icon="inline-start" />}
-        <FormattedMessage {...messages.columns} />
+        {look === "property" ? (
+          <FormattedMessage {...messages.columns} />
+        ) : (
+          <ColumnsIcon aria-hidden />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" width="sm">
         <DropdownMenuGroup>

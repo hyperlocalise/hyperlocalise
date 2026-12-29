@@ -13,6 +13,7 @@
 import { z } from "zod";
 
 import { isValidAutomationTimeZone } from "@/lib/agents/automation-time-zones";
+import { syncCommitMessageSchema } from "@/lib/agents/content-sync/content-sync-types";
 import { optionalProjectIdSchema } from "@/lib/projects/identity/project-id";
 
 const branchPatternSchema = z
@@ -69,6 +70,8 @@ export const githubRepoAutomationWorkflowsSchema = z.object({
     .object({
       enabled: z.boolean().default(false),
       projectId: optionalProjectIdSchema,
+      /** The message of the commit and the title of the pull request; ours when empty. */
+      commitMessage: syncCommitMessageSchema.optional(),
     })
     .default({ enabled: false }),
   validation: githubRepoAutomationValidationWorkflowSchema,
@@ -90,7 +93,7 @@ export type GithubRepositoryAutomationSettings = z.infer<
 export type GithubRepositoryAutomationSettingsPartial = {
   workflows?: {
     pushSource?: { enabled?: boolean; projectId?: string };
-    pullTranslations?: { enabled?: boolean; projectId?: string };
+    pullTranslations?: { enabled?: boolean; projectId?: string; commitMessage?: string };
     validation?: { enabled?: boolean; blockOnFailure?: boolean };
   };
   trigger?: z.infer<typeof githubRepoAutomationTriggerSchema> | null;
@@ -113,6 +116,7 @@ const githubRepositoryAutomationSettingsPartialSchema = z.object({
         .object({
           enabled: z.boolean().optional(),
           projectId: optionalProjectIdSchema,
+          commitMessage: syncCommitMessageSchema.optional(),
         })
         .optional(),
       validation: z
@@ -170,6 +174,11 @@ export function mergeGithubRepositoryAutomationSettings(
         projectId:
           override.workflows?.pullTranslations?.projectId ??
           base.workflows.pullTranslations.projectId,
+        // Empty goes back to ours; left out keeps the saved one.
+        commitMessage:
+          (override.workflows?.pullTranslations?.commitMessage ??
+            base.workflows.pullTranslations.commitMessage) ||
+          undefined,
       },
       validation: {
         enabled: override.workflows?.validation?.enabled ?? base.workflows.validation.enabled,

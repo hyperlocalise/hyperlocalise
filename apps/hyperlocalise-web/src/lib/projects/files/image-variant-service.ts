@@ -180,6 +180,8 @@ export async function updateImageVariantStatus(input: {
   status: ProjectImageVariantStatus;
   actorUserId?: string | null;
   repositorySourceFileId?: string | null;
+  /** The caller cannot approve: an approved file stays as it is. */
+  keepApproved?: boolean;
   db?: typeof db;
 }): Promise<Result<typeof schema.projectImageVariants.$inferSelect, ImageVariantError>> {
   const database = input.db ?? db;
@@ -203,11 +205,16 @@ export async function updateImageVariantStatus(input: {
       reviewedAt,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectImageVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectImageVariants.id, existing.id),
+        input.keepApproved ? ne(schema.projectImageVariants.status, "approved") : undefined,
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    return err({ code: input.keepApproved ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
@@ -556,12 +563,15 @@ export async function localizeAndStoreImageVariant(input: {
         eq(schema.projectImageVariants.projectId, input.projectId),
         eq(schema.projectImageVariants.sourcePath, input.sourcePath),
         eq(schema.projectImageVariants.targetLocale, input.targetLocale),
+        // Generating took a while: someone may have approved the image meanwhile.
+        input.force ? undefined : ne(schema.projectImageVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    const latest = await getImageVariant(input);
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);
@@ -653,17 +663,22 @@ export async function replaceImageVariantBytes(input: {
           schema.projectImageVariants.storedFileId,
           input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
         ),
+        input.force ? undefined : ne(schema.projectImageVariants.status, "approved"),
       ),
     )
     .returning();
 
   if (!updated) {
-    const latest = input.baseStoredFileId === undefined ? null : await getImageVariant(input);
-    if (latest && latest.storedFileId !== currentStoredFileId) {
+    const latest = await getImageVariant(input);
+    if (
+      latest &&
+      input.baseStoredFileId !== undefined &&
+      latest.storedFileId !== currentStoredFileId
+    ) {
       // Someone else's save landed after this one was checked.
       return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
     }
-    return err({ code: "variant_not_found" });
+    return err({ code: latest?.status === "approved" ? "approved_locked" : "variant_not_found" });
   }
 
   return ok(updated);

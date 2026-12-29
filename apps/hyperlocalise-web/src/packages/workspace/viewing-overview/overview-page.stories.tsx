@@ -57,6 +57,14 @@ const meta = {
         {children}
       </a>
     ),
+    // The page shows its figures on this picture, so the stories do too.
+    metricsBackground: (
+      <img
+        src="/images/mesh/mesh-gradient-1784864145512.jpg"
+        alt=""
+        className="absolute inset-0 size-full object-cover"
+      />
+    ),
     overview: overviewFixture,
     adaptive: overviewDefaultStateFixture,
     automationsEnabled: true,
@@ -108,7 +116,8 @@ export const AtRisk: Story = {
       canvas.getByText("3 items need your attention across 2 projects."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^Assign: Checkout/ })).toBeInTheDocument();
-    await expect(canvas.getByText(/^Overdue, /)).toBeInTheDocument();
+    // The late job, and in the table the project that it belongs to.
+    await expect(canvas.getAllByText(/^Overdue, /).length).toBeGreaterThan(1);
   },
 };
 

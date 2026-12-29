@@ -156,6 +156,7 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       latestJobAt: "2026-03-18T12:15:00.000Z",
       openCount: 2,
       failedCount: 0,
+      nextDueAt: "2026-03-20T17:00:00.000Z",
       href: "/org/acme/projects/project_website",
     },
     {
@@ -194,6 +195,7 @@ export const overviewFixture: WorkspaceOverviewSnapshot = {
       latestJobAt: "2026-03-18T12:15:00.000Z",
       openCount: 1,
       failedCount: 1,
+      nextDueAt: "2026-03-16T09:00:00.000Z",
       href: "/org/acme/projects/project_docs",
     },
   ],

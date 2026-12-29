@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { NoValue } from "@/components/ui/no-value";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactElement, ReactNode } from "react";
@@ -32,7 +33,7 @@ import {
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
 import { useTableLayout } from "@/components/ui/use-table-layout";
-import { ViewToolbar, ViewToolbarControls, ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { NothingFound } from "@/components/ui/nothing-found";
 import type {
   HyperlabExperimentListItem,
@@ -100,7 +101,6 @@ export function HyperlabExperimentsPage({
     <HyperlabPageShell
       testId="page-hyperlab-experiments"
       title={intl.formatMessage(experimentPageMessages.experimentsTitle)}
-      actions={isEmpty ? null : createAction}
     >
       {loaded.error ? <HyperlabLoadError error={loaded.error} onRetry={loaded.onRetry} /> : null}
       {loaded.isPending ? <HyperlabLoadingRows /> : null}
@@ -114,38 +114,43 @@ export function HyperlabExperimentsPage({
       ) : null}
       {experiments.length > 0 ? (
         <>
-          <ViewToolbar variant="page">
-            <ViewToolbarViews
-              views={[
-                {
-                  id: "all",
-                  kind: "system",
-                  label: intl.formatMessage(messages.viewAll),
-                },
-                ...EXPERIMENT_STATES.map((state) => ({
-                  id: state,
-                  kind: "system" as const,
-                  label: intl.formatMessage(EXPERIMENT_STATE_MESSAGES[state]),
-                })),
-              ]}
-              selectedViewId={filters.state}
-              onSelectView={(view) =>
-                updateFilters({
-                  ...filters,
-                  state: EXPERIMENT_STATES.find((state) => state === view) ?? "all",
-                })
-              }
-            />
-            <ViewToolbarControls>
-              <ScopeSelect
-                experiments={experiments}
-                distributions={distributions}
-                projectId={filters.projectId}
-                onChange={(projectId) => updateFilters({ ...filters, projectId })}
+          <ListToolbar
+            views={
+              <ViewToolbarViews
+                views={[
+                  {
+                    id: "all",
+                    kind: "system",
+                    label: intl.formatMessage(messages.viewAll),
+                  },
+                  ...EXPERIMENT_STATES.map((state) => ({
+                    id: state,
+                    kind: "system" as const,
+                    label: intl.formatMessage(EXPERIMENT_STATE_MESSAGES[state]),
+                  })),
+                ]}
+                selectedViewId={filters.state}
+                onSelectView={(view) =>
+                  updateFilters({
+                    ...filters,
+                    state: EXPERIMENT_STATES.find((state) => state === view) ?? "all",
+                  })
+                }
               />
-              <TableColumnsMenu columns={columns} table={table} />
-            </ViewToolbarControls>
-          </ViewToolbar>
+            }
+            controls={
+              <>
+                <ScopeSelect
+                  experiments={experiments}
+                  distributions={distributions}
+                  projectId={filters.projectId}
+                  onChange={(projectId) => updateFilters({ ...filters, projectId })}
+                />
+                <TableColumnsMenu columns={columns} table={table} />
+              </>
+            }
+            actions={createAction}
+          />
           {visible.length === 0 ? (
             <NothingFound
               things="experiments"
@@ -158,6 +163,8 @@ export function HyperlabExperimentsPage({
               columns={columns}
               table={table}
               rows={visible}
+              things="experiments"
+              resetKey={JSON.stringify(filters)}
               getRowId={(experiment) => experiment.id}
             />
           )}

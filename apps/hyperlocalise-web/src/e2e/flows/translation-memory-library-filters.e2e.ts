@@ -26,7 +26,7 @@ import { translationMemoriesPageViewMessages as pageMessages } from "@/packages/
 import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { nothingFoundTitles } from "@/components/ui/nothing-found.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -119,7 +119,7 @@ function library(page: Page) {
 
 function searchBox(page: Page) {
   return library(page).getByRole("searchbox", {
-    name: uiText(workspaceListHeaderMessages.search),
+    name: uiText(listToolbarMessages.search),
   });
 }
 

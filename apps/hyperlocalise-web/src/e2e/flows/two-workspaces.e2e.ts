@@ -166,11 +166,17 @@ async function goSvcStatus(
 }
 
 /**
- * Connects an MCP client as `member` for that member's workspace, through the `organizationSlug`
- * the authorize route accepts, so the consent page offers only that one. The browser must be signed
- * out.
+ * Sends an MCP client's sign-in request to the browser, as `member` of the workspace they open,
+ * and lets `answerConsent` answer the consent page. Returns the access token, or the error the
+ * client gets instead. `organizationSlug` is the only workspace to offer. The browser must be
+ * signed out.
  */
-async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
+async function requestMcpAccess(
+  page: Page,
+  member: EmulatorIdentity,
+  answerConsent: () => Promise<void>,
+  organizationSlug?: string,
+): Promise<{ accessToken: string } | { error: string }> {
   let receive: (url: URL) => void;
   const received = new Promise<URL>((resolve) => {
     receive = resolve;
@@ -208,18 +214,22 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
       scope: "mcp",
       state,
     });
-    authorizationUrl.searchParams.set("organizationSlug", member.organizationSlug);
+    if (organizationSlug) {
+      authorizationUrl.searchParams.set("organizationSlug", organizationSlug);
+    }
     await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
     await submitEmulatorLogin(page, member.email, member.workosOrganizationId);
 
-    const allow = page.getByRole("button", { name: uiText(mcpOauthConsentMessages.allow) });
-    await allow.waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText(member.organizationName, { exact: true }).waitFor({ state: "visible" });
+    await consentButton(page, "allow").waitFor({ state: "visible", timeout: 30_000 });
     await Promise.all([
       page.waitForURL((url) => url.href.startsWith(redirectUri), { timeout: 30_000 }),
-      allow.click(),
+      answerConsent(),
     ]);
     const answer = (await received).searchParams;
+    const error = answer.get("error");
+    if (error && answer.get("state") === state) {
+      return { error };
+    }
     const authorizationCode = answer.get("code");
     if (!authorizationCode || answer.get("state") !== state) {
       throw new Error(`The browser came back without a code for this sign-in: ${answer}`);
@@ -231,7 +241,7 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
       codeVerifier,
       redirectUri,
     });
-    return tokens.access_token;
+    return { accessToken: tokens.access_token };
   } finally {
     server.close();
     server.closeAllConnections();
@@ -239,6 +249,34 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
       .delete(schema.mcpOAuthClients)
       .where(eq(schema.mcpOAuthClients.clientId, clientInformation.client_id));
   }
+}
+
+function consentButton(page: Page, answer: "allow" | "deny") {
+  return page.getByRole("button", {
+    name: uiText(mcpOauthConsentMessages[answer]),
+    exact: true,
+  });
+}
+
+/**
+ * Connects an MCP client as `member` for that member's workspace, through the `organizationSlug`
+ * the authorize route accepts, so the consent page offers only that one. The browser must be signed
+ * out.
+ */
+async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
+  const answer = await requestMcpAccess(
+    page,
+    member,
+    async () => {
+      await page.getByText(member.organizationName, { exact: true }).waitFor({ state: "visible" });
+      await consentButton(page, "allow").click();
+    },
+    member.organizationSlug,
+  );
+  if ("error" in answer) {
+    throw new Error(`The sign-in was refused: ${answer.error}`);
+  }
+  return answer.accessToken;
 }
 
 /** Opens the workspace menu at the top of the sidebar. */
@@ -484,6 +522,60 @@ describe("a person in two workspaces", () => {
       } finally {
         await mcpBrowser.close();
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey dev.assistant.workspace
+  it(
+    "asks which workspace an assistant may work in, and gives it none when the person says no",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const { a, b, inA, inB, userId } = await provisionTwoWorkspaces(page);
+      const countSessions = async () => ({
+        a: await countMcpSessions(a.project.organizationId, userId),
+        b: await countMcpSessions(b.project.organizationId, userId),
+      });
+
+      // The picker starts on the workspace the person has open, A, and offers both.
+      const picker = page.getByRole("combobox", {
+        name: uiText(mcpOauthConsentMessages.workspaceLabel),
+      });
+      const expectOpenWorkspace = () =>
+        vi.waitFor(async () => {
+          expect(await picker.innerText()).toContain(inA.organizationName);
+        }, 30_000);
+
+      const refused = await requestMcpAccess(page, inA, async () => {
+        await expectOpenWorkspace();
+        await consentButton(page, "deny").click();
+      });
+      expect(refused).toEqual({ error: "access_denied" });
+      expect(await countSessions()).toEqual({ a: 0, b: 0 });
+
+      await page.context().clearCookies();
+      const allowed = await requestMcpAccess(page, inA, async () => {
+        await expectOpenWorkspace();
+        await picker.click();
+        const options = page.getByRole("option");
+        await options.first().waitFor({ state: "visible", timeout: 30_000 });
+        expect(await options.allInnerTexts()).toEqual([
+          expect.stringContaining(inA.organizationName),
+          expect.stringContaining(inB.organizationName),
+        ]);
+        await options.filter({ hasText: inB.organizationName }).click();
+        await vi.waitFor(async () => {
+          expect(await picker.innerText()).toContain(inB.organizationName);
+        }, 30_000);
+        await consentButton(page, "allow").click();
+      });
+      if ("error" in allowed) {
+        throw new Error(`The sign-in was refused: ${allowed.error}`);
+      }
+      // The assistant sees the chosen workspace only, though A is the one that is open.
+      expect(await listMcpProjects(allowed.accessToken)).toEqual([b.project.projectId]);
+      expect(await countSessions()).toEqual({ a: 0, b: 1 });
     },
     TEST_TIMEOUT_MS,
   );
