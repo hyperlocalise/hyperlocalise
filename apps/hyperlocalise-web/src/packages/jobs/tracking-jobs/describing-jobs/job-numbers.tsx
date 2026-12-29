@@ -79,7 +79,7 @@ export function JobProgress({ job }: { job: TrackedJob }) {
                 })}
                 segments={[
                   { value: approved, tone: "positive" },
-                  { value: translated - approved, tone: "primary" },
+                  { value: translated - approved, tone: "warning" },
                 ]}
               />
             </Box>

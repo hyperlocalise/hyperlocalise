@@ -29,7 +29,8 @@ import { percentDone } from "@/lib/primitives/percent-done";
 
 import { contentEditorPushProgressMessages as messages } from "./push-progress.messages";
 
-const TRANSLATED_TEXT_CLASS = "text-info";
+// All that is translated, approved or not, so not amber: amber waits for review.
+const TRANSLATED_TEXT_CLASS = "text-foreground";
 const APPROVED_TEXT_CLASS = "text-success";
 
 function clampPercent(value: number) {
@@ -57,7 +58,7 @@ function ContentEditorPushProgressBar({
       })}
       segments={[
         { value: approved, tone: "positive" },
-        { value: translated - approved, tone: "primary" },
+        { value: translated - approved, tone: "warning" },
       ]}
     />
   );
@@ -171,7 +172,7 @@ export function ContentEditorPushProgressLegend() {
   return (
     <Row spacing="1.5u" alignY="center" width="auto" textSize="xsmall">
       <Row spacing="0.5u" alignY="center" width="auto">
-        <MeterSwatch tone="primary" />
+        <MeterSwatch tone="warning" />
         <FormattedMessage {...messages.translated} />
       </Row>
       <Row spacing="0.5u" alignY="center" width="auto">

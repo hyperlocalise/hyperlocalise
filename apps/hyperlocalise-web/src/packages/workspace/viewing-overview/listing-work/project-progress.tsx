@@ -97,7 +97,7 @@ export function OverviewProjectProgress({
           })}
           segments={[
             { value: progress.approvedPercent, tone: "positive" },
-            { value: progress.awaitingPercent, tone: "primary" },
+            { value: progress.awaitingPercent, tone: "warning" },
           ]}
         />
       ) : null}
@@ -129,7 +129,7 @@ export function OverviewProjectProgress({
               })}
             </LegendItem>
             {progress.awaitingPercent > 0 ? (
-              <LegendItem tone="primary">
+              <LegendItem tone="warning">
                 {intl.formatMessage(messages.awaitingPercent, {
                   percent: percentDone(progress.awaitingPercent),
                 })}
