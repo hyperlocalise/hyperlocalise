@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/evals"
@@ -150,12 +151,19 @@ func TestEvalRunFromTestSetToBlindReview(t *testing.T) {
 		require.Len(t, answer["testSets"], 1)
 	}
 
+	require.Contains(t, one, "costs")
+	export := workspaceRequest(t, c.h, c.scope, http.MethodGet, c.scope.OrgPath("/evals/runs/"+runID+"/export"), "")
+	require.Equal(t, http.StatusOK, export.Code)
+	require.Equal(t, "text/csv; charset=utf-8", export.Header().Get("Content-Type"))
+	require.Contains(t, export.Header().Get("Content-Disposition"), ".csv")
+	require.Equal(t, 41, strings.Count(export.Body.String(), "\r\n"))
+
 	require.Subset(t, c.call(http.MethodPost, "/runs/"+runID+"/cancel", "", http.StatusOK)["run"], map[string]any{"status": "cancelled"})
 	c.call(http.MethodPost, "/runs/"+runID+"/cancel", "", http.StatusConflict)
 
 	// Another workspace sees nothing of it.
 	stranger, _ := newEvalClient(t, "admin")
-	for _, path := range []string{"", "/results", "/blind-pairs"} {
+	for _, path := range []string{"", "/results", "/blind-pairs", "/export"} {
 		stranger.call(http.MethodGet, "/runs/"+runID+path, "", http.StatusNotFound)
 	}
 	stranger.call(http.MethodPost, "/runs/"+runID+"/cancel", "", http.StatusNotFound)

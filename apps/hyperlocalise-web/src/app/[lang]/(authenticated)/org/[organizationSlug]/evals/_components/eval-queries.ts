@@ -69,10 +69,13 @@ export function useEvalRunQuery(organizationSlug: string, runId: string, enabled
   return useQuery({
     queryKey: evalQueryKeys.run(organizationSlug, runId),
     queryFn: async () => {
-      const { run, judgeCheck, ...parts } = await client.evals.getRun(organizationSlug, runId);
+      const { run, judgeCheck, costs, ...parts } = await client.evals.getRun(
+        organizationSlug,
+        runId,
+      );
       const [named] = nameEvalRuns([run], parts);
       if (!named) throw new Error("eval_parts_missing");
-      return { ...named, judgeCheck };
+      return { ...named, judgeCheck, costs };
     },
     enabled: enabled && !loading,
     refetchInterval: ({ state }) =>

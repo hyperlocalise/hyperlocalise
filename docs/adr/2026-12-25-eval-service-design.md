@@ -26,6 +26,8 @@ The candidate is **better** when its share of the pairs with a winner is one tha
 
 People check the judge. They see pairs in a hidden, changing order and choose. After 50 choices, a judge that agrees with them less than 70% of the time is marked as not trusted. An eval with fewer than 63 judged winners needs choices on 80% of them, and at least 20, because people find some pairs equal and those don't count.
 
+The result also shows the **editing effort**: how much of the text a translator would have had to change to get to the approved translations, on strings whose approved text a person wrote or changed. The **cost** of 1,000 words comes from what the workspace's last jobs on each model were charged. A model the workspace hasn't used has no cost, because customer prices aren't in this repository.
+
 ### The work
 
 go-svc has the web app's API (`/v1/orgs/{organizationSlug}/evals`), the public API has `/v1/evals` for API keys with `evals:read` or `evals:write`, and both write runs through `internal/evals`. `apps/eval-lambda` does the work, fed by one SQS queue:

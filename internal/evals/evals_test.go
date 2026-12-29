@@ -117,6 +117,21 @@ func TestSummarize(t *testing.T) {
 	})
 }
 
+func TestEditEffortCountsLongStringsForMore(t *testing.T) {
+	answer := func(text string, similarity int) *Answer {
+		return &Answer{Text: text, Status: promptctx.SegmentAccepted, Similarity: similarity}
+	}
+	summary := summarize(3, []result{
+		{Baseline: answer("ab", 0), Candidate: answer("abc", 100), Winner: Candidate, ReferenceLength: 10},
+		{Baseline: answer(strings.Repeat("é", 90), 90), Candidate: answer("a", 100), Winner: Candidate, ReferenceLength: 80},
+		{Baseline: answer("a", 0), Candidate: answer("a", 0), Winner: Tie, ReferenceLength: 500, ReferenceFromAI: true},
+	}, ChunkUsage{})
+	require.InDelta(t, 19, summary.Baseline.EditEffort, 0.001)
+	require.InDelta(t, 45, summary.Baseline.Similarity, 0.001)
+	require.Equal(t, []any{0, 2, 0.0, 2}, []any{summary.Baseline.Unedited, summary.Candidate.Unedited, summary.Candidate.EditEffort, summary.References})
+	require.Zero(t, summarize(1, nil, ChunkUsage{}).Baseline.EditEffort)
+}
+
 func TestCheckJudge(t *testing.T) {
 	require.Equal(t, JudgeUnchecked, checkJudge(200, 49, 49).Status)
 	require.Equal(t, JudgeTrusted, checkJudge(200, 50, 35).Status)

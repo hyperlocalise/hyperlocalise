@@ -126,6 +126,8 @@ type result struct {
 	FailureCode     string
 	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
 	ReferenceFromAI bool
+	// ReferenceLength is how many characters the approved text has. Only endRun reads it.
+	ReferenceLength int
 }
 
 // settled reports whether the string needs no more work.
@@ -336,7 +338,7 @@ select s.string_count from eval_runs r join eval_test_sets s on s.id = r.test_se
 		return Summary{}, fmt.Errorf("read usage: %w", err)
 	}
 	rows, err = tx.Query(ctx, `
-select coalesce(e.winner, ''), coalesce(e.failure_code, ''), coalesce(e.problem, ''), e.baseline, e.candidate, `+referenceFromAI+`
+select coalesce(e.winner, ''), coalesce(e.failure_code, ''), coalesce(e.problem, ''), e.baseline, e.candidate, `+referenceFromAI+`, char_length(t.reference_text)
 from eval_results e join eval_test_strings t on t.id = e.test_string_id
 where e.run_id = $1::uuid`, runID)
 	if err != nil {
@@ -344,7 +346,7 @@ where e.run_id = $1::uuid`, runID)
 	}
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (result, error) {
 		var r result
-		err := row.Scan(&r.Winner, &r.FailureCode, &r.Problem, &r.Baseline, &r.Candidate, &r.ReferenceFromAI)
+		err := row.Scan(&r.Winner, &r.FailureCode, &r.Problem, &r.Baseline, &r.Candidate, &r.ReferenceFromAI, &r.ReferenceLength)
 		return r, err
 	})
 	if err != nil {

@@ -20,6 +20,7 @@ import {
   testSet,
   unchecked,
 } from "./comparing-versions.fixture";
+import type { EvalVersionSummary } from "./eval";
 import { EvalReport } from "./eval-report";
 import { EvalStrings } from "./eval-strings";
 
@@ -56,6 +57,7 @@ const meta = {
         filter="all"
         onFilterChange={fn()}
         loadingMore={false}
+        onExport={fn(async () => {})}
       />
     ),
   },
@@ -77,6 +79,13 @@ export const Default: Story = {
     await expect(args.winner?.onUse).toHaveBeenCalledOnce();
     await expect(canvas.getByText(/Based on 214 strings/)).toBeInTheDocument();
     await expect(canvas.getByText(/AI draft, approved without changes/)).toBeInTheDocument();
+    await expect(canvas.getByRole("row", { name: /^Editing effort/ })).toHaveTextContent(
+      /31%.*18%/,
+    );
+    await expect(canvas.getByText("121 of 214")).toBeInTheDocument();
+    await expect(canvas.getByRole("row", { name: /^Cost of 1,000 words/ })).toHaveTextContent(
+      /0\.084.*Not known until you translate files/,
+    );
     await expect(canvas.getByRole("row", { name: /^Why it lost/ })).toHaveTextContent(
       /Terminology: 48.*Style: 39.*Style: 31/,
     );
@@ -147,13 +156,29 @@ export const JudgeCannotBeChecked: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/too few strings to check/)).toBeInTheDocument();
     await expect(canvas.queryByRole("meter")).not.toBeInTheDocument();
-    await expect(canvas.getAllByText("Not measured")).toHaveLength(2);
+    await expect(canvas.getAllByText("Not measured")).toHaveLength(4);
   },
 };
 
-/** An eval from before closeness left out AI drafts. */
+const withoutNewFigures = (summary: EvalVersionSummary): EvalVersionSummary => ({
+  ...summary,
+  editEffort: undefined,
+  unedited: undefined,
+  problems: undefined,
+});
+
+/** An eval from before the editing effort and the reasons were measured. */
 export const OlderEval: Story = {
-  args: { loaded: report({ summary: { ...betterSummary, references: undefined } }) },
+  args: {
+    loaded: report({
+      summary: {
+        ...betterSummary,
+        references: undefined,
+        baseline: withoutNewFigures(betterSummary.baseline),
+        candidate: withoutNewFigures(betterSummary.candidate),
+      },
+    }),
+  },
   play: async ({ canvas }) => {
     await expect(canvas.queryByText(/translated or edited/)).not.toBeInTheDocument();
     await expect(canvas.getByText("84%")).toBeInTheDocument();

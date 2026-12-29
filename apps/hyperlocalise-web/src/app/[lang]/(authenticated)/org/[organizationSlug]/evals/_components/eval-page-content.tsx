@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
+import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { isEvalWorking, type EvalStringFilter } from "@/packages/ai/comparing-versions/eval";
@@ -74,6 +75,12 @@ export function EvalPageContent({
           onFilterChange={setFilter}
           onMore={stringsQuery.hasNextPage ? () => void stringsQuery.fetchNextPage() : undefined}
           loadingMore={stringsQuery.isFetchingNextPage}
+          onExport={async () =>
+            saveGoSvcDownload(
+              await withGoSvcErrorReason(client.evals.exportRun(organizationSlug, runId)),
+              "eval.csv",
+            )
+          }
         />
       ) : null}
     </EvalReport>

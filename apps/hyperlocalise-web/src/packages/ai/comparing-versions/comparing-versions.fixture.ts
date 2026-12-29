@@ -65,6 +65,8 @@ export const betterSummary: EvalSummary = {
     wins: 62,
     broken: 9,
     similarity: 71.4,
+    editEffort: 31.2,
+    unedited: 74,
     problems: { terminology: 48, style: 39, fluency: 17, meaning: 6 },
     usage: { calls: 304, inputTokens: 482_100, outputTokens: 9_830, milliseconds: 1_276_800 },
   },
@@ -72,6 +74,8 @@ export const betterSummary: EvalSummary = {
     wins: 116,
     broken: 3,
     similarity: 83.9,
+    editEffort: 17.5,
+    unedited: 121,
     problems: { style: 31, fluency: 14, meaning: 9 },
     usage: { calls: 303, inputTokens: 914_500, outputTokens: 9_610, milliseconds: 1_848_300 },
   },
@@ -106,6 +110,7 @@ export function namedRun(changes: Partial<EvalRun> = {}): NamedEvalRun {
     baseline: baselineVersion,
     candidate: candidateVersion,
     testSet,
+    costs: { baseline: 0.084, candidate: null },
   };
 }
 

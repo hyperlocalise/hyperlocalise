@@ -175,6 +175,43 @@ export const evalReportMessages = defineMessages({
     description:
       "Under the row with the closeness to the approved translations: which strings it rests on",
   },
+  editEffort: {
+    defaultMessage: "Editing effort",
+    id: "Amo/Qno7yC",
+    description:
+      "Row: how much of a version's text a translator would have to change to get to the approved translations, as a percentage",
+  },
+  editEffortNote: {
+    defaultMessage:
+      "{count, plural, =0 {None of the strings is known to be translated or edited by a person} one {How much of the text to change to get to the approved translation. Based on # string that a person translated or edited} other {How much of the text to change to get to the approved translations. Based on # strings that a person translated or edited}}",
+    id: "92/9Fvgj9f",
+    description: "Under the row with the editing effort: what it means, and what it rests on",
+  },
+  unedited: {
+    defaultMessage: "Right without editing",
+    id: "GfCBQ9oczN",
+    description: "Row: how many of a version's translations are the same as the approved ones",
+  },
+  uneditedOf: {
+    defaultMessage: "{unedited, number} of {count, number}",
+    id: "ZECXSrHrUh",
+    description: "How many translations needed no editing, out of all that were measured",
+  },
+  cost: {
+    defaultMessage: "Cost of 1,000 words",
+    id: "7ZG6tXqO07",
+    description: "Row: what translating 1,000 source words costs with a version's model",
+  },
+  costNote: {
+    defaultMessage: "From what your last file translations with each model cost",
+    id: "QVnIYi5azG",
+    description: "Under the row with the costs: where they come from",
+  },
+  costUnknown: {
+    defaultMessage: "Not known until you translate files with this model",
+    id: "OgZnTvxMaD",
+    description: "In place of the cost of a model that the workspace hasn't used yet",
+  },
   notMeasured: {
     defaultMessage: "Not measured",
     id: "QxfjLkX/LR",

@@ -53,6 +53,13 @@ export type EvalVersionSummary = {
   broken: number;
   /** From 0 to 100: how close the translations are to the approved ones (`references`). */
   similarity: number;
+  /**
+   * From 0 to 100: how much of the text a translator would have had to change to get to the
+   * approved translations (`references`). Left out by older evals.
+   */
+  editEffort?: number;
+  /** How many of those strings needed no change. */
+  unedited?: number;
   /** Why the judge picked the other version, and how often. Left out by older evals. */
   problems?: Partial<Record<EvalProblem, number>>;
   usage: EvalUsage;
@@ -113,6 +120,12 @@ export type EvalJudgeCheck = {
   people?: number;
 };
 
+/**
+ * US dollars for 1,000 words with each version's model, from the workspace's own past jobs. Null
+ * for a model without any.
+ */
+export type EvalCosts = { baseline: number | null; candidate: number | null };
+
 /** An eval with the names that its page shows. */
 export type NamedEvalRun = {
   run: EvalRun;
@@ -120,6 +133,8 @@ export type NamedEvalRun = {
   candidate: EvalVersion;
   testSet: EvalTestSet;
   judgeCheck?: EvalJudgeCheck;
+  /** Null while the eval works, and when both versions have the same model. */
+  costs?: EvalCosts | null;
 };
 
 export type EvalAnswer = {

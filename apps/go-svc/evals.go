@@ -66,6 +66,7 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 	route("GET /runs/{runId}", api.getRun)
 	route("POST /runs/{runId}/cancel", api.cancelRun)
 	route("GET /runs/{runId}/results", api.listResults)
+	route("GET /runs/{runId}/export", api.exportRun)
 	reviewRoute("GET /runs/{runId}/blind-pairs", api.listBlindPairs)
 	reviewRoute("PUT /runs/{runId}/choices/{stringId}", api.saveChoice)
 }
@@ -134,7 +135,16 @@ func (api *evalAPI) getRun(r *http.Request, actor workspaceActor) (any, int, err
 		return nil, 0, err
 	}
 	versions, sets, err := api.evals.RunParts(r.Context(), actor.organizationID, []evals.Run{run})
-	return map[string]any{"run": run, "judgeCheck": check, "versions": versions, "testSets": sets}, http.StatusOK, err
+	if err != nil {
+		return nil, 0, err
+	}
+	costs, err := api.evals.LoadCosts(r.Context(), actor.organizationID, run, versions)
+	return map[string]any{"run": run, "judgeCheck": check, "costs": costs, "versions": versions, "testSets": sets}, http.StatusOK, err
+}
+
+func (api *evalAPI) exportRun(r *http.Request, actor workspaceActor) (any, int, error) {
+	body, filename, err := api.evals.ExportCSV(r.Context(), actor.organizationID, r.PathValue("runId"))
+	return interchangeDownload{contentType: "text/csv; charset=utf-8", filename: filename, body: body}, http.StatusOK, err
 }
 
 func (api *evalAPI) cancelRun(r *http.Request, actor workspaceActor) (any, int, error) {

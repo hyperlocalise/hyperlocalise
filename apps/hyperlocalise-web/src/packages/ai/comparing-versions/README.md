@@ -17,5 +17,5 @@ approved. A run of such a comparison is an eval.
 choice, and the choices are what checks the AI judge.
 
 The app loads the evals and starts them, and it knows which models there are. A failure is thrown by
-`onStart`, `onCancel` or `onChoose` as an `Error` whose message is the reason, and the package shows
+`onStart`, `onCancel`, `onExport` or `onChoose` as an `Error` whose message is the reason, and the package shows
 it.

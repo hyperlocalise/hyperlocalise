@@ -12,12 +12,15 @@
  * Version 2.0 or later.
  */
 import { contentLang } from "@/lib/i18n/content-language";
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
@@ -45,6 +48,7 @@ export function EvalStrings({
   onFilterChange,
   onMore,
   loadingMore,
+  onExport,
 }: {
   /** Undefined while they load. */
   results: readonly EvalStringResult[] | undefined;
@@ -57,10 +61,41 @@ export function EvalStrings({
   /** Left out when every string is shown. */
   onMore?: () => void;
   loadingMore: boolean;
+  /** Saves every string as a file for spreadsheets. */
+  onExport: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const [exporting, setExporting] = useState(false);
+
+  async function exportAll() {
+    failure.clear();
+    setExporting(true);
+    try {
+      await onExport();
+    } catch (cause) {
+      failure.show(intl.formatMessage(messages.exportFailed), cause);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
-    <Section title={<FormattedMessage {...messages.title} />}>
+    <Section
+      title={<FormattedMessage {...messages.title} />}
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          pending={exporting}
+          onClick={() => void exportAll()}
+        >
+          <DownloadSimpleIcon />
+          <FormattedMessage {...messages.export} />
+        </Button>
+      }
+    >
+      {failure.notice}
       <SegmentedControl
         variant="pill"
         size="compact"

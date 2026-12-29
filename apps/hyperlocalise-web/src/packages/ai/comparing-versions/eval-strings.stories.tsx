@@ -30,6 +30,7 @@ const meta = {
     onFilterChange: fn(),
     onMore: fn(),
     loadingMore: false,
+    onExport: fn(async () => {}),
   },
 } satisfies Meta<typeof EvalStrings>;
 
@@ -46,8 +47,18 @@ export const Default: Story = {
     await expect(canvas.getAllByText(/^(Terminology|Style):/)).toHaveLength(2);
     await userEvent.click(canvas.getByRole("radio", { name: "Current is better" }));
     await expect(args.onFilterChange).toHaveBeenCalledWith("baseline");
+    await userEvent.click(canvas.getByRole("button", { name: "Export as CSV" }));
+    await expect(args.onExport).toHaveBeenCalledOnce();
     await userEvent.click(canvas.getByRole("button", { name: "Show more" }));
     await expect(args.onMore).toHaveBeenCalledOnce();
+  },
+};
+
+export const NotExported: Story = {
+  args: { onExport: fn(() => Promise.reject(new Error("Try again in a minute"))) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Export as CSV" }));
+    await expect(await canvas.findByText(/Couldn't export the strings/)).toBeInTheDocument();
   },
 };
 

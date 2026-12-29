@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -37,6 +38,11 @@ type VersionSummary struct {
 	// Similarity is the average closeness to the approved translations that a person wrote or
 	// changed, 0 to 100, and 0 when there are none (Summary.References).
 	Similarity float64 `json:"similarity"`
+	// EditEffort is how much of the text, 0 to 100, a translator would have had to change to get to
+	// the approved translations. It rests on the same strings, and long ones count for more.
+	EditEffort float64 `json:"editEffort"`
+	// Unedited is how many of those strings needed no change.
+	Unedited int `json:"unedited"`
 	// Problems counts why the judge picked the other version, where it said why.
 	Problems map[string]int `json:"problems"`
 	Usage    Usage          `json:"usage"`
@@ -46,6 +52,28 @@ type VersionSummary struct {
 func (v *VersionSummary) add(answer Answer) {
 	if !answer.passed() {
 		v.Broken++
+	}
+}
+
+// measure compares an answer with an approved translation that a person wrote or changed, of length
+// characters. It returns how much text there was to compare.
+func (v *VersionSummary) measure(answer Answer, length int) float64 {
+	size := float64(max(utf8.RuneCountInString(answer.Text), length))
+	v.Similarity += float64(answer.Similarity)
+	v.EditEffort += size * float64(100-answer.Similarity)
+	if answer.Similarity == 100 {
+		v.Unedited++
+	}
+	return size
+}
+
+// average turns the sums that measure made into averages.
+func (v *VersionSummary) average(strings int, size float64) {
+	if strings > 0 {
+		v.Similarity /= float64(strings)
+	}
+	if size > 0 {
+		v.EditEffort /= size
 	}
 }
 
@@ -90,6 +118,7 @@ func summarize(total int, results []result, usage ChunkUsage) Summary {
 	summary := Summary{Strings: total, Judge: usage.Judge, FailureCodes: map[string]int{}}
 	summary.Baseline.Usage, summary.Candidate.Usage = usage.Baseline, usage.Candidate
 	summary.Baseline.Problems, summary.Candidate.Problems = map[string]int{}, map[string]int{}
+	var baselineSize, candidateSize float64
 	for _, r := range results {
 		if r.FailureCode != "" {
 			summary.FailureCodes[r.FailureCode]++
@@ -112,14 +141,12 @@ func summarize(total int, results []result, usage ChunkUsage) Summary {
 		summary.Candidate.add(*r.Candidate)
 		if !r.ReferenceFromAI {
 			summary.References++
-			summary.Baseline.Similarity += float64(r.Baseline.Similarity)
-			summary.Candidate.Similarity += float64(r.Candidate.Similarity)
+			baselineSize += summary.Baseline.measure(*r.Baseline, r.ReferenceLength)
+			candidateSize += summary.Candidate.measure(*r.Candidate, r.ReferenceLength)
 		}
 	}
-	if summary.References > 0 {
-		summary.Baseline.Similarity /= float64(summary.References)
-		summary.Candidate.Similarity /= float64(summary.References)
-	}
+	summary.Baseline.average(summary.References, baselineSize)
+	summary.Candidate.average(summary.References, candidateSize)
 	decided := summary.Baseline.Wins + summary.Candidate.Wins
 	summary.PassMark = PassMark(decided)
 	if decided > 0 {

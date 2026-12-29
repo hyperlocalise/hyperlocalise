@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Estimate } from "@/components/ui/estimate";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LanguageRoute } from "@/components/ui/language";
 import { Rows } from "@/components/ui/layout/rows";
@@ -54,6 +55,9 @@ import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
 import { evalProblemMessages } from "./eval-problems.messages";
 import { UseWinningModel, type WinningModel } from "./use-winning-model";
+
+/** Two digits that count, because a model may cost less than a cent. */
+const COST_FORMAT = { style: "currency", currency: "USD", maximumSignificantDigits: 2 } as const;
 
 const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
   queue_unavailable: messages.queue_unavailable,
@@ -355,7 +359,7 @@ function Problems({ counts }: { counts: Partial<Record<EvalProblem, number>> }) 
 }
 
 function VersionTable({
-  evalRun: { baseline, candidate },
+  evalRun: { baseline, candidate, costs },
   summary,
   formatModel,
 }: {
@@ -371,26 +375,59 @@ function VersionTable({
   type Role = (typeof roles)[number];
 
   const { references } = summary;
-  const rows: {
+  type MeasureRow = {
     key: keyof typeof messages;
     note?: ReactNode;
     value: (role: Role) => ReactNode;
-  }[] = [
-    { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
-    { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
+  };
+  const measured = (value: ReactNode) =>
+    references === 0 ? <FormattedMessage {...messages.notMeasured} /> : value;
+  /** Older evals have it in place of the editing effort. */
+  const closeness: MeasureRow = {
+    key: "similarity",
+    note:
+      references === undefined ? undefined : (
+        <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
+      ),
+    value: ({ result }) => measured(percent(intl, result.similarity / 100)),
+  };
+  const editing: MeasureRow[] = [
     {
-      key: "similarity",
-      note:
-        references === undefined ? undefined : (
-          <FormattedMessage {...messages.similarityNote} values={{ count: references }} />
-        ),
+      key: "editEffort",
+      note: <FormattedMessage {...messages.editEffortNote} values={{ count: references ?? 0 }} />,
+      value: ({ result }) => measured(percent(intl, (result.editEffort ?? 0) / 100)),
+    },
+    {
+      key: "unedited",
       value: ({ result }) =>
-        references === 0 ? (
-          <FormattedMessage {...messages.notMeasured} />
-        ) : (
-          percent(intl, result.similarity / 100)
+        measured(
+          <FormattedMessage
+            {...messages.uneditedOf}
+            values={{ unedited: result.unedited ?? 0, count: references ?? 0 }}
+          />,
         ),
     },
+  ];
+  const rows: MeasureRow[] = [
+    { key: "wins", value: ({ result }) => intl.formatNumber(result.wins) },
+    { key: "broken", value: ({ result }) => intl.formatNumber(result.broken) },
+    ...(summary.baseline.editEffort === undefined ? [closeness] : editing),
+    ...(costs
+      ? [
+          {
+            key: "cost" as const,
+            note: <FormattedMessage {...messages.costNote} />,
+            value: ({ role }: Role) => {
+              const cost = costs[role];
+              return cost === null ? (
+                <FormattedMessage {...messages.costUnknown} />
+              ) : (
+                <Estimate value={cost} precision="exact" format={COST_FORMAT} />
+              );
+            },
+          },
+        ]
+      : []),
     // Older evals didn't ask the judge why.
     ...(summary.baseline.problems && summary.candidate.problems
       ? [

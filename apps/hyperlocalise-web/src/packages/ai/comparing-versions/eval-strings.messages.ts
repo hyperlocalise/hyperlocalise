@@ -60,6 +60,16 @@ export const evalStringsMessages = defineMessages({
     id: "jbGcKdDMQl",
     description: "Button that loads more strings",
   },
+  export: {
+    defaultMessage: "Export as CSV",
+    id: "IuwlR7G31G",
+    description: "Button that saves every string of an eval as a file for spreadsheets",
+  },
+  exportFailed: {
+    defaultMessage: "Couldn't export the strings",
+    id: "r3b9SypkZK",
+    description: "Shown when the file with the strings of an eval wasn't made. The reason follows",
+  },
   source: {
     defaultMessage: "Source",
     id: "IEWkhHjHde",
