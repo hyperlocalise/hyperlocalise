@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -59,7 +59,11 @@ function entryHref(
 }
 
 /** What happened to this project's releases, newest first, with links to each thing. */
-export function ReleasesActivityTab({ organizationSlug, projectId }: DistributionsScope) {
+export function ReleasesActivityTab({
+  organizationSlug,
+  projectId,
+  views,
+}: DistributionsScope & { views?: ReactNode }) {
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState<ReleaseActivityFilters>(() => ({
     ...EMPTY_ACTIVITY_FILTERS,
@@ -71,13 +75,12 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   const distributions = useOtaDistributionsQuery(organizationSlug, projectId).data?.distributions;
 
   // A failed older page keeps the entries already on screen.
-  if (!query.data || (query.isError && !query.isFetchNextPageError)) {
-    return <ReleasesLoadState query={query} />;
-  }
-
-  const { pages } = query.data;
+  const isReady = query.data && (!query.isError || query.isFetchNextPageError);
+  const pages = query.data?.pages ?? [];
   return (
     <ReleaseActivity
+      views={views}
+      instead={isReady ? undefined : <ReleasesLoadState query={query} />}
       entries={pages.flatMap((page) => page.activity)}
       people={pages[0]?.people ?? []}
       distributions={distributions}

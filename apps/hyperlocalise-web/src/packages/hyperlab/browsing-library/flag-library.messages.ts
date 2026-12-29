@@ -53,11 +53,6 @@ export const flagLibraryMessages = defineMessages({
     id: "KZKkDQY5kN",
     description: "Shown for an always-on setting without a value",
   },
-  flagCount: {
-    defaultMessage: "{count, plural, one {# flag} other {# flags}}",
-    id: "TnrljoJQAO",
-    description: "Number of flags in the library",
-  },
   manageKeys: {
     defaultMessage: "Manage Hyperlab API keys",
     id: "6GPx1JPJYH",

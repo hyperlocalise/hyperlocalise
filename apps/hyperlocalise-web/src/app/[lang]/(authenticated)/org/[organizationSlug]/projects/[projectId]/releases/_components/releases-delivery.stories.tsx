@@ -16,7 +16,9 @@ import { expect, screen, userEvent, within } from "storybook/test";
 
 import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
 import { liveDistribution } from "@/packages/releases/browsing-distributions/distribution.fixture";
+import { historyFixture } from "@/packages/releases/comparing-releases/release-comparisons.fixture";
 import { deliveryFixture } from "@/packages/releases/delivering-languages/distribution-delivery.fixture";
+import { nextReleaseFixture } from "@/packages/releases/reviewing-releases/release-review.fixture";
 
 import { hyperlabPopulatedMswHandlers } from "../../../../hyperlab/_components/hyperlab-msw-handlers";
 import { ReleasesOverviewPageContent } from "./releases-overview-page-content";
@@ -42,6 +44,10 @@ function handlers(delivery = deliveryFixture) {
         { status: 502 },
       ),
     ),
+    http.get(`${API}/dist_1/releases`, () =>
+      HttpResponse.json({ ...historyFixture, nextCursor: 5 }),
+    ),
+    http.get(`${API}/dist_1/review`, () => HttpResponse.json({ review: nextReleaseFixture })),
     http.get(`${API}/dist_1/impact`, () =>
       HttpResponse.json({ impact: { live: null, experiments: [] } }),
     ),
@@ -61,7 +67,7 @@ const at = (view: string) => ({
 const meta = {
   title: "App/Releases/Delivery",
   component: ReleasesOverviewPageContent,
-  parameters: { layout: "fullscreen", msw: { handlers: handlers() }, ...at("delivery") },
+  parameters: { layout: "fullscreen", msw: { handlers: handlers() }, ...at("overview") },
   args: {
     organizationSlug: "acme",
     projectId: "project_1",
@@ -115,9 +121,11 @@ export const TurnLanguageOff: Story = {
     await userEvent.click(await canvas.findByRole("switch", { name: /Apps can load French/ }));
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole("button", { name: /^Turn off French/ }));
-    await expect(await canvas.findByText("Saved")).toBeInTheDocument();
     await expect(
-      canvas.getByText("Apps stop loading it after their next refresh."),
+      await canvas.findByText("Saved", { selector: "[data-slot=done-mark]" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByText(/^Apps stop loading French .*after their next refresh\.$/),
     ).toBeInTheDocument();
   },
 };
@@ -133,7 +141,8 @@ export const TurnOffQuestion: Story = {
 
 export const DisplayName: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click((await canvas.findAllByRole("button", { name: /display name/i }))[0]!);
+    await userEvent.click(await canvas.findByRole("button", { name: /^Actions for French/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit display name" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByRole("textbox", { name: "Display name" }), " (France)");
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));

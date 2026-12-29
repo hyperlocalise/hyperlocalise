@@ -50,11 +50,6 @@ export const releasesActivityMessages = defineMessages({
     id: "3OblIyBnNX",
     description: "Accessible label for the activity category filter",
   },
-  categoryAll: {
-    defaultMessage: "All activity",
-    id: "QHgMhcQnCD",
-    description: "Activity filter that shows everything",
-  },
   categoryPublishing: {
     defaultMessage: "Publishing",
     id: "mZcR+xFVvX",

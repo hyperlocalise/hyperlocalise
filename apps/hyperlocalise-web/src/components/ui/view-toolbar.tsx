@@ -384,13 +384,21 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const viewsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const strip = viewsRef.current;
-    const open = strip?.querySelector('[aria-pressed="true"]');
-    if (!strip || !open || strip.scrollWidth <= strip.clientWidth) return;
-    const { left, right } = open.getBoundingClientRect();
-    const edges = strip.getBoundingClientRect();
-    if (left < edges.left || right > edges.right) {
-      strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
-    }
+    if (!strip) return;
+    const showOpenView = () => {
+      const open = strip.querySelector('[aria-pressed="true"]');
+      if (!open || strip.scrollWidth <= strip.clientWidth) return;
+      const { left, right } = open.getBoundingClientRect();
+      const edges = strip.getBoundingClientRect();
+      if (left < edges.left || right > edges.right) {
+        strip.scrollBy({ left: (left + right - edges.left - edges.right) / 2 });
+      }
+    };
+    showOpenView();
+    // The buttons beside the views can come later, and leave less room for them.
+    const observer = new ResizeObserver(showOpenView);
+    observer.observe(strip);
+    return () => observer.disconnect();
   }, [selectedViewId]);
 
   function commitRename(view: ViewToolbarViewItem) {
