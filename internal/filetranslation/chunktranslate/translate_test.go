@@ -129,3 +129,33 @@ func TestRunCorrectsAnswersThatAreNotATranslation(t *testing.T) {
 		}
 	}
 }
+
+// Every answer costs tokens, the ones that are thrown away too.
+func TestRunCountsTheTokensOfEveryAnswer(t *testing.T) {
+	for name, tc := range map[string]struct {
+		answers []string
+		text    string
+	}{
+		"corrected in the end": {answers: []string{"Salut 夜", "Salut 夜", "Salut"}, text: "Salut"},
+		"never usable":         {answers: []string{"", "", ""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls := 0
+			translate := func(ctx context.Context, _ translator.Request) (string, error) {
+				translator.SetUsage(ctx, translator.Usage{InputTokens: 100, OutputTokens: 10})
+				answer := tc.answers[calls]
+				calls++
+				if answer == "" {
+					return "", &translator.ResponseError{Code: translator.FailureEmptyAnswer}
+				}
+				return answer, nil
+			}
+			result := Run(t.Context(), translate, Work{Locale: "fr-FR", SourceLocale: "en-US", SourceExtension: ".json"},
+				[]PendingString{{Key: "a", SourceText: "Hi"}}, 1)
+			require.Equal(t, 3, calls)
+			require.Equal(t, tc.text, result.Decisions[0].Text)
+			require.Equal(t, 300, result.InputTokens)
+			require.Equal(t, 30, result.OutputTokens)
+		})
+	}
+}

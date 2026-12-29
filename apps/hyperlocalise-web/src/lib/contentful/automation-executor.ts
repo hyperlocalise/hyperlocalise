@@ -18,10 +18,10 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
-import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema } from "@/lib/database/client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { billedStringTranslation } from "@/lib/translation/billed-string-translation";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
@@ -378,31 +378,31 @@ export async function translateTextUnit(input: {
     };
   }
 
-  const result = await reportingEveryEngineFailure(
-    input.translateStringJob({
-      projectName: input.projectName,
-      projectTranslationContext: input.projectTranslationContext,
-      jobInput,
-      contextSnapshot: {
-        glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
-        translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
-      },
-      origin: {
-        flow: "contentful",
-        key: input.unit.fieldId,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        jobId: input.runId,
-      },
-    }),
+  const result = await billedStringTranslation(
+    {
+      organizationId: input.organizationId,
+      source: "contentful_field_translation",
+      projectId: input.projectId,
+    },
+    reportingEveryEngineFailure(
+      input.translateStringJob({
+        projectName: input.projectName,
+        projectTranslationContext: input.projectTranslationContext,
+        jobInput,
+        contextSnapshot: {
+          glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
+          translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
+        },
+        origin: {
+          flow: "contentful",
+          key: input.unit.fieldId,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          jobId: input.runId,
+        },
+      }),
+    ),
   );
-  await trackStringTranslationTokenUsage({
-    organizationId: input.organizationId,
-    source: "contentful_field_translation",
-    projectId: input.projectId,
-    tokenUsage: result.tokenUsage,
-    otherModelUsage: result.otherModelUsage,
-  });
 
   const qaFindings: Array<Record<string, unknown>> = [];
   const translations: ContentfulDraftTranslation[] = [];

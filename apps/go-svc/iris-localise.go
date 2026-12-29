@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -464,16 +466,20 @@ limit 500`,
 // trackTranslation bills a translation's model tokens to the workspace's AI
 // credit, the way the other LLM features are billed.
 func (api *irisGenerationAPI) trackTranslation(ctx context.Context, scope irisOrgScope, replies []irisChatReply) {
+	api.charge(ctx, scope, irisTranslateCharge(scope, replies))
+}
+
+func irisTranslateCharge(scope irisOrgScope, replies []irisChatReply) irisCharge {
 	var total irisTokenUsage
 	usages := make([]irisTokenUsage, 0, len(replies))
 	for _, reply := range replies {
 		usages = append(usages, reply.usage())
-		// Every reply is from the same model.
-		total.Model = reply.Model
+		// Every reply is from the same model, but a call that failed has none.
+		total.Model = cmp.Or(reply.Model, total.Model)
 		total.InputTokens += reply.InputTokens
 		total.OutputTokens += reply.OutputTokens
 	}
-	api.charge(ctx, scope, irisCharge{
+	return irisCharge{
 		OperationKey: irisOperationKey("iris-localise"),
 		Source:       irisSourceTranslate,
 		Track: autumn.TrackTokensRequest{
@@ -483,7 +489,7 @@ func (api *irisGenerationAPI) trackTranslation(ctx context.Context, scope irisOr
 			Properties:   map[string]any{"feature": "iris_translate", "user_id": scope.UserID},
 		},
 		Records: irisTokenRecords(meterTranslateTokens, usages...),
-	})
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -512,8 +518,15 @@ type irisTranslatePrompt struct {
 // irisTranslateAttempts is how many times a message without a usable translation is asked for.
 const irisTranslateAttempts = 3
 
+// irisTranslateRetryWindow is how long after the first question messages may still be asked for
+// again. The caller waits on the request, so with the lookups before it the answer has to be out
+// before the load balancer (60 s) and serverWriteTimeout close the connection. The first question
+// has no such limit.
+const irisTranslateRetryWindow = 50 * time.Second
+
 // translateWithModel translates the messages, and asks again for the ones whose answer cannot be
-// used. A message that never gets a usable answer is left out: the caller sees it as missing.
+// used, until irisTranslateAttempts or irisTranslateRetryWindow. A message that never gets a usable
+// answer is left out: the caller sees it as missing.
 // Every reply is returned for billing.
 func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, target string, messages []irisLocaliseMessage, glossary []irisGlossaryHit, guidance string) ([]irisTranslatedMessage, []irisChatReply, error) {
 	model := irisTranslateModelID(api.text)
@@ -526,7 +539,11 @@ func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, ta
 	var out []irisTranslatedMessage
 	var replies []irisChatReply
 	pending, corrections := messages, map[string]string(nil)
-	for attempt := 1; len(pending) > 0 && attempt <= irisTranslateAttempts; attempt++ {
+	retryUntil := time.Now().Add(irisTranslateRetryWindow)
+	retryCtx, cancel := context.WithDeadline(ctx, retryUntil)
+	defer cancel()
+	askCtx := ctx
+	for attempt := 1; len(pending) > 0; attempt++ {
 		prompt, err := json.Marshal(irisTranslatePrompt{
 			SourceLocale: source,
 			TargetLocale: target,
@@ -538,7 +555,7 @@ func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, ta
 		if err != nil {
 			return nil, replies, err
 		}
-		reply, err := api.text.Complete(ctx, irisChatRequest{Model: model, System: irisTranslateSystem, User: string(prompt), JSON: true})
+		reply, err := api.text.Complete(askCtx, irisChatRequest{Model: model, System: irisTranslateSystem, User: string(prompt), JSON: true})
 		replies = append(replies, reply)
 		var translations map[string]string
 		if err == nil {
@@ -552,6 +569,7 @@ func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, ta
 			}
 			return nil, replies, err
 		}
+		last := attempt == irisTranslateAttempts || !time.Now().Before(retryUntil)
 		var again []irisLocaliseMessage
 		corrections = map[string]string{}
 		for _, message := range pending {
@@ -564,7 +582,7 @@ func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, ta
 				answercheck.Rejected{
 					Flow: answercheck.FlowIris, Reason: problem.Reason, Locale: target, Key: message.ID,
 					Model: model, ResponseModel: reply.Response.Model, StopReason: reply.Response.StopReason,
-					Attempt: attempt, Final: attempt == irisTranslateAttempts,
+					Attempt: attempt, Final: last,
 				}.Log(ctx, slog.Default())
 			case !samePlaceholders(message.Text, text):
 				corrections[message.ID] = "The translation lost a placeholder. Keep every {placeholder} of the source text."
@@ -574,10 +592,14 @@ func (api *irisGenerationAPI) translateWithModel(ctx context.Context, source, ta
 			}
 			again = append(again, message)
 		}
-		if len(again) > 0 && len(out) == 0 && attempt == irisTranslateAttempts && err != nil {
+		if !last {
+			pending, askCtx = again, retryCtx
+			continue
+		}
+		if len(again) > 0 && len(out) == 0 && err != nil {
 			return nil, replies, err
 		}
-		pending = again
+		break
 	}
 	return out, replies, nil
 }

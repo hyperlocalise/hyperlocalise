@@ -215,6 +215,22 @@ func TestUsageContextHelpers(t *testing.T) {
 		}
 	})
 
+	t.Run("adds the calls up", func(t *testing.T) {
+		t.Parallel()
+		var collected Usage
+		ctx := WithUsageCollector(context.Background(), &collected)
+
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10, CachedInputTokens: 4, RawProviderUsage: []byte(`1`)})
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10, RawProviderUsage: []byte(`2`)})
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10})
+
+		if collected.InputTokens != 300 || collected.OutputTokens != 30 || collected.TotalTokens != 330 ||
+			collected.PromptTokens != 300 || collected.CompletionTokens != 30 || collected.CachedInputTokens != 4 ||
+			string(collected.RawProviderUsage) != "2" {
+			t.Errorf("expected the sum of the calls, got %+v", collected)
+		}
+	})
+
 	t.Run("nil collector returns original context", func(t *testing.T) {
 		t.Parallel()
 		ctx := context.Background()

@@ -17,8 +17,8 @@ import { z } from "zod";
 import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import { loadSharedSkill } from "@/agents/_runtime/loader";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
-import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db } from "@/lib/database/client";
+import { billedStringTranslation } from "@/lib/translation/billed-string-translation";
 import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
@@ -74,21 +74,16 @@ export async function executeTranslateString(
 
   const contextSnapshot = await assembleStringTranslationContextSnapshot(input.projectId, jobInput);
 
-  const result = await generator.translateStringJob({
-    projectName: generator.project.name,
-    projectTranslationContext: generator.project.translationContext,
-    jobInput,
-    contextSnapshot: contextSnapshot.ok ? contextSnapshot.snapshot : undefined,
-    origin: { flow: "string_job", organizationId, projectId: input.projectId },
-  });
-
-  await trackStringTranslationTokenUsage({
-    organizationId: organizationId,
-    source: "chat_translate_string",
-    projectId: input.projectId,
-    tokenUsage: result.tokenUsage,
-    otherModelUsage: result.otherModelUsage,
-  });
+  const result = await billedStringTranslation(
+    { organizationId, source: "chat_translate_string", projectId: input.projectId },
+    generator.translateStringJob({
+      projectName: generator.project.name,
+      projectTranslationContext: generator.project.translationContext,
+      jobInput,
+      contextSnapshot: contextSnapshot.ok ? contextSnapshot.snapshot : undefined,
+      origin: { flow: "string_job", organizationId, projectId: input.projectId },
+    }),
+  );
 
   await billLaraUsage(db, {
     organizationId,

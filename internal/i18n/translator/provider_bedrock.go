@@ -94,10 +94,11 @@ func (p *BedrockProvider) Translate(ctx context.Context, req Request) (string, e
 	}
 
 	text, usage, err := responseTextFromBedrock(ctx, body)
+	// An empty answer costs tokens too, so they are counted before it is refused.
+	SetUsage(ctx, usage)
 	if err != nil {
 		return "", fmt.Errorf("bedrock provider response: %w", err)
 	}
-	SetUsage(ctx, usage)
 
 	return text, nil
 }
@@ -144,6 +145,7 @@ type bedrockTokenUsage struct {
 	CacheWriteInputTokensCount int `json:"cacheWriteInputTokensCount"`
 }
 
+// responseTextFromBedrock returns the usage next to the error when the answer is empty.
 func responseTextFromBedrock(ctx context.Context, body []byte) (string, Usage, error) {
 	var resp bedrockConverseResponse
 	if err := json.Unmarshal(body, &resp); err != nil {
@@ -152,15 +154,6 @@ func responseTextFromBedrock(ctx context.Context, body []byte) (string, Usage, e
 
 	setResponseInfo(ctx, ResponseInfo{StopReason: resp.StopReason})
 
-	builder := strings.Builder{}
-	for _, block := range resp.Output.Message.Content {
-		builder.WriteString(block.Text)
-	}
-
-	text := strings.TrimSpace(builder.String())
-	if text == "" {
-		return "", Usage{}, responseErrorf(FailureEmptyAnswer, "no text generated")
-	}
 	rawUsage, _ := json.Marshal(resp.Usage)
 	usage := NormalizeUsage(Usage{
 		InputTokens:           resp.Usage.InputTokens,
@@ -170,6 +163,16 @@ func responseTextFromBedrock(ctx context.Context, body []byte) (string, Usage, e
 		CacheWriteInputTokens: resp.Usage.CacheWriteInputTokensCount,
 		RawProviderUsage:      json.RawMessage(rawUsage),
 	}, UsageTotalFallbackInputOutput)
+
+	builder := strings.Builder{}
+	for _, block := range resp.Output.Message.Content {
+		builder.WriteString(block.Text)
+	}
+
+	text := strings.TrimSpace(builder.String())
+	if text == "" {
+		return "", usage, responseErrorf(FailureEmptyAnswer, "no text generated")
+	}
 
 	return text, usage, nil
 }

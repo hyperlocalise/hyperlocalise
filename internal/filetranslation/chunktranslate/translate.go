@@ -30,7 +30,8 @@ const (
 	translationRetryBaseDelay = time.Second
 	translationRetryMaxDelay  = 8 * time.Second
 	// MaxValidationAttempts is how many answers a string may get that cannot be used: empty, not in
-	// the target language, or breaking the format's checks. It follows `hl run`, so an answer is corrected the same way as in the sandbox.
+	// the target language, or breaking the format's checks. It follows `hl run`, so an answer is
+	// corrected the same way as in the sandbox.
 	MaxValidationAttempts = 3
 	maxEntryKeyLength     = 200
 )
@@ -265,7 +266,8 @@ func (e *validationError) code() string {
 }
 
 // translateString asks until an answer can be used, telling the model what was wrong with the one
-// before. check has the parts of the answer check that the chunk's strings share. received is how many answers came back.
+// before. check has the parts of the answer check that the chunk's strings share. received is how
+// many answers came back.
 func translateString(
 	ctx context.Context, translate Func, request translator.Request, sourcePath string, check answercheck.Input, rejection func(Rejection),
 ) (translated string, received int, err error) {

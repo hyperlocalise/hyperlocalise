@@ -20,6 +20,9 @@ const { loadGeneratorMock, translateStringJobMock, trackStringTranslationTokenUs
   }));
 
 vi.mock("@/lib/translation/generation", () => ({
+  StringTranslationOutputError: class extends Error {
+    tokenUsage = { totalTokens: 45 };
+  },
   loadOrganizationTranslationGenerator: loadGeneratorMock,
 }));
 vi.mock("@/lib/translation/context", () => ({
@@ -29,6 +32,8 @@ vi.mock("@/agents/_runtime/loader", () => ({ loadSharedSkill: () => "" }));
 vi.mock("@/lib/billing/agent-runtime-usage", () => ({
   trackStringTranslationTokenUsage: trackStringTranslationTokenUsageMock,
 }));
+
+import { StringTranslationOutputError } from "@/lib/translation/generation";
 
 import { executeTranslateString } from "./translate_string";
 
@@ -67,5 +72,20 @@ describe("executeTranslateString", () => {
       projectId: "proj_1",
       tokenUsage,
     });
+  });
+
+  it("records the tokens of answers that could not be used", async () => {
+    translateStringJobMock.mockRejectedValue(
+      new StringTranslationOutputError("no usable translation", undefined, []),
+    );
+    await expect(
+      executeTranslateString(
+        { sourceText: "Hello", targetLocales: ["fr"], projectId: "proj_1" },
+        "org_1",
+      ),
+    ).rejects.toThrow("no usable translation");
+    expect(trackStringTranslationTokenUsageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_1", tokenUsage: { totalTokens: 45 } }),
+    );
   });
 });

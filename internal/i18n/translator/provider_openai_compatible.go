@@ -35,13 +35,13 @@ func translateWithOpenAICompatibleClient(ctx context.Context, providerName strin
 		}
 		setResponseInfo(ctx, info)
 	}
+	// An empty answer costs tokens too, so they are counted before it is refused.
+	if usage, ok := usageFromGenerateTextResponse(resp); ok {
+		SetUsage(ctx, usage)
+	}
 	output, err := responseText(resp)
 	if err != nil {
 		return "", fmt.Errorf("%s response: %w", providerName, err)
-	}
-
-	if usage, ok := usageFromGenerateTextResponse(resp); ok {
-		SetUsage(ctx, usage)
 	}
 
 	return output, nil

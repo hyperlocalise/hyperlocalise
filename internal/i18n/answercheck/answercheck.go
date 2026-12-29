@@ -74,10 +74,21 @@ func Check(in Input) *Problem {
 	if hasModelNotes(in.Locale, in.Source, in.Text) || hasControlTokens(in) || repeatsRequest(in) {
 		return &Problem{Reason: ReasonModelNotes}
 	}
-	if scripts := foreignScripts(in); len(scripts) > 0 {
+	problem := strayProblem(in, in.Text)
+	if problem != nil && len(in.AllowedTerms) > 0 {
+		// A glossary can be long, so its terms are looked for only when something was found.
+		problem = strayProblem(in, withoutTerms(in))
+	}
+	return problem
+}
+
+// strayProblem looks for letters and symbols that do not belong in text, the answer or what is left
+// of it.
+func strayProblem(in Input, text string) *Problem {
+	if scripts := foreignScripts(in, text); len(scripts) > 0 {
 		return &Problem{Reason: ReasonWrongScript, Scripts: scripts}
 	}
-	if hasStraySymbols(in) {
+	if hasStraySymbols(in, text) {
 		return &Problem{Reason: ReasonStraySymbols}
 	}
 	return nil
@@ -115,8 +126,7 @@ func repeatsRequest(in Input) bool {
 
 // hasStraySymbols reports what a model leaves behind when it goes off the rails: characters that
 // stand for nothing, one symbol over and over, and East Asian brackets out of place.
-func hasStraySymbols(in Input) bool {
-	text := withoutTerms(in)
+func hasStraySymbols(in Input, text string) bool {
 	return strings.ContainsFunc(text, isBrokenRune) && !strings.ContainsFunc(in.Source, isBrokenRune) ||
 		repeatsSymbols(text) && !repeatsSymbols(in.Source) ||
 		hasStrayBrackets(in, text)
@@ -129,8 +139,9 @@ func isBrokenRune(r rune) bool {
 		r >= 0x40000 && r <= 0xDFFFF || r >= 0xF0000
 }
 
-// repeatsSymbols reports one to three symbols that stand four or more times in a row. Dots, dashes
-// and the like do that in a normal text, and so do the brackets of nested ICU blocks.
+// repeatsSymbols reports one to three symbols that stand four or more times in a row. Dots, dashes,
+// exclamation marks and the like do that in a normal text, and so do the brackets of nested ICU
+// blocks.
 func repeatsSymbols(text string) bool {
 	runes := []rune(text)
 	for size := 1; size <= 3; size++ {
@@ -152,8 +163,11 @@ func repeatsSymbols(text string) bool {
 	return false
 }
 
+// repeatedInText are the symbols people repeat, with their Chinese and Japanese forms.
+const repeatedInText = ".…,_-–—=*~·•/\\|'\"{}()[]<>!?" + "。．，、・〜～！？ー＿－＝＊／｜"
+
 func isCountedSymbol(r rune) bool {
-	return (unicode.IsPunct(r) || unicode.IsSymbol(r)) && !strings.ContainsRune(".…,_-–—=*~·•/\\|'\"{}()[]<>", r)
+	return (unicode.IsPunct(r) || unicode.IsSymbol(r)) && !strings.ContainsRune(repeatedInText, r)
 }
 
 // eastAsianMarks are the brackets and full-width punctuation of Chinese and Japanese.
@@ -264,38 +278,41 @@ func withoutTerms(in Input) string {
 
 // foreignScripts are the writing systems in an answer that neither its language nor its source
 // uses. Latin letters are always fine: brand names, units and code are written with them.
-func foreignScripts(in Input) []string {
+func foreignScripts(in Input, text string) []string {
 	own, known := scriptsOf(in.Locale)
-	if !known || isASCII(in.Text) {
+	if !known || isASCII(text) {
 		return nil
 	}
-	text := withoutTerms(in)
-	var found []string
 	runes := []rune(text)
-	for i, r := range runes {
-		if r < unicode.MaxLatin1 {
+	var found []string
+	for _, name := range checkedScripts {
+		if slices.Contains(own, name) {
 			continue
 		}
-		for _, name := range checkedScripts {
-			if !unicode.Is(unicode.Scripts[name], r) {
-				continue
-			}
-			belongs := slices.Contains(own, name) || name == "Greek" && isLoneGreek(runes, i) ||
-				usesScript(in.Source, name) || usesScript(in.Instructions, name)
-			if !belongs && !slices.Contains(found, name) {
-				found = append(found, name)
-			}
-			break
+		script := unicode.Scripts[name]
+		inAnswer := slices.ContainsFunc(runes, func(r rune) bool { return unicode.Is(script, r) })
+		if name == "Greek" {
+			inAnswer = hasGreekWord(runes)
+		}
+		// The source and the instructions are read once for each script, not for each letter.
+		if inAnswer && !usesScript(in.Source, name) && !usesScript(in.Instructions, name) {
+			found = append(found, name)
 		}
 	}
-	slices.Sort(found)
 	return found
 }
 
-// isLoneGreek reports a Greek letter on its own, which is a symbol: Ω, Δ or π.
-func isLoneGreek(runes []rune, i int) bool {
-	greek := unicode.Scripts["Greek"]
-	return (i == 0 || !unicode.Is(greek, runes[i-1])) && (i+1 == len(runes) || !unicode.Is(greek, runes[i+1]))
+// hasGreekWord reports two Greek letters in a row. One on its own is a symbol: Ω, Δ or π.
+func hasGreekWord(runes []rune) bool {
+	previous := false
+	for _, r := range runes {
+		greek := unicode.Is(unicode.Greek, r)
+		if greek && previous {
+			return true
+		}
+		previous = greek
+	}
+	return false
 }
 
 func usesScript(text, name string) bool {

@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -361,6 +363,55 @@ func TestTranslateWithModelAsksAgainForBadTranslations(t *testing.T) {
 		"answer_source": "model", "model": defaultIrisTranslateModel, "response_model": "vendor/dated", "stop_reason": "stop",
 		"attempt": float64(3), "final": true, "string_key_hash": answercheck.KeyHash("empty"),
 	}, last)
+}
+
+type irisTextFunc func(ctx context.Context) (irisChatReply, error)
+
+func (f irisTextFunc) Complete(ctx context.Context, _ irisChatRequest) (irisChatReply, error) {
+	return f(ctx)
+}
+
+// The caller's connection closes after a minute, so what is done by then is what it gets.
+func TestTranslateWithModelStopsAskingWhenTimeIsUp(t *testing.T) {
+	messages := []irisLocaliseMessage{{ID: "good", Text: "Watch"}, {ID: "stray", Text: "Neon nights"}}
+	reply := irisChatReply{Text: `{"translations":{"good":"Regarder","stray":"Nuits néon 夜"}}`, Model: "m", InputTokens: 7}
+	for name, test := range map[string]struct {
+		first     time.Duration
+		wantCalls int
+		wantTime  time.Duration
+	}{
+		"a slow retry is stopped":            {first: 20 * time.Second, wantCalls: 2, wantTime: irisTranslateRetryWindow},
+		"a slow first answer is not retried": {first: 70 * time.Second, wantCalls: 1, wantTime: 70 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				calls := 0
+				api := &irisGenerationAPI{text: irisTextFunc(func(ctx context.Context) (irisChatReply, error) {
+					if calls++; calls == 1 {
+						time.Sleep(test.first)
+						return reply, ctx.Err()
+					}
+					<-ctx.Done()
+					return irisChatReply{}, ctx.Err()
+				})}
+				started := time.Now()
+				out, replies, err := api.translateWithModel(t.Context(), "en-US", "fr-FR", messages, nil, "")
+				require.NoError(t, err)
+				require.Equal(t, []irisTranslatedMessage{{ID: "good", Text: "Regarder", Origin: "model"}}, out)
+				require.Equal(t, test.wantCalls, calls)
+				require.Len(t, replies, test.wantCalls)
+				require.Equal(t, test.wantTime, time.Since(started))
+			})
+		})
+	}
+}
+
+// A retry that fails has no model and no tokens. The replies before it are charged all the same.
+func TestIrisTranslateChargeSurvivesAFailedRetry(t *testing.T) {
+	charge := irisTranslateCharge(irisOrgScope{UserID: "u"}, []irisChatReply{{Model: "vendor/m", InputTokens: 700, OutputTokens: 300}, {}})
+	require.Equal(t, "vendor/m", charge.Track.ModelID)
+	require.Equal(t, 700, charge.Track.InputTokens)
+	require.Equal(t, 300, charge.Track.OutputTokens)
 }
 
 func TestMergeIrisTranslationsKeepsRequestOrder(t *testing.T) {

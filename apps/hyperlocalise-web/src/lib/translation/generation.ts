@@ -325,6 +325,8 @@ export class StringTranslationOutputError extends Error {
     readonly localeProblems: ReadonlyMap<string, string> = new Map(),
     /** Languages the model was already asked for again, without a usable answer. */
     readonly failures: readonly StringTranslationFailure[] = [],
+    /** Tokens of the other models, when the languages used more than one. */
+    readonly otherModelUsage?: StringTranslationJobResult["otherModelUsage"],
   ) {
     const empty = failures.length > 0 && failures.every(({ cause }) => cause === "empty_answer");
     super(message, empty ? { cause: new ModelNoOutputError("stop") } : undefined);
@@ -754,8 +756,9 @@ export class StringTranslationEngine {
           });
         }
       }
-      // Languages nobody asked for are reported with the first answer's.
-      if (attempt === 1) {
+      // A language nobody asked for is a mistake to report, unless the answer is asked for again: it
+      // can be a requested one under another name, such as fr for fr-FR.
+      if (attempt === 1 && corrections.size === 0) {
         texts.push(...answer.translations.filter((entry) => !asked.includes(entry.locale)));
       }
       pending = [...corrections.keys()];
@@ -1101,6 +1104,7 @@ async function translateByLanguageModel(
     const results: StringTranslationJobResult[] = [];
     const failures: StringTranslationFailure[] = [];
     const errors: unknown[] = [];
+    const rejected: StringTranslationOutputError[] = [];
     for (const { model, locales } of groups) {
       try {
         const setup = await defaultModelResolver.resolve(
@@ -1117,6 +1121,7 @@ async function translateByLanguageModel(
         );
       } catch (error) {
         errors.push(error);
+        if (error instanceof StringTranslationOutputError) rejected.push(error);
         failures.push(
           ...(error instanceof MachineTranslationStringError
             ? error.failures
@@ -1130,11 +1135,23 @@ async function translateByLanguageModel(
         );
       }
     }
-    if (results.length > 0) return combineStringResults(results, failures);
+    // The answers that could not be used cost tokens too.
+    const spent = rejected.map(({ tokenUsage }) => ({ translations: [], tokenUsage }));
+    const combined = combineStringResults([...results, ...spent], failures);
+    if (results.length > 0) return combined;
     if (errors.every((error) => error instanceof MachineTranslationStringError)) {
       throw new MachineTranslationStringError(failures);
     }
-    throw errors.find((error) => !(error instanceof MachineTranslationStringError));
+    const error = errors.find((entry) => !(entry instanceof MachineTranslationStringError));
+    if (rejected.length === 0) throw error;
+    throw new StringTranslationOutputError(
+      (error instanceof Error ? error : rejected[0]!).message,
+      combined.tokenUsage,
+      rejected.flatMap(({ validTranslations }) => validTranslations),
+      new Map(rejected.flatMap(({ localeProblems }) => [...localeProblems])),
+      failures,
+      combined.otherModelUsage,
+    );
   };
 }
 

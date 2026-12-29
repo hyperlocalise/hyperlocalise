@@ -124,6 +124,18 @@ describe("StringTranslationEngine", () => {
     );
   });
 
+  it("keeps a corrected answer when the first one named the language wrongly", async () => {
+    const { model, prompts } = modelAnswering(
+      answer({ fr: "Charger" }),
+      answer({ "fr-FR": "Charger" }),
+    );
+    await expect(translate(model, ["fr-FR"])).resolves.toMatchObject({
+      translations: [{ locale: "fr-FR", text: "Charger" }],
+      tokenUsage: { totalTokens: 30 },
+    });
+    expect(prompts).toHaveLength(2);
+  });
+
   it("leaves a language untranslated after three bad answers", async () => {
     const { model, prompts } = modelAnswering(
       answer({ "fr-FR": STRAY, "de-DE": "Laden" }),

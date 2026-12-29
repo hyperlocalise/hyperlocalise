@@ -260,6 +260,7 @@ func validateBatch(ctx context.Context, segments []Segment, policy Policy, engin
 		}
 	}
 	glossary := newGlossaryMatcher(policy)
+	allowedTerms := targetTermsByLocale(policy)
 	report := Report{Results: make([]Result, 0, len(segments))}
 	for _, segment := range segments {
 		if segment.TargetLocale == "" {
@@ -271,6 +272,7 @@ func validateBatch(ctx context.Context, segments []Segment, policy Policy, engin
 			MaxLength: segment.MaxLength, Modes: modes,
 			MessageFormat:       segmentvalidate.ParseMessageFormat(segment.MessageFormat),
 			PlaceholderPatterns: segment.PlaceholderPatterns,
+			AllowedTerms:        allowedTerms.forLocale(segment.TargetLocale),
 		})
 		result := Result{ID: segment.ID, Checks: []Finding{}}
 		for _, check := range checks {
@@ -405,6 +407,36 @@ func newGlossaryMatcher(policy Policy) glossaryMatcher {
 		glossary.index.Add(term.SourceTerm)
 	}
 	return matcher
+}
+
+// targetTerms are a glossary's target terms by locale, the forbidden ones left out.
+type targetTerms map[string][]string
+
+func targetTermsByLocale(policy Policy) targetTerms {
+	terms := targetTerms{}
+	if !policy.Checks[segmentvalidate.QAModeStrayText].Enabled {
+		return terms
+	}
+	for _, term := range policy.GlossaryTerms {
+		if term.Forbidden {
+			continue
+		}
+		locale := glossarymatch.NormalizeLocale(term.TargetLocale)
+		for _, text := range append([]string{term.TargetTerm}, term.AcceptedTargetTerms...) {
+			if text != "" {
+				terms[locale] = append(terms[locale], text)
+			}
+		}
+	}
+	return terms
+}
+
+// forLocale returns the terms for a locale, or for its language when it has none.
+func (t targetTerms) forLocale(locale string) []string {
+	if terms := t[glossarymatch.NormalizeLocale(locale)]; terms != nil {
+		return terms
+	}
+	return t[glossarymatch.Language(locale)]
 }
 
 // glossaryFor returns the glossary for a locale, or for its language when it has none.

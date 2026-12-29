@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -64,4 +65,17 @@ func TestLogSaysWhichModelAnsweredAndNeverTheKey(t *testing.T) {
 	require.NoError(t, json.Unmarshal(logs.Bytes(), &line))
 	require.Contains(t, logs.String(), `"answer_source":"saved"`)
 	require.NotContains(t, logs.String(), `"model"`)
+}
+
+// Machine translation gets source texts of many kilobytes, and the check runs on every one.
+func BenchmarkCheckLongAnswer(b *testing.B) {
+	in := Input{
+		Locale: "de-DE", Source: strings.Repeat("ю", 10_000), Text: strings.Repeat("ю", 10_000),
+		Instructions: strings.Repeat("Use a friendly tone. ", 500),
+	}
+	for b.Loop() {
+		if problem := Check(in); problem != nil {
+			b.Fatal(problem)
+		}
+	}
 }

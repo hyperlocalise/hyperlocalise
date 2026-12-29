@@ -109,7 +109,9 @@ func qaChecks(checks []Check, req Request) []Check {
 // strayTextCheck finds text that a translation model left in by mistake. It never changes the
 // translation: a person decides.
 func strayTextCheck(req Request) (Check, bool) {
-	problem := answercheck.Check(answercheck.Input{Locale: req.TargetLocale, Source: req.SourceText, Text: req.TargetText})
+	problem := answercheck.Check(answercheck.Input{
+		Locale: req.TargetLocale, Source: req.SourceText, Text: req.TargetText, AllowedTerms: req.AllowedTerms,
+	})
 	if problem == nil {
 		return Check{}, false
 	}

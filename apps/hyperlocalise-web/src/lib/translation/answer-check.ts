@@ -53,10 +53,12 @@ const LOCALE_CODE = /\b[a-z]{2,3}-[A-Z]{2}\b/g;
 const BROKEN_CHARACTER =
   /[\u{FFFD}\u{E000}-\u{F8FF}\u{40000}-\u{DFFFF}\u{F0000}-\u{10FFFF}]|[\u{FFFE}\u{FFFF}\u{1FFFE}\u{1FFFF}\u{2FFFE}\u{2FFFF}\u{3FFFE}\u{3FFFF}\u{EFFFE}\u{EFFFF}]/u;
 /**
- * One to three symbols that stand four or more times in a row. Dots, dashes and the like do that in
- * a normal text, and so do the brackets of nested ICU blocks.
+ * One to three symbols that stand four or more times in a row. Dots, dashes, exclamation marks and
+ * the like do that in a normal text, in their Chinese and Japanese forms too, and so do the brackets
+ * of nested ICU blocks.
  */
-const REPEATED_SYMBOLS = /((?:(?![.…,_\-–—=*~·•/\\|'"{}()[\]<>])[\p{P}\p{S}]){1,3})\1{3}/u;
+const REPEATED_SYMBOLS =
+  /((?:(?![.…,_\-–—=*~·•/\\|'"{}()[\]<>!?。．，、・〜～！？ー＿－＝＊／｜])[\p{P}\p{S}]){1,3})\1{3}/u;
 /** The brackets and full-width punctuation of Chinese and Japanese. */
 const EAST_ASIAN_MARKS =
   /[\u3001-\u3003\u3008-\u301F\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]/;
