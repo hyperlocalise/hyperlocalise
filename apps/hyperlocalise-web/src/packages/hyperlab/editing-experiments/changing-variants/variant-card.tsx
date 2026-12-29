@@ -20,13 +20,14 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { DoneMark, useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow, OptionSection } from "@/components/ui/option-row";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -38,6 +39,7 @@ import type {
 import type { HyperlabExperimentStore } from "@/packages/hyperlab/running-experiments/experiment-store";
 import { HyperlabPackSelect } from "@/packages/hyperlab/running-experiments/pack-select";
 import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { ControlMark } from "@/packages/hyperlab/running-experiments/control-mark";
 import { experimentWordsMessages } from "@/packages/hyperlab/running-experiments/experiment-words.messages";
 
 import type { ExperimentChanges } from "../experiment-changes";
@@ -98,6 +100,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
   const isBusy = change.isPending || rename.isPending || removal.isPending;
   const flagsById = new Map(flags.map((flag) => [flag.id, flag]));
   const { ota } = variant;
+  const isPackChanged = store.changed.has(`pack:${variant.id}`);
   const done = useDoneMark();
   const saved = (place: string) => () =>
     done.show(intl.formatMessage(doneMarkMessages.saved), place);
@@ -115,11 +118,20 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
   });
 
   return (
-    <Card role="group" aria-label={variant.key}>
-      <CardHeader>
-        <Row spacing="1.5u" align="spaceBetween" alignY="center">
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <CardTitle tagName="h2">{variant.key}</CardTitle>
+    <>
+      <OptionSection
+        title={variant.key}
+        badge={
+          <>
+            {variant.isControl ? <ControlMark /> : null}
+            {isAb ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage
+                  {...messages.allocation}
+                  values={{ percent: rolloutToPercent(variant.rolloutPercentage) }}
+                />
+              </Text>
+            ) : null}
             {isNew ? (
               <DoneMark leaves>
                 <FormattedMessage {...doneMarkMessages.added} />
@@ -127,22 +139,11 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
             ) : (
               done.markAt(NAME_PLACE)
             )}
-            {variant.isControl ? (
-              <Badge variant="outline">
-                <FormattedMessage {...experimentWordsMessages.controlBadge} />
-              </Badge>
-            ) : null}
-            {isAb ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.allocation}
-                  values={{ percent: rolloutToPercent(variant.rolloutPercentage) }}
-                />
-              </TypographyP>
-            ) : null}
-          </Row>
-          {canEdit ? (
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          </>
+        }
+        actions={
+          canEdit ? (
+            <>
               <RenameVariantDialog
                 variant={variant}
                 isPending={isBusy}
@@ -213,73 +214,55 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                   }
                 />
               ) : null}
-            </Row>
-          ) : null}
-        </Row>
-      </CardHeader>
-      <CardContent>
-        <Rows spacing="3u">
-          {failure.notice}
-          <Rows spacing="1u">
-            <HyperlabPackSelect
-              id={`hyperlab-pack-${variant.id}`}
-              distributions={distributions}
-              current={ota}
-              value={store.variantPack(variant)}
-              unsaved={store.changed.has(`pack:${variant.id}`)}
-              onChange={(distributionId) => store.setVariantPack(variant.id, distributionId)}
-            />
-            {ota && !store.changed.has(`pack:${variant.id}`) ? (
-              <Row spacing="1u" alignY="center">
-                {ota.revoked ? (
-                  <Badge variant="destructive">
-                    <FormattedMessage {...messages.packRevoked} />
-                  </Badge>
-                ) : (
-                  <TypographyP size="small" tone="subtle">
-                    {ota.releaseSequence === null ? (
-                      <FormattedMessage {...messages.packNotPublished} />
-                    ) : (
-                      <FormattedMessage
-                        {...messages.packRelease}
-                        values={{
-                          sequence: ota.releaseSequence,
-                          locales: <LanguageList locales={ota.locales} show="code" />,
-                        }}
-                      />
-                    )}
-                  </TypographyP>
-                )}
-                {renderPackLink(ota, <FormattedMessage {...messages.openDistribution} />)}
-              </Row>
-            ) : null}
-            <TypographyP size="small" tone="subtle">
+            </>
+          ) : null
+        }
+      >
+        {failure.notice}
+        <HyperlabPackSelect
+          distributions={distributions}
+          current={ota}
+          value={store.variantPack(variant)}
+          unsaved={isPackChanged}
+          onChange={(distributionId) => store.setVariantPack(variant.id, distributionId)}
+          help={
+            ota && !isPackChanged ? (
+              ota.revoked ? null : ota.releaseSequence === null ? (
+                <FormattedMessage {...messages.packNotPublished} />
+              ) : (
+                <FormattedMessage
+                  {...messages.packRelease}
+                  values={{
+                    sequence: ota.releaseSequence,
+                    locales: <LanguageList locales={ota.locales} show="code" />,
+                  }}
+                />
+              )
+            ) : store.variantPack(variant) ? (
               <FormattedMessage {...messages.variantOtaHint} />
-            </TypographyP>
-          </Rows>
-          <Rows spacing="1.5u">
-            <Row spacing="1.5u" align="spaceBetween" alignY="center">
-              <TypographyP size="small" weight="medium">
-                <FormattedMessage {...experimentWordsMessages.variantFlagsTitle} />
-              </TypographyP>
-              {canEdit ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsSheetOpen(true)}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.attachFlag} />
-                </Button>
+            ) : null
+          }
+        >
+          {ota && !isPackChanged ? (
+            <>
+              {ota.revoked ? (
+                <Badge variant="destructive">
+                  <FormattedMessage {...messages.packRevoked} />
+                </Badge>
               ) : null}
-            </Row>
-            {removedFlag.rows.length === 0 ? (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...experimentWordsMessages.noVariantFlags} />
-              </TypographyP>
-            ) : (
-              removedFlag.rows.map((assignment) => {
+              {renderPackLink(ota, <FormattedMessage {...messages.openDistribution} />)}
+            </>
+          ) : null}
+        </HyperlabPackSelect>
+        <OptionRow label={<FormattedMessage {...experimentWordsMessages.variantFlagsTitle} />}>
+          <Box paddingStart="1u" width="full">
+            <Rows spacing="1u">
+              {removedFlag.rows.length === 0 && !canEdit ? (
+                <Text size="small" tone="subtle">
+                  <FormattedMessage {...experimentWordsMessages.noVariantFlags} />
+                </Text>
+              ) : null}
+              {removedFlag.rows.map((assignment) => {
                 const name = flagsById.get(assignment.flagId)?.key ?? assignment.flagId;
                 const removedMark = removedFlag.markAt(assignment.id);
                 return removedMark ? (
@@ -305,7 +288,6 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                     changes={changes}
                     assignment={assignment}
                     name={name}
-                    canEdit={canEdit}
                     done={done}
                     onReload={onReload}
                     onRemoved={() =>
@@ -315,16 +297,28 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                     }
                   />
                 );
-              })
-            )}
-          </Rows>
-          {canEdit && isAb && hasSiblings && variant.isControl ? (
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.removeControlHint} />
-            </TypographyP>
-          ) : null}
-        </Rows>
-      </CardContent>
+              })}
+              {canEdit ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  width="content"
+                  onClick={() => setIsSheetOpen(true)}
+                >
+                  <PlusIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.attachFlag} />
+                </Button>
+              ) : null}
+            </Rows>
+          </Box>
+        </OptionRow>
+        {canEdit && isAb && hasSiblings && variant.isControl ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.removeControlHint} />
+          </TypographyP>
+        ) : null}
+      </OptionSection>
       <AttachFlagSheet
         open={isSheetOpen}
         onOpenChange={setIsSheetOpen}
@@ -337,6 +331,6 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
           done.show(intl.formatMessage(doneMarkMessages.added), addedFlagId)
         }
       />
-    </Card>
+    </>
   );
 });

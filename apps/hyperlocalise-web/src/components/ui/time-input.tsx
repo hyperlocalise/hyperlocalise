@@ -72,7 +72,7 @@ export function TimeInput({
           <SDK.TimeInputSegment
             key={segment.key}
             segment={segment}
-            className="w-[2ch] rounded-sm bg-transparent text-center caret-transparent outline-none focus:bg-accent focus:text-accent-foreground data-empty:text-muted-foreground data-[type=dayPeriod]:w-[3ch] data-[type=literal]:w-auto data-[type=literal]:whitespace-pre data-[type=literal]:text-muted-foreground"
+            className="w-[2ch] pointer-coarse:h-8 rounded-sm bg-transparent text-center caret-transparent outline-none focus:bg-accent focus:text-accent-foreground data-empty:text-muted-foreground data-[type=dayPeriod]:w-[3ch] data-[type=literal]:w-auto data-[type=literal]:whitespace-pre data-[type=literal]:text-muted-foreground"
           />
         ))
       }
