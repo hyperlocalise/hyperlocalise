@@ -149,7 +149,10 @@ export function WorkspaceJobSourceFiles({
         };
       }}
       renderLink={(href) => <Link href={href} />}
-      onOpenEditor={(href) => router.push(href)}
+      onOpenEditor={(href, { inNewTab }) => {
+        if (inNewTab) window.open(href, "_blank", "noopener");
+        else router.push(href);
+      }}
     />
   );
 }

@@ -176,8 +176,6 @@ export class GlossaryConceptStore {
 
   sourceLocale = "";
   languageFilter = "";
-  termCursor: string | undefined = undefined;
-  termCursorStack: string[] = [];
   localePickerOpen = false;
   newTermLocale: string | null = null;
   newTermDraft: TermDraft = emptyTermDraft();
@@ -394,8 +392,6 @@ export class GlossaryConceptStore {
 
   setLanguageFilter(filter: string) {
     this.languageFilter = filter;
-    this.termCursor = undefined;
-    this.termCursorStack = [];
   }
 
   resolvedTermLocaleFilter(availableLocales: readonly string[]) {
@@ -406,17 +402,6 @@ export class GlossaryConceptStore {
         locale.toLowerCase() === filter.toLowerCase() ||
         getLocaleLabel(locale).toLowerCase() === filter.toLowerCase(),
     );
-  }
-
-  goToNextTermPage(nextCursor: string | null | undefined) {
-    if (!nextCursor || this.isDirty) return;
-    this.termCursorStack.push(this.termCursor ?? "");
-    this.termCursor = nextCursor;
-  }
-
-  goToPreviousTermPage() {
-    if (this.isDirty) return;
-    this.termCursor = this.termCursorStack.pop() || undefined;
   }
 
   setLocalePickerOpen(open: boolean) {

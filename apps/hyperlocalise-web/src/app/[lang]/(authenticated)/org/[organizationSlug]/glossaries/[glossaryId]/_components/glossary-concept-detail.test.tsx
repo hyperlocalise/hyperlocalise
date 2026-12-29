@@ -135,6 +135,11 @@ const savedConcept = {
   terms: [],
 };
 
+async function pickDelete() {
+  await userEvent.click(await screen.findByRole("button", { name: "More actions for checkout" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Delete concept" }));
+}
+
 async function typeSourceTerm(term: string) {
   await userEvent.type(await screen.findByPlaceholderText("Term"), term);
 }
@@ -218,7 +223,7 @@ describe("GlossaryConceptDetail leave guard", () => {
     // Once the saved term is listed, the button in its language's row opens an empty row for
     // the new term.
     await waitFor(() => {
-      expect(screen.getAllByDisplayValue("checkout").length).toBeGreaterThan(1);
+      expect(screen.getByDisplayValue("checkout")).toBeInTheDocument();
     });
     const addTermButtons = screen.getAllByRole("button", { name: "Add term" });
     await userEvent.click(addTermButtons[addTermButtons.length - 1]);
@@ -232,6 +237,34 @@ describe("GlossaryConceptDetail leave guard", () => {
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
   });
 
+  it("adds the next terms below the ones that show, and keeps what was typed", async () => {
+    mocks.getConcept.mockResolvedValue({ concept: savedConcept });
+    mocks.getTermsPage.mockImplementation(async (_org, _glossary, _concept, { cursor }) =>
+      cursor
+        ? {
+            terms: [{ ...savedTerm, id: "term_2", locale: "fr-FR", term: "paiement" }],
+            nextCursor: null,
+            total: 2,
+            pagination: { limit: 50, returned: 1, hasMore: false },
+          }
+        : {
+            terms: [savedTerm],
+            nextCursor: "page-2",
+            total: 2,
+            pagination: { limit: 50, returned: 1, hasMore: true },
+          },
+    );
+    renderConcept("con_1");
+
+    await userEvent.type(await screen.findByDisplayValue("checkout"), " page");
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 more" }));
+
+    expect(await screen.findByDisplayValue("paiement")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("checkout page")).toBeInTheDocument();
+    expect(screen.getByText("2 terms")).toBeInTheDocument();
+    expect(mocks.getTermsPage.mock.lastCall?.[3]).toMatchObject({ cursor: "page-2" });
+  });
+
   it("asks before it deletes a concept, and deletes it only when told to", async () => {
     mocks.getConcept.mockResolvedValue({ concept: savedConcept });
     mocks.getTermsPage.mockResolvedValue({
@@ -243,13 +276,13 @@ describe("GlossaryConceptDetail leave guard", () => {
     mocks.deleteConcept.mockResolvedValue({});
     renderConcept("con_1");
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete concept" }));
+    await pickDelete();
     let dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(mocks.deleteConcept).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Delete concept" }));
+    await pickDelete();
     dialog = await screen.findByRole("alertdialog", { name: "Delete checkout?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete concept" }));
     await waitFor(() => {

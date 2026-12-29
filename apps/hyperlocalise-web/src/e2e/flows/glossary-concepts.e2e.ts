@@ -55,6 +55,7 @@ import {
   translatableCheckbox,
   waitForText,
   type StoredConcept,
+  pickDeleteConcept,
 } from "../helpers/glossary-concept-fixture";
 import {
   localIds,
@@ -437,13 +438,8 @@ describe("glossary concepts and terms", () => {
       await reloadConcept(page);
       await expectConceptPage(page, withoutFrench);
 
-      // The concept's delete button asks first.
-      await page
-        .getByRole("button", {
-          name: uiText(glossaryConceptEditorMessages.deleteConcept),
-          exact: true,
-        })
-        .click();
+      // Deleting the concept asks first.
+      await pickDeleteConcept(page);
       await page
         .getByRole("alertdialog", {
           name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
@@ -583,12 +579,7 @@ describe("glossary concepts and terms", () => {
         expect(await readConcept(conceptId)).toEqual(CART);
 
         // Cancel the concept's deletion.
-        await page
-          .getByRole("button", {
-            name: uiText(glossaryConceptEditorMessages.deleteConcept),
-            exact: true,
-          })
-          .click();
+        await pickDeleteConcept(page);
         const confirmConcept = page.getByRole("alertdialog", {
           name: uiPattern(glossaryConceptEditorMessages.confirmDeleteConceptTitle),
         });

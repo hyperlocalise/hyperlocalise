@@ -15,12 +15,12 @@
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { List } from "@/components/ui/list";
-import { TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { List, ListItem } from "@/components/ui/list";
+import { Section } from "@/components/ui/section";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Text } from "@/components/ui/typography";
 
 import type { MemoryImport } from "../memory-import";
 import { memoryImportReportMessages as messages } from "../memory-import-report.messages";
@@ -30,33 +30,33 @@ export function ImportDiagnosticList({ diagnostics }: { diagnostics: MemoryImpor
   return (
     <List variant="divided" frame="outline">
       {diagnostics.map((diagnostic, index) => (
-        <Box
-          tagName="li"
-          key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`}
-          padding="1.5u"
-          display="flex"
-          flexDirection="column"
-          spacing="0.5u"
-        >
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <Badge variant={diagnostic.severity === "error" ? "destructive" : "warning"}>
-              {diagnostic.severity}
-            </Badge>
-            <code className="text-xs text-muted-foreground">{diagnostic.code}</code>
-            {diagnostic.unitIndex !== undefined ? (
-              <TypographyP size="xsmall" tone="subtle">
+        <ListItem key={`${diagnostic.code}-${diagnostic.unitIndex ?? index}`}>
+          <Rows spacing="0.5u">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <StatusBadge status={diagnostic.severity === "error" ? "failed" : "problem"}>
                 <FormattedMessage
-                  {...messages.diagnosticUnit}
-                  values={{ unit: diagnostic.unitIndex }}
+                  {...(diagnostic.severity === "error" ? messages.isError : messages.isWarning)}
                 />
-              </TypographyP>
-            ) : null}
-            {diagnostic.tuid ? (
-              <code className="text-xs text-muted-foreground">TUID {diagnostic.tuid}</code>
-            ) : null}
-          </Row>
-          <TypographyP size="small">{diagnostic.message}</TypographyP>
-        </Box>
+              </StatusBadge>
+              {diagnostic.unitIndex !== undefined ? (
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.diagnosticUnit}
+                    values={{ unit: diagnostic.unitIndex }}
+                  />
+                </Text>
+              ) : null}
+              {diagnostic.tuid ? (
+                <Text tagName="span" size="xsmall" tone="subtle" breakBehavior="anywhere">
+                  <FormattedMessage {...messages.unitName} values={{ name: diagnostic.tuid }} />
+                </Text>
+              ) : null}
+            </Row>
+            <Text size="small" breakBehavior="anywhere">
+              {diagnostic.message}
+            </Text>
+          </Rows>
+        </ListItem>
       ))}
     </List>
   );
@@ -70,45 +70,29 @@ export function ImportDiagnostics({
   memoryImport: MemoryImport;
   diagnostics: MemoryImportDiagnostic[];
 }) {
+  const expired = memoryImport.diagnosticsAvailability === "expired";
+  if (!expired && diagnostics.length === 0) return null;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle typographyRole="section-title">
-          <FormattedMessage {...messages.diagnostics} />
-        </CardTitle>
-      </CardHeader>
-      <CardContent spacing="2u">
-        {memoryImport.diagnosticsAvailability === "expired" ? (
-          <Alert>
-            <AlertTitle>
-              <FormattedMessage {...messages.diagnosticsExpiredTitle} />
-            </AlertTitle>
-            <AlertDescription>
-              <FormattedMessage {...messages.diagnosticsExpiredDescription} />
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <>
-            {memoryImport.diagnosticsTruncated ? (
-              <Alert>
-                <AlertTitle>
-                  <FormattedMessage {...messages.diagnosticsTruncatedTitle} />
-                </AlertTitle>
-                <AlertDescription>
-                  <FormattedMessage {...messages.diagnosticsTruncatedDescription} />
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            {diagnostics.length > 0 ? (
-              <ImportDiagnosticList diagnostics={diagnostics} />
-            ) : (
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.noDiagnostics} />
-              </TypographyP>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <Section title={<FormattedMessage {...messages.diagnostics} />}>
+      {expired ? (
+        <Alert intent="neutral" announce="static">
+          <AlertTitle>
+            <FormattedMessage {...messages.diagnosticsExpiredTitle} />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage {...messages.diagnosticsExpiredDescription} />
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Rows spacing="1u">
+          <ImportDiagnosticList diagnostics={diagnostics} />
+          {memoryImport.diagnosticsTruncated ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.diagnosticsTruncatedDescription} />
+            </Text>
+          ) : null}
+        </Rows>
+      )}
+    </Section>
   );
 }

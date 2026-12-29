@@ -70,7 +70,7 @@ import {
 } from "../helpers/library-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import { chooseExportFormat } from "../helpers/glossary-interchange-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const GLOSSARY_TERM = "tableau de bord confidentiel";
@@ -589,10 +589,11 @@ describe("glossary write permissions and protected downloads", () => {
         .waitFor({ state: "visible", timeout: 60_000 });
       await waitForSettledPage(page);
       for (const name of [
-        glossaryConceptEditorMessages.saveChanges,
-        glossaryConceptEditorMessages.deleteConcept,
+        uiText(glossaryConceptEditorMessages.saveChanges),
+        // Holds the item that deletes the concept.
+        uiPattern(glossaryConceptEditorMessages.moreActions),
       ]) {
-        expect(await page.getByRole("button", { name: uiText(name), exact: true }).count()).toBe(0);
+        expect(await page.getByRole("button", { name }).count()).toBe(0);
       }
       for (const box of await page.locator("textarea").all()) {
         expect(await box.isEditable()).toBe(false);

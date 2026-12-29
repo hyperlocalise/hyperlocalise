@@ -16,21 +16,18 @@ import { useState, type ReactNode } from "react";
 import { PlusIcon, WebhooksLogoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -38,12 +35,15 @@ import { SettingsPageBody } from "@/packages/workspace/browsing-settings/setting
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { CreateWebhookDialog, type WebhookProjectOption } from "./create-webhook-dialog";
-import { WEBHOOK_EVENTS } from "./webhook-events";
+import { WebhookEndpointsTable } from "./webhook-endpoints-table";
 import { WebhooksEmptyState } from "./webhooks-empty-state";
 import type { WebhookDelivery, WebhookEndpoint, WebhookInput } from "./webhooks";
 import { webhooksPageContentMessages as messages } from "./webhooks.messages";
 
 type RevealedSecret = { url: string; secret: string; previousSecretExpiresAt: string | null };
+
+/** What people are asked before it happens, because it can't be taken back. */
+type Question = { endpointId: string; change: "turnOff" | "rotate" };
 
 const NO_ENDPOINTS: WebhookEndpoint[] = [];
 const endpointKey = (endpoint: WebhookEndpoint) => endpoint.id;
@@ -86,6 +86,7 @@ export function WebhooksPageView({
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [revealedSecret, setRevealedSecret] = useState<RevealedSecret | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [asking, setAsking] = useState<Question | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const failure = useFailureNotice();
   const deleteFailure = useFailureNotice();
@@ -106,9 +107,14 @@ export function WebhooksPageView({
     onStart: failure.clear,
     run: (input: { endpointId: string; enabled: boolean }) =>
       onSetEnabled(input.endpointId, input.enabled),
-    onDone: onReload,
-    onFail: ({ endpointId }, error) =>
-      showFailure(endpointId, messages.updateFailed, actionFailed(error)),
+    onDone: async () => {
+      setAsking(null);
+      await onReload();
+    },
+    onFail: ({ endpointId }, error) => {
+      setAsking(null);
+      showFailure(endpointId, messages.updateFailed, actionFailed(error));
+    },
   });
 
   const sendTest = useAction({
@@ -135,12 +141,15 @@ export function WebhooksPageView({
     onStart: failure.clear,
     run: onRotateSecret,
     onDone: async (rotated, endpointId: string) => {
+      setAsking(null);
       const url = endpoints.find(({ id }) => id === endpointId)?.url ?? "";
       setRevealedSecret({ url, ...rotated });
       await onReload();
     },
-    onFail: (endpointId, error) =>
-      showFailure(endpointId, messages.rotateFailed, actionFailed(error)),
+    onFail: (endpointId, error) => {
+      setAsking(null);
+      showFailure(endpointId, messages.rotateFailed, actionFailed(error));
+    },
   });
 
   const deleteEndpoint = useAction({
@@ -158,6 +167,7 @@ export function WebhooksPageView({
       deleteFailure.show(intl.formatMessage(messages.deleteFailed), errorReason(error)),
   });
 
+  const askedEndpoint = endpoints.find(({ id }) => id === asking?.endpointId);
   const isEmpty = !isPending && !isError && endpoints.length === 0;
 
   return (
@@ -190,145 +200,22 @@ export function WebhooksPageView({
           ) : endpoints.length === 0 ? (
             <WebhooksEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
-            <List variant="divided" frame="outline">
-              {endpoints.map((endpoint) => (
-                <ListItem key={endpoint.id}>
-                  <Box display="grid" spacing="1.5u">
-                    <Row
-                      spacing="1.5u"
-                      alignX="spaceBetween"
-                      alignY="start"
-                      wrap="wrap"
-                      constrainChildren={false}
-                      width="auto"
-                    >
-                      <Box display="grid" minWidth="0" spacing="0.5u">
-                        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                          <Text tagName="span" lineClamp={1} font="mono" size="small">
-                            {endpoint.url}
-                          </Text>
-                          {removed.markAt(endpoint.id)}
-                        </Row>
-                        {endpoint.description ? (
-                          <Text size="small" tone="subtle">
-                            {endpoint.description}
-                          </Text>
-                        ) : null}
-                        <Row
-                          spacing="1u"
-                          alignY="center"
-                          wrap="wrap"
-                          constrainChildren={false}
-                          width="auto"
-                        >
-                          <EndpointStatusBadge endpoint={endpoint} />
-                          {endpoint.projectId ? (
-                            <Badge variant="outline">
-                              {projectNameById.get(endpoint.projectId) ?? endpoint.projectId}
-                            </Badge>
-                          ) : null}
-                          {endpoint.previousSecretExpiresAt ? (
-                            <Badge variant="outline">
-                              <FormattedMessage
-                                {...messages.previousSecretActive}
-                                values={{
-                                  date: formatTimestamp(endpoint.previousSecretExpiresAt, intl),
-                                }}
-                              />
-                            </Badge>
-                          ) : null}
-                          {endpoint.eventTypes.length === 0 ? (
-                            <Badge variant="outline">
-                              <FormattedMessage {...messages.allEvents} />
-                            </Badge>
-                          ) : (
-                            endpoint.eventTypes.map((eventType) => (
-                              <Badge key={eventType} variant="outline">
-                                <FormattedMessage {...WEBHOOK_EVENTS[eventType].label} />
-                              </Badge>
-                            ))
-                          )}
-                        </Row>
-                      </Box>
-                      {removed.markAt(endpoint.id) ? null : (
-                        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={!endpoint.enabled || sendTest.isPending}
-                            done={done.labelAt(endpoint.id)}
-                            onClick={() => sendTest.start(endpoint.id)}
-                          >
-                            <FormattedMessage {...messages.sendTest} />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={toggleEndpoint.isPending}
-                            onClick={() =>
-                              toggleEndpoint.start({
-                                endpointId: endpoint.id,
-                                enabled: !endpoint.enabled,
-                              })
-                            }
-                          >
-                            <FormattedMessage
-                              {...(endpoint.enabled
-                                ? messages.disableEndpoint
-                                : messages.enableEndpoint)}
-                            />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={rotateSecret.isPending}
-                            onClick={() => rotateSecret.start(endpoint.id)}
-                          >
-                            <FormattedMessage {...messages.rotateSecret} />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setExpandedId((current) =>
-                                current === endpoint.id ? null : endpoint.id,
-                              )
-                            }
-                          >
-                            <FormattedMessage
-                              {...(expandedId === endpoint.id
-                                ? messages.hideDeliveries
-                                : messages.showDeliveries)}
-                            />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => setDeletingId(endpoint.id)}
-                          >
-                            <FormattedMessage {...messages.deleteEndpoint} />
-                          </Button>
-                        </Row>
-                      )}
-                    </Row>
-                    {failedEndpointId === endpoint.id ? failure.notice : null}
-                    {removed.markAt(endpoint.id) ? null : (
-                      <Text size="small" tone="subtle">
-                        <FormattedMessage {...messages.endpointActionHelp} />
-                      </Text>
-                    )}
-                    {expandedId === endpoint.id && !removed.markAt(endpoint.id)
-                      ? renderDeliveries(endpoint)
-                      : null}
-                  </Box>
-                </ListItem>
-              ))}
-            </List>
+            <WebhookEndpointsTable
+              endpoints={endpoints}
+              projectNameById={projectNameById}
+              openId={expandedId}
+              onOpenChange={setExpandedId}
+              renderDeliveries={renderDeliveries}
+              markAt={(endpointId) => removed.markAt(endpointId) ?? done.markAt(endpointId)}
+              isRemoved={(endpointId) => Boolean(removed.markAt(endpointId))}
+              failureAt={(endpointId) => (failedEndpointId === endpointId ? failure.notice : null)}
+              isBusy={sendTest.isPending || toggleEndpoint.isPending}
+              onSendTest={sendTest.start}
+              onTurnOn={(endpointId) => toggleEndpoint.start({ endpointId, enabled: true })}
+              onTurnOff={(endpointId) => setAsking({ endpointId, change: "turnOff" })}
+              onRotateSecret={(endpointId) => setAsking({ endpointId, change: "rotate" })}
+              onDelete={setDeletingId}
+            />
           )}
         </Box>
       </Rows>
@@ -369,6 +256,43 @@ export function WebhooksPageView({
         </CopyOnceDialog>
       ) : null}
 
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open) setAsking(null);
+        }}
+        title={
+          <FormattedMessage
+            {...(asking?.change === "rotate" ? messages.rotateTitle : messages.turnOffTitle)}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...(asking?.change === "rotate"
+              ? messages.rotateDescription
+              : messages.turnOffDescription)}
+          />
+        }
+        confirmLabel={
+          <FormattedMessage
+            {...(asking?.change === "rotate" ? messages.rotateSecret : messages.disableEndpoint)}
+          />
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        pending={rotateSecret.isPending || toggleEndpoint.isPending}
+        onConfirm={() => {
+          if (!asking) return;
+          if (asking.change === "rotate") rotateSecret.start(asking.endpointId);
+          else toggleEndpoint.start({ endpointId: asking.endpointId, enabled: false });
+        }}
+      >
+        {askedEndpoint ? (
+          <Text size="small" font="mono" breakBehavior="anywhere">
+            <bdi dir="ltr">{askedEndpoint.url}</bdi>
+          </Text>
+        ) : null}
+      </ConfirmDialog>
+
       <DeleteDialog
         open={deletingId !== null}
         onOpenChange={(open) => {
@@ -394,24 +318,5 @@ export function WebhooksPageView({
         />
       </DeleteDialog>
     </SettingsPageBody>
-  );
-}
-
-function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpoint }) {
-  if (endpoint.enabled) {
-    return (
-      <StatusBadge status="done">
-        <FormattedMessage {...messages.statusEnabled} />
-      </StatusBadge>
-    );
-  }
-  return (
-    <StatusBadge status={endpoint.disabledReason === "too_many_failures" ? "failed" : "stopped"}>
-      <FormattedMessage
-        {...(endpoint.disabledReason === "too_many_failures"
-          ? messages.statusAutoDisabled
-          : messages.statusDisabled)}
-      />
-    </StatusBadge>
   );
 }

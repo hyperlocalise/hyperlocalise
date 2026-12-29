@@ -209,23 +209,9 @@ describe("GlossaryConceptStore", () => {
     expect(pendingStore.canSave).toBe(false);
   });
 
-  it("blocks term pagination while dirty and resets the cursor on language filter", () => {
+  it("asks the server for one language only when the filter names it exactly", () => {
     const store = createSavedStore();
-    store.setSourceLocale("en-US");
-    store.hydrateFromServer(createConcept());
-
-    store.goToNextTermPage("term-page-2");
-    expect(store.termCursor).toBe("term-page-2");
-
-    store.updateConceptDraft({ subject: "Commerce" });
-    store.goToNextTermPage("term-page-3");
-    expect(store.termCursor).toBe("term-page-2");
-    store.goToPreviousTermPage();
-    expect(store.termCursor).toBe("term-page-2");
-
     store.setLanguageFilter("French");
-    expect(store.languageFilter).toBe("French");
-    expect(store.termCursor).toBeUndefined();
     expect(store.resolvedTermLocaleFilter(["en-US", "fr-FR"])).toBeUndefined();
     store.setLanguageFilter("fr-FR");
     expect(store.resolvedTermLocaleFilter(["en-US", "fr-FR"])).toBe("fr-FR");
