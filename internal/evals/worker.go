@@ -354,7 +354,8 @@ func (r *result) decideByChecks() bool {
 }
 
 // judgePair asks the judge twice, each version shown first once. A version wins only when both
-// answers name it, so a judge that prefers what it reads first decides nothing.
+// answers name it, so a judge that prefers what it reads first decides nothing. The reason is the
+// first answer's that names the winner.
 func (c *comparison) judgePair(ctx context.Context, i int) {
 	item := &c.items[i]
 	for _, order := range []struct {
@@ -375,11 +376,13 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 		request, err := judgeRequest(c.run.JudgeModel, judgeInput{
 			SourceLocale: c.run.SourceLocale, TargetLocale: c.run.TargetLocale,
 			ProjectContext: c.run.Context.Prompt.ProjectTranslationContext,
+			Guidelines:     c.run.Context.Prompt.KnowledgeMemory,
+			Glossary:       judgeTerms(c.run.Context.Prompt, c.run.TargetLocale, item.SourceText),
 			SourceText:     item.SourceText, ApprovedTranslation: approved, First: first, Second: second,
 		})
-		var pick string
+		var answer verdict
 		if err == nil {
-			pick, err = ask(ctx, c.call(&c.usage.Judge), request)
+			answer, err = ask(ctx, c.call(&c.usage.Judge), request)
 		}
 		if err != nil {
 			code, retry := judgeFailure(err)
@@ -390,11 +393,17 @@ func (c *comparison) judgePair(ctx context.Context, i int) {
 			}
 			return
 		}
-		*order.verdict = winnerOf(pick, order.baselineFirst)
+		*order.verdict = winnerOf(answer.pick, order.baselineFirst)
+		if item.Reason == "" && item.Problem == "" {
+			item.Problem, item.Reason = answer.problem, answer.reason
+		}
 	}
 	item.Winner, item.DecidedBy = Tie, ByJudge
 	if item.JudgeBaselineFirst == item.JudgeCandidateFirst {
 		item.Winner = item.JudgeBaselineFirst
+	}
+	if item.Winner == Tie {
+		item.Problem, item.Reason = "", ""
 	}
 }
 

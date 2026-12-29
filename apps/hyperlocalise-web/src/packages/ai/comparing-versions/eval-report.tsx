@@ -45,12 +45,14 @@ import {
   isMissingStrings,
   isWinningModel,
   type EvalJudgeCheck,
+  type EvalProblem,
   type EvalSummary,
   type NamedEvalRun,
 } from "./eval";
 import { EvalBadge } from "./eval-badges";
 import { evalListMessages } from "./eval-list.messages";
 import { evalReportMessages as messages } from "./eval-report.messages";
+import { evalProblemMessages } from "./eval-problems.messages";
 import { UseWinningModel, type WinningModel } from "./use-winning-model";
 
 const FAILURE_MESSAGES: Partial<Record<string, (typeof messages)[keyof typeof messages]>> = {
@@ -331,6 +333,27 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
   );
 }
 
+/** Why a version lost, the most frequent reason first. */
+function Problems({ counts }: { counts: Partial<Record<EvalProblem, number>> }) {
+  const problems = (Object.keys(evalProblemMessages) as EvalProblem[])
+    .map((problem) => ({ problem, count: counts[problem] ?? 0 }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+  if (problems.length === 0) return <FormattedMessage {...messages.none} />;
+  return (
+    <Rows spacing="0">
+      {problems.map(({ problem, count }) => (
+        <Text size="small" key={problem}>
+          <FormattedMessage
+            {...messages.problemCount}
+            values={{ kind: <FormattedMessage {...evalProblemMessages[problem]} />, count }}
+          />
+        </Text>
+      ))}
+    </Rows>
+  );
+}
+
 function VersionTable({
   evalRun: { baseline, candidate },
   summary,
@@ -368,6 +391,16 @@ function VersionTable({
           percent(intl, result.similarity / 100)
         ),
     },
+    // Older evals didn't ask the judge why.
+    ...(summary.baseline.problems && summary.candidate.problems
+      ? [
+          {
+            key: "problems" as const,
+            note: <FormattedMessage {...messages.problemsNote} />,
+            value: ({ result }: Role) => <Problems counts={result.problems ?? {}} />,
+          },
+        ]
+      : []),
     { key: "model", value: ({ version }) => formatModel(version.model) },
     { key: "examples", value: ({ version }) => intl.formatNumber(version.exampleCount) },
     {

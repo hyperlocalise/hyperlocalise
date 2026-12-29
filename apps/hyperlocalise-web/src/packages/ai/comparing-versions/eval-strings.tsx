@@ -28,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 
+import { evalProblemMessages } from "./eval-problems.messages";
 import type { EvalAnswer, EvalStringFilter, EvalStringResult, EvalTestSet } from "./eval";
 import { evalStringsMessages as messages } from "./eval-strings.messages";
 
@@ -119,6 +120,7 @@ function EvalString({
   testSet: Pick<EvalTestSet, "sourceLocale" | "targetLocale">;
 }) {
   const { winner, decidedBy, sourceText } = result;
+  const loser = winner === "candidate" ? "baseline" : winner === "baseline" ? "candidate" : null;
   const why =
     decidedBy === "checks"
       ? messages.byChecks
@@ -159,6 +161,7 @@ function EvalString({
             }
           >
             <Answer answer={result[role]} source={sourceText} locale={targetLocale} />
+            {role === loser ? <Verdict result={result} /> : null}
           </DescriptionItem>
         ))}
         <DescriptionItem label={<FormattedMessage {...messages.reference} />}>
@@ -181,6 +184,32 @@ function EvalString({
     </Rows>
   );
 }
+
+/** What the judge found wrong with a translation. */
+function Verdict({ result: { problem, reason } }: { result: EvalStringResult }) {
+  const intl = useIntl();
+  const kind = problem ? intl.formatMessage(evalProblemMessages[problem]) : null;
+  if (!kind && !reason) return null;
+  return (
+    <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
+      {kind && reason ? (
+        <FormattedMessage
+          {...messages.verdict}
+          values={{ kind, reason: <ReasonText key="reason" text={reason} /> }}
+        />
+      ) : (
+        (kind ?? <ReasonText text={reason!} />)
+      )}
+    </Text>
+  );
+}
+
+/** The judge writes in English, whatever the app's language is. */
+const ReasonText = ({ text }: { text: string }) => (
+  <Text tagName="span" size="xsmall" tone="subtle" lang="en" dir="auto">
+    {text}
+  </Text>
+);
 
 function Answer({
   answer,

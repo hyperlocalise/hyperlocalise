@@ -147,6 +147,22 @@ export const evalReportMessages = defineMessages({
     id: "oIIQSTgLSN",
     description: "Row: translations that lost a placeholder, a tag or a glossary term",
   },
+  problems: {
+    defaultMessage: "Why it lost",
+    id: "62AohSK3TV",
+    description: "Row: what the AI judge found wrong with the translations of a version that lost",
+  },
+  problemsNote: {
+    defaultMessage: "Named by the AI judge. Broken translations aren't counted here.",
+    id: "LGAOSlj8Vu",
+    description:
+      "Under the row that says why a version lost. Broken translations are found by other checks and have a row of their own",
+  },
+  problemCount: {
+    defaultMessage: "{kind}: {count, number}",
+    id: "2aUmUejRjI",
+    description: "How often a version lost for one reason, such as Terminology: 48",
+  },
   similarity: {
     defaultMessage: "Closeness to the approved translations",
     id: "M97aLsGy1b",

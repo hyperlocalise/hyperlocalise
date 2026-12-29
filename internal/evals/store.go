@@ -118,9 +118,12 @@ type result struct {
 	// The winner the judge named when the baseline, or the candidate, was shown first.
 	JudgeBaselineFirst  string
 	JudgeCandidateFirst string
-	Winner              string
-	DecidedBy           string
-	FailureCode         string
+	// Problem and Reason say what the judge found wrong with the losing translation. Until there is
+	// a winner they are those of the first verdict.
+	Problem, Reason string
+	Winner          string
+	DecidedBy       string
+	FailureCode     string
 	// ReferenceFromAI means that the approved text is an AI draft nobody changed.
 	ReferenceFromAI bool
 }
@@ -153,6 +156,7 @@ returning ordinal, usage`, runID, chunkID).Scan(&ordinal, &rawUsage)
 	rows, err := s.pool.Query(ctx, `
 select t.id::text, t.key, t.source_extension, t.source_text, t.reference_text,
   e.baseline, e.candidate, coalesce(e.judge_baseline_first, ''), coalesce(e.judge_candidate_first, ''),
+  coalesce(e.problem, ''), coalesce(e.reason, ''),
   coalesce(e.winner, ''), coalesce(e.decided_by, ''), coalesce(e.failure_code, ''), `+referenceFromAI+`
 from eval_runs r
 join eval_test_strings t on t.test_set_id = r.test_set_id and t.ordinal >= $2 and t.ordinal < $3
@@ -165,7 +169,7 @@ order by t.ordinal`, runID, ordinal*ChunkSize, (ordinal+1)*ChunkSize)
 	strings, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (testString, error) {
 		var t testString
 		err := row.Scan(&t.ID, &t.Key, &t.SourceExtension, &t.SourceText, &t.ReferenceText,
-			&t.Baseline, &t.Candidate, &t.JudgeBaselineFirst, &t.JudgeCandidateFirst,
+			&t.Baseline, &t.Candidate, &t.JudgeBaselineFirst, &t.JudgeCandidateFirst, &t.Problem, &t.Reason,
 			&t.Winner, &t.DecidedBy, &t.FailureCode, &t.ReferenceFromAI)
 		return t, err
 	})
@@ -271,10 +275,12 @@ update eval_runs set chunks_settled = $2, last_progress_at = now() where id = $1
 func writeResults(ctx context.Context, tx pgx.Tx, runID, chunkID string, strings []testString) error {
 	n := len(strings)
 	ids, first, second := make([]string, n), make([]string, n), make([]string, n)
+	problems, reasons := make([]string, n), make([]string, n)
 	winners, deciders, codes := make([]string, n), make([]string, n), make([]string, n)
 	baselines, candidates := make([]*string, n), make([]*string, n)
 	for i, t := range strings {
 		ids[i], first[i], second[i] = t.ID, t.JudgeBaselineFirst, t.JudgeCandidateFirst
+		problems[i], reasons[i] = t.Problem, t.Reason
 		winners[i], deciders[i], codes[i] = t.Winner, t.DecidedBy, t.FailureCode
 		var err error
 		if baselines[i], err = answerJSON(t.Baseline); err != nil {
@@ -285,15 +291,16 @@ func writeResults(ctx context.Context, tx pgx.Tx, runID, chunkID string, strings
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-insert into eval_results (run_id, test_string_id, chunk_id, baseline, candidate, judge_baseline_first, judge_candidate_first, winner, decided_by, failure_code)
-select $1::uuid, id, $2::uuid, baseline::jsonb, candidate::jsonb, nullif(judge_first, ''), nullif(judge_second, ''), nullif(winner, ''), nullif(decided_by, ''), nullif(failure_code, '')
-from unnest($3::uuid[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])
-  as r(id, baseline, candidate, judge_first, judge_second, winner, decided_by, failure_code)
+insert into eval_results (run_id, test_string_id, chunk_id, baseline, candidate, judge_baseline_first, judge_candidate_first, winner, decided_by, failure_code, problem, reason)
+select $1::uuid, id, $2::uuid, baseline::jsonb, candidate::jsonb, nullif(judge_first, ''), nullif(judge_second, ''), nullif(winner, ''), nullif(decided_by, ''), nullif(failure_code, ''), nullif(problem, ''), nullif(reason, '')
+from unnest($3::uuid[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[])
+  as r(id, baseline, candidate, judge_first, judge_second, winner, decided_by, failure_code, problem, reason)
 on conflict (run_id, test_string_id) do update set
   baseline = excluded.baseline, candidate = excluded.candidate,
   judge_baseline_first = excluded.judge_baseline_first, judge_candidate_first = excluded.judge_candidate_first,
-  winner = excluded.winner, decided_by = excluded.decided_by, failure_code = excluded.failure_code`,
-		runID, chunkID, ids, baselines, candidates, first, second, winners, deciders, codes); err != nil {
+  winner = excluded.winner, decided_by = excluded.decided_by, failure_code = excluded.failure_code,
+  problem = excluded.problem, reason = excluded.reason`,
+		runID, chunkID, ids, baselines, candidates, first, second, winners, deciders, codes, problems, reasons); err != nil {
 		return fmt.Errorf("save results: %w", err)
 	}
 	return nil
@@ -329,7 +336,7 @@ select s.string_count from eval_runs r join eval_test_sets s on s.id = r.test_se
 		return Summary{}, fmt.Errorf("read usage: %w", err)
 	}
 	rows, err = tx.Query(ctx, `
-select coalesce(e.winner, ''), coalesce(e.failure_code, ''), e.baseline, e.candidate, `+referenceFromAI+`
+select coalesce(e.winner, ''), coalesce(e.failure_code, ''), coalesce(e.problem, ''), e.baseline, e.candidate, `+referenceFromAI+`
 from eval_results e join eval_test_strings t on t.id = e.test_string_id
 where e.run_id = $1::uuid`, runID)
 	if err != nil {
@@ -337,7 +344,7 @@ where e.run_id = $1::uuid`, runID)
 	}
 	results, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (result, error) {
 		var r result
-		err := row.Scan(&r.Winner, &r.FailureCode, &r.Baseline, &r.Candidate, &r.ReferenceFromAI)
+		err := row.Scan(&r.Winner, &r.FailureCode, &r.Problem, &r.Baseline, &r.Candidate, &r.ReferenceFromAI)
 		return r, err
 	})
 	if err != nil {

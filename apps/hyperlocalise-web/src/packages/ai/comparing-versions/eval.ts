@@ -44,12 +44,17 @@ export type EvalUsage = {
   milliseconds: number;
 };
 
+/** What the AI judge found wrong with the translation that lost. */
+export type EvalProblem = "meaning" | "terminology" | "style" | "fluency" | "formatting";
+
 export type EvalVersionSummary = {
   wins: number;
   /** Translations that failed the checks of a file translation job. */
   broken: number;
   /** From 0 to 100: how close the translations are to the approved ones (`references`). */
   similarity: number;
+  /** Why the judge picked the other version, and how often. Left out by older evals. */
+  problems?: Partial<Record<EvalProblem, number>>;
   usage: EvalUsage;
 };
 
@@ -140,6 +145,9 @@ export type EvalStringResult = {
   candidate: EvalAnswer | null;
   winner: EvalWinner | null;
   decidedBy: "checks" | "identical" | "judge" | null;
+  problem?: EvalProblem | null;
+  /** One English sentence of the judge about the translation that lost. */
+  reason?: string | null;
   failureCode: string | null;
 };
 

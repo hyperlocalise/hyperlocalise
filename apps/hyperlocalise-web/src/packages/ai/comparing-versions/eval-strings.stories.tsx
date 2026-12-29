@@ -41,6 +41,9 @@ export const Default: Story = {
     await expect(canvas.getAllByRole("listitem")).toHaveLength(stringResults.length);
     await expect(canvas.getByText("Broken")).toBeInTheDocument();
     await expect(canvas.getByText("No translation")).toBeInTheDocument();
+    // The reason stands with the translation that lost.
+    await expect(canvas.getByText(/^Terminology:/)).toHaveTextContent("Einkauf");
+    await expect(canvas.getAllByText(/^(Terminology|Style):/)).toHaveLength(2);
     await userEvent.click(canvas.getByRole("radio", { name: "Current is better" }));
     await expect(args.onFilterChange).toHaveBeenCalledWith("baseline");
     await userEvent.click(canvas.getByRole("button", { name: "Show more" }));

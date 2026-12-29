@@ -283,6 +283,43 @@ where k.id = t.translation_key_id and k.key = o.key and t.project_id = $1`, f.pr
 	require.Equal(t, "29", queryText(t, f.pool, `select summary ->> 'references' from eval_runs where id = $1::uuid`, runID))
 }
 
+func TestJudgeFollowsTheProjectsRulesAndSaysWhy(t *testing.T) {
+	f := seed(t, 30)
+	f.models.judge = func(prompt string) (string, error) {
+		answer, err := preferCandidate(prompt)
+		if strings.Contains(prompt, `"sourceText":"Order number 1"`) {
+			answer = `{"winner":"first"}`
+		}
+		return strings.Replace(answer, "{", `{"problem":"terminology","reason":"Uses \"ok\" for \"order\"",`, 1), err
+	}
+	runID := f.run(t, 1000)
+	chunks := f.prepare(t, runID)
+	exec(t, f.pool, `
+update eval_runs set context = jsonb_set(jsonb_set(context, '{prompt,knowledgeMemory}', '"Say du"'), '{prompt,glossaryTerms}',
+  '[{"sourceTerm":"number 7","targetTerm":"Nummer 7","targetLocale":"de-DE","forbidden":null}]')
+where id = $1::uuid`, runID)
+	for _, chunk := range chunks {
+		_, err := f.worker.Chunk(t.Context(), runID, chunk, false)
+		require.NoError(t, err)
+	}
+	for _, request := range f.models.to(judgeModel) {
+		require.Contains(t, request.UserPrompt, `"guidelines":"Say du"`)
+		require.Equal(t, strings.Contains(request.UserPrompt, `"sourceText":"Order number 7"`), strings.Contains(request.UserPrompt, "Nummer 7"))
+	}
+	// The pair the judge contradicted itself on is a tie, without a reason.
+	require.Equal(t, `{"terminology": 29}`, queryText(t, f.pool, `select (summary #> '{baseline,problems}')::text from eval_runs where id = $1::uuid`, runID))
+	require.Equal(t, `{}`, queryText(t, f.pool, `select (summary #> '{candidate,problems}')::text from eval_runs where id = $1::uuid`, runID))
+	service := &Service{DB: f.pool}
+	lost, _, err := service.Results(t.Context(), f.orgID, runID, ResultFilter{Winner: Candidate, Limit: 1})
+	require.NoError(t, err)
+	require.Equal(t, `Uses "ok" for "order"`, *lost[0].Reason)
+	require.Equal(t, ProblemTerminology, *lost[0].Problem)
+	ties, _, err := service.Results(t.Context(), f.orgID, runID, ResultFilter{Winner: Tie, Limit: 1})
+	require.NoError(t, err)
+	require.Nil(t, ties[0].Reason)
+	require.Nil(t, ties[0].Problem)
+}
+
 func TestJudgeThatPrefersThePlaceDecidesNothing(t *testing.T) {
 	f := seed(t, 30)
 	f.models.judge = func(string) (string, error) { return `{"winner":"first"}`, nil }

@@ -37,13 +37,21 @@ type VersionSummary struct {
 	// Similarity is the average closeness to the approved translations that a person wrote or
 	// changed, 0 to 100, and 0 when there are none (Summary.References).
 	Similarity float64 `json:"similarity"`
-	Usage      Usage   `json:"usage"`
+	// Problems counts why the judge picked the other version, where it said why.
+	Problems map[string]int `json:"problems"`
+	Usage    Usage          `json:"usage"`
 }
 
 // add counts an answer.
 func (v *VersionSummary) add(answer Answer) {
 	if !answer.passed() {
 		v.Broken++
+	}
+}
+
+func (v *VersionSummary) lose(problem string) {
+	if problem != "" {
+		v.Problems[problem]++
 	}
 }
 
@@ -81,6 +89,7 @@ func PassMark(decided int) float64 {
 func summarize(total int, results []result, usage ChunkUsage) Summary {
 	summary := Summary{Strings: total, Judge: usage.Judge, FailureCodes: map[string]int{}}
 	summary.Baseline.Usage, summary.Candidate.Usage = usage.Baseline, usage.Candidate
+	summary.Baseline.Problems, summary.Candidate.Problems = map[string]int{}, map[string]int{}
 	for _, r := range results {
 		if r.FailureCode != "" {
 			summary.FailureCodes[r.FailureCode]++
@@ -92,8 +101,10 @@ func summarize(total int, results []result, usage ChunkUsage) Summary {
 		switch r.Winner {
 		case Baseline:
 			summary.Baseline.Wins++
+			summary.Candidate.lose(r.Problem)
 		case Candidate:
 			summary.Candidate.Wins++
+			summary.Baseline.lose(r.Problem)
 		default:
 			summary.Ties++
 		}

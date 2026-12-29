@@ -221,6 +221,11 @@ export const evalResults = pgTable(
     winner: text("winner").$type<"baseline" | "candidate" | "tie">(),
     // checks: only one version passed the fixed checks. identical: both gave the same text.
     decidedBy: text("decided_by").$type<"checks" | "identical" | "judge">(),
+    // What the judge found wrong with the losing translation, and in one sentence why.
+    problem: text("problem").$type<
+      "meaning" | "terminology" | "style" | "fluency" | "formatting"
+    >(),
+    reason: text("reason"),
     // Why the string could not be compared.
     failureCode: text("failure_code"),
   },

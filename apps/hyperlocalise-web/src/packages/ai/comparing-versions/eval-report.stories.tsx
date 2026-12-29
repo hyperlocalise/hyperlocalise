@@ -77,6 +77,9 @@ export const Default: Story = {
     await expect(args.winner?.onUse).toHaveBeenCalledOnce();
     await expect(canvas.getByText(/Based on 214 strings/)).toBeInTheDocument();
     await expect(canvas.getByText(/AI draft, approved without changes/)).toBeInTheDocument();
+    await expect(canvas.getByRole("row", { name: /^Why it lost/ })).toHaveTextContent(
+      /Terminology: 48.*Style: 39.*Style: 31/,
+    );
   },
 };
 

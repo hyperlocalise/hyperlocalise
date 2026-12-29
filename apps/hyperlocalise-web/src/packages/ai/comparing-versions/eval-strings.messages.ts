@@ -87,6 +87,12 @@ export const evalStringsMessages = defineMessages({
     id: "XEv7egBzAj",
     description: "Marks a translation that lost a placeholder, a tag or a glossary term",
   },
+  verdict: {
+    defaultMessage: "{kind}: {reason}",
+    id: "s0627bB47g",
+    description:
+      "Under the translation that lost: what the AI judge found wrong with it, such as Terminology, and one sentence that says why",
+  },
   noTranslation: {
     defaultMessage: "No translation",
     id: "NvxdqNn5t7",
