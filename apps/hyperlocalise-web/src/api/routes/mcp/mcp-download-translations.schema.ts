@@ -25,4 +25,19 @@ export const mcpDownloadTranslationsInputSchema = z.object({
   locale: sourceDownloadShape.locale.describe(
     "Target locale whose reconstructed translation file should be returned.",
   ),
+  approvedOnly: z
+    .boolean()
+    .optional()
+    .describe("Write only approved translations; other strings keep their source text."),
+  skipUntranslatedStrings: z
+    .boolean()
+    .optional()
+    .describe("Leave strings without a translation out of the file. JSON and YAML only."),
+  offset: z.int().min(0).optional().describe("Characters of `content` to skip."),
+  limit: z
+    .int()
+    .min(1)
+    .max(1_000_000)
+    .optional()
+    .describe("Return at most this many characters of `content`. Leave out for the whole file."),
 });

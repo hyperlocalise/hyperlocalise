@@ -334,6 +334,51 @@ describe("MCP translator tools", () => {
     ]);
   });
 
+  it("saves for review when asked to, and as a draft otherwise", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const headers = await authenticatedMcpHeaders(stored.identity);
+    const { keys } = await seedFileKeys({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      sourcePath: "locales/review.json",
+      entries: [{ key: "greeting", text: "Hello" }],
+    });
+    const projectId = stored.project.id;
+    const row = { translationKeyId: keys[0]!.id, targetLocale: "fr-FR", targetText: "Bonjour" };
+    const statusOf = async () => {
+      const [saved] = await db
+        .select({ status: schema.projectTranslations.status })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, row.translationKeyId));
+      return saved?.status;
+    };
+    const bulk = (update: Record<string, unknown>) =>
+      callMcpTool(headers, "update_translations", {
+        projectId,
+        updates: [{ ...row, ...update }],
+      });
+
+    await bulk({ status: "needs_review" });
+    expect(await statusOf()).toBe("needs_review");
+    await bulk({});
+    expect(await statusOf()).toBe("draft");
+    const single = await readToolResult<{ status?: string }>(
+      await callMcpTool(headers, "update_translation", {
+        projectId,
+        ...row,
+        status: "needs_review",
+      }),
+    );
+    expect(single.output.status).toBe("needs_review");
+    expect(await statusOf()).toBe("needs_review");
+
+    const both = (await (await bulk({ status: "draft", approve: true })).json()) as {
+      result: { isError?: boolean };
+    };
+    expect(both.result.isError).toBe(true);
+    expect(await statusOf()).toBe("needs_review");
+  });
+
   it("rejects translator approve on update_translations before saving any row", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const translator = fixture.createWorkosIdentityForOrganization(

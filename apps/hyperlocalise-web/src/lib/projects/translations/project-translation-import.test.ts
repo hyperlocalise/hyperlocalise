@@ -121,6 +121,7 @@ describe("resolveImportedEntryKeys", () => {
     ).toEqual({
       keys: sourceKeys,
       entries: { "common.systemDefault": "Préférences système", "common.create": "Créer" },
+      unmatchedKeys: ["u3"],
     });
   });
 

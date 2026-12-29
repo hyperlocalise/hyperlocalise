@@ -28,12 +28,12 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 
 | Tool                       | Description                                                                                                                                                             |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_projects`            | List accessible projects (`limit`, default 20, max 50)                                                                                                                  |
+| `list_projects` | List accessible projects and name the connected organization (`limit`, default 20, max 50) |
 | `get_project`              | Project details by `projectId`                                                                                                                                          |
 | `list_files`               | List source files in a project (`projectId`, `limit` default 20 max 50, `offset`, optional `search`)                                                                    |
 | `list_translations`        | Paginated CAT queue of translation keys (`projectId`, optional `sourcePath`, `targetLocale`, `search`, `queueFilter`, `queueSort`, `limit` default 20 max 50, `offset`) |
 | `get_translation`          | Full CAT detail for one translation key (`projectId`, `translationKeyId`, `targetLocale`)                                                                               |
-| `update_translation`       | Save a target translation and optionally approve it (`projectId`, `translationKeyId`, `targetLocale`, `targetText`, optional `approve`)                                 |
+| `update_translation` | Save a target translation and optionally approve it (`projectId`, `translationKeyId`, `targetLocale`, `targetText`, optional `approve` or `status`) |
 | `update_translations` | Save, and optionally approve, up to 50 translations in one project (`projectId`, `updates`) |
 | `set_translation_status` | Approve, reject, or send back one translation without changing its text (`status`: `approved`, `rejected`, or `needs_review`) |
 | `list_translation_comments` | List the comments on one translation (`projectId`, `translationKeyId`, `targetLocale`) |
@@ -44,7 +44,7 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 | `query_glossary`           | Ranked concept-linked hits for a source string and locale pair                                                                                                          |
 | `create_glossary_concept`  | Create concept-linked source and target terms in a native glossary                                                                                                      |
 | `upload_sources`           | Upload a source file to a project using UTF-8 `content` or binary `contentBase64`                                                                                       |
-| `download_translations`    | Download a reconstructed target file (`projectId`, `sourcePath`, `locale`); JSON and HTML as UTF-8, Office/PDF/dotLottie as base64                                                                                        |
+| `download_translations` | Download a target file in the source format (`projectId`, `sourcePath`, `locale`, optional `approvedOnly`, `skipUntranslatedStrings`, `offset`, `limit`); text as UTF-8, Office/PDF/dotLottie as base64 |
 | `query_translation_memory` | Search approved translation-memory entries for exact and lexical matches, optionally scoped by project or memory                                                        |
 | `get_knowledge_memory`     | Read organization-wide or project-specific `Memory.md` guidelines                                                                                                       |
 | `check_guidelines`         | Check source or translated segments against workspace and project guidelines, with cited passages                                                                       |
@@ -57,7 +57,13 @@ Tool responses are JSON text in MCP content blocks. Errors use `{ "error": "<cod
 
 `upload_sources` uploads one source file using the same native or external TMS path as `POST /v1/files`. It needs the admin, localization manager or developer role. For a project shared with you, it also needs a manager share on all languages. Provide exactly one of `content` or `contentBase64`. Native uploads are queued for background ingestion so their keys become available to `list_translations`. The maximum payload size is 25 MiB. This tool does not create a translation job; use `run_workflow` for that.
 
-`download_translations` reconstructs a target file using the same native translation data as the public API and CLI `sync pull`. The response includes `filename`, `contentType`, `locale`, `sourcePath`, and `content`. JSON-compatible sources and HTML set `contentEncoding` to `utf8`. Segmented Office files, PDFs, and dotLottie archives set `contentEncoding` to `base64` and put encoded bytes in `content`. PDF responses may include `overflowKeys` when block text could not fit after wrapping. Keys without a ready target translation use their source text as a fallback where the export path supports it. Formats without a supported reconstruction path return `unsupported_binary_download` instead of JSON content with an incorrect extension. HTML export failures return `html_export_failed`. PDF export failures return `pdf_export_failed`; scripts that need complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar) return `pdf_script_unsupported`, as does text no bundled font covers. Latin, Chinese, Japanese, Korean, Vietnamese, Thai, and Lao targets are supported.
+`download_translations` returns the same target file as a download in the app, the public API and CLI `sync pull`: a file in the source file's own format and structure, such as nested JSON, Markdown, YAML or gettext. The response includes `filename`, `contentType`, `locale`, `sourcePath`, `content`, `contentEncoding`, `totalLength` and `nextOffset`. Text files set `contentEncoding` to `utf8`. Office files, PDFs, and dotLottie archives set it to `base64` and put encoded bytes in `content`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out.
+
+- `approvedOnly`: write only approved translations. Other strings keep their source text.
+- `skipUntranslatedStrings`: leave strings without a translation out of the file. JSON and YAML only; other formats return `skip_untranslated_strings_unsupported`.
+- `limit` and `offset`: read a large file in parts, counted in characters of `content`. Call again with `offset` set to `nextOffset` until it is `null`, then join the parts. Decode base64 only after joining.
+
+Images, audio and video return `unsupported_binary_download`. PDF responses may include `overflowKeys` when block text could not fit after wrapping. HTML export failures return `html_export_failed`. PDF export failures return `pdf_export_failed`; scripts that need complex shaping (Arabic, Hebrew, Indic, Khmer, Myanmar) return `pdf_script_unsupported`, as does text no bundled font covers. Latin, Chinese, Japanese, Korean, Vietnamese, Thai, and Lao targets are supported.
 
 Optional filters match the Content Editor queue:
 
@@ -67,13 +73,13 @@ Optional filters match the Content Editor queue:
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
 - `queueSort` — `file_order` (default), `untranslated_first`, or another order of the Content Editor, such as `source_text_asc`, `target_text_asc` or `target_length_desc`.
 
-`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open job assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
+`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. A saved translation becomes a `draft`, whatever its status was before. Pass `status: "needs_review"` to save it for review, or `approve: true` to save and approve as the authenticated MCP user; the two cannot be combined. Placeholder or ICU failures return `invalid_translation` with a `message` and structured `issues`, and do not save. In Markdown and MDX files, source text can contain markers that stand for code, links and other markup. Write the markup itself, as the lists return it for saved translations, or copy the marker from the source text; a refusal lists the ones to copy in `missingMarkers`. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open job assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
 Read-only roles may list. Saving translations requires a translator, reviewer, developer, localization manager, or admin; approving requires a reviewer, localization manager, or admin. Missing or inaccessible projects, including cross-team and cross-organization reads, return `project_not_found`.
 
 For TMS-backed projects the tool still returns native overlay keys (`coverageSource: "native_overlay"`). Live Crowdin, Phrase, Lokalise, or Smartling listing is out of scope. Use the provider CAT or CLI for live provider strings.
 
-`get_project_status` answers “how done is French?” without paging translations. It returns `sourceLocale`, `targetLocales`, and per-locale counts: `total`, `translated`, `untranslated`, `needsReview`, `approved`, and `hidden`. Counts match Content Editor queue filters on the native key overlay. Hidden keys stay in `total` and, when they have no target text, in `untranslated`, because that is how the native CAT server filter counts them.
+`get_project_status` answers “how done is French?” without paging translations. It returns `sourceLocale`, `targetLocales`, and per-locale counts: `total`, `translated`, `untranslated`, `needsReview`, `approved`, `hidden`, and `removed`. Counts match Content Editor queue filters on the native key overlay. `total` is every string that the source files hold now, including the ones somebody hid, and is the same as the `total` of `list_translations`. `removed` counts strings that are no longer in their source file. They are part of `hidden` but not of `total`. The project-wide `locales` rows count every file; to compare with a list of one file, use its row in `files`.
 
 When you pass `sourcePath`, the tool still returns project-wide locale totals and adds a `files` row for that path. The response includes counts only. It never includes source or target text.
 
@@ -307,11 +313,16 @@ Creating, syncing or merging a large branch can take minutes. After four minutes
 | `undo_operation`            | Undo one multi-string change                                                              |
 | `list_activity_logs`        | List what happened to a file's strings                                                    |
 | `resolve_comment`           | Resolve a comment thread on a string                                                      |
-| `import_translations`       | Import a translated file into one locale                                                  |
+| `import_translations` | Import a translated file into one locale. Follow it with `get_import` |
+| `get_import` | Read what an import saved and what it skipped, with the reason |
 | `translate_file`            | Queue AI translation of one file. Uses AI credit. The same call while that job is open returns it, with `alreadyQueued: true` |
 | `file_settings`             | Read or change a file's segmentation, placeholder or import settings                      |
 | `use_translation_as_source` | Use one locale of a Word or Excel file as a source file of another project                |
-| `export_editor_strings`     | Export strings as CSV, TMX or XLIFF text (at most 500 a call; continue from `nextOffset`) |
+| `export_editor_strings` | Export strings as CSV, TMX or XLIFF text, with the ID and review status of each in `strings` (at most 500 a call; continue from `nextOffset`) |
+
+`import_translations` runs in the background and returns an `importId`. Changed strings go to review. By default it skips approved translations and text that equals the source. Pass `overwriteApproved: true` to replace approved translations, which needs the right to approve in that locale, and `allowEqualToSource: true` for text that stays the same, such as product names. Hidden strings, locked strings and text that fails a must-fix QA check are always skipped. `get_import` returns the `status`, the number `imported`, and for each reason in `skipped` a `message`, a `count` and up to 100 `keys`.
+
+In the CSV of `export_editor_strings`, a cell that a spreadsheet would run as a formula starts with an apostrophe. `escaped_columns` names those cells, and importing the file in the Content Editor removes the apostrophe again.
 
 ### Board setup
 
@@ -363,7 +374,7 @@ Creating, syncing or merging a large branch can take minutes. After four minutes
 | `duplicate_glossary_concept_term`              | A source or target term already exists for the same locale in the native glossary                                                    |
 | `translation_not_found`                        | Wrong or inaccessible project, translation key, target locale, or a hidden key                                                       |
 | `translation_locked`                           | The requested translation segment is locked in the Content Editor                                                                    |
-| `invalid_translation`                          | Target text has a blocking placeholder or ICU validation error                                                                       |
+| `invalid_translation` | Target text has a blocking placeholder or ICU validation error. `message` says what is wrong, and `missingMarkers` lists markers to copy from the source text |
 | `provider_cat_unsupported`                     | The requested operation targets a provider-only live CAT string without a supported native overlay                                   |
 | Agent cannot reach local Platform                 | Use `http://localhost:3000/mcp` and ensure the dev server is running                                                                 |
 | `invalid_file_payload`                         | Upload content is missing, malformed, oversized, or contains conflicting input fields                                                |
@@ -372,7 +383,10 @@ Creating, syncing or merging a large branch can take minutes. After four minutes
 | `source_file_not_found`                        | The requested source path does not exist in the accessible project                                                                   |
 | `translations_not_found`                       | The source file has no translation keys available to reconstruct                                                                     |
 | `source_file_too_large`                        | The translation reconstruction exceeds the public API key limit                                                                      |
-| `unsupported_binary_download`                  | The reconstructed file cannot be returned as UTF-8 text                                                                              |
+| `translation_file_unavailable` | The source file has no stored version to build the translated file from |
+| `skip_untranslated_strings_unsupported` | `skipUntranslatedStrings` works for JSON and YAML only |
+| `internal_error` | Something failed on our side. Try again |
+| `unsupported_binary_download` | The file is an image, audio or video |
 | `memory_not_found`                             | `query_translation_memory` targeted a missing, inaccessible, malformed, or project-unlinked translation memory                       |
 | `invalid_guideline_check`                      | `check_guidelines` received no segments, duplicate segment IDs, too much text, or an invalid locale                                  |
 | `guideline_check_limit_reached`                | The organization has used its guideline check allowance                                                                              |

@@ -17,6 +17,12 @@ import {
   projectFileCatQueueFilterSchema,
   projectFileCatQueueSortSchema,
 } from "@/lib/projects/content-editor/queue-filter-schema";
+import {
+  MAX_SKIPPED_IMPORT_KEYS,
+  type TranslationFileImportRecord,
+  type TranslationImportSkipReason,
+  translationImportSkipReasons,
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { isErr } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
@@ -74,7 +80,7 @@ async function collectExportRows(
 
   const pathOf = (segment: ProjectFileContentEditorQueueSegment) =>
     segment.sourcePath ?? query.sourcePath;
-  const targets = new Map<string, { text: string; origin?: string } | null>();
+  const targets = new Map<string, { text: string; status?: string; origin?: string } | null>();
   for (let start = 0; start < segments.length; start += EXPORT_PAGE_SIZE) {
     const batch = segments.slice(start, start + EXPORT_PAGE_SIZE);
     const answer = await client.cat.targets(
@@ -96,6 +102,12 @@ async function collectExportRows(
 
   return {
     more,
+    strings: segments.map((segment) => ({
+      id: segment.externalStringId,
+      key: segment.key,
+      sourcePath: pathOf(segment),
+      status: targets.get(segment.externalStringId)?.status ?? null,
+    })),
     rows: segments.map((segment) => {
       const target = targets.get(segment.externalStringId);
       return {
@@ -112,6 +124,34 @@ async function collectExportRows(
   };
 }
 
+const SKIP_REASONS: Record<TranslationImportSkipReason, string> = {
+  keptApproved: "The current translation is approved. Import with overwriteApproved to replace it.",
+  equalToSource: "The text equals the source. Import with allowEqualToSource to keep it.",
+  hidden: "The string is hidden.",
+  locked: "The string is locked in this locale.",
+  qaMustFix: "The text fails a QA check that the project marks as must fix.",
+  empty: "The file has no text for the string.",
+  unmatched: "The source file has no string with this key.",
+};
+
+function describeImport({ id, sourcePath, locale, state }: TranslationFileImportRecord) {
+  const base = { importId: id, sourcePath, locale, status: state.status };
+  if (state.status === "failed") return { ...base, error: state.error };
+  if (state.status !== "imported") return base;
+  const skipped = translationImportSkipReasons.flatMap((reason) => {
+    const count = state[reason] ?? 0;
+    if (count === 0) return [];
+    return [{ reason, message: SKIP_REASONS[reason], count, keys: state.skippedKeys?.[reason] }];
+  });
+  return {
+    ...base,
+    imported: state.imported,
+    unchanged: state.unchanged ?? 0,
+    skippedCount: skipped.reduce((sum, { count }) => sum + count, 0),
+    skipped,
+  };
+}
+
 export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
   registerWorkspaceTool(
     registry,
@@ -119,26 +159,69 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Import a translated file",
       description:
-        "Import a translated file into one locale of a source file. It replaces the translations of the strings the file holds, and runs in the background. Confirm the file and locale with the user first.",
+        "Import a translated file into one locale of a source file, in the background. Changed strings go to review. It leaves out approved translations and text equal to the source unless the options below allow them, and always hidden and locked strings and text that fails a must-fix QA check. Call get_import with the returned importId to see what was imported and what was skipped. Confirm the file and locale with the user first.",
       annotations: CHANGE_TOOL,
       input: z.object({
         project: projectField,
         sourcePath: sourcePathField.describe("The source file the translations belong to."),
         locale: localeField.describe("The locale the file is in."),
         ...uploadedFileFields,
+        overwriteApproved: z
+          .boolean()
+          .optional()
+          .describe(
+            "Also replace approved translations; the new text goes to review. Needs the right to approve in this locale. Ask the user first. Defaults to false.",
+          ),
+        allowEqualToSource: z
+          .boolean()
+          .optional()
+          .describe(
+            "Also import text that equals the source, such as a product name. Defaults to false.",
+          ),
       }),
     },
-    async ({ project, sourcePath, locale, filename, content, contentBase64 }, context) => {
+    async (
+      { project, sourcePath, locale, filename, content, contentBase64, ...protections },
+      context,
+    ) => {
       const { client, org, signal } = context;
       const bytes = uploadedBytes({ content, contentBase64 });
       const { id } = await resolveProject(context, project);
       const { import: queued } = await client.project.importTranslations(
         org,
         id,
-        { sourcePath, locale, filename, contentBase64: bytes.toString("base64") },
+        {
+          sourcePath,
+          locale,
+          filename,
+          contentBase64: bytes.toString("base64"),
+          ...protections,
+        },
         { signal },
       );
       return { importId: queued.id, status: "queued", sourcePath, locale };
+    },
+  );
+
+  registerWorkspaceTool(
+    registry,
+    "get_import",
+    {
+      title: "Get the result of an import",
+      description: `Read how an import_translations call went: its status, how many strings it imported, and how many it skipped for each reason, with up to ${MAX_SKIPPED_IMPORT_KEYS} of their keys. While the status is queued, waiting_for_source or importing, call again later.`,
+      annotations: READ_TOOL,
+      input: z.object({
+        project: projectField,
+        importId: z.string().trim().min(1).max(128).describe("importId from import_translations."),
+      }),
+    },
+    async ({ project, importId }, context) => {
+      const { client, org, signal } = context;
+      const { id } = await resolveProject(context, project);
+      const { import: record } = await client.project.translationImport(org, id, importId, {
+        signal,
+      });
+      return describeImport(record);
     },
   );
 
@@ -263,7 +346,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Export strings as a bilingual file",
       description:
-        "Export the strings that match a filter as a CSV, TMX or XLIFF file with source and translation, returned as text. At most 500 strings a call; when `truncated` is true, call again with `offset` set to `nextOffset`.",
+        "Export the strings that match a filter as a CSV, TMX or XLIFF file with source and translation, returned as text. `strings` gives the ID, key and review status of each exported string, in the file's order; `status` is null without a translation. In a CSV, a cell that a spreadsheet would run as a formula starts with an apostrophe, and `escaped_columns` names those cells. At most 500 strings a call; when `truncated` is true, call again with `offset` set to `nextOffset`.",
       annotations: READ_TOOL,
       input: z.object({
         project: projectField,
@@ -287,7 +370,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
     },
     async ({ project, format, grouped, offset = 0, limit, ...query }, context) => {
       const record = await resolveProject(context, project);
-      const { rows, more } = await collectExportRows(context, record, {
+      const { rows, strings, more } = await collectExportRows(context, record, {
         ...query,
         offset,
         limit: limit ?? EXPORT_MAX_STRINGS,
@@ -306,6 +389,7 @@ export function registerFileMcpTools(registry: WorkspaceToolRegistry) {
         contentType: file.contentType,
         content: await file.blob.text(),
         rowCount: rows.length,
+        strings,
         truncated: more,
         nextOffset: more ? offset + rows.length : null,
       };

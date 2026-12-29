@@ -1180,6 +1180,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     text: string;
     approve?: boolean;
+    /** What a save without approval leaves the translation as. Defaults to a draft. */
+    status?: "draft" | "needs_review";
     actorUserId?: string;
     provenance?: "manual" | "translation_job" | "import" | "agent";
     sourceJobId?: string;
@@ -1214,7 +1216,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       return null;
     }
 
-    const status = input.approve ? "approved" : "draft";
+    const status = input.approve ? "approved" : (input.status ?? "draft");
     const provenance = input.provenance ?? "manual";
     const reviewedAt = input.approve ? new Date() : null;
     const reviewedByUserId = input.approve ? (input.actorUserId ?? null) : null;

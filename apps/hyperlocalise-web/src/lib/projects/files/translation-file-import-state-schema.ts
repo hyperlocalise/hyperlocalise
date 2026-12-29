@@ -49,6 +49,29 @@ export function isApprovingTranslationImportStatus(status: TranslationImportStat
 
 export type TranslationImportStatus = z.infer<typeof translationImportStatusSchema>;
 
+/** Why an import left a row out, by the name of its count. */
+export const translationImportSkipReasons = [
+  "keptApproved",
+  "equalToSource",
+  "hidden",
+  "locked",
+  "qaMustFix",
+  "empty",
+  "unmatched",
+] as const;
+
+export type TranslationImportSkipReason = (typeof translationImportSkipReasons)[number];
+
+/** Keys an import lists for each reason; the counts say how many there were. */
+export const MAX_SKIPPED_IMPORT_KEYS = 100;
+
+const skippedImportKeysSchema = z.partialRecord(
+  z.enum(translationImportSkipReasons),
+  z.array(z.string()),
+);
+
+export type SkippedImportKeys = z.infer<typeof skippedImportKeysSchema>;
+
 /**
  * Where a translation file import stands. It is kept on the uploaded file's metadata under
  * `translationImport`, so the Files page can show progress and a result without a new table.
@@ -74,6 +97,8 @@ export const translationFileImportStateSchema = z.discriminatedUnion("status", [
     keptApproved: z.number().int().nonnegative().optional(),
     /** Rows skipped because their text fails a QA check the project makes must fix. */
     qaMustFix: z.number().int().nonnegative().optional(),
+    /** The first skipped keys of each reason. Missing for older imports. */
+    skippedKeys: skippedImportKeysSchema.optional(),
   }),
   z.object({
     status: z.literal("failed"),

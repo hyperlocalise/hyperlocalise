@@ -34,8 +34,15 @@ import {
 import { issueIdSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { z } from "zod";
 
+import { hideUnexpectedToolErrors } from "@/api/routes/mcp/mcp-tool-failure";
 import { registerZernioMcpTools } from "@/api/routes/mcp/zernio-tools";
-import { registerTranslatorMcpTools } from "@/api/routes/mcp/translator-tools";
+import {
+  mcpSavedTranslationStatusField,
+  mcpTargetTextDescription,
+  registerTranslatorMcpTools,
+  SAVES_ONE_STATUS_MESSAGE,
+  savesOneStatus,
+} from "@/api/routes/mcp/translator-tools";
 import { registerProjectManagerMcpTools } from "@/api/routes/mcp/project-manager-tools";
 import { registerWorkspaceMcpTools } from "@/api/routes/mcp/workspace-tools/register-workspace-tools";
 import {
@@ -169,7 +176,10 @@ import { updateMcpTranslation } from "./mcp-update-translation";
 import { downloadMcpTranslations } from "./mcp-download-translations";
 import { mcpDownloadTranslationsInputSchema } from "./mcp-download-translations.schema";
 import { mcpRunWorkflowInputSchema } from "./mcp-run-workflow.schema";
-import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import {
+  resolveProjectTargetLocale,
+  validateJobLocalesAgainstProject,
+} from "@/lib/i18n/project-job-locales";
 import {
   getLatestRepositorySourceFileVersion,
   getStoredFileForJobScope,
@@ -779,26 +789,30 @@ const mcpQueryGlossaryInputSchema = z.object({
 
 const catTranslationShape = projectFileCatTranslationBodySchema.shape;
 
-const mcpUpdateTranslationInputSchema = z.object({
-  projectId: z
-    .string()
-    .trim()
-    .min(1)
-    .max(128)
-    .describe("ID of the accessible Hyperlocalise project."),
+const mcpUpdateTranslationInputSchema = z
+  .object({
+    projectId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .describe("ID of the accessible Hyperlocalise project."),
 
-  translationKeyId: z.uuid().describe("UUID returned as id by list_translations."),
+    translationKeyId: z.uuid().describe("UUID returned as id by list_translations."),
 
-  targetLocale: catTranslationShape.targetLocale.describe(
-    "Target locale whose translation should be updated.",
-  ),
+    targetLocale: catTranslationShape.targetLocale.describe(
+      "Target locale whose translation should be updated.",
+    ),
 
-  targetText: catTranslationShape.text.describe("New translated text to save."),
+    targetText: catTranslationShape.text.describe(mcpTargetTextDescription),
 
-  approve: catTranslationShape.approve.describe(
-    "Approve the translation after saving it. Defaults to false.",
-  ),
-});
+    approve: catTranslationShape.approve.describe(
+      "Approve the translation after saving it. Defaults to false.",
+    ),
+
+    status: mcpSavedTranslationStatusField,
+  })
+  .refine(savesOneStatus, SAVES_ONE_STATUS_MESSAGE);
 
 const mcpGetTranslationInputSchema = z.object({
   projectId: projectIdSchema.describe("ID of the accessible Hyperlocalise project."),
@@ -1070,17 +1084,25 @@ async function createMcpServerForRequest(
   options: { deferAfterResponse?: (task: () => Promise<unknown>) => void } = {},
 ) {
   const apiAuth = apiAuthContextFromMcpAuth(auth);
-  const server = new McpServer({
-    name: "hyperlocalise",
-    version: "0.1.0",
-  });
+  const organization = {
+    name: apiAuth.organization.name,
+    slug: apiAuth.organization.slug ?? null,
+  };
+  const server = new McpServer(
+    { name: "hyperlocalise", version: "0.1.0" },
+    {
+      instructions: `Connected to the Hyperlocalise organization ${JSON.stringify(organization.name)}${organization.slug ? ` (${organization.slug})` : ""}. Every tool works in this organization only. Check that it is the one the user means before the first change. To use another one, the user reconnects and picks it on the approval page.`,
+    },
+  );
+  hideUnexpectedToolErrors(server);
 
   server.registerTool(
     "list_projects",
     {
       title: "List projects",
       annotations: MCP_READ_ONLY_TOOL,
-      description: "List Hyperlocalise projects for the authenticated organization.",
+      description:
+        "List Hyperlocalise projects of the connected organization. `organization` says which one that is: check it before a change.",
       inputSchema: z.object({
         limit: z.number().int().min(1).max(50).default(20),
       }),
@@ -1101,7 +1123,7 @@ async function createMcpServerForRequest(
         .limit(limit);
 
       return {
-        content: [{ type: "text", text: JSON.stringify({ projects }, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify({ organization, projects }, null, 2) }],
       };
     },
   );
@@ -1220,7 +1242,7 @@ async function createMcpServerForRequest(
       title: "List translations",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "List translation keys in an accessible Hyperlocalise project. Returns compact CAT queue rows (id, key, sourcePath, sourceText, targetLocale, targetText, status, maxLength, isHidden) with total and pagination. Filters match the Content Editor queue. Read-only roles may list. Results use the native key overlay; live TMS provider listing is out of scope.",
+        "List translation keys in an accessible Hyperlocalise project. Returns compact CAT queue rows (id, key, sourcePath, sourceText, targetLocale, targetText, status, maxLength, isHidden) with total and pagination. `total` counts matching rows, one for each string and locale; strings that are no longer in their source file are listed only with the hidden filter. Filters match the Content Editor queue. Read-only roles may list. Results use the native key overlay; live TMS provider listing is out of scope.",
       inputSchema: mcpListTranslationsInputSchema,
     },
     async ({
@@ -1284,7 +1306,7 @@ async function createMcpServerForRequest(
       title: "Get project status",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Get locale coverage counts for an accessible Hyperlocalise project. Returns CAT queue totals per target locale without source or target text. Counts use the native key overlay (the same filters as the Content Editor). Live TMS provider statistics are out of scope.",
+        "Get locale coverage counts for an accessible Hyperlocalise project. Returns CAT queue totals per target locale without source or target text. `locales` always counts the whole project; with sourcePath, `files` counts that file. `total` includes hidden strings that are still in their source file, `untranslated` leaves hidden strings out, and `removed` strings are no longer in their source file and not in `total`. Counts use the native key overlay (the same filters as the Content Editor). Live TMS provider statistics are out of scope.",
       inputSchema: z.object({
         projectId: projectIdSchema.describe("ID of the accessible Hyperlocalise project."),
         sourcePath: z
@@ -2480,10 +2502,10 @@ async function createMcpServerForRequest(
         openWorldHint: false,
       },
       description:
-        "Save and optionally approve a target translation in an accessible Hyperlocalise project.",
+        "Save and optionally approve a target translation in an accessible Hyperlocalise project. The saved translation becomes a draft, also when it was in review before, unless you pass `status` or `approve`.",
       inputSchema: mcpUpdateTranslationInputSchema,
     },
-    async ({ projectId, translationKeyId, targetLocale, targetText, approve }) => {
+    async ({ projectId, translationKeyId, targetLocale, targetText, approve, status }) => {
       if (!isWriteBackTranslationAllowed(apiAuth.membership.role)) {
         return mcpToolError("forbidden", "Insufficient permissions to update translations");
       }
@@ -2529,6 +2551,7 @@ async function createMcpServerForRequest(
         targetLocale,
         targetText,
         approve,
+        status,
         actorUserId: apiAuth.user.localUserId,
         actorRole: apiAuth.membership.role,
       });
@@ -2545,11 +2568,10 @@ async function createMcpServerForRequest(
             return mcpOutsideAssignedTask();
 
           case "invalid_translation":
-            return mcpToolError(
-              "invalid_translation",
-              "Translation has invalid placeholders or ICU syntax",
-              { issues: result.issues },
-            );
+            return mcpToolError(result.error, result.message, {
+              issues: result.issues,
+              missingMarkers: result.missingMarkers,
+            });
 
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
@@ -2780,13 +2802,16 @@ async function createMcpServerForRequest(
       title: "Download translated file",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "Download a reconstructed target translation file from an accessible Hyperlocalise project. JSON-compatible sources and HTML return UTF-8 text. dotLottie, Office, and PDF sources return base64-encoded bytes in `content` with `contentEncoding` set to `base64`. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
+        "Download one source file in one target locale, written in the source file's own format, as the app does. Text formats, such as JSON, YAML, Markdown and HTML, return UTF-8 text; Office, PDF and dotLottie files return base64 in `content` with `contentEncoding` set to `base64`. Strings without a translation keep their source text, and strings that are no longer in the source file are left out. A file can be megabytes: pass `limit` to read it in parts and call again with `offset` set to `nextOffset`, or use list_translations or export_editor_strings with a filter to read only some strings. PDF responses may include `overflowKeys` when block text could not fit after wrapping.",
       inputSchema: mcpDownloadTranslationsInputSchema,
     },
-    async ({ projectId, sourcePath, locale }) => {
+    async ({ projectId, locale, ...request }) => {
       const [project] = await db
         .select({
           id: schema.projects.id,
+          source: schema.projects.source,
+          sourceLocale: schema.projects.sourceLocale,
+          targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
         .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
@@ -2796,79 +2821,25 @@ async function createMcpServerForRequest(
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
+      const targetLocale = resolveProjectTargetLocale(project, locale);
       const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
-      if (!accessAllowsLocale(access, "read", locale)) {
+      if (!accessAllowsLocale(access, "read", targetLocale ?? locale)) {
         return mcpLocaleReadForbidden();
+      }
+      // Another locale would get the source text, which reads as a translation.
+      if (!targetLocale) {
+        return mcpToolError("locale_not_in_project", "The project has no such target locale");
       }
 
       const result = await downloadMcpTranslations({
+        ...request,
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
-        sourcePath,
-        locale,
+        locale: targetLocale,
       });
 
       if (!result.ok) {
-        const downloadError = result.error;
-
-        switch (downloadError) {
-          case "source_file_not_found":
-            return mcpToolError("source_file_not_found", "Source file not found");
-
-          case "translations_not_found":
-            return mcpToolError(
-              "translations_not_found",
-              "No translations are available for this source file and locale",
-            );
-
-          case "source_file_too_large":
-            return mcpToolError(
-              "source_file_too_large",
-              `Translation export exceeds the ${result.maxKeyCount} key limit`,
-            );
-
-          case "unsupported_binary_download":
-            return mcpToolError(
-              "unsupported_binary_download",
-              "The reconstructed translation file is not supported as UTF-8 text",
-            );
-
-          case "html_export_failed":
-            return mcpToolError(
-              "html_export_failed",
-              "Could not write translations into the HTML file",
-            );
-
-          case "lottie_export_failed":
-            return mcpToolError(
-              "lottie_export_failed",
-              "Could not write translations into the Lottie animation",
-            );
-
-          case "xlsx_export_failed":
-            return mcpToolError(
-              "xlsx_export_failed",
-              "Could not write translations into the Excel workbook",
-            );
-
-          case "office_export_failed":
-            return mcpToolError(
-              "office_export_failed",
-              "Could not write translations into the Office file",
-            );
-
-          case "pdf_export_failed":
-            return mcpToolError("pdf_export_failed", "Could not write translations into the PDF");
-
-          case "pdf_script_unsupported":
-            return mcpToolError(
-              "pdf_script_unsupported",
-              "The target text uses a script this PDF export does not support",
-            );
-
-          default:
-            return assertNever(downloadError);
-        }
+        return mcpToolError(result.error, result.message);
       }
 
       return {
