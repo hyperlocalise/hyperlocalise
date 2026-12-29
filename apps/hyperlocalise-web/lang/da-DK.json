@@ -5973,7 +5973,7 @@
     "defaultMessage": "Filen kunne ikke importeres. Kontrollér, at den stemmer overens med kildefilen."
   },
   "3Ic54UM/fB": {
-    "defaultMessage": "Kunne ikke indlæse TMS-opgaver、】【"
+    "defaultMessage": "Kunne ikke indlæse TMS-opgaver"
   },
   "3IgpZl+FFd": {
     "defaultMessage": "Kopiér en Phrase-termbase til en Hyperlocalise-ordliste, så AI-oversættelsen og korrekturlæserne bruger de samme termer."
@@ -9648,7 +9648,7 @@
     "defaultMessage": "Status"
   },
   "6bufDKIfWy": {
-    "defaultMessage": "Mød Hyperlocalise til Mac – til billeder, video og tale񎟢"
+    "defaultMessage": "Mød Hyperlocalise til Mac – til billeder, video og tale"
   },
   "6c1dq311jJ": {
     "defaultMessage": "Du kan køre denne audit igen én gang om dagen. Næste kørsel {when}."
@@ -13554,7 +13554,7 @@
     "defaultMessage": "Maksimal sværhedsgrad"
   },
   "A89vwj2tSo": {
-    "defaultMessage": "Pluginet vil kunne делать"
+    "defaultMessage": "Pluginet vil kunne"
   },
   "A8Qk8KhovH": {
     "defaultMessage": "A/B-test oversatte overskrifter"
@@ -14289,7 +14289,7 @@
     "defaultMessage": "{count, plural, one {# streng} other {# strenge}} kunne ikke tælles og blev derfor udeladt."
   },
   "AnTkr06Fzd": {
-    "defaultMessage": "Oversæt fra en-US til da-DK.\n\nBevar ICU-syntaksen nøjagtigt."
+    "defaultMessage": "Bevar ICU-syntaksen nøjagtigt."
   },
   "AnhQeO8Ylb": {
     "defaultMessage": "Næste morgen"
@@ -14958,7 +14958,7 @@
     "defaultMessage": "Arbejdsgange kan også sende nye filer til Phrase som jobs, følge jobbene, indtil de er færdige, og hente oversættelserne tilbage til gennemgang."
   },
   "BQ2Um1RaCK": {
-    "defaultMessage": "Oversæt fra en-US til da-DK.\n\nBrug godkendt medicinsk terminologi og regulatorisk ordliste som vejledning."
+    "defaultMessage": "Brug godkendt medicinsk terminologi og regulatorisk ordliste som vejledning."
   },
   "BQ8dKEbgn2": {
     "defaultMessage": "Opret en ordliste for arbejdsområdet med godkendte termer, eller tilslut en udbyder for at importere en eksisterende termbase."
@@ -21162,7 +21162,7 @@
     "defaultMessage": "Den japanske skrifttype dækker alle tegn."
   },
   "H23B42limk": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "H25hrZggLY": {
     "defaultMessage": "Scannet {time}"
@@ -26826,7 +26826,7 @@
     "defaultMessage": "Hyperlocalise-agent"
   },
   "MVrchtGazs": {
-    "defaultMessage": "Oversæt fra en-US til da-DK.\n\nTone: venlig og direkte · CTA: kort udsagnsord, maks. 24 tegn."
+    "defaultMessage": "Tone: venlig og direkte · CTA: kort udsagnsord, maks. 24 tegn."
   },
   "MWCZAH6Wap": {
     "defaultMessage": "Enheder"
@@ -30633,7 +30633,7 @@
     "defaultMessage": "Afkortet eller for langt"
   },
   "Q61Gkts7hR": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "Q67wozSJX2": {
     "defaultMessage": "Ingen værdi"
@@ -32628,7 +32628,7 @@
     "defaultMessage": "Kopiér"
   },
   "RwXMampnc5": {
-    "defaultMessage": "Fang＿日本"
+    "defaultMessage": "Fang"
   },
   "Rwl7WjBxE6": {
     "defaultMessage": "Næste"
@@ -33174,7 +33174,7 @@
     "defaultMessage": "Dette er ikke et gyldigt regulært udtryk. Lookahead, lookbehind og backreferences understøttes ikke."
   },
   "SU+1M/5QGg": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "SU6PrFNZy4": {
     "defaultMessage": "Hvordan oversætter redaktører fra Sanity Studio?"
@@ -34644,7 +34644,7 @@
     "defaultMessage": "slettede begrebet “{concept}”"
   },
   "TpWXG87Vlf": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "TpYq3SOLno": {
     "defaultMessage": "Ingen nye termer fundet."
@@ -36009,7 +36009,7 @@
     "defaultMessage": "Send anmeldelser videre til supportansvarlige og lingvister med de engelske ændringer vedhæftet."
   },
   "V0/FPNNoSw": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "V04dsqCSZQ": {
     "defaultMessage": "Intet lokaliseret billede endnu."
@@ -36219,7 +36219,7 @@
     "defaultMessage": "Handling afvist for oversættelseshukommelse"
   },
   "V9FwiTxbs+": {
-    "defaultMessage": "Indsæt teksten, du vil have oversat."
+    "defaultMessage": "Behold produktnavne på engelsk. Brug kortfattet UI-tekst. Foretræk en uformel tone på marketingsider."
   },
   "V9MdNbgEBM": {
     "defaultMessage": "Import-/eksporthistorik"
@@ -37056,7 +37056,7 @@
     "defaultMessage": "{count, plural, one {# ord} other {# ord}}"
   },
   "VwyLcxtAEG": {
-    "defaultMessage": "Kopiér manifest-URL-адрес"
+    "defaultMessage": "Kopiér manifest-URL"
   },
   "VxDneDVNZJ": {
     "defaultMessage": "Gennemgå lokaliserede strenge i GitLab-merge requests uden at skifte værktøj."
@@ -39987,7 +39987,7 @@
     "defaultMessage": "Trin til automatisering af MCP-serveren"
   },
   "Ye72MgSgGI": {
-    "defaultMessage": "Oversæt fra en-US til da-DK.\n\nOversæt strukturerede poster, og bevar felttyper og links."
+    "defaultMessage": "Oversæt strukturerede poster, og bevar felttyper og links."
   },
   "YeDWiEbem+": {
     "defaultMessage": "Fra retningslinjen"
@@ -41670,7 +41670,7 @@
     "defaultMessage": "Lancér apps, der taler til alle markeder fra dag ét"
   },
   "a8pp2oa4DF": {
-    "defaultMessage": "Oversæt fra en-US til da-DK."
+    "defaultMessage": "Forskel på store og små bogstaver er slået til"
   },
   "a8rVyzYzEC": {
     "defaultMessage": "Kør en gratis lokaliseringsaudit for at se hreflang-fejl, manglende oversættelser og hvor klar hver side er til international søgning."
@@ -42714,7 +42714,7 @@
     "defaultMessage": "Importér"
   },
   "b4yioFtdm5": {
-    "defaultMessage": "Oversæt fra en-US til da-DK.\n\nOversæt gentaget tekst én gang."
+    "defaultMessage": "Oversæt gentaget tekst én gang."
   },
   "b4zeFnqn+k": {
     "defaultMessage": "Gemt {done} af {total}"
@@ -43746,7 +43746,7 @@
     "defaultMessage": "Kunne ikke slette branchen"
   },
   "c0ch1EgIn0": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "c0wNlOeXsI": {
     "defaultMessage": "Senest afsluttede scanning"
@@ -45549,7 +45549,7 @@
     "defaultMessage": "Opdaterer arbejdsgangen…"
   },
   "dd+cWHDKIF": {
-    "defaultMessage": "Please upload the source file or paste the text you’d like translated."
+    "defaultMessage": "Kildefil uploadet"
   },
   "ddEDKei4o6": {
     "defaultMessage": "Giv Hyperlocalise tilladelse til at få adgang til Sanity på dine vegne."
@@ -47538,7 +47538,7 @@
     "defaultMessage": "Ingen projekter matcher din søgning."
   },
   "fHzdb5ORiR": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "fI+jDeQa0F": {
     "defaultMessage": "Flyt"
@@ -50955,7 +50955,7 @@
     "defaultMessage": "Ingen har åbnet den endnu."
   },
   "iMohNHospZ": {
-    "defaultMessage": "Kopiér chat-URL-адресen"
+    "defaultMessage": "Kopiér chat-URL"
   },
   "iN2TlQe/rc": {
     "defaultMessage": "Opret job"
@@ -52068,7 +52068,7 @@
     "defaultMessage": "{count, plural, one {Søg for at finde # projekt mere.} other {Søg for at finde # flere projekter.}}"
   },
   "jSv2EzfhBb": {
-    "defaultMessage": "hverաքանչյուր"
+    "defaultMessage": "hver"
   },
   "jSvr21uwu7": {
     "defaultMessage": "Et par ting,\ndu måske spørger om."
@@ -52803,7 +52803,7 @@
     "defaultMessage": "Ikke en del af en oversættelsesmotor."
   },
   "k5EaEioWff": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "k5JJB8C2zX": {
     "defaultMessage": "Åbn begreb"
@@ -53472,7 +53472,7 @@
     "defaultMessage": "Sprog"
   },
   "kds/IQamP4": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "ke25Z8UYMw": {
     "defaultMessage": "Medlemmer"
@@ -55323,7 +55323,7 @@
     "defaultMessage": "{count, plural, one {# post blev opdateret, før dette mislykkedes: {reason}} other {# poster blev opdateret, før dette mislykkedes: {reason}}}"
   },
   "mKYgAL4IBI": {
-    "defaultMessage": "Importér filನು"
+    "defaultMessage": "Importér fil"
   },
   "mKbKNme982": {
     "defaultMessage": "Den læser den tilknyttede fil, citerer klausulen og fremhæver den linje, der overtræder den, så en kontrollant kan åbne PDF'en i stedet for at skulle forklare reglen igen."
@@ -62013,7 +62013,7 @@
     "defaultMessage": "Brug det aktuelle tidspunkt som start"
   },
   "sL3sQ889aD": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "sLEdMYz0jq": {
     "defaultMessage": "Minimum sværhedsgrad"
@@ -62487,7 +62487,7 @@
     "defaultMessage": "Vælg arbejdsgang"
   },
   "sp82GiYbAh": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "spEk7yCuIY": {
     "defaultMessage": "Ændrer Hyperlocalise vores website eller Search Console?"
@@ -64050,7 +64050,7 @@
     "defaultMessage": "Redigeringsværktøj, oversættelseshukommelse og ordliste"
   },
   "uI9uBFN1JB": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "uIL+tOgdJ2": {
     "defaultMessage": "Opret job"
@@ -64266,7 +64266,7 @@
     "defaultMessage": "Arbejdsgang"
   },
   "uUMp7XZHHg": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "uURUAqCw32": {
     "defaultMessage": "Filer"
@@ -64293,7 +64293,7 @@
     "defaultMessage": "Der er endnu ingen QA-scanninger eller gennemgåede gemninger for denne streng."
   },
   "uWYTH2Am0l": {
-    "defaultMessage": "Oversæt fra en-US til da-DK."
+    "defaultMessage": "Tone: venlig, direkte, ingen jargon"
   },
   "uWYhTEYPHg": {
     "defaultMessage": "Hyperlocalise låser dig ikke fast til en oversættelsesleverandør. Behold dine bureauer og interne korrekturlæsere, og send arbejdet videre til dem, der passer bedst til hvert marked."
@@ -66246,7 +66246,7 @@
     "defaultMessage": "Kildefil"
   },
   "wHJyqe8SCG": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "wHMPEIjkT9": {
     "defaultMessage": "{count, plural, one {# ændring er endnu ikke gemt. Den findes kun i denne fane og sendes, når forbindelsen er tilbage.} other {# ændringer er endnu ikke gemt. De findes kun i denne fane og sendes, når forbindelsen er tilbage.}}"
@@ -67335,7 +67335,7 @@
     "defaultMessage": "Kunne ikke hente konteksten for lageret"
   },
   "xGSMSrI2p2": {
-    "defaultMessage": "Fra:VEVENT"
+    "defaultMessage": "Fra"
   },
   "xH5zSd7FDU": {
     "defaultMessage": "Klip i høj opløsning"
@@ -67530,7 +67530,7 @@
     "defaultMessage": "Model"
   },
   "xUdbOFsZxg": {
-    "defaultMessage": "Book en gennemgang af lokaliseringen-аudit"
+    "defaultMessage": "Book en gennemgang af lokaliseringsauditten"
   },
   "xV5cYoF8Dv": {
     "defaultMessage": "Søg efter sprog"

@@ -124,7 +124,7 @@ Quando chi revisiona individua un problema terminologico, correggilo nel glossar
 - [ ] Correzioni apportate nel glossario, non nei singoli asset.
 - [ ] Approvazioni salvate per avviare la prossima campagna a partire da queste
 
-## Inizia期特码
+## Per iniziare
 
 Se utilizzi già i glossari Hyperlocalise per il tuo prodotto o sito web, Iris li usa automaticamente: nessuna importazione, nessuna seconda base terminologica. **[Scarica Iris](/iris)** per Mac, apri un contenuto della campagna e localizzalo per un mercato che conosci bene. Poi verifica se usa i termini concordati con il tuo team.
 

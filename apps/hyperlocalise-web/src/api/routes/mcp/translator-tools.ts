@@ -370,6 +370,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             });
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
+          case "translation_approved":
           case "source_review_pending":
             return mcpToolError(result.error, result.message);
         }
@@ -413,7 +414,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
         idempotentHint: false,
         openWorldHint: false,
       },
-      description: `Save and optionally approve up to ${MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS} translations in one project. Each row is validated for placeholders and ICU syntax and saved independently, so one invalid row does not block the rest. A saved row becomes a draft, also when it was in review before, unless you pass \`status\` or \`approve\`. Returns a per-row result.`,
+      description: `Save and optionally approve up to ${MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS} translations in one project. Each row is validated for placeholders and ICU syntax and saved independently, so one invalid row does not block the rest. A saved row becomes a draft, also when it was in review before, unless you pass \`status\` or \`approve\`. Changing an approved translation needs the right to approve in its language, as in the Content Editor. Returns a per-row result.`,
       inputSchema: mcpUpdateTranslationsInputSchema,
     },
     async ({ projectId, updates }) => {
@@ -468,6 +469,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
           targetText: update.targetText,
           approve: update.approve,
           status: update.status,
+          canApprove:
+            isWriteBackApproveAllowed(actorRole) &&
+            projectAllowsLocale(project, "approve", update.targetLocale),
           actorUserId,
           actorRole,
         });
