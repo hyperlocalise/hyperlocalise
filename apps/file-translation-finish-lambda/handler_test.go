@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -33,6 +34,9 @@ type fakeStore struct {
 	tokens    map[string]tokenCount
 	events    []outcomeEvent
 	marked    []string
+	// unsaved are the strings to save while the job is translating, and saved how many already are.
+	unsaved map[string][]persistRow
+	saved   int
 }
 
 func (s *fakeStore) Lock(context.Context, string) (func(), bool, error) {
@@ -59,6 +63,23 @@ func (s *fakeStore) FinishedStrings(_ context.Context, _, locale string) ([]pers
 	s.reads = append(s.reads, locale)
 	return s.persist[locale], nil
 }
+
+func (s *fakeStore) UnsavedLocales(context.Context, string) ([]string, error) {
+	return slices.Sorted(maps.Keys(s.unsaved)), nil
+}
+
+func (s *fakeStore) UnsavedStrings(_ context.Context, _, locale string, limit int) ([]persistRow, error) {
+	return s.unsaved[locale][:min(limit, len(s.unsaved[locale]))], nil
+}
+
+func (s *fakeStore) MarkSaved(_ context.Context, _ runState, locale string, keys, _ []string) error {
+	if s.unsaved[locale] = s.unsaved[locale][len(keys):]; len(s.unsaved[locale]) == 0 {
+		delete(s.unsaved, locale)
+	}
+	return nil
+}
+
+func (s *fakeStore) SavedCount(context.Context, string) (int, error) { return s.saved, nil }
 
 func (s *fakeStore) RenderEntries(_ context.Context, _, locale string) ([]renderRow, error) {
 	return s.render[locale], s.renderErr
@@ -105,6 +126,10 @@ type fakeFiles struct {
 
 func (f *fakeFiles) LoadSource(context.Context, string, string) (sourceFile, error) {
 	return f.source, f.loadErr
+}
+
+func (f *fakeFiles) SourceHash(context.Context, string, string) (string, error) {
+	return f.source.SHA256, f.loadErr
 }
 
 func (f *fakeFiles) StoreOutput(_ context.Context, in storedfile.JobOutputInput) (string, error) {

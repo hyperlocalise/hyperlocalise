@@ -173,6 +173,14 @@ The infra repository sets `DD_ENV` to `production` on each function, the name th
 
 ## Operations
 
+### Saving strings while a file job runs
+
+`file-translation-chunk` sends a message to the finish queue each time a language's progress is reported, not only after a job's last chunk. `file-translation-finish` looks at the job's run: while it is translating, it saves the strings finished so far to the project, for at most a minute, and logs `file_translation.finish.saved`. Once the run is ready to finish, it finishes the job. A save that fails is logged and not tried again by itself: the strings are saved with the job's next message, or at the end.
+
+One Lambda at a time works on a job. A message that finds the job locked is dropped with `in_progress`, and the one that holds the lock looks at the job again after it lets go.
+
+Migration `0386_happy_nemesis` must run before `file-translation-finish` is deployed. It adds `file_translation_segments.project_saved`, and the function can't finish jobs without it.
+
 ### Shorter waits between file translation attempts
 
 `FILE_TRANSLATION_CHUNK_QUEUE_URL` on `file-translation-chunk-lambda` is optional. With it, a chunk that met a busy or unavailable model is tried again after 30 seconds the first time, instead of the queue's 12. Allow the function's role `sqs:ChangeMessageVisibility` on the chunk queue before you set it. Without the variable or the permission, the queue's own wait applies.

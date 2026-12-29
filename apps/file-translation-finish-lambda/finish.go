@@ -316,16 +316,25 @@ type persistTotals struct {
 }
 
 // persistResults ports persistPipelineLocaleBatchStep for every locale, the failed ones too: the
-// strings they did finish are saved. Each locale is read once and saved in batches.
+// strings they did finish are saved. Those the project took while the job was translating
+// (saveFinished) are left out. Each locale is read once and saved in batches.
 func (h *finishHandler) persistResults(ctx context.Context, log *slog.Logger, run runState, sourceFileHash string) (persistTotals, error) {
 	totals := persistTotals{}
+	if run.Plan.RepositorySourcePath != "" {
+		// Strings the project took while the job was translating. They matched keys of the file.
+		saved, err := h.store.SavedCount(ctx, run.JobID)
+		if err != nil {
+			return totals, err
+		}
+		totals = persistTotals{rows: saved, projectAccepted: saved, matchedKeys: saved}
+	}
 	for _, locale := range run.Plan.TargetLocales {
 		finished, err := h.store.FinishedStrings(ctx, run.JobID, locale)
 		if err != nil {
 			return totals, err
 		}
 		for rows := range slices.Chunk(finished, persistBatchSize) {
-			matched, err := h.persistBatch(ctx, log, run, locale, sourceFileHash, rows)
+			matched, _, err := h.persistBatch(ctx, log, run, locale, sourceFileHash, rows)
 			if err != nil {
 				return totals, err
 			}
@@ -340,8 +349,9 @@ func (h *finishHandler) persistResults(ctx context.Context, log *slog.Logger, ru
 }
 
 // persistBatch saves one batch of a locale's finished strings to the project and its memory (for
-// a project file) and records them in Reports. It returns how many matched a key of the file.
-func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run runState, locale, sourceFileHash string, rows []persistRow) (int, error) {
+// a project file) and records them in Reports. It returns how many matched a key of the file, and
+// the strings the project did not take.
+func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run runState, locale, sourceFileHash string, rows []persistRow) (matched int, unsaved map[string]bool, err error) {
 	plan := run.Plan
 	memoryKeys := []string{}
 	for _, row := range rows {
@@ -349,8 +359,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 			memoryKeys = append(memoryKeys, row.Key)
 		}
 	}
-	matched := 0
-	unsaved := map[string]bool{}
+	unsaved = map[string]bool{}
 	if plan.RepositorySourcePath != "" {
 		targets := make([]projecttm.KeyText, len(rows))
 		approved, locked := []string{}, []string{}
@@ -375,7 +384,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 			MemoryKeys:     memoryKeys,
 		})
 		if err != nil {
-			return 0, fmt.Errorf("save project translations: %w", err)
+			return 0, nil, fmt.Errorf("save project translations: %w", err)
 		}
 		matched = persisted.MatchedKeyCount
 		for _, key := range persisted.UnsavedKeys {
@@ -398,7 +407,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 				SourceFileHash: sourceFileHash,
 				Strings:        memory,
 			}); err != nil {
-				return 0, fmt.Errorf("save memory entries: %w", err)
+				return 0, nil, fmt.Errorf("save memory entries: %w", err)
 			}
 		}
 	}
@@ -431,7 +440,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 			log.WarnContext(ctx, "file_translation.finish.capture_completions_failed", "locale", locale, "error_code", errorCode(err))
 		}
 	}
-	return matched, nil
+	return matched, unsaved, nil
 }
 
 // mainCause is why most strings of the failed locales failed, with every count. Without a failed

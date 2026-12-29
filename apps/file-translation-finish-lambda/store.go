@@ -84,8 +84,18 @@ type finishStore interface {
 	// LocaleProgress counts each locale's strings that are settled or held for people, and those that never got a
 	// usable one by why.
 	LocaleProgress(ctx context.Context, jobID string) (map[string]localeProgress, error)
-	// FinishedStrings reads every finished string of a locale, in file order.
+	// FinishedStrings reads every finished string of a locale that the project did not take yet, in
+	// file order.
 	FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error)
+	// UnsavedLocales are the locales with finished strings that were not offered to the project yet.
+	UnsavedLocales(ctx context.Context, jobID string) ([]string, error)
+	// UnsavedStrings reads up to limit of those strings of a locale.
+	UnsavedStrings(ctx context.Context, jobID, locale string, limit int) ([]persistRow, error)
+	// MarkSaved records that strings were offered to the project, and which of them it did not take.
+	// It changes nothing once the job belongs to another run.
+	MarkSaved(ctx context.Context, run runState, locale string, keys, notTaken []string) error
+	// SavedCount counts the strings the project took while the job was translating.
+	SavedCount(ctx context.Context, jobID string) (int, error)
 	RenderEntries(ctx context.Context, jobID, locale string) ([]renderRow, error)
 	// TokenUsage sums the tokens the chunks of each locale used.
 	TokenUsage(ctx context.Context, jobID string) (map[string]tokenCount, error)
@@ -221,7 +231,65 @@ select s.key, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin,
 from file_translation_segments s
 join file_translation_strings st on st.job_id = s.job_id and st.key = s.key
 where s.job_id = $1 and s.locale = $2 and s.status in ('prefilled', 'accepted', 'review')
+  and s.project_saved is not true
 order by st.ordinal`
+
+// unsavedStringsSQL finds the strings through idx_file_translation_segments_unsaved whatever the
+// statistics say: PostgreSQL has none yet for a job that is translating (see pendingStringsSQL of
+// the chunk Lambda).
+const unsavedStringsSQL = `
+with unsaved as materialized (
+  select job_id, key, text, status, origin, approved, locked
+  from file_translation_segments
+  where job_id = $1 and locale = $2 and project_saved is null and status in ('prefilled', 'accepted', 'review')
+  limit $3
+)
+select s.key, st.source_text, coalesce(s.text, ''), s.status, coalesce(s.origin, ''), s.approved, s.locked
+from unsaved s
+cross join lateral (
+  select ordinal, source_text from file_translation_strings where job_id = s.job_id and key = s.key offset 0
+) st
+order by st.ordinal`
+
+func (s *postgresStore) UnsavedStrings(ctx context.Context, jobID, locale string, limit int) ([]persistRow, error) {
+	rows, err := s.pool.Query(ctx, unsavedStringsSQL, jobID, locale, limit)
+	if err != nil {
+		return nil, fmt.Errorf("load unsaved strings: %w", err)
+	}
+	return collectFinishedStrings(rows)
+}
+
+func (s *postgresStore) UnsavedLocales(ctx context.Context, jobID string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+select distinct locale from file_translation_segments
+where job_id = $1 and project_saved is null and status in ('prefilled', 'accepted', 'review')
+order by locale`, jobID)
+	if err != nil {
+		return nil, fmt.Errorf("list unsaved locales: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+func (s *postgresStore) MarkSaved(ctx context.Context, run runState, locale string, keys, notTaken []string) error {
+	_, err := s.pool.Exec(ctx, `
+update file_translation_segments s
+set project_saved = not (s.key = any($5::text[]))
+where s.job_id = $1 and s.locale = $2 and s.key = any($4::text[])
+  and exists (select 1 from file_translation_runs r where r.job_id = $1 and r.workflow_run_id = $3)`,
+		run.JobID, locale, run.RunID, keys, notTaken)
+	if err != nil {
+		return fmt.Errorf("mark saved strings: %w", err)
+	}
+	return nil
+}
+
+func (s *postgresStore) SavedCount(ctx context.Context, jobID string) (int, error) {
+	var count int
+	if err := s.pool.QueryRow(ctx, `select count(*) from file_translation_segments where job_id = $1 and project_saved`, jobID).Scan(&count); err != nil {
+		return 0, fmt.Errorf("count saved strings: %w", err)
+	}
+	return count, nil
+}
 
 func (s *postgresStore) FinishedStrings(ctx context.Context, jobID, locale string) ([]persistRow, error) {
 	rows, err := s.pool.Query(ctx, finishedStringsSQL, jobID, locale)
