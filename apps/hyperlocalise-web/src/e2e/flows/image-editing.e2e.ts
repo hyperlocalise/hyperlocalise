@@ -86,6 +86,7 @@ import {
 } from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
+import { lottieAnimation } from "../helpers/lottie-file";
 import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -264,10 +265,13 @@ describe("translated images", () => {
         exact: true,
       });
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
-      await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
-      await layers.getByLabel(uiPattern(imageTextListMessages.replacement)).fill("Abmelden");
-      await button(page, generateImageMessages.saveRegenerate).click();
-      await button(page.getByRole("dialog"), generateImageMessages.saveRegenerate).click();
+      await layers
+        .getByLabel(uiText(imageTextListMessages.replacement, { index: 1, locale: GERMAN }), {
+          exact: true,
+        })
+        .fill("Abmelden", { timeout: UI_TIMEOUT_MS });
+      await button(layers, generateImageMessages.update).click();
+      await button(page.getByRole("dialog"), generateImageMessages.update).click();
 
       const rewritten = await waitForNewImage(image, GERMAN, german.fileId);
       expect(rewritten.status).toBe("needs_review");
@@ -759,46 +763,6 @@ describe("translated images", () => {
   );
 });
 
-/** A Lottie animation with one line of text, complete enough for the editor to play. */
-function animation(text: string) {
-  const fixed = (k: number | number[]) => ({ a: 0, k });
-  const style = { s: 20, f: "Arial", j: 0, tr: 0, lh: 24, ls: 0, fc: [0, 0, 0] };
-  return {
-    v: "5.9.0",
-    fr: 24,
-    ip: 0,
-    op: 48,
-    w: 320,
-    h: 180,
-    assets: [],
-    fonts: { list: [{ fName: "Arial", fFamily: "Arial", fStyle: "Regular", ascent: 75 }] },
-    layers: [
-      {
-        ty: 5,
-        nm: "Caption",
-        ind: 1,
-        sr: 1,
-        ip: 0,
-        op: 48,
-        st: 0,
-        ks: {
-          o: fixed(100),
-          r: fixed(0),
-          p: fixed([20, 90, 0]),
-          a: fixed([0, 0, 0]),
-          s: fixed([100, 100, 100]),
-        },
-        t: {
-          d: { k: [{ s: { ...style, t: text }, t: 0 }] },
-          p: {},
-          m: { g: 1, a: fixed([0, 0]) },
-          a: [],
-        },
-      },
-    ],
-  };
-}
-
 describe("translated animations", () => {
   useE2eBrowser();
 
@@ -818,7 +782,7 @@ describe("translated animations", () => {
         secret,
         project.projectId,
         sourcePath,
-        JSON.stringify(animation("Tap to start")),
+        JSON.stringify(lottieAnimation("Tap to start")),
       );
       const [string] = await waitForStrings(secret, project.projectId, sourcePath, 1);
       const job = await waitForFileJob(
@@ -854,7 +818,7 @@ describe("translated animations", () => {
 
       await openFilesPage(page, project, sourcePath);
       const { content } = await downloadTranslations(page, sourcePath, FRENCH);
-      expect(JSON.parse(content.toString("utf8"))).toEqual(animation(text));
+      expect(JSON.parse(content.toString("utf8"))).toEqual(lottieAnimation(text));
     },
     TEST_TIMEOUT_MS,
   );

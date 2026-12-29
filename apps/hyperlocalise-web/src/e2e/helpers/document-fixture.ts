@@ -103,7 +103,20 @@ export async function waitForAnySegments(projectId: string, options = BACKGROUND
 export type UploadedSegment = Awaited<ReturnType<typeof readSegments>>[number];
 
 export type UploadedDocumentOptions = {
-  extension: ".md" | ".html" | ".docx" | ".pptx" | ".xlsx" | ".pdf";
+  extension:
+    | ".md"
+    | ".html"
+    | ".docx"
+    | ".pptx"
+    | ".xlsx"
+    | ".pdf"
+    // Files of strings. They open on their strings, without the preview.
+    | ".csv"
+    | ".json"
+    | ".srt"
+    | ".svg"
+    | ".xlf"
+    | ".xml";
   content: string | Uint8Array<ArrayBuffer>;
   /** The texts the import must write, in order. Left out, any segments will do. */
   segments?: readonly string[];
@@ -120,7 +133,8 @@ export type UploadedDocumentOptions = {
 
 /**
  * Signs in as a new admin, uploads a document to a new project, waits for its import and opens it
- * in the editor. A document opens on its preview, with the grid in the tab beside it.
+ * in the editor. A document opens on its preview, with the grid in the tab beside it, and a file of
+ * strings on its strings: `applyLayoutPreset(page, "visual")` adds the preview.
  */
 export async function openUploadedDocument(options: UploadedDocumentOptions) {
   const page = getE2ePage();

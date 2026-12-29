@@ -244,8 +244,7 @@
             {
               "id": "project.overview.files",
               "title": "See what is left in each file of a language, and open it on that work",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "project.overview.start",
