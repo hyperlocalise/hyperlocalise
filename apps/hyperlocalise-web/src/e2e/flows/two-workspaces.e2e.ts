@@ -27,6 +27,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { onboardingWizardMessages } from "@/app/auth/onboarding/_components/onboarding-wizard.messages";
 import { organizationSwitcherMessages } from "@/components/app-shell/organization-switcher.messages";
+import { mcpOauthConsentMessages } from "@/app/[lang]/(authenticated)/connect/mcp/oauth/mcp-oauth-consent.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -166,9 +167,8 @@ async function goSvcStatus(
 
 /**
  * Connects an MCP client as `member` for that member's workspace, through the `organizationSlug`
- * the authorize route accepts. `signInMcpClient` in `helpers/mcp-client.ts` leaves the workspace to
- * the session, which is not a choice a person in two workspaces can rely on. The browser must be
- * signed out.
+ * the authorize route accepts, so the consent page offers only that one. The browser must be signed
+ * out.
  */
 async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
   let receive: (url: URL) => void;
@@ -212,12 +212,9 @@ async function signInMcpClientTo(page: Page, member: EmulatorIdentity) {
     await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
     await submitEmulatorLogin(page, member.email, member.workosOrganizationId);
 
-    // The consent page is HTML from the API, in English only, so it has no messages to import.
-    const allow = page.getByRole("button", { name: "Allow access" });
+    const allow = page.getByRole("button", { name: uiText(mcpOauthConsentMessages.allow) });
     await allow.waitFor({ state: "visible", timeout: 30_000 });
-    await page
-      .getByText(`Organization: ${member.organizationName}`, { exact: true })
-      .waitFor({ state: "visible" });
+    await page.getByText(member.organizationName, { exact: true }).waitFor({ state: "visible" });
     await Promise.all([
       page.waitForURL((url) => url.href.startsWith(redirectUri), { timeout: 30_000 }),
       allow.click(),
