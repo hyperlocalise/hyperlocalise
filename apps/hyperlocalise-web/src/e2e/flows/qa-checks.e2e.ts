@@ -55,7 +55,13 @@ import {
   filterFindings,
   runScan,
 } from "../helpers/qa-findings-fixture";
-import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import { attachGlossary } from "../helpers/glossary-access-fixture";
+import {
+  attachMemory,
+  seedGlossary,
+  seedMemory,
+  seedMemoryEntries,
+} from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -398,6 +404,74 @@ describe("QA checks", () => {
       await openContentEditor(page, project, file.sourcePath);
       await openQaPanel(page);
       await expectEditorProblem(page, "Settings", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // Not in a scan: the pinned release is older than this check.
+  // @journey qa.check.stray
+  it(
+    "find what an AI model left in a translation, and accept a glossary term in another script",
+    async () => {
+      const stray = (message: string): ExpectedCheck => ({
+        checkType: "stray_text",
+        severity: "warning",
+        message,
+      });
+      const { page, project, file } = await provisionProject([
+        { key: "script", sourceText: "Open the shop", text: "Ouvrir la boutique 商店" },
+        {
+          key: "notes",
+          sourceText: "There is no text in the source.",
+          text: "La source ne contient rien : no source text.",
+        },
+        { key: "symbols", sourceText: "Confirm the order", text: "Confirmer la commande】" },
+        { key: "term", sourceText: "Follow us on WeChat", text: "Suivez-nous sur 微信" },
+        { key: "fine", sourceText: "Pay now", text: "Payer maintenant" },
+      ]);
+      const glossary = await seedGlossary(project.organizationId, {
+        concepts: { WeChat: { "en-US": "WeChat", "fr-FR": "微信" } },
+      });
+      await attachGlossary(project, glossary.id);
+      // A French dictionary has none of the stray words either, and this test is not about it.
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.spelling)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(
+        page,
+        "Open the shop",
+        stray("Target has Han characters, which neither the target language nor the source uses."),
+      );
+      await expectEditorProblem(
+        page,
+        "There is no text",
+        stray("Target has an AI model's notes or marks in it."),
+      );
+      await expectEditorProblem(
+        page,
+        "Confirm the order",
+        stray(
+          "Target has stray symbols: broken characters, repeated symbols or brackets out of place.",
+        ),
+      );
+      await expectEditorProblem(page, "Follow us", null);
+      await expectEditorProblem(page, "Pay now", null);
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        await chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.stray_text)),
+          qaSettingsDialogMessages.levelOff,
+        );
+      });
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, "Open the shop", null);
     },
     TEST_TIMEOUT_MS,
   );
