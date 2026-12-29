@@ -384,6 +384,7 @@ Match the entries of `strings` in an `export_editor_strings` answer to the file 
 | `source_file_not_found`                        | The requested source path does not exist in the accessible project                                                                   |
 | `translations_not_found`                       | The source file has no translation keys available to reconstruct                                                                     |
 | `source_file_too_large`                        | The translation reconstruction exceeds the public API key limit                                                                      |
+| `not_attempted` | `update_translations` ran out of time before this row, which was not saved. Send it again |
 | `file_changed` | The file changed between two parts of a download. Download it again from the start |
 | `translation_file_unavailable` | The source file has no stored version to build the translated file from |
 | `skip_untranslated_strings_unsupported` | `skipUntranslatedStrings` works for JSON and YAML only |

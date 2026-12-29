@@ -26,10 +26,16 @@ import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
 const fixture = createWorkspaceToolsFixture();
 
-beforeEach(() => fixture.reset());
-afterEach(() => fixture.cleanup());
+beforeEach(() => {
+  update.mockReset();
+  return fixture.reset();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  return fixture.cleanup();
+});
 
-it("stops a bulk save at the first check that cannot run, and says so for every row", async () => {
+async function saveFourRows() {
   const { call, context } = await fixture.signIn();
   const organizationId = context.organization.localOrganizationId;
   const team = await ensureDefaultWorkspaceTeam(organizationId);
@@ -46,11 +52,6 @@ it("stops a bulk save at the first check that cannot run, and says so for every 
     sourceLocale: "en-US",
     targetLocales: ["fr-FR"],
   });
-  const unavailable = { error: "qa_check_unavailable", message: "The check could not run." };
-  update
-    .mockResolvedValueOnce({ ok: true, value: { status: "draft", updatedAt: "2026-12-29" } })
-    .mockResolvedValue({ ok: false, ...unavailable });
-
   const { output } = await call("update_translations", {
     projectId,
     updates: Array.from({ length: 4 }, () => ({
@@ -60,10 +61,36 @@ it("stops a bulk save at the first check that cannot run, and says so for every 
     })),
   });
 
-  expect(output).toMatchObject({
+  return output;
+}
+
+const SAVED = { ok: true, value: { status: "draft", updatedAt: "2026-12-29" } };
+
+it("stops a bulk save at the first check that cannot run, and says so for every row", async () => {
+  const unavailable = { error: "qa_check_unavailable", message: "The check could not run." };
+  update.mockResolvedValueOnce(SAVED).mockResolvedValue({ ok: false, ...unavailable });
+
+  expect(await saveFourRows()).toMatchObject({
     saved: 1,
     failed: 3,
     results: [{ ok: true }, unavailable, unavailable, unavailable],
+  });
+  expect(update).toHaveBeenCalledTimes(2);
+});
+
+it("stops a bulk save when its checks are slow, and says which rows were not tried", async () => {
+  const now = Date.now.bind(Date);
+  let waited = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => now() + waited);
+  update.mockImplementation(async () => {
+    waited += 25_000;
+    return SAVED;
+  });
+
+  expect(await saveFourRows()).toMatchObject({
+    saved: 2,
+    failed: 2,
+    results: [{ ok: true }, { ok: true }, { error: "not_attempted" }, { error: "not_attempted" }],
   });
   expect(update).toHaveBeenCalledTimes(2);
 });

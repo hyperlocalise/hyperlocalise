@@ -55,6 +55,12 @@ import {
   saveNativeProjectContentEditorComment,
 } from "@/lib/projects/content-editor/native-content-editor-service";
 
+/**
+ * How long a bulk save starts new rows. Many MCP clients wait 60 seconds, and one row can take 15
+ * when its checks are slow.
+ */
+const BULK_UPDATE_BUDGET_MS = 40_000;
+
 export const MCP_BULK_TRANSLATION_UPDATE_MAX_ITEMS = 50;
 const MCP_TRANSLATION_COMMENT_MAX_LENGTH = 16_384;
 
@@ -438,16 +444,24 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
       const results = [];
 
       // Sequential on purpose: each save reads and writes the same project rows.
-      // Once a check cannot run, the rows after it are not tried: waiting for each would outlast the
-      // request, and its answer says which rows were saved.
-      let checkFailure: { error: "qa_check_unavailable"; message: string } | null = null;
+      // Once a check cannot run or the time is up, the rows after it are not tried: the agent would
+      // stop waiting, and only the answer says which rows were saved.
+      const deadline = Date.now() + BULK_UPDATE_BUDGET_MS;
+      let stopped: { error: "qa_check_unavailable" | "not_attempted"; message: string } | null =
+        null;
       for (const update of updates) {
-        if (checkFailure) {
+        if (!stopped && Date.now() >= deadline) {
+          stopped = {
+            error: "not_attempted",
+            message: "The call ran out of time before this row. Send it again.",
+          };
+        }
+        if (stopped) {
           results.push({
             translationKeyId: update.translationKeyId,
             targetLocale: update.targetLocale,
             ok: false as const,
-            ...checkFailure,
+            ...stopped,
           });
           continue;
         }
@@ -490,7 +504,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
 
         if (!result.ok) {
           if (result.error === "qa_check_unavailable") {
-            checkFailure = { error: result.error, message: result.message };
+            stopped = { error: result.error, message: result.message };
           }
           results.push({
             translationKeyId: update.translationKeyId,
