@@ -50,6 +50,7 @@ const CHECK_TYPES = {
   "qa-punctuation-mismatch": "punctuation_mismatch",
   "qa-character-case-mismatch": "character_case_mismatch",
   "qa-unreachable-plural-case": "unreachable_plural_case",
+  "qa-stray-text": "stray_text",
   "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
 } as const;

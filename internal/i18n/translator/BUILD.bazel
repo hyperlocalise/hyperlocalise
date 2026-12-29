@@ -21,6 +21,7 @@ go_library(
         "provider_openai_compatible.go",
         "provider_openrouter.go",
         "response.go",
+        "response-info.go",
         "tool.go",
         "types.go",
         "usage.go",

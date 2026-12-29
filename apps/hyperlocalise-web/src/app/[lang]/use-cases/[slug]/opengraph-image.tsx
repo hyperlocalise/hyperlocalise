@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { getUseCaseRouteMetadata } from "@/app/[lang]/(marketing)/use-cases/[slug]/use-case-route-metadata";
 import { useCasePagesBySlug } from "@/components/marketing/use-case/use-case-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import {
@@ -19,8 +20,10 @@ import {
   toMarketingOgHeading,
 } from "@/lib/og/create-marketing-og-image";
 
-import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
-
+/*
+ * This file is outside `(marketing)` on purpose. Inside a route group, Next.js adds a generated
+ * code to the image's address, and the pages need an address they can name: see `getUseCaseOgImageUrl`.
+ */
 export const alt = "Hyperlocalise";
 export const size = marketingOgImageSize;
 export const contentType = marketingOgImageContentType;

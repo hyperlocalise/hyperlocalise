@@ -86,6 +86,12 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: character case mismatch",
     id: "0RJcnzvDSO",
   },
+  stray_text: {
+    defaultMessage: "Stray text",
+    id: "yPagVlx15p",
+    description:
+      "QA review: text in a translation that does not belong there, such as letters from another writing system",
+  },
   unreachable_plural_case: {
     defaultMessage: "Unreachable plural case",
     description: "QA review: unreachable_plural_case",

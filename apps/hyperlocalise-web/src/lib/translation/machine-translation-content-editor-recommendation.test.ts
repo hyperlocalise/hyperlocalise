@@ -172,6 +172,7 @@ describe("editor suggestions in a workspace on Lara", () => {
 
   it("use the managed LLM when the request needs more than a translation", async () => {
     mocks.generateText.mockResolvedValue({
+      response: { modelId: "openai/m" },
       output: { suggestion: "Salut {name}", reasoning: "Shorter." },
     });
     const { suggest, usage } = await workspaceOn("lara");

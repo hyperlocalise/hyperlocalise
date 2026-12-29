@@ -1336,6 +1336,10 @@ export type ValidateSegmentBody = {
   acceptedWords?: readonly string[];
   /** Accepted only as written. May repeat entries of `acceptedWords`; this list wins. */
   caseSensitiveWords?: readonly string[];
+  /** The glossary's target terms, which the stray text check leaves alone. */
+  allowedTerms?: readonly string[];
+  /** The project's instructions. The stray text check allows the writing systems in them. */
+  instructions?: string;
 };
 
 export type ValidateSegmentResult = {

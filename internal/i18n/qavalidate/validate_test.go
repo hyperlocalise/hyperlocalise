@@ -259,3 +259,31 @@ func TestRunHunspellParsesOneResponsePerWord(t *testing.T) {
 		t.Fatalf("good = %v", issues["good"])
 	}
 }
+
+// A target term can be written in another script, as a brand's own name is.
+func TestStrayTextLeavesGlossaryTermsAlone(t *testing.T) {
+	policy := DefaultPolicy()
+	policy.GlossaryTerms = []GlossaryTerm{
+		{SourceTerm: "Muji", TargetTerm: "無印良品", TargetLocale: "fr", AcceptedTargetTerms: []string{"無印"}},
+		{SourceTerm: "Load", TargetTerm: "加载", TargetLocale: "fr", Forbidden: true},
+	}
+	report, err := ValidateBatch(context.Background(), []Segment{
+		{ID: "term", SourceText: "Shop Muji", TargetText: "Acheter 無印良品", TargetLocale: "fr-FR"},
+		{ID: "accepted", SourceText: "Shop Muji", TargetText: "Acheter 無印", TargetLocale: "fr-FR"},
+		{ID: "forbidden", SourceText: "Load", TargetText: "Charger 加载", TargetLocale: "fr-FR"},
+	}, policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var flagged []string
+	for _, result := range report.Results {
+		for _, finding := range result.Checks {
+			if finding.CheckType == "stray_text" {
+				flagged = append(flagged, result.ID)
+			}
+		}
+	}
+	if strings.Join(flagged, " ") != "forbidden" {
+		t.Fatalf("flagged %v", flagged)
+	}
+}

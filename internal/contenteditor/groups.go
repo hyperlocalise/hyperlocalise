@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -198,6 +199,8 @@ type ValidationInput struct {
 	MessageFormat string
 	// PlaceholderPatterns are the file's custom placeholder regexes.
 	PlaceholderPatterns []string
+	// Allowed is what the stray text check leaves alone.
+	Allowed straytext.Allowed
 }
 
 // validateTargetText blocks a group save when the text breaks one of the copies.

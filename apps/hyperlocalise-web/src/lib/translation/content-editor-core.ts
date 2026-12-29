@@ -683,7 +683,7 @@ export async function generateContentEditorAiRecommendation(
     });
   }
 
-  let usage: unknown;
+  const usages: unknown[] = [];
   try {
     const recommendation = await new ContentEditorRecommendationEngine(modelResult.model).recommend(
       input,
@@ -697,8 +697,9 @@ export async function generateContentEditorAiRecommendation(
       },
       {
         signal: options?.signal,
+        modelId: modelResult.modelId,
         onUsage: (value) => {
-          usage = value;
+          usages.push(value);
         },
       },
     );
@@ -715,7 +716,7 @@ export async function generateContentEditorAiRecommendation(
         error instanceof Error ? error.message : "Failed to generate AI translation recommendation",
     });
   } finally {
-    if (usage) {
+    for (const usage of usages) {
       await trackAiCallTokenUsage(
         {
           organizationId: input.organizationId,
