@@ -22,9 +22,7 @@ import { BackIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
-import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace";
 import { ContentEditorBrazeIngestButton } from "@/components/content-editor/page/content-editor-braze-ingest-button";
 import { ContentEditorBrazePushButton } from "@/components/content-editor/page/content-editor-braze-push-button";
 import { ContentEditorCustomerIoIngestButton } from "@/components/content-editor/page/content-editor-customer-io-ingest-button";
@@ -84,6 +82,7 @@ import {
   buildCatNavigationSearchParams,
 } from "@/lib/projects/content-editor/content-editor-workspace-query-params";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
@@ -107,6 +106,10 @@ import {
 } from "./project-files-tree-panel";
 import { ContentEditorFileProgressSync } from "./content-editor-file-progress-sync";
 import { ContentEditorLocaleProgressSync } from "./content-editor-locale-progress-sync";
+import {
+  buildFilesPageHref,
+  ProjectFileContentEditorLoading,
+} from "./project-file-content-editor-loading";
 import { projectFileCatPageContentMessages as messages } from "./project-file-content-editor-page-content.messages";
 
 export function ProjectFileContentEditorPageContent(
@@ -193,22 +196,13 @@ function ProjectFileContentEditorPageContentInner({
   const projectQuery = useProjectPageQuery(organizationSlug, projectId, {
     enabled: hasFileReference,
   });
-  const filesHref = useMemo(() => {
-    const params = new URLSearchParams();
-    if (sourcePath) {
-      params.set("sourcePath", sourcePath);
-    }
-    if (highlightLocale) {
-      params.set("locale", highlightLocale);
-    }
-    if (branch) {
-      params.set("branch", branch);
-    }
-    const query = params.toString();
-    return `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/files${
-      query ? `?${query}` : ""
-    }`;
-  }, [branch, highlightLocale, organizationSlug, projectId, sourcePath]);
+  const filesHref = buildFilesPageHref({
+    organizationSlug,
+    projectId,
+    sourcePath,
+    locale: highlightLocale,
+    branch,
+  });
   const canOpenFromUrlIdentity = hasProjectFileContentEditorIdentityFromUrl({
     sourcePath,
     externalResourceId,
@@ -369,35 +363,17 @@ function ProjectFileContentEditorPageContentInner({
     (!canOpenFromUrlIdentity && (filesQuery.isLoading || mayBeNewFile))
   ) {
     return (
-      <ContentEditorPageRoot
-        initialState={createContentEditorLoadingWorkspaceState({
-          sourcePath: sourcePath ?? "",
-          sourceLocale: "",
-          targetLocale: highlightLocale ?? "",
-        })}
-        chrome={{
-          files: [],
-          selectedSourcePath: sourcePath,
-          allFiles,
-          canUseAllFiles: false,
-          targetLocale: highlightLocale ?? "",
-          targetLocales: [],
-          repositoryFullNames: [],
-          selectedRepositoryFullName: null,
-          activitySourcePath: sourcePath ?? "",
-          organizationSlug,
-          projectId,
-          showFileSidebar: true,
-        }}
-        back={{ to: "files", href: filesHref }}
-        actions={{
-          onSelectFile: () => undefined,
-          onLocaleChange: () => undefined,
-          filesHref,
-        }}
-      >
-        <ContentEditorWorkspaceSkeleton />
-      </ContentEditorPageRoot>
+      <ProjectFileContentEditorLoading
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        sourcePath={sourcePath}
+        allFiles={allFiles}
+        canUseAllFiles={canUseAllFiles}
+        targetLocale={highlightLocale}
+        files={contentEditorFiles}
+        filesHref={filesHref}
+        branch={branch}
+      />
     );
   }
 
@@ -552,26 +528,7 @@ function ProjectFileContentEditorPageContentInner({
   }
 
   if (!sourceLocale) {
-    return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.loadingFile} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
-    );
+    return <ContentEditorPageLoading label={<FormattedMessage {...messages.loadingFile} />} />;
   }
 
   const handleFileChange = (nextSourcePath: string | null) => {

@@ -37,6 +37,8 @@ const TRIGGER_WIDTHS = {
   fill: "min-w-0 flex-1",
   "2xs": "w-32 shrink-0",
   xs: "w-40 shrink-0",
+  /** Leaves room for another control beside it on a phone. */
+  xsToMd: "w-40 shrink-0 sm:w-56",
   sm: "w-full min-w-0 sm:w-48 sm:shrink-0",
   md: "w-full min-w-0 sm:w-64 sm:shrink-0",
   lg: "w-full min-w-0 sm:w-72 sm:shrink-0",

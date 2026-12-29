@@ -131,6 +131,18 @@ function clampChannel(channel: number) {
 describe.each(["light", "dark"])("%s semantic contrast", (theme) => {
   const tokens = themeTokens(theme);
 
+  it.each([
+    ["tooltip", "--tooltip-foreground", "--tooltip"],
+    ["count", "--foreground", "--count"],
+  ])("%s text is easy to read", (_name, foreground, background) => {
+    const contrast = contrastRatio(
+      toSrgb(resolveColor(tokens, foreground)),
+      toSrgb(resolveColor(tokens, background)),
+    );
+
+    expect(contrast).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
   describe.each(SEMANTIC_INTENTS)("%s", (intent) => {
     it.each([
       ["solid", `--${intent}-foreground`],

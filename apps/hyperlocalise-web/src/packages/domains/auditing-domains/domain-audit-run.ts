@@ -88,8 +88,6 @@ export type AuditFindingsFilter = {
   templateKey?: string;
   locale?: string;
   diff?: "new" | "unchanged" | "fixed";
-  /** How many findings come before the page that shows. */
-  offset: number;
 };
 
-export const ALL_AUDIT_FINDINGS: AuditFindingsFilter = { offset: 0 };
+export const ALL_AUDIT_FINDINGS: AuditFindingsFilter = {};

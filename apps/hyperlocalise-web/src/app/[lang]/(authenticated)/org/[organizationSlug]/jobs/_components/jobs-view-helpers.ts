@@ -21,7 +21,7 @@ import {
 } from "@/lib/projects/job-content-editor-routing";
 import { resolveJobProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { compareDueSoonestFirst } from "@/packages/jobs/tracking-jobs/job-order";
-import type { JobsView } from "@/packages/jobs/tracking-jobs/jobs-view-switch";
+import type { JobsView } from "@/packages/jobs/tracking-jobs/job-list-controls";
 
 export type JobsViewMode = JobsView;
 

@@ -82,6 +82,8 @@ async function branchHasSameChange(input: {
   sandboxId: string;
   branchName: string;
   paths: string[];
+  /** Set when people chose one: a branch with another message is pushed again. */
+  commitMessage?: string;
 }): Promise<boolean> {
   const git = (args: string[]) =>
     runSandboxCommand(input.sandboxId, "git", ["-c", "core.quotePath=false", ...args], {
@@ -101,6 +103,12 @@ async function branchHasSameChange(input: {
     const fetch = await git(["fetch", "--depth", "2", "origin", `refs/heads/${input.branchName}`]);
     if (fetch.exitCode !== 0) {
       return false;
+    }
+    if (input.commitMessage) {
+      const message = await git(["log", "-1", "--format=%B", "FETCH_HEAD"]);
+      if (message.exitCode !== 0 || message.output.trim() !== input.commitMessage) {
+        return false;
+      }
     }
     // This run's commit sits on HEAD~1, the base; git leaves out files that already match it.
     const ours = await changedFiles("HEAD~1", "HEAD");
@@ -164,6 +172,8 @@ export async function commitPushAndCreatePullTranslationsPullRequest(input: {
    * closed pull request, and leave an open pull request alone when its files would not change.
    */
   reuseBranch?: boolean;
+  /** What people set for the commit and the pull request's title; ours without one. */
+  commitMessage?: string;
 }): Promise<{
   pullRequestUrl: string;
   pullRequestNumber: number;
@@ -230,7 +240,9 @@ export async function commitPushAndCreatePullTranslationsPullRequest(input: {
     }
   }
 
-  const commitMessage = `chore(i18n): update translations (${input.automationJobId.slice(0, 8)})`;
+  const commitMessage =
+    input.commitMessage ||
+    `chore(i18n): update translations (${input.automationJobId.slice(0, 8)})`;
   const commit = await runSandboxCommand(input.sandboxId, "git", ["commit", "-m", commitMessage]);
   if (commit.exitCode !== 0) {
     throw new Error(`git commit failed: ${commit.output}`);
@@ -245,6 +257,7 @@ export async function commitPushAndCreatePullTranslationsPullRequest(input: {
       sandboxId: input.sandboxId,
       branchName: input.branchName,
       paths: input.paths,
+      commitMessage: input.commitMessage,
     }))
   ) {
     return {

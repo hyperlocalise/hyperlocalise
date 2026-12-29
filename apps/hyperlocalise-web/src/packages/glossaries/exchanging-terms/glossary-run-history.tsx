@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import type { ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -106,13 +107,12 @@ export function GlossaryRunHistory({
           {runs.map((run) => (
             <RunCard key={run.id} run={run} reportLink={reportLink(run.id)} />
           ))}
-          {hasMore ? (
-            <Row spacing="0" alignX="center" width="auto">
-              <Button type="button" variant="outline" disabled={loadingMore} onClick={onLoadMore}>
-                <FormattedMessage {...messages.loadMore} />
-              </Button>
-            </Row>
-          ) : null}
+          <ListEnd
+            things="runs"
+            shown={runs.length}
+            onShowMore={hasMore ? onLoadMore : undefined}
+            isLoadingMore={loadingMore}
+          />
         </Box>
       ) : null}
     </Box>

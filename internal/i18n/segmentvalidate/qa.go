@@ -3,6 +3,8 @@ package segmentvalidate
 import (
 	"slices"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 )
 
 const (
@@ -14,6 +16,8 @@ const (
 	QAModePunctuation       = "punctuation_mismatch"
 	QAModeCharacterCase     = "character_case_mismatch"
 	QAModeUnreachablePlural = "unreachable_plural_case"
+	QAModeStrayText         = "stray_text"
+	QAModeTagSpaces         = "tag_spaces"
 )
 
 // KnownQAModes lists supported optional QA mode identifiers.
@@ -27,6 +31,8 @@ func KnownQAModes() []string {
 		QAModePunctuation,
 		QAModeCharacterCase,
 		QAModeUnreachablePlural,
+		QAModeStrayText,
+		QAModeTagSpaces,
 	}
 }
 
@@ -37,7 +43,7 @@ func qaChecks(checks []Check, req Request) []Check {
 
 	// Parse active modes with local flags to avoid allocating a mode set.
 	var hasSameAsSource, hasEscapedChar bool
-	var hasNumbers, hasPunctuation, hasCase, hasUnreachablePlural bool
+	var hasNumbers, hasPunctuation, hasCase, hasUnreachablePlural, hasStrayText, hasTagSpaces bool
 	for _, mode := range req.Modes {
 		mode = strings.TrimSpace(mode)
 		switch mode {
@@ -53,10 +59,14 @@ func qaChecks(checks []Check, req Request) []Check {
 			hasCase = true
 		case QAModeUnreachablePlural:
 			hasUnreachablePlural = true
+		case QAModeStrayText:
+			hasStrayText = true
+		case QAModeTagSpaces:
+			hasTagSpaces = true
 		}
 	}
 
-	if !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural {
+	if !hasSameAsSource && !hasEscapedChar && !hasNumbers && !hasPunctuation && !hasCase && !hasUnreachablePlural && !hasStrayText && !hasTagSpaces {
 		return checks
 	}
 
@@ -92,7 +102,49 @@ func qaChecks(checks []Check, req Request) []Check {
 			checks = append(checks, check)
 		}
 	}
+	if hasStrayText {
+		if check, include := strayTextCheck(req); include {
+			checks = append(checks, check)
+		}
+	}
+	if hasTagSpaces {
+		if check, include := tagSpacesCheck(req); include {
+			checks = append(checks, check)
+		}
+	}
 	return checks
+}
+
+// strayTextCheck finds text that a translation model left in by mistake. It never changes the
+// translation: a person decides.
+func strayTextCheck(req Request) (Check, bool) {
+	problem := answercheck.Check(answercheck.Input{
+		Locale: req.TargetLocale, Source: req.SourceText, Text: req.TargetText,
+		AllowedTerms: req.AllowedTerms, Instructions: req.Instructions,
+	})
+	if problem == nil {
+		return Check{}, false
+	}
+	var message string
+	switch problem.Reason {
+	case answercheck.ReasonWrongScript:
+		message = "Target has " + strings.Join(problem.Scripts, " and ") + " characters, which neither the target language nor the source uses."
+	case answercheck.ReasonModelNotes:
+		message = "Target has an AI model's notes or marks in it."
+	case answercheck.ReasonStraySymbols:
+		message = "Target has stray symbols: broken characters, repeated symbols or brackets out of place."
+	default:
+		// not_localized reports a target without text.
+		return Check{}, false
+	}
+	return Check{
+		ID:            "qa-stray-text",
+		Label:         "Stray text",
+		Status:        StatusWarn,
+		Message:       message,
+		Category:      "qa",
+		RelatedTokens: problem.Scripts,
+	}, true
 }
 
 func unreachablePluralCheck(locale, target string) (Check, bool) {

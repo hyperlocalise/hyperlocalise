@@ -25,16 +25,6 @@ export const issuesPageViewMessages = defineMessages({
     id: "yCG3JA3jXp",
     description: "Error state when the workspace Queries page fails to load",
   },
-  loadingMore: {
-    defaultMessage: "Loading...",
-    id: "aaZ+fOJPdY",
-    description: "Button label while more workspace issues are loading",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "Mb+6tFSPF+",
-    description: "Button to load more workspace issues",
-  },
   searchPlaceholder: {
     defaultMessage: "Search title, description, project, or source path",
     id: "7iQ9LK5QS0",

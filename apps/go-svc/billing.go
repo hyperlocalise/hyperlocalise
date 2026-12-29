@@ -50,6 +50,8 @@ func (api *billingAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/checkout", http.HandlerFunc(api.serveCheckout))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/portal", http.HandlerFunc(api.servePortal))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/billing/topup", http.HandlerFunc(api.serveTopup))
+	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/billing/auto-topup", http.HandlerFunc(api.serveAutoTopup))
+	registerAuthenticated(mux, verifier, "PUT "+orgRoutePrefix+"/billing/auto-topup", http.HandlerFunc(api.serveSaveAutoTopup))
 	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/plan-limits", http.HandlerFunc(api.servePlanLimits))
 	registerAuthenticated(mux, verifier, "POST "+orgRoutePrefix+"/plan-limits/requests", http.HandlerFunc(api.servePlanRequest))
 	registerAuthenticated(mux, verifier, "GET "+orgRoutePrefix+"/billing/resource-usage", http.HandlerFunc(api.serveResourceUsage))

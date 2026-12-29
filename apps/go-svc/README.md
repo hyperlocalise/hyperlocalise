@@ -1046,6 +1046,8 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 | POST | `/billing/checkout` | Attach `growth` or `enterprise` and return a checkout URL |
 | POST | `/billing/portal` | Open the Stripe customer portal |
 | POST | `/billing/topup` | Same as portal — add AI credit in Stripe, not fake credit packs |
+| GET | `/billing/auto-topup` | Whether and how the workspace tops up its AI credit by itself |
+| PUT | `/billing/auto-topup` | Turn it on or change it (`{"enabled":true,"thresholdUsd":5,"amountUsd":20,"monthlyLimitUsd":100}`, whole dollars, the limit can be null), or turn it off (`{"enabled":false}`) |
 | GET | `/billing/resource-usage` | Count organization-wide workspace resources |
 | GET | `/plan-limits` | What the plan allows and how much of it is used, for every member |
 | POST | `/plan-limits/requests` | Ask the admins for a bigger plan (`{"featureId":"seats"}`) |
@@ -1055,6 +1057,12 @@ Requires WorkOS session authentication and `DATABASE_URL`. Reads require
 can't read it. When the billing service doesn't answer it fails, so that a client shows no limit
 instead of a guessed one. A request reaches the admins' Inbox once: while one made in the last three
 days for the same thing stands, another person gets that one back.
+
+`/billing/auto-topup` is stored in Autumn, not here. It needs a paid plan that sells AI credit as a one-off
+prepaid item, at $1 for each dollar of credit (`409 auto_topup_unavailable`), and a saved card
+(`409 payment_method_required`). While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
+work start at an empty balance, because Autumn only tops up when usage is charged. They refuse again once Autumn
+pauses the top-ups after failed payments, or the monthly limit is reached.
 
 `GET /billing/resource-usage` response: `{ resourceUsage: { seats, projects, automations, integrations } }`.
 

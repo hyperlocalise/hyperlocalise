@@ -111,13 +111,20 @@ const CHECK_GROUPS: {
 }[] = [
   {
     id: "completeness",
-    checks: ["not_localized", "whitespace_only", "same_as_source", "unreachable_plural_case"],
+    checks: [
+      "not_localized",
+      "whitespace_only",
+      "same_as_source",
+      "stray_text",
+      "unreachable_plural_case",
+    ],
   },
   {
     id: "format",
     checks: [
       "format",
       "whitespace_mismatch",
+      "tag_spaces",
       "placeholder_mismatch",
       "escaped_char_mismatch",
       "length",

@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -363,9 +364,13 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	approving := body.Approve != nil && *body.Approve
 	skippedApproved := false
 	saves := make([]*copySave, 0, len(keyIDs))
+	allowed := straytext.ForProject(tx, actor.OrganizationID, project.ID)
 	for i, occurrenceID := range keyIDs {
 		validation := copies[i].validation
 		validation.TargetText = body.Text
+		if validation.Allowed, err = allowed.For(r.Context(), targetLocale, validation.SourceText, body.Text); err != nil {
+			return nil, 0, err
+		}
 		if body.Group != nil {
 			if err = validateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
 				return nil, 0, err
@@ -408,7 +413,7 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 				skippedApproved = true
 				continue
 			}
-			return nil, 0, Failure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
+			return nil, 0, errEditorCatApproved()
 		}
 		if body.Group != nil && body.Group.isUnseen(before) {
 			stale.add(occurrenceID, before)
@@ -570,6 +575,9 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 		stale := staleCopies{}
 		stale.add(keyID, before)
 		return nil, 0, stale.failure(r.Context(), tx, statusLocale, 1)
+	}
+	if err = RejectApproved(actor, before, statusLocale); err != nil {
+		return nil, 0, err
 	}
 	if body.SendBack && (before == nil || strings.TrimSpace(before.Text) == "") {
 		return nil, 0, errEditorCatSendBackUntranslated()
@@ -992,6 +1000,19 @@ const (
 	// locale, so new text would replace reviewed text. Approved text stays live.
 	saveApprovedRefused
 )
+
+func errEditorCatApproved() error {
+	return Failure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
+}
+
+// RejectApproved refuses to change an approved translation, its status included, for someone who
+// cannot approve in its locale. Pass the locked row.
+func RejectApproved(actor Actor, before *TranslationSnapshot, locale string) error {
+	if before != nil && before.Status == "approved" && !actor.CanApproveLocale(locale) {
+		return errEditorCatApproved()
+	}
+	return nil
+}
 
 // saveOverExisting decides how an editor save treats the translation it lands on.
 func saveOverExisting(before *TranslationSnapshot, text string, approving, canApprove bool) saveDecision {

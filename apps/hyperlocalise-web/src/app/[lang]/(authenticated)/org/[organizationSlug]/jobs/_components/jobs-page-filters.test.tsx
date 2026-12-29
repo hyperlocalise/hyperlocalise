@@ -79,7 +79,14 @@ function openJobs(search = "", scope: "all" | "personal" = "all") {
 const turnOnNumbers = (shown = ["words", "progress", "comments"]) =>
   applyTableSettings({ layouts: { jobs: { shown } } });
 
-const lastQuery = () => mocks.jobs.mock.lastCall?.[1];
+/** The figures read the jobs of one status at a time, whatever the list is filtered by. */
+const isForFigures = (query: Record<string, unknown>) =>
+  Object.keys(query).every(
+    (key) => key === "limit" || key === "status" || key === "open" || key === "relationship",
+  );
+const listQueries = () =>
+  mocks.jobs.mock.calls.map(([, query]) => query).filter((query) => !isForFigures(query));
+const lastQuery = () => listQueries().at(-1);
 
 describe("the filters above the jobs list", () => {
   beforeEach(() => {
@@ -136,8 +143,8 @@ describe("the filters above the jobs list", () => {
 
   it("filters My jobs by language and due date, not by person", async () => {
     const user = openJobs("?language=fr-FR&due=overdue&assignee=none", "personal");
-    await waitFor(() => expect(mocks.jobs).toHaveBeenCalledTimes(4));
-    for (const [, query] of mocks.jobs.mock.calls) {
+    await waitFor(() => expect(listQueries()).toHaveLength(4));
+    for (const query of listQueries()) {
       expect(query).toMatchObject({ locale: ["fr-FR"], due: ["overdue"] });
       expect(query).not.toHaveProperty("assignee");
     }

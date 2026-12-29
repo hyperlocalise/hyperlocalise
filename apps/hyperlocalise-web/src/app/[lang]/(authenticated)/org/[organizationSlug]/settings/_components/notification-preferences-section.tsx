@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { Text } from "@/components/ui/typography";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DAILY_DIGEST_HOUR } from "@/lib/notifications/daily-digest";
 import {
@@ -116,11 +116,7 @@ export function NotificationPreferencesSection({
   });
 
   if (preferences.isLoading) {
-    return (
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.loading} />
-      </Text>
-    );
+    return <LoadingRows label={<FormattedMessage {...messages.loading} />} rows={6} value flush />;
   }
 
   if (!preferences.data) {

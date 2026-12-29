@@ -17,6 +17,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { glossaryConceptListMessages as tableMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
 import { termUsageStatusMessages } from "@/packages/glossaries/describing-terms/term-usage-status.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   glossaryTermUsageStatus,
@@ -24,6 +25,7 @@ import {
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary-term-properties";
 
+import { listEndText } from "./list-controls";
 import { uiText } from "./ui-text";
 
 /** Results settle after go-svc answers; the first query of a run can be slow. */
@@ -208,16 +210,14 @@ export async function expectNotRefreshing(page: Page) {
   expect(await refreshing.count()).toBe(0);
 }
 
-/** The "1–10 of 23 concepts" label under the table. */
-export function rangeLabel(page: Page, from: number, to: number, total: number) {
-  return page
-    .getByTestId("page-glossary")
-    .getByText(uiText(tableMessages.pageRange, { from, to, total }), { exact: true });
+/** What the end of the concepts table says about how many of them show. */
+export function conceptCount(page: Page, shown: number, total: number) {
+  return listEndText(page.getByTestId("page-glossary"), "concepts", { shown, total });
 }
 
 /** The term status chips above the table. */
 export function statusChips(page: Page) {
-  return page.getByRole("group", { name: uiText(tableMessages.termStatusLabel) });
+  return page.getByRole("group", { name: uiText(viewToolbarMessages.builtInViews), exact: true });
 }
 
 /** The status chip for this usage status; its name also holds its count. */
@@ -259,15 +259,6 @@ export async function searchConcepts(page: Page, text: string) {
   const box = await openConceptSearch(page);
   await box.fill(text);
   return box;
-}
-
-/** The pager buttons under the table. */
-export function pager(page: Page) {
-  const root = page.getByTestId("page-glossary");
-  return {
-    previous: root.getByRole("button", { name: uiText(tableMessages.previousPage), exact: true }),
-    next: root.getByRole("button", { name: uiText(tableMessages.nextPage), exact: true }),
-  };
 }
 
 /**

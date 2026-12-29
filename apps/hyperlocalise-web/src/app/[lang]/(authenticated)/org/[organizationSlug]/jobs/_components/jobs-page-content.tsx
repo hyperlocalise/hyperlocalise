@@ -13,13 +13,14 @@
  * Version 2.0 or later.
  */
 import { useExternalTmsEnabled } from "@/components/app-shell/store/app-shell-store-context";
+import type { JobFiguresData } from "@/packages/jobs/tracking-jobs/job-figures";
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useNow } from "@/hooks/use-now";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -84,6 +85,8 @@ import {
   tmsJobsQueryKey as buildTmsJobsQueryKey,
   toJobRows,
   toNativeJobRows,
+  fetchUnfinishedJobs,
+  NATIVE_JOBS_LIMIT,
   fieldQueryParams,
   sameJobsInAnotherOrder,
   planQueryParams,
@@ -354,6 +357,49 @@ export const JobsPageContent = observer(function JobsPageContent({
       (scope !== "personal" || !projectId),
     queryFn: () => fetchNativeJobs(jobFields),
   });
+  // The service hands out the newest 100. The rest come in steps, in an order of their own, so they
+  // are read together once people ask for more, and the list puts them in order.
+  const nativeJobsHash = hashKey(nativeJobsQueryKey);
+  const [readsEveryJob, setReadsEveryJob] = useState<string | null>(null);
+  const hasMoreJobs = (nativeJobsQuery.data?.length ?? 0) >= NATIVE_JOBS_LIMIT;
+  const everyJobQuery = useQuery({
+    queryKey: [...nativeJobsQueryKey, "every"],
+    enabled: hasMoreJobs && readsEveryJob === nativeJobsHash,
+    queryFn: () =>
+      readEveryJob(
+        (after) => fetchNativeJobs(jobFields, after),
+        () => {},
+      ),
+  });
+  const everyJob = hasMoreJobs && !everyJobQuery.data?.isTooMany ? everyJobQuery.data?.jobs : null;
+  // The list can't put jobs in the order of a workspace's own field.
+  const canReadEveryJob = !everyJobQuery.data?.isTooMany && (!jobFields?.sort || sortsByColumn);
+  const unfinishedJobsQuery = useQuery({
+    queryKey: ["jobs", organizationSlug, "unfinished", scope, projectId ?? "workspace"],
+    enabled: !isProviderProjectScope && (scope === "personal" || !isVendor),
+    queryFn: async () => {
+      const lists = await Promise.all(
+        (scope === "personal"
+          ? isVendor
+            ? (["assigned"] as const)
+            : (["assigned", "created"] as const)
+          : [undefined]
+        ).map((relationship) =>
+          fetchUnfinishedJobs(
+            goSvcClient.job,
+            organizationSlug,
+            relationship,
+            undefined,
+            projectId,
+          ),
+        ),
+      );
+      return {
+        jobs: [...new Map(lists.flatMap(({ jobs }) => jobs).map((job) => [job.id, job])).values()],
+        isCapped: lists.some(({ isCapped }) => isCapped),
+      };
+    },
+  });
   const assignedNativeJobsQuery = useQuery({
     queryKey: [...nativeJobsQueryKey, "assigned"],
     enabled: scope === "personal" && !projectId,
@@ -403,7 +449,14 @@ export const JobsPageContent = observer(function JobsPageContent({
     },
   });
 
-  const nativeJobs = toNativeJobRows(toJobRows(nativeJobsQuery.data ?? []));
+  const nativeJobs = toNativeJobRows(
+    toJobRows(
+      everyJob
+        ? // The newer answer wins for a job that both have.
+          [...new Map([...everyJob, ...nativeJobsQuery.data!].map((job) => [job.id, job])).values()]
+        : (nativeJobsQuery.data ?? []),
+    ),
+  );
   const assignedNativeJobs = toNativeJobRows(toJobRows(assignedNativeJobsQuery.data ?? []));
   const createdNativeJobs = toNativeJobRows(toJobRows(createdNativeJobsQuery.data ?? []));
   const availableNativeJobs = toNativeJobRows(toJobRows(availableNativeJobsQuery.data ?? []));
@@ -429,6 +482,15 @@ export const JobsPageContent = observer(function JobsPageContent({
     scope === "personal"
       ? assignedNativeJobsQuery.isLoading || (!isVendor && createdNativeJobsQuery.isLoading)
       : waitsForFields || nativeJobsQuery.isLoading;
+
+  const factsOf = (jobs: JobRow[]) =>
+    jobs.map((job) => ({ status: job.status, dueDate: jobDueDate(job) }));
+  const tmsFigures: JobFiguresData = {
+    jobs: factsOf(allTmsJobs),
+    state: tmsJobsQuery.data ? "ready" : tmsJobsQuery.error ? "failed" : "loading",
+    onRetry: () => void tmsJobsQuery.refetch(),
+  };
+  const unfinishedJobs = factsOf(toNativeJobRows(toJobRows(unfinishedJobsQuery.data?.jobs ?? [])));
 
   const canCreateJob = Boolean(projectId);
   const created = useDoneMark();
@@ -461,6 +523,28 @@ export const JobsPageContent = observer(function JobsPageContent({
         canManageJobs={canManageJobs}
         createdNativeJobs={createdNativeJobs}
         fieldTable={fieldTable}
+        figures={{
+          native: {
+            // My jobs has the jobs of a TMS in one list with ours.
+            jobs: scope === "personal" ? [...unfinishedJobs, ...tmsFigures.jobs] : unfinishedJobs,
+            state: unfinishedJobsQuery.data
+              ? "ready"
+              : unfinishedJobsQuery.isError
+                ? "failed"
+                : "loading",
+            isCapped: unfinishedJobsQuery.data?.isCapped,
+            onRetry: () => void unfinishedJobsQuery.refetch(),
+          },
+          tms: tmsFigures,
+        }}
+        moreNativeJobs={
+          hasMoreJobs && !everyJob
+            ? {
+                onLoad: canReadEveryJob ? () => setReadsEveryJob(nativeJobsHash) : undefined,
+                isLoading: everyJobQuery.isFetching,
+              }
+            : undefined
+        }
         // Only for that moment, so another view of the list doesn't flash them again.
         newJobIds={created.markAt() ? createdJobIds : undefined}
         hasActiveTmsConnection={

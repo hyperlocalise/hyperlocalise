@@ -125,7 +125,7 @@ describe("GlossariesPageView", () => {
       onClearFilters,
     });
 
-    expect(screen.getByRole("status")).toHaveTextContent("3 of 9 glossaries");
+    expect(screen.getByRole("status")).toHaveTextContent("3 glossaries");
     expect(
       screen.getByRole("button", { name: "Remove Project filter" }).parentElement,
     ).toHaveTextContent("Mobile app");
@@ -163,7 +163,7 @@ describe("GlossariesPageView", () => {
     expect(screen.getByText("Ads")).toBeInTheDocument();
     expect(screen.getByText("Brand")).toBeInTheDocument();
     expect(screen.queryByText("Zones")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /load more/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show \d+ more$/ }));
     expect(onNativeLoadMore).toHaveBeenCalledOnce();
     expect(onExternalLoadMore).not.toHaveBeenCalled();
   });

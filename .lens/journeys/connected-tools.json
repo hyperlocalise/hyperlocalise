@@ -139,6 +139,11 @@
           ]
         },
         {
+          "id": "connect.message",
+          "title": "Set the commit message of a sync",
+          "who": "Developer"
+        },
+        {
           "id": "connect.existing",
           "title": "Take in the translations that the repository already has",
           "who": "Manager"

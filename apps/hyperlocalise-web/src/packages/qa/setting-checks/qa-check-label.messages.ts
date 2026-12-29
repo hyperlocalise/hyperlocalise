@@ -61,6 +61,11 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: whitespace_mismatch, leading, trailing or non-breaking spaces differ",
     id: "qKD0A/Rm9x",
   },
+  tag_spaces: {
+    defaultMessage: "Spaces around tags",
+    description: "QA review: tag_spaces, a space beside a tag inside the text is missing or extra",
+    id: "G6a+X0f7E8",
+  },
   custom_check: {
     defaultMessage: "Custom checks",
     description: "QA review: custom_check, a rule the project wrote itself",
@@ -85,6 +90,12 @@ export const qaCheckMessages = defineMessages({
     defaultMessage: "Capitalization",
     description: "QA review: character case mismatch",
     id: "0RJcnzvDSO",
+  },
+  stray_text: {
+    defaultMessage: "Stray text",
+    id: "yPagVlx15p",
+    description:
+      "QA review: text in a translation that does not belong there, such as letters from another writing system",
   },
   unreachable_plural_case: {
     defaultMessage: "Unreachable plural case",

@@ -4,7 +4,8 @@ Where each job stands: a list by day, a board by status, the reader's own jobs, 
 and urgency look.
 
 - `jobs-section.tsx`: `JobsSection`, the jobs of one source as a list or a board, or why there are none. `JobsLoadError` says that they didn't load
-- `jobs-view-switch.tsx`: `JobsViewSwitch`, the switch between the list and the board
+- `job-figures.tsx`: `JobFigures`, how much is open, waiting for review, due soon and late, above a list
+- `job-list-controls.tsx`: `JobListControls`, list or board, the columns and the download, for a `JobToolbar`
 - `job-list.tsx`: `JobList`, the jobs by the day they last changed, with checkboxes when it is given `selection`, and headings that sort when it is given `onSortChange`
 - `job-sort.ts`: `sortJobs`, the order by a column. go-svc's `project-job-sort.go` has the same columns and picks which jobs come first when there are more than a list holds
 - `job-number-columns.ts`: the columns Words, Progress and Open comments, which are off until somebody turns them on. The numbers are read only then

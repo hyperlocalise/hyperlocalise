@@ -70,6 +70,7 @@ const SETTING_LABELS: Partial<Record<VisualCatalogType, Record<string, MessageDe
     projectFolder: messages.contentSyncProjectFolder,
     branch: messages.contentSyncBranch,
     pathTemplate: messages.contentSyncPathTemplate,
+    commitMessage: messages.contentSyncCommitMessage,
     ...ON_ERROR,
   },
   "action.machine_translate": {

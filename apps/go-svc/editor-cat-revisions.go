@@ -262,6 +262,9 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if before == nil {
 		return nil, 0, editorCatFailure(404, "cat_revision_not_found", "Revision not found")
 	}
+	if err := rejectEditorCatApproved(actor, before, targetLocale); err != nil {
+		return nil, 0, err
+	}
 	target := editorCatRestoreTarget{restoredFromRevisionID: revisionID}
 	err = tx.QueryRow(r.Context(), `
         select text, status::text, provenance::text, origin::text, source_job_id

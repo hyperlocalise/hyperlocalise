@@ -18,6 +18,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
@@ -54,9 +55,13 @@ export function GitLabEgressAddresses({
         <FormattedMessage {...messages.egressHint} />
       </Text>
       {isLoading ? (
-        <Text size="xsmall" tone="subtle" role="status">
-          <FormattedMessage {...messages.egressLoading} />
-        </Text>
+        <LoadingRows
+          label={<FormattedMessage {...messages.egressLoading} />}
+          rows={2}
+          density="compact"
+          value
+          flush
+        />
       ) : addresses.length === 0 ? (
         <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.egressUnavailable} />

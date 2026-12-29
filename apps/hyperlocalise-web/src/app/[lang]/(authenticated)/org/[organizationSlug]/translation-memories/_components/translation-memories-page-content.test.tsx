@@ -152,6 +152,7 @@ const ONE_MEMORY = {
 };
 
 function search(text: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 }
 

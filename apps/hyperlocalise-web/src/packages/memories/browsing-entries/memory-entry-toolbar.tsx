@@ -13,6 +13,15 @@
  * Version 2.0 or later.
  */
 import {
+  useMemoryEntriesLayout,
+  useMemoryEntryColumns,
+} from "@/packages/memories/browsing-entries/memory-entries-table";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import {
   CalendarBlankIcon,
   ChartBarIcon,
   CopyIcon,
@@ -28,14 +37,11 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { TypographyP } from "@/components/ui/typography";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { ExpandingSearchField } from "@/components/ui/search-field";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarDisplayMenu,
   ViewToolbarFilterMenu,
+  ViewToolbarViews,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
@@ -304,6 +310,7 @@ function filterCategories({
 /** The review views, search, filters and order above a translation memory's entries. */
 export function MemoryEntryToolbar({
   state,
+  savedViews,
   searchDraft,
   localeOptions,
   providers,
@@ -316,6 +323,8 @@ export function MemoryEntryToolbar({
   usage,
 }: {
   state: MemoryEntryFilters;
+  /** Leave out for a list that can't save views. */
+  savedViews?: SavedViews;
   searchDraft: string;
   localeOptions: readonly string[];
   /** The TMSs an entry can come from. */
@@ -348,66 +357,83 @@ export function MemoryEntryToolbar({
   const onToggleValue = (field: MemoryEntryFilterField, value: string) =>
     onStateChange(toggleValue(state, field, value));
 
-  return (
-    <Box>
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <SegmentedControl
-          aria-label={intl.formatMessage(messages.reviewTabsLabel)}
-          variant="pill"
-          size="compact"
-          value={activeView}
-          onValueChange={(view) =>
-            onStateChange({ reviewStatus: view === "all" ? undefined : view })
-          }
-        >
-          {REVIEW_VIEWS.map((view) => (
-            <SegmentedControlItem key={view} value={view}>
-              {reviewViewLabel(intl, view, reviewCounts)}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+  const columns = useMemoryEntryColumns({
+    localePair:
+      state.sourceLocale && state.targetLocale
+        ? { sourceLocale: state.sourceLocale, targetLocale: state.targetLocale }
+        : null,
+    showUsed: usage !== undefined,
+  });
+  const table = useMemoryEntriesLayout();
+  const views = {
+    views: REVIEW_VIEWS.map((view) => ({
+      id: view,
+      kind: "system" as const,
+      label: reviewViewLabel(intl, view, reviewCounts),
+    })),
+    selectedViewId: activeView,
+    onSelectView: (view: string, fromSaved = false) => {
+      if (fromSaved) onClearFilters();
+      onStateChange({
+        reviewStatus: view === "all" ? undefined : (view as MemoryEntryReviewStatus),
+      });
+    },
+  };
 
-        <Row spacing="1u" pushToEnd alignY="center" width="auto">
-          <ExpandingSearchField
-            pageSearch
-            value={searchDraft}
-            onValueChange={onSearchDraftChange}
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            label={intl.formatMessage(messages.searchLabel)}
+  return (
+    <ListToolbar
+      views={
+        savedViews ? (
+          <ViewToolbarSavedViews savedViews={savedViews} {...views} />
+        ) : (
+          <ViewToolbarViews {...views} />
+        )
+      }
+      search={{
+        value: searchDraft,
+        onChange: onSearchDraftChange,
+        placeholder: intl.formatMessage(messages.searchPlaceholder),
+        label: intl.formatMessage(messages.searchLabel),
+      }}
+      controls={
+        <>
+          <ViewToolbarFilterMenu<MemoryEntryFilterField>
+            categories={categories}
+            selectedValues={selected}
+            onToggleValue={onToggleValue}
+            activeCount={activeFilters.length}
           />
-          <ViewToolbarControls>
-            <ViewToolbarFilterMenu<MemoryEntryFilterField>
-              categories={categories}
-              selectedValues={selected}
-              onToggleValue={onToggleValue}
-              activeCount={activeFilters.length}
-            />
-            <ViewToolbarDisplayMenu
-              orderOptions={[
-                { value: "created_at", label: intl.formatMessage(messages.sortCreatedAt) },
-                { value: "updated_at", label: intl.formatMessage(messages.sortUpdatedAt) },
-                { value: "source_text", label: intl.formatMessage(messages.sortSource) },
-                { value: "target_text", label: intl.formatMessage(messages.sortTranslation) },
-                { value: "review_status", label: intl.formatMessage(messages.sortReview) },
-                ...(usage
-                  ? [
-                      {
-                        value: "suggested_count" as const,
-                        label: intl.formatMessage(messages.sortUsed),
-                      },
-                    ]
-                  : []),
-              ]}
-              orderBy={state.sort}
-              onOrderByChange={(sort) => onStateChange({ sort, sortDir: FIRST_DIRECTION[sort] })}
-              orderDirection={state.sortDir}
-              onOrderDirectionToggle={() =>
-                onStateChange({ sortDir: state.sortDir === "asc" ? "desc" : "asc" })
-              }
-            />
-          </ViewToolbarControls>
-        </Row>
-      </Row>
+          <ViewToolbarDisplayMenu
+            orderOptions={[
+              { value: "created_at", label: intl.formatMessage(messages.sortCreatedAt) },
+              { value: "updated_at", label: intl.formatMessage(messages.sortUpdatedAt) },
+              { value: "source_text", label: intl.formatMessage(messages.sortSource) },
+              { value: "target_text", label: intl.formatMessage(messages.sortTranslation) },
+              { value: "review_status", label: intl.formatMessage(messages.sortReview) },
+              ...(usage
+                ? [
+                    {
+                      value: "suggested_count" as const,
+                      label: intl.formatMessage(messages.sortUsed),
+                    },
+                  ]
+                : []),
+            ]}
+            orderBy={state.sort}
+            onOrderByChange={(sort) => onStateChange({ sort, sortDir: FIRST_DIRECTION[sort] })}
+            orderDirection={state.sortDir}
+            onOrderDirectionToggle={() =>
+              onStateChange({ sortDir: state.sortDir === "asc" ? "desc" : "asc" })
+            }
+          />
+          {/* On phones the rows have no columns. */}
+          <Box hideBelow="small">
+            <TableColumnsMenu columns={columns} table={table} />
+          </Box>
+        </>
+      }
+    >
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
       <ViewToolbarActiveFilters<MemoryEntryFilterField>
         filters={activeFilters}
         categories={categories}
@@ -417,6 +443,6 @@ export function MemoryEntryToolbar({
         onClearAll={onClearFilters}
         variant="page"
       />
-    </Box>
+    </ListToolbar>
   );
 }

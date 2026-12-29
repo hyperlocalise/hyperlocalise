@@ -17,6 +17,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TrackedJob } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import type { JobRow } from "./job-row";
+import { readEveryJobNumbers } from "./read-every-job";
 
 /** What a list shows for a job's words, progress and open comments. */
 export type JobNumbersOf = (jobId: string) => TrackedJob["numbers"];
@@ -36,14 +37,13 @@ export function useJobNumbers(
   const { data, isPlaceholderData, isError } = useQuery({
     // Under "jobs", so that a change to a job reads them again.
     queryKey: ["jobs", organizationSlug, "numbers", jobIds],
-    queryFn: async () => (await client.job.numbers(organizationSlug, jobIds)).numbers,
+    queryFn: async () => readEveryJobNumbers(client.job, organizationSlug, jobIds),
     enabled: enabled && jobIds.length > 0,
     placeholderData: keepPreviousData,
   });
   return useMemo(() => {
-    const known = new Map(data?.map((numbers) => [numbers.jobId, numbers]));
     // The service leaves out a job it has no numbers for.
     const missing = data && !isPlaceholderData ? null : isError ? "failed" : "loading";
-    return (jobId) => known.get(jobId) ?? missing;
+    return (jobId) => data?.(jobId) ?? missing;
   }, [data, isPlaceholderData, isError]);
 }

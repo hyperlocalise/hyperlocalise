@@ -92,6 +92,69 @@ export const qaSpellingFinding = finding({
   ignoreReason: "Brand name",
 });
 
+/** What an AI model left in a translation by mistake. */
+export const qaStrayTextFindings = [
+  finding({
+    id: "finding_stray_script",
+    key: "dashboard.history.loading",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "de-DE",
+    message: "Target has Han characters, which neither the target language nor the source uses.",
+    relatedTokens: ["Han"],
+    sourceText: "Loading history",
+    targetText: "Verlauf wird geladen 加载",
+  }),
+  finding({
+    id: "finding_stray_notes",
+    key: "dashboard.members.enabled",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "ja-JP",
+    message: "Target has an AI model's notes or marks in it.",
+    sourceText: "Enabled",
+    targetText: "有効</final>",
+  }),
+  finding({
+    id: "finding_stray_symbols",
+    key: "dashboard.help.title",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "nl-NL",
+    message:
+      "Target has stray symbols: broken characters, repeated symbols or brackets out of place.",
+    sourceText: "Help",
+    targetText: "Help♀♀♀♀♀♀",
+  }),
+];
+
+/** Spaces beside a tag that differ from the source. */
+export const qaTagSpacesFindings = [
+  finding({
+    id: "finding_tag_space_missing",
+    key: "billing.upgrade.note",
+    checkType: "tag_spaces",
+    severity: "warning",
+    targetLocale: "de-DE",
+    message: "The spaces around tags differ from the source: missing space before <link>.",
+    relatedTokens: ["<link>"],
+    sourceText: "Upgrade in <link>Billing</link> to add more people.",
+    targetText: "Upgrade unter<link>Abrechnung</link>, um mehr Personen hinzuzufügen.",
+  }),
+  finding({
+    id: "finding_tag_space_extra",
+    key: "members.invite.sent",
+    checkType: "tag_spaces",
+    severity: "warning",
+    targetLocale: "fr-FR",
+    message:
+      "The spaces around tags differ from the source: extra space after <b>, extra space before </b>.",
+    relatedTokens: ["<b>", "</b>"],
+    sourceText: "Invitation sent to <b>{email}</b>.",
+    targetText: "Invitation envoyée à <b> {email} </b>.",
+  }),
+];
+
 export const qaLinkedFinding = finding({
   id: "finding_linked",
   key: "home.hero.title",

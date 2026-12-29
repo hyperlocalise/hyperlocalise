@@ -55,6 +55,7 @@ export const NOTIFICATION_ICONS: Record<IssueNotificationType, EmailIcon> = {
   run_failed: "failed-red",
   ai_credit_low: "coins-amber",
   ai_credit_used_up: "coins-red",
+  auto_topup_failed: "coins-red",
   plan_change_requested: "billing-amber",
   webhook_stopped: "webhook-red",
   content_sync_failed: "sync-red",

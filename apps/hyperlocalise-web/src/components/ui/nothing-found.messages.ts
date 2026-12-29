@@ -14,6 +14,24 @@ import { defineMessages, type MessageDescriptor } from "react-intl";
 
 /** What a search in a list left nothing of. */
 export const nothingFoundTitles = defineMessages({
+  domains: {
+    defaultMessage: "No domains match “{query}”",
+    id: "2+Y2hKscuC",
+    description:
+      "Title in a list of domains when a search found nothing. The query is what people typed",
+  },
+  members: {
+    defaultMessage: "No members match “{query}”",
+    id: "vcGD4pQOh2",
+    description:
+      "Title in a list of members when a search found nothing. The query is what people typed",
+  },
+  teams: {
+    defaultMessage: "No teams match “{query}”",
+    id: "2E6Zlfmnjm",
+    description:
+      "Title in a list of teams when a search found nothing. The query is what people typed",
+  },
   activity: {
     defaultMessage: "No activity matches “{query}”",
     id: "qL9xGhyTU9",
@@ -31,6 +49,12 @@ export const nothingFoundTitles = defineMessages({
     id: "rze6lB4rJx",
     description:
       "Title in a list of automations when a search found nothing. The query is what people typed",
+  },
+  branches: {
+    defaultMessage: "No branches match “{query}”",
+    id: "nVjB5/0KCI",
+    description:
+      "Title in a list of version branches when a search found nothing. The query is what people typed",
   },
   changes: {
     defaultMessage: "No changes match “{query}”",
@@ -188,6 +212,21 @@ export type NothingFoundThings = keyof typeof nothingFoundTitles;
 
 /** The same when nobody typed anything, and only filters narrow the list. */
 export const nothingFoundFilterTitles = defineMessages({
+  domains: {
+    defaultMessage: "No domains match these filters",
+    id: "9ltKv10h/f",
+    description: "Title in a list of domains when its filters leave nothing",
+  },
+  members: {
+    defaultMessage: "No members match these filters",
+    id: "a7IfNs8yVr",
+    description: "Title in a list of members when its filters leave nothing",
+  },
+  teams: {
+    defaultMessage: "No teams match these filters",
+    id: "7Bgmmx+U01",
+    description: "Title in a list of teams when its filters leave nothing",
+  },
   activity: {
     defaultMessage: "No activity matches your filters",
     id: "o1wJ/81Rg9",
@@ -205,6 +244,12 @@ export const nothingFoundFilterTitles = defineMessages({
     id: "kOvGjHZuvy",
     description:
       "Title in a list of automations when the filters that are on, such as a status, leave none",
+  },
+  branches: {
+    defaultMessage: "No branches match your filters",
+    id: "iMtFNyL36q",
+    description:
+      "Title in a list of version branches when the filters that are on, such as merged ones, leave none",
   },
   changes: {
     defaultMessage: "No changes match your filters",
@@ -371,6 +416,12 @@ export const nothingFoundPlaces: Partial<Record<NothingFoundThings, MessageDescr
       id: "630FGy/x2f",
       description:
         "Under a search of automations that found nothing, says which texts were searched",
+    },
+    branches: {
+      defaultMessage: "Searched titles, names and the people who made them.",
+      id: "XaxZcHCp+C",
+      description:
+        "Under a search of version branches that found nothing, says which texts were searched",
     },
     concepts: {
       defaultMessage: "Searched terms, definitions and notes in every language.",

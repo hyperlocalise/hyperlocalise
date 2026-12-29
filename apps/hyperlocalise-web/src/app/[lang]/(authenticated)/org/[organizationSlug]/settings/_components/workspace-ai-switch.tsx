@@ -18,11 +18,11 @@ import { useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { aiSwitchMessages as messages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -82,7 +82,7 @@ export function WorkspaceAiSwitch({
           {intl.formatMessage(messages.loadFailed)}
         </Text>
       ) : (
-        <Spinner />
+        <LoadingRows rows={1} value flush />
       )}
     </SettingsSection>
   );

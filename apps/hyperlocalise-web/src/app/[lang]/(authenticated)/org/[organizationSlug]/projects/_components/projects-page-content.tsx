@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useNow } from "@/hooks/use-now";
 import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { reaction } from "mobx";
@@ -141,10 +142,12 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   const refreshPlanLimits = () =>
     void queryClient.invalidateQueries({ queryKey: planLimitsQueryKey(organizationSlug) });
 
+  const now = useNow();
   useOpenCreateFromUrl(() => pageStore.openCreateProjectDialog(), { ready: canEditProjects });
 
   return (
     <ProjectsPageView
+      now={now}
       store={pageStore}
       links={links}
       provider={provider}

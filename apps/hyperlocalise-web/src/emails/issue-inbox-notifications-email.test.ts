@@ -148,6 +148,11 @@ describe("issue inbox notifications email strings sent back", () => {
     [{ type: "ai_credit_low" }, "Less than 20% of this workspace's AI credit is left"],
     [{ type: "ai_credit_used_up" }, "This workspace has used all of its AI credit"],
     [
+      { type: "auto_topup_failed", autoTopupFailure: "monthly_limit" },
+      "Auto top-up reached its monthly limit",
+    ],
+    [{ type: "auto_topup_failed" }, "Couldn't buy more AI credit."],
+    [
       { type: "plan_change_requested", planFeatureId: "queries-board", actorName: "Lena Fischer" },
       "Lena Fischer asks for Queries. Open Billing to change your plan.",
     ],

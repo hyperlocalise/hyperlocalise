@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
@@ -22,7 +23,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import type { FileProgress } from "@/components/ui/file-progress";
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader } from "@/components/workspace-list-header";
 
 import {
   MEMORY_IMPORT_ACCEPT,
@@ -196,9 +196,28 @@ export function TranslationMemoriesPageView({
   return (
     <SearchMatchProvider matcher={wordsMatcher(filters.searchQuery)}>
       <PageShell spacing="3u" data-testid="page-translation-memories">
-        <WorkspaceListHeader
+        {showFirstRunExplainer ? null : (
+          <MemoryLibraryTotals
+            totals={totals}
+            liveProviderName={liveProviderKind ? providerLabel(liveProviderKind) : null}
+          />
+        )}
+
+        <ListToolbar
           title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-          searchAlwaysOpen
+          search={{
+            value: filters.searchQuery,
+            onChange: (searchQuery) => onFiltersChange({ searchQuery }),
+            placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
+          }}
+          controls={
+            <>
+              <MemoryLibraryFilterMenu {...filterOptions} />
+              {showNoFilterMatches || showFirstRunExplainer ? null : (
+                <TableColumnsMenu columns={columns} table={table} />
+              )}
+            </>
+          }
           actions={
             allowCreateMemories && !showFirstRunExplainer ? (
               <>
@@ -213,33 +232,16 @@ export function TranslationMemoriesPageView({
               </>
             ) : null
           }
-          search={{
-            value: filters.searchQuery,
-            onChange: (searchQuery) => onFiltersChange({ searchQuery }),
-            placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
-          }}
-          statusLabel={
-            hasActiveFilters && query.isSuccess && matchCount !== undefined
-              ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
-              : undefined
-          }
-          filters={
-            <>
-              <MemoryLibraryFilterMenu {...filterOptions} />
-              {showNoFilterMatches || showFirstRunExplainer ? null : (
-                <TableColumnsMenu columns={columns} table={table} />
-              )}
-            </>
-          }
-        />
-        <MemoryLibraryActiveFilters {...filterOptions} />
-
-        {showFirstRunExplainer ? null : (
-          <MemoryLibraryTotals
-            totals={totals}
-            liveProviderName={liveProviderKind ? providerLabel(liveProviderKind) : null}
+        >
+          <MemoryLibraryActiveFilters
+            {...filterOptions}
+            trailing={
+              query.isSuccess && matchCount !== undefined
+                ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
+                : undefined
+            }
           />
-        )}
+        </ListToolbar>
 
         {needsTmsProject && liveProviderKind ? (
           <Alert intent="info" announce="static">
@@ -294,6 +296,7 @@ export function TranslationMemoriesPageView({
                     ),
                   }
             }
+            things="memories"
             showGroupHeaders={false}
             loadingRows={loadingRows}
             groups={[

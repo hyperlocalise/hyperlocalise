@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd, type ListEndProps } from "@/components/ui/list-end";
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -206,9 +206,10 @@ export const InboxList = memo(function InboxList({
                 </TypographyMuted>
               )}
               {hasMoreNotifications ? (
-                <InboxLoadMoreNotifications
-                  disabled={isLoadingMoreNotifications}
-                  onLoadMore={onLoadMoreNotifications}
+                <InboxListEnd
+                  shown={notifications.length}
+                  isLoadingMore={isLoadingMoreNotifications}
+                  onShowMore={onLoadMoreNotifications}
                 />
               ) : null}
             </Box>
@@ -269,9 +270,10 @@ export const InboxList = memo(function InboxList({
                 </Rows>
               ))}
               {hasMoreNotifications ? (
-                <InboxLoadMoreNotifications
-                  disabled={isLoadingMoreNotifications}
-                  onLoadMore={onLoadMoreNotifications}
+                <InboxListEnd
+                  shown={notifications.length}
+                  isLoadingMore={isLoadingMoreNotifications}
+                  onShowMore={onLoadMoreNotifications}
                 />
               ) : null}
             </Rows>
@@ -430,25 +432,10 @@ function useInboxListKeyboardNavigation({
   });
 }
 
-function InboxLoadMoreNotifications({
-  disabled,
-  onLoadMore,
-}: {
-  disabled: boolean;
-  onLoadMore: () => void;
-}) {
+function InboxListEnd(props: Pick<ListEndProps, "shown" | "isLoadingMore" | "onShowMore">) {
   return (
-    <Box width="full" paddingX="1u" paddingY="0.5u">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        width="full"
-        disabled={disabled}
-        onClick={onLoadMore}
-      >
-        <FormattedMessage {...inboxNotificationsMessages.loadMore} />
-      </Button>
+    <Box paddingX="1.5u" paddingY="1u">
+      <ListEnd {...props} />
     </Box>
   );
 }

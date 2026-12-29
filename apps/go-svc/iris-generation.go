@@ -40,6 +40,7 @@ const (
 
 type irisUsageMeter interface {
 	Check(context.Context, autumn.CheckRequest) (autumn.CheckResponse, error)
+	CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error)
 	Track(context.Context, autumn.TrackRequest) error
 	TrackTokensCharged(context.Context, autumn.TrackTokensRequest) (autumn.TrackTokensResponse, error)
 }
@@ -178,8 +179,7 @@ func (api *irisGenerationAPI) autumnEstimate(ctx context.Context, orgID string, 
 		estimate.Allowed = false
 		return estimate
 	}
-	required := irisMinAICreditUSD
-	credit, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: orgID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	credit, err := api.meter.CheckAICredit(ctx, orgID, irisMinAICreditUSD)
 	if err != nil || !credit.Allowed {
 		estimate.Allowed = false
 		return estimate
@@ -210,8 +210,7 @@ func (api *irisGenerationAPI) ensureAIAllowed(ctx context.Context, orgID, projec
 	if !features.Allowed {
 		return http.StatusForbidden, "ai_features_required", "AI features are not included in your current plan.", false
 	}
-	required := irisMinAICreditUSD
-	credit, err := api.meter.Check(ctx, autumn.CheckRequest{CustomerID: orgID, FeatureID: autumn.AITokens, RequiredBalance: &required})
+	credit, err := api.meter.CheckAICredit(ctx, orgID, irisMinAICreditUSD)
 	if err != nil {
 		return http.StatusServiceUnavailable, "ai_features_check_failed", "Unable to verify AI credit", false
 	}

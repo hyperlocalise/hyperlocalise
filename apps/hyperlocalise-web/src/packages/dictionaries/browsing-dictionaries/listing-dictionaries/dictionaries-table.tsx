@@ -218,6 +218,7 @@ export function DictionariesTable({
       columns={columns}
       table={table}
       getRowId={(dictionary) => dictionary.id}
+      things="dictionaries"
       showGroupHeaders={false}
       groups={[
         {

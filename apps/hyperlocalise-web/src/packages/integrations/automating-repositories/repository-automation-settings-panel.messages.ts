@@ -128,6 +128,17 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     id: "n+jmfgFlG0",
     description: "Description for the pull translations project select field",
   },
+  commitMessageLabel: {
+    defaultMessage: "Commit message",
+    id: "WqbEvj8vp/",
+    description: "Label of the field for the message of the commit with translations",
+  },
+  commitMessageDescription: {
+    defaultMessage:
+      "Also the title of new pull requests. One that is already open keeps its title.",
+    id: "HTVz3lg6Bo",
+    description: "Description of the commit message field of a repository's automation",
+  },
   validationLabel: {
     defaultMessage: "Localization check",
     id: "BjoXu+/Pje",

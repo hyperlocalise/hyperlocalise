@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -214,13 +215,13 @@ function JobComesAfterPicker({
               </>
             ) : null}
           </CommandList>
-          <CommandEmpty>
-            {isLoading ? (
-              <FormattedMessage {...messages.loading} />
-            ) : (
+          {isLoading ? (
+            <CommandLoading label={<FormattedMessage {...messages.loading} />} />
+          ) : (
+            <CommandEmpty>
               <FormattedMessage {...messages.empty} />
-            )}
-          </CommandEmpty>
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

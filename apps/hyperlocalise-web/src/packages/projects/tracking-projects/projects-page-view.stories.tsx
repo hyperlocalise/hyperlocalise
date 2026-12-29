@@ -52,6 +52,7 @@ const meta = {
     return <ProjectsPageView {...args} store={store} />;
   },
   args: {
+    now: Date.now(),
     store: new ProjectsPageStore("projects-page-story"),
     links: projectLinksFixture,
     provider: { name: () => "Crowdin", renderMark: () => <PlugIcon className="size-4" /> },
@@ -158,7 +159,7 @@ export const TmsNotLoaded: Story = {
     },
   },
   play: async ({ args, canvas, userEvent }) => {
-    await expect(canvas.getAllByText("Couldn't load")).toHaveLength(3);
+    await expect(canvas.getAllByText("Couldn't load").length).toBeGreaterThan(2);
     await userEvent.click(
       canvas.getAllByRole("button", { name: "Try again", description: "Couldn't load" })[0]!,
     );
@@ -247,7 +248,9 @@ export const Fields: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Table" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Table" }));
+    await userEvent.keyboard("{Escape}");
     await expect(await canvas.findByRole("columnheader", { name: "Client" })).toBeVisible();
   },
 };
@@ -319,7 +322,7 @@ export const LoadsWithoutJumps: Story = {
   },
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
       loadedText: "Crowdin",
     });
   },

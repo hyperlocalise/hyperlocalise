@@ -386,6 +386,7 @@ export function JobList({
   showNumbers = true,
   sort = null,
   onSortChange,
+  limit,
 }: {
   /** Stands in for the jobs when a search or filters leave none. */
   emptyLabel: ReactNode;
@@ -406,6 +407,8 @@ export function JobList({
   sort?: TableSort | null;
   /** Leave out for a list that can't be sorted. */
   onSortChange?: (sort: TableSort | null) => void;
+  /** Shows this many jobs. The headings still count all of them. */
+  limit?: number;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Partial<Record<DateGroup, boolean>>>({});
@@ -413,11 +416,16 @@ export function JobList({
   const shownSort = sort ?? NEWEST_JOBS_FIRST;
   const isByDay = shownSort.columnId === NEWEST_JOBS_FIRST.columnId;
   const sorted = useMemo(() => sortJobs(jobs, sort, intl.locale), [jobs, sort, intl.locale]);
-  const groups = useMemo(
-    () =>
-      isByDay ? groupJobsByDate(sorted, clock, intl.timeZone) : [{ date: null, jobs: sorted }],
-    [sorted, isByDay, clock, intl.timeZone],
-  );
+  const groups = useMemo(() => {
+    let left = limit ?? Infinity;
+    return (
+      isByDay ? groupJobsByDate(sorted, clock, intl.timeZone) : [{ date: null, jobs: sorted }]
+    ).flatMap((group) => {
+      const shownJobs = group.jobs.slice(0, left);
+      left -= shownJobs.length;
+      return shownJobs.length > 0 ? [{ ...group, jobs: shownJobs, count: group.jobs.length }] : [];
+    });
+  }, [sorted, isByDay, clock, intl.timeZone, limit]);
   const select = useRangeSelection({
     // Jobs in a closed group are out of sight, so a range skips them.
     ids: groups.flatMap((group) =>
@@ -533,7 +541,7 @@ export function JobList({
                 <TableBody key={date}>
                   <TableGroupRow
                     colSpan={span}
-                    count={intl.formatNumber(group.jobs.length)}
+                    count={intl.formatNumber(group.count)}
                     collapsed={isCollapsed}
                     onToggle={() =>
                       setCollapsed((current) => ({ ...current, [date]: !isCollapsed }))

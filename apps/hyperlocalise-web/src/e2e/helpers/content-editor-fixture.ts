@@ -82,6 +82,7 @@ export async function seedSourceFile(
   { organizationId, projectId }: ProjectRef,
   sourcePath: string,
   strings: readonly SeededString[],
+  branchName = "main",
 ): Promise<SeededFile> {
   const storedFileId = `file_${randomUUID()}`;
   const filename = sourcePath.split("/").at(-1) ?? sourcePath;
@@ -102,7 +103,7 @@ export async function seedSourceFile(
   });
   const [sourceFile] = await db
     .insert(schema.repositorySourceFiles)
-    .values({ organizationId, projectId, sourcePath })
+    .values({ organizationId, projectId, branchName, sourcePath })
     .returning({ id: schema.repositorySourceFiles.id });
   const [version] = await db
     .insert(schema.repositorySourceFileVersions)
@@ -123,6 +124,7 @@ export async function seedSourceFile(
       .values({
         organizationId,
         projectId,
+        branchName,
         repositorySourceFileId: sourceFile!.id,
         key: string.key,
         sourceText: string.sourceText,
@@ -954,15 +956,16 @@ export async function openSecondEditor(
 /**
  * Adds a file of `count` strings, `Large source 1` to `Large source <count>`, with a French
  * translation needing review on every one but those at the `untranslated` positions (from 1).
- * Inserted 500 at a time.
+ * Inserted 500 at a time. The file is on `main` unless told otherwise.
  */
 export async function seedLargeSourceFile(
   { organizationId, projectId }: ProjectRef,
   count: number,
   untranslated: readonly number[] = [],
+  branchName = "main",
 ): Promise<SeededFile & { sourceText: (position: number) => string }> {
   const sourcePath = `locales/large-${randomUUID().slice(0, 8)}.json`;
-  const file = await seedSourceFile({ organizationId, projectId }, sourcePath, []);
+  const file = await seedSourceFile({ organizationId, projectId }, sourcePath, [], branchName);
   const [sourceFile] = await db
     .select({ id: schema.repositorySourceFiles.id })
     .from(schema.repositorySourceFiles)
@@ -986,6 +989,7 @@ export async function seedLargeSourceFile(
         positions.map((position) => ({
           organizationId,
           projectId,
+          branchName,
           repositorySourceFileId: sourceFile!.id,
           key: `large.${position}`,
           sourceText: sourceText(position),

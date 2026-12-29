@@ -172,7 +172,10 @@ describe("downloading the jobs list", () => {
     }));
     const user = openJobs("", "website");
     // A project opens on its board, which has no columns to download.
+    await user.click(await screen.findByRole("button", { name: "Display options" }));
     await user.click(await screen.findByRole("radio", { name: "Row" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(screen.getByRole("searchbox"), "Job 7");
     await download(user, "CSV");
     const [headings, ...rows] = await savedCsv();

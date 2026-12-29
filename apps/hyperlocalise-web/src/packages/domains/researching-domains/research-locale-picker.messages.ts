@@ -25,9 +25,9 @@ export const researchLocalePickerMessages = defineMessages({
     id: "3LWxjz3bsY",
     description: "Manage domain locales from research",
   },
-  localeScope: {
-    defaultMessage: "Applies to every research view.",
-    id: "3bYYLdUKAu",
-    description: "Research locale scope help",
+  moreLocales: {
+    defaultMessage: "{count, plural, one {# more language} other {# more languages}}",
+    id: "zVStsr4Q75",
+    description: "Button that opens a menu with the languages that don't fit in the line",
   },
 });

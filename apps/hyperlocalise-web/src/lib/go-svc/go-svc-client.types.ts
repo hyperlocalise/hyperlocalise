@@ -214,6 +214,27 @@ export type PlanRequest = {
   askedByName: string | null;
 };
 
+/** In whole US dollars. */
+export type AutoTopupSettings = {
+  enabled: boolean;
+  thresholdUsd: number;
+  amountUsd: number;
+  /** Null when there is no limit. */
+  monthlyLimitUsd: number | null;
+};
+
+export type WorkspaceAutoTopup = {
+  /** False on a plan that can't top up AI credit by itself. */
+  available: boolean;
+  hasPaymentMethod: boolean;
+  /** Payments failed several times in a row, so no more are tried. */
+  paused: boolean;
+  /** Null until someone sets it up. */
+  settings: AutoTopupSettings | null;
+  /** Known only while there is a monthly limit. */
+  chargedThisMonthUsd: number | null;
+};
+
 export type WorkspacePlanLimits = {
   plan: { id: string; name: string };
   canChangePlan: boolean;
@@ -1336,6 +1357,10 @@ export type ValidateSegmentBody = {
   acceptedWords?: readonly string[];
   /** Accepted only as written. May repeat entries of `acceptedWords`; this list wins. */
   caseSensitiveWords?: readonly string[];
+  /** The glossary's target terms, which the stray text check leaves alone. */
+  allowedTerms?: readonly string[];
+  /** The project's instructions. The stray text check allows the writing systems in them. */
+  instructions?: string;
 };
 
 export type ValidateSegmentResult = {

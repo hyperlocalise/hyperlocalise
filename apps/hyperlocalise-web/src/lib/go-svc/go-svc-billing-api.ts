@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import type {
+  AutoTopupSettings,
   GoSvcRequestOptions,
   PlanRequest,
   PlanRequestFeature,
+  WorkspaceAutoTopup,
   WorkspacePlanLimits,
   WorkspaceResourceUsage,
 } from "./go-svc-client.types";
@@ -26,6 +28,26 @@ export class GoSvcBillingApi {
     return this.request.json<{ resourceUsage: WorkspaceResourceUsage }>(
       orgPath(organizationSlug, "billing", "resource-usage"),
       options,
+    );
+  }
+
+  /** How the workspace buys AI credit by itself. For people who can see billing. */
+  autoTopup(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<WorkspaceAutoTopup>(
+      orgPath(organizationSlug, "billing", "auto-topup"),
+      options,
+    );
+  }
+
+  /** For admins. With `enabled` false it is turned off and keeps its amounts. */
+  saveAutoTopup(
+    organizationSlug: string,
+    settings: AutoTopupSettings,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<WorkspaceAutoTopup>(
+      orgPath(organizationSlug, "billing", "auto-topup"),
+      { method: "PUT", body: settings, ...options },
     );
   }
 

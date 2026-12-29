@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import JSZip from "jszip";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { isErr } from "@/lib/primitives/result/results";
 
@@ -152,6 +152,25 @@ describe("applyDotLottieTextTranslations", () => {
     );
     expect(await zip.file("manifest.json")!.async("string")).toBe('{"version":"2"}');
     expect(await zip.file("i/hero.png")!.async("string")).toBe("image-bytes");
+  });
+
+  it("gives the same bytes for the same translations at another time", async () => {
+    const archive = await buildDotLottieArchive({ "a/caption.json": dotLottieAnimation });
+    const applyAt = async (time: string) => {
+      vi.setSystemTime(new Date(time));
+      const result = await applyDotLottieTextTranslations(archive, {
+        "a/caption.json#layers[0].t.d.k[0].s.t": "Comenzar",
+      });
+      if (isErr(result)) throw new Error(result.error.code);
+      return Buffer.from(result.value).toString("base64");
+    };
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      expect(await applyAt("2030-01-01T00:00:00Z")).toBe(await applyAt("2030-01-02T00:00:00Z"));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns no_animations when applying translations to an empty archive", async () => {

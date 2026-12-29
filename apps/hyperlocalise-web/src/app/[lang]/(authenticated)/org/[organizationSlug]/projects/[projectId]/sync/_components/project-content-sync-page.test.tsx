@@ -371,6 +371,33 @@ describe("ProjectContentSyncPage", () => {
     });
   });
 
+  it("saves the message of the sync's commits", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const message = await screen.findByRole("textbox", { name: "Commit message" });
+    expect(message).toHaveAttribute("placeholder", "chore(i18n): update translations");
+
+    await user.type(message, " WEB-12 Texts ");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.lastCall![0].json.syncConfig).toMatchObject({
+      commitMessage: "WEB-12 Texts",
+    });
+  });
+
+  it("sends an empty commit message, so that the saved one goes away", async () => {
+    const user = userEvent.setup();
+    const syncConfig = { ...savedSync.syncConfig, commitMessage: "WEB-12 Texts" };
+    renderPanel({ sync: { ...savedSync, syncConfig } });
+
+    await user.clear(await screen.findByDisplayValue("WEB-12 Texts"));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
+    expect(api.put.mock.lastCall![0].json.syncConfig).toMatchObject({ commitMessage: "" });
+  });
+
   it("saves the repository's existing translations to import, in review unless approved", async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -898,6 +925,7 @@ describe("ProjectContentSyncPage", () => {
             providerFolder: "locales",
             projectFolder: "bitbucket/acme/site",
             pathTemplate: "{{locale}}.json",
+            commitMessage: "",
             syncOnPush: true,
           },
         },
@@ -970,6 +998,7 @@ describe("ProjectContentSyncPage", () => {
             providerFolder: "locales",
             projectFolder: "gitlab/acme/app",
             pathTemplate: "{{locale}}.json",
+            commitMessage: "",
             syncOnPush: true,
           },
         },
@@ -1198,6 +1227,7 @@ describe("ProjectContentSyncPage", () => {
         providerFolder: "locales",
         projectFolder: "gitlab/acme/app",
         pathTemplate: "{{locale}}.json",
+        commitMessage: "",
       });
     });
 

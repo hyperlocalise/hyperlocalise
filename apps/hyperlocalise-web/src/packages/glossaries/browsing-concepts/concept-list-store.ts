@@ -73,7 +73,7 @@ export function modifiedFromIso(
   return new Date(now - modifiedPresetHours[preset] * 3_600_000).toISOString();
 }
 
-/** The glossary's concepts as someone looks at them: filters, sort, page and selection. */
+/** The glossary's concepts as someone looks at them: filters, sort and selection. */
 export class ConceptListStore {
   sort: TableSort = DEFAULT_CONCEPT_SORT;
   search = "";
@@ -84,8 +84,6 @@ export class ConceptListStore {
   selectedIds = new Set<string>();
   deleteDialogOpen = false;
   modifiedFrom: string | undefined = undefined;
-  cursor: string | undefined = undefined;
-  cursorStack: string[] = [];
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -119,7 +117,7 @@ export class ConceptListStore {
   }
 
   setUsageStatus(status: ConceptUsageStatus) {
-    this.resetCursor();
+    this.clearSelection();
     this.usageStatus = status;
   }
 
@@ -154,12 +152,13 @@ export class ConceptListStore {
     this.selectedIds = next;
   }
 
-  /** Selects every concept on the page, or clears them when all are selected. */
+  /** Selects every concept that shows, or clears them when all are selected. */
   togglePageSelected(conceptIds: string[]) {
     const allSelected = conceptIds.length > 0 && conceptIds.every((id) => this.selectedIds.has(id));
     this.selectedIds = allSelected ? new Set() : new Set(conceptIds);
   }
 
+  /** A selection belongs to the search, the filters and the order it was made under. */
   clearSelection() {
     this.selectedIds = new Set();
   }
@@ -169,38 +168,14 @@ export class ConceptListStore {
   }
 
   setSearch(search: string) {
-    this.resetCursor();
+    this.clearSelection();
     this.search = search;
   }
 
   /** Null goes back to the usual order. */
   setSort(sort: TableSort | null) {
     this.sort = sort ?? DEFAULT_CONCEPT_SORT;
-    this.resetCursor();
-  }
-
-  /** Back to the first page. A selection only covers the page it was made on. */
-  resetCursor() {
-    this.cursorStack = [];
-    this.cursor = undefined;
     this.clearSelection();
-  }
-
-  goToNextPage(nextCursor: string | null | undefined) {
-    if (!nextCursor) return;
-    this.cursorStack.push(this.cursor ?? "");
-    this.cursor = nextCursor;
-    this.clearSelection();
-  }
-
-  goToPreviousPage() {
-    this.cursor = this.cursorStack.pop() || undefined;
-    this.clearSelection();
-  }
-
-  /** Rows the page shows before the current one, for the "1–10 of N" footer. */
-  get pageOffset() {
-    return this.cursorStack.length;
   }
 
   /** Picks a value of a field; picking the one that is on takes it off. */
@@ -213,37 +188,30 @@ export class ConceptListStore {
   }
 
   private setFilter(field: ConceptFilterField, value: string) {
-    this.resetCursor();
+    this.clearSelection();
     this.filters = { ...this.filters, [field]: value };
     if (field === "modified") {
-      // Fixed when picked, so that paging and export cover the same moment.
+      // Fixed when picked, so that every step of the list and the export cover the same moment.
       this.modifiedFrom = modifiedFromIso(this.filters.modified);
     }
   }
 
   clearAllFilters({ keepSearch = false } = {}) {
-    this.resetCursor();
+    this.clearSelection();
     this.modifiedFrom = undefined;
     if (!keepSearch) this.search = "";
     this.usageStatus = "";
     this.filters = EMPTY_CONCEPT_FILTERS;
   }
 
-  /** What brings people back to the same page of the list, which a saved view does not hold. */
+  /** What brings people back to the same list, which a saved view does not hold. */
   get place() {
-    return {
-      ...this.listState,
-      modifiedFrom: this.modifiedFrom,
-      cursor: this.cursor,
-      cursorStack: [...this.cursorStack],
-    };
+    return { ...this.listState, modifiedFrom: this.modifiedFrom };
   }
 
-  returnTo({ modifiedFrom, cursor, cursorStack, ...list }: ConceptListStore["place"]) {
+  returnTo({ modifiedFrom, ...list }: ConceptListStore["place"]) {
     this.openListState(list);
     this.modifiedFrom = modifiedFrom;
-    this.cursor = cursor;
-    this.cursorStack = cursorStack;
   }
 
   get listState(): ConceptListState {
@@ -257,7 +225,7 @@ export class ConceptListStore {
 
   /** Shows the filters of a saved view. */
   openListState({ search, usageStatus, filters, sort }: ConceptListState) {
-    this.resetCursor();
+    this.clearSelection();
     this.search = search;
     this.usageStatus = usageStatus;
     this.filters = filters;

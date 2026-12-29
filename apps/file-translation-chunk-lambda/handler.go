@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
@@ -11,6 +12,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
@@ -122,7 +124,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
 		h.addExamples(translateCtx, work, items)
 		modelStarted = h.now()
-		answers = chunktranslate.Run(translateCtx, h.translateWhileOn(work), work.translation(), items, h.concurrency)
+		answers = chunktranslate.Run(translateCtx, h.translateWhileOn(work), h.translation(work), items, h.concurrency)
 		cancel()
 	}
 	modelDuration := h.now().Sub(modelStarted)
@@ -140,6 +142,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"failed", counts["failed"],
 		"unanswered", answers.Unanswered,
 		"model_calls", answers.Asked,
+		"model_answers", answers.Answers,
 		"input_tokens", answers.InputTokens,
 		"output_tokens", answers.OutputTokens,
 		"model_ms", modelDuration.Milliseconds(),
@@ -195,6 +198,19 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 	return lambdalog.Completed("file_translation.chunk.completed")
 }
 
+// translation is the work with every answer that is not a translation logged.
+func (h *chunkHandler) translation(work chunkWork) chunktranslate.Work {
+	translation := work.translation()
+	translation.Rejected = func(ctx context.Context, r chunktranslate.Rejection) {
+		answercheck.Rejected{
+			Flow: answercheck.FlowFileJob, Reason: r.Reason, Locale: work.Locale, Key: r.Key,
+			Model: work.Model, ResponseModel: r.Response.Model, StopReason: r.Response.StopReason,
+			Attempt: r.Attempt, Final: r.Final,
+		}.Log(ctx, h.logger)
+	}
+	return translation
+}
+
 // addExamples gives each string the similar translations the model sees with it, when the project
 // asks for them. They only help: when the search fails, the strings are translated without.
 func (h *chunkHandler) addExamples(ctx context.Context, work chunkWork, items []pendingString) {
@@ -212,8 +228,11 @@ func (h *chunkHandler) addExamples(ctx context.Context, work chunkWork, items []
 	}
 	withExamples := 0
 	for i := range items {
-		items[i].Examples = examples[i]
-		if len(examples[i]) > 0 {
+		// A saved translation that is not in the language would teach the model to answer alike.
+		items[i].Examples = slices.DeleteFunc(examples[i], func(example promptctx.TranslationExample) bool {
+			return answercheck.Check(answercheck.Input{Locale: work.Locale, Source: example.Source, Text: example.Target}) != nil
+		})
+		if len(items[i].Examples) > 0 {
 			withExamples++
 		}
 	}

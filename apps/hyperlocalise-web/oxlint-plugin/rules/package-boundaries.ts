@@ -27,7 +27,6 @@ const FEATURE_NAME = /^[a-z]+ing(-[a-z0-9]+)*$/;
 const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
-  /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/(integration-logo|simple-brand-icon)|issue-tracker\/issue-tracker-icon)$/,
   // Which regions and clusters the products we connect to have.

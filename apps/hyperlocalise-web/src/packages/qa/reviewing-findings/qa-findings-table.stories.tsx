@@ -16,7 +16,13 @@ import { expect, fn } from "storybook/test";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
 
 import { QaCheckSettingCard } from "./qa-check-setting-card";
-import { qaLengthFinding, qaMqmFindings, qaWorkspaceFindings } from "./qa-findings.fixture";
+import {
+  qaLengthFinding,
+  qaMqmFindings,
+  qaStrayTextFindings,
+  qaTagSpacesFindings,
+  qaWorkspaceFindings,
+} from "./qa-findings.fixture";
 import { QaFindingsTable } from "./qa-findings-table";
 
 const done = () => Promise.resolve();
@@ -81,6 +87,36 @@ export const OverTheLimit: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("6 characters over the limit of 24.")).toBeVisible();
+  },
+};
+
+/** What an AI model left in by mistake: another writing system, its own marks, stray symbols. */
+export const StrayText: Story = {
+  args: {
+    findings: qaStrayTextFindings,
+    total: qaStrayTextFindings.length,
+    shownCount: qaStrayTextFindings.length,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /dashboard\.history\.loading/ }));
+    await expect(
+      await canvas.findByRole("complementary", { name: "QA issue details" }),
+    ).toHaveTextContent("Han characters");
+  },
+};
+
+/** A space beside a tag that the translation dropped, and two that it added. */
+export const SpacesAroundTags: Story = {
+  args: {
+    findings: qaTagSpacesFindings,
+    total: qaTagSpacesFindings.length,
+    shownCount: qaTagSpacesFindings.length,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /billing\.upgrade\.note/ }));
+    await expect(
+      await canvas.findByRole("complementary", { name: "QA issue details" }),
+    ).toHaveTextContent("missing space before <link>");
   },
 };
 

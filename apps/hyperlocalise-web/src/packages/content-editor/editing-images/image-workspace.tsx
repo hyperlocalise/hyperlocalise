@@ -40,6 +40,7 @@ import { Button } from "@/components/ui/button";
 import { isKeyboardPress } from "@/components/ui/keyboard-press";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { LockedNote } from "@/components/ui/locked";
+import { AskReviewerNote } from "@/packages/content-editor/translating-media/ask-reviewer-note";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
@@ -87,6 +88,8 @@ type ImageWorkspaceProps = {
   targetLocale: string;
   sourcePaneVisible: boolean;
   canEdit: boolean;
+  /** `canEdit` is false because the translation is approved and the person cannot approve it. */
+  needsReviewer?: boolean;
   isBusy: boolean;
   /** True while a generation started outside this workspace is in flight. */
   isGenerating?: boolean;
@@ -765,9 +768,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             </Box>
             {props.canEdit ? null : (
               <Box border="bottom" padding="2u">
-                <LockedNote kind="viewOnly">
-                  <FormattedMessage {...messages.askToChange} />
-                </LockedNote>
+                {props.needsReviewer ? (
+                  <AskReviewerNote />
+                ) : (
+                  <LockedNote kind="viewOnly">
+                    <FormattedMessage {...messages.askToChange} />
+                  </LockedNote>
+                )}
               </Box>
             )}
             {status === "loading" ? (

@@ -17,6 +17,7 @@ import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { guidelineSourceProblem } from "@/packages/guidelines/linking-notion-pages/guideline-source";
+import { formatAutoTopupFailure } from "@/lib/billing/auto-topup-failure";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
@@ -172,7 +173,11 @@ export function InboxNotificationPanel({
     return (
       <WorkspaceUpdatePanel
         notification={notification}
-        reason={contentSyncRunError({ ...payload, provider: payload.syncProvider }, intl)}
+        reason={
+          notification.type === "auto_topup_failed"
+            ? formatAutoTopupFailure(intl, payload.errorCode)
+            : contentSyncRunError({ ...payload, provider: payload.syncProvider }, intl)
+        }
         link={linkTo(workspaceUpdatePath(organizationSlug, notification))}
       />
     );

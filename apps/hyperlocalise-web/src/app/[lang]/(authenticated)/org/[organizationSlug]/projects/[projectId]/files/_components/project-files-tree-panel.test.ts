@@ -99,13 +99,15 @@ describe("project files browser capacity", () => {
       organizationSlug: "acme",
       projectId: "proj_1",
       selectedSourcePath: "file-0000.json",
-      onSelectSourcePath: vi.fn(),
+      searchQuery: "",
+      onClearSearch: vi.fn(),
+      onOpenFile: vi.fn(),
     };
     const { rerender } = render(createElement(ProjectFilesTreePanel, props), {
       wrapper: ContentEditorTestProviders,
     });
     await waitFor(() => expect(screen.getByTestId("file-count")).toHaveTextContent("500"));
-    fireEvent.click(screen.getByRole("button", { name: /load more/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await waitFor(() => expect(screen.getByTestId("file-count")).toHaveTextContent("600"));
     const requests = filesApi.mock.calls.length;
     rerender(
@@ -123,7 +125,9 @@ describe("project files browser capacity", () => {
         organizationSlug: "acme",
         projectId: "proj_1",
         selectedSourcePath: null,
-        onSelectSourcePath: vi.fn(),
+        searchQuery: "",
+        onClearSearch: vi.fn(),
+        onOpenFile: vi.fn(),
         branch: "main",
         locale: "de-DE",
       }),

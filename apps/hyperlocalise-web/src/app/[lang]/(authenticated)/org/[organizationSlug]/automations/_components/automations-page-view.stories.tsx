@@ -143,7 +143,7 @@ export const LoadError: Story = {
 
 export const FilterByStatus: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("radio", { name: "Paused 1" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Paused 1" }));
     await expect(await canvas.findByText("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
   },
@@ -228,6 +228,7 @@ export const SavedViews: Story = {
 
 export const SearchByProjectName: Story = {
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Search automations" }));
     await userEvent.type(
       canvas.getByRole("searchbox", { name: "Search automations" }),
       "marketing",
@@ -308,7 +309,7 @@ export const LoadsWithoutJumps: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "h2", "input", "a[href*=create]"],
+      selectors: ["h1", "h2", "[data-slot=view-toolbar]", "a[href*=create]"],
       loadedText: "Release localisation check",
     });
   },

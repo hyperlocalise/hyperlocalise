@@ -13,7 +13,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent } from "storybook/test";
 
-import { ProjectFilesList, ProjectFilesLoading } from "./project-files-list";
+import { FailureNotice } from "@/components/ui/failure-notice";
+
+import { ProjectFilesList } from "./project-files-list";
 import { projectFilesSample, TYPICAL_FILES } from "./project-files-samples.fixture";
 
 const meta = {
@@ -24,7 +26,7 @@ const meta = {
     ...projectFilesSample(TYPICAL_FILES),
     isProviderProject: false,
     canUpload: true,
-    onSelectFile: fn(),
+    onOpenFile: fn(),
   },
 } satisfies Meta<typeof ProjectFilesList>;
 
@@ -32,20 +34,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FileSelected: Story = {
+  args: { selectedSourcePath: "marketing/pricing.json" },
+};
+
+/** They pressed a file that can't open. Its row stays marked. */
+export const FileDidNotOpen: Story = {
   args: {
     selectedSourcePath: "marketing/pricing.json",
-    openHint: "Double-click a file or use Open editor to edit fr-FR.",
+    openFailure: <FailureNotice title="Couldn't open pricing.json" />,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("marketing/pricing.json")).toBeVisible();
-    await expect(canvas.getByText(/^Double-click a file/)).toBeVisible();
+    await expect(canvas.getByText("Couldn't open pricing.json")).toBeVisible();
   },
 };
 
 export const MoreFiles: Story = {
   args: { more: { loading: false, onLoad: fn() } },
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more files" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.more?.onLoad).toHaveBeenCalled();
   },
 };
@@ -68,5 +74,3 @@ export const NoFiles: Story = {
     await expect(canvas.getByText("No files yet")).toBeVisible();
   },
 };
-
-export const Loading: Story = { render: () => <ProjectFilesLoading /> };

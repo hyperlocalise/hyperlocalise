@@ -93,25 +93,14 @@ export const projectFilesPageContentMessages = defineMessages({
   },
   noTargetLocale: {
     defaultMessage: "No target language is available for this file.",
-    id: "Fmbhf392Re",
-    description: "Toast or hint when a file has no usable target locale for CAT",
+    id: "BZBsH/dIkY",
+    description: "Why a file did not open: the project has no language to translate it into",
   },
   localeFallbackToast: {
     defaultMessage:
       "{requestedLocale} is not a target language for this file. Opening {targetLocale} instead.",
     id: "WEK0CieAbS",
     description: "Warning toast when CAT opens a fallback target locale",
-  },
-  localeFallbackHint: {
-    defaultMessage:
-      "{requestedLocale} is not a target language for this file. Double-click a file or use Open editor to edit {targetLocale}.",
-    id: "bP6qwGNUbT",
-    description: "Hint when the requested locale is unavailable and a fallback will be used",
-  },
-  openContentEditorHint: {
-    defaultMessage: "Double-click a file or use Open editor to edit {targetLocale}.",
-    id: "sdIhy219UF",
-    description: "Hint explaining how to open the selected file in the Content Editor",
   },
   openFileFailed: {
     defaultMessage: "Couldn't open {filename}",

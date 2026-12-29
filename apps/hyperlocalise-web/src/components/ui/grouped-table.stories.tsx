@@ -164,7 +164,7 @@ const onLoadMore = fn();
 export const LoadMore: Story = {
   args: { groups: [{ ...OURS, count: 40, hasMore: true, onLoadMore }] },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(onLoadMore).toHaveBeenCalled();
   },
 };

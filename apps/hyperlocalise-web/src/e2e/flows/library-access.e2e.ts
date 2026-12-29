@@ -557,7 +557,7 @@ describe("glossary write permissions and protected downloads", () => {
         // Assignment
         page.getByRole("button", { name: uiText(projectsMessages.manage) }),
         // Bulk selection
-        page.getByRole("checkbox", { name: uiText(tableMessages.selectAllOnPage) }),
+        page.getByRole("checkbox", { name: uiText(tableMessages.selectAllShown) }),
         page.getByRole("checkbox", {
           name: uiText(tableMessages.selectConcept, { term: world.secrets.source }),
         }),

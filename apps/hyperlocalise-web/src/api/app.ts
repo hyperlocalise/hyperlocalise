@@ -31,6 +31,7 @@ import { createFigmaIntegrationRoutes } from "./routes/figma-integration/figma-i
 import { createSanityIntegrationRoutes } from "./routes/sanity-integration/sanity-integration.route";
 import { createContentfulWebhookRoutes } from "./routes/contentful-webhook/contentful-webhook.route";
 import { createGitLabWebhookRoutes } from "./routes/gitlab-webhook/gitlab-webhook.route";
+import { createAutumnWebhookRoutes } from "./routes/autumn-webhook/autumn-webhook.route";
 import { createBitbucketWebhookRoutes } from "./routes/bitbucket-webhook/bitbucket-webhook.route";
 import { createGithubWebhookRoutes } from "./routes/github-webhook/github-webhook.route";
 import { healthRoutes } from "./routes/health";
@@ -199,6 +200,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
 
 function createWebhookRoutes(options: CreateAppOptions) {
   return new Hono()
+    .route("/autumn", createAutumnWebhookRoutes())
     .route(
       "/bitbucket",
       createBitbucketWebhookRoutes({ projectContentSyncQueue: options.projectContentSyncQueue }),

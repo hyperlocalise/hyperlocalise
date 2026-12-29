@@ -15,11 +15,7 @@ import { makeAutoObservable } from "mobx";
 import type { MemoryCleanupKind } from "@/packages/memories/deleting-entries/memory-cleanup-submenu";
 import type { NewMemoryEntry } from "@/packages/memories/editing-entries/memory-entry-details";
 
-import {
-  readTmEntryCursorStack,
-  writeTmEntryCursorStack,
-  type TmEntryBulkFilters,
-} from "./tm-entry-list-state";
+import type { TmEntryBulkFilters } from "./tm-entry-list-state";
 
 /** A Clean up action waiting for the user to confirm it. */
 export type TmEntryCleanupRequest = {
@@ -78,13 +74,11 @@ export class TranslationMemoryDetailStore {
   sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
   dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
-  // True when the user chose every entry matching the filters, not only this page.
+  // True when the user chose every entry matching the filters, not only the ones in the list.
   allMatchingSelected = false;
   confirmBulkDeleteOpen = false;
   cleanupRequest: TmEntryCleanupRequest | null = null;
-  cursorNotice: string | null = null;
   startInEditMode = false;
-  cursorStack: string[] = [];
 
   constructor() {
     makeAutoObservable(this, {}, { autoBind: true });
@@ -171,10 +165,6 @@ export class TranslationMemoryDetailStore {
     this.confirmBulkDeleteOpen = open;
   }
 
-  setCursorNotice(cursorNotice: string | null) {
-    this.cursorNotice = cursorNotice;
-  }
-
   setStartInEditMode(startInEditMode: boolean) {
     this.startInEditMode = startInEditMode;
   }
@@ -185,28 +175,5 @@ export class TranslationMemoryDetailStore {
 
   closeEntry() {
     this.startInEditMode = false;
-  }
-
-  loadCursorStack(cursorStackKey: string) {
-    this.cursorStack = readTmEntryCursorStack(cursorStackKey);
-    this.cursorNotice = null;
-  }
-
-  pushCursor(cursorStackKey: string, currentCursor: string) {
-    this.cursorStack = [...this.cursorStack, currentCursor];
-    writeTmEntryCursorStack(cursorStackKey, this.cursorStack);
-  }
-
-  popCursor(cursorStackKey: string) {
-    const nextStack = this.cursorStack.slice(0, -1);
-    const previous = this.cursorStack.at(-1);
-    this.cursorStack = nextStack;
-    writeTmEntryCursorStack(cursorStackKey, nextStack);
-    return previous;
-  }
-
-  resetCursorStack(cursorStackKey: string) {
-    this.cursorStack = [];
-    writeTmEntryCursorStack(cursorStackKey, []);
   }
 }

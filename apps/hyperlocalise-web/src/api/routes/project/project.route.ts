@@ -18,6 +18,8 @@ import { bodyLimit } from "hono/body-limit";
 import { validator } from "hono/validator";
 
 import { isInVendorTeam } from "@/api/auth/vendor-access";
+import { accessAllowsLocale } from "@/api/routes/mcp/mcp-locale-access";
+import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
 import {
   resolveTaskRouteAiText,
   resolveTaskRouteProjectAccess,
@@ -270,6 +272,7 @@ import {
   buildAccessibleProjectsWhere,
   getVisibleTeamIds,
   hasOrganizationWideProjectAccess,
+  resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
 import { normalizeProjectLocalePatch, type ProjectLocalePatchError } from "@/lib/i18n/locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -295,10 +298,12 @@ import {
   isAiActionAllowed,
   isMemoryWriteAllowed,
   isReviewApproveAllowed,
+  isWriteBackApproveAllowed,
   isWriteBackTranslationAllowed,
   isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
 import {
+  canApproveProjectLocale,
   canEditProjectLocale,
   projectForbiddenResponse,
   getOwnedProject,
@@ -1300,6 +1305,34 @@ function staleFileVariantResponse(
   return conflictResponse(c, "stale_base", "File changed", { targetAssetUrl });
 }
 
+function approvedTranslationResponse(c: Context<{ Variables: AuthVariables }>) {
+  return conflictResponse(
+    c,
+    "cat_translation_approved",
+    "This translation is approved. Ask a reviewer for this language to change it.",
+  );
+}
+
+/** A refusal when no open job of a translator covers the string, as for a save of its text. */
+async function outsideAssignedTaskResponse(
+  c: Context<{ Variables: AuthVariables }>,
+  input: { projectId: string; translationKeyId: string; targetLocale: string },
+) {
+  const inOwnTask = await taskRuleAllowsStringWrite({
+    ...input,
+    organizationId: c.var.auth.organization.localOrganizationId,
+    userId: c.var.auth.user.localUserId,
+    role: c.var.auth.membership.role,
+  });
+  return inOwnTask
+    ? null
+    : sharedForbiddenResponse(
+        c,
+        "outside_assigned_task",
+        "This string is not part of an open job of yours in this language",
+      );
+}
+
 function mediaVariantMutationErrorResponse(
   c: Context<{ Variables: AuthVariables }>,
   code: string,
@@ -1700,6 +1733,27 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             return conflictResponse(c, SOURCE_REVIEW_PENDING_CODE, SOURCE_REVIEW_PENDING_MESSAGE);
           }
 
+          // The editor saves native strings through go-svc. This route holds to the same rules.
+          const { role } = c.var.auth.membership;
+          const access = await resolveCallerProjectAccessLevel(c.var.auth, params.projectId);
+          const canApprove =
+            isWriteBackApproveAllowed(role) &&
+            accessAllowsLocale(access, "approve", body.targetLocale);
+          if (
+            !accessAllowsLocale(access, "edit", body.targetLocale) ||
+            (body.approve && !canApprove)
+          ) {
+            return projectForbiddenResponse(c);
+          }
+          const outsideTask = await outsideAssignedTaskResponse(c, {
+            projectId: params.projectId,
+            translationKeyId: body.externalStringId,
+            targetLocale: body.targetLocale,
+          });
+          if (outsideTask) {
+            return outsideTask;
+          }
+
           const translation = await saveNativeProjectContentEditorTranslation({
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
@@ -1708,11 +1762,19 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             translationKeyId: body.externalStringId,
             text: body.text,
             approve: body.approve,
+            keepApproved: !canApprove,
             actorUserId: c.var.auth.user.localUserId,
           });
 
           if (!translation) {
             return badRequestResponse(c, "translation_key_not_found", "Translation key not found");
+          }
+
+          if (!canApprove && translation.isApproved) {
+            // Nothing was written. Its current text is no change; other text is refused.
+            return translation.text === body.text
+              ? c.json({ translation }, 200)
+              : approvedTranslationResponse(c);
           }
 
           trackNativeCatTranslationProductUsage({ approve: body.approve });
@@ -2601,6 +2663,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         if (!(await canEditProjectLocale(c.var.auth, project.id, body.targetLocale))) {
           return projectForbiddenResponse(c);
         }
+        const force =
+          body.force && (await canApproveProjectLocale(c.var.auth, project.id, body.targetLocale));
 
         const organizationSlug =
           c.var.auth.organization.slug ?? c.var.auth.organization.localOrganizationId;
@@ -2669,7 +2733,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             instructions: body.instructions,
             provenance: "agent",
             createdByUserId: c.var.auth.user.localUserId,
-            force: body.force,
+            force,
           });
 
           if (!result.ok) {
@@ -2752,7 +2816,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             instructions: body.instructions,
             provenance: "agent",
             createdByUserId: c.var.auth.user.localUserId,
-            force: body.force,
+            force,
             deferBilling: options.deferAfterResponse,
           });
 
@@ -2829,7 +2893,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             contextLines,
             provenance: "agent",
             createdByUserId: c.var.auth.user.localUserId,
-            force: body.force,
+            force,
             signal: c.req.raw.signal,
           });
 
@@ -2886,6 +2950,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
+        const outsideTask = await outsideAssignedTaskResponse(c, {
+          projectId: params.projectId,
+          translationKeyId: body.externalStringId,
+          targetLocale: body.targetLocale,
+        });
+        if (outsideTask) {
+          return outsideTask;
+        }
+
         const translationKey = await getNativeContentEditorTranslationKey({
           organizationId,
           projectId: params.projectId,
@@ -2900,7 +2973,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             sourceLocale: project.sourceLocale,
             instructions: body.instructions,
             actorUserId: c.var.auth.user.localUserId,
-            force: body.force,
+            force,
           });
 
           if (!videoResult.ok) {
@@ -2946,7 +3019,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           sourceLocale: project.sourceLocale,
           instructions: body.instructions,
           actorUserId: c.var.auth.user.localUserId,
-          force: body.force,
+          force,
           signal: c.req.raw.signal,
         });
 
@@ -3025,7 +3098,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const targetLocale = asString(form.targetLocale);
         const externalStringId = asString(form.externalStringId);
         const forceRaw = asString(form.force);
-        const force = forceRaw === "true" || forceRaw === "1";
+        const force =
+          (forceRaw === "true" || forceRaw === "1") &&
+          targetLocale !== undefined &&
+          (await canApproveProjectLocale(c.var.auth, params.projectId, targetLocale));
         const baseStoredFileId = baseStoredFileIdFromForm(form.baseFileId);
         const image = asFile(form.image);
         const mask = asFile(form.mask);
@@ -3206,7 +3282,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const externalStringId = asString(form.externalStringId);
         const externalResourceId = asString(form.externalResourceId);
         const forceRaw = asString(form.force);
-        const force = forceRaw === "true" || forceRaw === "1";
+        const force =
+          (forceRaw === "true" || forceRaw === "1") &&
+          targetLocale !== undefined &&
+          (await canApproveProjectLocale(c.var.auth, params.projectId, targetLocale));
         const file = asFile(form.file);
         const baseStoredFileId = baseStoredFileIdFromForm(form.baseFileId);
 
@@ -3525,6 +3604,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
+        const outsideTask = await outsideAssignedTaskResponse(c, {
+          projectId: params.projectId,
+          translationKeyId: externalStringId,
+          targetLocale,
+        });
+        if (outsideTask) {
+          return outsideTask;
+        }
+
         const translationKey = await getNativeContentEditorTranslationKey({
           organizationId,
           projectId: params.projectId,
@@ -3623,6 +3711,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectNotFoundResponse(c);
         }
 
+        const canApprove = await canApproveProjectLocale(c.var.auth, project.id, body.targetLocale);
+        if ((body.status === "approved" || body.status === "rejected") && !canApprove) {
+          return projectForbiddenResponse(c);
+        }
+
         const organizationId = c.var.auth.organization.localOrganizationId;
         const organizationSlug =
           c.var.auth.organization.slug ?? c.var.auth.organization.localOrganizationId;
@@ -3652,9 +3745,13 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             status: body.status,
             actorUserId: c.var.auth.user.localUserId,
             repositorySourceFileId: sourceFile?.id,
+            keepApproved: !canApprove,
           });
 
           if (!result.ok) {
+            if (result.error.code === "approved_locked") {
+              return approvedTranslationResponse(c);
+            }
             return mediaVariantMutationErrorResponse(
               c,
               result.error.code,
@@ -3692,9 +3789,13 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             status: body.status,
             actorUserId: c.var.auth.user.localUserId,
             repositorySourceFileId: sourceFile?.id,
+            keepApproved: !canApprove,
           });
 
           if (!result.ok) {
+            if (result.error.code === "approved_locked") {
+              return approvedTranslationResponse(c);
+            }
             return mediaVariantMutationErrorResponse(
               c,
               result.error.code,

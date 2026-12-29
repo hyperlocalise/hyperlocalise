@@ -17,7 +17,7 @@ Set up your client with the values below. While you are still setting up a new w
 | **Codex**       | `codex mcp add hyperlocalise --url https://www.hyperlocalise.com/mcp`                        |
 | **Cursor**      | Add an HTTP MCP server named `hyperlocalise` pointing at `https://www.hyperlocalise.com/mcp` |
 
-The first connection opens a browser sign-in and consent flow. Pick the organization the agent should use. Codex may also require `codex mcp login hyperlocalise` after adding the server.
+The first connection opens a browser sign-in and consent flow. If you belong to more than one organization, pick the one the agent should use on the consent page. The connection stays with that organization until you connect again. Codex may also require `codex mcp login hyperlocalise` after adding the server.
 
 <Note>
   MCP auth is separate from [API keys](/platform/settings#api-keys). Agents authenticate through
@@ -32,7 +32,7 @@ Ask your agent:
 List the Hyperlocalise projects I can access. Do not change anything.
 ```
 
-Confirm the agent returns projects from the intended workspace. Then ask it to list the source files in one project. An empty list can mean there is no content yet or your account lacks access; it does not by itself mean the connection failed.
+`list_projects` also returns the name and slug of the connected `organization`. Confirm that it is the intended one before the agent changes anything. Then ask it to list the source files in one project. An empty list can mean there is no content yet or your account lacks access; it does not by itself mean the connection failed.
 
 ## Start a scoped task
 
@@ -47,7 +47,7 @@ The session uses your current workspace membership and project access. API keys 
 | Symptom | What to do |
 | --- | --- |
 | Sign-in or consent repeats | Sign out and retry, or use a private window. |
-| The wrong projects appear | Reconnect and select the intended organization during consent. |
+| The wrong projects appear | Ask the agent which `organization` `list_projects` returns. To change it, reconnect and select the intended organization during consent. |
 | A project is missing | Check your workspace membership and team access. |
 | A write returns `forbidden` | Check whether your role permits the requested action. |
 

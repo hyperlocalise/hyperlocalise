@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Grid } from "@/components/ui/layout/grid";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Row } from "@/components/ui/layout/row";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Section } from "@/components/ui/section";
 import { Rows } from "@/components/ui/layout/rows";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -442,9 +443,13 @@ function ContentTypePicker({
 
   if (isLoading) {
     return (
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...messages.loadingContentTypes} />
-      </Text>
+      <LoadingRows
+        label={<FormattedMessage {...messages.loadingContentTypes} />}
+        rows={5}
+        density="compact"
+        icon
+        flush
+      />
     );
   }
 

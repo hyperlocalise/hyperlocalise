@@ -36,6 +36,7 @@ import {
   readViewInputs,
   selectAiRecommendationFailure,
   selectEditorNavigation,
+  selectNeedsReviewer,
   selectSegmentFormatChecks,
   selectSegmentIntelligence,
   selectWorkspacePermissions,
@@ -110,6 +111,7 @@ const ContentEditorSegmentView = observer(function ContentEditorSegmentView() {
         commentPostError={segments.commentPostError}
         providerKind={shell.fileContext.providerKind ?? null}
         canApprove={canApprove}
+        needsReviewer={selectNeedsReviewer(store, segment)}
         canAddComment={canAddComment}
         canEditTranslations={canEdit}
         isTargetDirty={store.segments.dirtySegmentIds?.has(segment.id) ?? false}

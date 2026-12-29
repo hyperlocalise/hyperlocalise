@@ -1268,6 +1268,13 @@ export async function translateKeyBatch(input: {
           const call = callModel({
             ...request,
             checkedByCaller: true,
+            origin: {
+              flow: "string_job",
+              key: key.key,
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              jobId: input.jobId,
+            },
             jobInput: {
               ...request.jobInput,
               targetLocales,
@@ -1283,14 +1290,15 @@ export async function translateKeyBatch(input: {
             translationKeyId: item.translationKeyId,
             problemCount: error.localeProblems.size,
           });
-          translation = { translations: error.validTranslations, tokenUsage: error.tokenUsage };
+          translation = {
+            translations: error.validTranslations,
+            tokenUsage: error.tokenUsage,
+            failures: [...error.failures],
+          };
           for (const [locale, problem] of error.localeProblems) {
             if (!targetLocales.includes(locale)) continue;
             retry.set(locale, [problem]);
-            causes.set(
-              locale,
-              problem === NO_TRANSLATION_PROBLEM ? "empty_answer" : "answer_rejected",
-            );
+            causes.set(locale, error.causeFor(locale));
           }
         }
         result.tokenUsage = addTokenUsage(result.tokenUsage, translation.tokenUsage);
@@ -1298,8 +1306,14 @@ export async function translateKeyBatch(input: {
         const answers = translation.translations.filter(
           (entry) => targetLocales.includes(entry.locale) && entry.text.trim() !== "",
         );
+        // The engine already asked for these again.
+        const failed = new Set(translation.failures?.map(({ locale }) => locale));
         for (const locale of targetLocales) {
-          if (!retry.has(locale) && !answers.some((entry) => entry.locale === locale)) {
+          if (
+            !failed.has(locale) &&
+            !retry.has(locale) &&
+            !answers.some((entry) => entry.locale === locale)
+          ) {
             retry.set(locale, [NO_TRANSLATION_PROBLEM]);
             causes.set(locale, "empty_answer");
           }

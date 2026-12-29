@@ -168,6 +168,7 @@ import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/val
 import {
   contentSyncNeedsProviderFolder,
   contentSyncNeedsPathTemplate,
+  DEFAULT_SYNC_COMMIT_MESSAGE,
   defaultContentSyncProjectFolder,
   type WorkflowSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
@@ -6433,6 +6434,15 @@ function ContentSyncConfigFields({
               placeholder: "{{locale}}",
             })}
             onChange={(value) => onChangeConfig({ ...config, pathTemplate: value })}
+          />
+          <TextField
+            id="vw-content-sync-commit-message"
+            label={intl.formatMessage(settingUpStepsMessages.contentSyncCommitMessage)}
+            optional
+            value={config.commitMessage ?? ""}
+            placeholder={DEFAULT_SYNC_COMMIT_MESSAGE}
+            description={intl.formatMessage(messages.contentSyncCommitMessageHelp)}
+            onChange={(value) => onChangeConfig({ ...config, commitMessage: value })}
           />
         </>
       ) : null}

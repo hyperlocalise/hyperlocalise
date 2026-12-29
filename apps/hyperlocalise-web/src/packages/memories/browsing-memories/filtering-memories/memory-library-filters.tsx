@@ -206,7 +206,13 @@ export function MemoryLibraryFilterMenu(props: MemoryLibraryFilterOptions) {
 }
 
 /** The filters that are on. People change or remove them here. */
-export function MemoryLibraryActiveFilters(props: MemoryLibraryFilterOptions) {
+export function MemoryLibraryActiveFilters({
+  trailing,
+  ...props
+}: MemoryLibraryFilterOptions & {
+  /** How many memories match. */
+  trailing?: ReactNode;
+}) {
   const { activeFilters, ...menu } = useMemoryFilterMenu(props);
   if (activeFilters.length === 0) return null;
   return (
@@ -215,6 +221,7 @@ export function MemoryLibraryActiveFilters(props: MemoryLibraryFilterOptions) {
       filters={activeFilters}
       onRemove={(field) => props.onChange(FIELD_OFF[field])}
       onClearAll={() => props.onChange(Object.assign({}, ...Object.values(FIELD_OFF)))}
+      trailing={trailing}
       variant="page"
     />
   );

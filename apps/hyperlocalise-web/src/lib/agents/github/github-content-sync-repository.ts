@@ -94,7 +94,7 @@ function writeError(error: unknown, what: "commit" | "review"): ContentSyncProvi
       code: "content_sync_provider_failed",
       message:
         what === "commit"
-          ? "GitHub refused the commit. The sync branch may be protected, or the repository's rules may refuse it."
+          ? "GitHub refused the commit. The sync branch may be protected, or the repository's rules may require another commit message, which you can set in the sync's settings."
           : "GitHub refused the pull request. The repository's rules may refuse the branch.",
     };
   }
@@ -130,6 +130,7 @@ export function createGitHubContentSyncReader(
         branch,
         commitSha: found.data.commit.sha,
         parentCommitShas: found.data.commit.parents.map((parent) => parent.sha),
+        message: found.data.commit.commit.message,
       });
     } catch (error) {
       if (statusOf(error) === 404 && branch) {

@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -93,9 +94,11 @@ export function WorkflowRuns({
         <ScrollArea overscroll="contain" height="fill">
           <Box>
             {!runs && !loadFailed ? (
-              <Box tagName="p" paddingX="2u" paddingY="1.5u" textSize="small" textTone="subtle">
-                <FormattedMessage {...messages.executionsLoading} />
-              </Box>
+              <LoadingRows
+                label={<FormattedMessage {...messages.executionsLoading} />}
+                rows={6}
+                density="two-lines"
+              />
             ) : !runs ? (
               <Box paddingX="2u" paddingY="0.5u">
                 <LoadError
@@ -149,9 +152,13 @@ export function WorkflowRuns({
               <FormattedMessage {...messages.executionsSelectRun} />
             </Text>
           ) : !selectedRun && !selectedRunFailed ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.executionsLoading} />
-            </Text>
+            <LoadingRows
+              label={<FormattedMessage {...messages.executionsLoading} />}
+              rows={4}
+              density="two-lines"
+              icon
+              flush
+            />
           ) : selectedRun ? (
             <Rows spacing="2u">
               <WorkflowRunDetails run={selectedRun} onAct={onAct} />

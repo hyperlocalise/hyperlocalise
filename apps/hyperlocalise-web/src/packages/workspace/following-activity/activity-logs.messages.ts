@@ -25,21 +25,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "1WDstyLi9d",
     description: "Description beneath the activity logs page title",
   },
-  activityHeading: {
-    defaultMessage: "Activity",
-    id: "+Q/7CMzBwx",
-    description: "Heading above the workspace activity feed",
-  },
-  loadedEvents: {
-    defaultMessage: "{count, plural, one {# event loaded} other {# events loaded}}",
-    id: "2EajxuD3uM",
-    description: "Count of activity events loaded in the feed so far",
-  },
-  viewSettings: {
-    defaultMessage: "View settings",
-    id: "cktE0Q3Py7",
-    description: "Accessible label for the activity feed view options",
-  },
   listView: {
     defaultMessage: "List",
     id: "W7qIk0Iy6F",
@@ -675,11 +660,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "DsCAD1RMQU",
     description: "Label for the activity log actor filter",
   },
-  allActors: {
-    defaultMessage: "All actors",
-    id: "lx599Z7rNo",
-    description: "Option for showing activity from every actor",
-  },
   selectedActor: {
     defaultMessage: "Selected member",
     id: "/xTdcZI0Vn",
@@ -720,11 +700,6 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "GjSV4h+zSK",
     description: "Activity log range option for the last 30 days",
   },
-  rangeAll: {
-    defaultMessage: "All time",
-    id: "z3rfJZn/iw",
-    description: "Activity log range option for all time",
-  },
   activityListLabel: {
     defaultMessage: "Workspace activity",
     id: "RVgaLGNH6a",
@@ -759,11 +734,6 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "Clear filters",
     id: "nOnn7HtqN6",
     description: "Button to clear activity log filters",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "z4rY7Y3WKu",
-    description: "Load more button for activity logs",
   },
   eventDescription: {
     defaultMessage: "{actor} {action}{target}",

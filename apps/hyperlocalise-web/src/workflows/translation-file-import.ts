@@ -299,6 +299,9 @@ async function recordImport(
     ...(result.equalToSource ? { equalToSource: result.equalToSource } : {}),
     ...(result.keptApproved ? { keptApproved: result.keptApproved } : {}),
     ...(result.qaMustFix ? { qaMustFix: result.qaMustFix } : {}),
+    ...(result.skippedKeys && Object.keys(result.skippedKeys).length > 0
+      ? { skippedKeys: result.skippedKeys }
+      : {}),
   });
 
   await enqueueFileTranslationsImportedActivityStep({

@@ -28,6 +28,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -79,7 +80,7 @@ export function LinearTeamMenu({
             <DropdownMenuItem disabled>{notice}</DropdownMenuItem>
           ) : state.kind === "loading" ? (
             <DropdownMenuItem disabled>
-              {intl.formatMessage(messages.loadingTeams)}
+              <LoadingValue label={intl.formatMessage(messages.loadingTeams)} />
             </DropdownMenuItem>
           ) : state.kind === "error" ? (
             <DropdownMenuItem disabled>{intl.formatMessage(messages.loadError)}</DropdownMenuItem>

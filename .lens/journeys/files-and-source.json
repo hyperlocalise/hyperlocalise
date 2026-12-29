@@ -58,8 +58,7 @@
             {
               "id": "files.upload.large",
               "title": "A file of strings of up to 50 MB",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -116,8 +115,7 @@
                 {
                   "id": "files.video.sound",
                   "title": "See the sound of both languages on one time line, and where the translation runs too long",
-                  "who": "Reviewer",
-                  "missing": "No test yet."
+                  "who": "Reviewer"
                 }
               ]
             },

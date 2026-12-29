@@ -20,11 +20,6 @@ export const dictionariesPageViewMessages = defineMessages({
     id: "iM7becse+M",
     description: "Dictionaries page heading",
   },
-  dictionaryCount: {
-    defaultMessage: "{count, plural, one {# dictionary} other {# dictionaries}}",
-    id: "e3gMYEHqTG",
-    description: "Status label showing how many dictionaries exist",
-  },
   createDictionary: {
     defaultMessage: "Create dictionary",
     id: "RO+J5AxicZ",

@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { showMoreButton } from "../helpers/list-controls";
 import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { activityLogEventTypeLabels } from "@/packages/workspace/following-activity/activity-log-event-type-filter";
 import { activityLogsPageContentMessages as messages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
@@ -92,12 +94,21 @@ async function switchTo(page: Page, identity: EmulatorIdentity) {
   await loginAsIdentity(page, identity);
 }
 
-function actorFilter(page: Page) {
-  return page.getByRole("combobox", { name: uiText(messages.actorLabel), exact: true });
+/** Picks a value of one filter in the Filter menu, and closes the menu. */
+async function chooseFilter(page: Page, field: string, value: string) {
+  await page
+    .getByRole("button", { name: /^Filter/ })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${field}`) }).click();
+  await page.getByRole("menuitemradio", { name: value, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
 }
 
-function rangeFilter(page: Page) {
-  return page.getByRole("combobox", { name: uiText(messages.rangeLabel), exact: true });
+/** The filter by actor in the row of active filters, such as "Actor: Ada Lovelace. Change". */
+function activeActor(page: Page, name: string) {
+  return page.getByRole("button", { name: `${uiText(messages.actorLabel)}: ${name}. Change` });
 }
 
 /** Opens the event type picker, ticks or clears one type, and closes the picker. */
@@ -290,7 +301,7 @@ describe("activity log", () => {
       await entry
         .getByRole("button", { name: uiText(messages.filterByApiKey, { name: keyName }) })
         .click();
-      expect(await actorFilter(page).inputValue()).toBe(`api_key:${created!.targetId}`);
+      await activeActor(page, `${keyName} (${keyPrefix})`).waitFor(LOADED);
       await vi.waitFor(async () => {
         expect(await shownEntries(page)).toEqual([text]);
       }, LOADED);
@@ -353,14 +364,17 @@ describe("activity log", () => {
       await expectSeededEntries(page, tag, [hours, days, weeks, months]);
 
       for (const [range, expected] of [
-        ["24h", [hours]],
-        ["7d", [hours, days]],
-        ["30d", [hours, days, weeks]],
-        ["all", [hours, days, weeks, months]],
+        [messages.range24h, [hours]],
+        [messages.range7d, [hours, days]],
+        [messages.range30d, [hours, days, weeks]],
       ] as const) {
-        await rangeFilter(page).selectOption(range);
+        await chooseFilter(page, uiText(messages.rangeLabel), uiText(range));
         await expectSeededEntries(page, tag, expected);
       }
+      await page
+        .getByRole("button", { name: `Remove ${uiText(messages.rangeLabel)} filter` })
+        .click();
+      await expectSeededEntries(page, tag, [hours, days, weeks, months]);
 
       await toggleEventType(page, "project_deleted");
       await vi.waitFor(async () => {
@@ -368,12 +382,15 @@ describe("activity log", () => {
       }, LOADED);
 
       // Filters add up: Anna's deletions only.
-      await actorFilter(page).selectOption({ label: fullName(annaName) });
+      await chooseFilter(page, uiText(messages.actorLabel), fullName(annaName));
       await vi.waitFor(async () => {
         expect(await shownEntries(page)).toEqual([weeks]);
       }, LOADED);
 
-      await page.getByRole("button", { name: uiText(messages.clearFilters) }).click();
+      await page
+        .getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true })
+        .click();
+      await toggleEventType(page, "project_deleted");
       await expectSeededEntries(page, tag, [hours, days, weeks, months]);
 
       // Ben's name on an entry shows only Ben's activity.
@@ -382,7 +399,7 @@ describe("activity log", () => {
           name: uiText(messages.filterByActor, { name: fullName(benName) }),
         })
         .click();
-      expect(await actorFilter(page).inputValue()).toBe(`user:${ben.userId}`);
+      await activeActor(page, fullName(benName)).waitFor(LOADED);
       await vi.waitFor(async () => {
         expect(await shownEntries(page)).toEqual([days, months]);
       }, LOADED);
@@ -413,7 +430,7 @@ describe("activity log", () => {
       expect(expected).toHaveLength(PAGE_SIZE * 2 + 20);
 
       await openActivityLog(page, admin.organizationSlug);
-      const loadMore = page.getByRole("button", { name: uiText(messages.loadMore), exact: true });
+      const loadMore = showMoreButton(page);
       await loadMore.waitFor({ state: "visible", timeout: 30_000 });
       expect(await shownEntries(page)).toHaveLength(PAGE_SIZE);
       while ((await loadMore.count()) > 0) {
@@ -518,7 +535,19 @@ describe("activity log", () => {
         entryText(ADMIN_NAME, messages.projectCreatedAction, ownEntry),
       ).waitFor({ state: "visible", timeout: 30_000 });
       expect((await shownEntries(page)).join("\n")).not.toContain(otherEntry);
-      expect(await actorFilter(page).textContent()).not.toContain(fullName(otherName));
+      await page
+        .getByRole("button", { name: /^Filter/ })
+        .first()
+        .click();
+      await page
+        .getByRole("menuitem", { name: new RegExp(`^${uiText(messages.actorLabel)}`) })
+        .click();
+      await page.getByRole("menuitemradio").first().waitFor(LOADED);
+      expect((await page.getByRole("menuitemradio").allTextContents()).join("\n")).not.toContain(
+        fullName(otherName),
+      );
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
 
       // Nor through the API: not by the other workspace's address, nor by its actor or target.
       const authorization = await openMembersPage(page, own.admin);
@@ -682,7 +711,7 @@ describe("activity log", () => {
       }
 
       // Their activity can still be looked up by name.
-      await actorFilter(page).selectOption({ label: fullName(removedName) });
+      await chooseFilter(page, uiText(messages.actorLabel), fullName(removedName));
       await vi.waitFor(async () => {
         const shown = await shownEntries(page);
         expect(shown).toContain(byThem);
@@ -731,7 +760,7 @@ describe("activity log", () => {
         expect(await entry.count(), text).toBe(1);
       }
 
-      await actorFilter(page).selectOption({ label: nameless.email });
+      await chooseFilter(page, uiText(messages.actorLabel), nameless.email);
       await vi.waitFor(async () => {
         const shown = await shownEntries(page);
         expect(shown).toContain(byThem);

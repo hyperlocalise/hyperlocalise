@@ -256,6 +256,12 @@ export const stringHistoryMessages = defineMessages({
     id: "ZcuqNyX91R",
     description: "Toast when a restore is refused because the source text is not approved yet",
   },
+  restoreApproved: {
+    defaultMessage: "This translation is approved. Ask a reviewer to restore a version.",
+    id: "YuxJpChYyr",
+    description:
+      "Toast when a restore is refused because the translation is approved and the person cannot approve",
+  },
   restoreFailed: {
     defaultMessage: "Couldn't restore the version.",
     id: "5EcTuIhv68",

@@ -96,11 +96,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "+ImwzEWoEE",
     description: "Button to open the add team member dialog",
   },
-  loading: {
-    defaultMessage: "Loading team...",
-    id: "JS3/JRN7Fy",
-    description: "Loading state for the team detail page",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load the team.",
     id: "zvTy3hhUxm",

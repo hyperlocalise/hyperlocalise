@@ -256,6 +256,12 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "sedmHUVgso",
     description: "One-line help for the same-as-source QA check",
   },
+  check_stray_text: {
+    defaultMessage:
+      "Letters from another writing system, an AI model's notes, or broken characters.",
+    id: "WnxVIx6LKx",
+    description: "One-line help for the stray text QA check",
+  },
   check_unreachable_plural_case: {
     defaultMessage: "A plural form the target language never uses.",
     id: "+LdmJgSFd1",
@@ -270,6 +276,12 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "Leading, trailing or non-breaking spaces differ from the source.",
     id: "T3oTI3Prix",
     description: "One-line help for the leading and trailing whitespace QA check",
+  },
+  check_tag_spaces: {
+    defaultMessage: "A space beside a tag such as '<b>' is missing or extra.",
+    id: "TLGTwtnyTG",
+    description:
+      "One-line help for the QA check of spaces around tags. Keep <b> as an example tag.",
   },
   check_placeholder_mismatch: {
     defaultMessage: "A placeholder such as '{name}' is missing or extra.",

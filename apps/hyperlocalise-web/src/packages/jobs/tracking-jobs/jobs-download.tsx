@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewToolbarIconButton } from "@/components/ui/view-toolbar";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,13 +43,11 @@ export type JobsDownload = {
 export function JobsDownloadMenu({
   download: { onDownload, readCount },
   disabled,
-  size = "compact",
 }: {
   download: JobsDownload;
   disabled: boolean;
-  /** The size of the buttons beside it. */
-  size?: "compact" | "sm";
 }) {
+  const intl = useIntl();
   const isRunning = readCount !== null;
   return (
     <>
@@ -63,20 +61,16 @@ export function JobsDownloadMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              type="button"
-              variant="quiet"
-              size={size}
-              shape="pill"
+            <ViewToolbarIconButton
+              label={intl.formatMessage(messages.download)}
               disabled={disabled || isRunning}
               // The focus comes back here when the menu closes.
               focusableWhenDisabled={isRunning}
-            />
+            >
+              <DownloadSimpleIcon aria-hidden />
+            </ViewToolbarIconButton>
           }
-        >
-          <DownloadSimpleIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.download} />
-        </DropdownMenuTrigger>
+        />
         <DropdownMenuContent align="end" width="sm">
           <DropdownMenuGroup>
             <DropdownMenuLabel>

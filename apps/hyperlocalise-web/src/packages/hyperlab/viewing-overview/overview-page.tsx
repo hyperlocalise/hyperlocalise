@@ -24,6 +24,7 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
 import type { Loaded } from "@/packages/hyperlab/showing-pages/loaded";
@@ -36,7 +37,7 @@ function countLabel(intl: ReturnType<typeof useIntl>, list: Loaded<readonly unkn
     return intl.formatMessage(messages.homeFailedCount);
   }
   if (list.isPending) {
-    return intl.formatMessage(messages.loading);
+    return <LoadingValue label={intl.formatMessage(messages.loading)} width="sm" />;
   }
   const count = list.data?.length ?? 0;
   if (count === 0) {

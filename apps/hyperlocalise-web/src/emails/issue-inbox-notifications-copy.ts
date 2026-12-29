@@ -14,6 +14,7 @@ import type { IntlShape } from "@formatjs/intl";
 
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
 import { getIntlShape } from "@/lib/app-i18n/intl";
+import { formatAutoTopupFailure } from "@/lib/billing/auto-topup-failure";
 import type { UserHourCycle } from "@/lib/database/schema/user-preferences";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { getLocaleLabel } from "@/lib/i18n/locales";
@@ -524,6 +525,13 @@ function statusOf(intl: IntlShape, item: EmailNotificationItem): string {
         description:
           "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
       });
+    case "auto_topup_failed":
+      return intl.formatMessage({
+        defaultMessage: "Auto top-up failed",
+        id: "ZNEavm2UZ1",
+        description:
+          "What happened, in a few words, above the name of the job, string or other thing in a notification email. Also shown in Slack",
+      });
     case "plan_change_requested":
       return intl.formatMessage(
         {
@@ -658,6 +666,7 @@ function openLabelOf(intl: IntlShape, item: EmailNotificationItem): string {
       });
     case "ai_credit_low":
     case "ai_credit_used_up":
+    case "auto_topup_failed":
     case "plan_change_requested":
       return intl.formatMessage({
         defaultMessage: "Open Billing",
@@ -739,6 +748,7 @@ function reasonOf(intl: IntlShape, item: EmailNotificationItem): string | null {
       });
     case "ai_credit_low":
     case "ai_credit_used_up":
+    case "auto_topup_failed":
     case "plan_change_requested":
     case "webhook_stopped":
       return intl.formatMessage({
@@ -773,6 +783,7 @@ function noteOf(
     case "run_failed":
     case "ai_credit_low":
     case "ai_credit_used_up":
+    case "auto_topup_failed":
     case "plan_change_requested":
     case "webhook_stopped":
     case "content_sync_failed":
@@ -1354,6 +1365,16 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
         },
         { title },
       );
+    case "auto_topup_failed":
+      return intl.formatMessage(
+        {
+          defaultMessage: "Auto top-up failed in {title}",
+          id: "n34UXtR6BE",
+          description:
+            "Subject of an email about one notification. title is the name of the workspace",
+        },
+        { title },
+      );
     case "plan_change_requested":
       return intl.formatMessage(
         {
@@ -1872,6 +1893,8 @@ function summaryOf(
         id: "5BBfAchMcl",
         description: "Line of a notification email",
       });
+    case "auto_topup_failed":
+      return formatAutoTopupFailure(intl, item.autoTopupFailure);
     case "plan_change_requested":
       return planRequestSentence(intl, item);
     case "webhook_stopped":

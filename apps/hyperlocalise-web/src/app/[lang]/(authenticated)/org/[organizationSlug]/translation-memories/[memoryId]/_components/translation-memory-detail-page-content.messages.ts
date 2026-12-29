@@ -35,11 +35,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "DmZZZy/GYL",
     description: "Toast after a translation memory is deleted from its own page, which then closes",
   },
-  loading: {
-    defaultMessage: "Loading translation memory...",
-    id: "PPgOlD8sry",
-    description: "Loading state on the translation memory detail page",
-  },
   notFound: {
     defaultMessage: "Translation memory not found.",
     id: "oNrNYjWrTm",

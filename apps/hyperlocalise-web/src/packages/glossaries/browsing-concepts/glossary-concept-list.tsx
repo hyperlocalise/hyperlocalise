@@ -10,23 +10,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { ListEnd } from "@/components/ui/list-end";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { NextIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { ExpandingSearchField } from "@/components/ui/search-field";
 import { Spinner } from "@/components/ui/spinner";
 import { tableColumnName } from "@/components/ui/table-column-head";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Text } from "@/components/ui/typography";
-import { ViewToolbarDisplayMenu } from "@/components/ui/view-toolbar";
+import { ViewToolbarDisplayMenu, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { NothingFound } from "@/components/ui/nothing-found";
 import { SearchMatchProvider } from "@/components/ui/search-match";
@@ -40,7 +42,7 @@ import {
   GlossaryConceptFilterMenu,
 } from "./filtering-concepts/glossary-concept-filters";
 import { GlossaryLanguagesMenu } from "./filtering-concepts/glossary-languages-menu";
-import { GlossaryTermStatusChips } from "./filtering-concepts/glossary-term-status-chips";
+import { ALL_TERM_STATUSES, termStatusViews } from "./filtering-concepts/term-status-views";
 import type {
   GlossaryConceptAuthor,
   GlossaryConceptSummary,
@@ -51,16 +53,13 @@ import {
   useGlossaryConceptColumns,
   useGlossaryConceptsLayout,
 } from "./listing-concepts/glossary-concept-columns";
-import {
-  GlossaryConceptTable,
-  GlossaryConceptTableFooter,
-} from "./listing-concepts/glossary-concept-table";
+import { GlossaryConceptTable } from "./listing-concepts/glossary-concept-table";
 import { leadTermsForBulkStatus } from "./listing-concepts/glossary-term-lead";
 import { DeleteConceptsDialog } from "./selecting-concepts/delete-concepts-dialog";
 import { GlossaryConceptBulkBar } from "./selecting-concepts/glossary-concept-bulk-bar";
 import type { ConceptBulkActions } from "./use-concept-bulk-actions";
 
-/** A glossary's concepts, a page at a time, with search, filters and actions on several at once. */
+/** A glossary's concepts, with search, filters and actions on several at once. */
 export const GlossaryConceptList = observer(function GlossaryConceptList({
   store,
   glossaryName,
@@ -68,10 +67,10 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
   languages,
   authors,
   concepts,
-  pageSize,
   total,
   usageStatusCounts,
-  nextCursor,
+  onShowMore,
+  isLoadingMore = false,
   loaded,
   isFetching,
   refreshing,
@@ -91,16 +90,16 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
   /** The glossary's languages, with the source language marked. */
   languages: readonly { locale: string; name: string; isSource: boolean }[];
   authors: readonly GlossaryConceptAuthor[];
-  /** The page that `store` asks for. */
   concepts: GlossaryConceptSummary[];
-  pageSize: number;
-  /** How many concepts match, on all pages. */
+  /** How many concepts match, also those that are not here yet. */
   total: number;
   usageStatusCounts: Partial<Record<GlossaryTermUsageStatus, number>>;
-  nextCursor: string | null | undefined;
+  /** Gets the next concepts. Leave it out when all are here. */
+  onShowMore?: () => void;
+  isLoadingMore?: boolean;
   loaded: boolean;
   isFetching: boolean;
-  /** Another page or filter is loading while the last one still shows. */
+  /** Another search or filter is loading while the last one still shows. */
   refreshing: boolean;
   /** Why the concepts couldn't be loaded. Left out when they could. */
   loadError?: string;
@@ -109,8 +108,8 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
   canManage: boolean;
   /** From `useConceptBulkActions`, which outlives the list, so a run goes on in another tab. */
   bulk: ConceptBulkActions;
-  /** The person's saved views, above the filters. */
-  savedViews?: ReactNode;
+  /** The person's saved views, after the term statuses. */
+  savedViews?: SavedViews;
   onOpen: (conceptId: string) => void;
   onAdd: () => void;
   onImport: () => void;
@@ -138,8 +137,18 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
   const table = useGlossaryConceptsLayout();
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
   const selectedConcepts = concepts.filter((concept) => store.isSelected(concept.id));
-  const pageFrom = concepts.length > 0 ? store.pageOffset * pageSize + 1 : 0;
-  const pageTo = store.pageOffset * pageSize + concepts.length;
+  const views = {
+    views: termStatusViews(intl, {
+      active: store.usageStatus,
+      total,
+      counts: usageStatusCounts,
+    }),
+    selectedViewId: store.usageStatus || ALL_TERM_STATUSES,
+    onSelectView: (view: string, fromSaved = false) => {
+      if (fromSaved) store.clearAllFilters();
+      store.setUsageStatus(view === ALL_TERM_STATUSES ? "" : (view as GlossaryTermUsageStatus));
+    },
+  };
 
   return (
     <>
@@ -153,62 +162,68 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...messages.termsTitle} />
           </VisuallyHidden>
-          {savedViews}
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <GlossaryTermStatusChips
-              active={store.usageStatus}
-              total={total}
-              counts={usageStatusCounts}
-              showClear={store.activeFilterCount > 0 && store.activeMenuFilterCount === 0}
-              onSelect={(status) => store.setUsageStatus(status)}
-              onClear={() => store.clearAllFilters()}
-            />
-            {refreshing ? (
-              <Text
-                tagName="span"
-                size="inherit"
-                role="status"
-                aria-label={intl.formatMessage(messages.refreshingConcepts)}
-              >
-                <Spinner size="sm" tone="subtle" />
-              </Text>
-            ) : null}
-            <Row spacing="1u" pushToEnd alignY="center" width="auto">
-              <ExpandingSearchField
-                pageSearch
-                value={store.search}
-                onValueChange={(value) => store.setSearch(value)}
-                placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
-                label={intl.formatMessage(messages.searchConceptsLabel)}
-              />
-              <GlossaryLanguagesMenu
-                languages={targetLanguages}
-                visibleLocales={visibleTargetLocales}
-                onToggle={toggleLanguage}
-              />
-              <GlossaryConceptFilterMenu store={store} languages={languages} authors={authors} />
-              {/* The headings sort in the table. On phones the rows have none, and no columns. */}
-              <Box hideAbove="small">
-                <ViewToolbarDisplayMenu
-                  orderOptions={columns
-                    .filter((column) => !column.actions)
-                    .map((column) => ({ value: column.id, label: tableColumnName(column) }))}
-                  orderBy={store.sort.columnId}
-                  onOrderByChange={(columnId) =>
-                    store.setSort({ columnId, descending: columnId === "updated" })
-                  }
-                  orderDirection={store.sort.descending ? "desc" : "asc"}
-                  onOrderDirectionToggle={() =>
-                    store.setSort({ ...store.sort, descending: !store.sort.descending })
-                  }
+          <ListToolbar
+            views={
+              savedViews ? (
+                <ViewToolbarSavedViews savedViews={savedViews} {...views} />
+              ) : (
+                <ViewToolbarViews {...views} />
+              )
+            }
+            search={{
+              value: store.search,
+              onChange: (value) => store.setSearch(value),
+              placeholder: intl.formatMessage(messages.searchConceptsPlaceholder),
+              label: intl.formatMessage(messages.searchConceptsLabel),
+            }}
+            controls={
+              <>
+                {refreshing ? (
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    role="status"
+                    aria-label={intl.formatMessage(messages.refreshingConcepts)}
+                  >
+                    <Spinner size="sm" tone="subtle" />
+                  </Text>
+                ) : null}
+                <GlossaryConceptFilterMenu store={store} languages={languages} authors={authors} />
+                <GlossaryLanguagesMenu
+                  languages={targetLanguages}
+                  visibleLocales={visibleTargetLocales}
+                  onToggle={toggleLanguage}
                 />
-              </Box>
-              <Box hideBelow="small">
-                <TableColumnsMenu columns={columns} table={table} />
-              </Box>
-            </Row>
-          </Row>
-          <GlossaryConceptActiveFilters store={store} languages={languages} authors={authors} />
+                {/* The headings sort in the table. On phones the rows have none, and no columns. */}
+                <Box hideAbove="small">
+                  <ViewToolbarDisplayMenu
+                    orderOptions={columns
+                      .filter((column) => !column.actions)
+                      .map((column) => ({ value: column.id, label: tableColumnName(column) }))}
+                    orderBy={store.sort.columnId}
+                    onOrderByChange={(columnId) =>
+                      store.setSort({ columnId, descending: columnId === "updated" })
+                    }
+                    orderDirection={store.sort.descending ? "desc" : "asc"}
+                    onOrderDirectionToggle={() =>
+                      store.setSort({ ...store.sort, descending: !store.sort.descending })
+                    }
+                  />
+                </Box>
+                <Box hideBelow="small">
+                  <TableColumnsMenu columns={columns} table={table} />
+                </Box>
+              </>
+            }
+          >
+            {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
+            <GlossaryConceptActiveFilters
+              showUsage={Boolean(savedViews?.selectedViewId)}
+              store={store}
+              languages={languages}
+              authors={authors}
+            />
+          </ListToolbar>
           {loadError === undefined ? null : (
             <LoadError
               size="compact"
@@ -294,40 +309,23 @@ export const GlossaryConceptList = observer(function GlossaryConceptList({
                       </Row>
                     ) : null}
                   </Box>
-                ) : (
-                  <GlossaryConceptTableFooter from={pageFrom} to={pageTo} total={total}>
-                    {nextCursor || store.cursor ? (
-                      <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={!store.cursor || isFetching}
-                          onClick={() => store.goToPreviousPage()}
-                        >
-                          <FormattedMessage {...messages.previousPage} />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={!nextCursor || isFetching}
-                          onClick={() => store.goToNextPage(nextCursor)}
-                        >
-                          <NextIcon data-icon="inline-start" />
-                          <FormattedMessage {...messages.nextPage} />
-                        </Button>
-                      </Row>
-                    ) : null}
-                  </GlossaryConceptTableFooter>
-                )
+                ) : null
               }
             />
           </div>
+          {loaded ? (
+            <ListEnd
+              things="concepts"
+              shown={concepts.length}
+              total={total}
+              onShowMore={onShowMore}
+              isLoadingMore={isLoadingMore}
+            />
+          ) : null}
           <GlossaryConceptBulkBar
             count={store.selectedCount}
             pageCount={concepts.length}
-            hasOtherPages={Boolean(nextCursor || store.cursor)}
+            hasOtherPages={onShowMore !== undefined}
             languages={targetLanguages}
             busy={bulk.busy}
             progress={store.deleteDialogOpen ? null : bulk.progress}

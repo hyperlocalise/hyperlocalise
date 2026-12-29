@@ -77,14 +77,8 @@ const meta = {
     filters: { sort: "created_at", sortDir: "desc" },
     isFiltered: true,
     onFiltersChange: fn(),
-    pageKey: "first",
-    paging: {
-      hasNext: true,
-      hasPrevious: false,
-      isPastFirst: false,
-      onNext: fn(),
-      onPrevious: fn(),
-    },
+    listKey: "all",
+    onShowMore: fn(),
     notice: null,
     onOpenEntry: fn(),
     canEdit: true,
@@ -109,8 +103,8 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: (args) => <View {...args} />,
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-    await expect(args.paging.onNext).toHaveBeenCalled();
+    await userEvent.click(canvas.getByRole("button", { name: /^Show \d+ more$/ }));
+    await expect(args.onShowMore).toHaveBeenCalled();
     await userEvent.click(canvas.getByRole("button", { name: "Delete account" }));
     await expect(args.onOpenEntry).toHaveBeenCalledWith(memoryEntriesFixture[3]);
   },

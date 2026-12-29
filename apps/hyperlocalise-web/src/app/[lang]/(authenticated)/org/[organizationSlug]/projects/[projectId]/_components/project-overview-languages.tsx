@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { NextIcon, PreviousIcon } from "@/components/ui/app-icons";
+import { NextIcon } from "@/components/ui/app-icons";
+import { ListEnd } from "@/components/ui/list-end";
+import { useKeptFilters } from "@/components/app-shell/store/use-kept-filters";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   ListTable,
@@ -65,7 +67,6 @@ import {
   filterLanguageRows,
   LANGUAGE_STATUS_ORDER,
   LANGUAGE_STATUS_FILTERS,
-  paginate,
   PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD,
   PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
   type LanguageRowModel,
@@ -195,7 +196,7 @@ function filterLabel(filter: LanguageStatusFilter, intl: IntlShape) {
   }
 }
 
-/** Approved in green, translated-but-unapproved in blue, on one track. */
+/** Approved in green, translated and waiting for review in amber, on one track. */
 export function LanguageProgressBar({
   row,
   label,
@@ -209,7 +210,7 @@ export function LanguageProgressBar({
       label={label}
       segments={[
         { value: approved, tone: "positive" },
-        { value: row.translationProgress - approved, tone: "primary" },
+        { value: row.translationProgress - approved, tone: "warning" },
       ]}
     />
   );
@@ -516,6 +517,13 @@ export function ProjectOverviewLanguages({
   const table = useTableLayout("project-languages");
   const [page, setPage] = useState(1);
   const [expandedLocale, setExpandedLocale] = useState<string | null>(null);
+  // People open a file from an open language, and go back to it.
+  useKeptFilters("project-languages", { query, filter, page, expandedLocale }, (kept) => {
+    setQuery(kept.query);
+    setFilter(kept.filter);
+    setPage(kept.page);
+    setExpandedLocale(kept.expandedLocale);
+  });
 
   const rows = useMemo(
     () =>
@@ -542,12 +550,8 @@ export function ProjectOverviewLanguages({
     table.sort && sortValue
       ? sortRowsBy(visible, sortValue, table.sort.descending, intl.locale)
       : visible;
-  // While people choose languages, all of them are on one page, so "Select all" means all.
-  const paged = paginate(
-    sorted,
-    page,
-    selection ? Math.max(sorted.length, 1) : PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-  );
+  // While people choose languages, all of them show, so "Select all" means all.
+  const shown = selection ? sorted : sorted.slice(0, page * PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE);
   const isFiltered = filter !== "all" || query.trim() !== "";
   const showSearch = rows.length > PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD || query !== "";
   const showTools = !isLoading && !isError && rows.length > 0;
@@ -719,7 +723,7 @@ export function ProjectOverviewLanguages({
                 ariaLabel={intl.formatMessage(messages.title)}
                 columns={columns}
                 table={table}
-                rows={paged.items}
+                rows={shown}
                 isLoading={busy}
                 loadingRows={Math.min(
                   Math.max(expectedLocaleCount, 1),
@@ -760,7 +764,7 @@ export function ProjectOverviewLanguages({
                 </Rows>
               ) : (
                 <Box>
-                  {paged.items.map((model) => (
+                  {shown.map((model) => (
                     <MobileLanguageRow
                       key={model.row.locale}
                       model={model}
@@ -773,56 +777,15 @@ export function ProjectOverviewLanguages({
               )}
             </Box>
 
-            {!busy && paged.pageCount > 1 ? (
-              <Box
-                tagName="nav"
-                display="flex"
-                flexWrap="wrap"
-                alignY="center"
-                alignX="spaceBetween"
-                spacing="1.5u"
-                paddingTop="0.5u"
-                textSize="small"
-                aria-label={intl.formatMessage(messages.pagination)}
-              >
-                <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
-                  <FormattedMessage
-                    {...messages.showingRange}
-                    values={{ first: paged.first, last: paged.last, total: visible.length }}
-                  />
-                </Text>
-                <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
-                    <FormattedMessage
-                      {...messages.pageOf}
-                      values={{ page: paged.page, count: paged.pageCount }}
-                    />
-                  </Text>
-                  {paged.page > 1 ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPage(paged.page - 1)}
-                    >
-                      <PreviousIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.previousPage} />
-                    </Button>
-                  ) : null}
-                  {paged.page < paged.pageCount ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPage(paged.page + 1)}
-                    >
-                      <NextIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.nextPage} />
-                    </Button>
-                  ) : null}
-                </Row>
-              </Box>
-            ) : null}
+            {busy ? null : (
+              <ListEnd
+                things="languages"
+                shown={shown.length}
+                total={visible.length}
+                step={PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE}
+                onShowMore={shown.length < visible.length ? () => setPage(page + 1) : undefined}
+              />
+            )}
           </>
         )}
       </Rows>

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, truncate } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -45,6 +45,7 @@ import {
   openUploadPicker,
   pickUploadFile,
   pickUploadFiles,
+  readVersions,
   uploadButton,
   uploadFileInBrowser,
   uploadPickedFiles,
@@ -56,6 +57,11 @@ import { uiPattern, uiText } from "../helpers/ui-text";
 /** Several uploads, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
 const UI_TIMEOUT_MS = 30_000;
+const MEGABYTE = 1024 * 1024;
+/** Of 10 KB each, so the file has about 30 MB. */
+const LARGE_FILE_STRINGS = 3_100;
+/** Time to read and save that many strings. */
+const LARGE_FILE_WORK = { timeout: 240_000, interval: 1_000 };
 
 type Strings = Record<string, string>;
 
@@ -356,6 +362,57 @@ describe("uploading several files, and files that cannot be read", () => {
         [CART.name]: imported(CART_STRINGS),
         [DIGEST.name]: imported(DIGEST_STRINGS),
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey files.upload.large
+  it(
+    "imports a file of strings of 30 MB, and refuses larger ones and other large files",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      const strings = Object.fromEntries(
+        Array.from({ length: LARGE_FILE_STRINGS }, (_, index) => [
+          `paragraph.${index}`,
+          `Paragraph ${index}. ${"The quick brown fox jumps over the lazy dog. ".repeat(222)}`.trim(),
+        ]),
+      );
+      const content = JSON.stringify(strings);
+      expect(Buffer.byteLength(content)).toBeGreaterThan(29 * MEGABYTE);
+      const folder = await mkdtemp(path.join(tmpdir(), "e2e-large-upload-"));
+      try {
+        const large = path.join(folder, "large.json");
+        await writeFile(large, content);
+        await gotoFilesPage(page, project);
+        await (await openUploadPicker(page)).setFiles(large);
+        await uploadPickedFiles(page, ["large.json"]);
+        await vi.waitFor(async () => {
+          const [version] = await readVersions(projectId, "large.json");
+          expect(version?.ingestState).toBe("ingested");
+        }, LARGE_FILE_WORK);
+        expect((await readFiles(projectId))["large.json"]).toEqual(imported(strings));
+
+        for (const [name, bytes] of [
+          ["too-large.json", 50 * MEGABYTE + 1],
+          ["guide.md", 25 * MEGABYTE + 1],
+        ] as const) {
+          // Only its size is written, so the file takes no space on the disk.
+          const file = path.join(folder, name);
+          await writeFile(file, "");
+          await truncate(file, bytes);
+          await gotoFilesPage(page, project);
+          await (await openUploadPicker(page)).setFiles(file);
+          await expectUploadRefused(page, name, {
+            path: "/uploads",
+            status: 413,
+            error: "file_upload_too_large",
+          });
+        }
+        expect(Object.keys(await readFiles(projectId))).toEqual(["large.json"]);
+      } finally {
+        await rm(folder, { recursive: true, force: true });
+      }
     },
     TEST_TIMEOUT_MS,
   );

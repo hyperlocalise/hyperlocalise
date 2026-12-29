@@ -92,6 +92,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   grammar: { enabled: false, severity: "warning" },
   // Off: a close match can be right as it is.
   unedited_match: { enabled: false, severity: "warning" },
+  stray_text: { enabled: true, severity: "warning" },
+  tag_spaces: { enabled: true, severity: "warning" },
 };
 
 /**

@@ -78,6 +78,8 @@ export type InboxNotificationType =
   /** Little AI credit is left for the billing period, or none; for the admins. */
   | "ai_credit_low"
   | "ai_credit_used_up"
+  /** AI credit could not be topped up by itself; for the admins. */
+  | "auto_topup_failed"
   /** Someone who can't change the plan asks for more of it; for the admins. */
   | "plan_change_requested"
   /** A webhook was switched off, because too many deliveries in a row failed (subject: the webhook). */

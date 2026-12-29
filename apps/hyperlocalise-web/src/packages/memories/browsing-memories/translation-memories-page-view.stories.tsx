@@ -326,7 +326,7 @@ export const NoFilterMatches: Story = {
 export const LoadMore: Story = {
   args: { hasMore: true },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Load more" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await expect(args.onLoadMore).toHaveBeenCalledTimes(1);
   },
 };
@@ -342,7 +342,7 @@ export const LoadsWithoutJumps: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expectToLoadInPlace(canvasElement, {
-      selectors: ["h1", "input", "thead", "tbody tr:nth-child(2)"],
+      selectors: ["h1", "[data-slot=view-toolbar]", "thead", "tbody tr:nth-child(2)"],
       loadedText: "Product UI",
     });
   },

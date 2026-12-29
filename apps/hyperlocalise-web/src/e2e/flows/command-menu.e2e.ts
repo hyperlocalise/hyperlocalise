@@ -30,7 +30,7 @@ import { settingsItemMessages } from "@/packages/workspace/browsing-settings/set
 import { createMemoryDialogMessages } from "@/packages/memories/browsing-memories/create-memory-dialog.messages";
 import { appShellCommandMenuMessages as messages } from "@/components/app-shell/app-shell-command-menu.messages";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
-import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
+import { listToolbarMessages } from "@/components/ui/list-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -605,7 +605,7 @@ describe("command menu: next to other text boxes", () => {
       const glossaries = page.getByTestId("page-glossaries");
       await waitForSettledPage(page);
       await glossaries
-        .getByRole("button", { name: uiText(workspaceListHeaderMessages.search), exact: true })
+        .getByRole("button", { name: uiText(listToolbarMessages.search), exact: true })
         .click();
       const search = glossaries.getByRole("searchbox");
       await search.fill("half a wo");

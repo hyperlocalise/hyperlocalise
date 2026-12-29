@@ -18,7 +18,7 @@ import {
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
 import { loadResultBeforeRetry, partialResultFiles } from "@/lib/translation/earlier-output-files";
-import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
+import { classifyModelFailure } from "@/lib/translation/model-failure";
 import { combineStringResults } from "./string-translation-by-model";
 import type { TranslationModelChoice } from "./translation-model-choice";
 import { loadTranslationModelGroups } from "./translation-model-groups";
@@ -37,6 +37,7 @@ import {
   isProjectTranslationKeyHidden,
   persistStringJobTranslations,
 } from "@/lib/projects/translations/project-translation-service";
+import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import {
   completeAndTrackBillableUsage,
   formatUsageControlError,
@@ -92,31 +93,31 @@ const TRANSLATION_FAILED_MESSAGE = "the AI model returned an error. Try again.";
 /** Why a string job's model call gave no translation to save. */
 function stringJobFailureCause(error: unknown, credentialSource: "gateway" | "byok"): FailureCause {
   if (error instanceof StringTranslationOutputError) {
-    const problems = [...error.localeProblems.values()];
-    return problems.length > 0 && problems.every((problem) => problem === NO_TRANSLATION_PROBLEM)
-      ? "empty_answer"
-      : "answer_rejected";
+    const locales = [...error.localeProblems.keys(), ...error.failures.map(({ locale }) => locale)];
+    const causes = new Set(locales.map((locale) => error.causeFor(locale)));
+    return causes.size === 1 ? [...causes][0]! : "answer_rejected";
   }
   const cause = classifyModelFailure(error);
   return credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
 }
 
-/** Causes that come with an answer Lara has already charged us for. */
+/** Causes that come with an answer the provider has already charged us for. */
 const ANSWER_CAUSES: ReadonlySet<FailureCause> = new Set([
   "answer_rejected",
   "empty_answer",
   "validation_failed",
 ]);
 
-/** The file format and placeholders of a stored string. */
-async function loadKeyFileSettings(input: {
+/** The key of a stored string, and its file's format and placeholders. */
+async function loadStoredKey(input: {
   projectId: string;
   translationKeyId: string;
-}): Promise<TranslationFileSettings | undefined> {
+}): Promise<{ key: string; fileSettings: TranslationFileSettings } | undefined> {
   const keys = schema.projectTranslationKeys;
   const files = schema.repositorySourceFiles;
   const [row] = await db
     .select({
+      key: keys.key,
       sourcePath: files.sourcePath,
       messageFormat: files.messageFormat,
       placeholderPatterns: effectivePlaceholderPatternsSql(
@@ -128,7 +129,9 @@ async function loadKeyFileSettings(input: {
     .leftJoin(files, eq(files.id, keys.repositorySourceFileId))
     .where(and(eq(keys.id, input.translationKeyId), eq(keys.projectId, input.projectId)))
     .limit(1);
-  return row;
+  if (!row) return undefined;
+  const { key, ...fileSettings } = row;
+  return { key, fileSettings };
 }
 
 export type TranslationJobExecutionResult =
@@ -145,6 +148,8 @@ export type TranslationJobExecutionResult =
       failureCounts?: FailureCounts;
       /** Set when asking again would only pay for the same rejected answer. */
       final?: true;
+      /** The tokens of answers that could not be used, by model. */
+      spent?: Pick<StringTranslationJobResult, "tokenUsage" | "otherModelUsage">;
     };
 
 type StoredTranslationJob = NonNullable<Awaited<ReturnType<TranslationJobRepository["getStored"]>>>;
@@ -448,21 +453,34 @@ class TranslationJobExecutor {
     for (const { model, locales } of modelGroups) {
       const execution = await this.translateOnModel({
         claimedJob,
+        organizationId: project.organizationId,
         jobInput: parsedInput.data,
         context: contextResult,
         model,
         locales,
         isOnlyModel: modelGroups.length === 1,
       });
-      if (modelGroups.length === 1) return execution;
       runs.push({ locales, execution });
     }
-    return combineModelRuns(runs);
+    const execution = runs.length === 1 ? runs[0]!.execution : combineModelRuns(runs);
+    // A finished job is charged when it completes. A failed one never gets there, and its step may
+    // run again with new calls, so each run is charged here.
+    if (!execution.ok && execution.spent) {
+      await trackStringTranslationTokenUsage({
+        organizationId: project.organizationId,
+        source: "translation_job_failed",
+        projectId: claimedJob.projectId,
+        tokenUsage: execution.spent.tokenUsage,
+        otherModelUsage: execution.spent.otherModelUsage,
+      });
+    }
+    return execution;
   }
 
   /** Translates the string into the languages that share one model, in one call. */
   private async translateOnModel(input: {
     claimedJob: ClaimedTranslationJob;
+    organizationId: string;
     jobInput: StringTranslationJobInput;
     context: Extract<Awaited<ReturnType<TranslationContextBuilder["build"]>>, { ok: true }>;
     model: TranslationModelChoice | null;
@@ -507,14 +525,22 @@ class TranslationJobExecutor {
         organizationGenerator.project.translationContext,
       );
       const { translationKeyId } = jobInput;
-      const fileSettings =
-        organizationGenerator.engine === "machine_translation" && translationKeyId
-          ? await loadKeyFileSettings({ projectId: claimedJob.projectId, translationKeyId })
-          : undefined;
+      const storedKey = translationKeyId
+        ? await loadStoredKey({ projectId: claimedJob.projectId, translationKeyId })
+        : undefined;
       const result = await organizationGenerator.translateStringJob({
         ...request,
         ...(input.isOnlyModel ? {} : { jobInput: { ...request.jobInput, targetLocales: locales } }),
-        ...(fileSettings ? { fileSettings } : {}),
+        ...(organizationGenerator.engine === "machine_translation" && storedKey
+          ? { fileSettings: storedKey.fileSettings }
+          : {}),
+        origin: {
+          flow: "string_job",
+          key: storedKey?.key,
+          organizationId: input.organizationId,
+          projectId: claimedJob.projectId,
+          jobId: claimedJob.id,
+        },
       });
       return { ok: true, result };
     } catch (error) {
@@ -538,6 +564,15 @@ class TranslationJobExecutor {
         failedLocales,
         cause,
         failureCounts: { [cause]: failedLocales.length },
+        ...(error instanceof StringTranslationOutputError
+          ? {
+              spent: { tokenUsage: error.tokenUsage, otherModelUsage: error.otherModelUsage },
+              // The engine already asked again as often as it may.
+              ...(error.failures.some((failure) => ANSWER_CAUSES.has(failure.cause))
+                ? { final: true as const }
+                : {}),
+            }
+          : {}),
       };
     }
   }
@@ -551,7 +586,10 @@ export function combineModelRuns(
   runs: ReadonlyArray<{ locales: string[]; execution: TranslationJobExecutionResult }>,
 ): TranslationJobExecutionResult {
   const combined = combineStringResults(
-    runs.flatMap(({ execution }) => (execution.ok ? [execution.result] : [])),
+    runs.flatMap(({ execution }) => {
+      if (execution.ok) return [execution.result];
+      return execution.spent ? [{ translations: [], ...execution.spent }] : [];
+    }),
     runs.flatMap(({ locales, execution }) => {
       if (execution.ok) return [];
       const cause = execution.cause ?? "locale_prepare_failed";
@@ -570,6 +608,9 @@ export function combineModelRuns(
     failedLocales: failures.map(({ locale }) => locale),
     ...failureCauseDetails(translationFailureCounts(failures)),
     ...(failed.some(({ final }) => final) ? { final: true } : {}),
+    ...(combined.tokenUsage
+      ? { spent: { tokenUsage: combined.tokenUsage, otherModelUsage: combined.otherModelUsage } }
+      : {}),
   };
 }
 
@@ -582,7 +623,7 @@ class TranslationJobCompletionService {
     workflowRunId: string;
     result: StringTranslationJobResult;
   }) {
-    // Languages Lara could not translate are recorded as a key job records its own.
+    // Languages without a usable translation are recorded as a key job records its own.
     const {
       failures = [],
       laraCharacters,

@@ -12,20 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { CheckIcon } from "@phosphor-icons/react";
 
-import {
-  OauthConsentCard,
-  OauthConsentSelectField,
-} from "@/components/oauth-consent/oauth-consent-card";
+import { OauthConsentCard } from "@/components/oauth-consent/oauth-consent-card";
+import { OauthConsentPermissions } from "@/components/oauth-consent/oauth-consent-permissions";
+import { OauthConsentWorkspaceField } from "@/components/oauth-consent/oauth-consent-workspace-field";
 import { Button } from "@/components/ui/button";
-import { List } from "@/components/ui/list";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
 
 import { figmaOauthConsentMessages } from "./figma-oauth-consent.messages";
 
@@ -41,62 +35,6 @@ const PERMISSIONS = [
   figmaOauthConsentMessages.permissionTranslations,
 ];
 
-/** The current workspace first, then by name. */
-function sortWorkspaces(
-  workspaces: FigmaConsentWorkspaceOption[],
-  defaultOrganizationId: string | null,
-) {
-  return [...workspaces].sort((a, b) => {
-    const aCurrent = a.organizationId === defaultOrganizationId ? 0 : 1;
-    const bCurrent = b.organizationId === defaultOrganizationId ? 0 : 1;
-    return aCurrent - bCurrent || a.organizationName.localeCompare(b.organizationName);
-  });
-}
-
-function PermissionList() {
-  return (
-    <Box
-      display="flex"
-      flexDirection="column"
-      spacing="1.5u"
-      borderRadius="medium"
-      border="standard"
-      background="faint"
-      padding="1.5u"
-      textAlign="start"
-    >
-      <Rows spacing="1u">
-        <Text size="xsmall" weight="medium" tone="subtle">
-          <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
-        </Text>
-        <List spacing="1u">
-          {PERMISSIONS.map((message) => (
-            <Row
-              tagName="li"
-              key={message.id}
-              spacing="1u"
-              alignY="start"
-              textSize="small"
-              textTone="content"
-              width="auto"
-            >
-              <CheckIcon
-                aria-hidden
-                weight="bold"
-                className="mt-0.5 size-4 shrink-0 text-primary"
-              />
-              <FormattedMessage {...message} />
-            </Row>
-          ))}
-        </List>
-      </Rows>
-      <Text size="small" tone="subtle">
-        <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
-      </Text>
-    </Box>
-  );
-}
-
 export function FigmaOauthConsentContent({
   hasRequest,
   workspaces,
@@ -107,14 +45,6 @@ export function FigmaOauthConsentContent({
   defaultOrganizationId: string | null;
 }) {
   const intl = useIntl();
-  const workspaceFieldId = useId();
-  const sortedWorkspaces = sortWorkspaces(workspaces, defaultOrganizationId);
-  const [organizationId, setOrganizationId] = useState(sortedWorkspaces[0]?.organizationId ?? "");
-  const only = sortedWorkspaces.length === 1 ? sortedWorkspaces[0] : undefined;
-  const options = sortedWorkspaces.map((workspace) => ({
-    value: workspace.organizationId,
-    label: workspace.organizationName,
-  }));
 
   return (
     <OauthConsentCard
@@ -123,7 +53,7 @@ export function FigmaOauthConsentContent({
       title={<FormattedMessage {...figmaOauthConsentMessages.title} />}
       description={
         hasRequest ? (
-          sortedWorkspaces.length > 0 ? (
+          workspaces.length > 0 ? (
             <FormattedMessage {...figmaOauthConsentMessages.description} />
           ) : null
         ) : (
@@ -131,49 +61,26 @@ export function FigmaOauthConsentContent({
         )
       }
     >
-      {hasRequest && sortedWorkspaces.length === 0 ? (
+      {hasRequest && workspaces.length === 0 ? (
         <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...figmaOauthConsentMessages.noWorkspaces} />
         </Box>
       ) : null}
 
-      {hasRequest && sortedWorkspaces.length > 0 ? (
+      {hasRequest && workspaces.length > 0 ? (
         <form method="post" action="/api/oauth/figma/consent" className="mt-5 flex flex-col gap-4">
-          {only ? (
-            <Rows spacing="1u" textAlign="start">
-              <Text size="small" weight="medium" tone="content">
-                <FormattedMessage {...figmaOauthConsentMessages.singleWorkspaceLabel} />
-              </Text>
-              <input type="hidden" name="organizationId" value={only.organizationId} />
-              <Box
-                borderRadius="medium"
-                border="standard"
-                background="canvas"
-                paddingX="1.5u"
-                paddingY="1u"
-              >
-                <Text lineClamp={1} size="small" weight="medium">
-                  {only.organizationName}
-                </Text>
-              </Box>
-            </Rows>
-          ) : (
-            <label
-              htmlFor={workspaceFieldId}
-              className="flex flex-col gap-2 text-start text-sm font-medium text-foreground"
-            >
-              <FormattedMessage {...figmaOauthConsentMessages.workspaceLabel} />
-              <OauthConsentSelectField
-                fieldId={workspaceFieldId}
-                name="organizationId"
-                value={organizationId}
-                onValueChange={setOrganizationId}
-                options={options}
-              />
-            </label>
-          )}
+          <OauthConsentWorkspaceField
+            workspaces={workspaces}
+            defaultOrganizationId={defaultOrganizationId}
+            label={<FormattedMessage {...figmaOauthConsentMessages.workspaceLabel} />}
+            singleLabel={<FormattedMessage {...figmaOauthConsentMessages.singleWorkspaceLabel} />}
+          />
 
-          <PermissionList />
+          <OauthConsentPermissions
+            title={<FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />}
+            permissions={PERMISSIONS}
+            note={<FormattedMessage {...figmaOauthConsentMessages.roleNote} />}
+          />
 
           <Row spacing="1u" alignX="center" wrap="wrap" constrainChildren={false}>
             <Button type="submit">

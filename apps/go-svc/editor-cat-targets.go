@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
@@ -224,7 +225,10 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
 		return rows.Err()
 	})
 	// Read along with the translations, before knowing whether there is one to check.
-	qa := editorCatTargetQaSettings{accepted: map[string]acceptedwords.Resolved{}}
+	qa := editorCatTargetQaSettings{
+		accepted: map[string]acceptedwords.Resolved{},
+		allowed:  straytext.ForProject(api.Pool, actor.OrganizationID, project.ID),
+	}
 	if body.IncludeQa {
 		batch.Queue(contenteditor.QaPolicySQL, project.ID, actor.OrganizationID).QueryRow(func(row pgx.Row) error { return row.Scan(&qa.policy) })
 		for _, locale := range body.TargetLocales {
@@ -265,6 +269,7 @@ type editorCatTargetQaCell struct {
 type editorCatTargetQaSettings struct {
 	policy   []byte
 	accepted map[string]acceptedwords.Resolved // By locale.
+	allowed  *straytext.Project
 }
 
 // attachSegmentTargetQa runs deterministic format/QA checks and a single deduplicated spellcheck
@@ -340,6 +345,10 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			if cell.maxLength != nil && *cell.maxLength > 0 {
 				limit = *cell.maxLength
 			}
+			allowed, err := settings.allowed.For(ctx, locale, cell.sourceText, cell.target.Text)
+			if err != nil {
+				return err
+			}
 			checks := segmentvalidate.ValidateSegment(segmentvalidate.Request{
 				SourceText:          cell.sourceText,
 				TargetText:          cell.target.Text,
@@ -348,6 +357,8 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				TargetLocale:        locale,
 				MessageFormat:       segmentvalidate.ParseMessageFormat(cell.messageFormat),
 				PlaceholderPatterns: cell.placeholderPatterns,
+				AllowedTerms:        allowed.Terms,
+				Instructions:        allowed.Instructions,
 				Modes:               modes,
 				CustomChecks:        customChecks,
 			})

@@ -43,6 +43,13 @@ describe("syncForm", () => {
     expect(form.isDirty).toBe(true);
   });
 
+  it("counts a commit message as changed only when its text differs", () => {
+    expect([...formWith({ commitMessage: "WEB-12 Texts" }).form.changed]).toEqual([
+      "commitMessage",
+    ]);
+    expect(formWith({ commitMessage: "  " }).form.isDirty).toBe(false);
+  });
+
   it("counts another service as one change, not one for each option that comes with it", () => {
     const other = savedDraft.provider === "github" ? "gitlab" : "github";
     const { form, onDraftChange } = formWith(null);

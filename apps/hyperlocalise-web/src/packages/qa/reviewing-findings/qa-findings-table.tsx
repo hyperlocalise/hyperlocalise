@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { useRoomBeside } from "@/components/ui/side-panel";
 import { contentLang } from "@/lib/i18n/content-language";
 import {
@@ -208,62 +209,6 @@ function FindingIcon({ finding }: { finding: QaFindingRow }) {
       <SeverityIcon aria-hidden weight="fill" className={cn(className, tone)} />
       {isAiFinding ? <UnicornIcon className={className} /> : null}
     </>
-  );
-}
-
-/** How many findings show, and the next page loading as the end of the list scrolls in. */
-function QaListFooter({
-  shownCount,
-  total,
-  hasMore,
-  isLoadingMore,
-  onLoadMore,
-}: {
-  shownCount: number;
-  total: number;
-  hasMore?: boolean;
-  isLoadingMore?: boolean;
-  onLoadMore?: () => void;
-}) {
-  const intl = useIntl();
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  const canLoad = Boolean(hasMore && onLoadMore && !isLoadingMore);
-  useEffect(() => {
-    const element = sentinelRef.current;
-    if (!element || !canLoad || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) onLoadMore?.();
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [canLoad, onLoadMore]);
-  return (
-    <Box
-      ref={sentinelRef}
-      display="flex"
-      alignY="center"
-      alignX="center"
-      spacing="1.5u"
-      paddingY="0.5u"
-    >
-      <Text size="xsmall" tone="subtle" numeric="tabular">
-        {intl.formatMessage(m.shown, { shown: shownCount, total })}
-      </Text>
-      {hasMore ? (
-        <Button
-          variant="ghost"
-          size="xs"
-          pending={isLoadingMore}
-          pendingLabel={intl.formatMessage(m.loading)}
-          onClick={onLoadMore}
-        >
-          {intl.formatMessage(m.more)}
-        </Button>
-      ) : null}
-    </Box>
   );
 }
 
@@ -1326,12 +1271,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               </Box>
             ))}
           </div>
-          <QaListFooter
-            shownCount={shownCount}
+          <ListEnd
+            things="findings"
+            shown={shownCount}
             total={total}
-            hasMore={hasMore}
+            onShowMore={hasMore ? onLoadMore : undefined}
             isLoadingMore={isLoadingMore}
-            onLoadMore={onLoadMore}
           />
           {bulkBar}
         </Rows>

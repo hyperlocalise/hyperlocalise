@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 
@@ -113,7 +113,7 @@ export function CreateSyncDialog({
         }}
       >
         {isLoading ? (
-          <Spinner />
+          <LoadingFields fields={3} />
         ) : form.hasNoService ? (
           <Rows spacing="2u" alignX="start">
             <Text size="small">

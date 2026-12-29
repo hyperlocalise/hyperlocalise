@@ -17,6 +17,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { DisclosureIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -227,7 +228,12 @@ export function WorkspaceAutomationSanitySettings({
       return intl.formatMessage(connectorSettingsMessages.summaryChooseDataset);
     }
     if (sanityLocalesQuery.isFetching) {
-      return intl.formatMessage(connectorSettingsMessages.summaryChecking);
+      return (
+        <LoadingValue
+          label={<FormattedMessage {...connectorSettingsMessages.summaryChecking} />}
+          width="lg"
+        />
+      );
     }
     const locales = sanityLocalesQuery.data?.locales ?? [];
     if (locales.length > 0) {
@@ -454,7 +460,10 @@ export function WorkspaceAutomationSanitySettings({
           nameOf={(locale) => formatSanityLocaleLabel(intl, locale, localeTitleByTag)}
           hint={
             <>
-              {localeSourceDescription(intl, resolvedLocaleSource, languageOptions.length)}{" "}
+              {/* Not called empty before it is known to be. */}
+              {form.sanityDataset && sanityLocalesQuery.isLoading
+                ? null
+                : localeSourceDescription(intl, resolvedLocaleSource, languageOptions.length)}{" "}
               <FormattedMessage {...connectorSettingsMessages.sanitySourceLocaleHint} />
             </>
           }

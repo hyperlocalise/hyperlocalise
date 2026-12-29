@@ -10,19 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState, type ComponentProps } from "react";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
 import { DoneMark } from "@/components/ui/done-mark";
 import { FailureNotice } from "@/components/ui/failure-notice";
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expectToLoadInPlace, LoadsInPlace } from "@/lib/primitives/loads-in-place/loads-in-place";
 
 import {
+  projectBranchesChildFixture,
   projectBranchesFeatureFixture,
   projectBranchesFixture,
   projectBranchesMainFixture,
   projectBranchesProtectedFixture,
+  projectBranchesTreeFixture,
   projectBranchesWithHistoryFixture,
+  projectBranchesWorstCaseFixture,
 } from "./branches.fixture";
 import { BranchesPage } from "./branches-page";
+import { EMPTY_BRANCH_FILTERS } from "./project-branch";
 
 const noop = () => undefined;
 
@@ -34,264 +41,217 @@ const meta = {
     layout: "fullscreen",
   },
   args: {
-    canManage: true,
     isProviderProject: false,
     isLoading: false,
-    isError: false,
+    loadingRows: 3,
     branches: projectBranchesFixture,
-    name: "",
-    title: "",
-    baseBranchName: "main",
-    onNameChange: noop,
-    onTitleChange: noop,
-    onBaseBranchNameChange: noop,
-    onCreate: noop,
-    isCreating: false,
-    onProtectChange: noop,
-    onSync: noop,
-    syncBranch: null,
-    onCloseSync: noop,
-    onConfirmSync: noop,
-    isSyncing: false,
-    onDelete: noop,
-    deleteBranch: null,
-    onCloseDelete: noop,
-    onConfirmDelete: noop,
-    isDeleting: false,
-    mergeBranch: null,
-    mergeStrategy: "use_base",
-    onMergeStrategyChange: noop,
-    onOpenMerge: noop,
-    onCloseMerge: noop,
-    onConfirmMerge: noop,
-    isMerging: false,
-    isMergePreviewLoading: false,
-    previewCounts: { added: 0, changed: 0, conflicted: 0, removed: 0 },
-    propagateRemovals: false,
-    onPropagateRemovalsChange: noop,
+    filters: EMPTY_BRANCH_FILTERS,
+    onFiltersChange: noop,
+    filesLink: ({ name }) => <a href={`/files?branch=${name}`} />,
+    actions: {
+      onNew: fn(),
+      onSync: fn(),
+      onMerge: fn(),
+      onEditTitle: fn(),
+      onProtectChange: fn(),
+      onDelete: fn(),
+    },
+    onCopyName: fn(),
   },
+  render: (args) => <WithFilters {...args} />,
 } satisfies Meta<typeof BranchesPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function WithFilters(props: ComponentProps<typeof BranchesPage>) {
+  const [filters, setFilters] = useState(props.filters);
+  return <BranchesPage {...props} filters={filters} onFiltersChange={setFilters} />;
+}
+
+/** The row of a branch, which its name starts. */
+function rowOf(canvas: ReturnType<typeof within>, name: string) {
+  return within(canvas.getByText(name).closest("[data-list-row]")!);
+}
+
+async function openMenu(canvas: ReturnType<typeof within>, name: string) {
+  await userEvent.click(canvas.getByRole("button", { name: `Actions for ${name}` }));
+  return within(await within(document.body).findByRole("menu"));
+}
+
 export const Default: Story = {
-  play: async ({ canvas }) => {
+  parameters: { phone: { firstRow: "[data-list-row]" } },
+  play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("heading", { name: "Branches" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Create branch" })).toBeInTheDocument();
     await expect(canvas.getByText("Default")).toBeInTheDocument();
-    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
-    await expect(canvas.getByText("feature-checkout")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Sync" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Merge" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+      "href",
+      "/files?branch=feature-checkout",
+    );
+    const row = rowOf(canvas, "Checkout");
+    await expect(row.getByText("feature-checkout")).toBeInTheDocument();
+    await expect(row.getByText("Lena Fischer")).toBeInTheDocument();
+    await expect(row.getByText("Not synced yet")).toBeInTheDocument();
+    await userEvent.click(row.getByRole("button", { name: "Merge" }));
+    await expect(args.actions!.onMerge).toHaveBeenCalledWith(projectBranchesFeatureFixture);
+    await userEvent.click(canvas.getByRole("button", { name: "New branch" }));
+    await expect(args.actions!.onNew).toHaveBeenCalledWith();
+  },
+};
+
+/** Each branch sits under the one it was copied from, and merges back into it. */
+export const Tree: Story = {
+  parameters: { phone: { firstRow: "[data-list-row]" } },
+  args: { branches: projectBranchesTreeFixture },
+  play: async ({ canvas }) => {
+    const under = (name: string) =>
+      within(canvas.getByText(name).closest("li")!.querySelector("ul")!);
+    await expect(under("main").getAllByRole("listitem")).toHaveLength(4);
+    await expect(under("Checkout").getAllByRole("listitem")).toHaveLength(1);
+    await expect(under("Checkout").getByText("Apple Pay")).toBeInTheDocument();
+    await expect(rowOf(canvas, "iOS release").getByText(/Merged into main/)).toBeInTheDocument();
+  },
+};
+
+/** `main` can't be synced, merged or deleted, and a merged branch only has its name left. */
+export const MergedHistory: Story = {
+  parameters: { phone: { firstRow: "[data-list-row]" } },
+  args: { branches: projectBranchesWithHistoryFixture },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("button", { name: "Sync" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("button", { name: "Merge" })).toHaveLength(1);
+    await expect(canvas.queryByRole("link", { name: "iOS release" })).not.toBeInTheDocument();
+    const menu = await openMenu(canvas, "iOS release");
+    await expect(menu.getAllByRole("menuitem")).toHaveLength(1);
+    await expect(menu.getByRole("menuitem", { name: "Copy name" })).toBeInTheDocument();
+  },
+};
+
+export const RowMenu: Story = {
+  play: async ({ canvas, args }) => {
+    const menu = await openMenu(canvas, "Checkout");
+    await expect(menu.getByRole("menuitem", { name: "Sync from main" })).toBeInTheDocument();
+    await userEvent.click(menu.getByRole("menuitem", { name: "Protect" }));
+    await expect(args.actions!.onProtectChange).toHaveBeenCalledWith(
+      projectBranchesFeatureFixture,
+      true,
+    );
   },
 };
 
 export const Protected: Story = {
-  args: {
-    branches: [projectBranchesMainFixture, projectBranchesProtectedFixture],
-  },
+  args: { branches: [projectBranchesMainFixture, projectBranchesProtectedFixture] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Protected")).toBeInTheDocument();
-    await expect(canvas.getAllByText("Protect").length).toBeGreaterThan(0);
+    const menu = await openMenu(canvas, "Checkout");
+    await expect(menu.getByRole("menuitem", { name: "Stop protecting" })).toBeInTheDocument();
+    await expect(menu.getByRole("menuitem", { name: /Delete/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 
-export const MergedHistory: Story = {
-  args: {
-    branches: projectBranchesWithHistoryFixture,
-  },
+/** The server merges a branch only once the ones made from it are merged or deleted. */
+export const HasOpenBranches: Story = {
+  args: { branches: [...projectBranchesFixture, projectBranchesChildFixture] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Merged")).toBeInTheDocument();
+    const merge = canvas.getAllByRole("button", { name: "Merge" })[0]!;
+    await expect(merge).toHaveAccessibleDescription("Merge or delete Apple Pay first");
+    const menu = await openMenu(canvas, "Checkout");
+    for (const name of [/Merge into main/, /Delete/]) {
+      await expect(menu.getByRole("menuitem", { name })).toHaveAttribute("aria-disabled", "true");
+    }
+  },
+};
+
+export const SearchAndViews: Story = {
+  args: { branches: projectBranchesWithHistoryFixture },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Merged" }));
+    await waitFor(() => expect(canvas.queryByText("Checkout")).not.toBeInTheDocument());
     await expect(canvas.getByText("iOS release")).toBeInTheDocument();
-    await expect(canvas.getByText("release-ios")).toBeInTheDocument();
-    await expect(canvas.getAllByRole("button", { name: "Sync" })).toHaveLength(1);
-    await expect(canvas.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
-  },
-};
-
-export const MergeDialog: Story = {
-  args: {
-    mergeBranch: projectBranchesFeatureFixture,
-    previewCounts: { added: 2, changed: 3, conflicted: 1, removed: 1 },
-  },
-  play: async () => {
-    const dialog = await within(document.body).findByRole("dialog", {
-      name: "Merge feature-checkout",
-    });
-    const inDialog = within(dialog);
-    await expect(inDialog.getByText(/2 added/)).toBeInTheDocument();
-    await expect(inDialog.getByText(/3 changed/)).toBeInTheDocument();
-    await expect(inDialog.getByText(/1 conflicted/)).toBeInTheDocument();
-    await expect(inDialog.getByRole("button", { name: "Merge branch" })).toBeEnabled();
-    await expect(inDialog.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-  },
-};
-
-export const Creating: Story = {
-  args: { name: "checkout", isCreating: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Creating the branch")).toBeInTheDocument();
-  },
-};
-
-export const Merging: Story = {
-  tags: ["!autodocs"],
-  args: {
-    mergeBranch: projectBranchesFeatureFixture,
-    previewCounts: { added: 2, changed: 3, conflicted: 0, removed: 0 },
-    isMerging: true,
-  },
-  play: async () => {
-    const dialog = await within(document.body).findByRole("dialog", {
-      name: "Merge feature-checkout",
-    });
-    await expect(within(dialog).getByText("Merging the branch")).toBeInTheDocument();
-  },
-};
-
-export const MergeDialogLoading: Story = {
-  args: {
-    mergeBranch: projectBranchesFeatureFixture,
-    isMergePreviewLoading: true,
-  },
-};
-
-/** The dialog stays open until the branch is synced, which takes minutes for a large one. */
-export const SyncDialogRunning: Story = {
-  // An open dialog that cannot be closed would cover the documentation page.
-  tags: ["!autodocs"],
-  args: {
-    syncBranch: projectBranchesFeatureFixture.name,
-    isSyncing: true,
-  },
-  play: async () => {
-    const dialog = await within(document.body).findByRole("alertdialog", {
-      name: "Sync feature-checkout from its parent?",
-    });
-    const inDialog = within(dialog);
-    await expect(inDialog.getByText("Syncing feature-checkout")).toBeInTheDocument();
-    await expect(inDialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
-  },
-};
-
-export const DeleteDialog: Story = {
-  args: {
-    deleteBranch: projectBranchesFeatureFixture.name,
-    onConfirmDelete: fn(),
-  },
-  play: async ({ args }) => {
-    const dialog = await within(document.body).findByRole("alertdialog", {
-      name: "Delete feature-checkout?",
-    });
-    const inDialog = within(dialog);
-    await expect(inDialog.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-    await userEvent.click(inDialog.getByRole("button", { name: "Delete branch" }));
-    await expect(args.onConfirmDelete).toHaveBeenCalledOnce();
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search branches" }), "lena check");
+    await expect(await canvas.findByText("No branches match “lena check”")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("radio", { name: "All" }));
+    await waitFor(() => expect(canvas.queryByText("iOS release")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("link", { name: "Checkout" })).toBeInTheDocument();
+    // The branch it came from stays, so that its place can be seen.
+    await expect(canvas.getByText("main")).toBeInTheDocument();
   },
 };
 
 export const ReadOnly: Story = {
-  args: {
-    canManage: false,
-  },
+  args: { actions: null },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: "Create branch" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Merge" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Protect")).not.toBeInTheDocument();
-    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
+    for (const name of ["New branch", "Sync", "Merge"]) {
+      await expect(canvas.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+    await expect(canvas.getByText(/Ask an admin/)).toBeInTheDocument();
+    const menu = await openMenu(canvas, "Checkout");
+    await expect(menu.getByRole("menuitem", { name: "Open files" })).toBeInTheDocument();
+    await expect(menu.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
   },
 };
 
 export const ConnectedTmsUnavailable: Story = {
-  args: {
-    isProviderProject: true,
-    branches: [],
-  },
+  args: { isProviderProject: true, branches: [] },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Version branches are available on native projects."),
-    ).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Create branch" })).not.toBeInTheDocument();
+    await expect(canvas.getByText("Branches live in your TMS")).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "New branch" })).not.toBeInTheDocument();
   },
 };
 
-export const Loading: Story = {
-  args: {
-    isLoading: true,
-    branches: [],
+export const Loading: Story = { args: { isLoading: true, branches: [] } };
+
+/** What shows while the page loads stays where it is once the data is there. */
+export const LoadsWithoutJumps: Story = {
+  render: (args) => (
+    <LoadsInPlace>
+      {(isLoading) => <BranchesPage {...args} {...(isLoading ? Loading.args : null)} />}
+    </LoadsInPlace>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectToLoadInPlace(canvasElement, {
+      selectors: ["h1", "input[type=search]", "main ul > li ul > li"],
+      loadedText: "Checkout",
+    });
   },
 };
 
 export const Empty: Story = {
-  args: {
-    branches: [],
-  },
+  args: { branches: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("This project has no version branches yet.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Create branch" })).toBeDisabled();
+    await expect(canvas.getByText("No branches yet")).toBeInTheDocument();
   },
 };
 
 export const LoadError: Story = {
   args: {
-    isError: true,
-    errorMessage: "The branches API returned a 500.",
+    loadError: { description: "The branches API returned a 500.", onRetry: fn() },
     branches: [],
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("The branches API returned a 500.")).toBeInTheDocument();
-  },
-};
-
-export const OpenMergeFromRow: Story = {
-  args: {
-    onOpenMerge: fn(),
-  },
   play: async ({ canvas, args }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Merge" }));
-    await expect(args.onOpenMerge).toHaveBeenCalledWith(projectBranchesFeatureFixture);
+    await expect(canvas.getByText("The branches API returned a 500.")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await expect(args.loadError!.onRetry).toHaveBeenCalledOnce();
   },
 };
 
-/** Each failure is where the action was: under the form, and in the branch's row. */
+/** The failure is under the row of the branch whose protection didn't change. */
 export const NotSaved: Story = {
   args: {
-    name: "checkout",
-    createFailure: (
-      <FailureNotice
-        title="Couldn't create the branch"
-        reason="A branch named checkout already exists. Choose another name."
-        onDismiss={noop}
-      />
-    ),
-    protectFailure: {
-      branchName: projectBranchesFeatureFixture.name,
-      notice: (
+    rowFailure: ({ id }) =>
+      id === projectBranchesFeatureFixture.id ? (
         <FailureNotice
           title="Couldn't change the protection"
           reason="Only project managers can protect a branch."
           onDismiss={noop}
         />
-      ),
-    },
+      ) : null,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("alert")).toHaveLength(2);
-  },
-};
-
-export const DeleteRefused: Story = {
-  args: {
-    deleteBranch: projectBranchesFeatureFixture.name,
-    deleteError: "This branch has child branches. Delete or merge them first.",
-  },
-  play: async ({ canvasElement }) => {
-    const dialog = within(canvasElement.ownerDocument.body);
-    await expect(await dialog.findByRole("alert")).toHaveTextContent("has child branches");
+    await expect(canvas.getAllByRole("alert")).toHaveLength(1);
   },
 };
 
@@ -299,21 +259,33 @@ export const DeleteRefused: Story = {
 export const JustChanged: Story = {
   args: {
     branches: [
-      projectBranchesMainFixture,
-      projectBranchesFeatureFixture,
+      ...projectBranchesFixture,
       { ...projectBranchesFeatureFixture, id: "branch_old", name: "old-pricing", title: null },
     ],
-    done: {
-      show: noop,
-      labelAt: (name) => (name === projectBranchesFeatureFixture.name ? "Synced" : null),
-      markAt: (name) =>
-        name === projectBranchesFeatureFixture.name ? <DoneMark>Synced</DoneMark> : null,
-    },
-    deletedMarkAt: (name) => (name === "old-pricing" ? <DoneMark>Deleted</DoneMark> : null),
+    isRemoved: (id) => id === "branch_old",
+    markAt: (id) =>
+      id === projectBranchesFeatureFixture.id ? (
+        <DoneMark>Synced</DoneMark>
+      ) : id === "branch_old" ? (
+        <DoneMark>Deleted</DoneMark>
+      ) : null,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Synced")).toBeInTheDocument();
-    const deleted = canvas.getByText("Deleted").closest("li")!;
-    await expect(within(deleted).queryByRole("button")).not.toBeInTheDocument();
+    await expect(rowOf(canvas, "old-pricing").queryByRole("button")).not.toBeInTheDocument();
+  },
+};
+
+/** The longest and oddest values that the server takes. */
+export const WorstCase: Story = {
+  parameters: { phone: { firstRow: "[data-list-row]" } },
+  args: {
+    branches: projectBranchesWorstCaseFixture,
+    markAt: (id) => (id === "worst_long" ? <DoneMark>Synced</DoneMark> : null),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("button", { name: "Merge" })[0]!).toHaveAccessibleDescription(
+      "Merge or delete the 11 branches made from it first",
+    );
   },
 };

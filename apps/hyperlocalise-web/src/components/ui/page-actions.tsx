@@ -86,6 +86,8 @@ export function PageActions({ children }: { children: ReactNode }) {
   return (
     <div
       data-slot="page-actions"
+      // Without a bar the buttons stay on a phone too, and the line they are in makes room.
+      data-no-bar={bar === undefined || undefined}
       className={cn(
         "flex max-w-full flex-wrap items-center gap-2 empty:hidden",
         // On the server nobody knows the width yet, so don't show them here first.

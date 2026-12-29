@@ -443,6 +443,11 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update for admins: AI features have stopped; the workspace's name is shown above",
   },
+  autoTopupFailed: {
+    defaultMessage: "Auto top-up couldn't buy more AI credit",
+    id: "e/BhBU2yT3",
+    description: "Inbox update for admins; the workspace's name is shown above",
+  },
   planRequested: {
     defaultMessage: "Someone asks for a bigger plan",
     id: "qimDxzAzt+",

@@ -93,11 +93,12 @@ func (p *BedrockProvider) Translate(ctx context.Context, req Request) (string, e
 		return "", fmt.Errorf("bedrock provider: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
-	text, usage, err := responseTextFromBedrock(body)
+	text, usage, err := responseTextFromBedrock(ctx, body)
+	// An empty answer costs tokens too, so they are counted before it is refused.
+	SetUsage(ctx, usage)
 	if err != nil {
 		return "", fmt.Errorf("bedrock provider response: %w", err)
 	}
-	SetUsage(ctx, usage)
 
 	return text, nil
 }
@@ -132,7 +133,8 @@ type bedrockConverseResponse struct {
 			} `json:"content"`
 		} `json:"message"`
 	} `json:"output"`
-	Usage bedrockTokenUsage `json:"usage"`
+	StopReason string            `json:"stopReason"`
+	Usage      bedrockTokenUsage `json:"usage"`
 }
 
 type bedrockTokenUsage struct {
@@ -143,21 +145,15 @@ type bedrockTokenUsage struct {
 	CacheWriteInputTokensCount int `json:"cacheWriteInputTokensCount"`
 }
 
-func responseTextFromBedrock(body []byte) (string, Usage, error) {
+// responseTextFromBedrock returns the usage next to the error when the answer is empty.
+func responseTextFromBedrock(ctx context.Context, body []byte) (string, Usage, error) {
 	var resp bedrockConverseResponse
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return "", Usage{}, fmt.Errorf("decode response: %w", err)
 	}
 
-	builder := strings.Builder{}
-	for _, block := range resp.Output.Message.Content {
-		builder.WriteString(block.Text)
-	}
+	setResponseInfo(ctx, ResponseInfo{StopReason: resp.StopReason})
 
-	text := strings.TrimSpace(builder.String())
-	if text == "" {
-		return "", Usage{}, fmt.Errorf("no text generated")
-	}
 	rawUsage, _ := json.Marshal(resp.Usage)
 	usage := NormalizeUsage(Usage{
 		InputTokens:           resp.Usage.InputTokens,
@@ -167,6 +163,16 @@ func responseTextFromBedrock(body []byte) (string, Usage, error) {
 		CacheWriteInputTokens: resp.Usage.CacheWriteInputTokensCount,
 		RawProviderUsage:      json.RawMessage(rawUsage),
 	}, UsageTotalFallbackInputOutput)
+
+	builder := strings.Builder{}
+	for _, block := range resp.Output.Message.Content {
+		builder.WriteString(block.Text)
+	}
+
+	text := strings.TrimSpace(builder.String())
+	if text == "" {
+		return "", usage, responseErrorf(FailureEmptyAnswer, "no text generated")
+	}
 
 	return text, usage, nil
 }

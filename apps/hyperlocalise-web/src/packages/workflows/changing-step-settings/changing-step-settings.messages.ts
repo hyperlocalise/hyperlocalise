@@ -1036,6 +1036,12 @@ export const changingStepSettingsMessages = defineMessages({
     id: "8bfWDHVAiv",
     description: "Help text under the path template setting",
   },
+  contentSyncCommitMessageHelp: {
+    defaultMessage:
+      "Also the title of new pull or merge requests. One that is already open keeps its title.",
+    id: "fBZdlXq3Sf",
+    description: "Help text under the commit message setting of the content sync action",
+  },
   localizationPickProject: {
     defaultMessage: "Choose a project",
     id: "oxzB/oMCuE",

@@ -102,6 +102,51 @@ export const Panel: Story = {
   ),
 };
 
+/** What an AI model left in a saved translation by mistake. It is a warning: a person decides. */
+export const StrayText: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Text>Verlauf wird geladen 加载</Text>
+      <ContentEditorEditorFormatChecksSection
+        formatChecks={[
+          {
+            id: "qa-stray-text",
+            label: "Stray text",
+            message:
+              "Target has Han characters, which neither the target language nor the source uses.",
+            status: "warn",
+            category: "qa",
+            relatedTokens: ["Han"],
+          },
+        ]}
+        isLoading={false}
+      />
+    </Rows>
+  ),
+};
+
+/** A space that the translation dropped beside a tag, so two words touch. */
+export const SpacesAroundTags: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Text>{"Upgrade unter<link>Abrechnung</link>"}</Text>
+      <ContentEditorEditorFormatChecksSection
+        formatChecks={[
+          {
+            id: "qa-tag-spaces",
+            label: "Spaces around tags",
+            message: "The spaces around tags differ from the source: missing space before <link>.",
+            status: "warn",
+            category: "qa",
+            relatedTokens: ["<link>"],
+          },
+        ]}
+        isLoading={false}
+      />
+    </Rows>
+  ),
+};
+
 export const PanelLoading: Story = {
   render: () => <ContentEditorEditorFormatChecksSection formatChecks={[]} isLoading />,
 };

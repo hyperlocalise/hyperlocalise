@@ -28,6 +28,7 @@ import { DomainResearchEmpty } from "@/packages/domains/researching-domains/doma
 import { ResearchLocalePicker } from "@/packages/domains/researching-domains/research-locale-picker";
 import { DomainPageHeader } from "@/packages/domains/tracking-domains/domain-page-header";
 import { DomainStatusBadge } from "@/packages/domains/tracking-domains/domain-status-badge";
+import { ListPageSkeleton } from "@/packages/workspace/loading-pages/page-skeleton";
 
 import { DomainResearchContext } from "./domain-research-context";
 import { DomainResearchMissingDomain } from "./domain-research-missing-domain";
@@ -89,13 +90,7 @@ export function DomainResearchShell({
   }, [canonicalHref, router]);
 
   if (research.isPending) {
-    return (
-      <PageShell>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
-      </PageShell>
-    );
+    return <ListPageSkeleton />;
   }
 
   // A failed refresh keeps the loaded research on screen; only a failed first load has none.
@@ -145,46 +140,45 @@ export function DomainResearchShell({
   return (
     <PageShell spacing="3u" data-testid="page-domain">
       <DomainPageHeader
-        titleVisibility="visible"
-        title={domain.domainKey}
+        domainKey={domain.domainKey}
         badge={<DomainStatusBadge status={domain.status} />}
-      />
+      >
+        {/* The deep audit covers every locale it finds, so the picker does not apply. */}
+        {surface !== "audit" && locale ? (
+          <ResearchLocalePicker
+            locales={domain.locales}
+            localeId={locale.id}
+            onLocaleChange={changeLocale}
+            onEditLocales={canOpenEditLocales ? () => setEditLocalesOpen(true) : undefined}
+          />
+        ) : showNoLocalesState ? (
+          <DomainResearchEmpty
+            title={<FormattedMessage {...messages.noLocalesTitle} />}
+            description={<FormattedMessage {...messages.noLocalesDescription} />}
+            action={
+              canOpenEditLocales ? (
+                <Button type="button" size="sm" onClick={() => setEditLocalesOpen(true)}>
+                  <FormattedMessage {...messages.editLocales} />
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : null}
 
-      {/* The deep audit covers every locale it finds, so the picker does not apply. */}
-      {surface !== "audit" && locale ? (
-        <ResearchLocalePicker
-          locales={domain.locales}
-          localeId={locale.id}
-          onLocaleChange={changeLocale}
-          onEditLocales={canOpenEditLocales ? () => setEditLocalesOpen(true) : undefined}
-        />
-      ) : showNoLocalesState ? (
-        <DomainResearchEmpty
-          title={<FormattedMessage {...messages.noLocalesTitle} />}
-          description={<FormattedMessage {...messages.noLocalesDescription} />}
-          action={
-            canOpenEditLocales ? (
-              <Button type="button" size="sm" onClick={() => setEditLocalesOpen(true)}>
-                <FormattedMessage {...messages.editLocales} />
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : null}
-
-      {!isVerified ? (
-        <DomainResearchEmpty
-          title={<FormattedMessage {...sharedMessages.pendingTitle} />}
-          description={<FormattedMessage {...sharedMessages.pendingDescription} />}
-        />
-      ) : !needsResearch ? (
-        <DomainResearchContext value={context}>{children}</DomainResearchContext>
-      ) : catalog && locale ? (
-        // The key makes every view start fresh in another locale.
-        <DomainResearchContext value={context} key={`${linkedDomainId}-${locale.id}`}>
-          {children}
-        </DomainResearchContext>
-      ) : null}
+        {!isVerified ? (
+          <DomainResearchEmpty
+            title={<FormattedMessage {...sharedMessages.pendingTitle} />}
+            description={<FormattedMessage {...sharedMessages.pendingDescription} />}
+          />
+        ) : !needsResearch ? (
+          <DomainResearchContext value={context}>{children}</DomainResearchContext>
+        ) : catalog && locale ? (
+          // The key makes every view start fresh in another locale.
+          <DomainResearchContext value={context} key={`${linkedDomainId}-${locale.id}`}>
+            {children}
+          </DomainResearchContext>
+        ) : null}
+      </DomainPageHeader>
 
       {canOpenEditLocales && linkedDomain ? (
         <WorkspaceAddDomainDialog

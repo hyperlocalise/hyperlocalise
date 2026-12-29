@@ -365,7 +365,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 }))}
                 locales={localeRows.map(toOption)}
                 checks={checkRows.map(toOption)}
-                total={findingsQuery.data?.pages[0]?.total}
                 onChange={(key, value) => pageStore.setFilter(key, value)}
                 onClear={() => pageStore.clearFilters()}
               />

@@ -23,6 +23,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 export type FileLabelProps = FileKindIconProps & {
   /** Makes the name a link: `<Link href="…" />`. */
   render?: React.ReactElement<React.ComponentProps<"a">>;
+  /** The link covers the whole item of a `List` with `itemHover`, so a click anywhere opens the file. */
+  linkFillsItem?: boolean;
   /** Shown instead of the folder, such as a size. */
   detail?: React.ReactNode;
   /** More about the file, below its name and folder. */
@@ -38,6 +40,7 @@ export function FileLabel({
   format,
   size = "medium",
   render,
+  linkFillsItem = false,
   detail,
   children,
 }: FileLabelProps) {
@@ -77,7 +80,12 @@ export function FileLabel({
               ? React.cloneElement(render, {
                   // The two parts would be read as two words.
                   "aria-label": name,
-                  className: `${nameClassName} underline-offset-4 hover:underline`,
+                  className: cn(
+                    nameClassName,
+                    linkFillsItem
+                      ? "outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                      : "underline-offset-4 hover:underline",
+                  ),
                   children: nameParts,
                 })
               : nameParts}

@@ -50,6 +50,8 @@ import {
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 
+import { LIST_PAGE_SIZE, ListEnd, type ListEndProps } from "./list-end";
+import type { ListEndThings } from "./list-end.messages";
 import { NoValue } from "./no-value";
 import { groupedTableMessages as messages } from "./grouped-table.messages";
 import { TableColumnHead, TableColumnWidths, useTableColumnControls } from "./table-column-head";
@@ -184,6 +186,10 @@ export type GroupedTableGroup<T> = {
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
+  /** Rows that `onLoadMore` adds, for the words on its button. */
+  pageSize?: number;
+  /** Shows only the first rows, after they are sorted. */
+  limit?: number;
 };
 
 /** For a row without a menu in a list where others have one. */
@@ -232,6 +238,7 @@ export function GroupedTable<T>({
   onRowClick,
   isCurrentRow,
   onPhones = "rows",
+  things,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -264,6 +271,8 @@ export function GroupedTable<T>({
    * table slides, and the name stays.
    */
   onPhones?: "rows" | "columns";
+  /** What the list holds. A list on a page says it, so that it ends with how many there are. */
+  things?: ListEndThings;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -297,10 +306,16 @@ export function GroupedTable<T>({
     ? columns.find((column) => column.id === localSort.columnId)?.sortValue
     : undefined;
   const sorted = groups.map((group) =>
-    localSort && sortValue
+    (localSort && sortValue
       ? sortRowsBy(group.items, sortValue, localSort.descending, intl.locale)
-      : group.items,
+      : group.items
+    ).slice(0, group.limit),
   );
+  const canShowMore = (group: GroupedTableGroup<T>) =>
+    group.query.isSuccess &&
+    !group.query.isLoading &&
+    Boolean(group.onLoadMore) &&
+    (group.hasMore || group.items.length > (group.limit ?? Infinity));
   const select = useRangeSelection({
     ids: selection
       ? sorted
@@ -311,6 +326,22 @@ export function GroupedTable<T>({
     selectedCount: selection?.selectedIds.size ?? 0,
     onSelect: (ids, selected) => selection?.onSelect(ids, selected),
   });
+
+  const [onlyGroup] = groups;
+  const end = showGroupHeaders ? (
+    things && groups.every(({ query }) => query.isSuccess) ? (
+      <ListEnd things={things} shown={groups.reduce((total, { count }) => total + count, 0)} />
+    ) : null
+  ) : onlyGroup?.query.isSuccess && (things || canShowMore(onlyGroup)) ? (
+    <ListEnd
+      things={things}
+      shown={sorted[0]!.length}
+      total={onlyGroup.count}
+      step={onlyGroup.pageSize}
+      onShowMore={canShowMore(onlyGroup) ? onlyGroup.onLoadMore : undefined}
+      isLoadingMore={onlyGroup.isLoadingMore}
+    />
+  ) : null;
 
   const list = (
     <Rows spacing="1.5u">
@@ -326,11 +357,6 @@ export function GroupedTable<T>({
           description: group.emptyDescription,
           action: group.emptyAction,
         };
-        const showLoadMore =
-          group.query.isSuccess &&
-          !group.query.isLoading &&
-          group.hasMore &&
-          Boolean(group.onLoadMore);
 
         return (
           <Box
@@ -506,20 +532,16 @@ export function GroupedTable<T>({
                       compact={hasItems}
                     />
                   ) : null}
-                  {showLoadMore ? (
+                  {showGroupHeaders && canShowMore(group) ? (
                     <TableRow>
                       <TableCell colSpan={columnCount}>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          shape="pill"
-                          onClick={group.onLoadMore}
-                          pending={group.isLoadingMore}
-                          pendingLabel={<FormattedMessage {...messages.loadingMore} />}
-                        >
-                          <FormattedMessage {...messages.loadMore} />
-                        </Button>
+                        <ListEnd
+                          shown={items.length}
+                          total={group.count}
+                          step={group.pageSize}
+                          onShowMore={group.onLoadMore}
+                          isLoadingMore={group.isLoadingMore}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : null}
@@ -529,6 +551,7 @@ export function GroupedTable<T>({
           </Box>
         );
       })}
+      {end}
     </Rows>
   );
 
@@ -607,6 +630,8 @@ export function ListTable<T>({
   isLoading = false,
   isPartial = false,
   isRefreshing = false,
+  resetKey = "",
+  serverPages,
   ...props
 }: Omit<ComponentProps<typeof GroupedTable<T>>, "groups" | "showGroupHeaders" | "table"> & {
   rows: readonly T[];
@@ -615,8 +640,18 @@ export function ListTable<T>({
   isPartial?: boolean;
   /** Newer rows are on their way, while these still show. */
   isRefreshing?: boolean;
+  /** Names the search and filters. When it changes, the list starts with its first rows again. */
+  resetKey?: string;
+  /** For a list that asks the server for its next rows. Leave `onShowMore` out when all are here. */
+  serverPages?: Pick<ListEndProps, "step" | "onShowMore" | "isLoadingMore"> & { total: number };
   table: TableLayoutState;
 }) {
+  const [more, setMore] = useState({ resetKey, count: 0 });
+  // A list on a page shows its first rows, and more when people ask.
+  const limit =
+    props.things && !serverPages
+      ? LIST_PAGE_SIZE + (more.resetKey === resetKey ? more.count : 0)
+      : undefined;
   return (
     <GroupedTable
       {...props}
@@ -625,12 +660,15 @@ export function ListTable<T>({
         {
           id: "rows",
           title: props.ariaLabel,
-          count: rows.length,
+          count: serverPages?.total ?? rows.length,
           items: [...rows],
           query: { isLoading, isError: false, isSuccess: !isLoading, error: null },
           emptyTitle: "",
-          hasMore: isPartial,
-          isLoadingMore: isRefreshing,
+          hasMore: isPartial || Boolean(serverPages?.onShowMore),
+          isLoadingMore: serverPages?.isLoadingMore ?? isRefreshing,
+          limit,
+          pageSize: serverPages?.step,
+          onLoadMore: limit ? () => setMore({ resetKey, count: limit }) : serverPages?.onShowMore,
         },
       ]}
     />

@@ -29,15 +29,13 @@ import {
 export function tmEntryViewFormat(memoryId: string): SavedViewFormat<TmEntryListUrlState> {
   return {
     write: (state) => ({
-      ...Object.fromEntries(
-        buildTmEntryListSearchParams({ ...state, cursor: undefined, entry: undefined }),
-      ),
+      ...Object.fromEntries(buildTmEntryListSearchParams({ ...state, entry: undefined })),
       ...(state.importBatchId ? { memoryId } : {}),
     }),
     read: (saved) => {
       const state = parseTmEntryListSearchParams(savedViewSearchParams(saved));
       if (state.importBatchId && saved.memoryId !== memoryId) return null;
-      return { ...state, cursor: undefined, entry: undefined };
+      return { ...state, entry: undefined };
     },
   };
 }

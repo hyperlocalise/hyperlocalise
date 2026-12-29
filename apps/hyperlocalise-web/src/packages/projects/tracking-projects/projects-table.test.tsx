@@ -148,9 +148,8 @@ describe("ProjectsTable", () => {
 
     expect(onDeleteProject).toHaveBeenCalledWith(project);
   });
-  it("shows numeric counts with a working jobs link and loads more within its group", async () => {
+  it("shows numeric counts with a working jobs link", async () => {
     const user = userEvent.setup();
-    const onLoadMore = vi.fn();
     const onOpenProject = vi.fn();
     renderWithIntl(
       <ProjectsList>
@@ -164,8 +163,6 @@ describe("ProjectsTable", () => {
           isDeletingProject={false}
           groupLabel="Other projects"
           totalCount={15}
-          hasMore
-          onLoadMore={onLoadMore}
           onOpenProject={onOpenProject}
         />
       </ProjectsList>,
@@ -180,8 +177,6 @@ describe("ProjectsTable", () => {
     for (const link of jobLinks) {
       expect(link).toHaveAttribute("href", "/org/acme/projects/project_native/jobs");
     }
-    await user.click(screen.getByRole("button", { name: "Load more" }));
-    expect(onLoadMore).toHaveBeenCalledOnce();
     await user.click(screen.getByRole("link", { name: "Hyperlocalise Web" }));
     expect(onOpenProject).toHaveBeenCalledWith("project_native");
   });

@@ -234,7 +234,7 @@ function DoneStep({ title, result }: { title: string; result?: string | null }) 
           <DoneIcon className="size-4" aria-hidden />
         </IconTile>
         <Row spacing="1u" spacingY="0" alignY="baseline" wrap="wrap" constrainChildren={false}>
-          <Title tagName="h2" id={titleId} typographyRole="row-title" tone="content">
+          <Title tagName="h3" id={titleId} typographyRole="row-title" tone="content">
             {title}
           </Title>
           {result ? (
@@ -281,7 +281,7 @@ function OpenStep({
             <StepIcon className="size-4" aria-hidden />
           </IconTile>
           <Box flexSize="fill">
-            <Title tagName="h2" id={titleId} typographyRole="row-title" tone="content">
+            <Title tagName="h3" id={titleId} typographyRole="row-title" tone="content">
               {title}
             </Title>
             <Text size="small" tone="subtle" wrapStyle="pretty">

@@ -181,6 +181,9 @@ export const env = createEnv({
     /** Autumn secret key for server-side usage tracking. */
     AUTUMN_API_KEY: z.string().min(1).optional(),
 
+    /** Signs what Autumn sends to `/api/webhooks/autumn`. Without it those deliveries are refused. */
+    AUTUMN_WEBHOOK_SECRET: z.string().min(1).optional(),
+
     /** Optional Autumn API URL override, for a local stand-in. */
     AUTUMN_API_URL: z.url().optional(),
 
@@ -490,6 +493,7 @@ export const env = createEnv({
     SLACK_CONNECT_HOST_USER_IDS: process.env.SLACK_CONNECT_HOST_USER_IDS,
     SLACK_CONNECT_CHANNEL_PREFIX: process.env.SLACK_CONNECT_CHANNEL_PREFIX,
     AUTUMN_API_KEY: process.env.AUTUMN_API_KEY,
+    AUTUMN_WEBHOOK_SECRET: process.env.AUTUMN_WEBHOOK_SECRET,
     AUTUMN_API_URL: process.env.AUTUMN_API_URL,
     AUTUMN_PLAN_CHECK_CACHE_MS: process.env.AUTUMN_PLAN_CHECK_CACHE_MS,
     AI_CREDIT_IMAGE_MODEL_ID:

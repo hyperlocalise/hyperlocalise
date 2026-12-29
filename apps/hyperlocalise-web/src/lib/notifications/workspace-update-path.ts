@@ -33,6 +33,7 @@ export function workspaceUpdatePath(
   switch (type) {
     case "ai_credit_low":
     case "ai_credit_used_up":
+    case "auto_topup_failed":
       return buildPlanUsageHref(organizationSlug);
     case "plan_change_requested":
       return buildAvailablePlansHref(organizationSlug);

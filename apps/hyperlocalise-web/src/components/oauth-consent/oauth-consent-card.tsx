@@ -26,7 +26,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { brandLogomarkLightModeSvgSrc } from "@/lib/brand/brand-assets";
+import {
+  brandLogomarkDarkModeSvgSrc,
+  brandLogomarkLightModeSvgSrc,
+} from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
 
 import { oauthConsentCardMessages } from "./oauth-consent-card.messages";
@@ -56,14 +59,17 @@ export function OauthPartnerLogoMark({
  */
 export function OauthConsentCard({
   partnerLogoSrc,
-  partnerLogoAlt,
+  partnerLogoAlt = "",
+  partnerIcon,
   title,
   description,
   status,
   children,
-}: {
-  partnerLogoSrc: string;
-  partnerLogoAlt: string;
+}: (
+  | { partnerLogoSrc: string; partnerLogoAlt: string; partnerIcon?: undefined }
+  /** For an app whose logo we do not have. */
+  | { partnerLogoSrc?: undefined; partnerLogoAlt?: undefined; partnerIcon: ReactNode }
+) & {
   title: ReactNode;
   description?: ReactNode;
   /** Replaces the connector line between the marks, such as a spinner or a check. */
@@ -76,13 +82,17 @@ export function OauthConsentCard({
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-resting">
         <Box display="flex" alignY="center" alignX="center" spacing="1.5u" paddingBottom="2u">
           <OauthPartnerLogoMark>
-            <Image
-              src={partnerLogoSrc}
-              alt={partnerLogoAlt}
-              width={32}
-              height={32}
-              className="size-full object-contain"
-            />
+            {partnerLogoSrc ? (
+              <Image
+                src={partnerLogoSrc}
+                alt={partnerLogoAlt}
+                width={32}
+                height={32}
+                className="size-full object-contain"
+              />
+            ) : (
+              partnerIcon
+            )}
           </OauthPartnerLogoMark>
           {status ?? <span aria-hidden className="h-px w-6 shrink-0 bg-border" />}
           <OauthPartnerLogoMark>
@@ -91,17 +101,24 @@ export function OauthConsentCard({
               alt={intl.formatMessage(oauthConsentCardMessages.hyperlocaliseLogoAlt)}
               width={32}
               height={32}
-              className="size-full object-contain"
+              className="size-full object-contain dark:hidden"
+            />
+            <Image
+              src={brandLogomarkDarkModeSvgSrc}
+              alt={intl.formatMessage(oauthConsentCardMessages.hyperlocaliseLogoAlt)}
+              width={32}
+              height={32}
+              className="hidden size-full object-contain dark:block"
             />
           </OauthPartnerLogoMark>
         </Box>
 
         <Rows spacing="0.5u" textAlign="center">
-          <Title tagName="h1" typographyRole="page-title">
+          <Title tagName="h1" typographyRole="page-title" breakBehavior="word">
             {title}
           </Title>
           {description ? (
-            <Text size="small" tone="subtle">
+            <Text size="small" tone="subtle" wrapStyle="pretty">
               {description}
             </Text>
           ) : null}

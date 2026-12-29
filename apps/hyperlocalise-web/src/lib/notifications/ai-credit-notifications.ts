@@ -14,6 +14,7 @@ import { Autumn, AutumnError } from "autumn-js";
 import { sql } from "drizzle-orm";
 
 import { AUTUMN_API_VERSION, MIN_AI_CREDIT_BALANCE_USD } from "@/lib/billing/ai-features";
+import { autoTopupIsComing } from "@/lib/billing/auto-topup";
 import { getAutumnApiUrl, getAutumnSecretKey } from "@/lib/billing/autumn-config";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { AI_CREDIT_WARNING_PERCENT } from "@/lib/billing/plan-usage";
@@ -64,7 +65,13 @@ function createAutumnReader(secretKey: string): ReadAiCredit {
       },
       { signal },
     );
-    return aiCreditState({ allowed, balance }, now);
+    const state = aiCreditState({ allowed, balance }, now);
+    // Credit that tops itself up doesn't run out. When a top-up fails, admins hear of that instead.
+    return state &&
+      state.level !== "enough" &&
+      (await autoTopupIsComing(organizationId, secretKey, signal))
+      ? { ...state, level: "enough" }
+      : state;
   };
 }
 

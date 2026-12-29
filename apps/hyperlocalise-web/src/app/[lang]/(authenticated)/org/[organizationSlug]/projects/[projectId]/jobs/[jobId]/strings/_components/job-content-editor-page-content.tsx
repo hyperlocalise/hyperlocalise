@@ -21,7 +21,6 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -73,6 +72,7 @@ import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
 } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
+import { ContentEditorPageLoading } from "@/packages/content-editor/arranging-panels/page-loading";
 import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
@@ -646,24 +646,9 @@ export function JobContentEditorPageContent({
   if (!hasFileReference) {
     if (defaultFileQuery.isLoading) {
       return (
-        <ProjectPageShell>
-          <Box
-            display="flex"
-            minHeight="section"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="surface"
-            padding="2u"
-          >
-            <Spinner />
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-            </TypographyP>
-          </Box>
-        </ProjectPageShell>
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
       );
     }
 
@@ -700,24 +685,9 @@ export function JobContentEditorPageContent({
     }
 
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />}
+      />
     );
   }
 
@@ -744,24 +714,9 @@ export function JobContentEditorPageContent({
       (!selectedTargetLocale && jobLocalesQuery.isLoading)
     ) {
       return (
-        <ProjectPageShell>
-          <Box
-            display="flex"
-            minHeight="section"
-            alignY="center"
-            alignX="center"
-            spacing="1u"
-            borderRadius="medium"
-            border="standard"
-            background="surface"
-            padding="2u"
-          >
-            <Spinner />
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-            </TypographyP>
-          </Box>
-        </ProjectPageShell>
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
       );
     }
 
@@ -778,16 +733,20 @@ export function JobContentEditorPageContent({
       );
     }
 
-    if (!sourceLocale || !selectedTargetLocale) {
+    if (!sourceLocale) {
+      return (
+        <ContentEditorPageLoading
+          label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+        />
+      );
+    }
+
+    if (!selectedTargetLocale) {
       return (
         <ProjectPageShell>
           <Box borderRadius="medium" border="standard" background="surface" padding="2u">
             <TypographyP size="small" tone="subtle">
-              {!sourceLocale ? (
-                <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-              ) : (
-                <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTask} />
-              )}
+              <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTask} />
             </TypographyP>
           </Box>
         </ProjectPageShell>
@@ -898,24 +857,9 @@ export function JobContentEditorPageContent({
 
   if (targetFileQuery.isLoading || projectQuery.isLoading) {
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+      />
     );
   }
 
@@ -991,24 +935,9 @@ export function JobContentEditorPageContent({
 
   if (!sourceLocale) {
     return (
-      <ProjectPageShell>
-        <Box
-          display="flex"
-          minHeight="section"
-          alignY="center"
-          alignX="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="surface"
-          padding="2u"
-        >
-          <Spinner />
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
-          </TypographyP>
-        </Box>
-      </ProjectPageShell>
+      <ContentEditorPageLoading
+        label={<FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />}
+      />
     );
   }
 

@@ -1,0 +1,13 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "straytext",
+    srcs = ["straytext.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/straytext",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/filetranslation/promptctx",
+        "//internal/i18n/answercheck",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)

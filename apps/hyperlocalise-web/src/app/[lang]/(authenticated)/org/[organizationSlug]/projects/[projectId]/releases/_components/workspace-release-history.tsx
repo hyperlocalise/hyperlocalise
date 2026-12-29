@@ -17,7 +17,7 @@ import {
   ReleaseComparison,
   ReleaseNotFound,
 } from "@/packages/releases/comparing-releases/release-comparison";
-import type { ReleaseHistoryPosition } from "@/packages/releases/comparing-releases/release-comparisons";
+import type { ReleaseHistoryFilters } from "@/packages/releases/comparing-releases/release-comparisons";
 import { ReleaseHistory } from "@/packages/releases/comparing-releases/release-history";
 
 import type { DistributionsScope } from "./distributions-api";
@@ -27,28 +27,35 @@ import { ReleasesLoadState } from "./releases-load-state";
 export function WorkspaceReleaseHistory({
   scope,
   distributionId,
-  position,
-  onPositionChange,
+  filters,
+  onFiltersChange,
   onOpenRelease,
 }: {
   scope: DistributionsScope;
   distributionId: string;
-  /** Held by the caller, so it survives opening a comparison. */
-  position: ReleaseHistoryPosition;
-  onPositionChange: (position: ReleaseHistoryPosition) => void;
+  /** Held by the caller, so they survive opening a comparison. */
+  filters: ReleaseHistoryFilters;
+  onFiltersChange: (filters: ReleaseHistoryFilters) => void;
   onOpenRelease: (releaseId: string) => void;
 }) {
-  const { filters, cursors } = position;
-  const query = useReleaseHistoryQuery(scope, distributionId, filters, cursors.at(-1) ?? null);
-  if (query.isError || !query.data) {
+  const query = useReleaseHistoryQuery(scope, distributionId, filters);
+  if ((query.isError && !query.isFetchNextPageError) || !query.data) {
     return <ReleasesLoadState query={query} />;
   }
+  const { pages } = query.data;
+  const latest = pages.at(-1)!;
   return (
     <ReleaseHistory
-      page={query.data}
+      history={{
+        releases: pages.flatMap(({ releases }) => releases),
+        total: latest.total,
+        publishers: latest.publishers,
+      }}
       isRefreshing={query.isPlaceholderData}
-      position={position}
-      onPositionChange={onPositionChange}
+      filters={filters}
+      onFiltersChange={onFiltersChange}
+      onShowMore={query.hasNextPage ? () => void query.fetchNextPage() : undefined}
+      isLoadingMore={query.isFetchingNextPage}
       onOpenRelease={onOpenRelease}
     />
   );

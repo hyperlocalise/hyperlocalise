@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadingRows, LoadingText } from "@/components/ui/loading-shapes";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
@@ -359,18 +361,17 @@ function EditModeSidePanel({
   }
   if (isLoading || !detail) {
     return (
-      <Box
-        tagName="p"
-        display="flex"
-        alignY="center"
-        spacing="1u"
-        padding="2u"
-        textSize="small"
-        textTone="subtle"
-      >
-        <Spinner />
-        <FormattedMessage {...messages.loading} />
-      </Box>
+      <Rows spacing="2u">
+        <Box border="bottom" padding="2u">
+          <LoadingText label={null} lines={2} />
+        </Box>
+        <LoadingRows
+          label={<FormattedMessage {...messages.loading} />}
+          rows={5}
+          density="two-lines"
+          icon
+        />
+      </Rows>
     );
   }
 
@@ -789,10 +790,12 @@ function StringSearch({
       />
       <Box paddingTop="1u">
         {status === "loading" && results.length === 0 ? (
-          <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
-            <Spinner size="sm" />
-            <FormattedMessage {...messages.searching} />
-          </Row>
+          <LoadingRows
+            label={<FormattedMessage {...messages.searching} />}
+            rows={4}
+            density="two-lines"
+            flush
+          />
         ) : status === "error" ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...messages.searchFailed} />

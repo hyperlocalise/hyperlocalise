@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComparedReleases, ReleaseHistoryPage, ReleaseSummary } from "./release-comparisons";
+import type { ComparedReleases, ReleaseHistoryList, ReleaseSummary } from "./release-comparisons";
 
 export const ADA = { id: "user_1", name: "Ada Lovelace" };
 export const GRACE = { id: "user_2", name: "Grace Hopper" };
@@ -30,12 +30,11 @@ export const releaseFixture = (
 });
 
 /** The oldest three were published before the counts were recorded. */
-export const historyFixture: ReleaseHistoryPage = {
+export const historyFixture: ReleaseHistoryList = {
   releases: Array.from({ length: 20 }, (_, index) =>
     releaseFixture(24 - index, index > 16 ? { changes: null, publishedBy: null } : {}),
   ),
   total: 24,
-  nextCursor: 5,
   publishers: [ADA, GRACE],
 };
 

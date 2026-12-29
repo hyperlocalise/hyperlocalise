@@ -163,14 +163,15 @@ export const SearchAndFilter: Story = {
   play: async ({ canvas, userEvent }) => {
     const table = within(await canvas.findByRole("table", { name: "Projects" }));
     await expect(await table.findByRole("link", { name: "Mobile App" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("tab", { name: "Hyperlocalise" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Hyperlocalise" }));
     await expect(table.queryByRole("link", { name: "Mobile App" })).not.toBeInTheDocument();
     await expect(table.getByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     await userEvent.type(canvas.getByRole("searchbox", { name: "Search" }), "Product");
     await expect(table.getByRole("link", { name: "Product Docs" })).toBeInTheDocument();
     await expect(table.queryByRole("link", { name: "Marketing Site" })).not.toBeInTheDocument();
     await userEvent.clear(canvas.getByRole("searchbox", { name: "Search" }));
-    await userEvent.click(canvas.getByRole("tab", { name: "All" }));
+    await userEvent.click(canvas.getByRole("button", { name: "All" }));
   },
 };
 

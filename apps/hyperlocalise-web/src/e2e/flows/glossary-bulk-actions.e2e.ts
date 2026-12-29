@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { listEndText } from "../helpers/list-controls";
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -202,7 +204,7 @@ describe("glossary bulk actions", () => {
       );
       // The status chip counts concepts with a deprecated term.
       await page
-        .getByRole("group", { name: uiText(messages.termStatusLabel) })
+        .getByRole("group", { name: uiText(viewToolbarMessages.builtInViews), exact: true })
         .getByRole("button", {
           name: new RegExp(`${uiText(termUsageStatusMessages.statusDeprecated)}\\s*2$`),
         })
@@ -222,7 +224,7 @@ describe("glossary bulk actions", () => {
       const { glossary, path } = await openSeededGlossary(page);
       const before = await countConceptsAndTerms(glossary.id);
 
-      await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).check();
+      await page.getByRole("checkbox", { name: uiText(messages.selectAllShown) }).check();
       // The page has 50 of the 52 concepts.
       await selectionBar(page, CONCEPT_PAGE_SIZE).waitFor({
         state: "visible",
@@ -271,9 +273,10 @@ describe("glossary bulk actions", () => {
       );
 
       await openGlossaryTable(page, path, SECOND_PAGE);
-      await page
-        .getByText(uiText(messages.pageRange, { from: 1, to: 2, total: 2 }))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await listEndText(page, "concepts", { shown: 2, total: 2 }).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       for (const concept of FIRST_PAGE) {
         expect(await conceptCheckbox(page, concept).count()).toBe(0);
       }
@@ -335,7 +338,7 @@ describe("glossary bulk actions", () => {
       await clearSelection(page);
       await selectionBar(page).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(
-        await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).isChecked(),
+        await page.getByRole("checkbox", { name: uiText(messages.selectAllShown) }).isChecked(),
       ).toBe(false);
       for (const concept of FIRST_PAGE) {
         await conceptRow(page, concept).waitFor({ state: "visible" });

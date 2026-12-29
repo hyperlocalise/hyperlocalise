@@ -19,6 +19,7 @@ import {
   resolveCallerProjectAccessLevel,
   type ProjectAccessOptions,
 } from "@/api/auth/team-access";
+import { isWriteBackApproveAllowed } from "@/api/auth/capability-guards";
 import { and, eq } from "drizzle-orm";
 import { validationErrorResponse } from "@/api/errors";
 import {
@@ -264,6 +265,19 @@ export async function canEditProjectLocale(
 ) {
   const level = await resolveCallerProjectAccessLevel(auth, projectId);
   return level.kind === "full" || grantScopeAllowsLocale(level.scope, "edit", targetLocale);
+}
+
+/** Whether the caller may approve translations in this language. go-svc: `CanApproveLocale`. */
+export async function canApproveProjectLocale(
+  auth: ApiAuthContext,
+  projectId: string,
+  targetLocale: string,
+) {
+  if (!isWriteBackApproveAllowed(auth.membership.role)) {
+    return false;
+  }
+  const level = await resolveCallerProjectAccessLevel(auth, projectId);
+  return level.kind === "full" || grantScopeAllowsLocale(level.scope, "approve", targetLocale);
 }
 
 export async function getOwnedProjectRecord(

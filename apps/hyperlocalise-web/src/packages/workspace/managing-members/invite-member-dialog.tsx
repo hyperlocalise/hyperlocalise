@@ -20,6 +20,7 @@ import { TeamsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogText } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { OptionRow } from "@/components/ui/option-row";
 import type { PlanLimitProps } from "@/components/ui/plan-limit";
 import { PropertyMenu } from "@/components/ui/property-menu";
@@ -194,7 +195,11 @@ export function InviteMemberDialog({
               empty={!team}
               value={
                 team?.name ??
-                intl.formatMessage(isLoadingTeams ? pageMessages.loading : messages.chooseTeam)
+                (isLoadingTeams ? (
+                  <LoadingValue label={intl.formatMessage(pageMessages.loading)} />
+                ) : (
+                  intl.formatMessage(messages.chooseTeam)
+                ))
               }
               disabled={isSending || teams.length === 0}
               searchPlaceholder={intl.formatMessage(messages.chooseTeam)}

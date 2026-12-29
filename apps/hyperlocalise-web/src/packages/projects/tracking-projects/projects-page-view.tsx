@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ViewToolbarDisplayMenu, ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ListEnd } from "@/components/ui/list-end";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useLastRecentProjectCount } from "./recent-projects";
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
-import { ValueLoadError } from "@/components/ui/no-value";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLayoutEffect, useMemo, type ReactNode } from "react";
 import { ListIcon, PlusIcon, TableIcon } from "@phosphor-icons/react";
@@ -29,21 +31,16 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
-import { SearchField } from "@/components/ui/search-field";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { NothingFound } from "@/components/ui/nothing-found";
 import { SearchMatch, SearchMatchProvider } from "@/components/ui/search-match";
 import { wordsMatcher } from "@/components/ui/search-match-ranges";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
-import { cn } from "@/lib/primitives/cn";
 import {
   NO_CUSTOM_FIELD_VALUES,
   type CustomFieldValues,
@@ -69,7 +66,8 @@ import type { ProjectListLinks, ProjectListQuery, ProjectListRow } from "./proje
 import { ProjectFieldTable, useProjectFieldTableColumns } from "./project-field-table";
 import type { ProjectPinning } from "./project-pin-button";
 import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
-import type { ProjectsPageStore, ProjectSourceFilter } from "./projects-page-store";
+import { ProjectFigures, type TotalState } from "./project-figures";
+import type { ProjectsPageStore, ProjectSourceFilter, ProjectsView } from "./projects-page-store";
 import { projectsPageViewMessages } from "./projects-page-view.messages";
 import { sortProjects } from "./project-order";
 import {
@@ -78,7 +76,6 @@ import {
   useProjectsTableColumns,
   type ProjectProviderDisplay,
 } from "./projects-table";
-import { projectsTableMessages } from "./projects-table.messages";
 
 const NO_PROJECTS: ProjectListRow[] = [];
 
@@ -109,7 +106,7 @@ function RecentProjectsStrip({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
+      <TypographyP size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...projectsPageViewMessages.recentlyOpened} />
       </TypographyP>
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -149,7 +146,7 @@ function RecentProjectsStrip({
 function RecentProjectsLoading({ count }: { count: number }) {
   return (
     <Rows tagName="section" spacing="1u" aria-hidden>
-      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
+      <TypographyP size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...projectsPageViewMessages.recentlyOpened} />
       </TypographyP>
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -160,8 +157,6 @@ function RecentProjectsLoading({ count }: { count: number }) {
     </Rows>
   );
 }
-
-type TotalState = "loading" | "ready" | "failed";
 
 /** The projects of a connected TMS, and what is known about the connection. */
 export type TmsProjectList = {
@@ -185,6 +180,7 @@ export type TmsProjectList = {
 /** Every project of the workspace and of a connected TMS, or how to make the first one. */
 export const ProjectsPageView = observer(function ProjectsPageView({
   store: pageStore,
+  now,
   links,
   provider,
   nativeProjects,
@@ -203,6 +199,8 @@ export const ProjectsPageView = observer(function ProjectsPageView({
   onReload,
 }: {
   store: ProjectsPageStore;
+  /** The current time, for what is due. */
+  now: number;
   links: ProjectListLinks;
   provider: ProjectProviderDisplay;
   nativeProjects: readonly ProjectListRow[];
@@ -447,6 +445,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     hasTmsPrimaryWorkflow && nativeProjects.length === 0 ? (
       <Button
         type="button"
+        size="sm"
         onClick={() => pageStore.openCreateProjectDialog()}
         variant="outline"
         width="full-on-mobile"
@@ -458,6 +457,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
     ) : (
       <Button
         type="button"
+        size="sm"
         onClick={() => pageStore.openCreateProjectDialog()}
         width="full-on-mobile"
         disabled={isSavingProject}
@@ -557,8 +557,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         projectsQuery={isLoadingList ? nativeQuery : LOADED_QUERY}
         variant={showsNative ? "native" : "tms"}
         compactEmptyNative={compactNativeEmpty}
-        hasMore={hasMoreProjects}
-        onLoadMore={() => pageStore.loadMoreProjects()}
         {...nativeActions}
         onCreateProject={canEditProjects ? () => pageStore.openCreateProjectDialog() : undefined}
         markAt={(projectId) => removed.markAt(projectId) ?? done.markAt(projectId)}
@@ -584,9 +582,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
 
   // With a TMS connected, the page keeps its table so both sources stay visible.
   const isFirstVisit = nativeQuery.isSuccess && tms.isKnown && !hasTmsConnection && !hasAnyProjects;
-
-  // The page only speaks of a TMS when one is connected, or may be. Integrations is where to connect it.
-  const showsTms = hasTmsConnection || tms.isUnknown;
 
   const nativeTotal: TotalState = nativeQuery.isSuccess
     ? "ready"
@@ -625,147 +620,97 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         }
       : undefined;
 
+  const showsControls = hasAnyProjects || isLoadingProjects;
+  const layouts = {
+    layouts: canShowTable
+      ? [
+          {
+            id: "list" as const,
+            label: intl.formatMessage(projectsPageViewMessages.viewList),
+            icon: <ListIcon />,
+          },
+          {
+            id: "table" as const,
+            label: intl.formatMessage(projectsPageViewMessages.viewTable),
+            icon: <TableIcon />,
+          },
+        ]
+      : undefined,
+    layout: pageStore.view,
+    onLayoutChange: (view: ProjectsView) => pageStore.setView(view),
+  };
+  const shownCount = (table ? 0 : removedPinned.rows.length) + removed.rows.length;
+  const listEnd =
+    isLoadingList || !hasFilteredResults ? null : (
+      <ListEnd
+        things="projects"
+        shown={shownCount}
+        total={(table ? 0 : pinnedProjects.length) + listedProjects.length}
+        onShowMore={hasMoreProjects ? () => pageStore.loadMoreProjects() : undefined}
+      />
+    );
+
   return (
     <SearchMatchProvider matcher={wordsMatcher(pageStore.searchQuery)}>
       <PageShell minWidth="0" data-testid="page-projects">
-        <PageHeader
+        {isFirstVisit ? null : (
+          <ProjectFigures projects={allProjects} state={allTotal} now={now} onRetry={retryAll} />
+        )}
+
+        <ListToolbar
           title={intl.formatMessage(projectsPageViewMessages.pageTitle)}
+          views={
+            showsControls && hasTmsConnection ? (
+              <ViewToolbarViews
+                views={[
+                  {
+                    id: "all",
+                    kind: "system",
+                    label: intl.formatMessage(projectsPageViewMessages.filterAll),
+                  },
+                  {
+                    id: "native",
+                    kind: "system",
+                    label: intl.formatMessage(projectsPageViewMessages.filterHyperlocalise),
+                  },
+                  { id: "tms", kind: "system", label: tmsProviderName },
+                ]}
+                selectedViewId={pageStore.sourceFilter}
+                onSelectView={(view) => pageStore.setSourceFilter(view as ProjectSourceFilter)}
+              />
+            ) : undefined
+          }
+          search={
+            showsControls
+              ? {
+                  value: pageStore.searchQuery,
+                  onChange: (value) => pageStore.setSearchQuery(value),
+                  label: intl.formatMessage(projectsPageViewMessages.searchLabel),
+                  placeholder: intl.formatMessage(projectsPageViewMessages.searchPlaceholder),
+                }
+              : undefined
+          }
+          controls={
+            showsControls ? (
+              table ? (
+                <FieldTableMenus columns={tableColumns} data={table} layouts={layouts} />
+              ) : (
+                <>
+                  {canShowTable ? <ViewToolbarDisplayMenu {...layouts} /> : null}
+                  {/* On phones the rows have no columns. */}
+                  <Box hideBelow="small">
+                    <TableColumnsMenu columns={listColumns} table={listLayout} />
+                  </Box>
+                </>
+              )
+            ) : null
+          }
           actions={
             canEditProjects && !isFirstVisit ? (
               <PlanLimitedAction planLimit={projectLimit}>{createProjectAction}</PlanLimitedAction>
             ) : null
           }
         />
-
-        {isFirstVisit ? null : (
-          <dl
-            className={cn(
-              "grid max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
-              // What did not load needs room for its words and a button to try again.
-              allTotal === "failed"
-                ? "grid-cols-2 max-sm:gap-y-2"
-                : cn(
-                    showsTms ? "grid-cols-4" : "grid-cols-2",
-                    "max-sm:divide-x max-sm:divide-border-faint",
-                  ),
-              showsTms && "sm:grid-cols-4",
-            )}
-          >
-            {[
-              {
-                label: projectsPageViewMessages.pageTitle,
-                value: allProjects.length,
-                state: allTotal,
-                onRetry: retryAll,
-              },
-              {
-                label: projectsTableMessages.openJobsLabel,
-                value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
-                state: allTotal,
-                onRetry: retryAll,
-                accent: true,
-              },
-              ...(showsTms
-                ? [
-                    {
-                      label: projectsTableMessages.nativeSource,
-                      value: nativeProjects.length,
-                      state: nativeTotal,
-                      onRetry: retryNative,
-                    },
-                    {
-                      label: projectsPageViewMessages.tmsFallbackName,
-                      value: tmsProjects.length,
-                      state: tmsTotal,
-                      onRetry: retryTms,
-                    },
-                  ]
-                : []),
-            ].map((metric) => (
-              <div
-                key={metric.label.id}
-                className="flex min-w-0 flex-col-reverse justify-end px-1 text-center sm:block sm:rounded-lg sm:border sm:border-border sm:bg-background sm:px-4 sm:py-3 sm:text-start"
-              >
-                <dt className="text-xs font-medium text-muted-foreground max-sm:font-normal">
-                  <FormattedMessage {...metric.label} />
-                </dt>
-                <dd
-                  className={cn(
-                    "flex h-6 items-center text-xl leading-6 font-medium tabular-nums max-sm:justify-center max-sm:text-base sm:mt-0.5",
-                    metric.accent && "text-primary",
-                  )}
-                >
-                  {metric.state === "ready" ? (
-                    intl.formatNumber(metric.value)
-                  ) : metric.state === "failed" ? (
-                    <ValueLoadError onRetry={metric.onRetry} />
-                  ) : (
-                    <Skeleton height={5} width={10} />
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-
-        {hasAnyProjects || isLoadingProjects ? (
-          <Row
-            spacing="2u"
-            alignY="center"
-            alignX="spaceBetween"
-            collapseBelow="small"
-            constrainChildren={false}
-          >
-            <SearchField
-              pageSearch
-              width="large"
-              value={pageStore.searchQuery}
-              onValueChange={(value) => pageStore.setSearchQuery(value)}
-              label={intl.formatMessage(projectsPageViewMessages.searchLabel)}
-              placeholder={intl.formatMessage(projectsPageViewMessages.searchPlaceholder)}
-            />
-            <Row spacing="1u" alignY="center" width="auto" wrap="wrap" constrainChildren={false}>
-              {canShowTable ? (
-                <SegmentedControl
-                  aria-label={intl.formatMessage(projectsPageViewMessages.viewLabel)}
-                  value={pageStore.view}
-                  onValueChange={(view) => pageStore.setView(view)}
-                >
-                  <SegmentedControlItem value="list">
-                    <ListIcon />
-                    <FormattedMessage {...projectsPageViewMessages.viewList} />
-                  </SegmentedControlItem>
-                  <SegmentedControlItem value="table">
-                    <TableIcon />
-                    <FormattedMessage {...projectsPageViewMessages.viewTable} />
-                  </SegmentedControlItem>
-                </SegmentedControl>
-              ) : null}
-              {hasTmsConnection ? (
-                <Tabs
-                  value={pageStore.sourceFilter}
-                  onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
-                >
-                  <TabsList>
-                    <TabsTrigger value="all">
-                      <FormattedMessage {...projectsPageViewMessages.filterAll} />
-                    </TabsTrigger>
-                    <TabsTrigger value="native">
-                      <FormattedMessage {...projectsPageViewMessages.filterHyperlocalise} />
-                    </TabsTrigger>
-                    <TabsTrigger value="tms">{tmsProviderName}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              ) : null}
-              {table ? null : (
-                // On phones the rows have no columns.
-                <Box hideBelow="small">
-                  <TableColumnsMenu columns={listColumns} table={listLayout} />
-                </Box>
-              )}
-            </Row>
-          </Row>
-        ) : null}
 
         {isLoadingProjects && lastRecentCount > 0 ? (
           <RecentProjectsLoading count={lastRecentCount} />
@@ -801,9 +746,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
             {pinFailure.notice}
             {table ? (
               <Rows spacing="1.5u">
-                <Row spacing="0" alignX="end">
-                  <FieldTableMenus columns={tableColumns} data={table} />
-                </Row>
                 {table.notice}
                 <ProjectFieldTable
                   projects={removed.rows}
@@ -819,18 +761,6 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                   menuDisabled={isSavingProject || deleteProject.isPending}
                   {...nativeActions}
                 />
-                {hasMoreProjects ? (
-                  <Row spacing="0" alignX="center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => pageStore.loadMoreProjects()}
-                    >
-                      <FormattedMessage {...projectsTableMessages.loadMore} />
-                    </Button>
-                  </Row>
-                ) : null}
               </Rows>
             ) : (
               <ProjectsTableFrame
@@ -848,6 +778,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                 {listSection}
               </ProjectsTableFrame>
             )}
+            {listEnd}
           </>
         )}
 

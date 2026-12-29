@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import type { ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useLoadingRows } from "@/lib/primitives/last-visit/use-last-visit";
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 
 import { GroupedTable } from "@/components/ui/grouped-table";
@@ -34,7 +34,7 @@ import {
   CreateGlossaryDialog,
   type GlossaryCreateProject,
 } from "./creating-glossaries/create-glossary-dialog";
-import { GlossariesListFilters } from "./filtering-glossaries/glossaries-list-filters";
+import { GlossariesListToolbar } from "./filtering-glossaries/glossaries-list-filters";
 import {
   mergeGlossaryPages,
   type GlossaryCreateErrors,
@@ -255,30 +255,29 @@ export function GlossariesPageView({
   return (
     <SearchMatchProvider matcher={wordsMatcher(searchQuery)}>
       <PageShell spacing="3u" data-testid="page-glossaries">
-        <WorkspaceListHeader
-          title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
-          actions={
-            allowCreateGlossaries && !showFirstRunExplainer ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => onCreateDialogOpenChange(true)}
-                width="full-on-mobile"
-              >
-                <PlusIcon />
-                <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
-              </Button>
-            ) : null
-          }
-          search={{
-            value: searchQuery,
-            onChange: onSearchQueryChange,
-            placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
-          }}
-        />
-
-        {showFirstRunExplainer ? null : (
-          <GlossariesListFilters
+        {showFirstRunExplainer ? (
+          <PageHeader title={intl.formatMessage(glossariesPageViewMessages.pageTitle)} />
+        ) : (
+          <GlossariesListToolbar
+            title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
+            search={{
+              value: searchQuery,
+              onChange: onSearchQueryChange,
+              placeholder: intl.formatMessage(glossariesPageViewMessages.searchPlaceholder),
+            }}
+            actions={
+              allowCreateGlossaries ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onCreateDialogOpenChange(true)}
+                  width="full-on-mobile"
+                >
+                  <PlusIcon />
+                  <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
+                </Button>
+              ) : null
+            }
             filters={filters}
             offersSource={showsTms}
             projects={filterProjects}
@@ -317,6 +316,7 @@ export function GlossariesPageView({
             getRowId={(glossary) => glossary.id}
             groups={[unifiedGroup]}
             showGroupHeaders={false}
+            things="glossaries"
             loadingRows={loadingRows}
           />
         ) : null}
