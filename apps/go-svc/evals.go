@@ -3,18 +3,22 @@ package main
 import (
 	"crypto/sha256"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/evals"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
 const (
 	evalResultsLimit = 50
 	evalBlindPairs   = 20
+	evalReviewDenied = "Only people who can approve these translations can compare them"
 )
 
 // evalAPI serves evals to the web app: it compares models and prompts on a project's own approved
@@ -31,12 +35,10 @@ func newEvalAPI(pool dictionaryPool, queue evals.Publisher) *evalAPI {
 
 func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *handler) {
 	base := orgRoutePrefix + "/evals"
-	// Test sets hold any project's text, so only those who may see every project use evals.
-	allow := func(actor workspaceActor) bool { return actor.orgWideProjectAccess() }
-	route := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
+	routeFor := func(allow func(workspaceActor) bool, denied, pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
 		method, path, _ := strings.Cut(pattern, " ")
 		registerAuthenticated(mux, verifier, method+" "+base+path, h.workspaceHandle(
-			"Only admins and localization managers can use evals", allow, func(r *http.Request, actor workspaceActor) (any, int, error) {
+			denied, allow, func(r *http.Request, actor workspaceActor) (any, int, error) {
 				if err := h.workspace.requireFlag(r.Context(), actor, workspaceEvalsFlag, "Evals are not enabled for this workspace"); err != nil {
 					return nil, 0, err
 				}
@@ -47,6 +49,14 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 				return value, status, err
 			}))
 	}
+	// Test sets hold any project's text, so only those who may see every project use evals.
+	route := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
+		routeFor(workspaceActor.orgWideProjectAccess, "Only admins and localization managers can use evals", pattern, fn)
+	}
+	// People who may review a run's translations help to check its judge, and see nothing else of it.
+	reviewRoute := func(pattern string, fn func(*http.Request, workspaceActor) (any, int, error)) {
+		routeFor(workspaceActor.canReadProjects, evalReviewDenied, pattern, fn)
+	}
 	route("GET /test-sets", api.listTestSets)
 	route("POST /test-sets", api.createTestSet)
 	route("GET /versions", api.listVersions)
@@ -56,8 +66,8 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 	route("GET /runs/{runId}", api.getRun)
 	route("POST /runs/{runId}/cancel", api.cancelRun)
 	route("GET /runs/{runId}/results", api.listResults)
-	route("GET /runs/{runId}/blind-pairs", api.listBlindPairs)
-	route("PUT /runs/{runId}/choices/{stringId}", api.saveChoice)
+	reviewRoute("GET /runs/{runId}/blind-pairs", api.listBlindPairs)
+	reviewRoute("PUT /runs/{runId}/choices/{stringId}", api.saveChoice)
 }
 
 func (api *evalAPI) listTestSets(r *http.Request, actor workspaceActor) (any, int, error) {
@@ -172,8 +182,41 @@ func evalBaselineFirst(runID, stringID, userID string) bool {
 	return sum[0]&1 == 0
 }
 
+// reviewedRun is a run whose translations this person may approve, with its test set.
+func (api *evalAPI) reviewedRun(r *http.Request, actor workspaceActor) (evals.Run, evals.TestSet, error) {
+	run, err := api.evals.Run(r.Context(), actor.organizationID, r.PathValue("runId"))
+	if err != nil {
+		return evals.Run{}, evals.TestSet{}, err
+	}
+	_, sets, err := api.evals.RunParts(r.Context(), actor.organizationID, []evals.Run{run})
+	if err != nil {
+		return evals.Run{}, evals.TestSet{}, err
+	}
+	if len(sets) != 1 {
+		return evals.Run{}, evals.TestSet{}, fmt.Errorf("run has %d test sets", len(sets))
+	}
+	if actor.orgWideProjectAccess() {
+		return run, sets[0], nil
+	}
+	project, err := queries.ReadableProject(r.Context(), api.pool,
+		queries.Actor{UserID: actor.userID, OrganizationID: actor.organizationID, Role: actor.role}, run.ProjectID)
+	if _, ok := errors.AsType[*contenteditor.Error](err); ok {
+		// As if there were no such run: its id says nothing about the project.
+		return evals.Run{}, evals.TestSet{}, workspaceFailure(404, evals.CodeRunNotFound, "Eval not found")
+	}
+	if err != nil {
+		return evals.Run{}, evals.TestSet{}, err
+	}
+	editor := contenteditor.Actor{UserID: actor.userID, OrganizationID: actor.organizationID, Role: actor.role, GrantScope: project.GrantScope}
+	if !editor.CanApproveLocale(sets[0].TargetLocale) {
+		return evals.Run{}, evals.TestSet{}, workspaceFailure(403, "forbidden", evalReviewDenied)
+	}
+	return run, sets[0], nil
+}
+
 type evalBlindPair struct {
 	StringID   string `json:"stringId"`
+	Key        string `json:"key"`
 	SourceText string `json:"sourceText"`
 	First      string `json:"first"`
 	Second     string `json:"second"`
@@ -182,13 +225,13 @@ type evalBlindPair struct {
 // listBlindPairs gives pairs the judge decided and this person has not judged yet, without the
 // judge's verdict or which version wrote what.
 func (api *evalAPI) listBlindPairs(r *http.Request, actor workspaceActor) (any, int, error) {
-	run, err := api.evals.Run(r.Context(), actor.organizationID, r.PathValue("runId"))
+	run, set, err := api.reviewedRun(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}
 	runID := run.ID
 	rows, err := api.pool.Query(r.Context(), `
-        select t.id::text, t.source_text, e.baseline ->> 'text', e.candidate ->> 'text'
+        select t.id::text, t.key, t.source_text, e.baseline ->> 'text', e.candidate ->> 'text'
         from eval_results e join eval_test_strings t on t.id = e.test_string_id
         where e.run_id = $1 and e.decided_by = 'judge'
             and not exists (select 1 from eval_human_choices h where h.run_id = e.run_id and h.test_string_id = e.test_string_id and h.user_id = $2)
@@ -199,7 +242,7 @@ func (api *evalAPI) listBlindPairs(r *http.Request, actor workspaceActor) (any, 
 	}
 	pairs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (evalBlindPair, error) {
 		var pair evalBlindPair
-		err := row.Scan(&pair.StringID, &pair.SourceText, &pair.First, &pair.Second)
+		err := row.Scan(&pair.StringID, &pair.Key, &pair.SourceText, &pair.First, &pair.Second)
 		if !evalBaselineFirst(runID, pair.StringID, actor.userID) {
 			pair.First, pair.Second = pair.Second, pair.First
 		}
@@ -208,12 +251,14 @@ func (api *evalAPI) listBlindPairs(r *http.Request, actor workspaceActor) (any, 
 	if err != nil {
 		return nil, 0, err
 	}
-	return map[string]any{"pairs": pairs}, http.StatusOK, nil
+	return map[string]any{
+		"pairs": pairs, "sourceLocale": set.SourceLocale, "targetLocale": set.TargetLocale,
+	}, http.StatusOK, nil
 }
 
 // saveChoice keeps which translation of a blind pair a person prefers: "first", "second" or "tie".
 func (api *evalAPI) saveChoice(r *http.Request, actor workspaceActor) (any, int, error) {
-	run, err := api.evals.Run(r.Context(), actor.organizationID, r.PathValue("runId"))
+	run, _, err := api.reviewedRun(r, actor)
 	if err != nil {
 		return nil, 0, err
 	}

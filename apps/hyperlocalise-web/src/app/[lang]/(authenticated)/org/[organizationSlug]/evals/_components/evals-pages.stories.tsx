@@ -87,7 +87,9 @@ const meta = {
             nextOffset: null,
           });
         }),
-        http.get(`${base}/runs/:runId/blind-pairs`, () => HttpResponse.json({ pairs: blindPairs })),
+        http.get(`${base}/runs/:runId/blind-pairs`, () =>
+          HttpResponse.json({ pairs: blindPairs, sourceLocale: "en-US", targetLocale: "de-DE" }),
+        ),
         http.put(
           `${base}/runs/:runId/choices/:stringId`,
           () => new HttpResponse(null, { status: 204 }),
@@ -136,7 +138,11 @@ export const Report: Story = {
 
 export const Review: Story = {
   render: ({ organizationSlug }) => (
-    <BlindReviewPageContent organizationSlug={organizationSlug} runId={doneRun.id} />
+    <BlindReviewPageContent
+      organizationSlug={organizationSlug}
+      runId={doneRun.id}
+      canOpenEval={false}
+    />
   ),
   play: async ({ canvas, userEvent }) => {
     // It must not name the versions or the result.
@@ -149,5 +155,7 @@ export const Review: Story = {
     await userEvent.keyboard("2");
     // The server still sends both, and neither comes back.
     await expect(await canvas.findByText("You've compared them all")).toBeInTheDocument();
+    // A reviewer isn't sent to the result.
+    await expect(canvas.queryByRole("link", { name: "Open the eval" })).not.toBeInTheDocument();
   },
 };

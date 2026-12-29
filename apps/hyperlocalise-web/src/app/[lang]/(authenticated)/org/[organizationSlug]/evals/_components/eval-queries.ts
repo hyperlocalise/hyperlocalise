@@ -64,7 +64,7 @@ export function useEvalRunsQuery(organizationSlug: string) {
   });
 }
 
-export function useEvalRunQuery(organizationSlug: string, runId: string) {
+export function useEvalRunQuery(organizationSlug: string, runId: string, enabled = true) {
   const { client, loading } = useGoSvcClient();
   return useQuery({
     queryKey: evalQueryKeys.run(organizationSlug, runId),
@@ -74,7 +74,7 @@ export function useEvalRunQuery(organizationSlug: string, runId: string) {
       if (!named) throw new Error("eval_parts_missing");
       return { ...named, judgeCheck };
     },
-    enabled: !loading,
+    enabled: enabled && !loading,
     refetchInterval: ({ state }) =>
       state.data && isEvalWorking(state.data.run) ? REPORT_REFRESH_MS : false,
   });

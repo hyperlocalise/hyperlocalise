@@ -104,6 +104,8 @@ export type EvalJudgeCheck = {
   choicesNeeded: number;
   /** False when the judge named a winner for too few strings to be checked on them. */
   possible?: boolean;
+  /** How many people compared strings. */
+  people?: number;
 };
 
 /** An eval with the names that its page shows. */
@@ -143,6 +145,8 @@ export type EvalStringResult = {
 
 export type BlindPair = {
   stringId: string;
+  /** Tells people what they are looking at. */
+  key?: string;
   sourceText: string;
   first: string;
   second: string;

@@ -40,6 +40,7 @@ const meta = {
     onCancel: fn(async () => {}),
     formatModel: (model) => model,
     reviewLink: <a href="#review" />,
+    reviewUrl: "https://app.example.com/org/acme/evals/1/review",
     children: (
       <EvalStrings
         results={stringResults}
@@ -60,8 +61,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Claude Sonnet 4.6, 3 examples is better")).toBeInTheDocument();
-    await expect(canvas.getByText(/compare 38 more strings yourself/)).toBeInTheDocument();
+    await expect(canvas.getByText(/compare 38 more strings/)).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Compare them yourself" })).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Copy link for reviewers" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByText(/2 people took part/)).toBeInTheDocument();
     await expect(canvas.getByText(/Based on 214 strings/)).toBeInTheDocument();
     await expect(canvas.getByText(/AI draft, approved without changes/)).toBeInTheDocument();
   },

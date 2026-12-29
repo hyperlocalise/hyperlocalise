@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LanguageRoute } from "@/components/ui/language";
 import { Rows } from "@/components/ui/layout/rows";
@@ -66,6 +67,7 @@ export function EvalReport({
   onCancel,
   formatModel,
   reviewLink,
+  reviewUrl,
   children,
 }: {
   /** Undefined while it loads. */
@@ -77,6 +79,8 @@ export function EvalReport({
   /** Turns `openai/gpt-6-luna` into a name. */
   formatModel: (model: string) => string;
   reviewLink: ReactElement;
+  /** The whole address of the same page, to send to people who can approve the translations. */
+  reviewUrl: string;
   /** The `EvalStrings`, once there are some. */
   children?: ReactNode;
 }) {
@@ -156,16 +160,21 @@ export function EvalReport({
             }
             description={<OutcomeReason summary={run.summary} />}
             actions={
-              <Button
-                variant={
-                  judgeCheck.status === "unchecked" && judgeCheck.possible !== false
-                    ? "default"
-                    : "outline"
-                }
-                render={reviewLink}
-              >
-                <FormattedMessage {...messages.review} />
-              </Button>
+              <>
+                <CopyButton value={reviewUrl} size="default">
+                  <FormattedMessage {...messages.copyReviewLink} />
+                </CopyButton>
+                <Button
+                  variant={
+                    judgeCheck.status === "unchecked" && judgeCheck.possible !== false
+                      ? "default"
+                      : "outline"
+                  }
+                  render={reviewLink}
+                >
+                  <FormattedMessage {...messages.review} />
+                </Button>
+              </>
             }
           >
             <JudgeCheck check={judgeCheck} judge={formatModel(run.judgeModel)} />
@@ -282,6 +291,11 @@ function JudgeCheck({ check, judge }: { check: EvalJudgeCheck; judge: string }) 
                 values={{ agreement, choices }}
               />
             )}{" "}
+            {check.people ? (
+              <>
+                <FormattedMessage {...messages.people} values={{ people: check.people }} />{" "}
+              </>
+            ) : null}
             <FormattedMessage {...messages.judgeModel} values={{ model: judge }} />
           </Text>
           {canCheck ? (

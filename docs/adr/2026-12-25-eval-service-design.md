@@ -41,7 +41,7 @@ It is one function rather than one per step, as file translation has. The steps 
 - Before each model call the run's row is counted up, only while the run is running and below its call limit, and the AI switch is read. Cancelling, the limit and switching AI off therefore work at the next call.
 - Memory entries for any string of the test set never appear among the examples, also when they differ only in case or spacing. They hold the answers.
 - A workspace has at most three runs at once.
-- Only admins and localization managers use evals, because a test set shows text of any project.
+- Only admins and localization managers use evals, because a test set shows text of any project. People who can approve the translations of a run's language in its project can also open its blind review, through a link, and nothing else of the run.
 - Logs carry ids, codes and counts, never text.
 
 ## Consequences

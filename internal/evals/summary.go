@@ -145,6 +145,8 @@ type JudgeCheck struct {
 	ChoicesNeeded int `json:"choicesNeeded"`
 	// Possible is false when the judge named a winner for too few strings to be checked on them.
 	Possible bool `json:"possible"`
+	// People is how many took part, also those who found every pair equal.
+	People int `json:"people"`
 }
 
 // checkJudge judges the judge. picks is how many strings it named a winner for.
@@ -177,18 +179,23 @@ func LoadJudgeChecks(ctx context.Context, db DB, runIDs []string) (map[string]Ju
 		checks[id] = checkJudge(0, 0, 0)
 	}
 	rows, err := db.Query(ctx, `
-select r.run_id::text, count(distinct r.test_string_id), count(h.choice), count(h.choice) filter (where h.choice = r.winner)
+select r.run_id::text, count(distinct h.user_id),
+  count(distinct r.test_string_id) filter (where r.winner <> 'tie'),
+  count(h.choice) filter (where h.choice <> 'tie' and r.winner <> 'tie'),
+  count(h.choice) filter (where h.choice = r.winner and r.winner <> 'tie')
 from eval_results r
-left join eval_human_choices h on h.run_id = r.run_id and h.test_string_id = r.test_string_id and h.choice <> 'tie'
-where r.run_id = any($1::uuid[]) and r.decided_by = 'judge' and r.winner <> 'tie'
+left join eval_human_choices h on h.run_id = r.run_id and h.test_string_id = r.test_string_id
+where r.run_id = any($1::uuid[]) and r.decided_by = 'judge'
 group by r.run_id`, runIDs)
 	if err != nil {
 		return nil, fmt.Errorf("compare judges with people: %w", err)
 	}
 	var id string
-	var picks, choices, agreed int
-	if _, err := pgx.ForEachRow(rows, []any{&id, &picks, &choices, &agreed}, func() error {
-		checks[id] = checkJudge(picks, choices, agreed)
+	var people, picks, choices, agreed int
+	if _, err := pgx.ForEachRow(rows, []any{&id, &people, &picks, &choices, &agreed}, func() error {
+		check := checkJudge(picks, choices, agreed)
+		check.People = people
+		checks[id] = check
 		return nil
 	}); err != nil {
 		return nil, fmt.Errorf("compare judges with people: %w", err)

@@ -70,8 +70,8 @@ export const evalReportMessages = defineMessages({
   },
   judgeUnchecked: {
     defaultMessage:
-      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}} yourself to see whether it chooses as you do. Strings you find equal don't count.",
-    id: "0Sbq6pOiER",
+      "Check the AI judge before you rely on this: compare {left, plural, one {# more string} other {# more strings}}, or ask people who know the language, to see whether it chooses as people do. Strings they find equal don't count.",
+    id: "V8yLr2hN59",
     description:
       "Asks people to compare translations themselves, because the AI judge isn't checked yet",
   },
@@ -105,6 +105,17 @@ export const evalReportMessages = defineMessages({
     defaultMessage: "Compare them yourself",
     id: "yusXQ3TSsF",
     description: "Button that opens the page where people compare translations themselves",
+  },
+  copyReviewLink: {
+    defaultMessage: "Copy link for reviewers",
+    id: "zmD5kmtr7D",
+    description:
+      "Button that copies the address of the page where people compare translations, to send it to them",
+  },
+  people: {
+    defaultMessage: "{people, plural, one {# person} other {# people}} took part.",
+    id: "CF8JC4mM5y",
+    description: "How many people compared translations to check the AI judge",
   },
   versions: {
     defaultMessage: "The two versions",
@@ -143,8 +154,8 @@ export const evalReportMessages = defineMessages({
   },
   similarityNote: {
     defaultMessage:
-      "{count, plural, =0 {Every approved translation is an AI draft that nobody changed} one {Based on # string that a person translated or edited} other {Based on # strings that a person translated or edited}}",
-    id: "4SFiiikY7U",
+      "{count, plural, =0 {None of the strings is known to be translated or edited by a person} one {Based on # string that a person translated or edited} other {Based on # strings that a person translated or edited}}",
+    id: "2OuOPXQ3Hv",
     description:
       "Under the row with the closeness to the approved translations: which strings it rests on",
   },

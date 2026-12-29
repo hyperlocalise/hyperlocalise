@@ -113,6 +113,7 @@ export const unchecked: EvalJudgeCheck = {
   agreement: 0.83,
   choicesNeeded: 50,
   possible: true,
+  people: 2,
 };
 
 const answer = (text: string, similarity: number, status = "accepted") => ({
@@ -183,12 +184,14 @@ export const stringResults: EvalStringResult[] = [
 export const blindPairs: BlindPair[] = [
   {
     stringId: "00000000-0000-4000-8000-000000000003",
+    key: "account.welcome_back",
     sourceText: "Welcome back, {name}! Your saved items are waiting for you.",
     first: "Willkommen zurück, {name}! Deine gemerkten Artikel warten auf dich.",
     second: "Willkommen zurück, {name}! Ihre gespeicherten Artikel warten auf Sie.",
   },
   {
     stringId: "00000000-0000-4000-8000-000000000001",
+    key: "checkout.cta",
     sourceText: "Complete your purchase",
     first: "Kauf abschließen",
     second: "Schließe deinen Einkauf ab",
