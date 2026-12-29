@@ -1180,6 +1180,8 @@ export class NativeContentEditorService extends ProjectServiceBase {
     translationKeyId: string;
     text: string;
     approve?: boolean;
+    /** Leaves an approved translation as it is and returns it, for people who cannot approve. */
+    keepApproved?: boolean;
     actorUserId?: string;
     provenance?: "manual" | "translation_job" | "import" | "agent";
     sourceJobId?: string;
@@ -1223,7 +1225,7 @@ export class NativeContentEditorService extends ProjectServiceBase {
       actorUserId: input.actorUserId ?? null,
     };
 
-    const { saved, sourceJobId } = await writeProjectTranslations(
+    const { saved, sourceJobId, kept } = await writeProjectTranslations(
       this.database,
       {
         organizationId: input.organizationId,
@@ -1233,6 +1235,10 @@ export class NativeContentEditorService extends ProjectServiceBase {
       },
       async (tx, before) => {
         const [existing] = before.values();
+        // Checked on the locked row, so an approval made since the caller read it counts too.
+        if (input.keepApproved && existing?.status === "approved") {
+          return { saved: existing, sourceJobId: undefined, kept: true };
+        }
         const sourceJobId = input.sourceJobId ?? existing?.sourceJobId ?? undefined;
         const origin = nextTranslationOrigin(
           existing,
@@ -1287,12 +1293,16 @@ export class NativeContentEditorService extends ProjectServiceBase {
             translationIds: saved.status === "approved" ? [saved.id] : [],
           });
         }
-        return { saved, sourceJobId };
+        return { saved, sourceJobId, kept: false };
       },
     );
 
     if (!saved) {
       return null;
+    }
+
+    if (kept) {
+      return { ...toCatTranslation(saved), updatedAt: saved.updatedAt };
     }
 
     // This path writes no activity event, so Reports is recorded here, after the translation

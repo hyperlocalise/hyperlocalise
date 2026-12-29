@@ -76,6 +76,7 @@ const INPUT = {
   projectId: "project_1",
   translationKeyId: "key_1",
   targetLocale: "fr-FR",
+  canApprove: true,
   actorUserId: "user_1",
   actorRole: "admin" as const,
 };
