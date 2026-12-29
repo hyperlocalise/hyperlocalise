@@ -23,6 +23,7 @@ import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
+import type { allowedStrayText } from "./allowed-stray-text";
 import {
   isQaCheckMustFix,
   QA_CUSTOM_CHECK_ID_PREFIX,
@@ -45,6 +46,7 @@ const SEGMENT_QA_MODES = [
   "punctuation_mismatch",
   "character_case_mismatch",
   "unreachable_plural_case",
+  "stray_text",
 ] as const satisfies readonly TranslationQaCheckType[];
 
 /** Check types go-svc can run on one segment: the QA modes plus format, placeholders and length. */
@@ -67,6 +69,7 @@ const CHECK_TYPE_BY_ID: Record<string, TranslationQaCheckType> = {
   "qa-punctuation-mismatch": "punctuation_mismatch",
   "qa-character-case-mismatch": "character_case_mismatch",
   "qa-unreachable-plural-case": "unreachable_plural_case",
+  "qa-stray-text": "stray_text",
   "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
 };
@@ -134,6 +137,8 @@ export async function findMustFixViolations(
     customChecks?: readonly QaCustomCheck[];
     targetLocale: string;
     rows: readonly MustFixCheckRow[];
+    /** Whether the project asked for the text a stray text finding is about. */
+    isAllowedStrayText?: ReturnType<typeof allowedStrayText>;
     signal?: AbortSignal;
   },
   validate: ValidateMustFixSegment = validateWithGoSvc,
@@ -174,6 +179,12 @@ export async function findMustFixViolations(
       if (status !== "fail" && status !== "warn") continue;
       const checkType = checkTypeOf(check as { id?: unknown; category?: unknown });
       if (!input.mustFixTypes.has(checkType)) continue;
+      if (
+        checkType === "stray_text" &&
+        (await input.isAllowedStrayText?.({ ...row, targetLocale: input.targetLocale }))
+      ) {
+        continue;
+      }
       violations.set(index, {
         checkType,
         message: typeof message === "string" ? message.split(" | ")[0]!.trim() : checkType,

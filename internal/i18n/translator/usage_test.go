@@ -87,7 +87,7 @@ func TestBedrockUsagePreservesCacheDetails(t *testing.T) {
 			"cacheWriteInputTokensCount":5
 		}
 	}`)
-	_, usage, err := responseTextFromBedrock(body)
+	_, usage, err := responseTextFromBedrock(t.Context(), body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,6 +212,22 @@ func TestUsageContextHelpers(t *testing.T) {
 		if collected.InputTokens != 10 || collected.OutputTokens != 5 || collected.TotalTokens != 15 ||
 			collected.PromptTokens != 10 || collected.CompletionTokens != 5 {
 			t.Errorf("expected normalized usage in collector, got %+v", collected)
+		}
+	})
+
+	t.Run("adds the calls up", func(t *testing.T) {
+		t.Parallel()
+		var collected Usage
+		ctx := WithUsageCollector(context.Background(), &collected)
+
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10, CachedInputTokens: 4, RawProviderUsage: []byte(`1`)})
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10, RawProviderUsage: []byte(`2`)})
+		SetUsage(ctx, Usage{InputTokens: 100, OutputTokens: 10})
+
+		if collected.InputTokens != 300 || collected.OutputTokens != 30 || collected.TotalTokens != 330 ||
+			collected.PromptTokens != 300 || collected.CompletionTokens != 30 || collected.CachedInputTokens != 4 ||
+			string(collected.RawProviderUsage) != "2" {
+			t.Errorf("expected the sum of the calls, got %+v", collected)
 		}
 	})
 

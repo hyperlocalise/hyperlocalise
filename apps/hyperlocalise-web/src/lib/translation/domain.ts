@@ -14,6 +14,7 @@ import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
 import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import type * as schema from "@/lib/database/schema";
+import type { TranslationOrigin } from "@/lib/translation/answer-check";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import type { FailureCause } from "@/lib/job-events/failure-cause";
 import type { ContextGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
@@ -124,6 +125,8 @@ export type StringTranslationGeneratorInput = {
   fileSettings?: TranslationFileSettings;
   /** Lara only: the caller runs the accept checks itself, so they are not run twice. */
   checkedByCaller?: boolean;
+  /** Which feature and string this is, for the logs. */
+  origin?: TranslationOrigin;
   contextSnapshot?: {
     knowledgeMemory?: string;
     glossaryTerms?: Array<{
@@ -148,7 +151,7 @@ export type StringTranslationFailure = { locale: string; cause: FailureCause };
 
 export type StringTranslationJobResult = {
   translations: Array<{ locale: string; text: string }>;
-  /** Languages Lara could not translate while others worked. A model call throws instead. */
+  /** Languages without a usable translation while others worked. */
   failures?: StringTranslationFailure[];
   /**
    * Source characters Lara translated, by target language: the text as sent, with its tags and

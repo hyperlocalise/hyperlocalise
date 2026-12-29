@@ -131,6 +131,7 @@ describe("validateQaPageInSandbox", () => {
       checks: { guideline: { enabled: boolean; severity: string } };
     };
     expect(policy.checks.guideline).toEqual({ enabled: true, severity: "warning" });
+    expect(policy.checks).not.toHaveProperty("stray_text");
   });
 
   it("sends case-sensitive words only when used, so an older CLI accepts the policy", async () => {

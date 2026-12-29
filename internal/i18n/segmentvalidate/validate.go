@@ -23,6 +23,10 @@ type Request struct {
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	Modes               []string `json:"modes,omitempty"`
+	// AllowedTerms are the glossary's target terms. The stray text check leaves them alone.
+	AllowedTerms []string `json:"-"`
+	// Instructions are the project's. The stray text check allows the writing systems in them.
+	Instructions string `json:"-"`
 	// CustomChecks are the project's own rules, compiled once for all its strings.
 	CustomChecks []CompiledCustomCheck `json:"-"`
 }

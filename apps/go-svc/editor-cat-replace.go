@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
@@ -455,6 +456,7 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 	matches := make([]editorCatReplaceMatch, 0)
 	stringCount, matchCount, replaceableCount := 0, 0, 0
 	skipped := editorCatReplaceSkipped{}
+	allowances := straytext.ForProject(api.Pool, actor.OrganizationID, project.ID)
 	for _, c := range candidates {
 		match := editorCatReplaceMatch{
 			ExternalStringID: c.keyID,
@@ -472,7 +474,11 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 				match.ReplacedText = &replaced
 				if canEdit {
 					id := canonicalEditorCatID(c.keyID)
-					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy)
+					allowed, err := allowances.For(r.Context(), query.targetLocale, c.sourceText, replaced)
+					if err != nil {
+						return nil, 0, err
+					}
+					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy, allowed)
 				}
 			}
 		}
@@ -507,7 +513,7 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 }
 
 // editorCatReplaceSkipReason says why a replace would leave a string alone, or "".
-func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte) string {
+func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte, allowed straytext.Allowed) string {
 	switch {
 	case locked:
 		return editorCatReplaceSkipLocked
@@ -521,6 +527,7 @@ func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLoc
 		return editorCatReplaceSkipQa
 	}
 	after := c.validation(replaced, targetLocale)
+	after.Allowed = allowed
 	if editorCatReplaceBreaksFormat(c.validation(c.targetText, targetLocale), after) {
 		return editorCatReplaceSkipQa
 	}
@@ -669,6 +676,7 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	translations := make([]editorCatReplacedTranslation, 0, len(candidates))
 	activities := make([]editorCatActivityRow, 0, len(candidates))
 	approvedTranslationIDs := []string{}
+	allowances := straytext.ForProject(tx, actor.OrganizationID, project.ID)
 	for _, c := range candidates {
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, c.keyID, targetLocale)
 		if err != nil {
@@ -686,7 +694,11 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			continue
 		}
 		id := canonicalEditorCatID(c.keyID)
-		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy); reason != "" {
+		allowed, err := allowances.For(r.Context(), targetLocale, c.sourceText, text)
+		if err != nil {
+			return nil, 0, err
+		}
+		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy, allowed); reason != "" {
 			skipped.add(reason)
 			continue
 		}

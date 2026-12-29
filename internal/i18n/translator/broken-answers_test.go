@@ -73,3 +73,26 @@ func TestBrokenAnswersAreFailuresToTryAgain(t *testing.T) {
 		})
 	}
 }
+
+// An answer without text is paid for like any other.
+func TestAnEmptyAnswerCountsItsTokens(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"c1","object":"chat.completion","created":1,"model":"m","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":""}}],"usage":{"prompt_tokens":70,"completion_tokens":30,"total_tokens":100}}`)
+	}))
+	defer server.Close()
+	var usage Usage
+	_, err := translateWithOpenAICompatibleClient(WithUsageCollector(t.Context(), &usage), "test", Request{Model: "m"},
+		option.WithBaseURL(server.URL), option.WithAPIKey("k"), option.WithMaxRetries(0))
+	if got := ClassifyFailure(err); got.Code != FailureEmptyAnswer {
+		t.Fatalf("%v: got %+v", err, got)
+	}
+	if usage.InputTokens != 70 || usage.OutputTokens != 30 {
+		t.Fatalf("got %+v", usage)
+	}
+
+	_, bedrock, err := responseTextFromBedrock(t.Context(), []byte(`{"output":{"message":{"content":[]}},"usage":{"inputTokens":70,"outputTokens":30}}`))
+	if err == nil || bedrock.InputTokens != 70 || bedrock.OutputTokens != 30 {
+		t.Fatalf("got %+v, %v", bedrock, err)
+	}
+}
