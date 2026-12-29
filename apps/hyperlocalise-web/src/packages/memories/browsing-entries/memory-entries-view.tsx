@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListEnd } from "@/components/ui/list-end";
 import { useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowCounterClockwiseIcon,
@@ -34,7 +35,6 @@ import { LoadError } from "@/components/ui/load-error";
 import { LoadingValue } from "@/components/ui/loading-shapes";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import type { SelectionResultState } from "@/components/ui/selection-result";
-import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { NothingFound, type NothingFoundSearch } from "@/components/ui/nothing-found";
@@ -49,12 +49,7 @@ import type {
   MemoryEntryUsage,
 } from "@/packages/memories/describing-entries/memory-entry";
 
-import {
-  MemoryEntriesTable,
-  useMemoryEntriesLayout,
-  useMemoryEntryColumns,
-  type MemoryEntryLocalePair,
-} from "./memory-entries-table";
+import { MemoryEntriesTable, type MemoryEntryLocalePair } from "./memory-entries-table";
 import { memoryEntriesViewMessages as messages } from "./memory-entries-view.messages";
 import type { MemoryEntryFilters } from "./memory-entry-filters";
 import { selectedMemoryEntries, type MemoryEntrySelection } from "./memory-entry-selection";
@@ -96,15 +91,6 @@ export type MemoryEntriesQuery = {
   onRetry: () => void;
 };
 
-export type MemoryEntriesPaging = {
-  hasNext: boolean;
-  hasPrevious: boolean;
-  /** Whether this is a later page, also when the way back is not known. */
-  isPastFirst: boolean;
-  onNext: () => void;
-  onPrevious: () => void;
-};
-
 /** A review of many entries that is going on. */
 export type MemoryEntriesReviewRun = {
   reviewStatus: MemoryEntryReviewStatus;
@@ -117,13 +103,7 @@ export type MemoryEntriesReviewRun = {
   isStopping: boolean;
 };
 
-function MemoryEntryColumnsMenu(props: Parameters<typeof useMemoryEntryColumns>[0]) {
-  return (
-    <TableColumnsMenu columns={useMemoryEntryColumns(props)} table={useMemoryEntriesLayout()} />
-  );
-}
-
-/** The entries of a translation memory: one page of them, and what people do with the selected. */
+/** The entries of a translation memory: with what people do with the selected. */
 export const MemoryEntriesView = observer(function MemoryEntriesView({
   controls,
   query,
@@ -135,8 +115,9 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
   isFiltered,
   nothingFound,
   onFiltersChange,
-  pageKey,
-  paging,
+  listKey,
+  onShowMore,
+  isLoadingMore = false,
   notice,
   listRef,
   openEntryId,
@@ -174,9 +155,11 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
   /** What was searched for, and the ways out when it leaves no entry. */
   nothingFound?: NothingFoundSearch;
   onFiltersChange: (patch: Partial<MemoryEntryFilters>) => void;
-  /** Names the filters and page on screen. */
-  pageKey: string;
-  paging: MemoryEntriesPaging;
+  /** Names the filters on screen. */
+  listKey: string;
+  /** Gets the next entries. Leave it out when all are here. */
+  onShowMore?: () => void;
+  isLoadingMore?: boolean;
   /** Something about the list people should know, such as that it starts again. */
   notice: string | null;
   /** The part that scrolls, so the app can bring people back to where they were. */
@@ -208,7 +191,7 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
 }) {
   const intl = useIntl();
   const [entryToDelete, setEntryToDelete] = useState<MemoryEntry | null>(null);
-  const deletedRow = useRemovedRow(entries, entryKey, pageKey);
+  const deletedRow = useRemovedRow(entries, entryKey, listKey);
   const openEntry = entries.find((entry) => entry.id === openEntryId) ?? null;
   const visibleEntryIds = entries.map(entryKey);
   const chosen = selectedMemoryEntries(selection, entries, total);
@@ -271,10 +254,6 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
               <LoadingValue label={<FormattedMessage {...messages.statusLoading} />} width="sm" />
             )}
           </TypographyP>
-        </Box>
-        {/* On phones the rows have no columns. */}
-        <Box hideBelow="small">
-          <MemoryEntryColumnsMenu {...columns} />
         </Box>
       </Row>
 
@@ -360,48 +339,14 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
         </Rows>
       ) : null}
 
-      {query.isSuccess && entries.length > 0 ? (
-        <Row
-          spacing="1u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <TypographyP size="xsmall" tone="subtle">
-            {query.isFetching ? (
-              statusMessage
-            ) : (
-              <FormattedMessage
-                {...messages.showingCount}
-                values={{ shown: entries.length, total }}
-              />
-            )}
-          </TypographyP>
-          {paging.hasNext || paging.isPastFirst ? (
-            <Row spacing="1u" width="auto">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!paging.hasPrevious || query.isFetching}
-                onClick={paging.onPrevious}
-              >
-                <FormattedMessage {...messages.previousPage} />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={!paging.hasNext || query.isFetching}
-                onClick={paging.onNext}
-              >
-                <FormattedMessage {...messages.nextPage} />
-              </Button>
-            </Row>
-          ) : null}
-        </Row>
+      {query.isSuccess ? (
+        <ListEnd
+          things="entries"
+          shown={entries.length}
+          total={total}
+          onShowMore={onShowMore}
+          isLoadingMore={isLoadingMore}
+        />
       ) : null}
 
       {canSelectEntries ? (

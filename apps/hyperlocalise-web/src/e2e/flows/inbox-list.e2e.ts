@@ -17,6 +17,7 @@
  * Who is told about what is in query-workflow.e2e.ts, job-notifications.e2e.ts and
  * team-tasks.e2e.ts. Settings and emails are in notification-settings.e2e.ts.
  */
+import { showMoreButton } from "../helpers/list-controls";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
@@ -421,10 +422,7 @@ describe("inbox list", () => {
           ageMs: (index + 1) * 60_000,
         })),
       );
-      const loadMore = page.getByRole("button", {
-        name: uiText(noticeMessages.loadMore),
-        exact: true,
-      });
+      const loadMore = showMoreButton(page);
 
       await switchTo(page, reader);
       await openInbox(page, organizationSlug);

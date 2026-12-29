@@ -141,8 +141,6 @@ export function IssuesPageView({
           onIssueSelectionChange={onIssueSelectionChange}
           newIssueId={newIssueId}
           onIssueActivate={onIssueRowClick}
-          loadMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadMore} />}
-          loadingMoreLabel={<FormattedMessage {...issuesPageViewMessages.loadingMore} />}
           empty={<IssueListEmpty nothingFound={nothingFound} locales={locales} />}
           error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
         />

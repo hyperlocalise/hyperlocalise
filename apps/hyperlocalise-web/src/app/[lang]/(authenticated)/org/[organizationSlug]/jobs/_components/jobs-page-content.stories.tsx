@@ -135,7 +135,7 @@ export const WorkspaceJobs: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(await canvas.findByRole("heading", { name: "Jobs" })).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "TMS" }));
     await expect(await canvas.findByText("Translate marketing homepage")).toBeInTheDocument();
     await expect((await canvas.findAllByText("Running")).length).toBeGreaterThan(0);
     await expect((await canvas.findAllByText("Needs review")).length).toBeGreaterThan(0);
@@ -181,7 +181,7 @@ function nativeFileJob(id: string, locale: string, overrides: Partial<JobRow> = 
 export const FilteredJobs: Story = {
   args: { ...WorkspaceJobs.args, statusFilter: "waiting_for_review", onStatusFilterChange: fn() },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "TMS" }));
     await expect(
       await canvas.findByRole("button", { name: /^Status: .*Change$/ }),
     ).toBeInTheDocument();
@@ -243,8 +243,8 @@ export const MyJobs: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     // Only an idle provider task is assigned, so the page opens on the jobs you created.
-    await expect(canvas.getByRole("tab", { name: /Created by me/ })).toHaveAttribute(
-      "aria-selected",
+    await expect(canvas.getByRole("button", { name: /Created by me/ })).toHaveAttribute(
+      "aria-pressed",
       "true",
     );
     await expect(canvas.getByRole("region", { name: "Needs your attention" })).toBeInTheDocument();
@@ -255,7 +255,7 @@ export const MyJobs: Story = {
     await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
     await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("tab", { name: /Assigned to me/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Assigned to me/ }));
     await expect(canvas.getByRole("region", { name: "No recent activity" })).toBeInTheDocument();
   },
 };
@@ -292,8 +292,11 @@ export const ProjectJobs: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
-    await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    const body = within(document.body);
+    await userEvent.click(await body.findByRole("radio", { name: "Row" }));
+    await expect(body.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
     await expect(canvas.getAllByRole("columnheader", { name: "Job" }).length).toBeGreaterThan(0);
   },
@@ -383,7 +386,9 @@ export const ProjectJobsKanban: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Board" }));
+    await userEvent.keyboard("{Escape}");
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
@@ -617,7 +622,9 @@ export const JobFields: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("radio", { name: "Table" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Display options" }));
+    await userEvent.click(await within(document.body).findByRole("radio", { name: "Table" }));
+    await userEvent.keyboard("{Escape}");
     await expect(await canvas.findByRole("columnheader", { name: "PO number" })).toBeVisible();
   },
 };

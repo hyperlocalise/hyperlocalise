@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { chooseDisplay } from "../helpers/list-controls";
 import { randomUUID } from "node:crypto";
 
 import type { Locator, Page } from "playwright";
@@ -25,7 +26,7 @@ import { jobPlanFilterMessages } from "@/packages/jobs/tracking-jobs/job-plan-fi
 import { jobTableMessages } from "@/packages/jobs/tracking-jobs/job-table.messages";
 import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
+import { jobListControlsMessages } from "@/packages/jobs/tracking-jobs/job-list-controls.messages";
 import { jobsDownloadMessages } from "@/packages/jobs/tracking-jobs/jobs-download.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
@@ -155,8 +156,8 @@ async function openWorkspaceJobs(page: Page) {
 async function showProjectAs(page: Page, projectId: string, view: "row" | "board") {
   await openPage(page, projectJobsPath(projectId), "page-project-jobs");
   const message =
-    view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
-  await page.getByRole("radio", { name: uiText(message), exact: true }).click();
+    view === "row" ? jobListControlsMessages.viewModeRow : jobListControlsMessages.viewModeBoard;
+  await chooseDisplay(page, page, uiText(message));
 }
 
 describe("finding jobs on the jobs list", () => {
@@ -438,9 +439,8 @@ describe("finding jobs on the jobs list", () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
 
-    await expect(page.getByRole("tablist").count()).resolves.toBe(0);
     await expect(
-      page.getByRole("tab", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
+      page.getByRole("button", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
     ).resolves.toBe(0);
   }, 120_000);
 

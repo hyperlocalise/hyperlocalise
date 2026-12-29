@@ -137,6 +137,7 @@ export function JobTable({
   selection,
   editing,
   renderJobLink,
+  limit,
 }: {
   jobs: readonly TrackedJob[];
   /** The fields, and what the app does with them. */
@@ -153,6 +154,8 @@ export function JobTable({
   /** What the menu of a job can change. */
   editing?: (jobId: string) => JobMenuEditing | null;
   renderJobLink: JobLinkRenderer;
+  /** Shows this many jobs. */
+  limit?: number;
 }) {
   const intl = useIntl();
   const columns = useJobTableColumns({ showProject, now });
@@ -166,7 +169,7 @@ export function JobTable({
       label={intl.formatMessage(messages.label)}
       nameLabel={intl.formatMessage(messages.job)}
       nameSortable
-      rows={sorted.map((job) => ({
+      rows={sorted.slice(0, limit).map((job) => ({
         id: job.id,
         name: job.name,
         values: job.fieldValues ?? NO_CUSTOM_FIELD_VALUES,

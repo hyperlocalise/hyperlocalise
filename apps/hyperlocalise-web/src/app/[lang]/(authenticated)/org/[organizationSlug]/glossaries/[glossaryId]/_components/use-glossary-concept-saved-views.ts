@@ -12,18 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { observer } from "mobx-react-lite";
-
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
-import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import { useGlossaryDetailPageStore } from "../store/glossary-detail-store-context";
 import { GLOSSARY_CONCEPTS_TABLE_ID } from "@/packages/glossaries/browsing-concepts/concept-sort";
 import { glossaryConceptViewFormat } from "@/packages/glossaries/browsing-concepts/glossary-concept-view-format";
 
-/** The person's saved views of concepts, above the term statuses, and the form for one. */
-export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedViews({
+/** The person's saved views of concepts. Call it in an observer. */
+export function useGlossaryConceptSavedViews({
   organizationSlug,
   locales,
 }: {
@@ -32,7 +28,7 @@ export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedV
   locales: readonly string[];
 }) {
   const { concepts } = useGlossaryDetailPageStore();
-  const savedViews = useWorkspaceSavedViews({
+  return useWorkspaceSavedViews({
     organizationSlug,
     list: "glossary-concepts",
     format: glossaryConceptViewFormat(locales),
@@ -40,10 +36,4 @@ export const GlossaryConceptSavedViews = observer(function GlossaryConceptSavedV
     onOpen: (state) => concepts.openListState(state),
     tableId: GLOSSARY_CONCEPTS_TABLE_ID,
   });
-  return (
-    <>
-      <ViewToolbarSavedViews savedViews={savedViews} />
-      <SavedViewEditor savedViews={savedViews} />
-    </>
-  );
-});
+}

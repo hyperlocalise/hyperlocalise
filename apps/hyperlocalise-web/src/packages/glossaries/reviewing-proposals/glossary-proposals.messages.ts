@@ -256,11 +256,6 @@ export const glossaryProposalsMessages = defineMessages({
     id: "z9rY+J0TyZ",
     description: "Text of the empty proposals tab",
   },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "YToMeLyMVY",
-    description: "Button that loads more proposals",
-  },
   columnReason: {
     defaultMessage: "Reason",
     id: "QuCa/CBBan",

@@ -164,7 +164,11 @@ export const GroupsAndHides: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Client column" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Group by this field" }));
-    await expect(await canvas.findByRole("button", { name: /Grouped by Client/ })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Display options" }));
+    await expect(await screen.findByRole("combobox", { name: "Grouping" })).toHaveDisplayValue(
+      "Client",
+    );
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "Client column" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Hide column" }));
     await waitFor(() => expect(canvas.queryByRole("columnheader", { name: /Client/ })).toBeNull());

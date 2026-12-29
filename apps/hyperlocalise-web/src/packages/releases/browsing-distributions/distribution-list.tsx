@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { sortRowsBy } from "@/components/ui/table-column-layout";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { type ReactNode, useState } from "react";
 import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -21,19 +23,16 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { SearchField } from "@/components/ui/search-field";
 import { ListTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { RowName } from "@/components/ui/row-name";
-import { TIME_COLUMN_SIZE, sortRowsBy } from "@/components/ui/table-column-layout";
+import { TIME_COLUMN_SIZE } from "@/components/ui/table-column-layout";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarFilterMenu,
   type ViewToolbarActiveFilter,
   type ViewToolbarFilterCategory,
@@ -59,8 +58,6 @@ import {
   distributionStatusSortValue,
 } from "./distribution-status-badge";
 import { distributionsMessages } from "./distributions.messages";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import {} from "./releases-states";
 
 type DistributionFilterField = "status" | "format";
@@ -88,11 +85,9 @@ export function DistributionList({
 }) {
   const intl = useIntl();
   const [filters, setFilters] = useState<DistributionFilters>(EMPTY_DISTRIBUTION_FILTERS);
-  const [page, setPage] = useState(1);
 
   function updateFilters(next: Partial<DistributionFilters>) {
     setFilters((current) => ({ ...current, ...next }));
-    setPage(1);
   }
 
   function toggleFilter(field: DistributionFilterField, value: string) {
@@ -335,24 +330,20 @@ export function DistributionList({
     table.sort && sortValue
       ? sortRowsBy(filtered, sortValue, table.sort.descending, intl.locale)
       : filtered;
-  const current = paginate(sorted, page);
-  const firstToReview = current.items.find((item) => distributionStatus(item) !== "revoked");
+  const firstToReview = sorted.find((item) => distributionStatus(item) !== "revoked");
 
   return (
     <Rows spacing="1.5u">
       <SearchMatchProvider matcher={wordsMatcher(filters.query)}>
-        <Rows spacing="0">
-          <ViewToolbar variant="page">
-            <SearchField
-              pageSearch
-              size="compact"
-              width="medium"
-              value={filters.query}
-              onValueChange={(query) => updateFilters({ query })}
-              label={intl.formatMessage(distributionsMessages.searchLabel)}
-              placeholder={intl.formatMessage(distributionsMessages.searchPlaceholder)}
-            />
-            <ViewToolbarControls>
+        <ListToolbar
+          search={{
+            value: filters.query,
+            onChange: (query) => updateFilters({ query }),
+            label: intl.formatMessage(distributionsMessages.searchLabel),
+            placeholder: intl.formatMessage(distributionsMessages.searchPlaceholder),
+          }}
+          controls={
+            <>
               <ViewToolbarFilterMenu
                 categories={filterCategories}
                 selectedValues={{
@@ -366,8 +357,9 @@ export function DistributionList({
                 ariaLabel={intl.formatMessage(distributionsMessages.filterMenuLabel)}
               />
               <TableColumnsMenu columns={columns} table={table} />
-            </ViewToolbarControls>
-          </ViewToolbar>
+            </>
+          }
+        >
           <ViewToolbarActiveFilters
             variant="page"
             filters={activeFilters}
@@ -376,7 +368,7 @@ export function DistributionList({
             }
             onClearAll={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)}
           />
-        </Rows>
+        </ListToolbar>
       </SearchMatchProvider>
 
       {filtered.length === 0 ? (
@@ -388,25 +380,15 @@ export function DistributionList({
           onClearFilters={() => updateFilters({ status: "all", format: "all" })}
         />
       ) : (
-        <>
-          <ListTable
-            ariaLabel={intl.formatMessage(distributionsMessages.tableLabel)}
-            columns={columns}
-            table={table}
-            rows={current.items}
-            getRowId={(distribution) => distribution.id}
-            // The list has pages, so all of it is sorted here, before the page is cut out.
-            serverSort={{
-              columnIds: columns.flatMap(({ id, sortValue }) => (sortValue ? [id] : [])),
-              sort: table.sort,
-              onSortChange: (sort) => {
-                table.onSortChange(sort);
-                setPage(1);
-              },
-            }}
-          />
-          <ListPagination page={current} onPageChange={setPage} />
-        </>
+        <ListTable
+          ariaLabel={intl.formatMessage(distributionsMessages.tableLabel)}
+          columns={columns}
+          table={table}
+          rows={filtered}
+          things="distributions"
+          resetKey={JSON.stringify(filters)}
+          getRowId={(distribution) => distribution.id}
+        />
       )}
     </Rows>
   );

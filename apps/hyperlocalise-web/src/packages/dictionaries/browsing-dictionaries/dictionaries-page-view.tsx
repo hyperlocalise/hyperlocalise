@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { WorkspaceListHeader } from "@/components/workspace-list-header";
 
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
 import { useTableLayout } from "@/components/ui/use-table-layout";
@@ -92,16 +92,19 @@ export function DictionariesPageView({
   return (
     <SearchMatchProvider matcher={wordsMatcher(searchQuery)}>
       <PageShell data-testid="page-dictionaries">
-        <WorkspaceListHeader
+        <ListToolbar
           title={intl.formatMessage(dictionariesPageViewMessages.pageTitle)}
-          statusLabel={
-            isError
+          search={
+            showFirstRunExplainer
               ? undefined
-              : intl.formatMessage(dictionariesPageViewMessages.dictionaryCount, {
-                  count: searchQuery.trim()
-                    ? dictionaries.length
-                    : (totalCount ?? dictionaries.length),
-                })
+              : {
+                  value: searchQuery,
+                  onChange: onSearchQueryChange,
+                  placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
+                }
+          }
+          controls={
+            showFirstRunExplainer ? null : <TableColumnsMenu columns={columns} table={table} />
           }
           actions={
             canWriteDictionaries && !showFirstRunExplainer ? (
@@ -116,18 +119,6 @@ export function DictionariesPageView({
               </Button>
             ) : null
           }
-          filters={
-            showFirstRunExplainer ? null : <TableColumnsMenu columns={columns} table={table} />
-          }
-          views={[
-            { value: "all", label: intl.formatMessage(dictionariesPageViewMessages.pageTitle) },
-          ]}
-          selectedView="all"
-          search={{
-            value: searchQuery,
-            onChange: onSearchQueryChange,
-            placeholder: intl.formatMessage(dictionariesPageViewMessages.searchPlaceholder),
-          }}
         />
 
         {showFirstRunExplainer ? (
@@ -150,7 +141,11 @@ export function DictionariesPageView({
                 />
               ) : undefined
             }
-            count={totalCount ?? dictionaries.length}
+            count={
+              searchQuery.trim() && !hasNextPage
+                ? dictionaries.length
+                : (totalCount ?? dictionaries.length)
+            }
             hasMore={hasNextPage}
             isLoadingMore={isFetchingNextPage}
             onLoadMore={onLoadMore}

@@ -14,14 +14,12 @@
  */
 import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { MEMORY_ENTRIES_TABLE_ID } from "@/packages/memories/browsing-entries/memory-entries-table";
-import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
-import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
 
 import type { TmEntryListUrlState } from "../store/tm-entry-list-state";
 import { tmEntryViewFormat } from "./tm-entry-view-format";
 
-/** The person's saved views of entries, above the review states, and the form for one. */
-export function TmEntrySavedViews({
+/** The person's saved views of entries. */
+export function useTmEntrySavedViews({
   organizationSlug,
   memoryId,
   state,
@@ -32,7 +30,7 @@ export function TmEntrySavedViews({
   state: TmEntryListUrlState;
   onOpen: (state: TmEntryListUrlState) => void;
 }) {
-  const savedViews = useWorkspaceSavedViews({
+  return useWorkspaceSavedViews({
     organizationSlug,
     list: "translation-memory-entries",
     format: tmEntryViewFormat(memoryId),
@@ -40,10 +38,4 @@ export function TmEntrySavedViews({
     onOpen,
     tableId: MEMORY_ENTRIES_TABLE_ID,
   });
-  return (
-    <>
-      <ViewToolbarSavedViews savedViews={savedViews} />
-      <SavedViewEditor savedViews={savedViews} />
-    </>
-  );
 }

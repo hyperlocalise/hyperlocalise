@@ -25,11 +25,6 @@ export const automationToolbarMessages = defineMessages({
     id: "VQ6A5NjwLq",
     description: "Accessible label of the type filter on the automations list",
   },
-  filterStatusLabel: {
-    defaultMessage: "Status",
-    id: "EZJA2vCIbx",
-    description: "Accessible label of the status filter on the automations list",
-  },
   filterCount: {
     defaultMessage: "{label} {count}",
     id: "8P/z8xum8r",

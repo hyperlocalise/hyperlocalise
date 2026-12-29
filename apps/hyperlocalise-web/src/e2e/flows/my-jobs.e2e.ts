@@ -400,7 +400,7 @@ describe("My jobs", () => {
       ]);
       const selected = (tab: "assigned" | "created") =>
         expect
-          .poll(() => myJobsTab(page, tab).getAttribute("aria-selected"), {
+          .poll(() => myJobsTab(page, tab).getAttribute("aria-pressed"), {
             timeout: UI_TIMEOUT_MS,
           })
           .toBe("true");

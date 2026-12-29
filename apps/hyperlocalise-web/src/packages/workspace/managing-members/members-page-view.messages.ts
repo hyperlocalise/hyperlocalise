@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const membersPageContentMessages = defineMessages({
+  viewCount: {
+    defaultMessage: "{label} {count}",
+    id: "+THSd23yuO",
+    description:
+      "View above the list of members, a role with how many people have it, such as Admin 2",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Name or email…",
+    id: "8OA5ioxhYs",
+    description: "Placeholder of the search above the list of members",
+  },
   loading: {
     defaultMessage: "Loading members...",
     id: "cYAVUJiv07",
@@ -106,11 +117,6 @@ export const membersPageContentMessages = defineMessages({
     defaultMessage: "Role",
     id: "eUfRa6PSO+",
     description: "Column header for membership role",
-  },
-  filterRole: {
-    defaultMessage: "Role",
-    id: "uXYEgj6n3Z",
-    description: "Label for the role filter on the workspace members list",
   },
   allRoles: {
     defaultMessage: "All roles",

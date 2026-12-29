@@ -115,7 +115,7 @@ export const Default: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Scan" })).toHaveTextContent(
       /^Scan: /,
     );
-    await expect(await canvas.findByText("Showing 4 of 4 issues")).toBeInTheDocument();
+    await expect(await canvas.findByText("4 QA issues")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
   },
 };
@@ -621,11 +621,11 @@ export const SearchFindings: Story = {
     const search = await canvas.findByRole("searchbox", { name: "Search QA issues" });
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
     await userEvent.type(search, "pay_now");
-    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 issue"));
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 QA issue"));
     // Escape empties the field, which brings every finding back at once.
     await userEvent.keyboard("{Escape}");
     await expect(search).toHaveValue("");
-    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 issue"));
+    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 QA issue"));
   },
 };
 

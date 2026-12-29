@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useState } from "react";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -80,6 +81,7 @@ const proposalKey = (proposal: GlossaryProposal) => proposal.termId;
 /** Terms waiting for a glossary manager to approve or reject them. */
 export function GlossaryProposalsTable({
   proposals,
+  total,
   status,
   loadError,
   retrying,
@@ -91,6 +93,8 @@ export function GlossaryProposalsTable({
   onReview,
 }: {
   proposals: readonly GlossaryProposal[];
+  /** Every term that waits, also those not loaded yet. */
+  total: number;
   status: "loading" | "failed" | "ready";
   /** What went wrong, when the status is "failed". */
   loadError?: string;
@@ -329,15 +333,18 @@ export function GlossaryProposalsTable({
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
       <Rows spacing="1u">
-        <Row spacing="0" alignX="end">
-          <TableColumnsMenu columns={columns} table={table} />
-        </Row>
+        <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
         <ListTable
           ariaLabel={intl.formatMessage(messages.heading)}
           columns={columns}
           table={table}
+          things="proposals"
           rows={rows}
-          isPartial={hasMore}
+          serverPages={{
+            total,
+            onShowMore: hasMore ? onLoadMore : undefined,
+            isLoadingMore: loadingMore,
+          }}
           getRowId={proposalKey}
           rowFailure={({ termId }) => (termId === failedTermId ? failure.notice : null)}
           selection={
@@ -362,17 +369,6 @@ export function GlossaryProposalsTable({
           }
         />
       </Rows>
-      {hasMore ? (
-        <Button
-          type="button"
-          variant="outline"
-          selfAlign="center"
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          <FormattedMessage {...messages.loadMore} />
-        </Button>
-      ) : null}
       {canReview ? (
         <SelectionBar
           count={selected.length}

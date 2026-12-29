@@ -686,10 +686,9 @@ export const SavedViews: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Terms to replace", pressed: true }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /^Deprecated/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(
+      canvas.getByRole("button", { name: /^Usage: Deprecated\. Change/ }),
+    ).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Welsh" })).toBeNull();
   },
 };

@@ -51,6 +51,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     proposals: PROPOSALS,
+    total: 128,
     status: "ready",
     retrying: false,
     onRetry: fn(),

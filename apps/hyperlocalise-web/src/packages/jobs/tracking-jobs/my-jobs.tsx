@@ -14,6 +14,7 @@
 
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
+  WarningIcon,
   CaretDownIcon,
   ClockCounterClockwiseIcon,
   HandGrabbingIcon,
@@ -43,7 +44,7 @@ import {
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ViewToolbarViews, type ViewToolbarViewItem } from "@/components/ui/view-toolbar";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchMatch } from "@/components/ui/search-match";
 import { cn } from "@/lib/primitives/cn";
@@ -636,35 +637,6 @@ function MyJobsTabPanel({
   );
 }
 
-function TabLabel({
-  activeCount,
-  label,
-  needsAttention,
-}: {
-  activeCount: number;
-  label: string;
-  needsAttention: boolean;
-}) {
-  const intl = useIntl();
-  return (
-    <>
-      <Text tagName="span" size="inherit">
-        {label}
-      </Text>
-      {activeCount > 0 ? (
-        <Badge
-          variant={needsAttention ? "warning" : "secondary"}
-          size="sm"
-          numeric="tabular"
-          aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
-        >
-          {activeCount}
-        </Badge>
-      ) : null}
-    </>
-  );
-}
-
 /** Unclaimed tasks the person may claim. Each opens the task's page, where Claim is. */
 function AvailableJobsCard({
   context,
@@ -777,6 +749,7 @@ export function MyJobs({
   showCreatedTab,
   tab,
   tmsError,
+  renderToolbar = (views) => (views ? <ViewToolbarViews {...views} /> : null),
 }: {
   /** Jobs assigned to you, from Hyperlocalise and the connected TMS together. */
   assignedJobs: MyJob[];
@@ -797,6 +770,14 @@ export function MyJobs({
   showCreatedTab: boolean;
   tab?: MyJobsTab;
   tmsError?: unknown;
+  /** The line above the jobs. It gets the two lists as views, or null when there is only one. */
+  renderToolbar?: (
+    views: {
+      views: ViewToolbarViewItem[];
+      selectedViewId: string;
+      onSelectView: (viewId: string) => void;
+    } | null,
+  ) => ReactNode;
 }) {
   const intl = useIntl();
   const [mountedAt] = useState(() => Date.now());
@@ -832,57 +813,52 @@ export function MyJobs({
   const availableCard =
     availableJobs.length > 0 ? <AvailableJobsCard context={shared} jobs={availableJobs} /> : null;
 
-  if (!showCreatedTab) {
-    return (
-      <Rows spacing="1.5u">
-        {availableCard}
-        <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...messages.assignedTab} />
-        </TypographyP>
-        {assignedPanel}
-      </Rows>
-    );
-  }
+  const viewOf = (view: MyJobsTab, label: string, jobs: MyJob[]): ViewToolbarViewItem => {
+    const count = countActiveJobs(jobs, now);
+    return {
+      id: view,
+      kind: "system",
+      label:
+        count > 0
+          ? intl.formatMessage(messages.viewCount, { label, count: intl.formatNumber(count) })
+          : label,
+      icon:
+        countAttentionJobs(jobs, view, now) > 0 ? (
+          <WarningIcon weight="fill" className="size-4 text-warning-foreground" aria-hidden />
+        ) : undefined,
+    };
+  };
 
   return (
     <Rows spacing="2u">
+      {renderToolbar(
+        showCreatedTab
+          ? {
+              views: [
+                viewOf("assigned", intl.formatMessage(messages.assignedTab), assignedJobs),
+                viewOf("created", intl.formatMessage(messages.createdTab), createdJobs),
+              ],
+              selectedViewId: activeTab,
+              onSelectView: (viewId) => {
+                const next = viewId as MyJobsTab;
+                setLocalTab(next);
+                onTabChange?.(next);
+              },
+            }
+          : null,
+      )}
       {availableCard}
-      <Tabs
-        value={activeTab}
-        onValueChange={(value) => {
-          const next = value as MyJobsTab;
-          setLocalTab(next);
-          onTabChange?.(next);
-        }}
-        spacing="2u"
-      >
-        <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
-          <TabsTrigger value="assigned">
-            <TabLabel
-              label={intl.formatMessage(messages.assignedTab)}
-              activeCount={countActiveJobs(assignedJobs, now)}
-              needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
-            />
-          </TabsTrigger>
-          <TabsTrigger value="created">
-            <TabLabel
-              label={intl.formatMessage(messages.createdTab)}
-              activeCount={countActiveJobs(createdJobs, now)}
-              needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
-            />
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="assigned">{assignedPanel}</TabsContent>
-        <TabsContent value="created">
-          <MyJobsTabPanel
-            {...shared}
-            tab="created"
-            jobs={createdJobs}
-            isLoading={isCreatedLoading}
-            error={nativeError}
-          />
-        </TabsContent>
-      </Tabs>
+      {activeTab === "assigned" ? (
+        assignedPanel
+      ) : (
+        <MyJobsTabPanel
+          {...shared}
+          tab="created"
+          jobs={createdJobs}
+          isLoading={isCreatedLoading}
+          error={nativeError}
+        />
+      )}
     </Rows>
   );
 }

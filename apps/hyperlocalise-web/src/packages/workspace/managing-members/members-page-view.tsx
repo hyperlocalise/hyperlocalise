@@ -12,6 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { ViewToolbarViews } from "@/components/ui/view-toolbar";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { ClockIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -21,9 +26,6 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { ListTable } from "@/components/ui/grouped-table";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { PlanLimitedAction, type PlanLimitProps } from "@/components/ui/plan-limit";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
@@ -133,21 +135,28 @@ export function MembersPageView({
   const intl = useIntl();
   const roleLabel = intl.formatMessage(membersPageContentMessages.roleLabel);
   const [selectedRole, setSelectedRole] = useState<WorkspaceRole | "all">("all");
+  const [search, setSearch] = useState("");
   const roleOptions = Array.from(new Set(members.map((member) => member.role))).sort(
     (left, right) => getRoleLabel(left, intl).localeCompare(getRoleLabel(right, intl), intl.locale),
   );
   const activeRoleFilter =
     selectedRole !== "all" && !roleOptions.includes(selectedRole) ? "all" : selectedRole;
-  const filteredMembers =
-    activeRoleFilter === "all"
-      ? members
-      : members.filter(
-          (member) =>
-            member.role === activeRoleFilter ||
-            // A new member or role can fall outside the filter. Show it while it says so.
-            done?.markAt(memberPlace(member.email)) ||
-            done?.markAt(memberPlace(member.email, "role")),
-        );
+  const filteredMembers = members.filter(
+    (member) =>
+      ((activeRoleFilter === "all" || member.role === activeRoleFilter) &&
+        matchesWords(search, [member.displayName, member.email])) ||
+      // A new member or role can fall outside the filter. Show it while it says so.
+      done?.markAt(memberPlace(member.email)) ||
+      done?.markAt(memberPlace(member.email, "role")),
+  );
+  const hasList = !loadError && (isLoading || members.length > 0);
+  const viewLabel = (label: string, people: readonly MembersListMember[]) =>
+    isLoading
+      ? label
+      : intl.formatMessage(membersPageContentMessages.viewCount, {
+          label,
+          count: intl.formatNumber(people.length),
+        });
 
   const table = useTableLayout("members");
   const columns = useMembersColumns({ done, removedMarkAt, lastActive, projectAccess });
@@ -156,16 +165,68 @@ export function MembersPageView({
     <PageShell data-testid="page-members">
       {navigation}
 
-      <PageHeader
+      <ListToolbar
         title={intl.formatMessage(membersPageContentMessages.pageTitle)}
+        views={
+          hasList ? (
+            <ViewToolbarViews
+              views={[
+                {
+                  id: "all",
+                  kind: "system",
+                  label: viewLabel(
+                    intl.formatMessage(membersPageContentMessages.allRoles),
+                    members,
+                  ),
+                },
+                ...roleOptions.map((role) => ({
+                  id: role,
+                  kind: "system" as const,
+                  label: viewLabel(
+                    getRoleLabel(role, intl),
+                    members.filter((member) => member.role === role),
+                  ),
+                })),
+              ]}
+              selectedViewId={activeRoleFilter}
+              onSelectView={(role) => setSelectedRole(role as WorkspaceRole | "all")}
+            />
+          ) : undefined
+        }
+        search={
+          hasList
+            ? {
+                value: search,
+                onChange: setSearch,
+                placeholder: intl.formatMessage(membersPageContentMessages.searchPlaceholder),
+              }
+            : undefined
+        }
+        controls={
+          hasList ? (
+            <>
+              {lastActive?.status === "hidden" || lastActive?.status === "error" ? (
+                <Button type="button" variant="quiet" size="compact" onClick={lastActive.onShow}>
+                  <ClockIcon data-icon="inline-start" />
+                  <FormattedMessage
+                    {...(lastActive.status === "error"
+                      ? membersPageContentMessages.lastActiveFailed
+                      : membersPageContentMessages.showLastActive)}
+                  />
+                </Button>
+              ) : null}
+              <TableColumnsMenu columns={columns} table={table} />
+            </>
+          ) : null
+        }
         actions={
           <>
-            <Button variant="ghost" render={permissionsLink}>
+            <Button variant="outline" size="sm" render={permissionsLink}>
               <FormattedMessage {...membersPageContentMessages.rolePermissions} />
             </Button>
             {canInvite ? (
               <PlanLimitedAction planLimit={seats}>
-                <Button type="button" onClick={() => onInviteOpenChange(true)}>
+                <Button type="button" size="sm" onClick={() => onInviteOpenChange(true)}>
                   <PlusIcon />
                   <FormattedMessage {...membersPageContentMessages.inviteMember} />
                 </Button>
@@ -198,75 +259,24 @@ export function MembersPageView({
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </Box>
+        ) : !isLoading && filteredMembers.length === 0 ? (
+          <NothingFound
+            things="members"
+            query={search}
+            isFiltered={activeRoleFilter !== "all"}
+            onClearSearch={() => setSearch("")}
+            onClearFilters={() => setSelectedRole("all")}
+          />
         ) : (
-          <Rows spacing="1.5u">
-            <Row
-              spacing="1u"
-              alignX="spaceBetween"
-              alignY="center"
-              wrap="wrap"
-              constrainChildren={false}
-            >
-              <Box
-                role="group"
-                aria-label={intl.formatMessage(membersPageContentMessages.filterRole)}
-                display="flex"
-                flexWrap="wrap"
-                minWidth="0"
-                alignY="center"
-                spacing="1u"
-              >
-                <Box
-                  tagName="span"
-                  paddingEnd="0.5u"
-                  textSize="xsmall"
-                  textWeight="medium"
-                  textTone="subtle"
-                >
-                  <FormattedMessage {...membersPageContentMessages.filterRole} />
-                </Box>
-                <Button
-                  type="button"
-                  variant="pill"
-                  size="compact"
-                  aria-pressed={activeRoleFilter === "all"}
-                  onClick={() => setSelectedRole("all")}
-                >
-                  <FormattedMessage {...membersPageContentMessages.allRoles} />
-                </Button>
-                {roleOptions.map((role) => (
-                  <Button
-                    key={role}
-                    type="button"
-                    variant="pill"
-                    size="compact"
-                    aria-pressed={activeRoleFilter === role}
-                    onClick={() => setSelectedRole(role)}
-                  >
-                    {getRoleLabel(role, intl)}
-                  </Button>
-                ))}
-              </Box>
-              <Box display="flex" alignY="center" spacing="1u" flexSize="fixed">
-                {lastActive?.status === "hidden" || lastActive?.status === "error" ? (
-                  <Button type="button" variant="quiet" size="compact" onClick={lastActive.onShow}>
-                    <ClockIcon data-icon="inline-start" />
-                    <FormattedMessage
-                      {...(lastActive.status === "error"
-                        ? membersPageContentMessages.lastActiveFailed
-                        : membersPageContentMessages.showLastActive)}
-                    />
-                  </Button>
-                ) : null}
-                <TableColumnsMenu columns={columns} table={table} />
-              </Box>
-            </Row>
+          <SearchMatchProvider matcher={wordsMatcher(search)}>
             <ListTable
               ariaLabel={intl.formatMessage(membersPageContentMessages.sectionAriaLabel)}
               columns={columns}
               table={table}
               isLoading={isLoading}
               rows={filteredMembers}
+              things="members"
+              resetKey={`${activeRoleFilter}:${search}`}
               getRowId={(member) => member.email}
               isNewRow={(member) => Boolean(done?.markAt(memberPlace(member.email)))}
               rowMenu={(member) => ({
@@ -285,7 +295,7 @@ export function MembersPageView({
                     }),
               })}
             />
-          </Rows>
+          </SearchMatchProvider>
         )}
       </Box>
 

@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { ListEnd, useShownRows } from "@/components/ui/list-end";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FlaskIcon } from "@phosphor-icons/react";
@@ -24,7 +26,6 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { SearchField } from "@/components/ui/search-field";
 import {
   Select,
   SelectContent,
@@ -53,8 +54,6 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
 } from "@/packages/releases/browsing-distributions/releases-states";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import { releasesStatesMessages } from "@/packages/releases/browsing-distributions/releases-states.messages";
 
 import {
@@ -104,7 +103,7 @@ function useWorkspaceResourceQuery<T>(
   });
 }
 
-/** Search, paginate and render the loading, error, first-use and no-match states. */
+/** Search and render the loading, error, first-use and no-match states. */
 function WorkspaceResourceList<T extends { id: string }>({
   organizationSlug,
   resource,
@@ -136,7 +135,6 @@ function WorkspaceResourceList<T extends { id: string }>({
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const listQuery = useWorkspaceResourceQuery<T>(organizationSlug, resource, access === "enabled");
   const hyperlabHref = buildHyperlabPath(organizationSlug, resource);
 
@@ -174,45 +172,52 @@ function WorkspaceResourceList<T extends { id: string }>({
   const normalized = query.trim().toLocaleLowerCase();
   const scoped = scope ? items.filter(scope.matches) : items;
   const filtered = normalized === "" ? scoped : scoped.filter((item) => matches(item, normalized));
-  const current = paginate(filtered, page);
 
   return (
     <Rows spacing="1.5u">
-      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <SearchField
-          pageSearch
-          width="medium"
-          value={query}
-          label={intl.formatMessage(searchLabel)}
-          placeholder={intl.formatMessage(searchLabel)}
-          onValueChange={(value) => {
-            setQuery(value);
-            setPage(1);
-          }}
-        />
-        {controls}
-        <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
-          <FormattedMessage {...messages.openInHyperlab} />
-        </Button>
-      </Row>
+      <ListToolbar
+        search={{
+          value: query,
+          onChange: setQuery,
+          label: intl.formatMessage(searchLabel),
+          placeholder: intl.formatMessage(searchLabel),
+        }}
+        controls={controls}
+        actions={
+          <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
+            <FormattedMessage {...messages.openInHyperlab} />
+          </Button>
+        }
+      />
       {scope && scoped.length === 0 ? (
         scope.empty
       ) : filtered.length === 0 ? (
-        <NothingFound
-          things="experiments"
-          query={query}
-          onClearSearch={() => {
-            setQuery("");
-            setPage(1);
-          }}
-        />
+        <NothingFound things="experiments" query={query} onClearSearch={() => setQuery("")} />
       ) : (
-        <>
-          <HyperlabTable headers={headers}>{current.items.map(renderRow)}</HyperlabTable>
-          <ListPagination page={current} onPageChange={setPage} />
-        </>
+        <ShownRows items={filtered} resetKey={query}>
+          {(rows) => <HyperlabTable headers={headers}>{rows.map(renderRow)}</HyperlabTable>}
+        </ShownRows>
       )}
     </Rows>
+  );
+}
+
+/** The first rows, and the button for the next ones. */
+function ShownRows<T>({
+  items,
+  resetKey,
+  children,
+}: {
+  items: readonly T[];
+  resetKey: string;
+  children: (rows: readonly T[]) => ReactNode;
+}) {
+  const rows = useShownRows(items.length, resetKey);
+  return (
+    <>
+      {children(items.slice(0, rows.shown))}
+      <ListEnd things="experiments" {...rows} />
+    </>
   );
 }
 

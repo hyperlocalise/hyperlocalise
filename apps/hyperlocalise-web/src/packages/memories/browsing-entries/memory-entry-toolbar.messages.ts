@@ -105,12 +105,6 @@ export const memoryEntryToolbarMessages = defineMessages({
     id: "0yPPbm/1Fr",
     description: "Chip label for the same-as-source cleanup filter",
   },
-  reviewTabsLabel: {
-    defaultMessage: "Review state",
-    id: "Fmk1xIlDfO",
-    description:
-      "Accessible label for the All, Drafts and Rejected tabs above the translation memory entries",
-  },
   reviewTabAll: {
     defaultMessage: "All",
     id: "yUuioWk5fG",
@@ -122,13 +116,13 @@ export const memoryEntryToolbarMessages = defineMessages({
     description: "View that shows approved translation memory entries",
   },
   reviewTabDrafts: {
-    defaultMessage: "Drafts · {count}",
-    id: "VQkHrkX7dY",
+    defaultMessage: "Drafts {count}",
+    id: "obNnmKKqIG",
     description: "Tab that shows draft translation memory entries, with how many there are",
   },
   reviewTabRejected: {
-    defaultMessage: "Rejected · {count}",
-    id: "UUVsiR1kfI",
+    defaultMessage: "Rejected {count}",
+    id: "sHKkweDuDR",
     description: "Tab that shows rejected translation memory entries, with how many there are",
   },
   usageLabel: {

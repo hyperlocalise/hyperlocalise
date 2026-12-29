@@ -316,7 +316,7 @@ export function GlossaryConceptTable({
               {selectable ? (
                 <TableHead alignY="middle">
                   <Checkbox
-                    aria-label={intl.formatMessage(messages.selectAllOnPage)}
+                    aria-label={intl.formatMessage(messages.selectAllShown)}
                     checked={allSelected ? true : someSelected ? "indeterminate" : false}
                     disabled={selectionLocked || concepts.length === 0}
                     onCheckedChange={onTogglePage}
@@ -440,55 +440,5 @@ export function GlossaryConceptTable({
         {footer}
       </Box>
     </TableRowSizeProvider>
-  );
-}
-
-export function GlossaryConceptTableFooter({
-  from,
-  to,
-  total,
-  children,
-}: {
-  from: number;
-  to: number;
-  total: number;
-  children?: ReactNode;
-}) {
-  const intl = useIntl();
-  return (
-    <Box
-      display="flex"
-      flexWrap="wrap"
-      alignY="center"
-      alignX="spaceBetween"
-      spacing="1.5u"
-      border="top"
-      paddingX="2u"
-      paddingY="1u"
-      textSize="small"
-      textTone="subtle"
-    >
-      <Text tagName="span" numeric="tabular" size="inherit">
-        {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
-      </Text>
-      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-          <TermUsageDot status="preferred" />
-          <FormattedMessage {...usageStatusMessages.preferred} />
-        </Box>
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-          <TermUsageDot status="admitted" />
-          <FormattedMessage {...usageStatusMessages.admitted} />
-        </Box>
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-          <StatusDot appearance="ring" size="small" />
-          <FormattedMessage {...messages.reviewDraft} />
-        </Box>
-        <Text tagName="span" size="inherit">
-          <FormattedMessage {...messages.legendQa} />
-        </Text>
-        {children}
-      </Row>
-    </Box>
   );
 }

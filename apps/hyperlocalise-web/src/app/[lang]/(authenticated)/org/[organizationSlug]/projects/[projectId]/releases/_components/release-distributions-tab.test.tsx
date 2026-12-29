@@ -1476,7 +1476,7 @@ describe("release review", () => {
       const older = within(screen.getByText("Release 23").closest("tr")!);
       expect(older.queryByText("Live")).toBeNull();
       expect(older.getByText("Unknown member")).toBeTruthy();
-      expect(older.getAllByText("Not recorded")).toHaveLength(2);
+      expect(older.getAllByLabelText("Not recorded")).toHaveLength(2);
       expect(comparisonMock).not.toHaveBeenCalled();
 
       await user.click(live.getByRole("button", { name: "View changes in release 24" }));
@@ -1487,7 +1487,7 @@ describe("release review", () => {
       expect(page.getByText("Not published")).toBeTruthy();
       expect(window.location.search).toContain("release=release_24");
 
-      await user.click(page.getByRole("radio", { name: "Added 1" }));
+      await user.click(page.getByRole("button", { name: "Added 1" }));
       expect(page.queryByText("Salut")).toBeNull();
       expect(page.getByText("Au revoir")).toBeTruthy();
 
@@ -1496,7 +1496,7 @@ describe("release review", () => {
       expect(window.location.search).not.toContain("release=");
     });
 
-    it("asks for the older page with the server's cursor, and goes back", async () => {
+    it("adds older releases with the server's cursor, and keeps them", async () => {
       releasesMock.mockImplementation(async ({ query }: { query: { cursor?: number } }) =>
         query.cursor
           ? historyBody({ releases: [release(4)], nextCursor: null })
@@ -1505,18 +1505,15 @@ describe("release review", () => {
       const user = userEvent.setup();
       openHistory();
       await screen.findByText("Release 24");
-      await user.click(screen.getByRole("button", { name: "Next page" }));
+      await user.click(screen.getByRole("button", { name: /^Show \d+ more$/ }));
       expect(await screen.findByText("Release 4")).toBeTruthy();
       expect(releasesMock.mock.lastCall?.[0].query.cursor).toBe(5);
 
-      // A comparison opened from an older page goes back to that page.
+      // A comparison opened from an older release goes back to that release.
       comparisonMock.mockResolvedValue(comparisonBody());
       await user.click(screen.getByRole("button", { name: "View changes in release 4" }));
       await user.click(await screen.findByRole("button", { name: "Mobile JSON / History" }));
       expect(await screen.findByText("Release 4")).toBeTruthy();
-      expect(screen.queryByText("Release 24")).toBeNull();
-
-      await user.click(screen.getByRole("button", { name: "Previous page" }));
       expect(await screen.findByText("Release 24")).toBeTruthy();
     });
 

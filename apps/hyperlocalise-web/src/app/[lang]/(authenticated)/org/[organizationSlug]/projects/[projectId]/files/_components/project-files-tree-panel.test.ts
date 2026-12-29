@@ -107,7 +107,7 @@ describe("project files browser capacity", () => {
       wrapper: ContentEditorTestProviders,
     });
     await waitFor(() => expect(screen.getByTestId("file-count")).toHaveTextContent("500"));
-    fireEvent.click(screen.getByRole("button", { name: /load more/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show( \d+)? more$/ }));
     await waitFor(() => expect(screen.getByTestId("file-count")).toHaveTextContent("600"));
     const requests = filesApi.mock.calls.length;
     rerender(

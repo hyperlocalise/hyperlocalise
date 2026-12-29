@@ -15,6 +15,7 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { listEndText } from "../helpers/list-controls";
 import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 import { memoryEntryToolbarMessages } from "@/packages/memories/browsing-entries/memory-entry-toolbar.messages";
 import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
@@ -171,14 +172,12 @@ async function tickEntries(page: Page, sourceTexts: readonly string[]) {
 
 /** Shows only the entries with one review state, and waits until the list has them. */
 async function openReviewView(page: Page, name: string, shown: { shown: number; total: number }) {
-  await page.getByRole("radio", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
+  await page.getByRole("button", { name, exact: true }).click({ timeout: UI_TIMEOUT_MS });
   await waitForShownCount(page, shown);
 }
 
 async function waitForShownCount(page: Page, shown: { shown: number; total: number }) {
-  await page
-    .getByText(uiText(listMessages.showingCount, shown), { exact: true })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await listEndText(page, "entries", shown).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** The ids of the entries that a snapshot holds and a later one does not. */

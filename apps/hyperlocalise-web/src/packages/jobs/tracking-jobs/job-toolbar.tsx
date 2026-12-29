@@ -12,17 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { observer } from "mobx-react-lite";
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import { CircleDashedIcon, UserPlusIcon } from "@phosphor-icons/react";
 import { createElement, type ReactNode } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { SearchField } from "@/components/ui/search-field";
 import {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
+  ViewToolbarViews,
   type ViewToolbarFilterCategory,
+  type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import type { CustomField } from "@/packages/custom-fields/defining-fields/custom-field";
@@ -61,8 +62,15 @@ const NO_FIELD_FILTERS: readonly FieldFilter[] = [];
 
 const AVAILABLE_TO_ME = "me";
 
-/** The search needs room too. The other views are under "N more". */
-const VISIBLE_SAVED_VIEWS = 3;
+/** The statuses people look for most. The filter menu has all of them. */
+const STATUS_VIEWS = ["all", "waiting_for_review", "succeeded"] as const;
+
+/** Lists to choose from, such as our own jobs and those of a TMS, in place of the status views. */
+export type JobToolbarViews = {
+  items: readonly ViewToolbarViewItem[];
+  selectedId: string;
+  onSelect: (viewId: string) => void;
+};
 
 /** Each status has the icon and color it has on the board. */
 function statusCategory(intl: IntlShape): ViewToolbarFilterCategory<JobFilterField> {
@@ -93,8 +101,10 @@ function availabilityCategory(intl: IntlShape): ViewToolbarFilterCategory<JobFil
   };
 }
 
-/** The search and filters above a list of jobs. */
-export function JobToolbar({
+/** The line above a list of jobs: its views, search, filters, display and buttons. */
+export const JobToolbar = observer(function JobToolbar({
+  title,
+  views,
   searchDraft,
   onSearchDraftChange,
   statusFilter,
@@ -109,8 +119,11 @@ export function JobToolbar({
   onToggleFieldFilter,
   onClearFieldFilter,
   savedViews,
-  trailing,
+  controls,
+  actions,
 }: {
+  title?: ReactNode;
+  views?: JobToolbarViews;
   searchDraft: string;
   onSearchDraftChange: (value: string) => void;
   statusFilter: JobStatusFilter;
@@ -130,7 +143,10 @@ export function JobToolbar({
   onClearFieldFilter?: (fieldId: string) => void;
   /** Leave out for a list that can't save views. */
   savedViews?: SavedViews;
-  trailing?: ReactNode;
+  /** The display menu and the columns. */
+  controls?: ReactNode;
+  /** The page's buttons, the main one last. */
+  actions?: ReactNode;
 }) {
   const intl = useIntl();
   const categories: ViewToolbarFilterCategory<JobFilterField>[] = [
@@ -148,7 +164,37 @@ export function JobToolbar({
     progress: plan?.offersProgress ? plan.value.progress : [],
     ...selectedFieldFilters(fields, fieldFilters),
   };
-  const activeFilters = activeFiltersOf(categories, selected);
+  const hasStatusViews = !views && showStatusFilter;
+  // An open saved view shows all its filters. Without one, the status view says it already.
+  const statusView =
+    hasStatusViews && !savedViews?.selectedViewId
+      ? STATUS_VIEWS.find((status) => status === statusFilter)
+      : undefined;
+  const activeFilters = activeFiltersOf(categories, selected).filter(
+    ({ field }) => field !== "status" || !statusView,
+  );
+  const viewBar = {
+    views:
+      views?.items ??
+      (hasStatusViews
+        ? STATUS_VIEWS.map((status) => ({
+            id: status,
+            kind: "system" as const,
+            label: intl.formatMessage(
+              status === "all" ? messages.allJobs : getJobStatusMessage(status),
+            ),
+          }))
+        : []),
+    selectedViewId: views?.selectedId ?? statusView ?? "",
+    onSelectView: (viewId: string, fromSaved = false) => {
+      if (views) {
+        views.onSelect(viewId);
+        return;
+      }
+      if (fromSaved) onClearFilters();
+      onStatusFilterChange(viewId as JobStatusFilter);
+    },
+  };
   const setPlanValues = (
     field: JobPlanField,
     change: (values: readonly string[]) => readonly string[],
@@ -165,24 +211,23 @@ export function JobToolbar({
   };
 
   return (
-    <Rows spacing="1u">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        {savedViews ? (
-          <ViewToolbarSavedViews
-            savedViews={savedViews}
-            maxVisibleSavedViews={VISIBLE_SAVED_VIEWS}
-          />
-        ) : null}
-        <div className="min-w-[12rem] flex-1 md:max-w-md">
-          <SearchField
-            pageSearch
-            value={searchDraft}
-            onValueChange={onSearchDraftChange}
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            label={intl.formatMessage(messages.searchLabel)}
-          />
-        </div>
-        <Row spacing="1u" pushToEnd alignY="center" width="auto">
+    <ListToolbar
+      title={title}
+      views={
+        savedViews ? (
+          <ViewToolbarSavedViews savedViews={savedViews} {...viewBar} />
+        ) : viewBar.views.length > 0 ? (
+          <ViewToolbarViews {...viewBar} />
+        ) : undefined
+      }
+      search={{
+        value: searchDraft,
+        onChange: onSearchDraftChange,
+        placeholder: intl.formatMessage(messages.searchPlaceholder),
+        label: intl.formatMessage(messages.searchLabel),
+      }}
+      controls={
+        <>
           {categories.length > 0 ? (
             <ViewToolbarFilterMenu<JobFilterField>
               categories={categories}
@@ -191,9 +236,11 @@ export function JobToolbar({
               activeCount={activeFilters.length}
             />
           ) : null}
-          {trailing}
-        </Row>
-      </Row>
+          {controls}
+        </>
+      }
+      actions={actions}
+    >
       {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
       <ViewToolbarActiveFilters<JobFilterField>
         filters={activeFilters}
@@ -210,6 +257,6 @@ export function JobToolbar({
         onClearAll={onClearFilters}
         variant="page"
       />
-    </Rows>
+    </ListToolbar>
   );
-}
+});

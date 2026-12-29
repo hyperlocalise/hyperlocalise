@@ -106,7 +106,7 @@ describe("InboxList filters", () => {
     await chooseFilter(user, "Conversations", "Email");
 
     expect(screen.getByText("No updates match your filters")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
     // The row of active filters has one too, which leaves the read state as it is.
     await user.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1)!);
     expect(screen.getByText("Translate homepage hero copy")).toBeInTheDocument();
@@ -140,10 +140,10 @@ describe("InboxList filters", () => {
     await user.click(screen.getByRole("button", { name: "Unread" }));
 
     expect(screen.getByText("No matching inbox items on this page.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Load more" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show more" })).toBeInTheDocument();
     expect(onLoadMoreNotifications).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show more" }));
     expect(onLoadMoreNotifications.mock.calls.length).toBeGreaterThan(1);
   });
 

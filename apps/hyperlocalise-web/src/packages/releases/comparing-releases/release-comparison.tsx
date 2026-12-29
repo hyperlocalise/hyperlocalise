@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { ListEnd, useShownRows } from "@/components/ui/list-end";
 import { BackIcon } from "@/components/ui/app-icons";
 import { contentLang } from "@/lib/i18n/content-language";
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
@@ -36,21 +37,19 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
   ViewToolbarControls,
   ViewToolbarFilterMenu,
+  ViewToolbarViews,
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
-import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import { ReleasesEmpty } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
@@ -246,22 +245,11 @@ function ComparisonChanges({
 }) {
   const intl = useIntl();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [page, setPage] = useState(1);
   const { totals } = diff;
   const counts = { all: totals.added + totals.updated + totals.removed, ...totals };
 
   function updateFilters(next: Partial<ComparisonFilters>) {
     setFilters((current) => ({ ...current, ...next }));
-    setPage(1);
-  }
-
-  if (counts.all === 0) {
-    return (
-      <ReleasesEmpty
-        title={<FormattedMessage {...messages.noChangesTitle} />}
-        description={<FormattedMessage {...messages.noChangesDescription} />}
-      />
-    );
   }
 
   const localeLabel = intl.formatMessage(messages.localeFilter);
@@ -279,9 +267,18 @@ function ComparisonChanges({
   for (const change of matches) {
     fileCounts.set(change.exportPath, (fileCounts.get(change.exportPath) ?? 0) + 1);
   }
-  const current = paginate(matches, page);
+  const rows = useShownRows(matches.length, JSON.stringify(filters));
+  if (counts.all === 0) {
+    return (
+      <ReleasesEmpty
+        title={<FormattedMessage {...messages.noChangesTitle} />}
+        description={<FormattedMessage {...messages.noChangesDescription} />}
+      />
+    );
+  }
+
   const groups = new Map<string, ComparedChange[]>();
-  for (const change of current.items) {
+  for (const change of matches.slice(0, rows.shown)) {
     groups.set(change.exportPath, [...(groups.get(change.exportPath) ?? []), change]);
   }
 
@@ -312,21 +309,15 @@ function ComparisonChanges({
     <Rows spacing="1.5u">
       <Box>
         <ViewToolbar variant="page">
-          <SegmentedControl<ChangeFilter>
-            variant="pill"
-            value={filters.change}
-            aria-label={intl.formatMessage(messages.changeFilterLabel)}
-            onValueChange={(change) => updateFilters({ change })}
-          >
-            {CHANGE_FILTERS.filter((filter) => counts[filter] > 0).map((filter) => (
-              <SegmentedControlItem key={filter} value={filter}>
-                <FormattedMessage
-                  {...CHANGE_FILTER_MESSAGES[filter]}
-                  values={{ count: counts[filter] }}
-                />
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <ViewToolbarViews
+            views={CHANGE_FILTERS.filter((filter) => counts[filter] > 0).map((filter) => ({
+              id: filter,
+              kind: "system",
+              label: intl.formatMessage(CHANGE_FILTER_MESSAGES[filter], { count: counts[filter] }),
+            }))}
+            selectedViewId={filters.change}
+            onSelectView={(change) => updateFilters({ change: change as ChangeFilter })}
+          />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<"locale" | "exportPath">
               categories={[
@@ -453,7 +444,7 @@ function ComparisonChanges({
           ))}
         </Table>
       )}
-      <ListPagination page={current} onPageChange={setPage} />
+      <ListEnd things="changes" {...rows} />
     </Rows>
   );
 }

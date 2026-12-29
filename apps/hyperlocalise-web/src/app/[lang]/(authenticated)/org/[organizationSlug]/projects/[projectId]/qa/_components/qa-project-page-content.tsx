@@ -511,7 +511,6 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                       label: qaCheckLabel(value, intl),
                       count,
                     }))}
-                    total={detail.data?.pages[0]?.total}
                     onChange={(key, value) => {
                       if (key !== "projectId") pageStore.setFilter(key, value);
                     }}

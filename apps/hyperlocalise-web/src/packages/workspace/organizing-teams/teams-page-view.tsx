@@ -12,6 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { matchesWords, wordsMatcher } from "@/components/ui/search-match-ranges";
+import { SearchMatchProvider } from "@/components/ui/search-match";
+import { NothingFound } from "@/components/ui/nothing-found";
+import { ListToolbar } from "@/components/ui/list-toolbar";
+import { useState } from "react";
 import { NoValue } from "@/components/ui/no-value";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
@@ -36,7 +41,6 @@ import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
-import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 
 import { TeamDialog } from "./team-dialog";
@@ -235,6 +239,8 @@ export function TeamsPageView({
 }) {
   const intl = useIntl();
   const pageState = resolveTeamsListPageState({ teams, canManageTeams });
+  const [search, setSearch] = useState("");
+  const shownTeams = pageState.teams.filter((team) => matchesWords(search, [team.name, team.slug]));
   const table = useTableLayout("teams");
   const columns = useTeamsColumns({ done, removedMarkAt, renderTeamLink });
 
@@ -242,25 +248,33 @@ export function TeamsPageView({
     <PageShell data-testid="page-teams">
       {navigation}
 
-      <PageHeader
+      <ListToolbar
         title={intl.formatMessage(teamsPageViewMessages.pageTitle)}
+        search={
+          pageState.teams.length > 0
+            ? {
+                value: search,
+                onChange: setSearch,
+                placeholder: intl.formatMessage(teamsPageViewMessages.searchPlaceholder),
+              }
+            : undefined
+        }
+        controls={
+          pageState.teams.length > 0 ? <TableColumnsMenu columns={columns} table={table} /> : null
+        }
         actions={
-          <>
-            {pageState.teams.length > 0 ? (
-              <TableColumnsMenu columns={columns} table={table} />
-            ) : null}
-            {pageState.canCreateTeam ? (
-              <Button
-                type="button"
-                onClick={() => onCreateOpenChange(true)}
-                width="full-on-mobile"
-                disabled={isCreating}
-              >
-                <PlusIcon />
-                <FormattedMessage {...teamsPageViewMessages.createTeam} />
-              </Button>
-            ) : null}
-          </>
+          pageState.canCreateTeam ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onCreateOpenChange(true)}
+              width="full-on-mobile"
+              disabled={isCreating}
+            >
+              <PlusIcon />
+              <FormattedMessage {...teamsPageViewMessages.createTeam} />
+            </Button>
+          ) : null
         }
       />
 
@@ -302,30 +316,36 @@ export function TeamsPageView({
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
+        ) : !isLoading && shownTeams.length === 0 ? (
+          <NothingFound things="teams" query={search} onClearSearch={() => setSearch("")} />
         ) : (
-          <ListTable
-            ariaLabel={intl.formatMessage(teamsPageViewMessages.sectionLabel)}
-            columns={columns}
-            table={table}
-            isLoading={isLoading}
-            rows={pageState.teams}
-            getRowId={(team) => team.id}
-            rowMenu={(team) => ({
-              label: intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
-                teamName: team.name,
-              }),
-              disabled: isDeletingTeam,
-              items: removedMarkAt?.(team.id) ? null : (
-                <TeamMenuItems
-                  team={team}
-                  renderTeamLink={renderTeamLink}
-                  canManageTeams={pageState.canManageTeams}
-                  onEditTeam={onEditingTeamChange}
-                  onDeleteTeam={onDeletingTeamChange}
-                />
-              ),
-            })}
-          />
+          <SearchMatchProvider matcher={wordsMatcher(search)}>
+            <ListTable
+              ariaLabel={intl.formatMessage(teamsPageViewMessages.sectionLabel)}
+              columns={columns}
+              table={table}
+              isLoading={isLoading}
+              rows={shownTeams}
+              things="teams"
+              resetKey={search}
+              getRowId={(team) => team.id}
+              rowMenu={(team) => ({
+                label: intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
+                  teamName: team.name,
+                }),
+                disabled: isDeletingTeam,
+                items: removedMarkAt?.(team.id) ? null : (
+                  <TeamMenuItems
+                    team={team}
+                    renderTeamLink={renderTeamLink}
+                    canManageTeams={pageState.canManageTeams}
+                    onEditTeam={onEditingTeamChange}
+                    onDeleteTeam={onDeletingTeamChange}
+                  />
+                ),
+              })}
+            />
+          </SearchMatchProvider>
         )}
       </Box>
 

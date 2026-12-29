@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,14 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-
 import { defineMessages } from "react-intl";
 
-export const workspaceListHeaderMessages = defineMessages({
-  view: { id: "fmvxxXdsfk", defaultMessage: "View", description: "Label for list view choices" },
+export const listToolbarMessages = defineMessages({
   search: {
-    id: "Lrf2H5BuEP",
     defaultMessage: "Search",
-    description: "Accessible label for list search",
+    id: "bo3MRV7Jqe",
+    description: "Name of the search field in the line above a list",
   },
 });

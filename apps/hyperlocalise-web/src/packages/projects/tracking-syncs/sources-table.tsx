@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ListToolbar } from "@/components/ui/list-toolbar";
 import {
   ArticleIcon,
   ArrowDownIcon,
@@ -525,9 +526,7 @@ export function SourcesTable({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0" alignX="end">
-        <TableColumnsMenu columns={columns} table={table} />
-      </Row>
+      <ListToolbar controls={<TableColumnsMenu columns={columns} table={table} />} />
       <ListTable
         ariaLabel={intl.formatMessage(messages.tableLabel)}
         columns={columns}
