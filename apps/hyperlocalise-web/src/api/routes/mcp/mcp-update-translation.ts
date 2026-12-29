@@ -67,7 +67,11 @@ type McpTranslationMutationError =
     }
   | {
       ok: false;
-      error: "qa_must_fix_failed" | "qa_check_unavailable" | typeof SOURCE_REVIEW_PENDING_CODE;
+      error:
+        | "qa_must_fix_failed"
+        | "qa_check_unavailable"
+        | "translation_approved"
+        | typeof SOURCE_REVIEW_PENDING_CODE;
       message: string;
     };
 
@@ -167,6 +171,8 @@ export async function updateMcpTranslation(input: {
   targetLocale: string;
   targetText: string;
   approve?: boolean;
+  /** Whether the person may approve in this language, which changing approved text needs. */
+  canApprove: boolean;
   actorUserId: string;
   actorRole: OrganizationMembershipRole;
 }): Promise<McpUpdateTranslationResult> {
@@ -258,6 +264,7 @@ export async function updateMcpTranslation(input: {
     targetLocale: input.targetLocale,
     text: input.targetText,
     approve: input.approve ?? false,
+    keepApproved: !input.canApprove,
     actorUserId: input.actorUserId,
     provenance: "agent",
     actor: mcpActivityActor(input.actorUserId),
@@ -267,6 +274,27 @@ export async function updateMcpTranslation(input: {
     return {
       ok: false,
       error: "translation_not_found",
+    };
+  }
+
+  // Nothing was written: the translation is approved, and this person cannot approve. As in the
+  // editor, sending its current text is no change, and other text is refused.
+  if (!input.canApprove && saved.isApproved) {
+    if (saved.text !== input.targetText) {
+      return {
+        ok: false,
+        error: "translation_approved",
+        message: "This translation is approved. Ask a reviewer for this language to change it.",
+      };
+    }
+    return {
+      ok: true,
+      value: {
+        id: input.translationKeyId,
+        targetText: saved.text,
+        status: "approved",
+        updatedAt: saved.updatedAt.toISOString(),
+      },
     };
   }
 

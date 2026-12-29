@@ -2480,7 +2480,7 @@ async function createMcpServerForRequest(
         openWorldHint: false,
       },
       description:
-        "Save and optionally approve a target translation in an accessible Hyperlocalise project.",
+        "Save and optionally approve a target translation in an accessible Hyperlocalise project. Changing an approved translation needs the right to approve in its language, as in the Content Editor.",
       inputSchema: mcpUpdateTranslationInputSchema,
     },
     async ({ projectId, translationKeyId, targetLocale, targetText, approve }) => {
@@ -2522,6 +2522,9 @@ async function createMcpServerForRequest(
         return mcpLocaleForbidden();
       }
 
+      const canApprove =
+        isWriteBackApproveAllowed(apiAuth.membership.role) &&
+        accessAllowsLocale(access, "approve", targetLocale);
       const result = await updateMcpTranslation({
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
@@ -2529,6 +2532,7 @@ async function createMcpServerForRequest(
         targetLocale,
         targetText,
         approve,
+        canApprove,
         actorUserId: apiAuth.user.localUserId,
         actorRole: apiAuth.membership.role,
       });
@@ -2553,6 +2557,7 @@ async function createMcpServerForRequest(
 
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
+          case "translation_approved":
           case "source_review_pending":
             return mcpToolError(result.error, result.message);
         }
