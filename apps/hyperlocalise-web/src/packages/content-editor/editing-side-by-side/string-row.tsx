@@ -17,6 +17,10 @@ import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
 import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
+import {
+  stringOverLimit,
+  withCurrentLength,
+} from "@/packages/strings/describing-strings/length-limit";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -550,10 +554,27 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // A failed save has its own notice under the translation. A closed Compact row has no room for
   // it, so its QA mark turns red instead.
   const showsFailure = !isCompact || isFocused;
-  const formatChecks = useMemo(
-    () => (showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks),
-    [allFormatChecks, showsFailure],
-  );
+  const { targetText, maxLength, messageFormat } = segment;
+  const isPluralGroup = pluralForms !== undefined;
+  const formatChecks = useMemo(() => {
+    const checks = showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks;
+    // The checks of a plural can be about any of its forms.
+    return isPluralGroup
+      ? checks
+      : withCurrentLength(checks, { targetText, maxLength, messageFormat }, intl);
+  }, [allFormatChecks, intl, isPluralGroup, maxLength, messageFormat, showsFailure, targetText]);
+  const overLimit = isAssetSegment ? 0 : stringOverLimit({ targetText, maxLength, messageFormat });
+  // Of a plural with a string per form, the form that is the furthest over its own limit.
+  const mostOverLimit = isAssetSegment
+    ? null
+    : (pluralForms ?? [segment])
+        .map((form) => ({ over: stringOverLimit(form), maxLength: form.maxLength ?? 0 }))
+        .reduce((most, form) => (form.over > most.over ? form : most));
+  // The open row says it under its field.
+  const rowOverLimit =
+    !isFocused && mostOverLimit && mostOverLimit.over > 0
+      ? { count: mostOverLimit.maxLength + mostOverLimit.over, maxLength: mostOverLimit.maxLength }
+      : undefined;
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -570,7 +591,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showCollapsedQaStatus =
     (!isFocused || isCompact) &&
     !isAssetSegment &&
-    (isFormatChecksLoading || formatChecks.length > 0);
+    (isFormatChecksLoading || formatChecks.length > 0 || rowOverLimit !== undefined);
   // The QA line appears only for an issue. A clean row being checked shows its status
   // over the editor instead, so checking after each edit does not move the rows below.
   const showInlineQa = isFocused && !isCompact && !isAssetSegment && qaIssues.length > 0;
@@ -1108,6 +1129,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       <ContentEditorSideBySideQaStatus
         formatChecks={formatChecks}
+        overLimit={rowOverLimit}
         isLoading={isFormatChecksLoading}
         onActivate={openQa}
       />
@@ -1139,6 +1161,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
             source={segment.sourceText}
+            overLimit={overLimit}
           />
         </Text>
       ) : (
@@ -1638,6 +1661,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         sourceText={segment.sourceText}
                         messageFormat={segment.messageFormat}
                         value={segment.targetText}
+                        maxLength={segment.maxLength}
                         locale={segment.targetLocale}
                         autoFocus={opensWithFocus}
                         onChange={onTargetChange}
@@ -1676,6 +1700,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             sourceText={segment.sourceText}
                             messageFormat={segment.messageFormat}
                             value={segment.targetText}
+                            maxLength={segment.maxLength}
                             locale={segment.targetLocale}
                             autoFocus={opensWithFocus}
                             onChange={onTargetChange}
@@ -1834,6 +1859,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
                         source={segment.sourceText}
+                        overLimit={overLimit}
                         highlightTokens={highlightTokens}
                         highlightStatus={highlightStatus}
                         highlightWholeTerm={highlightWholeTerm}

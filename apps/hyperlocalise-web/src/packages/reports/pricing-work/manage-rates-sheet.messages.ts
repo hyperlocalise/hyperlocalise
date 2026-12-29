@@ -121,14 +121,14 @@ export const manageRatesSheetMessages = defineMessages({
       "Column heading on a rate card: whether band shares go by memory match or by how much the person edited",
   },
   pricing_memory_match: {
-    id: "yfZHxazSwv",
-    defaultMessage: "Memory match",
+    id: "he+HMLDt1K",
+    defaultMessage: "TM match",
     description:
       "Rate line pricing: band shares go by the translation memory match when the string arrived",
   },
   pricing_post_edit: {
-    id: "ioTD2dZzme",
     defaultMessage: "Post-edit",
+    id: "ioTD2dZzme",
     description:
       "Rate line pricing: band shares go by how much the person changed the AI, machine or imported text they were given",
   },

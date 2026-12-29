@@ -71,8 +71,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview recent activity: status of a failed job",
   },
   statusReview: {
-    defaultMessage: "Ready for review",
-    id: "BBYEPXE5kh",
+    defaultMessage: "Needs review",
+    id: "wujz30oDOW",
     description: "Project overview recent activity: status of a job waiting for review",
   },
   statusRunning: {
@@ -86,8 +86,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview recent activity: status of a queued job",
   },
   statusSucceeded: {
-    defaultMessage: "Completed",
-    id: "gRc1SwF3YF",
+    defaultMessage: "Done",
+    id: "TkioYr95LE",
     description: "Project overview recent activity: status of a finished job",
   },
   statusCancelled: {
@@ -121,8 +121,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: label for the job's languages",
   },
   fieldCompleted: {
-    defaultMessage: "Completed",
-    id: "j9lb+tQVtw",
+    defaultMessage: "Done",
+    id: "Q4/Ae2k8UE",
     description: "Project overview sheet: label for strings saved before the failure",
   },
   fieldRemaining: {
@@ -166,8 +166,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: run history event",
   },
   runSucceeded: {
-    defaultMessage: "Completed",
-    id: "TNqPnm281C",
+    defaultMessage: "Done",
+    id: "hYBTN+sFGE",
     description: "Project overview sheet: run history event",
   },
   runCancelled: {
@@ -267,8 +267,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview sheet: word count label",
   },
   awaitingReviewWords: {
-    defaultMessage: "Awaiting review",
-    id: "e6N+gXSzE4",
+    defaultMessage: "Needs review",
+    id: "+WZgYOZ1b8",
     description: "Project overview sheet: word count label",
   },
   untranslatedWords: {
@@ -301,31 +301,20 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "7+gTziCdqM",
     description: "Project overview sheet: button that starts agent translation for one language",
   },
-  filesWithWork: {
-    defaultMessage: "Files with work remaining",
-    id: "4A6RDQ2Uy/",
-    description: "Project overview sheet: heading of the expanded language row",
+  wordsLeft: {
+    defaultMessage: "{count, plural, one {# word left} other {# words left}}",
+    id: "nX8IHn/ves",
+    description: "Project overview: words of one language that are not translated yet",
   },
-  fileStrings: {
-    defaultMessage: "{translated} of {total} strings",
-    id: "97zYrnJtL8",
-    description: "Project overview sheet: file progress",
+  wordsToReview: {
+    defaultMessage: "{count, plural, one {# word to review} other {# words to review}}",
+    id: "nWHFWiBMM8",
+    description: "Project overview: translated words of one language that wait for approval",
   },
-  noFilesWithWork: {
-    defaultMessage: "Every file is translated.",
-    id: "aD/eAUOMx4",
-    description: "Project overview sheet: expanded row when nothing is left",
-  },
-  loadingFiles: {
-    defaultMessage: "Loading files…",
-    id: "+QEJ8JxGDO",
-    description: "Project overview sheet: expanded row loading",
-  },
-  languageSummary: {
-    defaultMessage:
-      "{approved} approved · {awaiting} awaiting review · {untranslated} untranslated",
-    id: "BP/EA/iKXz",
-    description: "Project overview sheet: expanded row summary",
+  wordsApproved: {
+    defaultMessage: "{count, plural, one {# word approved} other {# words approved}}",
+    id: "fIARMT2K8S",
+    description: "Project overview: approved words of one language",
   },
   collapse: {
     defaultMessage: "Collapse",

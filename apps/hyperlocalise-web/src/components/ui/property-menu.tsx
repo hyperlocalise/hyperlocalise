@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -385,13 +386,15 @@ export function PropertyMenu({
               </CommandGroup>
             ))}
           </CommandList>
-          <CommandEmpty>
-            {loading
-              ? intl.formatMessage(messages.loading)
-              : emptyMessage && shown.length === 0
+          {loading ? (
+            <CommandLoading label={intl.formatMessage(messages.loading)} />
+          ) : (
+            <CommandEmpty>
+              {emptyMessage && shown.length === 0
                 ? emptyMessage
                 : intl.formatMessage(messages.empty)}
-          </CommandEmpty>
+            </CommandEmpty>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

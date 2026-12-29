@@ -244,8 +244,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a live string is removed: its locale is no longer selected",
   },
   reasonUntranslated: {
-    defaultMessage: "Not translated",
-    id: "k/mnFyw214",
+    defaultMessage: "Untranslated",
+    id: "KjnnBDmWNy",
     description: "Why a string is left out: it has no translation",
   },
   reasonNotApproved: {
@@ -254,8 +254,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Why a string is left out: its translation is not approved",
   },
   reasonWaitingForReviews: {
-    defaultMessage: "Waiting for review jobs",
-    id: "NV6N3wz+Wk",
+    defaultMessage: "Waiting for proofread jobs",
+    id: "hyeoIJJLEd",
     description:
       "Why a string is left out: it is approved, but the project also asks for finished review jobs",
   },

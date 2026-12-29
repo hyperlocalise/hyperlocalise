@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import type { VisualIssueTracker } from "@/lib/visual-workflows/schema/types";
 import type { BoundPort } from "@/packages/workflows/using-earlier-steps/bound-field";
@@ -158,7 +159,11 @@ export function StepIssueDestinationField({
       />
       {status ? (
         <Text size="xsmall" tone="subtle" role="status">
-          <FormattedMessage {...status} />
+          {destinations.kind === "loading" ? (
+            <LoadingValue label={<FormattedMessage {...status} />} width="lg" />
+          ) : (
+            <FormattedMessage {...status} />
+          )}
         </Text>
       ) : null}
       {destinations.kind === "not_connected" ? (

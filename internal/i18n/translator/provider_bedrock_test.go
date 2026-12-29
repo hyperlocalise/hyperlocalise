@@ -52,7 +52,7 @@ func TestResponseTextFromBedrock(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, _, err := responseTextFromBedrock([]byte(tc.body))
+			got, _, err := responseTextFromBedrock(t.Context(), []byte(tc.body))
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("expected error")

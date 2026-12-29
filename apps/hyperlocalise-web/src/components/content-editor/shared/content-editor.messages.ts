@@ -92,13 +92,13 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "Fallback error when glossary and translation memory lookup fails",
   },
   aiRecommendationLabel: {
-    defaultMessage: "AI recommendation",
-    id: "itUSZfLzOK",
+    defaultMessage: "AI suggestion",
+    id: "rOwVtzEQRL",
     description: "CAT format check label when AI translation recommendation fails",
   },
   aiRecommendationFailed: {
-    defaultMessage: "Couldn't generate the AI translation recommendation.",
-    id: "9iDTq7S9hg",
+    defaultMessage: "Couldn't generate the AI suggestion.",
+    id: "T+7xuH8gSy",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   contextLookupLabel: {

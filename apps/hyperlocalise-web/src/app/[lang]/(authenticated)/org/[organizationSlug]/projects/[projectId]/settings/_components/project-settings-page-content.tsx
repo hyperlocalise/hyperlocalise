@@ -71,6 +71,10 @@ import {
   SettingsPageBody,
 } from "@/packages/workspace/browsing-settings/settings-layout";
 import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
+import {
+  SettingsMenuSkeleton,
+  SettingsPageSkeleton,
+} from "@/packages/workspace/loading-pages/page-skeleton";
 import { ProjectPeoplePanel } from "./project-people-panel";
 
 const SECTION_SEARCH_PARAM = "section";
@@ -196,11 +200,9 @@ export function ProjectSettingsPageContent({
 
   if (projectQuery.isLoading) {
     return (
-      <SettingsMessage>
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...projectSettingsPageContentMessages.loading} />
-        </TypographyP>
-      </SettingsMessage>
+      <SettingsLayoutFrame nav={<SettingsMenuSkeleton />}>
+        <SettingsPageSkeleton />
+      </SettingsLayoutFrame>
     );
   }
 

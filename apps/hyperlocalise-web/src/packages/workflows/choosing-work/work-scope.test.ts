@@ -268,7 +268,7 @@ describe("the sentence's parts", () => {
       describeFiles(intl, { mode: "patterns", patterns: ["docs/**", "*.md", ""] }, lookups),
     ).toBe("files matching docs/** and 1 more pattern");
     expect(describeFiles(intl, { mode: "picked", sourceFileIds: ["a", "b"] }, lookups)).toBe(
-      "2 files I picked",
+      "2 files I chose",
     );
     expect(describeFiles(intl, { mode: "project" }, lookups)).toBe("every file in the project");
   });
@@ -301,9 +301,7 @@ describe("the sentence's parts", () => {
         tags: ["legal"],
         keys: ["a", "b"],
       }),
-    ).toBe(
-      "strings not translated yet · added or changed in this sync · tagged legal · 2 key names",
-    );
+    ).toBe("untranslated strings · added or changed in this sync · tagged legal · 2 key names");
   });
 });
 
@@ -338,7 +336,7 @@ describe("describeWorkWhatRows", () => {
     } as VisualNodeConfig;
 
     expect(describeWorkWhatRows(intl, config, lookups)).toEqual([
-      { label: "Files", value: "Files I pick", needsChoice: true },
+      { label: "Files", value: "Files I choose", needsChoice: true },
       { label: "Languages", value: "French, German and 1 more", needsChoice: false },
       { label: "Strings", value: "Added or changed in this sync" },
     ]);

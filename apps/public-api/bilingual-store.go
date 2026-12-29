@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	editor_export "github.com/hyperlocalise/hyperlocalise/internal/i18n/editor-export"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
@@ -302,7 +302,7 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				counts.Skipped++
 				continue
 			}
-			if !input.AllowExceedMaxLength && key.maxLength != nil && *key.maxLength > 0 && utf8.RuneCountInString(text) > *key.maxLength {
+			if !input.AllowExceedMaxLength && key.maxLength != nil && *key.maxLength > 0 && segmentvalidate.TranslationLength(text, segmentvalidate.MessageFormatAuto) > *key.maxLength {
 				counts.Skipped++
 				counts.MaxLengthExceeded++
 				if len(counts.MaxLengthExceededKeys) < maxReportedTagMismatchKeys {

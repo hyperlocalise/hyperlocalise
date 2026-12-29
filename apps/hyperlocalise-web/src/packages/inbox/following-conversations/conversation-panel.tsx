@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyMuted } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -327,9 +328,9 @@ function ConversationHeader({
                 />
               </Text>
               {jobsIsLoading ? (
-                <Text tagName="span" size="xsmall" tone="subtle">
-                  <FormattedMessage {...conversationPanelMessages.checkingLinkedJobs} />
-                </Text>
+                <LoadingValue
+                  label={<FormattedMessage {...conversationPanelMessages.checkingLinkedJobs} />}
+                />
               ) : null}
               {!jobsIsLoading && jobs.length > 0 ? (
                 <Text tagName="span" size="xsmall" tone="subtle">

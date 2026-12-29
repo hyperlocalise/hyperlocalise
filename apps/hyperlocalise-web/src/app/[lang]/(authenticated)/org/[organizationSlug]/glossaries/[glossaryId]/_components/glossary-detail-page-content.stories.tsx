@@ -822,7 +822,7 @@ export const Proposals: Story = {
     await expect(
       await canvas.findByText("Add to “Shipping label” as Preferred"),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: /^Proposals\s*3$/ })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: /^Suggestions\s*3$/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -841,7 +841,7 @@ export const Proposals: Story = {
     );
     await waitFor(() => expect(canvas.getByText("Rejected")).toBeVisible());
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select all suggestions" }));
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(onReview).toHaveBeenLastCalledWith({

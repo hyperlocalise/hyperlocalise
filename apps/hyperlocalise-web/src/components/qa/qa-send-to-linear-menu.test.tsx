@@ -100,13 +100,13 @@ describe("QaSendToLinearMenu", () => {
   });
 
   it.each([
-    ["linear_not_connected", 400, "Connect your Linear account to send findings there."],
+    ["linear_not_connected", 400, "Connect your Linear account to send QA issues there."],
     [
       "linear_pipes_needs_reauthorization",
       400,
-      "Connect your Linear account to send findings there.",
+      "Connect your Linear account to send QA issues there.",
     ],
-    ["linear_credentials_invalid", 400, "Connect your Linear account to send findings there."],
+    ["linear_credentials_invalid", 400, "Connect your Linear account to send QA issues there."],
     ["linear_request_failed", 503, "Couldn't load Linear teams."],
   ])("explains %s", async (code, status, text) => {
     mocks.listLinearTeams.mockRejectedValue(goSvcError(code, status));
@@ -236,7 +236,7 @@ describe("QaSendToLinearMenu", () => {
 
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(onSent.mock.calls[0]![1]).toMatchObject({
-      title: "This finding already has a Linear issue",
+      title: "This QA issue already has a Linear issue",
       action: expect.objectContaining({ label: "Open ENG-1" }),
     });
   });
@@ -253,7 +253,7 @@ describe("QaSendToLinearMenu", () => {
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f2"], expect.anything()));
     expect(onSent.mock.calls[0]![1]).toMatchObject({
       reasons: [
-        "Created 1 of 3 Linear issues in Engineering. The findings still selected have no issue.",
+        "Created 1 of 3 Linear issues in Engineering. The QA issues still selected have no Linear issue.",
       ],
     });
   });
@@ -262,7 +262,7 @@ describe("QaSendToLinearMenu", () => {
     const ids = Array.from({ length: LINEAR_QA_FINDING_ISSUES_MAX + 1 }, (_, index) => `f${index}`);
     await openMenu(ids);
     expect(
-      await screen.findByText("Select 25 findings or fewer to send them to Linear."),
+      await screen.findByText("Select 25 QA issues or fewer to send them to Linear."),
     ).toBeInTheDocument();
     expect(mocks.listLinearTeams).not.toHaveBeenCalled();
   });
@@ -273,8 +273,8 @@ describe("QaSendToLinearMenu", () => {
   });
 
   it.each([
-    ["linear_not_connected", "Connect your Linear account to send findings there."],
-    ["linear_credentials_invalid", "Connect your Linear account to send findings there."],
+    ["linear_not_connected", "Connect your Linear account to send QA issues there."],
+    ["linear_credentials_invalid", "Connect your Linear account to send QA issues there."],
     ["linear_request_failed", undefined],
   ])("reports %s when nothing was filed", async (code, text) => {
     mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));

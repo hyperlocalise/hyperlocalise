@@ -102,6 +102,29 @@ export const Panel: Story = {
   ),
 };
 
+/** What an AI model left in a saved translation by mistake. It is a warning: a person decides. */
+export const StrayText: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Text>Verlauf wird geladen 加载</Text>
+      <ContentEditorEditorFormatChecksSection
+        formatChecks={[
+          {
+            id: "qa-stray-text",
+            label: "Stray text",
+            message:
+              "Target has Han characters, which neither the target language nor the source uses.",
+            status: "warn",
+            category: "qa",
+            relatedTokens: ["Han"],
+          },
+        ]}
+        isLoading={false}
+      />
+    </Rows>
+  ),
+};
+
 export const PanelLoading: Story = {
   render: () => <ContentEditorEditorFormatChecksSection formatChecks={[]} isLoading />,
 };
@@ -235,11 +258,11 @@ export const UneditedMemoryMatch: Story = {
         formatChecks={[
           {
             id: "qa-unedited-match",
-            label: "Unedited memory match",
+            label: "Unedited TM match",
             status: "warn",
             category: "qa",
             message:
-              "Same as the translation of a close memory match, “Your invoice is ready to download” (88%). Check whether it needs a change.",
+              "Same as the translation of a close TM match, “Your invoice is ready to download” (88%). Check whether it needs a change.",
           },
         ]}
         targetText="Votre facture est prête à être téléchargée"

@@ -37,11 +37,6 @@ export const automationDetailPageContentMessages = defineMessages({
     id: "TEuBdFrmvu",
     description: "Toast when the automation cannot run for selected source files",
   },
-  loading: {
-    defaultMessage: "Loading automation...",
-    id: "YGyu9mb0BB",
-    description: "Loading state while an automation detail page is fetching",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load this automation.",
     id: "GIe2I6AVoV",

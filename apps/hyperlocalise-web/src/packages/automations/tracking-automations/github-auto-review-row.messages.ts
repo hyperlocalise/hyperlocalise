@@ -58,8 +58,8 @@ export const githubAutoReviewRowMessages = defineMessages({
     description: "Note that mention review shares the Auto-review prompt",
   },
   enabledLabel: {
-    defaultMessage: "Enable Auto-review",
-    id: "I9H84YoLOE",
+    defaultMessage: "Turn on Auto-review",
+    id: "7r62qIM5Wx",
     description: "Switch label that turns GitHub Auto-review on or off",
   },
   repositoriesLabel: {
@@ -83,8 +83,8 @@ export const githubAutoReviewRowMessages = defineMessages({
     description: "Empty state when the workspace has no GitHub repositories",
   },
   noEnabledRepos: {
-    defaultMessage: "Enable a GitHub repository in Integrations to use Auto-review.",
-    id: "pebrGi1pcR",
+    defaultMessage: "Turn on a GitHub repository in Integrations to use Auto-review.",
+    id: "WqkLSSYAYj",
     description: "Empty state when GitHub repos exist but none are enabled",
   },
   integrationsLink: {

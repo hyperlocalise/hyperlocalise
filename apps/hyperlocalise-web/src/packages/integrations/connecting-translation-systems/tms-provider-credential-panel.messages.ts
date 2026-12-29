@@ -253,8 +253,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
     description: "Save button label when updating an existing TMS provider connection",
   },
   enableProviderTokens: {
-    defaultMessage: "Enable {providerName} tokens",
-    id: "5A/N2rMBQL",
+    defaultMessage: "Turn on {providerName} tokens",
+    id: "WDXgc9tX6V",
     description: "Save button label when enabling Crowdin personal access token mode",
   },
   updateProvider: {

@@ -24,13 +24,14 @@ var checkTypes = []string{
 	"not_localized", "whitespace_only", "same_as_source", "escaped_char_mismatch",
 	"length", "placeholder_mismatch", "glossary_violation", "format", "spelling",
 	"numbers_mismatch", "punctuation_mismatch", "character_case_mismatch",
-	"unreachable_plural_case", "guideline", "whitespace_mismatch",
+	"unreachable_plural_case", "guideline", "whitespace_mismatch", "stray_text",
 }
 
 const (
 	checkUnreachablePlural = "unreachable_plural_case"
 	checkGuideline         = "guideline"
 	checkWhitespace        = "whitespace_mismatch"
+	checkStrayText         = "stray_text"
 )
 
 type Setting struct {
@@ -116,6 +117,8 @@ func DefaultPolicy() Policy {
 		// Leading, trailing and non-breaking space differences. A warning: format stays for
 		// broken ICU, tags and escapes.
 		checkWhitespace: {true, "warning"},
+		// What a translation model left in by mistake: another writing system, or its own notes.
+		checkStrayText: {true, "warning"},
 	}
 	return Policy{Version: PolicyVersion, Checks: checks}
 }
@@ -126,6 +129,9 @@ func (p *Policy) applyDefaults() {
 	}
 	if _, ok := p.Checks[checkUnreachablePlural]; !ok {
 		p.Checks[checkUnreachablePlural] = Setting{true, "warning"}
+	}
+	if _, ok := p.Checks[checkStrayText]; !ok {
+		p.Checks[checkStrayText] = Setting{true, "warning"}
 	}
 	if _, ok := p.Checks[checkGuideline]; !ok {
 		p.Checks[checkGuideline] = Setting{false, "warning"}
@@ -254,6 +260,7 @@ func validateBatch(ctx context.Context, segments []Segment, policy Policy, engin
 		}
 	}
 	glossary := newGlossaryMatcher(policy)
+	allowedTerms := targetTermsByLocale(policy)
 	report := Report{Results: make([]Result, 0, len(segments))}
 	for _, segment := range segments {
 		if segment.TargetLocale == "" {
@@ -265,6 +272,7 @@ func validateBatch(ctx context.Context, segments []Segment, policy Policy, engin
 			MaxLength: segment.MaxLength, Modes: modes,
 			MessageFormat:       segmentvalidate.ParseMessageFormat(segment.MessageFormat),
 			PlaceholderPatterns: segment.PlaceholderPatterns,
+			AllowedTerms:        allowedTerms.forLocale(segment.TargetLocale),
 		})
 		result := Result{ID: segment.ID, Checks: []Finding{}}
 		for _, check := range checks {
@@ -339,6 +347,8 @@ func typeForCheck(check segmentvalidate.Check) string {
 		return "character_case_mismatch"
 	case "qa-unreachable-plural-case":
 		return checkUnreachablePlural
+	case "qa-stray-text":
+		return checkStrayText
 	case "format-whitespace-profile":
 		return checkWhitespace
 	case "length":
@@ -397,6 +407,36 @@ func newGlossaryMatcher(policy Policy) glossaryMatcher {
 		glossary.index.Add(term.SourceTerm)
 	}
 	return matcher
+}
+
+// targetTerms are a glossary's target terms by locale, the forbidden ones left out.
+type targetTerms map[string][]string
+
+func targetTermsByLocale(policy Policy) targetTerms {
+	terms := targetTerms{}
+	if !policy.Checks[segmentvalidate.QAModeStrayText].Enabled {
+		return terms
+	}
+	for _, term := range policy.GlossaryTerms {
+		if term.Forbidden {
+			continue
+		}
+		locale := glossarymatch.NormalizeLocale(term.TargetLocale)
+		for _, text := range append([]string{term.TargetTerm}, term.AcceptedTargetTerms...) {
+			if text != "" {
+				terms[locale] = append(terms[locale], text)
+			}
+		}
+	}
+	return terms
+}
+
+// forLocale returns the terms for a locale, or for its language when it has none.
+func (t targetTerms) forLocale(locale string) []string {
+	if terms := t[glossarymatch.NormalizeLocale(locale)]; terms != nil {
+		return terms
+	}
+	return t[glossarymatch.Language(locale)]
 }
 
 // glossaryFor returns the glossary for a locale, or for its language when it has none.

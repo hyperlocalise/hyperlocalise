@@ -49,7 +49,7 @@ import { ContentEditorLivePreview } from "@/components/content-editor/live-previ
 import { useLivePreview } from "@/components/content-editor/live-preview/live-preview-context";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
-import { countRunes } from "@/lib/qa/count-runes";
+import { stringLength } from "@/packages/strings/describing-strings/length-limit";
 import type { HtmlPreviewStringLookup } from "@/lib/visual-context/html-preview-text";
 import type {
   ContentEditorVisualContextPreviewLoader,
@@ -499,7 +499,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
       canEdit={canEditMaxLength}
       isSaving={isMaxLengthSaving}
       // With a limit set, the row shows how much of it the translation uses.
-      characterCount={hasLimit ? countRunes(targetText) : undefined}
+      characterCount={hasLimit ? stringLength(targetText) : undefined}
       compact
       onSave={async (maxLength) => {
         await (onSetMaxLength ?? (async () => undefined))(maxLength);

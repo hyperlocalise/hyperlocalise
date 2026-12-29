@@ -229,6 +229,7 @@ describe("translationFileImportWorkflow workbooks", () => {
       skipped: 3,
       empty: 2,
       unmatched: 1,
+      skippedKeys: { empty: ["a", "b"], unmatched: ["c"] },
     });
 
     await translationFileImportWorkflow({ ...event, importStatus: "needs_review" });
@@ -239,7 +240,13 @@ describe("translationFileImportWorkflow workbooks", () => {
       importSteps.recordTranslationFileImportStateStep.mock.calls.map(([call]) => call.state),
     ).toEqual([
       { status: "importing" },
-      { status: "imported", imported: 7, empty: 2, unmatched: 1 },
+      {
+        status: "imported",
+        imported: 7,
+        empty: 2,
+        unmatched: 1,
+        skippedKeys: { empty: ["a", "b"], unmatched: ["c"] },
+      },
     ]);
   });
 

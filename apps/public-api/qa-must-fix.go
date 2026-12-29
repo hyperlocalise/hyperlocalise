@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/qaenforce"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
@@ -83,6 +84,7 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 		return nil, fmt.Errorf("read qa inputs: %w", err)
 	}
 	failures := map[int]qaenforce.Violation{}
+	project := straytext.ForProject(tx, organizationID, projectID)
 	for i, row := range rows {
 		input, ok := inputs[row.keyID]
 		if !ok {
@@ -92,6 +94,10 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 		if input.maxLength != nil && *input.maxLength > 0 && !row.ignoreMaxLength {
 			limit = *input.maxLength
 		}
+		allowed, err := project.For(ctx, row.locale, input.sourceText, row.text)
+		if err != nil {
+			return nil, err
+		}
 		violations := qaenforce.Check(policy, segmentvalidate.Request{
 			SourceText:          input.sourceText,
 			TargetText:          row.text,
@@ -100,6 +106,8 @@ func mustFixFailures(ctx context.Context, tx pgx.Tx, organizationID, projectID s
 			TargetLocale:        row.locale,
 			MessageFormat:       segmentvalidate.ParseMessageFormat(input.messageFormat),
 			PlaceholderPatterns: input.placeholderPatterns,
+			AllowedTerms:        allowed.Terms,
+			Instructions:        allowed.Instructions,
 		})
 		if len(violations) > 0 {
 			failures[i] = violations[0]

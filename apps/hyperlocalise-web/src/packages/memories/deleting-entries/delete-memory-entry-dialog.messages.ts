@@ -22,8 +22,8 @@ export const deleteMemoryEntryDialogMessages = defineMessages({
   },
   confirmEntryDeleteBody: {
     defaultMessage:
-      "Projects that use this memory stop getting it as a match. Files that are already translated don't change.",
-    id: "YQ7JdMaa+C",
+      "Projects that use this TM stop getting it as a match. Files that are already translated don't change.",
+    id: "MStclFI/kS",
     description: "Explains the effect of deleting one translation memory entry",
   },
   confirmEntryDeleteAction: {

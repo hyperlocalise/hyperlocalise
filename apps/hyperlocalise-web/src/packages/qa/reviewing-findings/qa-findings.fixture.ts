@@ -64,6 +64,19 @@ export const qaGlossaryFinding = finding({
   targetText: "Régler",
 });
 
+export const qaLengthFinding = finding({
+  id: "finding_length",
+  key: "account.notifications.title",
+  sourcePath: "app/account/notifications.tsx",
+  checkType: "length",
+  severity: "error",
+  targetLocale: "de-DE",
+  category: "length",
+  message: "Translation exceeds 24 characters.",
+  sourceText: "Notification settings",
+  targetText: "Benachrichtigungseinstellungen",
+});
+
 export const qaSpellingFinding = finding({
   id: "finding_spelling",
   key: "legal.privacy.intro",
@@ -78,6 +91,42 @@ export const qaSpellingFinding = finding({
   status: "ignored",
   ignoreReason: "Brand name",
 });
+
+/** What an AI model left in a translation by mistake. */
+export const qaStrayTextFindings = [
+  finding({
+    id: "finding_stray_script",
+    key: "dashboard.history.loading",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "de-DE",
+    message: "Target has Han characters, which neither the target language nor the source uses.",
+    relatedTokens: ["Han"],
+    sourceText: "Loading history",
+    targetText: "Verlauf wird geladen 加载",
+  }),
+  finding({
+    id: "finding_stray_notes",
+    key: "dashboard.members.enabled",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "ja-JP",
+    message: "Target has an AI model's notes or marks in it.",
+    sourceText: "Enabled",
+    targetText: "有効</final>",
+  }),
+  finding({
+    id: "finding_stray_symbols",
+    key: "dashboard.help.title",
+    checkType: "stray_text",
+    severity: "warning",
+    targetLocale: "nl-NL",
+    message:
+      "Target has stray symbols: broken characters, repeated symbols or brackets out of place.",
+    sourceText: "Help",
+    targetText: "Help♀♀♀♀♀♀",
+  }),
+];
 
 export const qaLinkedFinding = finding({
   id: "finding_linked",

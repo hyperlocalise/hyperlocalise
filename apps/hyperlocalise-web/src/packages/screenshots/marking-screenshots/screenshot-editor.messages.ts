@@ -42,8 +42,8 @@ export const screenshotEditorMessages = defineMessages({
   },
   hint: {
     defaultMessage:
-      "Draw a box on the image and pick a string, or drag a string onto the image. Arrow keys nudge the selected box, Delete removes it, Esc cancels.",
-    id: "waMmK9cTd8",
+      "Draw a box on the image and choose a string, or drag a string onto the image. Arrow keys nudge the selected box, Delete removes it, Esc cancels.",
+    id: "uUh+2DaTvb",
     description: "How to tag strings in screenshot edit mode",
   },
   matchAgain: {
@@ -67,8 +67,8 @@ export const screenshotEditorMessages = defineMessages({
     description: "Shown while a screenshot's image is being replaced",
   },
   draftTitle: {
-    defaultMessage: "Pick a string for the new box",
-    id: "xzs1YdzRxE",
+    defaultMessage: "Choose a string for the new box",
+    id: "WACTy32MPk",
     description: "Shown after drawing a box, above the string search",
   },
   cancelDraft: {

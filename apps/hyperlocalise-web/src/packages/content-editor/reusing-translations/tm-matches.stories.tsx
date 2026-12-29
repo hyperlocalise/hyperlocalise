@@ -139,7 +139,7 @@ export const DiffersFromTranslation: Story = {
     ).toEqual(["Zahl", "Übersetzungen"]);
     await userEvent.hover(canvas.getByText("Differs"));
     await waitFor(() =>
-      expect(screen.getByRole("tooltip")).toHaveTextContent("The memory has another translation"),
+      expect(screen.getByRole("tooltip")).toHaveTextContent("The TM has another translation"),
     );
   },
 };

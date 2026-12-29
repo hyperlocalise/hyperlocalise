@@ -110,6 +110,11 @@ describe("subtitleLines", () => {
     expect(rows[2]!.text).toBe("");
   });
 
+  it("keeps signs that are not part of a tag", () => {
+    const [line] = subtitleLines("00:01.000 --> 00:02.000\nI <3 <i>boats</i>\n<<b>Ahoy</b>>").rows;
+    expect(line!.text).toBe("I <3 boats\n<Ahoy>");
+  });
+
   it("reads SBV", () => {
     expect(subtitleLines("0:00:01.000,0:00:03.000\nWelcome").rows).toEqual([
       { start: "0:00:01.000", end: "0:00:03.000", text: "Welcome" },

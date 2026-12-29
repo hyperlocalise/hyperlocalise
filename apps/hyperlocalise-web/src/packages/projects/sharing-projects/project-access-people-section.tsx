@@ -12,15 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Section } from "@/components/ui/section";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -67,9 +66,7 @@ export function ProjectAccessPeopleSection({
       }
     >
       {isPending ? (
-        <Box display="flex" alignX="center" paddingY="3u">
-          <Spinner />
-        </Box>
+        <LoadingRows rows={3} icon value frame="outline" />
       ) : error || !people ? (
         <Text size="small" tone="critical">
           {error}

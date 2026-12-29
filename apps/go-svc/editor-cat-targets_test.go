@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/stretchr/testify/require"
 )
@@ -334,4 +336,46 @@ func TestEditorCatTargetsSpellingUsesEachSource(t *testing.T) {
 		}
 	}
 	require.Equal(t, [][]string{nil, {"Crowdin"}}, flagged)
+}
+
+// What the project's glossary and instructions ask for is not stray text.
+func TestEditorCatTargetsStrayTextAllowsWhatTheProjectAskedFor(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	_, err := scope.Pool.Exec(t.Context(), `update projects set translation_context = 'Write the city as 서울.', source_locale = 'en' where id = $1`, scope.ProjectID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+        with g as (
+            insert into glossaries (organization_id, name, source_locale, source, status)
+            values ($1, 'Brands', 'en', 'native', 'active') returning id
+        ), attached as (
+            insert into project_glossaries (organization_id, project_id, glossary_id, priority) select $1, $2, id, 1 from g
+        ), c as (
+            insert into glossary_concepts (glossary_id, primary_term) select id, 'Muji' from g returning id, glossary_id
+        )
+        insert into glossary_terms (glossary_id, concept_id, locale, term, source_term, target_term, review_status)
+        select c.glossary_id, c.id, t.locale, t.term, t.term, t.term, 'approved'
+        from c, (values ('en', 'Muji'), ('fr', '無印良品')) t(locale, term)`, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	segments := make([]string, 0, 3)
+	for key, text := range []string{"Acheter 無印良品", "Aller à 서울", "Charger 加载"} {
+		id := mustEditorCatKey(t, scope, fileID, strconv.Itoa(key), "Hello")
+		mustEditorCatTranslation(t, scope, id, "fr", text, "needs_review")
+		segments = append(segments, `{"externalStringId":"`+id+`","sourcePath":"a.json"}`)
+	}
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/targets"),
+		`{"segments":[`+strings.Join(segments, ",")+`],"targetLocales":["fr"],"includeQa":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Targets []editorCatTargetRow `json:"targets"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	flagged := make([]bool, 0, 3)
+	for _, row := range body.Targets {
+		flagged = append(flagged, slices.ContainsFunc(row.Targets["fr"].QaChecks, func(check segmentvalidate.Check) bool {
+			return check.ID == "qa-stray-text"
+		}))
+	}
+	require.Equal(t, []bool{false, false, true}, flagged)
 }

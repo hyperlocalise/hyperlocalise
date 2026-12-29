@@ -27,6 +27,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 
 import { modelPickerMessages as m } from "./model-picker.messages";
 import { ProviderLogo, type ModelProvider } from "./provider-logo";
@@ -49,8 +50,9 @@ export type ModelGroup = {
 };
 
 const DEFAULT_KEY = "default";
+const SEPARATOR = " · ";
 
-/** Picks the model a task runs on. */
+/** Picks the model a task runs on. Inside `ViewOnlyFields` it is the model's name, and who pays. */
 export function ModelPicker({
   label,
   value,
@@ -83,11 +85,31 @@ export function ModelPicker({
   onOpenChange?: (open: boolean) => void;
 }) {
   const { formatMessage: t } = useIntl();
+  const viewOnly = useViewOnly();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
   const setOpen = onOpenChange ?? setLocalOpen;
   const noteId = useId();
   const source = t(value.source === "byok" ? m.yourKey : m.managed);
+  if (viewOnly) {
+    const model = (
+      <ViewOnlyValue label={label} icon={<ProviderLogo provider={value.provider} />}>
+        {value.name}
+        <Text tagName="span" size="inherit" tone="subtle">
+          {SEPARATOR}
+          {source}
+        </Text>
+      </ViewOnlyValue>
+    );
+    // In a column of pills it starts where their text does.
+    return variant === "pill" ? (
+      <Box display="flex" alignY="center" paddingX="1u">
+        {model}
+      </Box>
+    ) : (
+      model
+    );
+  }
   return (
     <Select
       open={open}

@@ -36,8 +36,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Threshold option that reuses translation memory matches scoring at least this",
   },
   confirmLabel: {
-    defaultMessage: "Confirm exact matches",
-    id: "CFK7wGgf2H",
+    defaultMessage: "Approve exact matches",
+    id: "KH3nH/IWDs",
     description: "Label for saving exact translation memory matches as approved",
   },
   confirmDescription: {
@@ -46,8 +46,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Description of the confirm exact matches setting",
   },
   lockNeedsConfirm: {
-    defaultMessage: "Turn on Confirm exact matches first.",
-    id: "yXYZR0zkfz",
+    defaultMessage: "Turn on Approve exact matches first.",
+    id: "oMQUd99Nxm",
     description: "Says why locking exact matches can't be switched on yet",
   },
   memoryExamplesNeedsAi: {
@@ -56,8 +56,8 @@ export const pretranslationFieldsMessages = defineMessages({
     description: "Says why showing AI past translations can't be switched on yet",
   },
   lockLabel: {
-    defaultMessage: "Lock confirmed exact matches",
-    id: "K3G0hDcAja",
+    defaultMessage: "Lock approved exact matches",
+    id: "AXxYf7UDkV",
     description: "Label for locking confirmed exact translation memory matches",
   },
   lockDescription: {

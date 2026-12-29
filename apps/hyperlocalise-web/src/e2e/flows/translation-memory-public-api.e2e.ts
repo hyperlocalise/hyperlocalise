@@ -268,7 +268,7 @@ describe("translation memories through the public API", () => {
       expect(await sendJson({})).toMatchObject({ created: 1, updated: 0, skipped: 1, failed: 0 });
       expect(await snapshotEntries(memoryId)).toMatchObject(before);
       expect(await readMemoryContent(memoryId)).toEqual([
-        unit({ sourceText: "Log out", targetText: "Quitter", reviewStatus: "pending" }),
+        unit({ sourceText: "Sign out", targetText: "Quitter", reviewStatus: "pending" }),
         unit(APPROVED),
       ]);
 
@@ -276,7 +276,7 @@ describe("translation memories through the public API", () => {
         { created: 0, updated: 2, skipped: 0, failed: 0 },
       );
       expect(await readMemoryContent(memoryId)).toEqual([
-        unit({ sourceText: "Log out", targetText: "Quitter" }),
+        unit({ sourceText: "Sign out", targetText: "Quitter" }),
         unit({ sourceText: "Save changes", targetText: "Sauvegarder" }),
       ]);
     },
@@ -391,7 +391,7 @@ describe("translation memories through the public API", () => {
       const [saveId, japaneseId, draftId] = (await seedEntries(memoryId, [
         APPROVED,
         { ...APPROVED, targetText: "保存", targetLocale: "ja-JP" },
-        { sourceText: "Log out", targetText: "Quitter", reviewStatus: "pending" },
+        { sourceText: "Sign out", targetText: "Quitter", reviewStatus: "pending" },
       ])) as [string, string, string];
       const list = (query = "") =>
         publicApiJson<EntryList>(secret, apiPath(memoryId, `/entries${query}`));

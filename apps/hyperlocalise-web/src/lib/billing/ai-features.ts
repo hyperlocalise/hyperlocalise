@@ -15,6 +15,7 @@ import { Autumn } from "autumn-js";
 
 import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { AI_CREDIT_EXHAUSTED_CODE } from "@/lib/billing/ai-credit-refusal";
+import { autoTopupIsComing } from "@/lib/billing/auto-topup";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import {
@@ -98,9 +99,13 @@ async function readHasOwnModelKey(organizationId: string, capability: ModelCapab
   }
 }
 
-/** Workspaces with their own model key pay their provider, so their AI credit is not checked. */
+/**
+ * Workspaces with their own model key pay their provider, so their AI credit is not checked. One
+ * that is about to be topped up may go on at an empty balance.
+ */
 async function hasAiCreditLeft(
   autumn: Autumn,
+  secretKey: string,
   organizationId: string,
   source?: "byok" | "managed",
   capability: ModelCapability = "ask",
@@ -114,7 +119,7 @@ async function hasAiCreditLeft(
     featureId: autumnFeatureIds.aiTokens,
     requiredBalance: MIN_AI_CREDIT_BALANCE_USD,
   });
-  return response.allowed;
+  return response.allowed || (await autoTopupIsComing(organizationId, secretKey));
 }
 
 /** The part of the gate that asks whether an admin switched AI off, whatever the plan. */
@@ -179,7 +184,13 @@ export async function ensureAiFeaturesAllowed(input: {
         customerId: input.organizationId,
         featureId: autumnFeatureIds.aiFeatures,
       }),
-      hasAiCreditLeft(autumn, input.organizationId, input.modelSource, input.capability),
+      hasAiCreditLeft(
+        autumn,
+        autumnApiKey,
+        input.organizationId,
+        input.modelSource,
+        input.capability,
+      ),
     ]);
 
     // A plan without AI is reported as such even when the credit check failed.

@@ -19,8 +19,8 @@ import { TextSettingField } from "@/components/settings/text-setting";
 import { useTextSetting } from "@/components/settings/use-text-setting";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { Section } from "@/components/ui/section";
-import { Spinner } from "@/components/ui/spinner";
 import { MAX_PLACEHOLDER_PATTERNS } from "@/lib/i18n/placeholder-patterns";
 import {
   PlaceholderPatternsField,
@@ -72,7 +72,7 @@ export function PlaceholderPatternsSettings({
       {loadError ? (
         <LoadError size="compact" title={loadError} onRetry={onRetry} />
       ) : saved === undefined ? (
-        <Spinner />
+        <LoadingFields fields={1} />
       ) : (
         <Rows spacing="2u">
           <PlaceholderPatternsField

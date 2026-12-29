@@ -28,11 +28,13 @@ import type { OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 
+import { mcpOauthConsentMessages } from "@/app/[lang]/(authenticated)/connect/mcp/oauth/mcp-oauth-consent.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { E2E_BASE_URL, e2eUrl } from "../constants";
 import { submitEmulatorLogin } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { uiText } from "./ui-text";
 
 const MCP_URL = e2eUrl("/mcp");
 const CALLBACK_PATH = "/callback";
@@ -124,13 +126,12 @@ export async function signInMcpClient(
     await page.goto(authorizationUrl.toString(), { waitUntil: "domcontentloaded" });
     await submitEmulatorLogin(page, identity.email, identity.workosOrganizationId || undefined);
 
-    // The consent page is HTML from the API, in English only, so it has no messages to import.
-    const allow = page.getByRole("button", { name: "Allow access" });
+    const allow = page.getByRole("button", { name: uiText(mcpOauthConsentMessages.allow) });
     await allow.waitFor({ state: "visible", timeout: 30_000 });
-    await page.getByText(clientName).waitFor({ state: "visible" });
     await page
-      .getByText(`Organization: ${identity.organizationName}`, { exact: true })
+      .getByRole("heading", { name: uiText(mcpOauthConsentMessages.title, { clientName }) })
       .waitFor({ state: "visible" });
+    await page.getByText(identity.organizationName, { exact: true }).waitFor({ state: "visible" });
     await Promise.all([
       page.waitForURL((url) => url.href.startsWith(callback.redirectUri), { timeout: 30_000 }),
       allow.click(),

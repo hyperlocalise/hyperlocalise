@@ -28,8 +28,8 @@ export const pastSyncPickerMessages = defineMessages({
   },
   help: {
     defaultMessage:
-      "Pick one to test with the files that really arrived. Steps still use test data unless you set them to run for real.",
-    id: "gd69301znB",
+      "Choose one to test with the files that really arrived. Steps still use test data unless you set them to run for real.",
+    id: "2cKUy21uPN",
     description: "Help under the heading of the list of recent syncs and uploads",
   },
   needsProject: {

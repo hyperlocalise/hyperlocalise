@@ -23,6 +23,7 @@ const {
   saveTranslationMock,
   taskRuleAllowsMock,
   updateStatusMock,
+  validateSegmentMock,
 } = vi.hoisted(() => ({
   enqueueApprovedActivityMock: vi.fn(),
   enqueueTranslationUpdatedActivityMock: vi.fn(),
@@ -34,6 +35,7 @@ const {
   saveTranslationMock: vi.fn(),
   taskRuleAllowsMock: vi.fn(async () => true),
   updateStatusMock: vi.fn(),
+  validateSegmentMock: vi.fn(),
 }));
 
 vi.mock("@/lib/activity-log/file-segment-events", () => ({
@@ -52,7 +54,14 @@ vi.mock("@/lib/projects/content-editor/native-content-editor-service", () => ({
 }));
 
 vi.mock("@/lib/projects/files/source-file-message-format", () => ({
-  getRepositorySourceFileMessageFormat: getMessageFormatMock,
+  getRepositorySourceFilePlaceholderSettings: async (...args: unknown[]) => ({
+    messageFormat: await getMessageFormatMock(...args),
+    placeholderPatterns: [],
+  }),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ qaReport: { validateSegment: validateSegmentMock } }),
 }));
 
 vi.mock("@/lib/projects/jobs/translator-task-strings", () => ({
@@ -76,6 +85,7 @@ const INPUT = {
   projectId: "project_1",
   translationKeyId: "key_1",
   targetLocale: "fr-FR",
+  canApprove: true,
   actorUserId: "user_1",
   actorRole: "admin" as const,
 };
@@ -257,6 +267,7 @@ describe("updateMcpTranslation message format", () => {
       ok: false,
       error: "invalid_translation",
       issues: [{ kind: "empty-target" }],
+      message: "The translation is empty",
     });
     expect(getMessageFormatMock).not.toHaveBeenCalled();
     expect(saveTranslationMock).not.toHaveBeenCalled();
@@ -316,6 +327,97 @@ describe("updateMcpTranslation message format", () => {
   });
 });
 
+describe("Markdown that the lists return", () => {
+  const marker = "\u001eHLMDPH_818ACB1D3514_0\u001f";
+  const sourceText = `Use the ${marker} tag.`;
+  const targetText = "ใช้แท็ก `hreflang` ครับ";
+  const passed = { checks: [{ id: "format-parity", status: "pass" }] };
+  const failed = { checks: [{ id: "format-placeholder-mismatch", status: "fail" }] };
+
+  function stubFile(sourcePath: string, target?: string) {
+    getSegmentDetailMock.mockResolvedValue({
+      segment: { sourcePath, sourceText },
+      target: target === undefined ? null : { text: target, status: "needs_review" },
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    validateSegmentMock.mockReset();
+    isLockedMock.mockResolvedValue(false);
+    getMessageFormatMock.mockResolvedValue("auto");
+    findMustFixMock.mockResolvedValue(null);
+    saveTranslationMock.mockImplementation(async ({ text }: { text: string }) => ({
+      text,
+      updatedAt: new Date("2026-10-11T00:00:00.000Z"),
+    }));
+    updateStatusMock.mockResolvedValue({ text: targetText, status: "approved" });
+  });
+
+  it("saves and approves it when it stands for the source's markers", async () => {
+    stubFile("blog/seo.md", targetText);
+    validateSegmentMock.mockResolvedValue(passed);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText })).toMatchObject({
+      ok: true,
+      value: { targetText },
+    });
+    expect(await setMcpTranslationStatus({ ...INPUT, status: "approved" })).toMatchObject({
+      ok: true,
+    });
+    expect(validateSegmentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceText, targetText, sourcePath: "blog/seo.md" }),
+      expect.anything(),
+    );
+  });
+
+  it("still refuses a translation without the markup, and gives the marker to copy", async () => {
+    stubFile("blog/seo.md");
+    validateSegmentMock.mockResolvedValue(failed);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText: "ใช้แท็ก" })).toMatchObject({
+      ok: false,
+      error: "invalid_translation",
+      issues: [{ kind: "missing-token", tokens: ["MD#0"] }],
+      message: expect.stringContaining("missingMarkers"),
+      missingMarkers: [marker],
+    });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+  });
+
+  it("needs the marker itself where go-svc does not compare Markdown", async () => {
+    stubFile("lang/en-US.json");
+    validateSegmentMock.mockResolvedValue(passed);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText })).toMatchObject({
+      ok: false,
+      missingMarkers: [marker],
+    });
+    expect(validateSegmentMock).not.toHaveBeenCalled();
+  });
+
+  it("does not let the markup hide a missing placeholder", async () => {
+    getSegmentDetailMock.mockResolvedValue({
+      segment: { sourcePath: "blog/seo.md", sourceText: `${sourceText} {name}` },
+    });
+    validateSegmentMock.mockResolvedValue(passed);
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText })).toMatchObject({ ok: false });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing when the check cannot run", async () => {
+    stubFile("blog/seo.md");
+    validateSegmentMock.mockRejectedValue(new Error("connection refused"));
+
+    expect(await updateMcpTranslation({ ...INPUT, targetText })).toMatchObject({
+      ok: false,
+      error: "qa_check_unavailable",
+    });
+    expect(saveTranslationMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("setMcpTranslationStatus", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -339,6 +441,7 @@ describe("setMcpTranslationStatus", () => {
       ok: false,
       error: "invalid_translation",
       issues: [{ kind: "empty-target" }],
+      message: "The translation is empty",
     });
     expect(getMessageFormatMock).not.toHaveBeenCalled();
     expect(updateStatusMock).not.toHaveBeenCalled();

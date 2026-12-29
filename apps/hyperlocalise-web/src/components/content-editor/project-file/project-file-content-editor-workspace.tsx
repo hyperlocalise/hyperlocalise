@@ -260,6 +260,7 @@ import { useContentEditorQaSaveOverride } from "./content-editor-qa-save-overrid
 import {
   CAT_SEGMENT_SPELLING_MODE,
   fetchCatSegmentValidation,
+  type StrayTextAllowance,
 } from "./project-file-content-editor-validation";
 import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
 import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
@@ -1088,6 +1089,40 @@ export function ProjectFileContentEditorWorkspace({
   // or validateFormat changes identity and QA re-runs for every loaded row.
   const filePlaceholderPatterns = useStableValue(contentEditorFile?.placeholderPatterns);
 
+  const glossaryTermsForQaGate = useCallback(
+    async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
+      const response = await apiClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].files.detail.cat.concordance.$post({
+        param: { organizationSlug, projectId },
+        json: {
+          sourceLocale,
+          targetLocale,
+          sourceText,
+        },
+      });
+      if (response.status !== 200) {
+        throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.qaValidationRequired));
+      }
+      const body = await response.json();
+      return body.concordance.glossaryTerms;
+    },
+    [intl, organizationSlug, projectId, sourceLocale],
+  );
+  const loadStrayTextAllowance = useCallback(
+    async (sourceText: string, targetLocale: string): Promise<StrayTextAllowance> => {
+      const [glossaryTerms, guidance] = await Promise.all([
+        glossaryTermsForQaGate(sourceText, targetLocale),
+        goSvcClient.guidelines.getEditorGuidance(organizationSlug, projectId),
+      ]);
+      return {
+        allowedTerms: glossaryTerms.filter((term) => !term.forbidden).map((term) => term.target),
+        instructions: guidance.styleGuide,
+      };
+    },
+    [glossaryTermsForQaGate, goSvcClient, organizationSlug, projectId],
+  );
+
   const validateFormat = useCallback(
     async (
       segment: ContentEditorSegment,
@@ -1109,6 +1144,8 @@ export function ProjectFileContentEditorWorkspace({
           signal: options?.signal,
           intl,
           policy: qaPolicy,
+          loadStrayTextAllowance: () =>
+            loadStrayTextAllowance(segment.sourceText, segment.targetLocale),
         },
         goSvcClient,
       );
@@ -1150,6 +1187,7 @@ export function ProjectFileContentEditorWorkspace({
       intl,
       qaPolicy,
       sourcePath,
+      loadStrayTextAllowance,
       spellcheckDictionary.acceptedWords,
       spellcheckDictionary.caseSensitiveWords,
     ],
@@ -1297,26 +1335,6 @@ export function ProjectFileContentEditorWorkspace({
     },
     [failures, intl, keyStringIds],
   );
-  const glossaryTermsForQaGate = useCallback(
-    async (sourceText: string, targetLocale: string): Promise<ContentEditorGlossaryTerm[]> => {
-      const response = await apiClient.api.orgs[":organizationSlug"].projects[
-        ":projectId"
-      ].files.detail.cat.concordance.$post({
-        param: { organizationSlug, projectId },
-        json: {
-          sourceLocale,
-          targetLocale,
-          sourceText,
-        },
-      });
-      if (response.status !== 200) {
-        throw new Error(intl.formatMessage(projectFileCatWorkspaceMessages.qaValidationRequired));
-      }
-      const body = await response.json();
-      return body.concordance.glossaryTerms;
-    },
-    [intl, organizationSlug, projectId, sourceLocale],
-  );
   const { confirmQaSaveOverride, qaSaveOverrideDialog } = useContentEditorQaSaveOverride();
   const collectQaSaveFailures = useCallback(
     async (
@@ -1361,6 +1379,7 @@ export function ProjectFileContentEditorWorkspace({
           caseSensitiveWords: spellcheckDictionary.caseSensitiveWords,
           intl,
           policy,
+          loadStrayTextAllowance: () => loadStrayTextAllowance(segment.sourceText, locale),
         },
         goSvcClient,
       );
@@ -1398,6 +1417,7 @@ export function ProjectFileContentEditorWorkspace({
       qaPolicy,
       qaPolicyQuery,
       sourcePath,
+      loadStrayTextAllowance,
       spellcheckDictionary.acceptedWords,
       spellcheckDictionary.caseSensitiveWords,
       taskScoped,

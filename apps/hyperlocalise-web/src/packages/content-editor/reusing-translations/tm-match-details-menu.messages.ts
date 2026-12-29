@@ -33,8 +33,8 @@ export const tmMatchDetailsMessages = defineMessages({
     description: "Menu checkbox: show the source text of each translation memory match",
   },
   memory: {
-    defaultMessage: "Memory name",
-    id: "2PBT/uW64q",
+    defaultMessage: "Translation memory",
+    id: "OyDa06dO4H",
     description:
       "Menu checkbox: show the name of the translation memory that each match comes from",
   },

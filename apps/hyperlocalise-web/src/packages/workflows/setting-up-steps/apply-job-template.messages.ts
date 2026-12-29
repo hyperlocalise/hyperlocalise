@@ -82,8 +82,8 @@ export const applyJobTemplateMessages = defineMessages({
       "How a job template step is assigned: the first of some people or teams to claim it",
   },
   stepWhoAuto: {
-    defaultMessage: "Picked when it opens",
-    id: "HKykSIe9YC",
+    defaultMessage: "Chosen when it opens",
+    id: "ABmWMFVeHL",
     description:
       "How a job template step is assigned: one person picked automatically when the job opens",
   },
@@ -204,8 +204,8 @@ export const applyJobTemplateMessages = defineMessages({
     description: "Reason a chain cannot be a job template",
   },
   reasonRules: {
-    defaultMessage: "a job that picks people by rules cannot be a template step.",
-    id: "A5YETziiZ9",
+    defaultMessage: "a job that chooses people by rules cannot be a template step.",
+    id: "qMQY9L5b78",
     description: "Reason a chain cannot be a job template",
   },
   reasonExcluded: {

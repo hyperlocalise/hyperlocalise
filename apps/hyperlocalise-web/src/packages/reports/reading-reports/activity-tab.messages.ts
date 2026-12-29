@@ -170,13 +170,13 @@ export const activityTabMessages = defineMessages({
       "Job run stage: setting up, reading the file's strings, the glossary, guidelines and memory",
   },
   stage_reusing_memory: {
-    id: "bm+39go/Zh",
-    defaultMessage: "Reusing memory",
+    id: "bl6paZs1a7",
+    defaultMessage: "Reusing TM",
     description: "Job run stage: filling strings from the translation memory",
   },
   stage_translating: {
-    id: "v/+tKJ1T+/",
     defaultMessage: "Translating",
+    id: "v/+tKJ1T+/",
     description: "Job run stage: the AI translating each language",
   },
   stage_finishing: {
@@ -191,14 +191,14 @@ export const activityTabMessages = defineMessages({
       "Job run stage: time outside every stage, for runs without stage events, such as image and video runs",
   },
   stepTimesFiltersNote: {
-    id: "+6kcdkzo5P",
+    id: "mQzQkQ6D6H",
     defaultMessage:
-      "Automated run time follows the dates and project, not the job or step chosen. With a language chosen, only job runs that reached it count: Reusing memory and Translating show that language's own time, while Preparing, Finishing and the total cover the whole run.",
+      "Automated run time follows the dates and project, not the job or step chosen. With a language chosen, only job runs that reached it count: Reusing TM and Translating show that language's own time, while Preparing, Finishing and the total cover the whole run.",
     description: "Note on the time on each step table while a job, language or step filter is set",
   },
   workflowStep: {
-    id: "LMZ8bk3MgG",
     defaultMessage: "Workflow: {step}",
+    id: "LMZ8bk3MgG",
     description: "Automated time: a step of a visual workflow",
   },
   peopleCount: {

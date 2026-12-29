@@ -18,11 +18,11 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/hooks/use-action";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -130,7 +130,12 @@ export function PastSyncPicker({
               <FormattedMessage {...messages.needsProject} />
             </Text>
           ) : !batches && !loadFailed ? (
-            <Spinner aria-label={intl.formatMessage(messages.loading)} />
+            <LoadingRows
+              label={intl.formatMessage(messages.loading)}
+              rows={3}
+              density="two-lines"
+              flush
+            />
           ) : !batches ? (
             <Text size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.loadFailed} />

@@ -171,8 +171,8 @@ export const overviewPageMessages = defineMessages({
     description: "Automation run status badge for running runs",
   },
   runStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "B+9mu1WlLc",
+    defaultMessage: "Done",
+    id: "qvr1cSL5Oa",
     description: "Automation run status badge for succeeded runs",
   },
   runStatusFailed: {

@@ -169,8 +169,8 @@ export const writingEmailsMessages = defineMessages({
     description: "Error under a text of a notification email that has a web address in it",
   },
   unknownVariable: {
-    defaultMessage: "This email can't fill in “{found}”. Take it out, or pick one from Insert.",
-    id: "Icw5vFrUo8",
+    defaultMessage: "This email can't fill in “{found}”. Take it out, or choose one from Insert.",
+    id: "8SH2nKEs6C",
     description:
       "Error under a text of a notification email that has an unknown field in double braces",
   },

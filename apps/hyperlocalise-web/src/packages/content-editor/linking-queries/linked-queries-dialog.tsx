@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -32,9 +33,9 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { issueStatusLabel } from "@/packages/queries/tracking-queries/issue-labels";
 import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
@@ -181,22 +182,22 @@ export function ContentEditorLinkedQueriesDialog({
                       </CommandGroup>
                     )}
                   </CommandList>
-                  <CommandEmpty>
-                    {picker.isLoading ? (
-                      <Row spacing="0" alignX="center" width="auto">
-                        <Spinner />
-                      </Row>
-                    ) : picker.failed ? (
-                      <LoadError
-                        size="compact"
-                        frame="none"
-                        title={<FormattedMessage {...messages.searchError} />}
-                        onRetry={picker.onRetry}
-                      />
-                    ) : (
-                      <FormattedMessage {...messages.noMatches} />
-                    )}
-                  </CommandEmpty>
+                  {picker.isLoading ? (
+                    <CommandLoading />
+                  ) : (
+                    <CommandEmpty>
+                      {picker.failed ? (
+                        <LoadError
+                          size="compact"
+                          frame="none"
+                          title={<FormattedMessage {...messages.searchError} />}
+                          onRetry={picker.onRetry}
+                        />
+                      ) : (
+                        <FormattedMessage {...messages.noMatches} />
+                      )}
+                    </CommandEmpty>
+                  )}
                 </Command>
               </PopoverContent>
             </Popover>
@@ -210,9 +211,7 @@ export function ContentEditorLinkedQueriesDialog({
           <FormattedMessage {...messages.linkingUnavailable} />
         </Text>
       ) : isLoading ? (
-        <Box display="flex" alignX="center" paddingY="4u">
-          <Spinner size="lg" />
-        </Box>
+        <LoadingRows density="two-lines" flush />
       ) : failed ? (
         <LoadError
           size="compact"

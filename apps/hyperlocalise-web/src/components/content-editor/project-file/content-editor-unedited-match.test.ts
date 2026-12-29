@@ -36,7 +36,7 @@ describe("uneditedMatchFormatCheck", () => {
   it("is a row at the project's level for the language", () => {
     expect(check({ enabled: true, severity: "warning" })).toMatchObject({
       id: "qa-unedited-match",
-      label: "Unedited memory match",
+      label: "Unedited TM match",
       status: "warn",
       message: expect.stringContaining("“Delete this file” (82%)"),
     });

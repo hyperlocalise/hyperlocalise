@@ -334,6 +334,51 @@ describe("MCP translator tools", () => {
     ]);
   });
 
+  it("saves for review when asked to, and as a draft otherwise", async () => {
+    const stored = await fixture.createStoredProjectFixture();
+    const headers = await authenticatedMcpHeaders(stored.identity);
+    const { keys } = await seedFileKeys({
+      organizationId: stored.organization.id,
+      projectId: stored.project.id,
+      sourcePath: "locales/review.json",
+      entries: [{ key: "greeting", text: "Hello" }],
+    });
+    const projectId = stored.project.id;
+    const row = { translationKeyId: keys[0]!.id, targetLocale: "fr-FR", targetText: "Bonjour" };
+    const statusOf = async () => {
+      const [saved] = await db
+        .select({ status: schema.projectTranslations.status })
+        .from(schema.projectTranslations)
+        .where(eq(schema.projectTranslations.translationKeyId, row.translationKeyId));
+      return saved?.status;
+    };
+    const bulk = (update: Record<string, unknown>) =>
+      callMcpTool(headers, "update_translations", {
+        projectId,
+        updates: [{ ...row, ...update }],
+      });
+
+    await bulk({ status: "needs_review" });
+    expect(await statusOf()).toBe("needs_review");
+    await bulk({});
+    expect(await statusOf()).toBe("draft");
+    const single = await readToolResult<{ status?: string }>(
+      await callMcpTool(headers, "update_translation", {
+        projectId,
+        ...row,
+        status: "needs_review",
+      }),
+    );
+    expect(single.output.status).toBe("needs_review");
+    expect(await statusOf()).toBe("needs_review");
+
+    const both = (await (await bulk({ status: "draft", approve: true })).json()) as {
+      result: { isError?: boolean };
+    };
+    expect(both.result.isError).toBe(true);
+    expect(await statusOf()).toBe("needs_review");
+  });
+
   it("rejects translator approve on update_translations before saving any row", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const translator = fixture.createWorkosIdentityForOrganization(
@@ -467,6 +512,117 @@ describe("MCP translator tools", () => {
       )
       .limit(1);
     expect(saved?.status).toBe("needs_review");
+  });
+
+  describe("saving over an approved translation follows the editor's approval rule", () => {
+    async function seedApproved(role: "translator" | "developer" | "reviewer") {
+      const stored = await fixture.createStoredProjectFixture();
+      const member = fixture.createWorkosIdentityForOrganization(
+        stored.identity.organization,
+        role,
+      );
+      const auth = await grantTeamAccess(member, stored.project.teamId!);
+      const organizationId = stored.organization.id;
+      const projectId = stored.project.id;
+      const { keys } = await seedFileKeys({
+        organizationId,
+        projectId,
+        sourcePath: "locales/approved.json",
+        entries: [{ key: "title", text: "Title" }],
+      });
+      const translationKeyId = keys[0]!.id;
+      await db.insert(schema.projectTranslations).values({
+        organizationId,
+        projectId,
+        translationKeyId,
+        targetLocale: "fr-FR",
+        text: "Titre",
+        status: "approved",
+        provenance: "manual",
+        reviewedByUserId: stored.user.id,
+        reviewedAt: new Date("2026-10-11T00:00:00.000Z"),
+      });
+      await seedStringsTask({
+        organizationId,
+        projectId,
+        ownerUserId: auth.user.localUserId,
+        translationKeyIds: [translationKeyId],
+      });
+      const headers = await authenticatedMcpHeaders(member);
+      const row = { translationKeyId, targetLocale: "fr-FR" };
+      return {
+        single: async (targetText: string, status?: "needs_review") =>
+          readToolResult<Record<string, unknown>>(
+            await callMcpTool(headers, "update_translation", {
+              projectId,
+              ...row,
+              targetText,
+              status,
+            }),
+          ),
+        bulk: async (targetText: string, status?: "needs_review") =>
+          (
+            await readToolResult<{ results: Array<Record<string, unknown>> }>(
+              await callMcpTool(headers, "update_translations", {
+                projectId,
+                updates: [{ ...row, targetText, status }],
+              }),
+            )
+          ).output.results[0],
+        stored: async () => {
+          const [translation] = await db
+            .select({
+              text: schema.projectTranslations.text,
+              status: schema.projectTranslations.status,
+              reviewedByUserId: schema.projectTranslations.reviewedByUserId,
+            })
+            .from(schema.projectTranslations)
+            .where(eq(schema.projectTranslations.translationKeyId, translationKeyId));
+          return translation;
+        },
+        approved: { text: "Titre", status: "approved", reviewedByUserId: stored.user.id },
+      };
+    }
+
+    it.each(["translator", "developer"] as const)("a %s keeps it as it is", async (role) => {
+      const seeded = await seedApproved(role);
+
+      expect(await seeded.single("Nouveau titre")).toMatchObject({
+        isError: true,
+        output: { error: "translation_approved" },
+      });
+      expect(await seeded.bulk("Nouveau titre")).toMatchObject({
+        ok: false,
+        error: "translation_approved",
+        message: expect.stringContaining("reviewer"),
+      });
+      // Asking for a status follows the same rule.
+      expect(await seeded.single("Nouveau titre", "needs_review")).toMatchObject({
+        isError: true,
+        output: { error: "translation_approved" },
+      });
+      expect(await seeded.bulk("Nouveau titre", "needs_review")).toMatchObject({
+        ok: false,
+        error: "translation_approved",
+      });
+      expect(await seeded.bulk("Titre", "needs_review")).toMatchObject({
+        ok: true,
+        status: "approved",
+      });
+      // Its current text is no change.
+      expect(await seeded.single("Titre")).toMatchObject({
+        isError: false,
+        output: { targetText: "Titre", status: "approved" },
+      });
+      expect(await seeded.stored()).toEqual(seeded.approved);
+    });
+
+    it("a reviewer can change it", async () => {
+      const seeded = await seedApproved("reviewer");
+
+      expect(await seeded.single("Nouveau titre")).toMatchObject({ isError: false });
+      expect(await seeded.stored()).toMatchObject({ text: "Nouveau titre", status: "draft" });
+    });
   });
 
   it("holds a translator's writes to the strings of their open tasks", async () => {
@@ -1068,7 +1224,24 @@ describe("MCP translator tools", () => {
       results: [{ targetLocale: "es-ES", ok: true }],
     });
     expect(await readSpanish()).toEqual({ text: "Título nuevo", status: "draft" });
+
+    // Changing approved text needs the approve right in that language, whatever the role.
+    await db
+      .update(schema.projectTranslations)
+      .set({ text: "Título", status: "approved" })
+      .where(
+        and(
+          eq(schema.projectTranslations.translationKeyId, translationKey.id),
+          eq(schema.projectTranslations.targetLocale, "es-ES"),
+        ),
+      );
+    expect((await updateSpanish(false)).output).toMatchObject({
+      saved: 0,
+      results: [{ targetLocale: "es-ES", ok: false, error: "translation_approved" }],
+    });
+    expect(await readSpanish()).toEqual({ text: "Título", status: "approved" });
   });
+
   it("applies the owning team's language limit to the single-translation and download tools", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const reviewer = fixture.createWorkosIdentityForOrganization(

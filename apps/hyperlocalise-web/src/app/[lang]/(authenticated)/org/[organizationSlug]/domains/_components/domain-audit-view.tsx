@@ -16,7 +16,7 @@ import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
@@ -63,7 +63,7 @@ export function DomainAuditView({
     );
   }
   if (runs.isPending) {
-    return <Spinner />;
+    return <LoadingRows rows={4} density="two-lines" value frame="outline" />;
   }
   if (runs.isError) {
     return (
@@ -110,7 +110,7 @@ function DomainAuditFindings({
   });
 
   if (detail.isPending) {
-    return <Spinner />;
+    return <LoadingRows rows={5} density="two-lines" icon value frame="outline" />;
   }
   const summary = detail.data?.deepAudit.summary;
   if (detail.isError || !summary) {

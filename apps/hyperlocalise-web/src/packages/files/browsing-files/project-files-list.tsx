@@ -15,31 +15,19 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
-import { TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
 
 import type { BrowsedFile } from "./browsed-file";
 import { ProjectFilesEmpty } from "./project-files-empty";
 import { projectFilesListMessages as messages } from "./project-files-list.messages";
 import { ProjectFilesTable } from "./project-files-table";
 
-/** Stands where the files will be. */
-export function ProjectFilesLoading() {
-  return (
-    <Box padding="2u">
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.loadingFiles} />
-      </TypographyP>
-    </Box>
-  );
-}
-
-/** A project's files with what goes around them: how to open one, and the files not loaded yet. */
+/** A project's files with what goes around them: what failed, and the files not loaded yet. */
 export function ProjectFilesList<File extends BrowsedFile>({
   isProviderProject,
   canUpload,
   syncLink,
-  openHint,
+  openFailure,
   progressFailure,
   more,
   ...table
@@ -49,8 +37,8 @@ export function ProjectFilesList<File extends BrowsedFile>({
   canUpload: boolean;
   /** An empty link to the project's Sync page, shown while there are no files. */
   syncLink?: ComponentProps<typeof ProjectFilesEmpty>["syncLink"];
-  /** How to open the selected file, and in which language. */
-  openHint?: ReactNode;
+  /** Why the file someone just pressed did not open. */
+  openFailure?: ReactNode;
   /** The files are here, but not how much of each is translated. */
   progressFailure?: { retrying: boolean; onRetry: () => void };
   /** The project has more files than these. */
@@ -58,24 +46,23 @@ export function ProjectFilesList<File extends BrowsedFile>({
 }) {
   const intl = useIntl();
   return (
-    <>
+    <Rows spacing="1.5u">
+      {openFailure}
       {progressFailure ? (
-        <Box flexSize="fixed" paddingX="1u" paddingTop="1u">
-          <FailureNotice
-            title={intl.formatMessage(messages.progressFailed)}
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                pending={progressFailure.retrying}
-                onClick={progressFailure.onRetry}
-              >
-                <FormattedMessage {...messages.tryAgain} />
-              </Button>
-            }
-          />
-        </Box>
+        <FailureNotice
+          title={intl.formatMessage(messages.progressFailed)}
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              pending={progressFailure.retrying}
+              onClick={progressFailure.onRetry}
+            >
+              <FormattedMessage {...messages.tryAgain} />
+            </Button>
+          }
+        />
       ) : null}
       {table.files.length === 0 ? (
         <ProjectFilesEmpty
@@ -84,50 +71,21 @@ export function ProjectFilesList<File extends BrowsedFile>({
           syncLink={syncLink}
         />
       ) : (
-        <Box
-          display="flex"
-          minHeight="0"
-          flexSize="grow"
-          flexDirection="column"
-          spacing="1u"
-          padding="1u"
-        >
-          {table.selectedSourcePath && openHint ? (
-            <Box
-              borderRadius="medium"
-              border="standard"
-              background="canvas"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
-                {table.selectedSourcePath}
-              </TypographyP>
-              <TypographyP size="xsmall" tone="subtle">
-                {openHint}
-              </TypographyP>
-            </Box>
-          ) : null}
-          <Box minHeight="0" flexSize="grow">
-            <ProjectFilesTable {...table} />
-          </Box>
-        </Box>
+        <ProjectFilesTable {...table} />
       )}
       {more ? (
-        <Box flexSize="fixed" border="top" padding="1u">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            width="full"
-            pending={more.loading}
-            pendingLabel={<FormattedMessage {...messages.loadingMore} />}
-            onClick={more.onLoad}
-          >
-            <FormattedMessage {...messages.loadMore} />
-          </Button>
-        </Box>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          width="full"
+          pending={more.loading}
+          pendingLabel={<FormattedMessage {...messages.loadingMore} />}
+          onClick={more.onLoad}
+        >
+          <FormattedMessage {...messages.loadMore} />
+        </Button>
       ) : null}
-    </>
+    </Rows>
   );
 }

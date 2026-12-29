@@ -18,7 +18,7 @@ import { useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
@@ -65,7 +65,7 @@ export function ProjectAiSettings({
           {intl.formatMessage(messages.loadFailed)}
         </Text>
       ) : (
-        <Spinner />
+        <LoadingRows rows={1} value flush />
       )}
     </SettingsSection>
   );

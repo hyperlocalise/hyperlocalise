@@ -230,14 +230,14 @@ export const connectionCardMessages = defineMessages({
   },
   pausedBody: {
     defaultMessage:
-      "Your edits still save. Changes from teammates can show up a little later than usual.",
-    id: "HCqqzC1xTZ",
+      "Your edits still save. Changes from other members can show up a little later than usual.",
+    id: "9tMromoNK6",
     description: "Connection card while teammates' changes don't arrive live",
   },
   pausedKept: {
     defaultMessage:
-      "{count, plural, one {# edit is safe in this browser and is sent when live updates are back. New edits still save.} other {# edits are safe in this browser and are sent when live updates are back. New edits still save.}} Changes from teammates can show up a little later than usual.",
-    id: "H8Ms+07CKz",
+      "{count, plural, one {# edit is safe in this browser and is sent when live updates are back. New edits still save.} other {# edits are safe in this browser and are sent when live updates are back. New edits still save.}} Changes from other members can show up a little later than usual.",
+    id: "z2zqMgO2fo",
     description:
       "Connection card while teammates' changes don't arrive live and some edits made just before wait",
   },

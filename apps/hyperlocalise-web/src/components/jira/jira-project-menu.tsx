@@ -33,6 +33,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Text } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -99,15 +100,13 @@ export function JiraProjectMenu({
   const severalSites = new Set(projects.map((project) => project.siteId)).size > 1;
   const text = notice
     ? notice
-    : state.kind === "loading"
-      ? intl.formatMessage(messages.loadingProjects)
-      : state.kind === "error"
-        ? intl.formatMessage(messages.loadError)
-        : state.kind === "not_connected"
-          ? intl.formatMessage(copy.notConnected)
-          : projects.length === 0
-            ? intl.formatMessage(messages.noProjects)
-            : null;
+    : state.kind === "error"
+      ? intl.formatMessage(messages.loadError)
+      : state.kind === "not_connected"
+        ? intl.formatMessage(copy.notConnected)
+        : projects.length === 0
+          ? intl.formatMessage(messages.noProjects)
+          : null;
 
   return (
     <Popover
@@ -119,7 +118,15 @@ export function JiraProjectMenu({
       }}
     >
       <PopoverTrigger render={trigger({ sending })} />
-      {text ? (
+      {!notice && state.kind === "loading" ? (
+        <PopoverContent align="end" width="lg" padding="0.5u">
+          <LoadingRows
+            label={intl.formatMessage(messages.loadingProjects)}
+            rows={5}
+            density="compact"
+          />
+        </PopoverContent>
+      ) : text ? (
         <PopoverContent align="end" width="md">
           <Text size="small" tone="subtle" role="status">
             {text}

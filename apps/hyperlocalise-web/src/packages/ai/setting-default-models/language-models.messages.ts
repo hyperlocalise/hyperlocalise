@@ -22,8 +22,8 @@ export const languageModelsMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Pick the best model for a language. A job with several languages uses each one’s model.",
-    id: "qlH/DgMmmi",
+      "Choose the best model for a language. A job with several languages uses each one’s model.",
+    id: "fv/g4gzi0/",
     description: "Explains the settings for languages that translate on a model of their own",
   },
   model: {

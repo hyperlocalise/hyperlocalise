@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -218,9 +219,12 @@ export function ApiKeySettingsPageContent({
             aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}
           >
             {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...apiKeysPageContentMessages.loading} />
-              </Text>
+              <LoadingRows
+                label={<FormattedMessage {...apiKeysPageContentMessages.loading} />}
+                rows={4}
+                value
+                frame="outline"
+              />
             ) : apiKeysQuery.isError ? (
               <LoadError
                 title={<FormattedMessage {...apiKeysPageContentMessages.loadErrorTitle} />}

@@ -28,8 +28,8 @@ export const qaWorkspaceMessages = defineMessages({
   },
   failedProjectsHelp: {
     defaultMessage:
-      "Their latest scans failed. Findings below are from earlier completed scans, when available.",
-    id: "dVR1znH0/p",
+      "Their latest scans failed. Issues below are from earlier completed scans, when available.",
+    id: "UVoUjh0Us0",
     description: "Workspace QA stale finding explanation",
   },
   reviewProjects: {
@@ -39,8 +39,8 @@ export const qaWorkspaceMessages = defineMessages({
   },
   selectedProjectFailed: {
     defaultMessage:
-      "This project's latest scan failed. Findings below are from its last completed scan.",
-    id: "u63978WZG7",
+      "This project's latest scan failed. Issues below are from its last completed scan.",
+    id: "txwHxYWYNw",
     description: "Workspace QA selected project failure freshness",
   },
   empty: {
@@ -54,33 +54,33 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA empty state description",
   },
   noCompletedScan: {
-    defaultMessage: "No scan has completed yet, so there are no findings to show.",
-    id: "aUdLeUGdSE",
+    defaultMessage: "No scan has completed yet, so there are no issues to show.",
+    id: "83ytFb/ixf",
     description: "Workspace QA findings tab when no project has ever completed a scan",
   },
   exportFindings: {
-    defaultMessage: "Export findings",
-    id: "16dvFNr9/D",
+    defaultMessage: "Export QA issues",
+    id: "ZbgG2fEiNo",
     description: "Workspace QA overview: downloads workspace QA findings as CSV or XLSX",
   },
   exportingFindings: {
-    defaultMessage: "Exporting findings",
-    id: "D1RUCOJqj/",
+    defaultMessage: "Exporting QA issues",
+    id: "t/51ZOb1g6",
     description: "Workspace QA overview: the findings export file is being prepared",
   },
   findingsExportFailed: {
-    defaultMessage: "Couldn't export the findings. Try again.",
-    id: "2gXms8/KyM",
+    defaultMessage: "Couldn't export the QA issues. Try again.",
+    id: "6Spi18BNAf",
     description: "Toast when the workspace QA findings export could not be prepared",
   },
   findingsMetric: {
-    defaultMessage: "Findings",
-    id: "NnJA7wDkl8",
+    defaultMessage: "Issues",
+    id: "2GIAIv6Dgk",
     description: "Workspace QA overview card title for errors and warnings together",
   },
   findingsByProject: {
-    defaultMessage: "Findings by project",
-    id: "dGtFKgxghK",
+    defaultMessage: "QA issues by project",
+    id: "jx/JanU7HG",
     description: "Workspace QA overview card title for findings per project",
   },
   pageDescription: {

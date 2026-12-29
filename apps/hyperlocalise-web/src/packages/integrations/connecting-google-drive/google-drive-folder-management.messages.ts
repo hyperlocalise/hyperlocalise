@@ -72,6 +72,11 @@ export const googleDriveFolderManagementMessages = defineMessages({
     defaultMessage: "Nothing connected yet. Add folders or supported files to sync.",
     description: "Empty state for connected Drive items",
   },
+  noFolders: {
+    defaultMessage: "No folders or files are connected.",
+    id: "12MaiiwhgM",
+    description: "In place of the connected Google Drive folders, for people who can't add any",
+  },
   browseFailed: {
     id: "bx9A2yJmsl",
     defaultMessage: "Couldn't load Google Drive folders.",

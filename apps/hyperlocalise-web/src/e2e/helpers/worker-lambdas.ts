@@ -52,7 +52,7 @@ async function setWorkerEnabled(worker: string, enabled: boolean) {
   await lambda.send(new UpdateEventSourceMappingCommand({ UUID: uuid, Enabled: enabled }));
   await vi.waitFor(async () => {
     const mapping = await lambda.send(new GetEventSourceMappingCommand({ UUID: uuid }));
-    expect(mapping.State).toBe(enabled ? "Enabled" : "Disabled");
+    expect(mapping.State).toBe(enabled ? "Turned on" : "Turned off");
   }, BACKGROUND_WORK);
 }
 

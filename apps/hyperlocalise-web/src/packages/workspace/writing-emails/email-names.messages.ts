@@ -22,8 +22,8 @@ export const emailNameMessages = defineMessages({
     description: "Name of the notification email people get when someone gets a job",
   },
   jobReadyForReview: {
-    defaultMessage: "Job ready for review",
-    id: "p7WNxPD+uc",
+    defaultMessage: "Job needs review",
+    id: "vgdB4XhRs2",
     description: "Name of the notification email people get when a job is ready for its reviewer",
   },
   jobOpened: {

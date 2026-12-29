@@ -111,7 +111,7 @@ const meta = {
     views: [
       savedViewFixture({
         id: "review",
-        name: "Waiting for review",
+        name: "My reviews",
         description: "What Noor checks every morning",
         icon: { type: "icon", name: "eye", color: "peach" },
         state: { status: "needs_review" },
@@ -158,7 +158,7 @@ export const NewView: Story = {
 export const EditView: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Options for Waiting for review" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Options for My reviews" }));
     await userEvent.click(await body.findByRole("menuitem", { name: "Edit view" }));
     const name = await canvas.findByRole("textbox", { name: "View name" });
     await waitFor(() => expect(body.queryByRole("menu")).toBeNull());

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import {
   projectFilesSample,
@@ -20,7 +20,7 @@ import {
   WORST_FILES,
 } from "./project-files-samples.fixture";
 import { createBrowsedFile } from "./browsed-file.fixture";
-import { ProjectFilesTable } from "./project-files-table";
+import { ProjectFilesTable, ProjectFilesTableLoading } from "./project-files-table";
 
 const HOUR_MS = 3_600_000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString();
@@ -38,7 +38,7 @@ const meta = {
       "marketing/partners.docx": { uploadedAt: ago(24 * 90) },
       "app/mobile/en.xcstrings": { uploadedAt: ago(0.2), latestJob: job("running") },
     }),
-    onSelectFile: fn(),
+    onOpenFile: fn(),
     fileActions: {
       onDownloadFile: fn(),
     },
@@ -145,9 +145,38 @@ export const NoLanguage: Story = {
   args: { fileProgress: [] },
 };
 
+/** One click opens a file, and with Ctrl or Cmd in a new tab. */
+export const OpenFile: Story = {
+  play: async ({ args, canvasElement }) => {
+    await waitFor(() => expect(row(canvasElement, "marketing/pricing.json")).toBeTruthy());
+    row(canvasElement, "marketing/pricing.json")?.click();
+    await expect(args.onOpenFile).toHaveBeenLastCalledWith("marketing/pricing.json", {
+      inNewTab: false,
+    });
+    row(canvasElement, "marketing/pricing.json")?.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, composed: true, cancelable: true, ctrlKey: true }),
+    );
+    await expect(args.onOpenFile).toHaveBeenLastCalledWith("marketing/pricing.json", {
+      inNewTab: true,
+    });
+    await expect(args.onOpenFile).toHaveBeenCalledTimes(2);
+  },
+};
+
+/** The files are here, and their progress is on its way: no row says something else meanwhile. */
+export const ProgressLoading: Story = {
+  args: { fileProgress: [], isProgressLoading: true },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(row(canvasElement, "marketing/pricing.json")).toBeTruthy());
+    await expect(row(canvasElement, "marketing/pricing.json")).not.toHaveTextContent("Uploaded");
+  },
+};
+
+export const Loading: Story = { render: () => <ProjectFilesTableLoading rows={4} /> };
+
 export const SearchFiles: Story = {
-  play: async ({ canvas, canvasElement }) => {
-    await userEvent.type(canvas.getByRole("searchbox", { name: "Search files" }), "mobile");
+  args: { searchQuery: "mobile", onClearSearch: fn() },
+  play: async ({ canvasElement }) => {
     await waitFor(() => {
       void expect(row(canvasElement, "app/mobile/en.xcstrings")).toBeTruthy();
       void expect(row(canvasElement, "marketing/home.json")).toBeFalsy();

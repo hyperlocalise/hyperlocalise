@@ -477,7 +477,7 @@ describe("ContentEditorQueueToolbar", () => {
 
     await openFilterCategory(user, "Screenshots");
     await user.click(
-      screen.getByRole("menuitemradio", { name: "Only unreviewed automatic matches" }),
+      screen.getByRole("menuitemradio", { name: "Only automatic matches that need review" }),
     );
 
     expect(onQueueFilterChange).toHaveBeenLastCalledWith("untranslated");

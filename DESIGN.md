@@ -232,6 +232,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: the Sizes story in [`app-icons.stories.tsx`](apps/hyperlocalise-web/src/components/ui/app-icons.stories.tsx).
   <!-- 2026-12-28: chose "A. Follow the text" from three mock-ups (HL-2633) -->
 
+- **A character limit says what is left: "8 left", amber near the limit, and red "2 over" once it is passed, with the count beside it. The letters after the limit are marked in the text. Use [`ContentEditorCharacterMeter`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.tsx), and `overLimit` on `MessageText`.**
+  Near is the last tenth of the limit, and at least the last two characters. Exactly at the limit still fits, so it is amber. Where there is no room, such as the end of a closed row, only "2 over" shows. Without a limit, only the count shows, in grey.
+  Count with `stringLength`, never `.length`: an emoji is one character, and only the longest form of a plural counts. QA counts the same way in Go.
+  Text in an image or a video has no limit that somebody set. It is amber, never red, and says "May not fit" when it is a guess and "Doesn't fit" when it is measured, with how much longer it is than the original.
+  Why: a translator wants to know how much to cut and where. With "22 / 20 characters" they have to work that out.
+  Not for: limits on what people type elsewhere, such as a project's name.
+  Example: [`character-meter.stories.tsx`](apps/hyperlocalise-web/src/packages/strings/describing-strings/character-meter.stories.tsx).
+  <!-- 2026-12-28: chose "A. What is left" from three mock-ups (HL-2651) -->
+
 - **Old and new text is always [`ChangedText`](apps/hyperlocalise-web/src/components/ui/changed-text.tsx): removed words red and struck through, added words green and underlined, and the rest of the text plain. Texts with little or nothing in common show the old one, an arrow and the new one. Dates, numbers, statuses and lists are never marked word by word: set `whole`.**
   In a table with a column for each version, mark each side in its own column with `show`.
   Why: a reviewer looks for what changed, and should not have to compare two sentences or learn a second set of marks. The lines keep the marks clear without color.
@@ -279,7 +288,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | `waiting` | Amber, three quarters full | Waits for a person                     | Needs review, Not verified           |
   | `problem` | Amber, exclamation mark    | Went partly wrong                      | Partly imported, Out of date         |
   | `failed`  | Red, cross                 | Went wrong                             | Failed, Rejected                     |
-  | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
+  | `done`    | Green, check               | Went well, or is on                    | Done, Approved, Live, Connected      |
   | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
 
   Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
@@ -319,13 +328,16 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`job-readers-label.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-readers-label.tsx), beside a job's description and its note for managers ([`job-manager-note.tsx`](apps/hyperlocalise-web/src/packages/jobs/editing-jobs/job-manager-note.tsx)).
   <!-- 2026-12-26: "approve Paired", over a tab of dated notes and a line under the title; the reason and the reach were proposed, then approved with "Write all" -->
 
-- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
+- **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/packages/files/browsing-files/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/packages/files/browsing-files/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
   The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
+  In the table, each file and folder also has a bar: approved, then to review, then left, with the count beside it. Above the table, one large bar adds up all files. One click opens a file, and Cmd, Ctrl or the middle button opens it in a new tab.
+  Beside other facts, such as under a language on the project overview, [`FilesToFinish`](apps/hyperlocalise-web/src/packages/files/browsing-files/files-to-finish.tsx) lists the files with work left, most work first. A click opens the editor on the strings that need it.
+  In every bar that shows how far translations are, green is approved and amber is translated and waiting for review.
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
   Not for: the file's format when it matters by itself, such as in download options. Write its name there.
   Lint: `hyperlocalise/file-kind-icon`, which stops a plain file icon beside a file's name.
   Example: the Worst Case story in [`content-editor-files-sidebar.stories.tsx`](apps/hyperlocalise-web/src/packages/content-editor/opening-files/files-sidebar.stories.tsx).
-  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430) -->
+  <!-- 2026-12-24: "need a design language for it that's flexible and suitable for localisation work", "right now it's too developer vibe", then chose "Build as proposed" (HL-2430); 2026-12-28: "better nicer UI with better color", for the bars and the click -->
 
 - **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
 
@@ -388,7 +400,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   - **What is wrong with a row** is its second line, with `RowProblem`. It takes the place of the usual second line.
 
   Why: rows were between 46 and 89px high, only one list sorted by its headings, and the same column sat in a different place in each list.
-  Not for: a small table in a dialog or on a settings page. It has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
+  Not for: things made from one another, which are a tree (below), or a small table in a dialog or on a settings page. A small table has the same look, without `table`, so no menus on its headings. On phones rows stack, as [Small screens](#small-screens) says.
   Lint: `hyperlocalise/no-hand-made-list-table`. The small tables it leaves alone are listed in `vite.config.ts`.
   Example: the People Set It Up story in [`grouped-table.stories.tsx`](apps/hyperlocalise-web/src/components/ui/grouped-table.stories.tsx).
   <!-- 2026-12-27: "Do all 4 separately" about four suggested design languages, then chose "A. One line" from a working mock-up (HL-2625) -->
@@ -396,6 +408,15 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: translators see every column at a glance, whatever is open beside the list.
   Example: the Worst Case story in [`job-list.stories.tsx`](apps/hyperlocalise-web/src/packages/jobs/tracking-jobs/job-list.stories.tsx).
   <!-- 2026-12-28: "learn from Linear with its animation to collapse and show more info in a responsive way", then "write all" -->
+- **Things made from one another, such as branches, show as a tree, each under the one it came from. Use [`TreeList`](apps/hyperlocalise-web/src/components/ui/tree-list.tsx).** A search keeps the ones above a match in grey (`faint`), so people see where it belongs. Finished ones come last.
+  Why: the lines show at once what merges into what. In a table, a "Copied from" column has to be read row by row.
+  Not for: folders that open and close, which are a file tree.
+  Example: the Tree story in [`branches-page.stories.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branches-page.stories.tsx).
+  <!-- 2026-12-28: "table looks hard to see than tree" about the Branches page, then "write all" -->
+- **A page that manages any other kind of thing uses the shared table above. On both, the page's one main button opens a `FormDialog` to make a new one. Never a form that is always open, and never a card for each item.**
+  Why: people already know how the other lists work.
+  Example: [`branch-list.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/branch-list.tsx) and [`new-branch-dialog.tsx`](apps/hyperlocalise-web/src/packages/projects/managing-branches/new-branch-dialog.tsx).
+  <!-- 2026-12-28: "branch page is very out of place compared to other screens", then "write all" -->
 
 - **AI work says what it costs beside the button that starts it, with what is left: "~$1.86 · $14.30 AI credit left" and a bar. Give a `FormDialog` the `aiCost`, or put an [`AiCostLine`](apps/hyperlocalise-web/src/components/ui/ai-cost.tsx) beside another button.**
 
@@ -732,6 +753,11 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Example: [`workspace-navigation-previews.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/navigation-previews/workspace-navigation-previews.tsx).
   <!-- 2026-12-24: a screenshot of Linear's rail with "preview popup with info - like popover when hover a rail icon to show quick glance info", approved with "write all" -->
 
+- **A tooltip and a shortcut hint are slate blue (`bg-tooltip`) with white words, never black or white. A plain count on an icon is grey (`bg-count`) with dark numbers, and a count of errors is red. Text inside a tooltip takes the tooltip's own color.**
+  Why: black was the harshest thing on the page, and a white tooltip is hard to see on a white page.
+  Example: [`tooltip.tsx`](apps/hyperlocalise-web/src/components/ui/tooltip.tsx) and [`panel-badge.tsx`](apps/hyperlocalise-web/src/packages/content-editor/arranging-panels/panel-badge.tsx).
+  <!-- 2026-12-29: "badge and tooltip in black background is slightly unfriendly", then "white on white is hard to see", then chose "E. Slate blue" (HL-2653) -->
+
 - **News about the product waits until people ask for it. A change goes in the What's new list with a dot on its button, only for the roles whose work it changes, and never in the Inbox. A new page also carries a "New" mark in the menu until people open it, for 14 days at most. The card with a picture is for a big launch: only on Overview, and not in someone's first week.**
 - **A first visit starts with the work, not with questions or a tour. A slim bar names a few real actions, each ticks only when it has really happened, the next one is tinted, and people can hide the bar for good. `FirstStringsBar` in the Content Editor is the model.**
   Why: a card over the page stops people in the middle of a string, and news in the Inbox hides the work that waits for them.
@@ -755,10 +781,29 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
-  What is translated into is a "language", never a "locale". A text to translate is a "string", never a "segment". "Segment" stays for translation memories and for the rules that split text, and "locale" for what another service or a file calls so.
+  The names for what has had two or more:
+
+  | Say                                                                              | Not                                                                              |
+  | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+  | String                                                                           | Segment, except in the rules that split text                                     |
+  | Language, also for images and videos                                             | Locale, except where another service or a file says so. Market, except in Domains |
+  | Translation memory, or TM where room is short. A row in it is an entry           | Memory, TM segment, translation unit                                                               |
+  | QA issue                                                                         | Finding                                                                          |
+  | Suggestion                                                                       | Recommendation, proposal                                                         |
+  | Query                                                                            | Question. Issue, except in Linear, Jira and Crowdin                              |
+  | Workspace, member, due date                                                      | Organization, teammate or user, deadline                                         |
+  | Untranslated, Needs review, Approved. "3 to review" with a number                | Not translated, in review, waiting for review, ready for review, unreviewed      |
+  | Done, Mark done                                                                  | Succeeded, Complete anyway                                                       |
+  | Approve a translation, a term or an entry. Accept a job, invitation or suggestion | Confirm                                                                          |
+  | Import what comes in, push what goes out                                         | Ingest, write-back. Pull, except in Git and on the command line                  |
+  | Choose from a list, select rows or objects                                       | Pick                                                                             |
+  | Turn on, turn off                                                                | Enable, disable, activate                                                        |
+  | Sign out                                                                         | Log out                                                                          |
+
+  These stay apart, because they mean two things: Delete is gone for good, and Remove takes something out of a place where it still exists. "New job" opens the dialog, and "Create job" is its last button. Add puts something into a list. Review is checking and approving, and Proofread is a kind of job. Source is the text to translate, and Original is the first version of an image, a video or its sound.
   Lint: `hyperlocalise/one-name`, which knows the words that were replaced.
   Why: two names look like two features.
-  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string" -->
+  <!-- 2026-12-24: "The design is great but the labels don't match our features" and "Ask a question is Query right?", approved with "write all"; 2026-12-26: chose "Language and string"; 2026-12-28: chose "Approve the whole list" from the word list (HL-2652) -->
 
 - **A button that repeats something that failed says "Try again". "Retry" is only for a button that names what runs again, such as "Retry job".** Why: two words for one action look like two actions.
 
@@ -800,7 +845,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: the same action then behaves the same everywhere, and a new tab has no way back.
   Lint: `hyperlocalise/own-pages-same-tab`.
   How: [`useOpenRowInAddress`](apps/hyperlocalise-web/src/hooks/use-open-row-in-address.ts) gives a side panel its link.
-  Example: the findings in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
+  Example: the issues in [`workspace-qa-findings-table.tsx`](apps/hyperlocalise-web/src/components/qa/workspace-qa-findings-table.tsx).
   <!-- 2026-12-28: same request as the path -->
 
 ## Progress and waiting
@@ -837,6 +882,22 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Why: two or three skeletons after each other, each in another shape, feel slower than the wait itself, and people press the wrong thing when a page jumps.
   Example: [`projects-page-view.tsx`](apps/hyperlocalise-web/src/packages/projects/tracking-projects/projects-page-view.tsx).
   <!-- 2026-12-27: "the skeleton doesn't match the layout causing layout shift and we have too many skeleton", then chose "Build all three steps" -->
+
+- **What loads is shown as grey shapes, never as words: no "Loading members…" on the screen, and no spinner where content will be. This holds for pages, panels, dialogs, menus and single values.** The words go to screen readers, as the `label` of the shape.
+
+  | What loads | What to show |
+  | --- | --- |
+  | A list, a menu or a tree | [`LoadingRows`](apps/hyperlocalise-web/src/components/ui/loading-shapes.tsx), `loadingRows` on a `GroupedTable`, `CommandLoading` in a searchable list |
+  | Text, such as a guide or a comment | `LoadingText` |
+  | A form or a settings section | `LoadingFields` |
+  | One value, such as a count or a name in a button | `LoadingValue` |
+  | The page of one thing | A skeleton of that page, the same in `loading.tsx` and while its data loads: [`MemoryPageSkeleton`](apps/hyperlocalise-web/src/packages/memories/viewing-memories/memory-page-skeleton.tsx) |
+
+  A spinner stays for a file or picture whose shape nobody knows yet, for newer data behind content that already shows, and inside a button. Work that someone started, such as an import or a check, names itself in words with `OperationProgress`.
+  Lint: `hyperlocalise/no-loading-words`.
+  Why: a page that says "Loading" next to one that shows its shape looks like two products, and a line of words jumps to a full list.
+  Example: [`loading-shapes.stories.tsx`](apps/hyperlocalise-web/src/components/ui/loading-shapes.stories.tsx).
+  <!-- 2026-12-28: "many screen/page loading is inconsistent, some say loading memory, some with correct behavior - skeleton" -->
 
 - **The rainbow means an agent is working right now, and nothing else. Use [`AgentLoader`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx) as the row's icon and `AgentProgress` as its bar. Both stop the moment the agent finishes, fails, waits for someone or can no longer be reached.** The unicorn moves only when a real count arrives. In a list, give it to the first three rows at work and pass `unicorn={false}` to the rest.
   Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.
@@ -896,6 +957,10 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
 - **Moving to another page fades the page area once, and a loading skeleton fades out over the page that replaces it. The header, rail and footer stay still, and pages never slide.** Filters, query-string tabs, refreshed data and the content editor change at once. `AppShellClient` and `loading.tsx` do this already, so a page adds nothing.
   Why: people switch pages all day. A short fade softens the jump, and a slide would make each switch feel slower.
   Example: [`page-transition.tsx`](apps/hyperlocalise-web/src/components/app-shell/page-transition.tsx). What floats over pages, such as the chat dock, needs the `above-view-transitions` class.
+- **Between a project's Files page and the content editor, the list of files travels to its place on the other page, while the rest fades in. Use [`moveWithFilesList`](apps/hyperlocalise-web/src/components/app-shell/files-and-editor-transition.tsx), or `FilesPageLink` for a link.** This is the one move between pages where something travels. From the keyboard, and with the browser's Back button, the page changes at once.
+  Why: the files panel is the list people just clicked in. Seeing it move there says where they are and how to get back.
+  Example: the Opens In The Editor story in [`project-files-page-content.stories.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.stories.tsx).
+  <!-- 2026-12-28: "better color and transition when open from file -> content editor" -->
 - **Parts that collapse follow the width itself, frame by frame, with no timed animation of their own. A chip that comes back may fade in, but never on page load.** Use container queries and `cqi` widths, not measuring in JavaScript. `Table` sets `data-reflowing` while its width moves, so a fade starts with `in-data-reflowing:starting:opacity-0`.
   Why: the list moves as one piece with the menu and never lags behind it.
   Example: [`chip-stack.tsx`](apps/hyperlocalise-web/src/components/ui/chip-stack.tsx).

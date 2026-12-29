@@ -24,6 +24,7 @@ import { LoadError } from "@/components/ui/load-error";
 import {
   Command,
   CommandEmpty,
+  CommandLoading,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -138,13 +139,11 @@ export function IssueSourcePathPicker({
                 frame="none"
               />
             </Box>
+          ) : files.isLoading ? (
+            <CommandLoading label={<FormattedMessage {...messages.loading} />} />
           ) : (
             <CommandEmpty>
-              {files.isLoading ? (
-                <FormattedMessage {...messages.loading} />
-              ) : (
-                <FormattedMessage {...messages.empty} />
-              )}
+              <FormattedMessage {...messages.empty} />
             </CommandEmpty>
           )}
         </Command>

@@ -31,6 +31,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 import { TableColumnsMenu } from "@/components/ui/table-columns-menu";
@@ -267,7 +268,7 @@ export const MemoryEntriesView = observer(function MemoryEntriesView({
                 <FormattedMessage {...messages.sectionEntryCount} values={{ total }} />
               )
             ) : (
-              <FormattedMessage {...messages.statusLoading} />
+              <LoadingValue label={<FormattedMessage {...messages.statusLoading} />} width="sm" />
             )}
           </TypographyP>
         </Box>

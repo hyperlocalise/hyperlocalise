@@ -37,10 +37,7 @@ import {
   serializeMarkdownEditorDoc,
   sourceHeadingIdLiteral,
 } from "@/packages/strings/showing-messages/markdown-display";
-import {
-  stripInternalMarkupSentinels,
-  stripLeakedInternalMarkupFromStoredMessage,
-} from "@/packages/strings/showing-messages/internal-markup";
+import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
 import {
   joinOfficeTarget,
   officeRunDocFromLines,
@@ -76,7 +73,17 @@ import {
 import { searchMatchClassName, useSearchMatcher } from "@/components/ui/search-match";
 import type { SearchMatcher } from "@/components/ui/search-match-ranges";
 import { useShowSpaces } from "@/packages/strings/showing-messages/hidden-character-marks";
-import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
+import {
+  CharactersLeft,
+  ContentEditorCharacterMeter,
+} from "@/packages/strings/describing-strings/character-meter";
+import { stringLength } from "@/packages/strings/describing-strings/length-limit";
+import { overLimitMarkClassName } from "@/packages/strings/showing-messages/over-limit-mark";
+import { countRunes } from "@/lib/qa/count-runes";
+import {
+  lastCharactersStart,
+  translationLength,
+} from "@/packages/strings/describing-strings/translation-length";
 import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
@@ -269,6 +276,47 @@ function createQaHighlightExtension(
               );
 
               return DecorationSet.create(state.doc, decorations);
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
+
+/** Marks the letters after the character limit, up to the end of the text. */
+function createOverLimitExtension(
+  getLimit: () => { maxLength: number | undefined; uncounted: number },
+) {
+  return Extension.create({
+    name: "contentEditorOverLimit",
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: new PluginKey("contentEditorOverLimit"),
+          props: {
+            decorations({ doc }) {
+              const { maxLength, uncounted } = getLimit();
+              const text = documentSearchText(doc);
+              // The code of a plural is longer than what people see, so its last letters say nothing.
+              if (!maxLength || translationLength(text) !== countRunes(text)) {
+                return DecorationSet.empty;
+              }
+              const over = countRunes(text) + uncounted - maxLength;
+              if (over <= 0) {
+                return DecorationSet.empty;
+              }
+              const range = { start: lastCharactersStart(text, over), end: text.length };
+              return DecorationSet.create(
+                doc,
+                decorationRangesForToken(contentEditorTextOffsetRanges(doc), range).map(
+                  ({ from, to }) =>
+                    Decoration.inline(from, to, {
+                      class: overLimitMarkClassName,
+                      "data-over-limit": "",
+                    }),
+                ),
+              );
             },
           },
         }),
@@ -658,10 +706,16 @@ export function ContentEditorTargetEditor({
   const sourceTokens = sourceAnalysis.tokens.filter(
     (token) => token.kind !== "pound" && !isStructuralMarkdownMarkupToken(token, sourceText, value),
   );
-  const characterCount = markdownMode
-    ? markdownDisplayModel(value, sourceText).visibleText.length
-    : stripInternalMarkupSentinels(value).length;
-  const isOverMaxLength = maxLength !== undefined && characterCount > maxLength;
+  const characterCount = stringLength(value, messageFormat);
+  // The limit also counts what the field doesn't show, such as the address of a Markdown link.
+  const shownText = markdownMode
+    ? markdownDisplayModel(value, sourceText).visibleText
+    : officeRunMode && officeRunLines
+      ? officeRunLines.join("\n")
+      : null;
+  const uncounted = shownText === null ? 0 : characterCount - countRunes(shownText);
+  const limitRef = useRef({ maxLength, uncounted });
+  limitRef.current = { maxLength, uncounted };
 
   function editorContentFromValue(): JSONContent {
     if (markdownMode) {
@@ -735,6 +789,7 @@ export function ContentEditorTargetEditor({
         placeholderPatterns: placeholderPatternsRef.current,
       })),
       createQaHighlightExtension(() => highlightRef.current),
+      createOverLimitExtension(() => limitRef.current),
       createHiddenCharactersExtension(() => ({
         ...hiddenCharactersRef.current,
         nameOf: (kind) => intl.formatMessage(hiddenCharacterMessages[kind]),
@@ -806,11 +861,12 @@ export function ContentEditorTargetEditor({
 
   useEffect(() => {
     // Redraw the chips when the source changes, or the file's patterns load or change, and the
-    // hidden characters when people show or hide their spaces, and what a new search found.
+    // hidden characters when people show or hide their spaces, the letters after a new limit, and
+    // what a new search found.
     if (editor && !editor.isDestroyed) {
       editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
     }
-  }, [editor, placeholderPatterns, searchMatcher, showSpaces, sourceText]);
+  }, [editor, maxLength, placeholderPatterns, searchMatcher, showSpaces, sourceText, uncounted]);
 
   useEffect(() => {
     if (!editor || disabled) {
@@ -910,13 +966,11 @@ export function ContentEditorTargetEditor({
   );
 
   // Shown at zero too: a line that appears on the first keystroke would push the row down.
-  const showCharacterCount = !inline;
-  const characterCountLabel = showCharacterCount ? (
-    <ContentEditorCharacterMeter
-      count={characterCount}
-      maxLength={maxLength}
-      variant={bare ? "inline" : "compact"}
-    />
+  // A cell of All languages has no room for the line, and only says how much to cut.
+  const characterCountLabel = !inline ? (
+    <ContentEditorCharacterMeter count={characterCount} maxLength={maxLength} />
+  ) : maxLength && characterCount > maxLength ? (
+    <CharactersLeft count={characterCount} maxLength={maxLength} />
   ) : null;
 
   return (
@@ -945,7 +999,7 @@ export function ContentEditorTargetEditor({
           // Only the box is grey. A locked translation stays dark, because people still read it.
           disabled && !bare && "bg-muted-faint",
         )}
-        aria-invalid={parityIssues.length > 0 || isOverMaxLength}
+        aria-invalid={parityIssues.length > 0}
       >
         {editor ? (
           <>

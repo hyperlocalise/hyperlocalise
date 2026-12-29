@@ -110,7 +110,7 @@ describe("the incomplete files of a partly finished job", () => {
         onDownloadIncomplete={onDownloadIncomplete}
       />,
     );
-    expect(screen.getByText(/12 of 400 strings not translated/)).toBeTruthy();
+    expect(screen.getByText(/12 of 400 strings untranslated/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Download messages-de-DE.json" }));
     expect(onDownloadIncomplete).toHaveBeenCalledExactlyOnceWith(file);
   });

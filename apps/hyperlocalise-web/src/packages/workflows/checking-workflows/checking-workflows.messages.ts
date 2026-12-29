@@ -31,9 +31,8 @@ export const checkingWorkflowsMessages = defineMessages({
     description: "Validation issue for nested retry",
   },
   invalidRetry: {
-    defaultMessage:
-      "Wire the steps to retry from Attempt, and carry on from Succeeded or Exhausted.",
-    id: "FA90V8BUuU",
+    defaultMessage: "Wire the steps to retry from Attempt, and carry on from Done or Exhausted.",
+    id: "bcacxokpGX",
     description: "Validation issue for invalid retry graph",
   },
   retryForEachNesting: {
@@ -100,8 +99,8 @@ export const checkingWorkflowsMessages = defineMessages({
     description: "Validation message when an edge references a missing node",
   },
   invalidTriggerConfig: {
-    defaultMessage: "Fix the trigger configuration before activating this workflow.",
-    id: "7j13INCpbH",
+    defaultMessage: "Fix the trigger configuration before you turn on this workflow.",
+    id: "ImHsUvFR1d",
     description: "Validation message when trigger config is invalid for activation",
   },
   nestedForEach: {

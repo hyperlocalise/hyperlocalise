@@ -127,7 +127,9 @@ describe("TmSettingsPageContent", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Remove rule" }));
     const tryAgain = await screen.findByRole("button", { name: "Try again" });
-    expect(screen.getByRole("alert").textContent).toContain("Couldn't save the memory settings");
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Couldn't save the translation memory settings",
+    );
     expect(screen.getByRole("button", { name: "Remove rule" })).toBeTruthy();
     fireEvent.click(tryAgain);
     await waitFor(() => expect(updateSettingsMock).toHaveBeenCalledTimes(2));
@@ -139,7 +141,7 @@ describe("TmSettingsPageContent", () => {
 
   it("asks for no settings when the person may not change them", async () => {
     renderPage(false);
-    expect(await screen.findByText("You can't change this memory's settings")).toBeTruthy();
+    expect(await screen.findByText("You can't change this TM's settings")).toBeTruthy();
     expect(getSettingsMock).not.toHaveBeenCalled();
   });
 });

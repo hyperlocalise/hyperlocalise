@@ -126,10 +126,10 @@ describe("My jobs", () => {
     renderMyJobs({ created: [fileJob("job_it", "it-IT"), fileJob("job_es", "es-ES")] });
 
     expect(screen.getByText(/all caught up/)).toBeInTheDocument();
-    const completed = screen.getByRole("region", { name: "Completed" });
+    const completed = screen.getByRole("region", { name: "Done" });
     expect(within(completed).queryByText("en-US.json")).toBeNull();
 
-    await user.click(within(completed).getByRole("button", { name: /^Completed/ }));
+    await user.click(within(completed).getByRole("button", { name: /^Done/ }));
     expect(within(completed).getByText("en-US.json")).toBeInTheDocument();
     expect(within(completed).getByText(/2 jobs/)).toBeInTheDocument();
     expect(within(completed).queryByText("job_it")).toBeNull();

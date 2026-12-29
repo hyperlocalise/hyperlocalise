@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { findAnswerProblem, logRejectedAnswer, MAX_ANSWERS } from "./answer-check";
+import { addTokenUsage } from "./key-translation-job-results";
 import { ModelNoOutputError, NO_TRANSLATION_PROBLEM } from "./model-failure";
 import { combineStringResults } from "./string-translation-by-model";
 import {
@@ -29,6 +31,7 @@ import {
 } from "@/lib/providers/shared/model-preferences";
 import {
   generateText,
+  NoObjectGeneratedError,
   NoOutputGeneratedError,
   Output,
   type LanguageModel,
@@ -47,6 +50,7 @@ import {
   resolveProviderLanguageModel,
 } from "@/lib/providers/language-model";
 import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import type { FailureCause } from "@/lib/job-events/failure-cause";
 import { loadMachineTranslationKey } from "@/lib/providers/credentials/organization-machine-translation-keys";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
 import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
@@ -86,9 +90,8 @@ const stringTranslationOutputSchema = z.object({
   translations: z.array(
     z.object({
       locale: z.string().trim().min(1),
-      text: z.string().refine((text) => text.trim().length > 0, {
-        message: "Translation text cannot be empty",
-      }),
+      // May come back empty. Each language's text is checked, so one empty text does not lose the rest.
+      text: z.string(),
     }),
   ),
 });
@@ -105,9 +108,8 @@ const tokenUsageSchema = z.object({
 });
 
 const contentEditorAiRecommendationOutputSchema = z.object({
-  suggestion: z.string().refine((text) => text.trim().length > 0, {
-    message: "Suggestion text cannot be empty",
-  }),
+  // May come back empty; it is checked, and asked for again.
+  suggestion: z.string(),
   reasoning: z.string().refine((text) => text.trim().length > 0, {
     message: "Reasoning cannot be empty",
   }),
@@ -321,9 +323,23 @@ export class StringTranslationOutputError extends Error {
     readonly validTranslations: StringTranslationJobResult["translations"],
     /** Why each requested language was unusable, phrased so the model can fix it. */
     readonly localeProblems: ReadonlyMap<string, string> = new Map(),
+    /** Languages the model was already asked for again, without a usable answer. */
+    readonly failures: readonly StringTranslationFailure[] = [],
+    /** Tokens of the other models, when the languages used more than one. */
+    readonly otherModelUsage?: StringTranslationJobResult["otherModelUsage"],
   ) {
-    super(message);
+    const empty = failures.length > 0 && failures.every(({ cause }) => cause === "empty_answer");
+    super(message, empty ? { cause: new ModelNoOutputError("stop") } : undefined);
     this.name = "StringTranslationOutputError";
+  }
+
+  /** Why a requested language has no translation. */
+  causeFor(locale: string): FailureCause {
+    const failure = this.failures.find((entry) => entry.locale === locale);
+    if (failure) return failure.cause;
+    return this.localeProblems.get(locale) === NO_TRANSLATION_PROBLEM
+      ? "empty_answer"
+      : "answer_rejected";
   }
 }
 
@@ -331,6 +347,8 @@ function normalizeTranslations(
   jobInput: StringTranslationGeneratorInput["jobInput"],
   result: z.infer<typeof stringTranslationOutputSchema>,
   tokenUsage?: StringTranslationJobResult["tokenUsage"],
+  /** Languages that never got a usable answer. */
+  failures: readonly StringTranslationFailure[] = [],
 ): StringTranslationJobResult {
   const translationsByLocale = new Map<string, string>();
   const problems: string[] = [];
@@ -347,7 +365,9 @@ function normalizeTranslations(
     translationsByLocale.set(translation.locale, translation.text);
   }
 
-  for (const locale of new Set(jobInput.targetLocales)) {
+  const failed = new Set(failures.map((failure) => failure.locale));
+  const requested = [...new Set(jobInput.targetLocales)].filter((locale) => !failed.has(locale));
+  for (const locale of requested) {
     if (!translationsByLocale.has(locale)) {
       problems.push(`missing translation for locale ${locale}`);
       unusable.add(locale);
@@ -362,7 +382,7 @@ function normalizeTranslations(
   }
 
   const translations: StringTranslationJobResult["translations"] = [];
-  for (const locale of new Set(jobInput.targetLocales)) {
+  for (const locale of requested) {
     if (unusable.has(locale)) continue;
     const text = translationsByLocale.get(locale);
 
@@ -384,11 +404,21 @@ function normalizeTranslations(
     translations.push({ locale, text });
   }
 
-  if (problems.length > 0) {
-    throw new StringTranslationOutputError(problems[0]!, tokenUsage, translations, localeProblems);
+  if (problems.length > 0 || translations.length === 0) {
+    throw new StringTranslationOutputError(
+      problems[0] ?? "the model gave no usable translation",
+      tokenUsage,
+      translations,
+      localeProblems,
+      failures,
+    );
   }
 
-  return { translations, ...(tokenUsage ? { tokenUsage } : {}) };
+  return {
+    translations,
+    ...(failures.length > 0 ? { failures: [...failures] } : {}),
+    ...(tokenUsage ? { tokenUsage } : {}),
+  };
 }
 
 function normalizeAiSdkTokenUsage(
@@ -667,43 +697,135 @@ export class StringTranslationEngine {
     },
   ) {}
 
+  /**
+   * Translates a string into its languages, and asks again for each language whose answer is not
+   * a translation. One that never gets a usable answer is in `failures`.
+   */
   async translate(input: StringTranslationGeneratorInput): Promise<StringTranslationJobResult> {
-    const result = await generateText({
-      model: this.model,
-      output: Output.object({ schema: stringTranslationOutputSchema }),
-      instructions: this.promptPolicy.buildSystemInstructions({
-        mode: "string",
-        projectTranslationContext: input.projectTranslationContext,
-        jobContext: input.jobInput.context,
-        knowledgeMemory: input.contextSnapshot?.knowledgeMemory,
-        glossaryTerms: input.contextSnapshot?.glossaryTerms,
-        translationMemoryMatches: input.contextSnapshot?.translationMemoryMatches,
-        maxLength: input.jobInput.maxLength,
-      }),
-      ...stringTranslationPrompt(input),
-      temperature: 0,
-      maxOutputTokens: estimateMaxOutputTokens(
-        input.jobInput.sourceText,
-        input.jobInput.targetLocales.length,
-      ),
-    });
-
-    let output: z.infer<typeof stringTranslationOutputSchema>;
-    try {
-      output = result.output;
-    } catch (error) {
-      if (NoOutputGeneratedError.isInstance(error)) {
-        throw new ModelNoOutputError(result.finishReason);
+    const origin = input.origin ?? { flow: "string_job" };
+    const texts: TranslationOutput["translations"] = [];
+    const failures: StringTranslationFailure[] = [];
+    let tokenUsage: StringTranslationJobResult["tokenUsage"];
+    let pending = [...new Set(input.jobInput.targetLocales)];
+    let corrections = new Map<string, string>();
+    for (let attempt = 1; pending.length > 0; attempt += 1) {
+      let answer: Awaited<ReturnType<typeof this.ask>>;
+      try {
+        answer = await this.ask(input, pending, corrections);
+      } catch (error) {
+        if (attempt === 1) throw error;
+        // Keep what the earlier answers translated, and the tokens they used.
+        const cause = classifyModelFailure(error);
+        failures.push(...pending.map((locale) => ({ locale, cause })));
+        break;
       }
-      throw error;
-    }
+      tokenUsage = addTokenUsage(tokenUsage ?? null, answer.tokenUsage) ?? undefined;
 
-    return normalizeTranslations(
-      input.jobInput,
-      output,
-      normalizeAiSdkTokenUsage(result.usage, this.billingMetadata),
-    );
+      corrections = new Map();
+      const asked = pending;
+      for (const locale of asked) {
+        const answered = answer.translations.filter((entry) => entry.locale === locale);
+        const problem = findAnswerProblem({
+          locale,
+          source: input.jobInput.sourceText,
+          text: answered[0]?.text ?? "",
+          allowedTerms: input.contextSnapshot?.glossaryTerms
+            ?.filter((term) => term.targetLocale === locale)
+            .map((term) => term.targetTerm),
+          instructions: [input.projectTranslationContext, input.jobInput.context].join("\n"),
+        });
+        if (!problem) {
+          texts.push(...answered);
+          continue;
+        }
+        logRejectedAnswer({
+          origin,
+          reason: problem.reason,
+          locale,
+          model: this.billingMetadata?.modelId,
+          responseModel: answer.responseModel,
+          stopReason: answer.stopReason,
+          attempt,
+        });
+        if (attempt < MAX_ANSWERS) {
+          corrections.set(locale, problem.correction);
+        } else {
+          failures.push({
+            locale,
+            cause: problem.reason === "empty_answer" ? "empty_answer" : "validation_failed",
+          });
+        }
+      }
+      // A language nobody asked for is a mistake to report, unless the answer is asked for again: it
+      // can be a requested one under another name, such as fr for fr-FR.
+      if (attempt === 1 && corrections.size === 0) {
+        texts.push(...answer.translations.filter((entry) => !asked.includes(entry.locale)));
+      }
+      pending = [...corrections.keys()];
+    }
+    return normalizeTranslations(input.jobInput, { translations: texts }, tokenUsage, failures);
   }
+
+  private async ask(
+    input: StringTranslationGeneratorInput,
+    targetLocales: string[],
+    corrections: ReadonlyMap<string, string>,
+  ) {
+    try {
+      const result = await generateText({
+        model: this.model,
+        output: Output.object({ schema: stringTranslationOutputSchema }),
+        instructions: this.promptPolicy.buildSystemInstructions({
+          mode: "string",
+          projectTranslationContext: input.projectTranslationContext,
+          jobContext: input.jobInput.context,
+          knowledgeMemory: input.contextSnapshot?.knowledgeMemory,
+          glossaryTerms: input.contextSnapshot?.glossaryTerms,
+          translationMemoryMatches: input.contextSnapshot?.translationMemoryMatches,
+          maxLength: input.jobInput.maxLength,
+        }),
+        ...stringTranslationPrompt(
+          { ...input, jobInput: { ...input.jobInput, targetLocales } },
+          corrections,
+        ),
+        temperature: 0,
+        maxOutputTokens: estimateMaxOutputTokens(input.jobInput.sourceText, targetLocales.length),
+      });
+      return {
+        translations: readOutput(result)?.translations ?? [],
+        tokenUsage: normalizeAiSdkTokenUsage(result.usage, this.billingMetadata),
+        responseModel: result.response.modelId,
+        stopReason: result.finishReason,
+      };
+    } catch (error) {
+      if (!isEmptyAnswer(error)) throw error;
+      return {
+        translations: [],
+        tokenUsage: normalizeAiSdkTokenUsage(error.usage, this.billingMetadata),
+        responseModel: error.response?.modelId,
+        stopReason: error.finishReason,
+      };
+    }
+  }
+}
+
+type TranslationOutput = z.infer<typeof stringTranslationOutputSchema>;
+
+/** The parsed answer, or null when the model stopped as usual without writing one. */
+function readOutput<T>(result: { readonly output: T; readonly finishReason: string }): T | null {
+  try {
+    return result.output;
+  } catch (error) {
+    if (!NoOutputGeneratedError.isInstance(error)) throw error;
+    const failure = new ModelNoOutputError(result.finishReason);
+    if (classifyModelFailure(failure) === "empty_answer") return null;
+    throw failure;
+  }
+}
+
+/** The AI SDK's error for an answer without any text to parse. */
+function isEmptyAnswer(error: unknown): error is NoObjectGeneratedError {
+  return NoObjectGeneratedError.isInstance(error) && classifyModelFailure(error) === "empty_answer";
 }
 
 /**
@@ -712,6 +834,8 @@ export class StringTranslationEngine {
  */
 export function stringTranslationPrompt(
   input: StringTranslationGeneratorInput,
+  /** What was wrong with the last answer, by language. */
+  corrections: ReadonlyMap<string, string> = new Map(),
 ): { prompt: string } | { messages: ModelMessage[] } {
   const text = [
     `Project: ${input.projectName}`,
@@ -719,6 +843,14 @@ export function stringTranslationPrompt(
     `Target locales: ${input.jobInput.targetLocales.join(", ")}`,
     `Metadata: ${JSON.stringify(withoutTranslationModelMetadata(input.jobInput.metadata) ?? {})}`,
     ...(input.visualContext ? [describeStringScreenshot(input.visualContext)] : []),
+    ...(corrections.size > 0
+      ? [
+          [
+            "Your last answer could not be used:",
+            ...[...corrections].map(([locale, correction]) => `- ${locale}: ${correction}`),
+          ].join("\n"),
+        ]
+      : []),
     "Source text:",
     input.jobInput.sourceText,
   ].join("\n\n");
@@ -773,51 +905,113 @@ export class ContentEditorRecommendationEngine {
       glossaryTerms: PromptGlossaryTerm[];
       translationMemoryMatches: PromptTranslationMemoryMatch[];
     },
-    options?: { signal?: AbortSignal; onUsage?: (usage: unknown) => void },
+    options?: {
+      signal?: AbortSignal;
+      /** Called for every answer: one that is not a translation is asked for again. */
+      onUsage?: (usage: unknown) => void;
+      modelId?: string;
+    },
   ): Promise<ContentEditorAiRecommendationResult> {
-    const { output, usage } = await generateText({
-      model: this.model,
-      abortSignal: options?.signal,
-      output: Output.object({ schema: contentEditorAiRecommendationOutputSchema }),
-      instructions: this.promptPolicy.buildSystemInstructions({
-        mode: "cat-suggest",
-        projectName: context.projectName,
-        projectTranslationContext: context.projectTranslationContext,
-        knowledgeMemory: context.knowledgeMemory,
-        glossaryTerms: context.glossaryTerms,
-        translationMemoryMatches: context.translationMemoryMatches,
-        maxLength: input.maxLength,
-        fileContext: input.context,
-        repositoryContext: input.agentContext,
-        displayLocale: input.displayLocale,
-      }),
-      prompt: [
-        `Project file: ${input.filename}`,
-        `Source path: ${input.sourcePath}`,
-        `String key: ${input.key}`,
-        `Source locale: ${input.sourceLocale}`,
-        `Target locale: ${input.targetLocale}`,
-        `Reviewer display locale: ${resolveCatRecommendationDisplayLocale(input.displayLocale)}`,
-        input.maxLength ? `Maximum length: ${input.maxLength} characters` : null,
-        input.targetText?.trim() ? ["Current target draft:", input.targetText].join("\n") : null,
-        "Source text:",
-        input.sourceText,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      temperature: 0,
-      maxOutputTokens: estimateCatRecommendationMaxOutputTokens(input),
-    });
-    options?.onUsage?.(usage);
+    let correction: string | null = null;
+    for (let attempt = 1; attempt <= MAX_ANSWERS; attempt += 1) {
+      const answer = await this.ask(input, context, correction, options?.signal);
+      if (answer.usage) options?.onUsage?.(answer.usage);
 
-    if (input.maxLength && output.suggestion.length > input.maxLength) {
-      throw new Error(`recommendation exceeds maxLength of ${input.maxLength}`);
+      const suggestion = answer.output?.suggestion ?? "";
+      const problem = findAnswerProblem({
+        locale: input.targetLocale,
+        source: input.sourceText,
+        text: suggestion,
+        allowedTerms: context.glossaryTerms.map((term) => term.targetTerm),
+        // A draft in another writing system is there for a reason the reviewer knows.
+        instructions: [
+          context.projectTranslationContext,
+          input.context,
+          input.agentContext,
+          input.targetText,
+        ].join("\n"),
+      });
+      if (!problem && answer.output) {
+        if (input.maxLength && suggestion.length > input.maxLength) {
+          throw new Error(`recommendation exceeds maxLength of ${input.maxLength}`);
+        }
+        return { aiSuggestion: suggestion, aiReasoning: answer.output.reasoning };
+      }
+      correction = problem?.correction ?? null;
+      logRejectedAnswer({
+        origin: {
+          flow: "editor_suggestion",
+          key: input.key,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+        },
+        reason: problem?.reason ?? "empty_answer",
+        locale: input.targetLocale,
+        model: options?.modelId,
+        responseModel: answer.responseModel,
+        stopReason: answer.stopReason,
+        attempt,
+      });
     }
+    throw new Error("the model gave no usable suggestion");
+  }
 
-    return {
-      aiSuggestion: output.suggestion,
-      aiReasoning: output.reasoning,
-    };
+  private async ask(
+    input: ContentEditorAiRecommendationInput,
+    context: Parameters<ContentEditorRecommendationEngine["recommend"]>[1],
+    correction: string | null,
+    signal: AbortSignal | undefined,
+  ) {
+    try {
+      const result = await generateText({
+        model: this.model,
+        abortSignal: signal,
+        output: Output.object({ schema: contentEditorAiRecommendationOutputSchema }),
+        instructions: this.promptPolicy.buildSystemInstructions({
+          mode: "cat-suggest",
+          projectName: context.projectName,
+          projectTranslationContext: context.projectTranslationContext,
+          knowledgeMemory: context.knowledgeMemory,
+          glossaryTerms: context.glossaryTerms,
+          translationMemoryMatches: context.translationMemoryMatches,
+          maxLength: input.maxLength,
+          fileContext: input.context,
+          repositoryContext: input.agentContext,
+          displayLocale: input.displayLocale,
+        }),
+        prompt: [
+          `Project file: ${input.filename}`,
+          `Source path: ${input.sourcePath}`,
+          `String key: ${input.key}`,
+          `Source locale: ${input.sourceLocale}`,
+          `Target locale: ${input.targetLocale}`,
+          `Reviewer display locale: ${resolveCatRecommendationDisplayLocale(input.displayLocale)}`,
+          input.maxLength ? `Maximum length: ${input.maxLength} characters` : null,
+          input.targetText?.trim() ? ["Current target draft:", input.targetText].join("\n") : null,
+          correction ? `Your last suggestion could not be used: ${correction}` : null,
+          "Source text:",
+          input.sourceText,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        temperature: 0,
+        maxOutputTokens: estimateCatRecommendationMaxOutputTokens(input),
+      });
+      return {
+        output: readOutput(result),
+        usage: result.usage,
+        responseModel: result.response.modelId,
+        stopReason: result.finishReason,
+      };
+    } catch (error) {
+      if (!isEmptyAnswer(error)) throw error;
+      return {
+        output: null,
+        usage: error.usage,
+        responseModel: error.response?.modelId,
+        stopReason: error.finishReason,
+      };
+    }
   }
 }
 
@@ -910,6 +1104,7 @@ async function translateByLanguageModel(
     const results: StringTranslationJobResult[] = [];
     const failures: StringTranslationFailure[] = [];
     const errors: unknown[] = [];
+    const rejected: StringTranslationOutputError[] = [];
     for (const { model, locales } of groups) {
       try {
         const setup = await defaultModelResolver.resolve(
@@ -926,18 +1121,37 @@ async function translateByLanguageModel(
         );
       } catch (error) {
         errors.push(error);
+        if (error instanceof StringTranslationOutputError) rejected.push(error);
         failures.push(
           ...(error instanceof MachineTranslationStringError
             ? error.failures
-            : locales.map((locale) => ({ locale, cause: classifyModelFailure(error) }))),
+            : locales.map((locale) => ({
+                locale,
+                cause:
+                  error instanceof StringTranslationOutputError
+                    ? error.causeFor(locale)
+                    : classifyModelFailure(error),
+              }))),
         );
       }
     }
-    if (results.length > 0) return combineStringResults(results, failures);
+    // The answers that could not be used cost tokens too.
+    const spent = rejected.map(({ tokenUsage }) => ({ translations: [], tokenUsage }));
+    const combined = combineStringResults([...results, ...spent], failures);
+    if (results.length > 0) return combined;
     if (errors.every((error) => error instanceof MachineTranslationStringError)) {
       throw new MachineTranslationStringError(failures);
     }
-    throw errors.find((error) => !(error instanceof MachineTranslationStringError));
+    const error = errors.find((entry) => !(entry instanceof MachineTranslationStringError));
+    if (rejected.length === 0) throw error;
+    throw new StringTranslationOutputError(
+      (error instanceof Error ? error : rejected[0]!).message,
+      combined.tokenUsage,
+      rejected.flatMap(({ validTranslations }) => validTranslations),
+      new Map(rejected.flatMap(({ localeProblems }) => [...localeProblems])),
+      failures,
+      combined.otherModelUsage,
+    );
   };
 }
 

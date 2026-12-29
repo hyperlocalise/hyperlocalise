@@ -204,7 +204,7 @@ describe("WorkspaceWorkWhatLine", () => {
     const { onChange, user } = renderLine(TRANSLATE);
 
     await user.click(screen.getByRole("button", { name: /^Files:/ }));
-    await user.click(await screen.findByRole("radio", { name: /Files I pick/ }));
+    await user.click(await screen.findByRole("radio", { name: /Files I choose/ }));
     await user.click(await screen.findByRole("checkbox", { name: "locales/en/checkout.json" }));
 
     expect(lastScope(onChange)).toEqual({
@@ -224,7 +224,7 @@ describe("WorkspaceWorkWhatLine", () => {
     const { onChange, user } = renderLine(pickedNode(["file_home", "file_gone"]));
 
     await user.click(screen.getByRole("button", { name: /^Files:/ }));
-    expect(await screen.findByText("1 picked file is no longer in the project.")).toBeTruthy();
+    expect(await screen.findByText("1 chosen file is no longer in the project.")).toBeTruthy();
     expect(screen.queryByText(/Only the first/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Remove" }));
 
@@ -249,7 +249,7 @@ describe("WorkspaceWorkWhatLine", () => {
       ),
     ).toBeTruthy();
     expect(
-      screen.getByText("1 picked file is not in the files listed here. It stays picked."),
+      screen.getByText("1 chosen file is not in the files listed here. It stays chosen."),
     ).toBeTruthy();
     expect(
       (screen.getByRole("checkbox", { name: "file_far" }) as HTMLButtonElement).getAttribute(
@@ -359,7 +359,7 @@ describe("WorkspaceWorkWhatLine", () => {
     const { onChange, user } = renderLine(TRANSLATE);
 
     await user.click(screen.getByRole("button", { name: /^Strings:/ }));
-    await user.click(await screen.findByRole("radio", { name: "Not translated yet" }));
+    await user.click(await screen.findByRole("radio", { name: "Untranslated" }));
     await user.click(
       screen.getByRole("checkbox", { name: "Only strings added or changed in this sync" }),
     );

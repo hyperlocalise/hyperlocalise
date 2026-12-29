@@ -291,8 +291,8 @@ export const projectFileCatWorkspaceMessages = defineMessages({
     description: "Fallback error when in-context visual preview fails to load",
   },
   failedToGenerateRecommendation: {
-    defaultMessage: "Couldn't generate the AI recommendation",
-    id: "2nvNH9nC/+",
+    defaultMessage: "Couldn't generate the AI suggestion",
+    id: "l6s2Rc8ytt",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   noTargetLocales: {

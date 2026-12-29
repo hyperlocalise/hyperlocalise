@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
@@ -62,7 +62,7 @@ export function PretranslationSettings({
     >
       {isLoading || !policy ? (
         isError ? null : (
-          <Spinner />
+          <LoadingRows rows={3} value flush />
         )
       ) : (
         <ViewOnlyFields when={!canManage}>

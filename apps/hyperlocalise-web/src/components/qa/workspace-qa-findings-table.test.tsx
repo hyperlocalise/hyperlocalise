@@ -166,7 +166,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     renderTable(["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })));
 
     await user.click(screen.getByRole("button", { name: "Warning Spelling a" }));
-    const details = () => screen.getByRole("complementary", { name: "Finding details" });
+    const details = () => screen.getByRole("complementary", { name: "QA issue details" });
     expect(within(details()).getByText("1 of 2")).toBeInTheDocument();
     await user.keyboard("j");
     expect(within(details()).getByText("2 of 2")).toBeInTheDocument();
@@ -206,7 +206,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
 
     list.mockReset().mockResolvedValueOnce({ findings: [] });
     renderTable([row("a")]);
-    expect(await screen.findByText(/The finding in this link is gone/)).toBeInTheDocument();
+    expect(await screen.findByText(/The QA issue in this link is gone/)).toBeInTheDocument();
   });
 
   it("opens the next finding after one is ignored, and offers to undo it", async () => {
@@ -258,7 +258,7 @@ describe("WorkspaceQaFindingsTable grouping", () => {
     );
 
     await openRow(user, "scored.key");
-    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    await user.click(screen.getByRole("button", { name: "More actions for this issue" }));
     await user.click(await screen.findByRole("menuitem", { name: "Mark an error" }));
     const form = screen.getByRole("form", { name: "Mark an error in this translation" });
     expect(within(form).queryByText("Bonjour le monde")).not.toBeInTheDocument();
@@ -436,7 +436,7 @@ describe("WorkspaceQaFindingsTable whitespace findings", () => {
 
     expect(screen.getByText(/New scans no longer flag this/)).toBeInTheDocument();
     await openRow(user, "credit");
-    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    await user.click(screen.getByRole("button", { name: "More actions for this issue" }));
     expect(await screen.findByRole("menuitem", { name: "Hide spaces" })).toBeInTheDocument();
   });
 

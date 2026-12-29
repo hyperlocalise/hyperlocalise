@@ -344,6 +344,9 @@ export const workspaceUpdateFixtures = {
   ),
   aiCreditLow: workspaceUpdate("Acme", "ai_credit_low", 20),
   aiCreditUsedUp: workspaceUpdate("Acme", "ai_credit_used_up", 2),
+  autoTopupFailed: workspaceUpdate("Acme", "auto_topup_failed", 1, {
+    errorCode: "payment_failed",
+  }),
   planRequested: {
     ...workspaceUpdate("Acme", "plan_change_requested", 0.2, {
       planFeatureId: "seats",

@@ -30,11 +30,6 @@ export const domainResearchShellMessages = defineMessages({
     id: "ANnHXTIN8R",
     description: "Explanation when a verified domain has no saved research locales",
   },
-  loading: {
-    defaultMessage: "Loading domain research…",
-    id: "x0FiVbjynu",
-    description: "Loading state for a live linked domain research page",
-  },
   loadError: {
     defaultMessage: "Couldn't load domain research.",
     id: "kTtxd1f7uo",

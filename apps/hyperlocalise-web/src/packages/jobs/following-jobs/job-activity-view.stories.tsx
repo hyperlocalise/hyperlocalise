@@ -150,7 +150,7 @@ export const AllLocalesFailed: Story = {
         canvas.getByText("Translation took too long and timed out. Retrying usually works."),
       ).toBeVisible(),
     );
-    await waitFor(() => expect(canvas.getByText("Not translated")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Untranslated")).toBeVisible());
     await waitFor(() =>
       expect(canvas.getByRole("link", { name: "Retried in a new job" })).toBeVisible(),
     );

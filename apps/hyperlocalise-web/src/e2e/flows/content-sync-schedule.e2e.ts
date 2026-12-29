@@ -274,7 +274,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     });
     expect(await readSyncRuns(page, project)).toHaveLength(2);
 
-    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
+    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Sign out"\n}\n' });
     await setGitLabMode(gitlab, "down");
     // The server writes this reason, so there is no app message to import.
     const reason = "GitLab couldn't be reached. Check the connection in Integrations.";
@@ -480,7 +480,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
       timeout: UI_TIMEOUT,
     });
 
-    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
+    await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Sign out"\n}\n' });
     await runScheduledSyncs();
     expect(await readContentSync(page, project)).toMatchObject({ sync: null, runs: [] });
     expect(await readSourceFiles(project.projectId)).toEqual(files);

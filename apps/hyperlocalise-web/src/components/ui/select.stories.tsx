@@ -295,7 +295,7 @@ export const States: Story = {
         </SelectTrigger>
       </Select>
       <Select disabled>
-        <SelectTrigger aria-label="Disabled">
+        <SelectTrigger aria-label="Turned off">
           <SelectValue placeholder="Choose a language" />
         </SelectTrigger>
       </Select>

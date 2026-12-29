@@ -130,13 +130,13 @@ export const overviewStateMessages = defineMessages({
   },
   caughtUpSummary: {
     defaultMessage:
-      "You’re all caught up. {count, plural, one {The only language has been reviewed.} other {All # languages have been reviewed.}}",
-    id: "onQPl9vC9A",
+      "You’re all caught up. {count, plural, one {The only language is approved.} other {All # languages are approved.}}",
+    id: "aGjc+zg31J",
     description: "Overview subtitle when every project is reviewed and nothing is open",
   },
   jobsCompletedMetric: {
-    defaultMessage: "Jobs completed",
-    id: "s8NOGyJPdN",
+    defaultMessage: "Jobs done",
+    id: "gllf30OKlK",
     description: "Overview metric: jobs the person finished in the last 7 days",
   },
   wordsTranslatedMetric: {
@@ -185,8 +185,8 @@ export const overviewStateMessages = defineMessages({
     description: "Detail under the Automations metric when none is paused or failed",
   },
   allRunsSucceeded: {
-    defaultMessage: "All runs succeeded",
-    id: "yQ4iU18qg1",
+    defaultMessage: "All runs done",
+    id: "7gtQmRYlKR",
     description: "Detail under the Automations metric when every recent run worked",
   },
   noWorkflows: {
@@ -467,8 +467,8 @@ export const overviewStateMessages = defineMessages({
     description: "Setup step",
   },
   jobStepDetail: {
-    defaultMessage: "Pick the languages. AI drafts them, and people review.",
-    id: "2Cl7rHj6WX",
+    defaultMessage: "Choose the languages. AI drafts them, and people review.",
+    id: "1Brc0GMzSl",
     description: "Setup step detail",
   },
   jobStepAction: {
@@ -507,13 +507,13 @@ export const overviewStateMessages = defineMessages({
     description: "Setup step button",
   },
   reviewedPercent: {
-    defaultMessage: "{percent}% reviewed",
-    id: "qIRmRSGGJ+",
+    defaultMessage: "{percent}% approved",
+    id: "l3Ddrs+nua",
     description: "Share of a project that is reviewed",
   },
   awaitingPercent: {
-    defaultMessage: "{percent}% awaiting review",
-    id: "skXQgs2Fn5",
+    defaultMessage: "{percent}% to review",
+    id: "4E5IJ5HOXW",
     description: "Share of a project that is translated but not reviewed",
   },
   untranslatedPercent: {
@@ -522,9 +522,8 @@ export const overviewStateMessages = defineMessages({
     description: "Share of a project with no translation",
   },
   progressLabel: {
-    defaultMessage:
-      "{reviewed}% reviewed, {awaiting}% awaiting review, {untranslated}% untranslated",
-    id: "elTdBqxDVL",
+    defaultMessage: "{reviewed}% approved, {awaiting}% to review, {untranslated}% untranslated",
+    id: "8/DL1kUXzJ",
     description: "Accessible summary of a project's progress bar",
   },
   languageCount: {
@@ -534,8 +533,8 @@ export const overviewStateMessages = defineMessages({
   },
   languagesAwaiting: {
     defaultMessage:
-      "{count, plural, one {# language awaiting review} other {# languages awaiting review}}",
-    id: "AXByHi5nRR",
+      "{count, plural, one {# language needs review} other {# languages need review}}",
+    id: "uf4QfE1j90",
     description: "How many languages of a project wait for review",
   },
   updatedAgo: {
@@ -544,8 +543,8 @@ export const overviewStateMessages = defineMessages({
     description: "When a project last changed; time is relative, such as 12 minutes ago",
   },
   projectReviewed: {
-    defaultMessage: "Reviewed",
-    id: "gVG/gdlgL2",
+    defaultMessage: "Approved",
+    id: "TOSxfix5/y",
     description: "Badge of a project whose translations are all reviewed",
   },
   projectAssigned: {

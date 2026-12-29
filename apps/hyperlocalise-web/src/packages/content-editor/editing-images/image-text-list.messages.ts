@@ -55,10 +55,11 @@ export const imageTextListMessages = defineMessages({
     id: "loPp0rfEq6",
     description: "Below a translation that the image shows in other words",
   },
-  longer: {
-    defaultMessage: "{percent} longer than the original. It may not fit.",
-    id: "9btO0jFDI+",
-    description: "Below a translation that is much longer than the text it replaces in an image",
+  mayNotFitBy: {
+    defaultMessage: "<strong>May not fit</strong>, {percent} longer than the original",
+    id: "u9MvlWsBno",
+    description:
+      "Below a translation that is much longer than the text it replaces in an image or a video",
   },
   mayNotFit: {
     defaultMessage: "May not fit",

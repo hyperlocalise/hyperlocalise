@@ -127,9 +127,7 @@ export async function openFileMenu(page: Page, sourcePath: string) {
 
 /** An item of the file menu that is open. */
 export function fileMenuItem(page: Page, label: MessageDescriptor): Locator {
-  // Some menu items include a trailing shortcut hint (e.g. "Open editor Double-click").
-  const escaped = uiText(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return page.getByRole("menuitem", { name: new RegExp(`^${escaped}(?:\\s|$)`) });
+  return page.getByRole("menuitem", { name: uiText(label), exact: true });
 }
 
 /**

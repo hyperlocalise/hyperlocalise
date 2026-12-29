@@ -66,8 +66,8 @@ export const preferencesFormMessages = defineMessages({
     description: "Section heading for UI language on preferences",
   },
   languageDescription: {
-    defaultMessage: "Hyperlocalise reloads in the language you pick.",
-    id: "dyjW5dGOVQ",
+    defaultMessage: "Hyperlocalise reloads in the language you choose.",
+    id: "OdjEVlEKyH",
     description: "Helper text under language on preferences",
   },
   timezoneTitle: {
@@ -132,8 +132,8 @@ export const preferencesFormMessages = defineMessages({
   },
   weekStartHelp: {
     defaultMessage:
-      "Used in calendars. Weeks in Reports start on the day you pick, or on Monday if you leave this on Automatic.",
-    id: "/lz9RRbhz2",
+      "Used in calendars. Weeks in Reports start on the day you choose, or on Monday if you leave this on Automatic.",
+    id: "YrD/Joi4HX",
     description: "Description of the first day of the week preference",
   },
   weekStartAuto: {
@@ -189,8 +189,8 @@ export const preferencesFormMessages = defineMessages({
     description: "Label for how large sources and translations are in the translation editor",
   },
   textSizeHelp: {
-    defaultMessage: "How large sources, translations and memory matches are.",
-    id: "kIi8YO8y1B",
+    defaultMessage: "How large sources, translations and TM matches are.",
+    id: "tVI4fwKz0z",
     description: "Description of the text size of the translation editor",
   },
   saving: {

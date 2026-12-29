@@ -36,6 +36,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   punctuation_mismatch: "Punctuation",
   character_case_mismatch: "Capitalization",
   unreachable_plural_case: "Plural cases",
+  stray_text: "Stray text",
   not_localized: "Translation",
   whitespace_only: "Whitespace",
   same_as_source: "Same as source",
@@ -48,7 +49,7 @@ const CHECK_LABELS: Record<TranslationQaCheckType, string> = {
   whitespace_mismatch: "Leading & trailing spaces",
   custom_check: "Custom check",
   grammar: "Grammar",
-  unedited_match: "Unedited memory match",
+  unedited_match: "Unedited TM match",
 };
 
 const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckCategory> = {
@@ -58,6 +59,7 @@ const CHECK_CATEGORIES: Record<TranslationQaCheckType, ContentEditorFormatCheckC
   punctuation_mismatch: "qa",
   character_case_mismatch: "qa",
   unreachable_plural_case: "qa",
+  stray_text: "qa",
   not_localized: "qa",
   whitespace_only: "qa",
   same_as_source: "qa",
@@ -81,6 +83,7 @@ export const SCAN_FORMAT_CHECK_IDS: Record<TranslationQaCheckType, string> = {
   punctuation_mismatch: "qa-punctuation-mismatch",
   character_case_mismatch: "qa-character-case-mismatch",
   unreachable_plural_case: "qa-unreachable-plural-case",
+  stray_text: "qa-stray-text",
   not_localized: "qa-not-localized",
   whitespace_only: "qa-whitespace-only",
   same_as_source: "qa-same-as-source",

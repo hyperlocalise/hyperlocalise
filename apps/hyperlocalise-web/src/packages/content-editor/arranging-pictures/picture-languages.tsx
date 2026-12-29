@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
+import { LoadingValue } from "@/components/ui/loading-shapes";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -121,9 +122,13 @@ export function PictureLanguageRow({ state, ...row }: RowProps & { state: Pictur
   const { status, message } = STATES[state];
   return (
     <LanguageRow {...row}>
-      <StatusBadge status={status} maxWidth="full">
-        <FormattedMessage {...message} />
-      </StatusBadge>
+      {state === "loading" ? (
+        <LoadingValue label={<FormattedMessage {...message} />} />
+      ) : (
+        <StatusBadge status={status} maxWidth="full">
+          <FormattedMessage {...message} />
+        </StatusBadge>
+      )}
     </LanguageRow>
   );
 }

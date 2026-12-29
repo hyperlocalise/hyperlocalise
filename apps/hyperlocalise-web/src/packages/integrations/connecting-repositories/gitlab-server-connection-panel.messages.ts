@@ -73,8 +73,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   },
   nameHint: {
     defaultMessage:
-      "Shown where a project's Sync settings pick a connection. When it's empty, the server's address is shown.",
-    id: "x/Xmtet+UY",
+      "Shown where a project's Sync settings choose a connection. When it's empty, the server's address is shown.",
+    id: "STYBPL/NwE",
     description: "Hint under a GitLab connection's name field",
   },
   addConnection: {
@@ -144,13 +144,13 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Shown when the saved GitLab server connection passes a live check",
   },
   tokenCanSend: {
-    defaultMessage: "It can pull and send merge requests.",
-    id: "FqY/BvkEQe",
+    defaultMessage: "It can import files and send merge requests.",
+    id: "xjg7/pcrR3",
     description: "Status line part for a GitLab token with the api scope",
   },
   tokenReadOnly: {
-    defaultMessage: "It is read-only (no api scope): syncs pull but can't send merge requests.",
-    id: "EJ9REmTRCU",
+    defaultMessage: "It is read-only (no api scope): syncs import but can't send merge requests.",
+    id: "GcnJmGPbqp",
     description: "Status line part for a GitLab token without the api scope",
   },
   tokenGranularUnknown: {
@@ -174,8 +174,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   },
   intro: {
     defaultMessage:
-      "Connections you add here are shared by everyone in the workspace: chat and automations use the default one, and each project's Sync settings pick one. Each reaches whatever its token can reach. Once one exists, members' own GitLab.com sign-ins are no longer used.",
-    id: "NSI7HOMKgo",
+      "Connections you add here are shared by everyone in the workspace: chat and automations use the default one, and each project's Sync settings choose one. Each reaches whatever its token can reach. Once one exists, members' own GitLab.com sign-ins are no longer used.",
+    id: "XX21Cpq5WH",
     description: "Explains the effect of connecting GitLab for the workspace",
   },
   replaceWarning: {

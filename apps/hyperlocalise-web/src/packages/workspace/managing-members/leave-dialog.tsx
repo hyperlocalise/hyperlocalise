@@ -21,6 +21,7 @@ import { DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingText } from "@/components/ui/loading-shapes";
 import { Text } from "@/components/ui/typography";
 
 import { leaveWorkspaceDialogMessages as messages } from "./leave-dialog.messages";
@@ -124,9 +125,7 @@ export function LeaveDialog({
       onConfirm={onLeave}
     >
       {open && isChecking ? (
-        <Text tone="subtle" size="small" role="status">
-          <FormattedMessage {...messages.checking} />
-        </Text>
+        <LoadingText label={<FormattedMessage {...messages.checking} />} lines={2} />
       ) : null}
       {checkFailed && !isNoLongerMember ? (
         <LoadError

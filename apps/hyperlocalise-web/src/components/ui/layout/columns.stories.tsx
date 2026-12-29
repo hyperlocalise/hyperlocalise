@@ -69,7 +69,7 @@ export const CollapseBelow: Story = { args: { collapseBelow: "medium" } };
 
 /**
  * A `Column` with a length lines up labels from row to row. With `minWidth` in a row that wraps, the
- * items after it move down when it would get too narrow.
+ * items after it move down when it would get too narrow. `maxWidth` stops it from filling a wide row.
  */
 export const ColumnLengths: Story = {
   render: () => (

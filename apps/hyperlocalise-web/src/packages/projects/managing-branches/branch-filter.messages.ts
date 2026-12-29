@@ -15,15 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const branchFilterMessages = defineMessages({
-  loadingBranches: {
-    defaultMessage: "Loading branches…",
-    id: "0r2uyKvHbT",
-    description: "Loading state while provider project branches are fetched",
-  },
   branchLabel: {
     defaultMessage: "Branch",
-    id: "bJPgIG0M7T",
-    description: "Label next to the project files branch filter select",
+    id: "CcVS59OdBs",
+    description: "Name of the select for the branch whose files are shown, for screen readers",
   },
   allBranches: {
     defaultMessage: "All branches",

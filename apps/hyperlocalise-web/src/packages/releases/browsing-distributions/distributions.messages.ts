@@ -48,8 +48,8 @@ export const distributionsMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Create a distribution, pick files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
-    id: "oFr4DBZLn8",
+      "Create a distribution, choose files and languages, then release a snapshot to the hosted CDN or a workspace S3 bucket.",
+    id: "6tXg2mUk/r",
     description: "Empty-state description for CDN distributions",
   },
   hostedCdn: {

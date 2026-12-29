@@ -21,8 +21,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Translation memories page heading",
   },
   createMemory: {
-    defaultMessage: "Create memory",
-    id: "elDbGHn1Tb",
+    defaultMessage: "Create translation memory",
+    id: "xbQm33DNMy",
     description: "Button to open the create translation memory dialog",
   },
   importMemory: {
@@ -32,14 +32,14 @@ export const translationMemoriesPageViewMessages = defineMessages({
       "Button to create a translation memory by uploading a TMX, XLIFF, XLSX, or CSV file",
   },
   searchPlaceholder: {
-    defaultMessage: "Search by memory, language, or project...",
-    id: "eaIdGesZIS",
+    defaultMessage: "Search by name, language, or project...",
+    id: "S9urT+pLa8",
     description: "Placeholder for the translation memories search field",
   },
   nativeEmptyDescription: {
     defaultMessage:
-      "Hyperlocalise memories created here stay available to every project you attach.",
-    id: "pj3dDbWu7o",
+      "Translation memories you create here stay available to every project you attach.",
+    id: "QDJUYz7c+0",
     description: "Empty state description for workspace translation memories",
   },
   sourceAll: {
@@ -110,8 +110,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
   },
   emptyDescriptionCreate: {
     defaultMessage:
-      "Create a workspace memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
-    id: "mqyHWf8x9m",
+      "Create a translation memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",
+    id: "634fP/rmeX",
     description: "Empty state description when the user can create translation memories",
   },
   emptyStepCreate: {
@@ -120,8 +120,9 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "First translation memory onboarding step",
   },
   emptyStepCreateHint: {
-    defaultMessage: "Start with an empty memory or bring in a TMX, XLIFF, XLSX, or CSV export.",
-    id: "X8QPn33JB7",
+    defaultMessage:
+      "Start with an empty translation memory or bring in a TMX, XLIFF, XLSX, or CSV export.",
+    id: "wImZSue2oI",
     description: "How to create the first translation memory",
   },
   emptyStepAssign: {
@@ -157,13 +158,13 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Empty state description when no TMS provider is connected",
   },
   importDialogTitle: {
-    defaultMessage: "Create a memory from a file",
-    id: "ZYNrL7KDKc",
+    defaultMessage: "Create a translation memory from a file",
+    id: "aAuaJq6WAs",
     description: "Title of the dialog that creates a translation memory by importing a file",
   },
   importDialogDescription: {
-    defaultMessage: "You check the entries before they are added to the new memory.",
-    id: "d76B/bVeBI",
+    defaultMessage: "You check the entries before they are added to the new TM.",
+    id: "pX+cxXAr/7",
     description: "Description of the dialog that creates a translation memory by importing a file",
   },
   importNote: {
@@ -187,8 +188,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memory name field",
   },
   namePlaceholder: {
-    defaultMessage: "Marketing launch memory",
-    id: "z5UyTwc582",
+    defaultMessage: "Marketing launch TM",
+    id: "xZRf7PronW",
     description: "Placeholder for the translation memory name field",
   },
   descriptionLabel: {
@@ -197,8 +198,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Label for the translation memory description field",
   },
   descriptionPlaceholder: {
-    defaultMessage: "When this memory should be used",
-    id: "FMJWoiFuqB",
+    defaultMessage: "When this translation memory should be used",
+    id: "KB3T6Rocka",
     description: "Placeholder for the translation memory description field",
   },
 });

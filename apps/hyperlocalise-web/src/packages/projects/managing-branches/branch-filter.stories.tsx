@@ -40,8 +40,9 @@ type Story = StoryObj<typeof meta>;
 
 export const AllBranches: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Branch")).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox")).toHaveTextContent("All branches");
+    await expect(canvas.getByRole("combobox", { name: "Branch" })).toHaveTextContent(
+      "All branches",
+    );
   },
 };
 
@@ -64,13 +65,25 @@ export const BranchSelected: Story = {
   },
 };
 
+const LONG_BRANCH = "feature/HL-2131-checkout-confirmation-emails-for-returning-customers";
+
+/** The name is cut off with an ellipsis, and shows in full on hover. */
+export const LongName: Story = {
+  args: { branches: [{ name: LONG_BRANCH }], selectedBranch: LONG_BRANCH },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("combobox")).toHaveAttribute("title", LONG_BRANCH);
+  },
+};
+
+/** It keeps its size and place, and names the branch it knows. */
 export const Loading: Story = {
   args: {
+    selectedBranch: "main",
     branches: [],
     isLoading: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Loading branches…")).toBeInTheDocument();
+    await expect(canvas.getByRole("combobox", { name: "Branch" })).toBeDisabled();
   },
 };
 
@@ -80,7 +93,7 @@ export const HiddenWhenEmpty: Story = {
     isLoading: false,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByText("Branch")).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
   },
 };
 

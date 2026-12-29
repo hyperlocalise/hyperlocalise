@@ -86,7 +86,7 @@ async function seedFile() {
     organizationId: organization.id,
     projectId: project!.id,
     repositorySourceFileId: version.repositorySourceFileId,
-    entries: ["open", "hidden", "locked", "brand", "approved"].map((key) => ({
+    entries: ["open", "hidden", "locked", "brand", "approved", "blank"].map((key) => ({
       key,
       text: key === "brand" ? "Hyperlocalise" : `Source ${key}`,
       context: null,
@@ -145,25 +145,35 @@ async function translationOf(keyId: string) {
 describe("importApprovedTranslationsFromEntries with protections", () => {
   it("skips hidden, locked, equal-to-source and approved strings by default", async () => {
     const seed = await seedFile();
+    // The cut would fall inside the emoji.
+    const longKey = `${"k".repeat(198)}😀${"k".repeat(100)}`;
     const result = await importApprovedProjectTranslationsFromEntries({
       organizationId: seed.organizationId,
       projectId: seed.projectId,
       sourcePath: "locales/en.json",
       targetLocale: "fr-FR",
-      entries,
+      entries: { ...entries, blank: " ", gone: "Parti", [longKey]: "Long" },
       actorUserId: seed.userId,
       status: "needs_review",
       protections: {},
     });
 
     expect(result).toMatchObject({
-      matched: 5,
+      matched: 6,
       imported: 1,
       hidden: 1,
       locked: 1,
       equalToSource: 1,
       keptApproved: 1,
-      skipped: 4,
+      skipped: 7,
+      skippedKeys: {
+        hidden: ["hidden"],
+        locked: ["locked"],
+        equalToSource: ["brand"],
+        keptApproved: ["approved"],
+        empty: ["blank"],
+        unmatched: ["gone", `${"k".repeat(198)}…`],
+      },
     });
     expect(await translationOf(seed.keyId("open"))).toEqual({
       text: "Ouvert",

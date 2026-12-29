@@ -222,6 +222,21 @@ type TranslationExample struct {
 	Score int `json:"score,omitempty"`
 }
 
+// WrittenByPeople is the part of a chunk's prompt that the workspace wrote itself.
+func (p ChunkPrompt) WrittenByPeople() string {
+	return strings.Join([]string{p.Instructions, p.Context.ProjectTranslationContext, p.Context.JobContext}, "\n")
+}
+
+// TargetTerms are the glossary's translations, the accepted ones included.
+func TargetTerms(terms []GlossaryTerm) []string {
+	var targets []string
+	for _, term := range terms {
+		targets = append(targets, term.TargetTerm)
+		targets = append(targets, term.AcceptedTargetTerms...)
+	}
+	return targets
+}
+
 // ExampleInstructions shows the model approved translations of similar strings; "" without any.
 func ExampleInstructions(examples []TranslationExample) string {
 	if len(examples) == 0 {

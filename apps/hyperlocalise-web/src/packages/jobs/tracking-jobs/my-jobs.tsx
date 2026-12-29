@@ -32,6 +32,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LoadingRows } from "@/components/ui/loading-shapes";
 import { RelativeTime } from "@/components/ui/relative-time";
 import {
   ROW_MENU_OPEN_CLASS_NAME,
@@ -521,14 +522,6 @@ function MyJobsLoading() {
   );
 }
 
-function MyJobsNotice({ children }: { children: ReactNode }) {
-  return (
-    <Empty size="compact" frame="dashed">
-      <EmptyDescription>{children}</EmptyDescription>
-    </Empty>
-  );
-}
-
 type TabPanelProps = {
   error?: unknown;
   extraError?: unknown;
@@ -595,9 +588,12 @@ function MyJobsTabPanel({
         </Box>
       ) : null}
       {isExtraLoading ? (
-        <MyJobsNotice>
-          <FormattedMessage {...messages.loadingProviderJobs} />
-        </MyJobsNotice>
+        <LoadingRows
+          label={<FormattedMessage {...messages.loadingProviderJobs} />}
+          rows={3}
+          frame="outline"
+          value
+        />
       ) : null}
       {jobs.length === 0 ? (
         nothingFound ? (

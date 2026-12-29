@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -18,8 +21,19 @@ import {
 } from "@/components/marketing/use-case/use-case-page-content";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-import { buildUseCaseArticleJsonLd } from "./build-use-case-article-json-ld";
+import { buildUseCaseArticleJsonLd, getUseCaseOgImageUrl } from "./build-use-case-article-json-ld";
 import { getUseCaseRouteMetadata } from "./use-case-route-metadata";
+
+describe("getUseCaseOgImageUrl", () => {
+  it("names the address Next.js serves the image at, which is its folder path", () => {
+    // Next.js adds a generated code to the address when a folder on the way is a `(group)`.
+    const { pathname } = new URL(getUseCaseOgImageUrl("[slug]", "en"));
+    const file = `${decodeURI(pathname).replace("/en/", "/[lang]/")}.tsx`;
+
+    expect(file).toBe("/[lang]/use-cases/[slug]/opengraph-image.tsx");
+    expect(existsSync(path.join(import.meta.dirname, "../../../..", file))).toBe(true);
+  });
+});
 
 describe("buildUseCaseArticleJsonLd", () => {
   it("emits a guide Article for every use-case slug", () => {

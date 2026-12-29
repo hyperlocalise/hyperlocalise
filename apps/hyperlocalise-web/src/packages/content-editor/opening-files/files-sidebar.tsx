@@ -29,6 +29,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
+import { filesListIn } from "@/packages/files/browsing-files/files-list-mark";
 import { cn } from "@/lib/primitives/cn";
 
 import { filePickerMessages } from "./file-picker.messages";
@@ -114,6 +115,7 @@ export function ContentEditorFilesSidebar({
 
   return (
     <aside
+      {...filesListIn("editor")}
       className={cn(
         "flex h-full min-h-0 w-full flex-col border-e border-border bg-background",
         className,

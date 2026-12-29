@@ -201,7 +201,7 @@ describe("DashboardPageView states", () => {
     expect(
       screen.getByText("6 open jobs across 2 projects. The next delivery is on Friday."),
     ).toBeInTheDocument();
-    expect(screen.getByText("75% reviewed")).toBeInTheDocument();
+    expect(screen.getByText("75% approved")).toBeInTheDocument();
     expect(screen.getByText("8% untranslated")).toBeInTheDocument();
     expect(screen.queryByText("Needs your attention")).not.toBeInTheDocument();
     expect(screen.queryByText("Connect your agent")).not.toBeInTheDocument();
@@ -440,11 +440,11 @@ describe("DashboardPageView states", () => {
     });
 
     expect(
-      screen.getByText("You’re all caught up. All 14 languages have been reviewed."),
+      screen.getByText("You’re all caught up. All 14 languages are approved."),
     ).toBeInTheDocument();
-    expect(screen.getByText("All runs succeeded")).toBeInTheDocument();
+    expect(screen.getByText("All runs done")).toBeInTheDocument();
     expect(screen.getByText("3 resolved this week")).toBeInTheDocument();
-    expect(screen.getAllByText("Reviewed")).toHaveLength(3);
+    expect(screen.getAllByText("Approved")).toHaveLength(3);
     expect(screen.queryByText("View queries")).not.toBeInTheDocument();
     expect(screen.getByText("Activity")).toBeInTheDocument();
   });

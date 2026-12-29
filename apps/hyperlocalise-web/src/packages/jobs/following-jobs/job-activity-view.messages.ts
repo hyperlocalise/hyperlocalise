@@ -26,8 +26,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Inline error when the job activity feed fails to load",
   },
   someone: {
-    defaultMessage: "A teammate",
-    id: "3fpFVZYcRd",
+    defaultMessage: "A member",
+    id: "A8J2zoc0hI",
     description: "Fallback actor name in the job activity feed when the user is unknown",
   },
   jobCreatedBy: {
@@ -163,8 +163,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Run card badge while the agent translates",
   },
   stageSucceeded: {
-    defaultMessage: "Finished",
-    id: "MaPXv2K8dr",
+    defaultMessage: "Done",
+    id: "IIpriW6x9V",
     description: "Run card badge when the run finished",
   },
   stageFailed: {
@@ -453,8 +453,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Run card summary when the run failed without finishing any locale",
   },
   localeNotTranslated: {
-    defaultMessage: "Not translated",
-    id: "ig9OfxzEp9",
+    defaultMessage: "Untranslated",
+    id: "3YqHgv6/Ff",
     description: "Run card locale row for a locale that failed before any progress",
   },
   followUpRetryLink: {
@@ -503,8 +503,8 @@ export const jobActivityViewMessages = defineMessages({
     description: "Translation run timeline · included",
   },
   retrieved: {
-    defaultMessage: "Succeeded",
-    id: "Pl2QpNnYm8",
+    defaultMessage: "Done",
+    id: "vu0bWYh9B9",
     description: "Translation run timeline · retrieved",
   },
   reuseTotal: {

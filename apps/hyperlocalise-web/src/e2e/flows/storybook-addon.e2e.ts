@@ -146,7 +146,7 @@ describe("Storybook addon", () => {
       const page = getE2ePage();
       const story = { title: "Checkout/Card", html: CARD };
       await serveStorybook(page, {
-        "card--disabled": { ...story, name: "Disabled", hyperlocalise: { disable: true } },
+        "card--disabled": { ...story, name: "Turned off", hyperlocalise: { disable: true } },
         "card--wrong": {
           ...story,
           name: "Wrong",

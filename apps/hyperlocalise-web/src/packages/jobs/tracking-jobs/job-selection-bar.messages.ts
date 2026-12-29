@@ -82,8 +82,8 @@ export const jobSelectionBarMessages = defineMessages({
     description: "Title of the dialog that sets when one or several jobs are due",
   },
   dueDateDescription: {
-    defaultMessage: "The work is due by the end of the day you pick.",
-    id: "Fd3SP6Ca2i",
+    defaultMessage: "The work is due by the end of the day you choose.",
+    id: "2WPEc4mZr3",
     description: "Read out by screen readers in the dialog that sets when jobs are due",
   },
   applyDueDate: {

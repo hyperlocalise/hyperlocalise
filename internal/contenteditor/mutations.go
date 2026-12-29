@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
+	"github.com/hyperlocalise/hyperlocalise/internal/straytext"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -363,9 +364,13 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	approving := body.Approve != nil && *body.Approve
 	skippedApproved := false
 	saves := make([]*copySave, 0, len(keyIDs))
+	allowed := straytext.ForProject(tx, actor.OrganizationID, project.ID)
 	for i, occurrenceID := range keyIDs {
 		validation := copies[i].validation
 		validation.TargetText = body.Text
+		if validation.Allowed, err = allowed.For(r.Context(), targetLocale, validation.SourceText, body.Text); err != nil {
+			return nil, 0, err
+		}
 		if body.Group != nil {
 			if err = validateTargetText(validation, body.QA != nil && body.QA.Overridden); err != nil {
 				return nil, 0, err

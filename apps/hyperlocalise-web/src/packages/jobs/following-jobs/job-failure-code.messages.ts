@@ -98,8 +98,8 @@ export const jobFailureCodeMessages = defineMessages({
       "Job failure reason when the credit left does not cover what the job is expected to cost",
   },
   aiDisabled: {
-    defaultMessage: "AI translation isn't enabled for this workspace.",
-    id: "K22gtW3611",
+    defaultMessage: "AI translation isn't turned on for this workspace.",
+    id: "q22eU+OU9s",
     description: "Job failure reason when AI features are not available",
   },
   aiSwitchedOff: {
@@ -127,8 +127,8 @@ export const jobFailureCodeMessages = defineMessages({
   },
   providerKeyRejected: {
     defaultMessage:
-      "The AI provider refused this workspace's API key. Check or replace the key in AI engine, or pick another model, then run the job again.",
-    id: "DpDIxhIjy+",
+      "The AI provider refused this workspace's API key. Check or replace the key in AI engine, or choose another model, then run the job again.",
+    id: "0i+ovIwa9M",
     description: "Job failure reason when the AI provider refused the workspace's own API key",
   },
   translationFailed: {
@@ -184,8 +184,8 @@ export const jobFailureCodeMessages = defineMessages({
   },
   modelLanguageUnsupported: {
     defaultMessage:
-      "The chosen translation engine doesn't support some of the languages. Pick another model for them, then run the job again.",
-    id: "3gEXbVQjN3",
+      "The chosen translation engine doesn't support some of the languages. Choose another model for them, then run the job again.",
+    id: "1Zrzzkki50",
     description:
       "Job failure reason when the translation engine does not translate a source or target language",
   },
@@ -215,15 +215,15 @@ export const jobFailureCodeMessages = defineMessages({
   },
   providerQuotaExhausted: {
     defaultMessage:
-      "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or pick another model, then run the job again.",
-    id: "LGup/+t2P5",
+      "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or choose another model, then run the job again.",
+    id: "DwP8Il+Lo2",
     description:
       "Job failure reason when the workspace's own account with the AI provider ran out of quota or credit",
   },
   providerModelNotFound: {
     defaultMessage:
-      "The AI provider doesn't offer the chosen model to this workspace's API key. Pick another model in AI engine, then run the job again.",
-    id: "ePtY/Waq3V",
+      "The AI provider doesn't offer the chosen model to this workspace's API key. Choose another model in AI engine, then run the job again.",
+    id: "zq5ONGnAAK",
     description:
       "Job failure reason when the workspace's own AI provider key can't use the chosen model",
   },

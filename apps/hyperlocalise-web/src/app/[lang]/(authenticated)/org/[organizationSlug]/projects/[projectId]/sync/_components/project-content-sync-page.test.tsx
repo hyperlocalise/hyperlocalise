@@ -312,7 +312,7 @@ describe("ProjectContentSyncPage", () => {
     expect(screen.getByText(/Approved translations go back in a pull request/)).toBeInTheDocument();
     expect(
       screen.getByText(
-        "This repository is not enabled in Integrations. Enable it there or choose another one.",
+        "This repository is not turned on in Integrations. Turn it on there or choose another one.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Started by hand")).toBeInTheDocument();
@@ -732,7 +732,7 @@ describe("ProjectContentSyncPage", () => {
     await waitFor(() =>
       expect(
         screen.getAllByText(
-          "This repository is not enabled in Integrations. Enable it there or choose another one.",
+          "This repository is not turned on in Integrations. Turn it on there or choose another one.",
         ),
       ).toHaveLength(2),
     );
@@ -1090,7 +1090,7 @@ describe("ProjectContentSyncPage", () => {
       });
       const picker = await screen.findByRole("button", { name: /^Repository:/ });
       expect(picker).toHaveTextContent("acme/app");
-      expect(screen.getByText("Pull only")).toBeInTheDocument();
+      expect(screen.getByText("Import only")).toBeInTheDocument();
       expect(screen.getByText(/role on this repository as below Developer/)).toBeTruthy();
       cleanup();
 
@@ -1127,7 +1127,7 @@ describe("ProjectContentSyncPage", () => {
       });
       await screen.findByRole("button", { name: /^Repository:/ });
       expect(screen.getByText(/token is read-only/)).toBeTruthy();
-      expect(screen.queryByText(/pull only/)).toBeNull();
+      expect(screen.queryByText(/import only/)).toBeNull();
     });
 
     it("labels a GitLab run's review link as a merge request", async () => {

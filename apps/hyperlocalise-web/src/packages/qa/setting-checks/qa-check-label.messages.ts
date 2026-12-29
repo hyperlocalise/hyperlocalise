@@ -86,6 +86,12 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: character case mismatch",
     id: "0RJcnzvDSO",
   },
+  stray_text: {
+    defaultMessage: "Stray text",
+    id: "yPagVlx15p",
+    description:
+      "QA review: text in a translation that does not belong there, such as letters from another writing system",
+  },
   unreachable_plural_case: {
     defaultMessage: "Unreachable plural case",
     description: "QA review: unreachable_plural_case",
@@ -107,10 +113,10 @@ export const qaCheckMessages = defineMessages({
     id: "YIQA/M8s0K",
   },
   unedited_match: {
-    defaultMessage: "Unedited memory match",
+    defaultMessage: "Unedited TM match",
+    id: "/MKqZZbUJR",
     description:
       "QA review: check for a translation used from a similar translation memory entry without a change",
-    id: "4O25Uzfohe",
   },
   reviewer_annotation: {
     defaultMessage: "Marked by a reviewer",

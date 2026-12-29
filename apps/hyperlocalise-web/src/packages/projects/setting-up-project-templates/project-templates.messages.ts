@@ -22,8 +22,8 @@ export const projectTemplatesPageContentMessages = defineMessages({
   },
   pageDescription: {
     defaultMessage:
-      "Save the languages, settings, translation memories and glossaries you use again and again. Pick a template when you create a project, or name it in the API with templateId.",
-    id: "30noABdnYk",
+      "Save the languages, settings, translation memories and glossaries you use again and again. Choose a template when you create a project, or name it in the API with templateId.",
+    id: "TEv5ainITZ",
     description: "Description of the project templates settings page",
   },
   addButton: {
@@ -93,8 +93,8 @@ export const projectTemplatesPageContentMessages = defineMessages({
     description: "Error when project templates fail to load",
   },
   resourcesLoadFailed: {
-    defaultMessage: "Couldn't load teams, memories and glossaries, so templates can't be edited.",
-    id: "5rh4KAtwLx",
+    defaultMessage: "Couldn't load teams, TMs and glossaries, so templates can't be edited.",
+    id: "86jKuL8yQD",
     description: "Error when the resources the project template editor needs fail to load",
   },
   saveFailed: {

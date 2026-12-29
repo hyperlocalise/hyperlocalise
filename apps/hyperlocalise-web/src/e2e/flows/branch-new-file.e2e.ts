@@ -12,8 +12,6 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
-
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
@@ -114,7 +112,7 @@ describe("bringing a new file to the other branch", () => {
           changed: 0,
           conflicted: 0,
         });
-        await confirmMerge(page, dialog, BRANCH, branchesPageMessages.mergeUseBase);
+        await confirmMerge(page, dialog, BRANCH, "use_base");
       } else {
         await syncBranch(page, project, BRANCH);
       }

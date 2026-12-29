@@ -63,8 +63,8 @@ export const projectRepositoriesPanelMessages = defineMessages({
   },
   emptyWorkspaceFallback: {
     defaultMessage:
-      "Until you add one, String Context searches the workspace's {count, plural, one {enabled GitHub repository} other {# enabled GitHub repositories}}: {repositories}.",
-    id: "R1p2hUOFJQ",
+      "Until you add one, String Context searches the workspace's {count, plural, one {GitHub repository that is turned on} other {# GitHub repositories that are turned on}}: {repositories}.",
+    id: "0Bs5FPu4y/",
     description:
       "Empty state text naming the workspace GitHub repositories used when the project links none",
   },

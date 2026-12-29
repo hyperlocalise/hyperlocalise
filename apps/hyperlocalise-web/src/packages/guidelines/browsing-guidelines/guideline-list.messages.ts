@@ -84,8 +84,8 @@ export const guidelineListMessages = defineMessages({
   },
   emptyProjectDescription: {
     defaultMessage:
-      "Guidelines that apply to every project show here once uploaded. Use Assign new guideline below to attach an organization document to this project.",
-    id: "8WxVSRLWX8",
+      "Guidelines that apply to every project show here once uploaded. Use Assign new guideline below to attach a workspace guideline to this project.",
+    id: "P24AZpaW8f",
     description: "Description when a project view has no applicable guideline documents",
   },
   emptyProjectAssignableTitle: {
@@ -95,8 +95,8 @@ export const guidelineListMessages = defineMessages({
   },
   emptyProjectAssignableDescription: {
     defaultMessage:
-      "This project does not have any guidelines yet. Assign an existing organization guideline below.",
-    id: "V/6qeF00b1",
+      "This project does not have any guidelines yet. Assign an existing workspace guideline below.",
+    id: "FSfhh/W45T",
     description: "Description when assignable org guidelines exist for an empty project list",
   },
   processing: {

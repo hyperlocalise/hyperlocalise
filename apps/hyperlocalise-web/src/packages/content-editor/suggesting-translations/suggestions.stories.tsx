@@ -210,7 +210,7 @@ export const NoAiCreditLeft: Story = {
     </SmallAiCostsContext>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Get recommendation" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Get suggestion" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Generate AI suggestion" })).toBeDisabled();
     await expect(canvas.getAllByText(/No AI credit left until Jan 1\./)).toHaveLength(2);
   },

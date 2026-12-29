@@ -28,8 +28,8 @@ export const emailIntegrationRowMessages = defineMessages({
   },
   descriptionNotReady: {
     defaultMessage:
-      "Enable the email agent to receive a unique workspace address for translation requests.",
-    id: "vd4gOsmpWc",
+      "Turn on the email agent to receive a unique workspace address for translation requests.",
+    id: "/nJQ/SlnfV",
     description: "Email integration description before an inbound address is generated",
   },
   panelInstructions: {
@@ -39,8 +39,8 @@ export const emailIntegrationRowMessages = defineMessages({
     description: "Instructions in the email agent settings panel",
   },
   enableEmailAgentAriaLabel: {
-    defaultMessage: "Enable email agent",
-    id: "Ubm7I3eMos",
+    defaultMessage: "Turn on email agent",
+    id: "H86C657YI2",
     description: "Aria label for the email agent enable switch",
   },
   loadError: {
@@ -59,8 +59,8 @@ export const emailIntegrationRowMessages = defineMessages({
     description: "Placeholder when email agent settings failed to load",
   },
   placeholderEnable: {
-    defaultMessage: "Enable email agent to generate inbox address",
-    id: "I7LI9gWPKv",
+    defaultMessage: "Turn on email agent to generate inbox address",
+    id: "4GIimW+2tq",
     description: "Placeholder before the email agent is enabled",
   },
   copyAriaLabel: {
