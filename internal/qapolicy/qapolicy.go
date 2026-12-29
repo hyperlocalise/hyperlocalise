@@ -19,7 +19,7 @@ var CheckTypes = map[string]struct{}{
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
-	CustomCheckType: {}, GrammarCheckType: {}, UneditedMatchCheckType: {},
+	CustomCheckType: {}, GrammarCheckType: {}, UneditedMatchCheckType: {}, StrayTextCheckType: {},
 }
 
 // CustomCheckType is the check that runs the rules a project wrote itself.
@@ -34,6 +34,10 @@ const GrammarCheckType = "grammar"
 // UneditedMatchCheckType is the check that finds a translation that is still the one of a close
 // memory match, for another source text. The web app runs it.
 const UneditedMatchCheckType = "unedited_match"
+
+// StrayTextCheckType is the check that finds text a translation model left in by mistake: letters
+// from another writing system, or its own notes.
+const StrayTextCheckType = "stray_text"
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
@@ -143,6 +147,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		CustomCheckType:           {Enabled: true, Severity: "warning"},
 		GrammarCheckType:          {Enabled: false, Severity: "warning"},
 		UneditedMatchCheckType:    {Enabled: false, Severity: "warning"},
+		StrayTextCheckType:        {Enabled: true, Severity: "warning"},
 	}
 }
 
@@ -234,6 +239,9 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 	}
 	if _, ok := checks[UneditedMatchCheckType]; !ok {
 		checks[UneditedMatchCheckType] = CheckSetting{Enabled: false, Severity: "warning"}
+	}
+	if _, ok := checks[StrayTextCheckType]; !ok {
+		checks[StrayTextCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
 	}
 	if len(checks) != len(CheckTypes) {
 		return false

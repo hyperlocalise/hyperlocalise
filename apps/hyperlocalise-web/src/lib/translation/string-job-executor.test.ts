@@ -225,7 +225,7 @@ describe("createStringTranslationGenerator", () => {
     });
   });
 
-  it("rejects whitespace-only translation text", async () => {
+  it("keeps the other languages when one gets only whitespace", async () => {
     const translateStringJob = createStringTranslationGenerator({
       model: createMockStructuredModel({
         translations: [
@@ -235,7 +235,10 @@ describe("createStringTranslationGenerator", () => {
       }),
     });
 
-    await expect(translateStringJob(createInput())).rejects.toThrow();
+    await expect(translateStringJob(createInput())).resolves.toMatchObject({
+      translations: [{ locale: "de-DE", text: "Hallo Welt" }],
+      failures: [{ locale: "fr-FR", cause: "empty_answer" }],
+    });
   });
 
   it("rejects unexpected locales from the model output", async () => {

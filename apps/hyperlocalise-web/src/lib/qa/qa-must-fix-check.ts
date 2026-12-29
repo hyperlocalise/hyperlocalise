@@ -45,6 +45,7 @@ const SEGMENT_QA_MODES = [
   "punctuation_mismatch",
   "character_case_mismatch",
   "unreachable_plural_case",
+  "stray_text",
 ] as const satisfies readonly TranslationQaCheckType[];
 
 /** Check types go-svc can run on one segment: the QA modes plus format, placeholders and length. */
@@ -67,6 +68,7 @@ const CHECK_TYPE_BY_ID: Record<string, TranslationQaCheckType> = {
   "qa-punctuation-mismatch": "punctuation_mismatch",
   "qa-character-case-mismatch": "character_case_mismatch",
   "qa-unreachable-plural-case": "unreachable_plural_case",
+  "qa-stray-text": "stray_text",
   "format-whitespace-profile": "whitespace_mismatch",
   length: "length",
 };

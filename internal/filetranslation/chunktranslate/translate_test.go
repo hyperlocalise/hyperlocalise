@@ -2,10 +2,13 @@ package chunktranslate
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/stretchr/testify/require"
 )
@@ -72,5 +75,57 @@ func TestRunNamesTheOutageForStringsStillInLine(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// An answer that is not a translation is asked for again with a correction, and never kept.
+func TestRunCorrectsAnswersThatAreNotATranslation(t *testing.T) {
+	empty := &translator.ResponseError{Code: translator.FailureEmptyAnswer}
+	for name, tc := range map[string]struct {
+		text       string
+		err        error
+		correction string
+		reason     answercheck.Reason
+		code       string
+	}{
+		"empty":          {"", empty, "The answer was empty", answercheck.ReasonEmptyAnswer, "empty_answer"},
+		"another script": {"Bonjour 加载", nil, "Han characters", answercheck.ReasonWrongScript, "validation_failed"},
+		"the model's notes": {
+			"Bonjour? Wait, final only French.", nil, "notes about the translation", answercheck.ReasonModelNotes, "validation_failed",
+		},
+	} {
+		for _, recovers := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, recovers %t", name, recovers), func(t *testing.T) {
+				var contexts []string
+				var rejections []Rejection
+				work := Work{Locale: "fr-FR", SourceLocale: "en-US", SourceExtension: ".json", Rejected: func(_ context.Context, r Rejection) {
+					rejections = append(rejections, r)
+				}}
+				result := Run(t.Context(), func(_ context.Context, req translator.Request) (string, error) {
+					contexts = append(contexts, req.RuntimeContext)
+					if recovers && len(contexts) == 2 {
+						return "Bonjour", nil
+					}
+					return tc.text, tc.err
+				}, work, []PendingString{{Key: "a", SourceText: "Hello"}}, 1)
+
+				require.Zero(t, result.Unanswered, "another delivery would get the same answer")
+				require.Equal(t, 1, result.Asked)
+				require.Equal(t, len(contexts), result.Answers)
+				require.NotContains(t, contexts[0], tc.correction)
+				require.Contains(t, contexts[1], tc.correction)
+				require.NotContains(t, contexts[1], "加载", "the model may repeat what it reads")
+				first := Rejection{Key: "a", Reason: tc.reason, Attempt: 1}
+				if recovers {
+					require.Equal(t, "Bonjour", result.Decisions[0].Text)
+					require.Equal(t, []Rejection{first}, rejections)
+					return
+				}
+				require.Len(t, contexts, MaxValidationAttempts)
+				require.Equal(t, Decision{Key: "a", Status: promptctx.SegmentFailed, FailureCode: tc.code, Asked: 1}, result.Decisions[0])
+				require.Len(t, rejections, MaxValidationAttempts)
+				require.Equal(t, Rejection{Key: "a", Reason: tc.reason, Attempt: 3, Final: true}, rejections[2])
+			})
+		}
 	}
 }

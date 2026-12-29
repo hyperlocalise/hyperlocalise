@@ -387,6 +387,13 @@ export async function translateTextUnit(input: {
         glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
         translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
       },
+      origin: {
+        flow: "contentful",
+        key: input.unit.fieldId,
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        jobId: input.runId,
+      },
     }),
   );
   await trackStringTranslationTokenUsage({

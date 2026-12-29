@@ -26,6 +26,7 @@ go_library(
         "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
         "//internal/filetranslation/reportcapture",
+        "//internal/i18n/answercheck",
         "//internal/i18n/entrysplit",
         "//internal/i18n/translationfileparser",
         "//internal/memoryusage",
@@ -60,6 +61,7 @@ go_integration_test(
     srcs = [
         "handler_test.go",
         "integration_test.go",
+        "plan_test.go",
     ],
     embed = [":file-translation-prepare-lambda_lib"],
     deps = [
@@ -68,6 +70,7 @@ go_integration_test(
         "//internal/filetranslation/pipeline",
         "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
+        "//internal/i18n/answercheck",
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/translationfileparser",
         "//internal/objectstore",

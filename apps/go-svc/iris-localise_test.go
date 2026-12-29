@@ -1,14 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/answercheck"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -285,12 +288,13 @@ func TestNewIrisTextModelPrefersGatewayThenOpenAI(t *testing.T) {
 func TestTranslateWithModelKeepsOnlySafeTranslations(t *testing.T) {
 	text := &stubIrisText{reply: "```json\n" + `{"translations":{"title":"Nuits néon","greet":"Bonjour","cta":""}}` + "\n```"}
 	api := &irisGenerationAPI{text: text}
-	out, usage, err := api.translateWithModel(context.Background(), "en-US", "fr-FR",
+	out, replies, err := api.translateWithModel(context.Background(), "en-US", "fr-FR",
 		[]irisLocaliseMessage{{ID: "title", Text: "Neon nights", Description: "Video title"}, {ID: "greet", Text: "Hello {name}"}, {ID: "cta", Text: "Watch"}},
 		[]irisGlossaryHit{{Term: "Neon", Translation: new("Néon"), Glossary: "Brand"}}, "Under 20 characters.")
 	require.NoError(t, err)
 	require.Equal(t, []irisTranslatedMessage{{ID: "title", Text: "Nuits néon", Origin: "model"}}, out)
-	require.Equal(t, 10, usage.InputTokens)
+	require.Len(t, replies, irisTranslateAttempts)
+	require.Equal(t, 10, replies[0].InputTokens)
 	require.True(t, text.request.JSON)
 	require.Equal(t, defaultIrisTranslateModel, text.request.Model)
 
@@ -299,6 +303,64 @@ func TestTranslateWithModelKeepsOnlySafeTranslations(t *testing.T) {
 	require.Equal(t, "fr-FR", prompt.TargetLocale)
 	require.Equal(t, "Under 20 characters.", prompt.Guidance)
 	require.Len(t, prompt.Glossary, 1)
+}
+
+// Only the messages without a usable translation are asked for again, with what was wrong.
+func TestTranslateWithModelAsksAgainForBadTranslations(t *testing.T) {
+	var prompts []irisTranslatePrompt
+	answers := []string{
+		`{"translations":{"good":"Regarder","stray":"Nuits néon 夜","empty":"","lost":"Bonjour"}}`,
+		"",
+		`{"translations":{"stray":"Nuits néon","empty":"","lost":"Bonjour {name}"}}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Messages []struct{ Content json.RawMessage }
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		var prompt irisTranslatePrompt
+		_ = json.Unmarshal([]byte(irisChatContentText(body.Messages[1].Content)), &prompt)
+		answer := answers[len(prompts)]
+		prompts = append(prompts, prompt)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id": "gen", "model": "vendor/dated",
+			"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]any{"content": answer}}},
+			"usage":   map[string]any{"prompt_tokens": 7, "completion_tokens": 3},
+		})
+	}))
+	t.Cleanup(server.Close)
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	api := &irisGenerationAPI{text: &irisGatewayProvider{baseURL: server.URL, apiKey: "k", httpClient: server.Client()}}
+	out, replies, err := api.translateWithModel(t.Context(), "en-US", "fr-FR", []irisLocaliseMessage{
+		{ID: "good", Text: "Watch"}, {ID: "stray", Text: "Neon nights"}, {ID: "empty", Text: "Now"}, {ID: "lost", Text: "Hello {name}"},
+	}, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, []irisTranslatedMessage{
+		{ID: "good", Text: "Regarder", Origin: "model"}, {ID: "stray", Text: "Nuits néon", Origin: "model"}, {ID: "lost", Text: "Bonjour {name}", Origin: "model"},
+	}, out, "a message that is never translated is left out")
+	require.Len(t, replies, 3, "every reply is billed")
+	require.Equal(t, 7, replies[1].InputTokens)
+
+	require.Empty(t, prompts[0].Corrections)
+	require.Len(t, prompts[1].Messages, 3)
+	require.Contains(t, prompts[1].Corrections["stray"], "Han characters")
+	require.Contains(t, prompts[1].Corrections["lost"], "placeholder")
+	require.Contains(t, prompts[2].Corrections["stray"], "empty", "the second reply had no text at all")
+
+	var last map[string]any
+	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
+	require.NoError(t, json.Unmarshal([]byte(lines[len(lines)-1]), &last))
+	delete(last, "time")
+	require.Equal(t, map[string]any{
+		"level": "WARN", "msg": "translation.answer_rejected", "flow": "iris", "reason": "empty_answer", "locale": "fr-FR",
+		"answer_source": "model", "model": defaultIrisTranslateModel, "response_model": "vendor/dated", "stop_reason": "stop",
+		"attempt": float64(3), "final": true, "string_key_hash": answercheck.KeyHash("empty"),
+	}, last)
 }
 
 func TestMergeIrisTranslationsKeepsRequestOrder(t *testing.T) {

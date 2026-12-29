@@ -1,0 +1,393 @@
+[
+  {
+    "name": "Gujarati in Danish",
+    "locale": "da-DK",
+    "source": "Import file",
+    "text": "Importér filನು",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Cyrillic inside a Danish word",
+    "locale": "da-DK",
+    "source": "Book an audit review",
+    "text": "Book en gennemgang af lokaliseringen-аudit",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Chinese after German",
+    "locale": "de-DE",
+    "source": "Loading history",
+    "text": "Verlauf wird geladen 加载",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Hebrew in Italian",
+    "locale": "it-IT",
+    "source": "View only",
+    "text": "Visualizzazione בלבד",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Hindi in French",
+    "locale": "fr-FR",
+    "source": "Source message syntax",
+    "text": "Syntaxe du message स्रोत",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "one combining mark in Japanese",
+    "locale": "ja-JP",
+    "source": "Set due date",
+    "text": "期限を設定ી",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Kannada in Japanese",
+    "locale": "ja-JP",
+    "source": "Matches",
+    "text": "一致ಮಂತ್ರಿ",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Japanese in Simplified Chinese",
+    "locale": "zh-CN",
+    "source": "Save",
+    "text": "保存する",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Russian in Thai",
+    "locale": "th",
+    "source": "Weekday",
+    "text": "วันในสัปดาห์ расписание",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "underscore locale",
+    "locale": "pt_BR",
+    "source": "Save",
+    "text": "Salvar 保存",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "Cyrillic in a Latin Serbian locale",
+    "locale": "sr-Latn-RS",
+    "source": "Save",
+    "text": "Сачувај",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "notes in Korean",
+    "locale": "ko-KR",
+    "source": "Select a connection",
+    "text": "연결 선택? Wait Korean. Need no weird. \"연결 선택\" final.",
+    "reason": "model_notes"
+  },
+  {
+    "name": "notes in Portuguese",
+    "locale": "pt-BR",
+    "source": "No words in {locale} yet",
+    "text": "Ainda não há palavras em {locale} yet? Wait source \"No words in {locale} yet\"",
+    "reason": "model_notes"
+  },
+  {
+    "name": "notes after another script",
+    "locale": "th-TH",
+    "source": "Proofread",
+    "text": "ตรวจทานแล้ว исправьте? Wait Thai \"ตรวจทาน\" best. Final only Thai.",
+    "reason": "model_notes"
+  },
+  {
+    "name": "empty",
+    "locale": "vi-VN",
+    "source": "Save",
+    "text": "",
+    "reason": "empty_answer"
+  },
+  {
+    "name": "only spaces",
+    "locale": "vi-VN",
+    "source": "Save",
+    "text": " \n",
+    "reason": "empty_answer"
+  },
+  {
+    "name": "empty for an empty source",
+    "locale": "vi-VN",
+    "source": " ",
+    "text": "",
+    "reason": null
+  },
+  {
+    "name": "plain translation",
+    "locale": "de-DE",
+    "source": "Save",
+    "text": "Speichern – für später …",
+    "reason": null
+  },
+  {
+    "name": "brand names and code stay Latin",
+    "locale": "th-TH",
+    "source": "Open {name} in GitHub",
+    "text": "เปิด {name} ใน GitHub",
+    "reason": null
+  },
+  {
+    "name": "Japanese uses three scripts",
+    "locale": "ja-JP",
+    "source": "Choose files",
+    "text": "ファイルを選択ー",
+    "reason": null
+  },
+  {
+    "name": "Korean with Hanja",
+    "locale": "ko-KR",
+    "source": "Korea",
+    "text": "대한민국(大韓民國)",
+    "reason": null
+  },
+  {
+    "name": "Traditional Chinese",
+    "locale": "zh-TW",
+    "source": "Save",
+    "text": "儲存",
+    "reason": null
+  },
+  {
+    "name": "the source has the script",
+    "locale": "fr-FR",
+    "source": "Say こんにちは to start",
+    "text": "Dites こんにちは pour commencer",
+    "reason": null
+  },
+  {
+    "name": "a glossary term has the script",
+    "locale": "fr-FR",
+    "source": "Open Kuaishou",
+    "text": "Ouvrir 快手",
+    "terms": [
+      "快手"
+    ],
+    "reason": null
+  },
+  {
+    "name": "text beside a glossary term",
+    "locale": "fr-FR",
+    "source": "Open Kuaishou",
+    "text": "Ouvrir 快手 打开",
+    "terms": [
+      "快手"
+    ],
+    "reason": "wrong_script"
+  },
+  {
+    "name": "a Greek letter as a symbol",
+    "locale": "de-DE",
+    "source": "Resistance in ohms",
+    "text": "Widerstand in Ω, Abweichung Δt",
+    "reason": null
+  },
+  {
+    "name": "a Greek word",
+    "locale": "de-DE",
+    "source": "Save",
+    "text": "Speichern αποθήκευση",
+    "reason": "wrong_script"
+  },
+  {
+    "name": "emoji and symbols",
+    "locale": "es-ES",
+    "source": "Done",
+    "text": "¡Listo! 🎉 ✓ → 100 % №",
+    "reason": null
+  },
+  {
+    "name": "combining accents",
+    "locale": "vi-VN",
+    "source": "Vietnamese",
+    "text": "Tiếng Việt",
+    "reason": null
+  },
+  {
+    "name": "Serbian in Cyrillic",
+    "locale": "sr",
+    "source": "Save",
+    "text": "Сачувај",
+    "reason": null
+  },
+  {
+    "name": "Uzbek in Cyrillic",
+    "locale": "uz",
+    "source": "Save",
+    "text": "Сақлаш",
+    "reason": null
+  },
+  {
+    "name": "a language without a known script",
+    "locale": "x-pirate",
+    "source": "Save",
+    "text": "保存",
+    "reason": null
+  },
+  {
+    "name": "English may talk about waiting",
+    "locale": "en-GB",
+    "source": "Bitte warten",
+    "text": "Wait, we only need a moment",
+    "reason": null
+  },
+  {
+    "name": "the source has the words",
+    "locale": "de-DE",
+    "source": "Output only",
+    "text": "Output only",
+    "reason": null
+  },
+  {
+    "name": "control token",
+    "locale": "ko-KR",
+    "source": "Approvals",
+    "text": "승인</|im_end|>",
+    "reason": "model_notes"
+  },
+  {
+    "name": "control token in English",
+    "locale": "en-GB",
+    "source": "Approvals",
+    "text": "Approvals<|im_end|>",
+    "reason": "model_notes"
+  },
+  {
+    "name": "closing tag of a model's turn",
+    "locale": "ja-JP",
+    "source": "Enabled",
+    "text": "有効</final>",
+    "reason": "model_notes"
+  },
+  {
+    "name": "the source has the tag",
+    "locale": "ja-JP",
+    "source": "Close with </final>",
+    "text": "</final> で閉じる",
+    "reason": null
+  },
+  {
+    "name": "the source's own markup",
+    "locale": "ja-JP",
+    "source": "Read <b>this</b>",
+    "text": "<b>これ</b>を読む",
+    "reason": null
+  },
+  {
+    "name": "the request in place of its answer",
+    "locale": "da-DK",
+    "source": "Match case is on",
+    "text": "Oversæt fra en-US til da-DK.",
+    "reason": "model_notes"
+  },
+  {
+    "name": "one language code",
+    "locale": "da-DK",
+    "source": "Your language",
+    "text": "Dit sprog: da-DK",
+    "reason": null
+  },
+  {
+    "name": "the source has language codes",
+    "locale": "da-DK",
+    "source": "From en-US to da-DK",
+    "text": "Fra en-US til da-DK",
+    "reason": null
+  },
+  {
+    "name": "a reply in place of the translation",
+    "locale": "de-DE",
+    "source": "Tone: friendly, direct",
+    "text": "Please provide the English text to translate.",
+    "reason": "model_notes"
+  },
+  {
+    "name": "unassigned character",
+    "locale": "ja-JP",
+    "source": "Applies to",
+    "text": "適用対象񎎈",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "replacement character",
+    "locale": "zh-CN",
+    "source": "Choose jobs",
+    "text": "选择自动化��务",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "the source has an icon font",
+    "locale": "de-DE",
+    "source": " Save",
+    "text": " Speichern",
+    "reason": null
+  },
+  {
+    "name": "one symbol over and over",
+    "locale": "nl-NL",
+    "source": "Help",
+    "text": "Help♀♀♀♀♀♀",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "two symbols over and over",
+    "locale": "es-ES",
+    "source": "Review first release",
+    "text": "Revisa la primera versión#+#+#+#+",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "dots, dashes and nested blocks",
+    "locale": "de-DE",
+    "source": "{a, plural, other {{b, plural, other {x}}}}",
+    "text": "{a, plural, other {{b, plural, other {{c, plural, other {x}}}}}} .... ---- ____ **** ((((",
+    "reason": null
+  },
+  {
+    "name": "the source repeats a symbol",
+    "locale": "de-DE",
+    "source": "Great!!!!",
+    "text": "Super!!!!",
+    "reason": null
+  },
+  {
+    "name": "brackets out of place",
+    "locale": "es-ES",
+    "source": "Upload {name}",
+    "text": "Sube {name}】【。",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "brackets out of place in Japanese",
+    "locale": "ja-JP",
+    "source": "Saved",
+    "text": "保存しました】【。",
+    "reason": "stray_symbols"
+  },
+  {
+    "name": "Japanese brackets and punctuation",
+    "locale": "ja-JP",
+    "source": "New: read this, then save",
+    "text": "【新機能】これを読み、「保存」（必須）！",
+    "reason": null
+  },
+  {
+    "name": "full-width punctuation from the source",
+    "locale": "fr-FR",
+    "source": "保存、终了",
+    "text": "Enregistrer、quitter",
+    "reason": null
+  },
+  {
+    "name": "a flag emoji with tags",
+    "locale": "de-DE",
+    "source": "Scotland",
+    "text": "Schottland 🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+    "reason": null
+  }
+]

@@ -18,8 +18,12 @@ type Result struct {
 	// UnansweredCodes is why, for each string that got a model error or ran out of time.
 	UnansweredCodes map[string]string
 	// Failure is the model error to log for the chunk; its Code is "" when there was none.
-	Failure      translator.Failure
-	Asked        int
+	Failure translator.Failure
+	// Asked counts the strings' asks: one each, and one more for a string sent back over a
+	// placeholder or a glossary term. It leaves out corrections and retries within an ask.
+	Asked int
+	// Answers is how many answers the model gave, the unusable ones included.
+	Answers      int
 	InputTokens  int
 	OutputTokens int
 }
@@ -47,6 +51,7 @@ func Run(ctx context.Context, translate Func, work Work, items []PendingString, 
 	feedback := append([]string(nil), work.RetryFeedback...)
 	if len(first) > 0 {
 		answers := translateChunk(ctx, translate, work, promptctx.BuildChunkPrompt(work.Prompt), first, concurrency)
+		result.Answers += answers.Received
 		result.InputTokens += answers.InputTokens
 		result.OutputTokens += answers.OutputTokens
 		review := reviewAnswers(work, answers.Translated, sources, false)
@@ -79,6 +84,7 @@ func Run(ctx context.Context, translate Func, work Work, items []PendingString, 
 		prompt := work.Prompt
 		prompt.Feedback = feedback
 		answers := translateChunk(ctx, translate, work, promptctx.BuildChunkPrompt(prompt), retry, concurrency)
+		result.Answers += answers.Received
 		result.InputTokens += answers.InputTokens
 		result.OutputTokens += answers.OutputTokens
 		for _, item := range retry {

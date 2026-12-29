@@ -93,7 +93,7 @@ func (p *BedrockProvider) Translate(ctx context.Context, req Request) (string, e
 		return "", fmt.Errorf("bedrock provider: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 
-	text, usage, err := responseTextFromBedrock(body)
+	text, usage, err := responseTextFromBedrock(ctx, body)
 	if err != nil {
 		return "", fmt.Errorf("bedrock provider response: %w", err)
 	}
@@ -132,7 +132,8 @@ type bedrockConverseResponse struct {
 			} `json:"content"`
 		} `json:"message"`
 	} `json:"output"`
-	Usage bedrockTokenUsage `json:"usage"`
+	StopReason string            `json:"stopReason"`
+	Usage      bedrockTokenUsage `json:"usage"`
 }
 
 type bedrockTokenUsage struct {
@@ -143,11 +144,13 @@ type bedrockTokenUsage struct {
 	CacheWriteInputTokensCount int `json:"cacheWriteInputTokensCount"`
 }
 
-func responseTextFromBedrock(body []byte) (string, Usage, error) {
+func responseTextFromBedrock(ctx context.Context, body []byte) (string, Usage, error) {
 	var resp bedrockConverseResponse
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return "", Usage{}, fmt.Errorf("decode response: %w", err)
 	}
+
+	setResponseInfo(ctx, ResponseInfo{StopReason: resp.StopReason})
 
 	builder := strings.Builder{}
 	for _, block := range resp.Output.Message.Content {
@@ -156,7 +159,7 @@ func responseTextFromBedrock(body []byte) (string, Usage, error) {
 
 	text := strings.TrimSpace(builder.String())
 	if text == "" {
-		return "", Usage{}, fmt.Errorf("no text generated")
+		return "", Usage{}, responseErrorf(FailureEmptyAnswer, "no text generated")
 	}
 	rawUsage, _ := json.Marshal(resp.Usage)
 	usage := NormalizeUsage(Usage{

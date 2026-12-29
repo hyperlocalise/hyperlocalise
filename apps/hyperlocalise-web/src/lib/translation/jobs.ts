@@ -18,7 +18,7 @@ import {
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
 import { loadResultBeforeRetry, partialResultFiles } from "@/lib/translation/earlier-output-files";
-import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
+import { classifyModelFailure } from "@/lib/translation/model-failure";
 import { combineStringResults } from "./string-translation-by-model";
 import type { TranslationModelChoice } from "./translation-model-choice";
 import { loadTranslationModelGroups } from "./translation-model-groups";
@@ -92,10 +92,9 @@ const TRANSLATION_FAILED_MESSAGE = "the AI model returned an error. Try again.";
 /** Why a string job's model call gave no translation to save. */
 function stringJobFailureCause(error: unknown, credentialSource: "gateway" | "byok"): FailureCause {
   if (error instanceof StringTranslationOutputError) {
-    const problems = [...error.localeProblems.values()];
-    return problems.length > 0 && problems.every((problem) => problem === NO_TRANSLATION_PROBLEM)
-      ? "empty_answer"
-      : "answer_rejected";
+    const locales = [...error.localeProblems.keys(), ...error.failures.map(({ locale }) => locale)];
+    const causes = new Set(locales.map((locale) => error.causeFor(locale)));
+    return causes.size === 1 ? [...causes][0]! : "answer_rejected";
   }
   const cause = classifyModelFailure(error);
   return credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
@@ -515,6 +514,11 @@ class TranslationJobExecutor {
         ...request,
         ...(input.isOnlyModel ? {} : { jobInput: { ...request.jobInput, targetLocales: locales } }),
         ...(fileSettings ? { fileSettings } : {}),
+        origin: {
+          flow: "string_job",
+          projectId: claimedJob.projectId,
+          jobId: claimedJob.id,
+        },
       });
       return { ok: true, result };
     } catch (error) {

@@ -79,6 +79,7 @@ export async function executeTranslateString(
     projectTranslationContext: generator.project.translationContext,
     jobInput,
     contextSnapshot: contextSnapshot.ok ? contextSnapshot.snapshot : undefined,
+    origin: { flow: "string_job", organizationId, projectId: input.projectId },
   });
 
   await trackStringTranslationTokenUsage({

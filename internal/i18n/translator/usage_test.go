@@ -87,7 +87,7 @@ func TestBedrockUsagePreservesCacheDetails(t *testing.T) {
 			"cacheWriteInputTokensCount":5
 		}
 	}`)
-	_, usage, err := responseTextFromBedrock(body)
+	_, usage, err := responseTextFromBedrock(t.Context(), body)
 	if err != nil {
 		t.Fatal(err)
 	}

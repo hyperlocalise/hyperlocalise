@@ -28,6 +28,13 @@ func translateWithOpenAICompatibleClient(ctx context.Context, providerName strin
 		return "", fmt.Errorf("%s generate text: %w", providerName, withUpstreamAPIMessage(err))
 	}
 
+	if resp != nil {
+		info := ResponseInfo{Model: resp.Model}
+		if len(resp.Choices) > 0 {
+			info.StopReason = resp.Choices[0].FinishReason
+		}
+		setResponseInfo(ctx, info)
+	}
 	output, err := responseText(resp)
 	if err != nil {
 		return "", fmt.Errorf("%s response: %w", providerName, err)

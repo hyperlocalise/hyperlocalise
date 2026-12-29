@@ -139,8 +139,8 @@ func TestQAModesEscapedChar(t *testing.T) {
 
 func TestKnownQAModes(t *testing.T) {
 	modes := KnownQAModes()
-	if len(modes) != 8 {
-		t.Fatalf("expected 8 known QA modes, got %v", modes)
+	if len(modes) != 9 {
+		t.Fatalf("expected 9 known QA modes, got %v", modes)
 	}
 	found := slices.Contains(modes, QAModeEscapedChar)
 	if !found {

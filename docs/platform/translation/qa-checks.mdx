@@ -38,6 +38,7 @@ Change checks in **QA** → **Check settings**. You need a role that can edit pr
 | **Numbers** | `numbers_mismatch` | Off | Digits in the translation differ from the source. |
 | **Ending punctuation** | `punctuation_mismatch` | Warning | The final punctuation differs from the source. CJK, Arabic and Hindi end marks such as `。`, `：`, `؟` and `।` count as their Latin match. |
 | **Capitalization** | `character_case_mismatch` | Off | The first letter's case differs from the source, for Latin-script languages. |
+| **Stray text** | `stray_text` | Warning | The translation has letters from a writing system that neither the target language nor the source text uses, notes or marks an AI model left behind, broken characters, or one symbol over and over. Latin letters are always fine. |
 | **Unreachable plural case** | `unreachable_plural_case` | Warning | An ICU plural branch, such as `few`, that the target language never uses. |
 | **Unedited TM match** | Platform only | Off | The translation is still the one of a close [translation memory](/platform/knowledge/translation-memory) match, whose source text is different. See [Unedited memory matches](#unedited-memory-matches). |
 | **Custom checks** | Platform only | Warning | The translation breaks a rule you wrote yourself. See [Custom checks](#custom-checks). |
