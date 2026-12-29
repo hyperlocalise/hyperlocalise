@@ -13,15 +13,8 @@
  * Version 2.0 or later.
  */
 import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "react";
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  DotsSixVerticalIcon,
-  InfoIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, InfoIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { LoadingRows } from "@/components/ui/loading-shapes";
@@ -44,7 +37,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { LockedNote } from "@/components/ui/locked";
 import { SearchField } from "@/components/ui/search-field";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SortableArrows, SortableHandle, SortableList } from "@/components/ui/sortable-list";
 import { Text, Title } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/primitives/cn";
@@ -477,25 +470,18 @@ const ProjectRow = observer(function ProjectRow({
             <Text size="small" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...(canEdit ? messages.orderHelp : messages.orderHelpReadOnly)} />
             </Text>
-            <Reorder.Group
-              as="ol"
-              axis="y"
-              values={order}
-              onReorder={(next: MemoryInOrder[]) => store.setOrder(projectId, next)}
-              className="grid gap-1.5"
+            <SortableList
+              numbered
+              readOnly={!canEdit}
+              disabled={disabled}
+              spacing="0.5u"
+              items={order}
+              keyOf={(item) => item.memoryId}
+              nameOf={(item) => item.name}
+              onReorder={(next) => store.setOrder(projectId, next)}
             >
-              {order.map((item, index) => (
-                <MemoryOrderItem
-                  key={item.memoryId}
-                  memory={item}
-                  rank={index + 1}
-                  total={order.length}
-                  isCurrent={item.memoryId === memory.id}
-                  canMove={canEdit && !disabled}
-                  onMove={(offset) => store.move(projectId, item.memoryId, offset)}
-                />
-              ))}
-            </Reorder.Group>
+              {(item) => <MemoryOrderItem memory={item} isCurrent={item.memoryId === memory.id} />}
+            </SortableList>
           </Rows>
         ) : null}
       </Rows>
@@ -503,96 +489,30 @@ const ProjectRow = observer(function ProjectRow({
   );
 });
 
-function MemoryOrderItem({
-  memory,
-  rank,
-  total,
-  isCurrent,
-  canMove,
-  onMove,
-}: {
-  memory: MemoryInOrder;
-  rank: number;
-  total: number;
-  isCurrent: boolean;
-  canMove: boolean;
-  onMove: (offset: -1 | 1) => void;
-}) {
-  const intl = useIntl();
-  const controls = useDragControls();
-  const { name } = memory;
-
+function MemoryOrderItem({ memory, isCurrent }: { memory: MemoryInOrder; isCurrent: boolean }) {
   return (
-    <Reorder.Item
-      as="li"
-      value={memory}
-      dragListener={false}
-      dragControls={controls}
-      className={cn(
-        "flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 text-sm",
-        isCurrent && "border-primary-border bg-primary-muted",
-      )}
+    <Box
+      display="flex"
+      alignY="center"
+      spacing="1u"
+      border="standard"
+      borderRadius="medium"
+      borderTone={isCurrent ? "primary" : "standard"}
+      background={isCurrent ? "primary" : "canvas"}
+      paddingX="1u"
+      paddingY="0.5u"
+      textSize="small"
     >
-      {canMove ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              // oxlint-disable-next-line hyperlocalise/no-raw-html -- the drag handle sets its own cursor and touch action
-              <span
-                aria-hidden
-                className="flex cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
-                onPointerDown={(event) => controls.start(event)}
-              />
-            }
-          >
-            <DotsSixVerticalIcon className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
-        </Tooltip>
-      ) : null}
-      <Column
-        tagName="span"
-        width="1rem"
-        alignY="center"
-        textAlign="center"
-        textNumeric="tabular"
-        textSize="xsmall"
-        textTone="subtle"
-      >
-        {intl.formatNumber(rank)}
-      </Column>
+      <SortableHandle />
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {name}
+        {memory.name}
       </Text>
       {isCurrent ? (
         <Text tagName="span" flexSize="fixed" size="xsmall" tone="info">
           <FormattedMessage {...messages.thisMemory} />
         </Text>
       ) : null}
-      {canMove ? (
-        <>
-          <Button
-            type="button"
-            variant="quiet"
-            size="icon-xs"
-            disabled={rank === 1}
-            aria-label={intl.formatMessage(messages.moveUp, { name })}
-            onClick={() => onMove(-1)}
-          >
-            <CaretUpIcon />
-          </Button>
-          <Button
-            type="button"
-            variant="quiet"
-            size="icon-xs"
-            disabled={rank === total}
-            aria-label={intl.formatMessage(messages.moveDown, { name })}
-            onClick={() => onMove(1)}
-          >
-            <CaretDownIcon />
-          </Button>
-        </>
-      ) : null}
-    </Reorder.Item>
+      <SortableArrows size="icon-xs" />
+    </Box>
   );
 }

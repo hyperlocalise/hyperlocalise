@@ -251,16 +251,6 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "7uwfhU25t9",
     description: "Different reviewer option: the owner of every earlier step is excluded",
   },
-  moveUp: {
-    defaultMessage: "Move step {index} up",
-    id: "z36Ay2D88p",
-    description: "Accessible label of the button that moves a job template step up",
-  },
-  moveDown: {
-    defaultMessage: "Move step {index} down",
-    id: "Lq7EF0JijI",
-    description: "Accessible label of the button that moves a job template step down",
-  },
   removeStep: {
     defaultMessage: "Remove step {index}",
     id: "CDJyn6ZIpR",

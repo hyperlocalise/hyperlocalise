@@ -18,6 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { sortableListMessages } from "@/components/ui/sortable-list.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueSheetCreateIssueDialogMessages as createMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetImportDialogMessages as importMessages } from "@/packages/queries/creating-queries/import-issues-dialog.messages";
@@ -500,10 +501,15 @@ describe("query import, columns and templates", () => {
 
       const reordering = await openSettings(page, project, "issue-columns");
       const moved = await saveQuery(page, () =>
-        button(columnRow(reordering, "Contact"), columnMessages.moveUp).click(),
+        columnRow(reordering, "Contact")
+          .getByRole("button", {
+            name: uiText(sortableListMessages.upNamed, { name: "Contact" }),
+            exact: true,
+          })
+          .click(),
       );
       expect(moved.ok()).toBe(true);
-      await waitForDone(page, doneMarkMessages.saved);
+      await waitForDone(page, doneMarkMessages.moved);
 
       const columns = await readColumns(project.projectId);
       expect(columns.map(({ key }) => key)).toEqual([

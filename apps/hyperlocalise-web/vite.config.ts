@@ -229,6 +229,7 @@ export default defineConfig({
       "hyperlocalise/no-hand-made-history": "error",
       "hyperlocalise/no-hand-made-list-table": "error",
       "hyperlocalise/no-loading-words": "error",
+      "hyperlocalise/no-hand-made-reorder": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-made-side-panel": "error",
@@ -388,6 +389,10 @@ export default defineConfig({
           "src/packages/workflows/choosing-source-files/**",
         ],
         rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
+      },
+      {
+        files: ["src/components/ui/sortable-list*"],
+        rules: { "hyperlocalise/no-hand-made-reorder": "off" },
       },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],

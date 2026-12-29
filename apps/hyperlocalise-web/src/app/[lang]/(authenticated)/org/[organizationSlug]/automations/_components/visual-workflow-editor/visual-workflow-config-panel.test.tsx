@@ -814,7 +814,7 @@ describe("VisualWorkflowConfigPanel", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Move output 2 up",
+        name: "Move Slack up",
       }),
     );
 
@@ -1431,7 +1431,7 @@ describe("VisualWorkflowConfigPanel", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Move object field 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move locale up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         fields: [
@@ -1546,7 +1546,7 @@ describe("VisualWorkflowConfigPanel", () => {
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({ conflictPolicy: "last_wins" }),
     );
-    await user.click(screen.getByRole("button", { name: "Move merge object 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move Override up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         inputs: [
@@ -1718,7 +1718,7 @@ describe("VisualWorkflowConfigPanel", () => {
 
     renderPanel(<StatefulCoalescePanel />);
 
-    await user.click(screen.getByRole("button", { name: "Move value 2 up" }));
+    await user.click(screen.getByRole("button", { name: "Move Fallback up" }));
     expect(onChangeConfig).toHaveBeenLastCalledWith(
       expect.objectContaining({
         inputs: [
@@ -2561,11 +2561,11 @@ describe("Pick assignee routing list", () => {
       ]),
     );
 
-    const first = screen.getByRole("button", { name: "Edit rule 1" });
+    const first = screen.getByRole("button", { name: /^Edit rule 1/ });
     expect(first).toHaveTextContent("French and German (Germany)");
     expect(first).toHaveTextContent("Post-edit");
     expect(first).toHaveTextContent("Ana");
-    expect(screen.getByRole("button", { name: "Edit rule 2" })).toHaveTextContent("Add someone");
+    expect(screen.getByRole("button", { name: /^Edit rule 2/ })).toHaveTextContent("Add someone");
   });
 
   it("adds a condition only when asked, and keeps typed language codes in standard form", async () => {

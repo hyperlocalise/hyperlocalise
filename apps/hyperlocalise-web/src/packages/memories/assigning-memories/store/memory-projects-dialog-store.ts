@@ -186,15 +186,6 @@ export class MemoryProjectsDialogStore {
     this.patch(projectId, { order });
   }
 
-  move(projectId: string, memoryId: string, offset: -1 | 1) {
-    const order = this.projects.find((project) => project.projectId === projectId)?.order;
-    const from = order?.findIndex((memory) => memory.memoryId === memoryId) ?? -1;
-    if (!order || from < 0 || from + offset < 0 || from + offset >= order.length) return;
-    const next = [...order];
-    [next[from], next[from + offset]] = [next[from + offset]!, next[from]!];
-    this.setOrder(projectId, next);
-  }
-
   private patch(projectId: string, patch: Partial<MemoryProjectDraft>) {
     this.projects = this.projects.map((project) =>
       project.projectId === projectId ? { ...project, ...patch } : project,
