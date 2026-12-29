@@ -116,6 +116,12 @@ func (c *Client) Run(ctx context.Context, endpointID string, input any) (json.Ra
 	if err != nil {
 		return nil, err
 	}
+	return c.Wait(ctx, queued, endpointID)
+}
+
+// Wait polls a submitted request until it completes, and returns the result JSON. Any process can
+// wait for a request, not only the one that submitted it. fal answers 404 for one it no longer has.
+func (c *Client) Wait(ctx context.Context, queued QueuedRequest, endpointID string) (json.RawMessage, error) {
 	for {
 		if err := ctx.Err(); err != nil {
 			return nil, err
