@@ -237,6 +237,7 @@ Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or chang
 
 1. **Inline descriptors** — pass `{ id, defaultMessage, description }` objects to `getIntlShape(locale).formatMessage()`. See [`src/app/[lang]/(marketing)/blog/blog-route-metadata.ts`](<src/app/[lang]/(marketing)/blog/blog-route-metadata.ts>).
 2. **Client Components** — add `"use client"` to the component, import the messages module, and use `<FormattedMessage>` or `useIntl()`.
+3. **Text shared by server and client** (emails, `*.copy.ts`) — import `defineMessages` from `@formatjs/intl`, not `react-intl`, and leave out `"use client"`. See [`src/lib/billing/auto-topup-failure.ts`](src/lib/billing/auto-topup-failure.ts). Only `next build` catches the wrong import: `vp check` and `vp test` pass.
 
 A component that calls `getIntlShape()` without `"use client"` is a Server Component. It must use inline descriptors, not imports from `*.messages.ts`.
 
