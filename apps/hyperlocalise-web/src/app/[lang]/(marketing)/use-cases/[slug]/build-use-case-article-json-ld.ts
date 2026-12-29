@@ -28,6 +28,12 @@ type UseCaseArticleInput = {
 };
 
 /**
+ * Next.js adds a hash of the folder path to the address of an `opengraph-image` file inside a
+ * route group, here `(marketing)`. Moving the file changes it; the test says what it should be.
+ */
+const OG_IMAGE_SEGMENT = "opengraph-image-1g83mu";
+
+/**
  * Use-case pages are guides, so they describe themselves as an Article with
  * the Hyperlocalise organization as author and publisher.
  */
@@ -39,7 +45,7 @@ export function buildUseCaseArticleJsonLd({
   keywords,
 }: UseCaseArticleInput): WithContext<Article> {
   const canonicalUrl = `${SITE_URL}/${locale}/use-cases/${slug}`;
-  const imageUrl = `${canonicalUrl}/opengraph-image`;
+  const imageUrl = `${canonicalUrl}/${OG_IMAGE_SEGMENT}`;
   const organization = {
     "@type": "Organization",
     "@id": ORGANIZATION_JSON_LD_ID,
