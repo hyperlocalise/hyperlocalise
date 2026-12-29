@@ -499,6 +499,23 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "uPwlCtMJAb",
     description: "Help text for the branch field in the project Sync panel",
   },
+  commitMessageLabel: {
+    defaultMessage: "Commit message",
+    id: "p/Smt2MmuS",
+    description: "Label of the field for the message of the commits a repository sync makes",
+  },
+  commitMessageHelp: {
+    defaultMessage:
+      "Also the title of new pull requests. One that is already open keeps its title.",
+    id: "biYLfBAL+Y",
+    description: "Help text for the commit message field of a GitHub or Bitbucket sync",
+  },
+  commitMessageGitLabHelp: {
+    defaultMessage:
+      "Also the title of new merge requests. One that is already open keeps its title.",
+    id: "vhWdTs823O",
+    description: "Help text for the commit message field of a GitLab sync",
+  },
   pathTemplateLabel: {
     defaultMessage: "Language files",
     id: "y0Xf0E+oIa",

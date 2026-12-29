@@ -63,6 +63,8 @@ export type GitLabMergeRequest = {
 export type GitLabProject = {
   id: number;
   branches: Record<string, string>;
+  /** The message of each branch's last commit. */
+  commitMessages: Record<string, string>;
   mergeRequests: GitLabMergeRequest[];
   hooks: { id: number; url: string; push_events: boolean; tag_push_events: boolean }[];
   /** The push events sent so far, with the status the app answered, or 0 without an answer. */

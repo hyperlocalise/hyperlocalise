@@ -22,6 +22,14 @@ Everyone with access to the project can open the page. Only admins and localizat
 5. Select **Sync now** for the first run.
 6. Check the run under **Recent syncs** and confirm the source paths in **Files**.
 
+### Set the commit message
+
+If your team has rules for commit messages, such as a ticket number, enter yours in **Commit message** on the sync's page. It is one line of up to 200 characters, for GitHub, GitLab and Bitbucket syncs. Every commit of the sync uses it, and so does the title of each new pull or merge request. Leave it empty to use `chore(i18n): update translations`.
+
+When you change the message while a pull request is open, the next sync commits to its branch again with the new one. The title of the open pull request stays, because people can edit it.
+
+A **Content sync** step in a visual workflow has the same field and can fill in values from earlier steps. For a GitHub repository set up in **Integrations**, the field is under **Pull translations to GitHub** in its **Automation** settings.
+
 To change or remove a sync later, select its name on the **Sync** page. Removing a sync keeps the files it brought in.
 
 ### Use several syncs in one project

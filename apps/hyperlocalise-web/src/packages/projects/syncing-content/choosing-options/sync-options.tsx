@@ -18,6 +18,7 @@ import {
   ClockIcon,
   EyeIcon,
   FolderSimpleIcon,
+  GitCommitIcon,
   HandTapIcon,
   ProhibitIcon,
   TranslateIcon,
@@ -27,6 +28,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import {
   isServiceSyncProvider,
+  DEFAULT_SYNC_COMMIT_MESSAGE,
+  SYNC_COMMIT_MESSAGE_MAX_LENGTH,
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { BranchesIcon, IntegrationsIcon } from "@/components/ui/app-icons";
@@ -404,6 +407,28 @@ export function SyncOptions({
               placeholder={repository?.branch ?? intl.formatMessage(messages.branchPlaceholder)}
               disabled={disabled}
               onValueChange={(branch) => update({ branch })}
+            />
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.commitMessageLabel} />}
+            unsaved={form.changed.has("commitMessage")}
+            help={
+              <FormattedMessage
+                {...(isGitLab ? messages.commitMessageGitLabHelp : messages.commitMessageHelp)}
+              />
+            }
+          >
+            <OptionInput
+              label={intl.formatMessage(messages.commitMessageLabel)}
+              width="full"
+              icon={<GitCommitIcon />}
+              dir="auto"
+              lang=""
+              maxLength={SYNC_COMMIT_MESSAGE_MAX_LENGTH}
+              value={values.commitMessage}
+              placeholder={DEFAULT_SYNC_COMMIT_MESSAGE}
+              disabled={disabled}
+              onValueChange={(commitMessage) => update({ commitMessage })}
             />
           </OptionRow>
         </>

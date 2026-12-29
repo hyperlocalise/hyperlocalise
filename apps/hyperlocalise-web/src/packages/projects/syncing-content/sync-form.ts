@@ -80,6 +80,7 @@ const SAME_OPTION = {
   gitlabConnection: (a, b) => a.gitlabConnectionId === b.gitlabConnectionId,
   repository: (a, b) => a.connectionId === b.connectionId,
   branch: (a, b) => sameText(a.branch, b.branch),
+  commitMessage: (a, b) => sameText(a.commitMessage, b.commitMessage),
   container: (a, b) => a.container?.id === b.container?.id,
   items: (a, b) =>
     a.items.length === b.items.length &&

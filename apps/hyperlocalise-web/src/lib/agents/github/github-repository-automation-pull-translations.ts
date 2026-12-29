@@ -267,6 +267,7 @@ export async function runGithubRepositoryAutomationPullTranslations(input: {
       candidates,
       linkedTranslationJobIds: [],
       reuseBranch: true,
+      commitMessage: settingsRecord.settings.workflows.pullTranslations.commitMessage,
     });
 
     const summary = buildPullTranslationsSummary({

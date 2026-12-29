@@ -15,7 +15,8 @@
 //                                  accessLevel, defaultBranch, files }] }. `files` is text by path,
 //                                  and makes the project. Without it, the project must exist.
 //     PUT  /tokens/{token}/mode    { "mode": "normal" | "expired" | "down" | "held" }
-//     GET  /projects/{path}        { id, branches, mergeRequests, hooks, deliveries }
+//     GET  /projects/{path}        { id, branches, commitMessages, mergeRequests, hooks,
+//                                  deliveries }. `commitMessages` has each branch's last one.
 //     GET  /projects/{path}/files?ref=<branch or commit>    every file, as text by path
 //     POST /projects/{path}/commits    { branch, message, files } from a colleague. A null text
 //                                  deletes the file. A new branch starts from the default one.
@@ -610,8 +611,19 @@ async function handleProjectControl(req, res, project, action, query) {
       project.mergeRequests.map((mergeRequest) => mergeRequestJson(project, mergeRequest)),
     );
     const branches = await git.branches(project.path);
+    const commitMessages = {};
+    for (const [branch, commit] of Object.entries(branches)) {
+      commitMessages[branch] = (await git.describeCommit(project.path, commit)).message.trim();
+    }
     const { id, hooks, deliveries } = project;
-    return send(res, 200, { id, branches, mergeRequests, hooks, deliveries });
+    return send(res, 200, {
+      id,
+      branches,
+      commitMessages,
+      mergeRequests,
+      hooks,
+      deliveries,
+    });
   }
   if (action === "files" && req.method === "GET") {
     const commit = await git.resolve(project.path, query.get("ref") ?? project.defaultBranch);

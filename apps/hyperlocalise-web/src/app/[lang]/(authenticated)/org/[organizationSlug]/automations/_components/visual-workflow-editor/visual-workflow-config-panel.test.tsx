@@ -465,6 +465,9 @@ describe("VisualWorkflowConfigPanel", () => {
 
     await user.type(paths, "x");
     expect(onChangeConfig.mock.calls.at(-1)?.[0].pathTemplate).toBe("x");
+
+    await user.type(screen.getByLabelText(/^Commit message/), "y");
+    expect(onChangeConfig.mock.calls.at(-1)?.[0].commitMessage).toBe("y");
   });
 
   it("offers Bitbucket as a content sync source with its language file path fields", async () => {

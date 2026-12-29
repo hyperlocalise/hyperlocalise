@@ -50,7 +50,7 @@ function writeError(error: GitLabApiError, what: "commit" | "review"): ContentSy
         code: "content_sync_provider_failed",
         message:
           what === "commit"
-            ? "GitLab refused the commit. The project's rules may require a commit message or branch name in a certain form, or the branch may be protected."
+            ? "GitLab refused the commit. The project's rules may require another commit message, which you can set in the sync's settings, or a branch name in a certain form. The branch may also be protected."
             : "GitLab refused the merge request. Merge requests may be turned off for this project, or its rules may refuse the branch.",
       };
     }
