@@ -172,16 +172,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "kvULP2fnaS",
     description: "Coalesce inline default input",
   },
-  moveCoalesceInputUp: {
-    defaultMessage: "Move value {index} up",
-    id: "rBsLPnxGVI",
-    description: "Move a Coalesce input earlier",
-  },
-  moveCoalesceInputDown: {
-    defaultMessage: "Move value {index} down",
-    id: "5Hth+Ot9Y5",
-    description: "Move a Coalesce input later",
-  },
   removeCoalesceInput: {
     defaultMessage: "Remove value {index}",
     id: "+YutChOmrJ",
@@ -273,16 +263,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "BHHt9+y7Na",
     description: "Remove a Create Object field",
   },
-  moveCreateObjectFieldUp: {
-    defaultMessage: "Move object field {index} up",
-    id: "8bubQShwFP",
-    description: "Move a Create Object field upward",
-  },
-  moveCreateObjectFieldDown: {
-    defaultMessage: "Move object field {index} down",
-    id: "nB3IXQfE4i",
-    description: "Move a Create Object field downward",
-  },
   mergeObjectsConflictReject: {
     defaultMessage: "Reject conflicts",
     id: "JlldqkR4C6",
@@ -312,16 +292,6 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Remove merge object {index}",
     id: "PV2k2eiaiP",
     description: "Remove a Merge Objects input",
-  },
-  moveMergeObjectsInputUp: {
-    defaultMessage: "Move merge object {index} up",
-    id: "gO4ZluW8Rk",
-    description: "Move a Merge Objects input upward",
-  },
-  moveMergeObjectsInputDown: {
-    defaultMessage: "Move merge object {index} down",
-    id: "gBrgYSI8np",
-    description: "Move a Merge Objects input downward",
   },
   translationAsSourceHint: {
     defaultMessage:
@@ -620,16 +590,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "NJNmXs5MqR",
     description: "Remove a Sequence execution output",
   },
-  moveSequenceOutputUp: {
-    defaultMessage: "Move output {index} up",
-    id: "OKuhgUJXOJ",
-    description: "Move a Sequence output upward",
-  },
-  moveSequenceOutputDown: {
-    defaultMessage: "Move output {index} down",
-    id: "exjYr2VS99",
-    description: "Move a Sequence output downward",
-  },
   mergeModeAll: {
     defaultMessage: "All selected paths",
     id: "JmHjqkDgSi",
@@ -659,16 +619,6 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Remove input {index}",
     id: "FdmB8M+qZc",
     description: "Remove a Merge execution input",
-  },
-  moveMergeInputUp: {
-    defaultMessage: "Move input {index} up",
-    id: "V99Pmv6BsN",
-    description: "Move a Merge input upward",
-  },
-  moveMergeInputDown: {
-    defaultMessage: "Move input {index} down",
-    id: "QugOsjCCw4",
-    description: "Move a Merge input downward",
   },
   humanApprovalReviewerType: {
     defaultMessage: "Reviewer type",
@@ -1349,16 +1299,6 @@ export const changingStepSettingsMessages = defineMessages({
     id: "w5MQavc77w",
     description: "Button that removes a pick assignee rule",
   },
-  pickAssigneeMoveRuleUp: {
-    defaultMessage: "Move rule {number} up",
-    id: "xDzNX/iyQu",
-    description: "Button that checks a pick assignee rule earlier",
-  },
-  pickAssigneeMoveRuleDown: {
-    defaultMessage: "Move rule {number} down",
-    id: "6kuZ6kPWkr",
-    description: "Button that checks a pick assignee rule later",
-  },
   pickAssigneeSearchPeople: {
     defaultMessage: "Search members",
     id: "ElbbeOt+Ym",
@@ -1678,6 +1618,11 @@ export const changingStepSettingsMessages = defineMessages({
     defaultMessage: "Add someone",
     id: "0QFOm4tJ8l",
     description: "Shown in a Pick assignee rule that lists nobody to give work to",
+  },
+  pickAssigneeRule: {
+    defaultMessage: "Rule {number}",
+    id: "Zxnd0abtGM",
+    description: "What the buttons that move a Pick assignee rule call it, when it has no name",
   },
   pickAssigneeEditRule: {
     defaultMessage: "Edit rule {number}",

@@ -14,6 +14,7 @@
  * What a glossary's settings change: which of two glossaries wins in a project, how new terms
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
+import { sortableListMessages } from "@/components/ui/sortable-list.messages";
 import { changedTextMessages } from "@/components/ui/changed-text.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -215,7 +216,7 @@ async function moveToTop(dialog: Locator, project: NativeProjectFixture, glossar
   expect(await showOrderButton(dialog, project).innerText()).toContain(place(2));
   await dialog
     .getByRole("button", {
-      name: uiText(projectsMessages.moveUp, { name: glossary.name }),
+      name: uiText(sortableListMessages.upNamed, { name: glossary.name }),
       exact: true,
     })
     .click();

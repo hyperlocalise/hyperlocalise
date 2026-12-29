@@ -12,47 +12,22 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { moveColumnIdInGroup } from "./column-order";
+import { orderInGroup } from "./column-order";
 
-describe("moveColumnIdInGroup", () => {
-  it("swaps within a group without crossing the other group", () => {
+describe("orderInGroup", () => {
+  it("leaves the other group where it is", () => {
     expect(
-      moveColumnIdInGroup(
-        ["priority", "context", "sprint", "component"],
-        ["sprint", "component"],
-        "sprint",
-        1,
-      ),
+      orderInGroup(["priority", "context", "sprint", "component"], ["component", "sprint"]),
     ).toEqual(["priority", "context", "component", "sprint"]);
   });
 
-  it("swaps interleaved group members in place", () => {
+  it("uses the places the group has among the others", () => {
     expect(
-      moveColumnIdInGroup(
-        ["priority", "sprint", "context", "component"],
-        ["sprint", "component"],
-        "sprint",
-        1,
-      ),
+      orderInGroup(["priority", "sprint", "context", "component"], ["component", "sprint"]),
     ).toEqual(["priority", "component", "context", "sprint"]);
   });
 
-  it("does not move past the edge of the displayed group", () => {
-    expect(
-      moveColumnIdInGroup(
-        ["priority", "context", "sprint", "component"],
-        ["sprint", "component"],
-        "sprint",
-        -1,
-      ),
-    ).toBeNull();
-    expect(
-      moveColumnIdInGroup(
-        ["priority", "owner_note", "context", "sprint"],
-        ["priority", "owner_note", "context"],
-        "context",
-        1,
-      ),
-    ).toBeNull();
+  it("leaves a column that was just removed in its place", () => {
+    expect(orderInGroup(["a", "gone", "b"], ["b", "a"])).toEqual(["b", "gone", "a"]);
   });
 });

@@ -55,7 +55,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const step = (index: number) => within(screen.getByRole("listitem", { name: `Step ${index}` }));
+const step = (index: number) => within(screen.getByRole("region", { name: `Step ${index}` }));
 
 async function choose(field: HTMLElement, option: RegExp) {
   await userEvent.click(field);

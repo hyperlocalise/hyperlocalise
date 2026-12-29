@@ -118,11 +118,14 @@ export function OptionRow({
  * it apart from what is above.
  */
 export function OptionSection({
+  start,
   title,
   value,
   actions,
   children,
 }: {
+  /** Before the title, such as the `SortableHandle` of a list that people put in order. */
+  start?: ReactNode;
   title: ReactNode;
   /** What the whole section is about, beside its title, such as an `OptionSelect`. */
   value?: ReactNode;
@@ -137,6 +140,7 @@ export function OptionSection({
       className="flex flex-col gap-1 border-t border-border pt-3 pb-1"
     >
       <div className="flex min-h-7 items-start gap-2">
+        {start}
         <div
           className={cn(
             "flex min-w-0 flex-1 flex-wrap items-center gap-x-1",

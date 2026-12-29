@@ -174,20 +174,6 @@ export function jobTemplateFormFromRecord(record: JobTemplateRecord): JobTemplat
   };
 }
 
-/** Moves a step up (-1) or down (+1); out-of-range moves leave the list as it is. */
-export function moveStep(
-  steps: readonly JobTemplateStepDraft[],
-  key: string,
-  direction: -1 | 1,
-): JobTemplateStepDraft[] {
-  const from = steps.findIndex((step) => step.key === key);
-  const to = from + direction;
-  if (from < 0 || to < 0 || to >= steps.length) return [...steps];
-  const next = [...steps];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
-
 /** A whole number of hours in range, `null` for an empty field, or `undefined` when invalid. */
 function parseHours(text: string, max: number): number | null | undefined {
   const trimmed = text.trim();

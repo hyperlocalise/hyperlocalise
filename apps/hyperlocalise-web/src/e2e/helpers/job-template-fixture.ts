@@ -14,6 +14,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
+import { sortableListMessages } from "@/components/ui/sortable-list.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
@@ -95,7 +96,7 @@ export function templateCard(templatesPage: Locator, name: string) {
 
 /** A step of the template dialog, by its number. */
 export function templateStep(dialog: Locator, index: number) {
-  return dialog.getByRole("listitem", {
+  return dialog.getByRole("region", {
     name: uiText(jobTemplateDialogMessages.stepHeading, { index }),
     exact: true,
   });
@@ -214,12 +215,11 @@ export async function clickStepButton(
   action: "moveUp" | "moveDown" | "removeStep",
   index: number,
 ) {
-  await dialog
-    .getByRole("button", {
-      name: uiText(jobTemplateDialogMessages[action], { index }),
-      exact: true,
-    })
-    .click();
+  const name =
+    action === "removeStep"
+      ? uiText(jobTemplateDialogMessages.removeStep, { index })
+      : uiPattern(sortableListMessages[action === "moveUp" ? "upNamed" : "downNamed"]);
+  await templateStep(dialog, index).getByRole("button", { name }).click();
 }
 
 /** Has a step of the template dialog given to one of these people automatically. */
