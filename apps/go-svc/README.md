@@ -1072,7 +1072,8 @@ days for the same thing stands, another person gets that one back.
 
 `/billing/auto-topup` is stored in Autumn, not here. It needs a paid plan that sells AI credit as a one-off
 prepaid item, at $1 for each dollar of credit (`409 auto_topup_unavailable`), and a saved card
-(`409 payment_method_required`). While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
+(`409 payment_method_required`). It can't be turned on while the web app has no `AUTUMN_WEBHOOK_SECRET`
+(`503 auto_topup_not_ready`), because Autumn's webhooks are what turns it off when each top-up fails. While it is on, the AI credit checks (`autumn.Client.CheckAICredit`) also let
 work start at an empty balance, because Autumn only tops up when usage is charged. They refuse again once Autumn
 pauses the top-ups after failed payments, or the monthly limit is reached.
 

@@ -123,8 +123,8 @@ export function useJobTableColumns({
 }
 
 /**
- * Jobs with a column for each of the workspace's own fields. Jobs sorted by a field are shown in the
- * order they come in, because the service sorts those.
+ * Jobs with a column for each of the workspace's own fields, the newest first until people sort them.
+ * Jobs sorted by a field are shown in the order they come in, because the service sorts those.
  */
 export function JobTable({
   jobs,
@@ -161,9 +161,11 @@ export function JobTable({
   const columns = useJobTableColumns({ showProject, now });
   const menuOf = useJobRowMenu({ renderJobLink, editing });
   const { sort } = fields.view;
-  const sorted = sort
-    ? sortJobs(jobs, { columnId: sort.fieldId, descending: sort.descending }, intl.locale)
-    : jobs;
+  const sorted = sortJobs(
+    jobs,
+    sort && { columnId: sort.fieldId, descending: sort.descending },
+    intl.locale,
+  );
   return (
     <FieldTable
       label={intl.formatMessage(messages.label)}

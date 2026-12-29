@@ -144,6 +144,7 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
   const [notice, setNotice] = useState<string | null>(null);
   const startInEditMode = store.startInEditMode;
   const listRef = useRef<HTMLDivElement>(null);
+  const scrollRestoredFor = useRef<string | null>(null);
   const requestIdRef = useRef(0);
   const apiQuery = tmEntryListStateToApiQuery(state);
   const filterKey = tmEntryListFilterKey(state);
@@ -229,13 +230,18 @@ export const WorkspaceMemoryEntries = observer(function WorkspaceMemoryEntries({
       }),
   });
 
+  // Only when the page opens: later loads, such as more entries, keep the place people scrolled to.
+  const hasLoaded = entriesQuery.isSuccess;
   useEffect(() => {
-    const stored = readTmEntryScrollOffset(tmEntryScrollStorageKey(memoryId));
-    if (stored === null || !listRef.current) {
+    if (!hasLoaded || !listRef.current || scrollRestoredFor.current === memoryId) {
       return;
     }
-    listRef.current.scrollTop = stored;
-  }, [memoryId, entriesQuery.dataUpdatedAt]);
+    scrollRestoredFor.current = memoryId;
+    const stored = readTmEntryScrollOffset(tmEntryScrollStorageKey(memoryId));
+    if (stored !== null) {
+      listRef.current.scrollTop = stored;
+    }
+  }, [memoryId, hasLoaded]);
 
   const entryPages = entriesQuery.data?.pages;
   // An entry can move between two steps, and then comes twice.
