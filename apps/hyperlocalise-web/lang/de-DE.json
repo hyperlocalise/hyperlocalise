@@ -32814,7 +32814,7 @@
     "defaultMessage": "Korrekturen werden überprüft."
   },
   "S7DZvtatya": {
-    "defaultMessage": "ICU-Plural · „{'count'}“ beibehalten"
+    "defaultMessage": "ICU-Plural · '{'count'}' beibehalten"
   },
   "S7HSqkwHTD": {
     "defaultMessage": "Diese Komponente hat keine Texteigenschaften, die übersetzt werden müssen."
@@ -41250,7 +41250,7 @@
     "defaultMessage": "Oben anheften"
   },
   "ZoDjPASN7M": {
-    "defaultMessage": "Ein Platzhalter wie „{name}“ fehlt oder ist zusätzlich vorhanden."
+    "defaultMessage": "Ein Platzhalter wie '{name}' fehlt oder ist zusätzlich vorhanden."
   },
   "ZoLN3lr7+v": {
     "defaultMessage": "Hyperlab"

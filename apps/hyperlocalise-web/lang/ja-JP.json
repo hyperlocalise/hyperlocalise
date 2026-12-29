@@ -54087,7 +54087,7 @@
     "defaultMessage": "保存する"
   },
   "lHddYv9C+f": {
-    "defaultMessage": "ホームページの<head>にこのタグを追加してください。"
+    "defaultMessage": "ホームページのhead要素にこのタグを追加してください。"
   },
   "lHdvBQ5B1/": {
     "defaultMessage": "近日公開予定"
@@ -62247,7 +62247,7 @@
     "defaultMessage": "翻訳"
   },
   "sZSpLe4vdi": {
-    "defaultMessage": "複数形の分岐と「{'count'}」トークンはソースと一致しています。"
+    "defaultMessage": "複数形の分岐と '{'count'}' トークンはソースと一致しています。"
   },
   "sZTDX7WIyx": {
     "defaultMessage": "{name}（APIキー）"

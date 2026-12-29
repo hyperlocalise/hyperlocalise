@@ -54087,7 +54087,7 @@
     "defaultMessage": "저장"
   },
   "lHddYv9C+f": {
-    "defaultMessage": "홈페이지의 <head>에 이 태그를 추가하세요."
+    "defaultMessage": "홈페이지의 head에 이 태그를 추가하세요."
   },
   "lHdvBQ5B1/": {
     "defaultMessage": "출시 예정"
@@ -67314,7 +67314,7 @@
     "defaultMessage": "제공자"
   },
   "xFt1TKRrap": {
-    "defaultMessage": "{from}–{total}개 중 {from}–{to}개"
+    "defaultMessage": "{total}개 중 {from}–{to}개"
   },
   "xFvWFYfmZH": {
     "defaultMessage": "오류 제거"

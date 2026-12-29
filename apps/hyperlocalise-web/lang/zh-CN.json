@@ -41250,7 +41250,7 @@
     "defaultMessage": "置顶"
   },
   "ZoDjPASN7M": {
-    "defaultMessage": "占位符（例如“{name}”）缺失或多余。"
+    "defaultMessage": "占位符（例如 '{name}'）缺失或多余。"
   },
   "ZoLN3lr7+v": {
     "defaultMessage": "Hyperlab"
@@ -62247,7 +62247,7 @@
     "defaultMessage": "translation"
   },
   "sZSpLe4vdi": {
-    "defaultMessage": "复数分支和 `{'count'}` 标记与源文本一致。"
+    "defaultMessage": "复数分支和 '{'count'}' 标记与源文本一致。"
   },
   "sZTDX7WIyx": {
     "defaultMessage": "{name}（API 密钥）"
