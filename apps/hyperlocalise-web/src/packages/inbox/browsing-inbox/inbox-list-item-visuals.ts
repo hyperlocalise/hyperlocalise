@@ -411,6 +411,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "auto_topup_failed":
+      return {
+        typeIcon: CoinsIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.autoTopupFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     case "plan_change_requested":
       return {
         typeIcon: CreditCardIcon,

@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
 import { AiCreditByFeatureCard } from "./ai-credit-by-feature-card";
+import { AutoTopupCard } from "./auto-topup-card";
 import { BillingNoticeView, BillingPageLoading, BillingPageView } from "./billing-page-view";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -91,6 +92,19 @@ const meta = {
         isLoading={false}
         isUnavailable={false}
         renderReportLink={(props) => <a {...props} href="#report" />}
+      />
+    ),
+    autoTopup: (
+      <AutoTopupCard
+        autoTopup={{
+          hasPaymentMethod: true,
+          paused: false,
+          settings: { enabled: true, thresholdUsd: 5, amountUsd: 20, monthlyLimitUsd: 100 },
+          chargedThisMonthUsd: 40,
+        }}
+        canManageBilling
+        onSave={fn(async () => {})}
+        onOpenPortal={fn(async () => {})}
       />
     ),
     usageSectionId: "plan-usage",

@@ -90,6 +90,8 @@ export type EmailNotificationItem = {
   openJobCount?: number | null;
   /** `plan_change_requested`: what is asked for. */
   planFeatureId?: string | null;
+  /** `auto_topup_failed`: an `AutoTopupFailure`. */
+  autoTopupFailure?: string | null;
   /** Source words of a task that is new to the reader. */
   wordCount?: number | null;
   dueAt?: string | null;

@@ -41,6 +41,7 @@ import {
 import { billingSettingsContentMessages as messages } from "@/packages/workspace/viewing-billing/billing.messages";
 
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
+import { BillingAutoTopup } from "./billing-auto-topup";
 
 const workspaceResourceFeatureIds = [
   autumnFeatureIds.seats,
@@ -206,6 +207,13 @@ function ConfiguredBillingSettingsPanel({
     }
   }
 
+  const openPortal = () =>
+    change(() =>
+      openCustomerPortal({
+        returnUrl: `${window.location.origin}/org/${organizationSlug}/settings/billing`,
+      }),
+    );
+
   function selectPlan(planId: string) {
     clientAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.checkoutStarted, {
       status: "started",
@@ -260,16 +268,17 @@ function ConfiguredBillingSettingsPanel({
       aiCreditByFeature={
         <BillingAiUsageCard organizationSlug={organizationSlug} cycleStart={cycleStart} />
       }
+      autoTopup={
+        <BillingAutoTopup
+          organizationSlug={organizationSlug}
+          canManageBilling={canManageBilling}
+          onOpenPortal={openPortal}
+        />
+      }
       usageSectionId={planUsageSectionId}
       plansSectionId={availablePlansSectionId}
       onViewPlans={() => scrollToBillingSection(availablePlansSectionId)}
-      onOpenPortal={() =>
-        change(() =>
-          openCustomerPortal({
-            returnUrl: `${window.location.origin}/org/${organizationSlug}/settings/billing`,
-          }),
-        )
-      }
+      onOpenPortal={openPortal}
       onSelectPlan={selectPlan}
       onCancelPlan={() => updatePlan("cancel_end_of_cycle")}
       onRestorePlan={() => updatePlan("uncancel")}

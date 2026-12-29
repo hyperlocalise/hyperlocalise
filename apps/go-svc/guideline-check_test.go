@@ -63,6 +63,10 @@ type recordingGuidelineMeter struct {
 	tokens     []autumn.TrackTokensRequest
 }
 
+func (m *recordingGuidelineMeter) CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error) {
+	return m.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &requiredUSD})
+}
+
 func (m *recordingGuidelineMeter) Check(_ context.Context, req autumn.CheckRequest) (autumn.CheckResponse, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

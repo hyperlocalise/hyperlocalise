@@ -195,6 +195,12 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where the workspace has no AI credit left, in the inbox list",
   },
+  autoTopupFailedType: {
+    defaultMessage: "Auto top-up failed",
+    id: "VEFrokTqwG",
+    description:
+      "Short label for the notification type where AI credit could not be topped up, in the inbox list",
+  },
   planRequestType: {
     defaultMessage: "Bigger plan wanted",
     id: "wMY54NqzxS",

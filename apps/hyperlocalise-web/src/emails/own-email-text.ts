@@ -126,6 +126,7 @@ export function sampleNotifications(
     proposalCount: 3,
     openJobCount: 3,
     planFeatureId: "seats",
+    autoTopupFailure: "payment_failed",
     wordCount,
     dueAt: dueIn(days * 24),
     previousDueAt: dueIn((days - 1) * 24),

@@ -50,6 +50,10 @@ type stubIrisMeter struct {
 	trackErr error
 }
 
+func (s *stubIrisMeter) CheckAICredit(ctx context.Context, organizationID string, requiredUSD float64) (autumn.CheckResponse, error) {
+	return s.Check(ctx, autumn.CheckRequest{CustomerID: organizationID, FeatureID: autumn.AITokens, RequiredBalance: &requiredUSD})
+}
+
 func (s *stubIrisMeter) Check(_ context.Context, req autumn.CheckRequest) (autumn.CheckResponse, error) {
 	if s.checkErr != nil {
 		return autumn.CheckResponse{}, s.checkErr

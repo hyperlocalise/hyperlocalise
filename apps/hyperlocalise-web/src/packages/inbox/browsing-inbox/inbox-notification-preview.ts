@@ -204,6 +204,8 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxBellMessages.aiCreditLow);
     case "ai_credit_used_up":
       return intl.formatMessage(inboxBellMessages.aiCreditUsedUp);
+    case "auto_topup_failed":
+      return intl.formatMessage(inboxBellMessages.autoTopupFailed);
     case "plan_change_requested":
       return formatPlanRequested(notification, intl);
     case "webhook_stopped":
