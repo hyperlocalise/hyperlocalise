@@ -824,7 +824,7 @@ export function MyJobs({
           : label,
       icon:
         countAttentionJobs(jobs, view, now) > 0 ? (
-          <WarningIcon weight="fill" className="size-4 text-warning-foreground" aria-hidden />
+          <WarningIcon weight="fill" className="size-4 text-warning" aria-hidden />
         ) : undefined,
     };
   };
