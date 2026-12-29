@@ -28,6 +28,8 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
+import { tmEntryScrollStorageKey, writeTmEntryScrollOffset } from "../store/tm-entry-list-state";
+
 import { WorkspaceMemoryEntries } from "./workspace-memory-entries";
 
 const navigation = vi.hoisted(() => ({
@@ -357,18 +359,24 @@ describe("WorkspaceMemoryEntries", () => {
       },
     );
 
+    writeTmEntryScrollOffset(tmEntryScrollStorageKey("mem_1"), 200);
     renderExplorer();
 
     await waitFor(() => {
       expect(screen.getByText("First page")).toBeInTheDocument();
     });
 
+    const list = screen.getByRole("table").parentElement!;
+    expect(list.scrollTop).toBe(200);
+    list.scrollTop = 900;
     await user.click(screen.getByRole("button", { name: "Show 1 more" }));
 
     await waitFor(() => {
       expect(screen.getByText("Second page")).toBeInTheDocument();
     });
     expect(screen.getByText("First page")).toBeInTheDocument();
+    // It stays where people scrolled to, not where they last opened an entry.
+    expect(list.scrollTop).toBe(900);
     expect(screen.queryByRole("button", { name: /^Show/ })).not.toBeInTheDocument();
   });
 

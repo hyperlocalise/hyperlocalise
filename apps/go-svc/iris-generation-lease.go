@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 )
 
@@ -71,6 +72,13 @@ func (api *irisGenerationAPI) acquireRunLease(ctx context.Context, jobID string)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				background.LogPanic(renewCtx, "iris_generation_lease_renew", recovered, "job_id", jobID)
+				// Nothing renews the lease any more, so another instance will take the job.
+				lease.lose()
+			}
+		}()
 		lease.keepRenewing(renewCtx)
 	}()
 	lease.stopRenewing = func() {
@@ -139,6 +147,14 @@ func (l *irisRunLease) confirm(ctx context.Context) bool {
 	slog.WarnContext(ctx, "iris_generation_lease_lost", "job_id", l.jobID, "error", err)
 	l.end(errIrisLeaseLost)
 	return false
+}
+
+// lose stops the run before it saves anything.
+func (l *irisRunLease) lose() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.lost = true
+	l.end(errIrisLeaseLost)
 }
 
 func (l *irisRunLease) isLost() bool {
