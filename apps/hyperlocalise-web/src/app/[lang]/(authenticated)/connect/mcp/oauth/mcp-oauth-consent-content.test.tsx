@@ -71,12 +71,14 @@ describe("McpOauthConsentContent", () => {
     expect(organizationId).toBe("org_acme");
   });
 
-  it("can only be denied without a workspace", () => {
-    renderConsent({ workspaces: [] });
+  it("only offers the way back without a workspace", () => {
+    const { form } = renderConsent({ workspaces: [] });
 
     expect(screen.getByText(/You have no workspace/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Allow access" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Deny" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Deny" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Go back to claude.ai" })).toBeTruthy();
+    expect(form?.getAttribute("action")).toBe("/mcp/deny?state=1");
   });
 
   it("explains an expired request without a form", () => {

@@ -54,6 +54,12 @@ export const mcpOauthConsentMessages = defineMessages({
     id: "EdD4PoUlt2",
     description: "Empty state on the MCP consent page when the person has no workspace to connect",
   },
+  goBack: {
+    defaultMessage: "Go back to {host}",
+    id: "X6Uk6z690v",
+    description:
+      "Button on the MCP consent page when there is no workspace to connect. host is the address of the app, such as claude.ai",
+  },
   permissionsTitle: {
     defaultMessage: "The app will be able to",
     id: "NuxjmiafNP",

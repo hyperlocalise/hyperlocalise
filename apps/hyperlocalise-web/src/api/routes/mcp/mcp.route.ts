@@ -3274,8 +3274,8 @@ export function createMcpRoutes(
 
       return c.redirect(signInUrl.toString(), 302);
     })
-    // The consent page (`/connect/mcp/oauth`) posts here.
     .post("/mcp/consent", validateAuthorizationQuery, async (c) => {
+      // The consent page (`/connect/mcp/oauth`) posts here.
       const authRequest = readSignedMcpRequest(
         getCookie(c, MCP_AUTH_REQUEST_COOKIE),
         c.req.valid("query"),

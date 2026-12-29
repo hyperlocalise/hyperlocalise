@@ -118,7 +118,7 @@ export function OauthConsentCard({
             {title}
           </Title>
           {description ? (
-            <Text size="small" tone="subtle">
+            <Text size="small" tone="subtle" wrapStyle="pretty">
               {description}
             </Text>
           ) : null}

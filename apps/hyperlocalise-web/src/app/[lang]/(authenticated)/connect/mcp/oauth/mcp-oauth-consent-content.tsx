@@ -77,30 +77,25 @@ export function McpOauthConsentContent({
         )
       }
     >
-      {request ? (
+      {request && workspaces.length > 0 ? (
         <form method="post" action={request.allowAction} className="mt-6 flex flex-col gap-4">
-          {workspaces.length > 0 ? (
-            <>
-              <OauthConsentWorkspaceField
-                workspaces={workspaces}
-                defaultOrganizationId={defaultOrganizationId}
-                label={<FormattedMessage {...mcpOauthConsentMessages.workspaceLabel} />}
-                singleLabel={<FormattedMessage {...mcpOauthConsentMessages.singleWorkspaceLabel} />}
-              />
-              <OauthConsentPermissions
-                title={<FormattedMessage {...mcpOauthConsentMessages.permissionsTitle} />}
-                permissions={PERMISSIONS}
-                note={<FormattedMessage {...mcpOauthConsentMessages.roleNote} />}
-              />
-            </>
-          ) : null}
+          <OauthConsentWorkspaceField
+            workspaces={workspaces}
+            defaultOrganizationId={defaultOrganizationId}
+            label={<FormattedMessage {...mcpOauthConsentMessages.workspaceLabel} />}
+            singleLabel={<FormattedMessage {...mcpOauthConsentMessages.singleWorkspaceLabel} />}
+          />
+
+          <OauthConsentPermissions
+            title={<FormattedMessage {...mcpOauthConsentMessages.permissionsTitle} />}
+            permissions={PERMISSIONS}
+            note={<FormattedMessage {...mcpOauthConsentMessages.roleNote} />}
+          />
 
           <Row spacing="1u" alignX="center" wrap="wrap" constrainChildren={false}>
-            {workspaces.length > 0 ? (
-              <Button type="submit">
-                <FormattedMessage {...mcpOauthConsentMessages.allow} />
-              </Button>
-            ) : null}
+            <Button type="submit">
+              <FormattedMessage {...mcpOauthConsentMessages.allow} />
+            </Button>
             <Button type="submit" variant="outline" formAction={request.denyAction}>
               <FormattedMessage {...mcpOauthConsentMessages.deny} />
             </Button>
@@ -113,6 +108,18 @@ export function McpOauthConsentContent({
               />
             </Text>
           </Box>
+        </form>
+      ) : null}
+
+      {/* Nothing to allow or deny, so the only way on is back. The app hears that it got no access. */}
+      {request && workspaces.length === 0 ? (
+        <form method="post" action={request.denyAction} className="mt-6 wrap-anywhere">
+          <Button type="submit" width="full" height="content">
+            <FormattedMessage
+              {...mcpOauthConsentMessages.goBack}
+              values={{ host: request.returnHost }}
+            />
+          </Button>
         </form>
       ) : null}
     </OauthConsentCard>
