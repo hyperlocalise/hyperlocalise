@@ -121,6 +121,7 @@ describe("fetchCatSegmentValidation", () => {
             "punctuation_mismatch",
             "unreachable_plural_case",
             "stray_text",
+            "tag_spaces",
           ],
         }),
       }),
@@ -439,6 +440,7 @@ describe("fetchCatSegmentValidation", () => {
         "punctuation_mismatch",
         "unreachable_plural_case",
         "stray_text",
+        "tag_spaces",
       ],
     });
   });
@@ -475,6 +477,7 @@ describe("fetchCatSegmentValidation", () => {
         "punctuation_mismatch",
         "unreachable_plural_case",
         "stray_text",
+        "tag_spaces",
       ],
     });
   });
@@ -513,6 +516,7 @@ describe("fetchCatSegmentValidation", () => {
         "punctuation_mismatch",
         "unreachable_plural_case",
         "stray_text",
+        "tag_spaces",
       ],
     });
   });

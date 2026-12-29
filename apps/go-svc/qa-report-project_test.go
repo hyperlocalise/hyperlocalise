@@ -31,9 +31,11 @@ func TestValidQaPolicyDefaultsUnreachablePlural(t *testing.T) {
 	}
 	delete(checks, "unreachable_plural_case")
 	delete(checks, "stray_text")
+	delete(checks, "tag_spaces")
 	require.True(t, validQaPolicy(checks))
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["unreachable_plural_case"])
 	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["stray_text"])
+	require.Equal(t, qaCheckSetting{Enabled: true, Severity: "warning"}, checks["tag_spaces"])
 
 	checks["unreachable_plural_case"] = qaCheckSetting{Enabled: true, Severity: "error"}
 	require.True(t, validQaPolicy(checks))
@@ -511,6 +513,7 @@ func TestPatchProjectQaSettingsKeepsNewerChecksForOlderApps(t *testing.T) {
 	off := qaCheckSetting{Enabled: false, Severity: "warning"}
 	for checkType, byDefault := range map[string]qaCheckSetting{
 		"grammar": off, "unedited_match": off, "stray_text": {Enabled: true, Severity: "warning"},
+		"tag_spaces": {Enabled: true, Severity: "warning"},
 	} {
 		t.Run(checkType, func(t *testing.T) { testKeepsCheckForOlderApps(t, checkType, byDefault) })
 	}

@@ -20,6 +20,7 @@ import {
   qaLengthFinding,
   qaMqmFindings,
   qaStrayTextFindings,
+  qaTagSpacesFindings,
   qaWorkspaceFindings,
 } from "./qa-findings.fixture";
 import { QaFindingsTable } from "./qa-findings-table";
@@ -101,6 +102,21 @@ export const StrayText: Story = {
     await expect(
       await canvas.findByRole("complementary", { name: "QA issue details" }),
     ).toHaveTextContent("Han characters");
+  },
+};
+
+/** A space beside a tag that the translation dropped, and two that it added. */
+export const SpacesAroundTags: Story = {
+  args: {
+    findings: qaTagSpacesFindings,
+    total: qaTagSpacesFindings.length,
+    shownCount: qaTagSpacesFindings.length,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /billing\.upgrade\.note/ }));
+    await expect(
+      await canvas.findByRole("complementary", { name: "QA issue details" }),
+    ).toHaveTextContent("missing space before <link>");
   },
 };
 

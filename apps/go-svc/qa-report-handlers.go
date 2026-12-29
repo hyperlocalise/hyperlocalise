@@ -61,7 +61,7 @@ var (
 		"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 		"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 		"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
-		"custom_check": {}, "grammar": {}, "unedited_match": {}, "stray_text": {},
+		"custom_check": {}, "grammar": {}, "unedited_match": {}, "stray_text": {}, "tag_spaces": {},
 		qaReviewerAnnotationCheckType: {},
 	}
 	translationQaSeverities = map[string]struct{}{"error": {}, "warning": {}}

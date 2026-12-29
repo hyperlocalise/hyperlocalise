@@ -25,6 +25,11 @@
               "who": "Translator"
             },
             { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
+            {
+              "id": "qa.check.tag-space",
+              "title": "Spaces around tags match the source",
+              "who": "Translator"
+            },
             { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
             {
               "id": "qa.check.grammar",

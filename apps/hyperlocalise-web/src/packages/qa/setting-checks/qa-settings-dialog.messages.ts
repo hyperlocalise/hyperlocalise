@@ -277,6 +277,12 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "T3oTI3Prix",
     description: "One-line help for the leading and trailing whitespace QA check",
   },
+  check_tag_spaces: {
+    defaultMessage: "A space beside a tag such as '<b>' is missing or extra.",
+    id: "TLGTwtnyTG",
+    description:
+      "One-line help for the QA check of spaces around tags. Keep <b> as an example tag.",
+  },
   check_placeholder_mismatch: {
     defaultMessage: "A placeholder such as '{name}' is missing or extra.",
     id: "ZoDjPASN7M",

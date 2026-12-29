@@ -132,6 +132,7 @@ describe("validateQaPageInSandbox", () => {
     };
     expect(policy.checks.guideline).toEqual({ enabled: true, severity: "warning" });
     expect(policy.checks).not.toHaveProperty("stray_text");
+    expect(policy.checks).not.toHaveProperty("tag_spaces");
   });
 
   it("sends case-sensitive words only when used, so an older CLI accepts the policy", async () => {

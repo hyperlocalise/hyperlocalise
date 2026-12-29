@@ -32,6 +32,7 @@ Each check is enabled or disabled and has severity `error` or `warning`. The def
 | `character_case_mismatch` | warning, disabled | The first letter's capitalization differs from the source for Latin-script locales `en`, `de`, `es`, `fr`, `it`, `nl`, `pt`, `sv`, `no`, and `da` |
 | `unreachable_plural_case` | warning | The target keeps a `plural` or `selectordinal` category that the locale never selects |
 | `stray_text` | warning | The target has letters from a writing system that neither the target language nor the source uses, notes or marks a model left behind, broken characters, or one symbol over and over |
+| `tag_spaces` | warning | A space beside a tag such as `<b>` is missing or extra compared with the source. French punctuation spaces and languages without spaces between words are taken into account |
 | `guideline` | warning, disabled | Accepted so a project policy stays valid. Severity may be `error` or `warning`. `validate` does not run it. The editor and a project QA scan check translations against guideline documents when the project turns this on |
 
 Spelling runs when `hunspell` is on `PATH` and the locale dictionary is installed. Set `DICPATH` to the dictionary directory, or install the dictionaries under `/usr/share/hunspell`. Otherwise the result lists `spelling` under `skippedChecks`, and text output prints a `skipped spelling` line. Skipped checks leave the exit code unchanged. Each segment reports up to five distinct misspelled words.
@@ -42,7 +43,7 @@ Spelling runs when `hunspell` is on `PATH` and the locale dictionary is installe
 
 `--policy-file` loads a JSON policy. Omit it to use the defaults in the table above.
 
-The file must set `"version": 1` and include the checks in the table above. `unreachable_plural_case` and `stray_text` may be omitted; the command then enables them as warnings. `guideline` may be omitted; the command then disables it as a warning. `whitespace_mismatch` may be omitted; the command then turns it on or off as `format` is, as a warning. Severity is `error` or `warning` for every check, including `guideline`. Unknown fields are rejected.
+The file must set `"version": 1` and include the checks in the table above. `unreachable_plural_case`, `stray_text` and `tag_spaces` may be omitted; the command then enables them as warnings. `guideline` may be omitted; the command then disables it as a warning. `whitespace_mismatch` may be omitted; the command then turns it on or off as `format` is, as a warning. Severity is `error` or `warning` for every check, including `guideline`. Unknown fields are rejected.
 
 ```json
 {
@@ -63,7 +64,8 @@ The file must set `"version": 1` and include the checks in the table above. `unr
     "unreachable_plural_case": { "enabled": true, "severity": "warning" },
     "guideline": { "enabled": false, "severity": "warning" },
     "whitespace_mismatch": { "enabled": true, "severity": "warning" },
-    "stray_text": { "enabled": true, "severity": "warning" }
+    "stray_text": { "enabled": true, "severity": "warning" },
+    "tag_spaces": { "enabled": true, "severity": "warning" }
   },
   "glossaryTerms": [
     {
