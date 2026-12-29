@@ -111,6 +111,52 @@ describe("runGoSvcAiEngineAction", () => {
     expect((await run("disconnect_key", { provider: "deepl" })).status).toBe(404);
   });
 
+  it("translates an eval's strings with the workspace's own engine", async () => {
+    const answers = vi.fn(async (...[url, init]: Parameters<typeof fetch>) => {
+      const sent = new Request(url, init);
+      if (!sent.url.includes("/v2/translate")) {
+        return Response.json([
+          { lang: "EN", usable_as_source: true, usable_as_target: true },
+          { lang: "DE", usable_as_source: true, usable_as_target: true },
+        ]);
+      }
+      const { text } = (await sent.json()) as { text: string[] };
+      return text[0] === "Too much"
+        ? new Response("{}", { status: 456 })
+        : Response.json({ translations: [{ text: `de ${text[0]}` }] });
+    });
+    vi.stubGlobal("fetch", answers);
+    const { run } = await workspace();
+    const request = {
+      model: "deepl/deepl",
+      sourceLocale: "en-US",
+      targetLocale: "de-DE",
+      texts: ["Hello", "Too much"],
+    };
+    expect(await run("translate", request)).toMatchObject({
+      status: 404,
+      body: { error: "provider_credential_not_found" },
+    });
+    await run("connect_key", { provider: "deepl", apiKey: "deepl-key:fx" });
+    expect(await run("translate", request)).toEqual({
+      status: 200,
+      body: {
+        result: { translations: [{ text: "de Hello" }, { cause: "provider_quota_exhausted" }] },
+      },
+    });
+    // Without texts it only says whether the engine can be used.
+    expect(await run("translate", { ...request, texts: [], userId: "" })).toMatchObject({
+      status: 200,
+    });
+    expect(await run("translate", { ...request, targetLocale: "xh" })).toMatchObject({
+      status: 422,
+      body: { error: "model_language_unsupported" },
+    });
+    // Lara runs on our account, so it needs the flag.
+    expect((await run("translate", { ...request, model: "lara/lara" })).status).toBe(403);
+    expect((await run("translate", { ...request, model: "openai/gpt-6-luna" })).status).toBe(400);
+  });
+
   it("says in plain words when a provider refuses a key", async () => {
     vi.stubGlobal(
       "fetch",

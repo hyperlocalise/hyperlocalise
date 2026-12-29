@@ -18,6 +18,17 @@ export const evalModelsMessages = defineMessages({
     id: "zYkONoq/tq",
     description: "Group of AI models that file translation can use without a key of one's own",
   },
+  engines: {
+    defaultMessage: "Translation engines",
+    id: "tYyuZiQ1lD",
+    description:
+      "Group of machine translation engines, such as Lara and DeepL, in a list of models",
+  },
+  enginesNote: {
+    defaultMessage: "These get the text alone, without your prompt, glossary or examples.",
+    id: "8oJnE48/nv",
+    description: "Under a group of machine translation engines, such as Lara and DeepL",
+  },
   needsKey: {
     defaultMessage:
       "You can try these here. To translate files with them, add your own {company} key.",

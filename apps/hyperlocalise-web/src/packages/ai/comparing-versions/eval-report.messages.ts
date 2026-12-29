@@ -232,6 +232,11 @@ export const evalReportMessages = defineMessages({
     id: "HfxILDUvWy",
     description: "Row: the prompt of a version",
   },
+  noPrompt: {
+    defaultMessage: "None. It gets the text alone",
+    id: "qZkyeDWgQR",
+    description: "The prompt of a version that is a translation engine, such as DeepL",
+  },
   standardPrompt: {
     defaultMessage: "Same as in file translation",
     id: "dfZjxmSSi8",
@@ -333,6 +338,17 @@ export const evalReportMessages = defineMessages({
     defaultMessage: "It stopped making progress.",
     id: "S4cRI0KleM",
     description: "Why an eval failed",
+  },
+  engine_unavailable: {
+    defaultMessage: "The workspace can't use this translation engine. Check its key in AI engine.",
+    id: "o2pKoGTwFC",
+    description:
+      "Why an eval failed. A translation engine, such as DeepL, has no working key. AI engine is a page of the app",
+  },
+  model_language_unsupported: {
+    defaultMessage: "The translation engine doesn't support this language.",
+    id: "ramd2u0lwF",
+    description: "Why an eval failed. A translation engine is a service such as DeepL",
   },
   call_limit_reached: {
     defaultMessage: "It needed more AI calls than it was allowed.",

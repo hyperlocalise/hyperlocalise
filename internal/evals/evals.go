@@ -34,6 +34,9 @@ const (
 	CodeCallLimit        = "call_limit_reached"
 	CodeNoAnswer         = "no_answer"
 	CodeJudgeUnreadable  = "judge_unreadable"
+	// CodeEngineUnavailable means that the workspace has no key for the engine, or may not use it.
+	CodeEngineUnavailable = "engine_unavailable"
+	CodeEngineLanguage    = "model_language_unsupported"
 )
 
 // Winner of a pair.

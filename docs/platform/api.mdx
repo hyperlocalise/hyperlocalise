@@ -902,6 +902,8 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/evals" \
 | `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt` (replaces ours; file translation cannot use it), `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10; file translation sends up to 3) and `name` |
 | `judgeModel` | The model that picks the better translation. It must come from another provider than both versions' models. Optional |
 
+A `model` is an AI model, such as `google/gemini-3.8-flash`, or a translation engine your workspace can use: `deepl/deepl` and `google_translate/google-translate` with your own key, or `lara/lara` and `lara/lara-think-low` where Lara is on. Engines get the text alone, so they take no `prompt`, `instructions` or `exampleCount`, and cannot be the judge.
+
 Without `prompt`, a version uses the prompt of file translation jobs. Change one thing at a time, the model or the prompt, so that the result says what made the difference.
 
 The answer is `202` with the `eval`. A workspace may have 3 evals at work at once; one more returns `409 too_many_evals`. If a request gets no answer, list your evals before you send it again, because each request starts a new one.

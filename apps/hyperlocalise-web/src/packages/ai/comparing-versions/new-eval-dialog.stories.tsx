@@ -183,6 +183,32 @@ export const ModelInUse: Story = {
   },
 };
 
+/** The workspace translates with DeepL. An engine takes no prompt, so prompts start with our model. */
+export const EngineInUse: Story = {
+  args: {
+    engines: [
+      {
+        key: "engines",
+        label: "Translation engines",
+        models: [{ key: "deepl/deepl", name: "DeepL", provider: "deepl", source: "byok" }],
+      },
+    ],
+    modelInUse: () => "deepl/deepl",
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Current/ })).toHaveTextContent("DeepL"),
+    );
+    await expect(screen.getByText("Prompt of GPT-6 Astra")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Prompts" }));
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^Model/ })).toHaveTextContent("GPT-6 Luna"),
+    );
+  },
+};
+
 export const SameModel: Story = {
   args: { startModels: { baseline: "openai/gpt-6-luna", candidate: "openai/gpt-6-luna" } },
   play: async ({ userEvent }) => {

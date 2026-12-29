@@ -224,6 +224,17 @@ export const Failed: Story = {
   },
 };
 
+/** The workspace removed its key for DeepL before the eval began. */
+export const EngineUnavailable: Story = {
+  args: {
+    loaded: report({ status: "failed", failureCode: "engine_unavailable", summary: null }),
+    children: null,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/can't use this translation engine/)).toBeInTheDocument();
+  },
+};
+
 export const Loading: Story = { args: { loaded: undefined, children: null } };
 
 export const NotLoaded: Story = {

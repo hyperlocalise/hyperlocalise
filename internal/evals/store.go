@@ -27,22 +27,24 @@ type store struct{ pool *pgxpool.Pool }
 type run struct {
 	ID             string
 	OrganizationID string
-	ProjectID      string
-	TestSetID      string
-	SourceLocale   string
-	TargetLocale   string
-	Status         string
-	JudgeModel     string
-	Context        RunContext
-	Baseline       Version
-	Candidate      Version
+	// CreatedBy is empty once the person is gone.
+	CreatedBy    string
+	ProjectID    string
+	TestSetID    string
+	SourceLocale string
+	TargetLocale string
+	Status       string
+	JudgeModel   string
+	Context      RunContext
+	Baseline     Version
+	Candidate    Version
 }
 
 func (s store) loadRun(ctx context.Context, runID string) (run, bool, error) {
 	var r run
 	var rawContext []byte
 	err := s.pool.QueryRow(ctx, `
-select r.id::text, r.organization_id::text, r.project_id, r.test_set_id::text, s.source_locale, s.target_locale,
+select r.id::text, r.organization_id::text, coalesce(r.created_by_user_id::text, ''), r.project_id, r.test_set_id::text, s.source_locale, s.target_locale,
   r.status, r.judge_model, r.context,
   b.id::text, b.model, coalesce(b.base_prompt, ''), b.instructions, b.example_count,
   c.id::text, c.model, coalesce(c.base_prompt, ''), c.instructions, c.example_count
@@ -51,7 +53,7 @@ join eval_test_sets s on s.id = r.test_set_id
 join eval_versions b on b.id = r.baseline_version_id
 join eval_versions c on c.id = r.candidate_version_id
 where r.id = $1::uuid`, runID).Scan(
-		&r.ID, &r.OrganizationID, &r.ProjectID, &r.TestSetID, &r.SourceLocale, &r.TargetLocale,
+		&r.ID, &r.OrganizationID, &r.CreatedBy, &r.ProjectID, &r.TestSetID, &r.SourceLocale, &r.TargetLocale,
 		&r.Status, &r.JudgeModel, &rawContext,
 		&r.Baseline.ID, &r.Baseline.Model, &r.Baseline.BasePrompt, &r.Baseline.Instructions, &r.Baseline.ExampleCount,
 		&r.Candidate.ID, &r.Candidate.Model, &r.Candidate.BasePrompt, &r.Candidate.Instructions, &r.Candidate.ExampleCount,

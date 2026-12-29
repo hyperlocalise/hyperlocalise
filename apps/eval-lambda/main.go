@@ -30,6 +30,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	secretstore "github.com/hyperlocalise/hyperlocalise/internal/secretsmanager"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -101,7 +102,9 @@ func main() {
 		worker: &evals.Worker{
 			Pool:      pool,
 			Translate: tool.Translate,
-			Autumn:    autumnClient,
+			// Lara, DeepL and Google Translate. Without the address, runs with them are refused.
+			Engine: evals.WebEngine(webworkflow.Client{BaseURL: webworkflow.BaseURLFromEnv(), CookiePassword: cookiePassword}),
+			Autumn: autumnClient,
 			Guidelines: &promptctx.GuidelineClient{
 				BaseURL:      guidelineBaseURL,
 				ServiceToken: promptctx.ServiceToken(cookiePassword),

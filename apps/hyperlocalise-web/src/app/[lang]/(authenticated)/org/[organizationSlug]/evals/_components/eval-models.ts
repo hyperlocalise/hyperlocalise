@@ -19,10 +19,15 @@ import {
   choiceProviderLabel,
   defaultChoice,
   gatewayId,
+  machineTranslationChoiceFor,
+  machineTranslationModelId,
   isMachineTranslationChoice,
   managedModels,
+  ownKeyMachineTranslationChoice,
   translationModelFor,
   type LlmModelChoice,
+  type MachineTranslationChoice,
+  type ModelChoice,
   type ModelPreferences,
 } from "@/lib/providers/shared/model-preferences";
 import type { LlmProvider } from "@/lib/database/types";
@@ -31,6 +36,7 @@ import type { ModelGroup, ModelOption } from "@/packages/ai/choosing-models/mode
 import { evalModelsMessages as messages } from "./eval-models.messages";
 
 type ConnectedSettings = Pick<ModelSettings, "connections">;
+type EngineSettings = Pick<ModelSettings, "machineTranslationEngines" | "engineConnections">;
 
 const PROVIDERS = Object.keys(llmProviderContentEditoralog) as LlmProvider[];
 const MANAGED: LlmModelChoice[] = managedModels.map((model) => ({ ...model, source: "managed" }));
@@ -78,27 +84,67 @@ export function evalModelGroups(
   ];
 }
 
+/** The translation engines that the workspace can use: Lara, and those it has a key for. */
+function engineChoices(settings: EngineSettings): MachineTranslationChoice[] {
+  return [
+    ...settings.machineTranslationEngines.map((engine) => ({
+      ...engine,
+      source: "managed" as const,
+    })),
+    ...settings.engineConnections.map(({ provider }) => ownKeyMachineTranslationChoice(provider)),
+  ];
+}
+
+/** The engines an eval can compare. A key of the workspace's own pays for DeepL and Google Translate. */
+export function evalEngineGroups(
+  { formatMessage: t }: Pick<IntlShape, "formatMessage">,
+  settings: EngineSettings | undefined,
+): ModelGroup[] {
+  const choices = settings ? engineChoices(settings) : [];
+  if (choices.length === 0) return [];
+  return [
+    {
+      key: "engines",
+      label: t(messages.engines),
+      models: choices.map((choice) => ({
+        key: machineTranslationModelId(choice),
+        name: formatModelName(choice.id),
+        provider: choice.provider,
+        source: choice.source,
+      })),
+      note: t(messages.enginesNote),
+    },
+  ];
+}
+
 /**
  * What to save so that file translation uses a model of an eval. `choice` is null when that needs a
  * key the workspace doesn't have. Undefined for a model that people can't choose for files.
  */
 export function fileTranslationChoice(
   key: string,
-  settings: ConnectedSettings,
-): { choice: LlmModelChoice | null; provider: LlmProvider } | undefined {
+  settings: ConnectedSettings & EngineSettings,
+): { choice: ModelChoice | null; provider: ModelChoice["provider"] } | undefined {
+  const engine = machineTranslationChoiceFor(key);
+  if (engine) {
+    const isReady = engineChoices(settings).some((choice) => choice.id === engine.id);
+    // Lara takes no key, so without it there is nothing for people to do.
+    if (!isReady && engine.source === "managed") return undefined;
+    return { choice: isReady ? engine : null, provider: engine.provider };
+  }
   const choice = [...MANAGED, ...OWN_KEY].find((model) => gatewayId(model) === key);
   if (!choice) return undefined;
   const isReady = choice.source === "managed" || hasKey(settings, choice.provider);
   return { choice: isReady ? choice : null, provider: choice.provider };
 }
 
-/** The key of the model that a workspace translates a language with, unless that is no LLM. */
+/** The key of the model or engine that a workspace translates a language with. */
 export function modelInUse(
   preferences: Pick<ModelPreferences, "translation" | "translationByLocale">,
   locale: string,
-): string | undefined {
+): string {
   const choice = translationModelFor(preferences, locale);
-  return isMachineTranslationChoice(choice) ? undefined : gatewayId(choice);
+  return isMachineTranslationChoice(choice) ? machineTranslationModelId(choice) : gatewayId(choice);
 }
 
 /** Today's default against the next model of our own list. */

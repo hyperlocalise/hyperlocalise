@@ -63,11 +63,12 @@ The eval worker compares two models or prompts on a project's own approved trans
 - An EventBridge schedule that invokes the same function every few minutes.
 - Lambda environment:
   - `EVAL_QUEUE_URL`, and `GO_SVC_BASE_URL` for guidelines.
+  - `HYPERLOCALISE_WEB_INTERNAL_URL`, the web app that translates with Lara, DeepL and Google Translate. It holds their keys. Without the variable, evals of these engines fail and say that the engine can't be used.
   - `DATABASE_URL_SECRET_ARN`, `DATABASE_SECRET_KEY` and `DATABASE_POOLER_SECRET_KEY`.
   - `AI_GATEWAY_ARN` and `AI_GATEWAY_KEY`, `AUTUMN_API_KEY_ARN` and `AUTUMN_API_KEY_KEY`, `WORKOS_COOKIE_PASSWORD_ARN` and `WORKOS_COOKIE_PASSWORD_KEY`.
   - Optional: `EVAL_CONCURRENCY` (calls at once to each version's model, 8) and `EVAL_MAX_RECEIVES` (3, the queue's `maxReceiveCount`).
 
-The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0348_eval_service`, `0383_eval_reference_origin`, `0384_eval_judge_reason` and `0385_eval_batches` must run before go-svc, public-api and the function are deployed. Deploy the function before go-svc and the web app: an older function never starts the languages that wait for their turn. Only workspaces with the `workspace-evals` flag on can use evals.
+The function must exist before the first `prod` deploy, or its deploy job fails. Migrations `0348_eval_service`, `0383_eval_reference_origin`, `0384_eval_judge_reason` and `0385_eval_batches` must run before go-svc, public-api and the function are deployed. Deploy the function before go-svc and the web app: an older function never starts the languages that wait for their turn. Evals of translation engines work once the web app is deployed too. Only workspaces with the `workspace-evals` flag on can use evals.
 
 Decision record: [Eval service](https://github.com/hyperlocalise/hyperlocalise/blob/main/docs/adr/2026-12-25-eval-service-design.md).
 
