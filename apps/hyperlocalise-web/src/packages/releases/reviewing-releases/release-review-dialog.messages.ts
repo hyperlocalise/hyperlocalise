@@ -75,14 +75,14 @@ export const releaseReviewDialogMessages = defineMessages({
   },
   blockedNoEnabledLocales: {
     defaultMessage:
-      "Every language in this release is turned off. Turn one on in the Delivery tab before releasing.",
-    id: "RONj4rFXqs",
+      "Every language in this release is turned off. Turn one on in the distribution's Languages before releasing.",
+    id: "cgp3HBqRHZ",
     description: "Why a release cannot be published: apps would get no language",
   },
   blockedMappingTarget: {
     defaultMessage:
-      "A language mapping points to a language this distribution no longer has. Change or remove it in the Delivery tab before releasing.",
-    id: "TFZAUNJL85",
+      "A language mapping points to a language this distribution no longer has. Change or remove it in Language mapping before releasing.",
+    id: "netei4QbU8",
     description: "Why a release cannot be published: a mapping rule has no target",
   },
   blockedTitle: {

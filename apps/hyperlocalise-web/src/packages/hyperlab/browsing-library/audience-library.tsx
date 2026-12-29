@@ -138,17 +138,12 @@ export function HyperlabAudienceLibrary({
       createAction={createAction}
       columns={columns}
       footer={
-        <>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...messages.audienceCount}
-              values={{ count: audiences.data?.length ?? 0 }}
-            />
-          </TypographyP>
+        // The note of the page around it says the same.
+        note ? undefined : (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.audienceNote} />
           </TypographyP>
-        </>
+        )
       }
     />
   );

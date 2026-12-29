@@ -258,8 +258,9 @@ function ChangeMenu({
 
 function FactLabel({ icon: FactIcon, label }: { icon: Icon; label: MessageDescriptor }) {
   return (
-    <Row tagName="span" spacing="1u" alignY="center" constrainChildren={false} width="auto">
-      <FactIcon className="size-4 shrink-0" aria-hidden />
+    // On the baseline, so the label lines up with its value and not the icon.
+    <Row tagName="span" spacing="1u" alignY="baseline" constrainChildren={false} width="auto">
+      <FactIcon className="size-4 shrink-0 self-center" aria-hidden />
       <Text tagName="span" size="inherit" tone="inherit">
         <FormattedMessage {...label} />
       </Text>

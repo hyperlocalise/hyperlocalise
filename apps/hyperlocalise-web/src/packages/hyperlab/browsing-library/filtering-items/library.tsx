@@ -84,7 +84,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
   searchLabel: MessageDescriptor;
   columns: readonly GroupedTableColumn<T>[];
   createAction: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
   /** The views of the page around it. The library's own views are then in the filter menu. */
   views?: ReactNode;
   /** Below the line above the list, such as who else uses it. */
@@ -272,7 +272,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
             getRowId={(item) => item.id}
           />
         ))}
-      {instead ? null : (
+      {instead || !footer ? null : (
         <Row
           spacing="1u"
           alignX="spaceBetween"
