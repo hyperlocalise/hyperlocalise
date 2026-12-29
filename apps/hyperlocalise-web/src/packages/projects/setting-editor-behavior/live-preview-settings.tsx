@@ -21,8 +21,8 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { LoadingFields } from "@/components/ui/loading-shapes";
 import { Section } from "@/components/ui/section";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
@@ -95,7 +95,7 @@ export function LivePreviewSettings({
           onRetry={onRetry}
         />
       ) : saved === undefined ? (
-        <Spinner />
+        <LoadingFields fields={1} />
       ) : (
         <Rows spacing="1u">
           <Box display="flex" alignY="center" spacing="1u">
