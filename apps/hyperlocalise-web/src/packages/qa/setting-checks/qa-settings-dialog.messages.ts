@@ -257,8 +257,9 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "One-line help for the same-as-source QA check",
   },
   check_stray_text: {
-    defaultMessage: "Letters from another writing system, or an AI model's notes.",
-    id: "/WoSFUlYMM",
+    defaultMessage:
+      "Letters from another writing system, an AI model's notes, or broken characters.",
+    id: "WnxVIx6LKx",
     description: "One-line help for the stray text QA check",
   },
   check_unreachable_plural_case: {
