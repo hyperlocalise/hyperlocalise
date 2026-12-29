@@ -474,6 +474,13 @@ func (s *subscription) joinPresence() {
 		}
 		return
 	}
+	// Before the subscription is in presenceLocal: from then on a refresh can send it the scope's
+	// peers, and without a vendor team it would get all of them.
+	s.mu.Lock()
+	s.present = true
+	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
+	peer := s.peer
+	s.mu.Unlock()
 	g.mu.Lock()
 	local := g.presenceLocal[s.presenceKey]
 	if local == nil {
@@ -482,11 +489,6 @@ func (s *subscription) joinPresence() {
 	}
 	local[s] = struct{}{}
 	g.mu.Unlock()
-	s.mu.Lock()
-	s.present = true
-	s.peer.UserName, s.peer.VendorTeamID = person.Name, person.VendorTeamID
-	peer := s.peer
-	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(s.ctx, presenceTimeout)
 	defer cancel()
 	if _, err := g.cfg.Presence.Put(ctx, s.presenceKey, peer); err != nil {
