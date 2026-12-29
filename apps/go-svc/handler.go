@@ -56,6 +56,10 @@ type validateSegmentRequest struct {
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	// CustomChecks are the project's own rules for the target locale.
 	CustomChecks []segmentvalidate.CustomCheck `json:"customChecks,omitempty"`
+	// AllowedTerms are the glossary's target terms, and Instructions the project's. The stray text
+	// check leaves alone what they hold.
+	AllowedTerms []string `json:"allowedTerms,omitempty"`
+	Instructions string   `json:"instructions,omitempty"`
 }
 
 type validateSegmentResponse struct {

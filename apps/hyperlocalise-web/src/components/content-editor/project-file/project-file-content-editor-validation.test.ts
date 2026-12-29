@@ -32,6 +32,32 @@ function clientWith(
 }
 
 describe("fetchCatSegmentValidation", () => {
+  it("checks stray text again with what the project asked for", async () => {
+    const stray = { id: "qa-stray-text", label: "Stray text", status: "warn", message: "Stray" };
+    const answers = [[{ ...stray, category: "qa" }], []];
+    const fetcher = vi.fn(async (_url: string, _init: { body: string }) =>
+      Response.json({ checks: answers[fetcher.mock.calls.length - 1] }),
+    );
+    const allowance = { allowedTerms: ["無印良品"], instructions: "Keep names." };
+    const loadStrayTextAllowance = vi.fn(async () => allowance);
+    const input = {
+      sourceText: "Shop Muji",
+      targetText: "Acheter 無印良品",
+      sourcePath: "en.json",
+      targetLocale: "fr-FR",
+      intl: testIntl,
+      loadStrayTextAllowance,
+    };
+
+    await expect(fetchCatSegmentValidation(input, clientWith(fetcher))).resolves.toEqual({
+      ok: true,
+      value: [],
+    });
+    expect(loadStrayTextAllowance).toHaveBeenCalledOnce();
+    const [first, second] = fetcher.mock.calls.map(([, init]) => JSON.parse(init.body));
+    expect(second).toEqual({ ...first, ...allowance });
+  });
+
   it("posts the segment and all QA modes to go-svc", async () => {
     const fetcher = vi.fn().mockResolvedValue(
       new Response(

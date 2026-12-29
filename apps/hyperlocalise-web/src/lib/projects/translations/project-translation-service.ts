@@ -70,6 +70,7 @@ import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
 import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import { allowedStrayText } from "@/lib/qa/allowed-stray-text";
 import {
   findMustFixViolations,
   onlyCharacterLimit,
@@ -2274,6 +2275,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       mustFixTypes,
       customChecks: project?.qaCheckPolicy?.custom_check?.rules,
       targetLocale: input.targetLocale,
+      isAllowedStrayText: allowedStrayText(input),
       rows: checked.map(({ key, text }) => ({
         sourceText: key.sourceText,
         targetText: text,

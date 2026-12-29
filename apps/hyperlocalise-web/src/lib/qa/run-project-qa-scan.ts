@@ -29,6 +29,7 @@ import { hyperlocaliseManagedGatewayModelId } from "@/lib/providers/language-mod
 import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-glossary-terms";
 import type { TranslationQaScanQueue } from "@/lib/workflow/types";
 
+import { allowedStrayText } from "./allowed-stray-text";
 import { emptyTranslationQaSummary } from "./qa-report-store";
 import type {
   TranslationQaRunTrigger,
@@ -827,6 +828,7 @@ async function scanTranslationQaPageOnce(input: {
     const skippedChecksByLocale: Record<string, string[]> = {};
     const uncheckedKeyIds = new Set<string>();
     let uncheckedSegmentCount = 0;
+    const isAllowedStrayText = allowedStrayText(input);
     for (const [index, { key, targetLocale }] of requests.entries()) {
       const translation = translationByKeyLocale.get(`${key.translationKeyId}\0${targetLocale}`);
       const targetText = translation?.text ?? "";
@@ -853,6 +855,12 @@ async function scanTranslationQaPageOnce(input: {
       for (const check of [...checks, ...(customResults[index] ?? []), ...ownChecks]) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
           throw new Error("QA CLI returned an unknown check type");
+        }
+        if (
+          check.checkType === "stray_text" &&
+          (await isAllowedStrayText({ targetLocale, sourceText: key.sourceText, targetText }))
+        ) {
+          continue;
         }
         pendingFindings.push({
           runId: input.runId,

@@ -43,6 +43,7 @@ go_library(
         "//internal/qapolicy",
         "//internal/servicelog",
         "//internal/sourcereview",
+        "//internal/straytext",
         "//internal/synctag",
         "//internal/taskaudience",
         "//internal/translationorigin",

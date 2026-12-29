@@ -132,6 +132,7 @@ go_library(
         "//internal/servicelog",
         "//internal/sourcereview",
         "//internal/sourcetext",
+        "//internal/straytext",
         "//internal/synctag",
         "//internal/taskaudience",
         "//internal/translationorigin",

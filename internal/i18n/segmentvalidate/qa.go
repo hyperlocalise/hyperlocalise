@@ -110,7 +110,8 @@ func qaChecks(checks []Check, req Request) []Check {
 // translation: a person decides.
 func strayTextCheck(req Request) (Check, bool) {
 	problem := answercheck.Check(answercheck.Input{
-		Locale: req.TargetLocale, Source: req.SourceText, Text: req.TargetText, AllowedTerms: req.AllowedTerms,
+		Locale: req.TargetLocale, Source: req.SourceText, Text: req.TargetText,
+		AllowedTerms: req.AllowedTerms, Instructions: req.Instructions,
 	})
 	if problem == nil {
 		return Check{}, false
