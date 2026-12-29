@@ -62,6 +62,7 @@ function capture(overrides: Partial<ProjectCapture> = {}): ProjectCapture {
     inherited: false,
     createdAt: "2026-12-18T00:00:00Z",
     updatedAt: "2026-12-18T00:00:00Z",
+    createdBy: null,
     latest: null,
     failure: null,
     ...overrides,

@@ -12,60 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
-import { ViewToolbarSavedViews } from "@/packages/workspace/saving-views/view-toolbar-saved-views";
-import { SavedViewEditor } from "@/packages/workspace/saving-views/saved-view-editor";
-import { ListToolbar } from "@/components/ui/list-toolbar";
-import { ListEnd } from "@/components/ui/list-end";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import {
-  ProjectFilesIcon,
-  ScreenshotsIcon,
-  BranchesIcon,
-  ProjectsIcon,
-} from "@/components/ui/app-icons";
-import { Grid } from "@/components/ui/layout/grid";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
-import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
-import { LoadError } from "@/components/ui/load-error";
-import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
-import { useState, type ReactNode } from "react";
-import {
-  CheckCircleIcon,
-  DotsThreeIcon,
-  DownloadSimpleIcon,
-  GitBranchIcon,
-  LinkIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-  WarningCircleIcon,
-  CheckSquareIcon,
-  FloppyDiskIcon,
-} from "@phosphor-icons/react";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { DownloadSimpleIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { ScreenshotsIcon } from "@/components/ui/app-icons";
+import { Button } from "@/components/ui/button";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import type { SelectionResultState } from "@/components/ui/selection-result";
-import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
-import { useRangeSelection } from "@/hooks/use-range-selection";
-import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
-import { FileKindIcon } from "@/components/ui/file-kind-icon";
-import { OptionCheckbox, OptionRow } from "@/components/ui/option-row";
-import { PropertyPill } from "@/components/ui/property-menu";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyContent,
@@ -74,70 +28,58 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { OperationProgress } from "@/components/ui/operation-progress";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { PageHeader } from "@/components/ui/page-header";
-import {
-  ViewToolbarActiveFilters,
-  ViewToolbarDisplayMenu,
-  ViewToolbarFilterMenu,
-  type ViewToolbarFilterCategory,
-} from "@/components/ui/view-toolbar";
-import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
-import { cn } from "@/lib/primitives/cn";
-import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
-import { screenshotUploadProgress } from "@/packages/screenshots/describing-screenshots/screenshot";
-import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
-import {
-  PROJECT_SCREENSHOT_SOURCES,
-  type ProjectScreenshot,
-  type ProjectScreenshotFilter,
-  type ProjectScreenshotMatchStatus,
-  type ProjectScreenshotSort,
-  type ProjectScreenshotSource,
-} from "@/packages/screenshots/describing-screenshots/screenshot";
-import { List, ListItem } from "@/components/ui/list";
-import { Row } from "@/components/ui/layout/row";
+import { Grid } from "@/components/ui/layout/grid";
+import { Rows } from "@/components/ui/layout/rows";
+import { ListEnd } from "@/components/ui/list-end";
+import { LoadError } from "@/components/ui/load-error";
 import { LockedNote } from "@/components/ui/locked";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-import { PageShell } from "@/components/ui/page-shell";
 import { NothingFound } from "@/components/ui/nothing-found";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageShell } from "@/components/ui/page-shell";
+import { PictureCardSkeleton, PictureGrid } from "@/components/ui/picture-card";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import type { SelectionResultState } from "@/components/ui/selection-result";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+import { useRoomBeside } from "@/components/ui/side-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
+import {
+  canChangeGalleryItem,
+  galleryItemId,
+  galleryItemName,
+  galleryItemWork,
+  type GalleryAttention,
+  type GalleryCounts,
+  type GalleryItem,
+  type GalleryQuery,
+  type GalleryUpload,
+} from "@/packages/screenshots/describing-screenshots/gallery";
+import type {
+  ProjectScreenshot,
+  ProjectScreenshotMatchStatus,
+} from "@/packages/screenshots/describing-screenshots/screenshot";
 import {
   MatchStringsDialog,
   type ProjectScreenshotKeyOption,
   type ProjectScreenshotMatchScope,
 } from "@/packages/screenshots/matching-strings/match-strings-dialog";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import type { SavedViews } from "@/packages/workspace/saving-views/saved-views-store";
+
+import { GalleryCard, type ProjectScreenshotMatchOutcome } from "./gallery-card";
+import { GalleryFigures, type GalleryCoverage } from "./gallery-figures";
+import { GalleryItemMenu } from "./gallery-item-menu";
+import { GALLERY_NEXT_KEY, GALLERY_PREVIOUS_KEY, type GalleryPanelProps } from "./gallery-panel";
+import { GalleryToolbar } from "./gallery-toolbar";
+import { RenameScreenshotDialog } from "./rename-screenshot-dialog";
 import { screenshotsPageMessages as messages } from "./screenshots-page.messages";
+import { UploadDialog } from "./upload-dialog";
+import { UploadQueue } from "./upload-queue";
 
-const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
-const SKELETON_CARDS = 6;
-// Shared by the cards and their placeholders, so the grid keeps its height when it loads.
-// Every row has a fixed height and never wraps.
-const CARD_CLASS = "relative flex flex-col overflow-hidden rounded-xl border bg-card";
-const CARD_ROW_CLASSES = {
-  name: "h-8 justify-between gap-2",
-  strings: "h-6 gap-2",
-  origin: "h-5 gap-x-1.5 text-xs text-muted-foreground",
-} as const;
-
-export type ProjectScreenshotsQueryState = {
-  search: string;
-  sort: ProjectScreenshotSort;
-  filter: ProjectScreenshotFilter | "all";
-  source: ProjectScreenshotSource | "all";
-  sourcePath: string | null;
-};
-
-export const DEFAULT_PROJECT_SCREENSHOTS_QUERY: ProjectScreenshotsQueryState = {
-  search: "",
-  sort: "newest",
-  filter: "all",
-  source: "all",
-  sourcePath: null,
-};
+const SKELETON_CARDS = 8;
 
 export type ProjectScreenshotsBulkRun = {
   action: "match" | "delete";
@@ -146,48 +88,63 @@ export type ProjectScreenshotsBulkRun = {
   onStop: () => void;
 };
 
-export type ProjectScreenshotMatchOutcome =
-  | { status: "matched"; count: number }
-  | { status: "failed" };
+/** What the page gives to the details of the open item. */
+export type OpenGalleryItem = Pick<
+  GalleryPanelProps,
+  "glides" | "onMove" | "canMove" | "onClose"
+> & {
+  /** The item's menu, with more choices for what shows in the details. */
+  menu: (choices?: ReactNode) => ReactNode;
+};
 
 export type ScreenshotsPageProps = {
-  /** How many strings have a screenshot; shown above the screenshots. */
-  coverageCard?: ReactNode;
-  /** HTML previews and other versioned captures, listed above the screenshots. */
-  capturesSection?: ReactNode;
-  /** Picks the version branch whose screenshots are listed; shown in the page header. */
+  /** Picks the version branch whose items are listed. */
   branchPicker?: ReactNode;
   branch?: string;
-  /** Opens the screenshot full screen, in edit mode for people who can manage. */
-  onOpenScreenshot?: (screenshotId: string) => void;
   canManage: boolean;
   isProviderProject: boolean;
   isLoading: boolean;
   isError: boolean;
   onRetry: () => void;
-  screenshots: ProjectScreenshot[];
+  items: GalleryItem[];
+  /** Items that match the search and filters. */
   total: number;
-  /** Screenshots that "Show more" adds. */
+  /** Items there are without any search or filter. */
+  libraryTotal: number;
+  counts: GalleryCounts | null;
+  attention: GalleryAttention | null;
+  coverage: GalleryCoverage | null;
+  isCoverageLoading?: boolean;
+  /** Opens the content editor on the strings without a picture. */
+  editorLink?: ReactElement;
+  /** Items that "Show more" adds. */
   pageSize: number;
-  /** Leave it out when every screenshot shows. */
+  /** Leave it out when every item shows. */
   onShowMore?: () => void;
   isLoadingMore?: boolean;
-  query: ProjectScreenshotsQueryState;
-  onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
-  /** The person's saved views, before the search and filters. */
+  query: GalleryQuery;
+  onQueryChange: (query: Partial<GalleryQuery>) => void;
+  /** The person's saved views, beside those of each kind. */
   savedViews?: SavedViews;
   files: string[];
-  /** Match status of runs this page knows are going, by screenshot id. */
+  /** The item whose details show. */
+  openId: string | null;
+  onOpenItem: (id: string | null) => void;
+  /** Usually a `GalleryPanel`. */
+  renderPanel: (item: GalleryItem, open: OpenGalleryItem) => ReactNode;
+  /** Opens a screenshot at full size to link strings to it. */
+  onTagStrings: (screenshotId: string) => void;
+  /** Match status of runs this page knows are going, by screenshot. */
   matchStatusById: Record<string, ProjectScreenshotMatchStatus>;
   /** What the last match of a screenshot found, by screenshot. */
   matchOutcomes?: Record<string, ProjectScreenshotMatchOutcome>;
-  /** "Deleted" on the card of the screenshot that was just deleted. */
-  deletedMarkAt?: (screenshotId: string) => ReactNode;
+  /** "Deleted" on the card of the item that was just deleted. */
+  deletedMarkAt?: (id: string) => ReactNode;
   /** What the last bulk action did. */
   bulkResult?: SelectionResultState;
   selectedIds: ReadonlySet<string>;
   onSelectedIdsChange: (ids: Set<string>) => void;
-  uploads: ProjectScreenshotUploadRow[];
+  uploads: GalleryUpload[];
   onUploadFiles: (files: File[]) => void;
   onClearUploads: () => void;
   matchAfterUpload: boolean;
@@ -196,102 +153,94 @@ export type ScreenshotsPageProps = {
   onMatchAfterUploadScopeChange: (scope: ProjectScreenshotMatchScope) => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onMatch: (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => Promise<void>;
-  /** The match or delete running over several screenshots, if any. */
+  /** The match or delete running over several items, if any. */
   bulkRun: ProjectScreenshotsBulkRun | null;
   onDownload: (screenshotIds: string[]) => void;
   /** How many screenshots the zip being prepared holds; 0 when there is none. */
   downloadingCount: number;
-  /** Shown in the bar for the selected screenshots. */
+  /** Shown in the bar for the selected items. */
   downloadFailure?: ReactNode;
   /** Rejects with the reason when the name was not saved; the dialog stays open. */
   onRename: (screenshotId: string, name: string) => Promise<void>;
   isRenaming: boolean;
-  onDelete: (screenshotIds: string[]) => Promise<void>;
+  onDelete: (items: GalleryItem[]) => Promise<void>;
 };
 
-function screenshotName(screenshot: ProjectScreenshot, intl: IntlShape) {
-  return screenshot.name?.trim() || screenshot.filename || intl.formatMessage(messages.untitled);
-}
-
-function sourceLabel(source: ProjectScreenshotSource, intl: IntlShape) {
-  switch (source) {
-    case "upload":
-      return intl.formatMessage(messages.sourceUpload);
-    case "figma":
-      return intl.formatMessage(messages.sourceFigma);
-    case "api":
-      return intl.formatMessage(messages.sourceApi);
-    case "capture":
-      return intl.formatMessage(messages.sourceCapture);
-  }
-}
-
-function uploadProblem(row: ProjectScreenshotUploadRow, intl: IntlShape) {
-  if (row.status !== "failed") return undefined;
-  if (row.failure === "too_large") return intl.formatMessage(messages.uploadTooLarge);
-  if (row.failure === "invalid_type") return intl.formatMessage(messages.uploadInvalidType);
-  return row.message || intl.formatMessage(messages.uploadGenericError);
-}
-
-function hasActiveFilters(query: ProjectScreenshotsQueryState) {
-  return (
-    query.search.trim() !== "" ||
-    query.filter !== "all" ||
-    query.source !== "all" ||
-    query.sourcePath !== null
-  );
-}
-
+/** A project's images, HTML previews and videos in one gallery, and what each one needs. */
 export function ScreenshotsPage(props: ScreenshotsPageProps) {
-  const {
-    coverageCard,
-    capturesSection,
-    branchPicker,
-    branch,
-    onOpenScreenshot,
-    canManage,
-    isProviderProject,
-    isLoading,
-    isError,
-    onRetry,
-    screenshots,
-    total,
-    pageSize,
-    onShowMore,
-    isLoadingMore = false,
-    query,
-    onQueryChange,
-    savedViews,
-    files,
-    matchStatusById,
-    matchOutcomes,
-    deletedMarkAt,
-    bulkResult,
-    selectedIds,
-    onSelectedIdsChange,
-    uploads,
-    onUploadFiles,
-    onClearUploads,
-    matchAfterUpload,
-    onMatchAfterUploadChange,
-    matchAfterUploadScope,
-    onMatchAfterUploadScopeChange,
-    onSearchKeys,
-    onMatch,
-    bulkRun,
-    onDownload,
-    downloadingCount,
-    downloadFailure,
-    onRename,
-    isRenaming,
-    onDelete,
-  } = props;
+  const intl = useIntl();
+  if (props.isProviderProject) {
+    return (
+      <PageShell>
+        <PageHeader
+          title={intl.formatMessage(messages.title)}
+          titleVisibility="visible"
+          description={<FormattedMessage {...messages.providerUnavailable} />}
+        />
+      </PageShell>
+    );
+  }
+  return <Gallery {...props} />;
+}
+
+function Gallery({
+  branchPicker,
+  branch,
+  canManage,
+  isLoading,
+  isError,
+  onRetry,
+  items,
+  total,
+  libraryTotal,
+  counts,
+  attention,
+  coverage,
+  isCoverageLoading = false,
+  editorLink,
+  pageSize,
+  onShowMore,
+  isLoadingMore = false,
+  query,
+  onQueryChange,
+  savedViews,
+  files,
+  openId,
+  onOpenItem,
+  renderPanel,
+  onTagStrings,
+  matchStatusById,
+  matchOutcomes,
+  deletedMarkAt,
+  bulkResult,
+  selectedIds,
+  onSelectedIdsChange,
+  uploads,
+  onUploadFiles,
+  onClearUploads,
+  matchAfterUpload,
+  onMatchAfterUploadChange,
+  matchAfterUploadScope,
+  onMatchAfterUploadScopeChange,
+  onSearchKeys,
+  onMatch,
+  bulkRun,
+  onDownload,
+  downloadingCount,
+  downloadFailure,
+  onRename,
+  isRenaming,
+  onDelete,
+}: ScreenshotsPageProps) {
   const intl = useIntl();
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [matchTarget, setMatchTarget] = useState<string[] | null>(null);
   const [isEditingUploadScope, setIsEditingUploadScope] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ProjectScreenshot | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ProjectScreenshot[] | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<GalleryItem[] | null>(null);
+  const [panelGlides, setPanelGlides] = useState(false);
+  const byPointerRef = useRef(false);
+  const gridRef = useRef<HTMLUListElement>(null);
 
   const isMatching = bulkRun?.action === "match";
   const isDeleting = bulkRun?.action === "delete";
@@ -304,7 +253,7 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         ),
         ...bulkRun.progress,
         isStopping: bulkRun.isStopping,
-        // One screenshot is one request, so there is nothing left to stop.
+        // One item is one request, so there is nothing left to stop.
         onStop: bulkRun.progress.total > 1 ? bulkRun.onStop : undefined,
       }
     : null;
@@ -318,8 +267,18 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
       />
     ) : null;
 
-  const selectedOnPage = screenshots.filter((screenshot) => selectedIds.has(screenshot.id));
-  const allOnPageSelected = screenshots.length > 0 && selectedOnPage.length === screenshots.length;
+  // Everyone may download screenshots, but captures can only be deleted.
+  const canSelect = (item: GalleryItem) =>
+    item.type === "screenshot" || canChangeGalleryItem(item, canManage);
+  const selectableIds = items
+    .filter((item) => canSelect(item) && !deletedMarkAt?.(galleryItemId(item)))
+    .map(galleryItemId);
+  const selectedItems = items.filter((item) => selectedIds.has(galleryItemId(item)));
+  const selectedScreenshotIds = selectedItems
+    .filter((item) => item.type === "screenshot")
+    .map(galleryItemId);
+  const isMixed = selectedScreenshotIds.length < selectedItems.length;
+  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id));
   const setSelected = (ids: readonly string[], checked: boolean) => {
     const next = new Set(selectedIds);
     for (const id of ids) {
@@ -328,30 +287,94 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
     }
     onSelectedIdsChange(next);
   };
-  const pageIds = screenshots
-    .filter((screenshot) => !deletedMarkAt?.(screenshot.id))
-    .map((screenshot) => screenshot.id);
   const select = useRangeSelection({
-    ids: pageIds,
+    ids: selectableIds,
     selectedCount: selectedIds.size,
     onSelect: setSelected,
   });
-  if (isProviderProject) {
-    return (
-      <PageShell>
-        <PageHeader
-          title={intl.formatMessage(messages.title)}
-          titleVisibility="visible"
-          description={<FormattedMessage {...messages.providerUnavailable} />}
-        />
-      </PageShell>
-    );
-  }
 
-  const showEmptyProject = !isLoading && !isError && total === 0 && !hasActiveFilters(query);
-  const openUpload = () => setIsUploadOpen(true);
+  const openIndex = openId ? items.findIndex((item) => galleryItemId(item) === openId) : -1;
+  const openItem = items[openIndex];
+  const beside = useRoomBeside() && Boolean(openItem);
+  const cardOf = (id: string | null) =>
+    [...(gridRef.current?.children ?? [])].find(
+      (card) => card instanceof HTMLElement && card.dataset.pictureId === id,
+    );
+  const open = (id: string | null, isStep = false) => {
+    setPanelGlides(!isStep && byPointerRef.current && !beside);
+    onOpenItem(id);
+    // Closing leaves the keyboard on the card.
+    if (!id) {
+      cardOf(openId)
+        ?.querySelector<HTMLElement>("button[aria-expanded]")
+        ?.focus({ preventScroll: true });
+    }
+  };
+  const step = (by: -1 | 1) => {
+    const next = items[openIndex === -1 ? 0 : openIndex + by];
+    if (next) open(galleryItemId(next), true);
+  };
+  // The cards move closer together when the details open, so the open one can leave the view.
+  const openCardRef = useRef(cardOf);
+  openCardRef.current = cardOf;
+  useLayoutEffect(() => {
+    if (openId) openCardRef.current(openId)?.scrollIntoView({ block: "nearest" });
+  }, [openId, beside]);
+  useShortcutGroup({
+    id: "screenshots",
+    label: intl.formatMessage(messages.title),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: [
+      {
+        id: "next",
+        label: intl.formatMessage(messages.panelNext),
+        keys: GALLERY_NEXT_KEY,
+        repeat: true,
+        run: () => step(1),
+      },
+      {
+        id: "previous",
+        label: intl.formatMessage(messages.panelPrevious),
+        keys: GALLERY_PREVIOUS_KEY,
+        repeat: true,
+        run: () => step(-1),
+      },
+      ...(openItem
+        ? [
+            {
+              id: "close",
+              label: intl.formatMessage(messages.panelClose),
+              keys: "esc",
+              run: () => open(null),
+            },
+          ]
+        : []),
+    ],
+  });
+
+  const matchStatusOf = (item: GalleryItem) =>
+    item.type === "screenshot"
+      ? (matchStatusById[item.screenshot.id] ?? item.screenshot.activeMatchProcess?.status ?? null)
+      : null;
+  const menuOf = (item: GalleryItem, choices?: { onOpen?: () => void; more?: ReactNode }) => (
+    <GalleryItemMenu
+      item={item}
+      canChange={canChangeGalleryItem(item, canManage)}
+      isBusy={bulkRun !== null}
+      isMatching={matchStatusOf(item) !== null}
+      onOpen={choices?.onOpen}
+      onTagStrings={() => onTagStrings(galleryItemId(item))}
+      onRename={() => (item.type === "screenshot" ? setRenameTarget(item.screenshot) : undefined)}
+      onMatch={() => setMatchTarget([galleryItemId(item)])}
+      onDelete={() => setDeleteTarget([item])}
+    >
+      {choices?.more}
+    </GalleryItemMenu>
+  );
+
+  const isEmpty = !isLoading && !isError && libraryTotal === 0 && items.length === 0;
   const uploadButton = (
-    <Button onClick={openUpload}>
+    <Button onClick={() => setIsUploadOpen(true)}>
       <UploadSimpleIcon />
       <FormattedMessage {...messages.uploadButton} />
     </Button>
@@ -359,32 +382,14 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
 
   return (
     <PageShell
-      spacing="3u"
+      spacing="2u"
       data-testid={isLoading || isError ? undefined : "page-project-screenshots"}
     >
       <PageHeader
         title={intl.formatMessage(messages.title)}
-        titleVisibility="visible"
-        description={<FormattedMessage {...messages.description} />}
-        controls={branchPicker}
-        actions={
-          <>
-            {canManage || showEmptyProject ? null : (
-              <HeaderActionSlot>
-                {isLoading ? (
-                  <Skeleton shape="control" />
-                ) : isError ? null : (
-                  <LockedNote kind="viewOnly">
-                    <FormattedMessage {...messages.viewOnly} />
-                  </LockedNote>
-                )}
-              </HeaderActionSlot>
-            )}
-          </>
-        }
+        // The toolbar has it otherwise.
+        controls={isEmpty ? branchPicker : undefined}
       />
-
-      {!showEmptyProject ? coverageCard : null}
 
       {canManage ? (
         <>
@@ -392,9 +397,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
             branch={branch}
             open={isUploadOpen && !isEditingUploadScope}
             onOpenChange={setIsUploadOpen}
-            onUploadFiles={(files) => {
+            onUploadFiles={(added) => {
               setIsUploadOpen(false);
-              onUploadFiles(files);
+              onUploadFiles(added);
             }}
             matchAfterUpload={matchAfterUpload}
             onMatchAfterUploadChange={onMatchAfterUploadChange}
@@ -407,9 +412,7 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         </>
       ) : null}
 
-      {capturesSection}
-
-      {showEmptyProject ? (
+      {isEmpty ? (
         <Empty frame="dashed">
           <EmptyHeader>
             <EmptyScene scene="pictures" />
@@ -417,147 +420,175 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
               <FormattedMessage {...messages.emptyTitle} />
             </EmptyTitle>
             <EmptyDescription>
-              {canManage ? (
-                <FormattedMessage {...messages.emptyDescription} />
-              ) : (
-                <FormattedMessage {...messages.emptyReadOnlyDescription} />
-              )}
+              <FormattedMessage
+                {...(canManage ? messages.emptyDescription : messages.emptyReadOnlyDescription)}
+              />
             </EmptyDescription>
           </EmptyHeader>
           {canManage ? <EmptyContent>{uploadButton}</EmptyContent> : null}
         </Empty>
       ) : (
         <>
-          <ScreenshotsToolbar
+          {isError ? null : (
+            <GalleryFigures
+              coverage={coverage}
+              attention={attention}
+              isLoading={isLoading || isCoverageLoading}
+              editorLink={editorLink}
+              onShow={(filter) =>
+                onQueryChange({ kind: "all", filter, source: "all", sourcePath: null, search: "" })
+              }
+            />
+          )}
+
+          <GalleryToolbar
             query={query}
             onQueryChange={onQueryChange}
             files={files}
+            counts={counts}
             savedViews={savedViews}
-            actions={canManage ? uploadButton : null}
+            branchPicker={branchPicker}
+            actions={
+              canManage ? uploadButton : isLoading ? <Skeleton shape="control" width={24} /> : null
+            }
           />
 
-          {!isError && screenshots.length > 0 ? (
-            <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-              <label className="flex items-center gap-2">
-                <Checkbox
-                  checked={allOnPageSelected || (selectedOnPage.length > 0 && "indeterminate")}
-                  disabled={bulkRun !== null}
-                  onCheckedChange={() => setSelected(pageIds, !allOnPageSelected)}
-                  aria-label={intl.formatMessage(messages.selectAll)}
-                />
-                <Text tagName="span" tone="subtle" size="inherit">
-                  <FormattedMessage {...messages.selectAll} />
-                </Text>
-              </label>
-              {selectedIds.size === 0 ? downloadProgress : null}
-            </div>
-          ) : isLoading ? (
-            <SelectionRowSkeleton />
-          ) : null}
+          {canManage || isLoading || isError ? null : (
+            <LockedNote kind="viewOnly">
+              <FormattedMessage {...messages.viewOnly} />
+            </LockedNote>
+          )}
+          {selectedIds.size === 0 ? downloadProgress : null}
 
-          {isError ? (
-            <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
-          ) : isLoading ? (
-            <Grid
-              columns={{ base: 1, small: 2, extraLarge: 3 }}
-              spacingX="2u"
-              spacingY="2u"
-              aria-busy="true"
+          <Grid columns={beside ? ["fill", "23rem"] : 1} spacing="2u" alignY="start">
+            <Rows
+              spacing="2u"
+              minWidth="0"
+              onPointerDownCapture={() => {
+                byPointerRef.current = true;
+              }}
+              onKeyDownCapture={() => {
+                byPointerRef.current = false;
+              }}
             >
-              {Array.from({ length: SKELETON_CARDS }, (_, index) => (
-                <ScreenshotCardSkeleton key={index} />
-              ))}
-            </Grid>
-          ) : screenshots.length === 0 ? (
-            <NothingFound
-              things="screenshots"
-              frame="dashed"
-              query={query.search}
-              isFiltered={
-                query.filter !== "all" || query.source !== "all" || query.sourcePath !== null
-              }
-              onClearSearch={() => onQueryChange({ search: "" })}
-              onClearFilters={() =>
-                onQueryChange({ filter: "all", source: "all", sourcePath: null })
-              }
-            />
-          ) : (
-            <Grid
-              tagName="ul"
-              role="list"
-              columns={{ base: 1, small: 2, extraLarge: 3 }}
-              spacingX="2u"
-              spacingY="2u"
-            >
-              {screenshots.map((screenshot) => (
-                <ScreenshotCard
-                  key={screenshot.id}
-                  screenshot={screenshot}
-                  canManage={canManage}
-                  isSelected={selectedIds.has(screenshot.id)}
-                  isBulkRunning={bulkRun !== null}
-                  matchStatus={
-                    matchStatusById[screenshot.id] ?? screenshot.activeMatchProcess?.status ?? null
+              {isError ? (
+                <LoadError
+                  title={<FormattedMessage {...messages.loadFailed} />}
+                  onRetry={onRetry}
+                />
+              ) : isLoading ? (
+                <PictureGrid busy>
+                  {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+                    <PictureCardSkeleton key={index} />
+                  ))}
+                </PictureGrid>
+              ) : items.length === 0 ? (
+                <NothingFound
+                  things="screenshots"
+                  frame="dashed"
+                  query={query.search}
+                  isFiltered={
+                    query.kind !== "all" ||
+                    query.filter !== "all" ||
+                    query.source !== "all" ||
+                    query.sourcePath !== null
                   }
-                  matchOutcome={matchOutcomes?.[screenshot.id] ?? null}
-                  deletedMark={deletedMarkAt?.(screenshot.id)}
-                  onSelectedChange={(checked, shiftKey) => select(screenshot.id, checked, shiftKey)}
-                  onOpen={onOpenScreenshot ? () => onOpenScreenshot(screenshot.id) : undefined}
-                  onRename={() => setRenameTarget(screenshot)}
-                  onMatch={() => setMatchTarget([screenshot.id])}
-                  onDelete={() => setDeleteTarget([screenshot])}
+                  onClearSearch={() => onQueryChange({ search: "" })}
+                  onClearFilters={() =>
+                    onQueryChange({ kind: "all", filter: "all", source: "all", sourcePath: null })
+                  }
                 />
-              ))}
-            </Grid>
-          )}
+              ) : (
+                <PictureGrid ref={gridRef}>
+                  {items.map((item) => {
+                    const id = galleryItemId(item);
+                    const isOpen = item === openItem;
+                    return (
+                      <GalleryCard
+                        key={id}
+                        item={item}
+                        isOpen={isOpen}
+                        isSelected={selectedIds.has(id)}
+                        canSelect={canSelect(item)}
+                        isBulkRunning={bulkRun !== null}
+                        matchStatus={matchStatusOf(item)}
+                        matchOutcome={matchOutcomes?.[id] ?? null}
+                        deletedMark={deletedMarkAt?.(id)}
+                        onSelectedChange={(checked, shiftKey) => select(id, checked, shiftKey)}
+                        onOpen={() => open(isOpen ? null : id)}
+                        menu={menuOf(item, { onOpen: () => open(id) })}
+                      />
+                    );
+                  })}
+                </PictureGrid>
+              )}
 
-          {isLoading || isError ? null : (
-            <ListEnd
-              things="screenshots"
-              shown={screenshots.length}
-              total={total}
-              step={pageSize}
-              onShowMore={onShowMore}
-              isLoadingMore={isLoadingMore}
-            />
-          )}
+              {isLoading || isError ? null : (
+                <ListEnd
+                  things="screenshots"
+                  shown={items.length}
+                  total={total}
+                  step={pageSize}
+                  onShowMore={onShowMore}
+                  isLoadingMore={isLoadingMore}
+                />
+              )}
+            </Rows>
+            {openItem
+              ? renderPanel(openItem, {
+                  glides: panelGlides,
+                  onMove: step,
+                  canMove: { previous: openIndex > 0, next: openIndex < items.length - 1 },
+                  onClose: () => open(null),
+                  menu: (more) => menuOf(openItem, { more }),
+                })
+              : null}
+          </Grid>
 
           <SelectionBar
             count={selectedIds.size}
-            total={screenshots.length}
+            total={selectableIds.length}
             failure={downloadFailure}
             result={bulkResult}
-            scope={total > screenshots.length ? "loaded" : "list"}
-            allSelected={allOnPageSelected}
-            onSelectAll={() => setSelected(pageIds, true)}
+            scope={total > items.length ? "loaded" : "list"}
+            allSelected={allSelected}
+            onSelectAll={() => setSelected(selectableIds, true)}
             onClear={() => onSelectedIdsChange(new Set())}
             // The dialogs show the progress of what they start.
             busy={bulkRun !== null}
             progress={matchTarget === null && deleteTarget === null ? bulkProgress : null}
           >
             {downloadProgress}
-            {canManage ? (
+            {canManage && selectedScreenshotIds.length > 0 ? (
               <SelectionBarAction
                 // oxlint-disable-next-line hyperlocalise/ai-button-cost -- Matching uses no AI credit.
                 icon={<UnicornIcon />}
-                onClick={() => setMatchTarget([...selectedIds])}
+                onClick={() => setMatchTarget(selectedScreenshotIds)}
               >
-                <FormattedMessage {...messages.matchSelected} />
+                <FormattedMessage
+                  {...(isMixed ? messages.matchSelectedImages : messages.matchSelected)}
+                  values={{ count: selectedScreenshotIds.length }}
+                />
               </SelectionBarAction>
             ) : null}
-            <SelectionBarAction
-              icon={<DownloadSimpleIcon />}
-              disabled={downloadingCount > 0}
-              onClick={() => onDownload([...selectedIds])}
-            >
-              <FormattedMessage {...messages.downloadSelected} />
-            </SelectionBarAction>
+            {selectedScreenshotIds.length > 0 ? (
+              <SelectionBarAction
+                icon={<DownloadSimpleIcon />}
+                disabled={downloadingCount > 0}
+                onClick={() => onDownload(selectedScreenshotIds)}
+              >
+                <FormattedMessage
+                  {...(isMixed ? messages.downloadSelectedImages : messages.downloadSelected)}
+                  values={{ count: selectedScreenshotIds.length }}
+                />
+              </SelectionBarAction>
+            ) : null}
             {canManage ? (
               <SelectionBarAction
                 icon={<TrashIcon />}
                 destructive
-                disabled={selectedOnPage.length === 0}
-                onClick={() => setDeleteTarget(selectedOnPage)}
+                disabled={selectedItems.length === 0}
+                onClick={() => setDeleteTarget(selectedItems)}
               >
                 <FormattedMessage {...messages.deleteSelected} />
               </SelectionBarAction>
@@ -608,9 +639,9 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
       ) : null}
 
       {renameTarget ? (
-        <RenameDialog
+        <RenameScreenshotDialog
           key={renameTarget.id}
-          initialName={screenshotName(renameTarget, intl)}
+          initialName={renameTarget.name?.trim() || renameTarget.filename}
           isSaving={isRenaming}
           onCancel={() => setRenameTarget(null)}
           onSave={async (name) => {
@@ -636,8 +667,7 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
             {...messages.deleteDescription}
             values={{
               bindings: (deleteTarget ?? []).reduce(
-                (sum, screenshot) =>
-                  sum + screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                (sum, item) => sum + galleryItemWork(item).strings,
                 0,
               ),
             }}
@@ -652,9 +682,7 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         pending={isDeleting}
         onConfirm={() => {
           const target = deleteTarget ?? [];
-          void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
-            setDeleteTarget(null),
-          );
+          void onDelete(target).finally(() => setDeleteTarget(null));
         }}
       >
         <DeleteDialogAffected
@@ -664,17 +692,15 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
               values={{ count: deleteTarget?.length ?? 0 }}
             />
           }
-          items={(deleteTarget ?? []).map((screenshot) => ({
-            id: screenshot.id,
+          items={(deleteTarget ?? []).map((item) => ({
+            id: galleryItemId(item),
             name: (
               <>
-                <bdi>{screenshotName(screenshot, intl)}</bdi>
+                <bdi>{galleryItemName(item) || intl.formatMessage(messages.untitled)}</bdi>
                 <Text tagName="span" display="block" size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.bindingCount}
-                    values={{
-                      count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                    }}
+                    values={{ count: galleryItemWork(item).strings }}
                   />
                 </Text>
               </>
@@ -685,678 +711,5 @@ export function ScreenshotsPage(props: ScreenshotsPageProps) {
         {isDeleting && bulkProgress ? <OperationProgress layout="block" {...bulkProgress} /> : null}
       </DeleteDialog>
     </PageShell>
-  );
-}
-
-/** Always as large as the Upload button, whatever fills it, so the header never moves. */
-function HeaderActionSlot({ children }: { children: ReactNode }) {
-  return (
-    <div data-slot="screenshots-header-action" className="grid *:[grid-area:1/1]">
-      <span aria-hidden="true" className={cn(buttonVariants(), "invisible")}>
-        <UploadSimpleIcon />
-        <FormattedMessage {...messages.uploadButton} />
-      </span>
-      {children}
-    </div>
-  );
-}
-
-function SelectionRowSkeleton() {
-  return (
-    <Box
-      data-testid="screenshots-selection-skeleton"
-      aria-hidden="true"
-      display="flex"
-      minHeight="control"
-      alignY="center"
-      spacing="1u"
-    >
-      <Skeleton shape="tile" size={4} />
-      <Skeleton shape="tile" height={3.5} width={28} />
-      <Skeleton shape="tile" height={3.5} width={24} align="end" />
-    </Box>
-  );
-}
-
-function CardPreview({ children }: { children: ReactNode }) {
-  return <div className="relative aspect-[16/10] bg-muted">{children}</div>;
-}
-
-function CardRow({ kind, children }: { kind: keyof typeof CARD_ROW_CLASSES; children: ReactNode }) {
-  return <div className={cn("flex min-w-0 items-center", CARD_ROW_CLASSES[kind])}>{children}</div>;
-}
-
-function ScreenshotCardSkeleton() {
-  return (
-    <div data-slot="screenshot-card-skeleton" aria-hidden="true" className={CARD_CLASS}>
-      <CardPreview>
-        <Skeleton shape="square" width="full" height="full" />
-      </CardPreview>
-      <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
-        <CardRow kind="name">
-          <Skeleton shape="tile" height={4} width="2/5" />
-          <Skeleton shape="tile" size={5} />
-        </CardRow>
-        <CardRow kind="strings">
-          <Skeleton shape="tile" height={3.5} width="1/4" />
-        </CardRow>
-        <CardRow kind="origin">
-          <Skeleton shape="tile" height={3} width="3/5" />
-        </CardRow>
-      </Box>
-    </div>
-  );
-}
-
-function UploadDialog({
-  branch,
-  open,
-  onOpenChange,
-  onUploadFiles,
-  matchAfterUpload,
-  onMatchAfterUploadChange,
-  matchAfterUploadScope,
-  onEditScope,
-}: {
-  branch?: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onUploadFiles: (files: File[]) => void;
-  matchAfterUpload: boolean;
-  onMatchAfterUploadChange: (value: boolean) => void;
-  matchAfterUploadScope: ProjectScreenshotMatchScope;
-  onEditScope: () => void;
-}) {
-  const intl = useIntl();
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      size="lg"
-      title={<FormattedMessage {...messages.uploadButton} />}
-      description={
-        branch ? (
-          <FormattedMessage
-            {...messages.uploadToBranch}
-            values={{
-              branch: (
-                <>
-                  <BranchesIcon aria-hidden className="inline size-4 align-text-bottom" />{" "}
-                  <code>{branch}</code>
-                </>
-              ),
-            }}
-          />
-        ) : (
-          <FormattedMessage {...messages.uploadDialogDescription} />
-        )
-      }
-      showDescription={branch !== undefined}
-      closeOnly={<FormattedMessage {...messages.cancel} />}
-    >
-      <FileDropArea
-        accept={ACCEPTED_IMAGE_TYPES}
-        maxSize={VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES}
-        multiple
-        // The dialog closes, and the list of uploads says why a file was refused.
-        includeRefused
-        title={<FormattedMessage {...messages.dropTitle} />}
-        hint={<FormattedMessage {...messages.dropHint} />}
-        onFiles={onUploadFiles}
-      />
-      <Box>
-        <OptionRow
-          label={<FormattedMessage {...messages.afterUpload} />}
-          help={<FormattedMessage {...messages.uploadMatchHelp} />}
-        >
-          <OptionCheckbox checked={matchAfterUpload} onCheckedChange={onMatchAfterUploadChange}>
-            <FormattedMessage {...messages.matchAfterUpload} />
-          </OptionCheckbox>
-        </OptionRow>
-        {matchAfterUpload ? (
-          <OptionRow label={<FormattedMessage {...messages.matchScope} />}>
-            <PropertyPill
-              showCaret
-              icon={
-                matchAfterUploadScope.kind === "file" ? (
-                  <FileKindIcon path={matchAfterUploadScope.sourcePath} size="small" />
-                ) : matchAfterUploadScope.kind === "keys" ? (
-                  <CheckSquareIcon />
-                ) : (
-                  <ProjectsIcon />
-                )
-              }
-              onClick={onEditScope}
-            >
-              <VisuallyHidden>{intl.formatMessage(messages.changeScope)}</VisuallyHidden>{" "}
-              <MatchScopeSummary scope={matchAfterUploadScope} />
-            </PropertyPill>
-          </OptionRow>
-        ) : null}
-      </Box>
-    </FormDialog>
-  );
-}
-
-function UploadQueue({
-  uploads,
-  onClearUploads,
-}: {
-  uploads: ProjectScreenshotUploadRow[];
-  onClearUploads: () => void;
-}) {
-  const intl = useIntl();
-  const done = uploads.filter((row) => row.status === "done").length;
-  const failed = uploads.filter((row) => row.status === "failed").length;
-  const isBusy = done + failed < uploads.length;
-  // Refused and failed files will not arrive, so the bar does not wait for them.
-  const arriving = uploads.filter((row) => row.status !== "failed");
-  const totalBytes = arriving.reduce((sum, row) => sum + row.size, 0);
-  const sentBytes = arriving.reduce(
-    (sum, row) => sum + (row.status === "done" ? row.size : (row.sent ?? 0)),
-    0,
-  );
-  const summary = intl.formatMessage(messages.uploadsTitle, { done, total: uploads.length });
-
-  return (
-    <section
-      aria-label={intl.formatMessage(messages.uploadQueueTitle)}
-      className="overflow-hidden rounded-xl border bg-card text-card-foreground md:fixed md:end-6 md:bottom-6 md:z-notice md:w-96 md:shadow-raised"
-    >
-      <Box
-        display="flex"
-        flexDirection="column"
-        spacing="1u"
-        border="bottom"
-        paddingX="2u"
-        paddingY="1.5u"
-      >
-        <Row spacing="1u" alignX="spaceBetween">
-          <Title tagName="h2" typographyRole="card-title">
-            <FormattedMessage {...messages.uploadQueueTitle} />
-          </Title>
-          {!isBusy ? (
-            <Button size="xs" variant="ghost" onClick={onClearUploads}>
-              <FormattedMessage {...messages.clearUploads} />
-            </Button>
-          ) : null}
-        </Row>
-        <Text size="xsmall" tone="subtle" aria-live="polite">
-          {summary}
-          {failed > 0 ? (
-            <Text tagName="span" tone="critical" size="inherit">
-              {" · "}
-              <FormattedMessage {...messages.uploadsFailedCount} values={{ failed }} />
-            </Text>
-          ) : null}
-        </Text>
-        <Progress
-          value={totalBytes > 0 ? (sentBytes / totalBytes) * 100 : 0}
-          aria-label={summary}
-          size="medium"
-        />
-      </Box>
-      <List variant="divided" density="compact" size="small" maxHeight="medium">
-        {uploads.map((row) => (
-          <ListItem key={row.id}>
-            <Box paddingX="2u">
-              <FileRow
-                frame="none"
-                file={row}
-                progress={screenshotUploadProgress(row)}
-                problem={uploadProblem(row, intl)}
-              />
-            </Box>
-          </ListItem>
-        ))}
-      </List>
-    </section>
-  );
-}
-
-function MatchScopeSummary({ scope }: { scope: ProjectScreenshotMatchScope }) {
-  switch (scope.kind) {
-    case "project":
-      return <FormattedMessage {...messages.matchScopeSummaryProject} />;
-    case "file":
-      return (
-        <FormattedMessage {...messages.matchScopeSummaryFile} values={{ file: scope.sourcePath }} />
-      );
-    case "keys":
-      return (
-        <FormattedMessage
-          {...messages.matchScopeSummaryKeys}
-          values={{ count: scope.keys.length }}
-        />
-      );
-  }
-}
-
-type ScreenshotFilterField = "strings" | "source" | "file";
-
-function filterCategories(
-  intl: IntlShape,
-  files: readonly string[],
-): ViewToolbarFilterCategory<ScreenshotFilterField>[] {
-  return [
-    {
-      id: "strings",
-      label: intl.formatMessage(messages.stringsLabel),
-      icon: <LinkIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: [
-        { value: "unbound", label: intl.formatMessage(messages.filterUnbound) },
-        { value: "auto_matches", label: intl.formatMessage(messages.filterAutoMatches) },
-      ],
-    },
-    {
-      id: "source",
-      label: intl.formatMessage(messages.sourceLabel),
-      icon: <UploadSimpleIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: PROJECT_SCREENSHOT_SOURCES.map((source) => ({
-        value: source,
-        label: sourceLabel(source, intl),
-      })),
-    },
-    ...(files.length > 0
-      ? [
-          {
-            id: "file" as const,
-            label: intl.formatMessage(messages.fileLabel),
-            icon: <ProjectFilesIcon className="size-4" aria-hidden />,
-            choice: "one" as const,
-            options: files.map((file) => ({ value: file, label: file })),
-          },
-        ]
-      : []),
-  ];
-}
-
-/** What the query becomes with a field's value, or without one. */
-function queryWith(
-  field: ScreenshotFilterField,
-  value: string | null,
-): Partial<ProjectScreenshotsQueryState> {
-  switch (field) {
-    case "strings":
-      return { filter: (value ?? "all") as ProjectScreenshotsQueryState["filter"] };
-    case "source":
-      return { source: (value ?? "all") as ProjectScreenshotsQueryState["source"] };
-    case "file":
-      return { sourcePath: value };
-  }
-}
-
-function ScreenshotsToolbar({
-  query,
-  onQueryChange,
-  files,
-  savedViews,
-  actions,
-}: {
-  query: ProjectScreenshotsQueryState;
-  onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
-  files: string[];
-  savedViews?: SavedViews;
-  actions: ReactNode;
-}) {
-  const intl = useIntl();
-  const sortItems: Array<{ value: ProjectScreenshotSort; label: string }> = [
-    { value: "newest", label: intl.formatMessage(messages.sortNewest) },
-    { value: "oldest", label: intl.formatMessage(messages.sortOldest) },
-    { value: "name", label: intl.formatMessage(messages.sortName) },
-    { value: "most_strings", label: intl.formatMessage(messages.sortMostStrings) },
-    { value: "fewest_strings", label: intl.formatMessage(messages.sortFewestStrings) },
-  ];
-  const categories = filterCategories(intl, files);
-  const selected = {
-    strings: query.filter === "all" ? [] : [query.filter],
-    source: query.source === "all" ? [] : [query.source],
-    file: query.sourcePath ? [query.sourcePath] : [],
-  };
-  const activeFilters = activeFiltersOf(categories, selected);
-  const onToggleValue = (field: ScreenshotFilterField, value: string) =>
-    onQueryChange(queryWith(field, selected[field][0] === value ? null : value));
-
-  return (
-    <ListToolbar
-      views={savedViews ? <ViewToolbarSavedViews savedViews={savedViews} /> : undefined}
-      search={{
-        value: query.search,
-        onChange: (search) => onQueryChange({ search }),
-        label: intl.formatMessage(messages.searchLabel),
-        placeholder: intl.formatMessage(messages.searchPlaceholder),
-      }}
-      controls={
-        <>
-          <ViewToolbarFilterMenu<ScreenshotFilterField>
-            categories={categories}
-            selectedValues={selected}
-            onToggleValue={onToggleValue}
-            activeCount={activeFilters.length}
-          />
-          <ViewToolbarDisplayMenu
-            orderOptions={sortItems}
-            orderBy={query.sort}
-            onOrderByChange={(sort) => onQueryChange({ sort })}
-          />
-        </>
-      }
-      actions={actions}
-    >
-      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
-      <ViewToolbarActiveFilters<ScreenshotFilterField>
-        filters={activeFilters}
-        categories={categories}
-        selectedValues={selected}
-        onToggleValue={onToggleValue}
-        onRemove={(field) => onQueryChange(queryWith(field, null))}
-        onClearAll={() => onQueryChange({ filter: "all", source: "all", sourcePath: null })}
-        variant="page"
-      />
-    </ListToolbar>
-  );
-}
-
-function ScreenshotCard({
-  screenshot,
-  canManage,
-  isSelected,
-  isBulkRunning,
-  matchStatus,
-  matchOutcome,
-  deletedMark,
-  onSelectedChange,
-  onOpen,
-  onRename,
-  onMatch,
-  onDelete,
-}: {
-  screenshot: ProjectScreenshot;
-  canManage: boolean;
-  isSelected: boolean;
-  isBulkRunning: boolean;
-  matchStatus: ProjectScreenshotMatchStatus | null;
-  matchOutcome: ProjectScreenshotMatchOutcome | null;
-  /** The screenshot is gone: the card only says so. */
-  deletedMark: ReactNode;
-  onSelectedChange: (selected: boolean, shiftKey: boolean) => void;
-  onOpen?: () => void;
-  onRename: () => void;
-  onMatch: () => void;
-  onDelete: () => void;
-}) {
-  const intl = useIntl();
-  const name = screenshotName(screenshot, intl);
-  const date = formatRelativeTimestamp(screenshot.createdAt, intl, undefined, { inSentence: true });
-  const added = screenshot.createdBy?.name
-    ? intl.formatMessage(messages.addedBy, { name: screenshot.createdBy.name, date })
-    : intl.formatMessage(messages.addedAt, { date });
-  const boundTotal = screenshot.manualBindingsCount + screenshot.autoBindingsCount;
-  const matchStatusLabel = intl.formatMessage(
-    matchStatus === "queued" ? messages.statusMatchQueued : messages.statusMatching,
-  );
-
-  return (
-    <li
-      data-testid="project-screenshot"
-      className={cn("group", CARD_CLASS, isSelected && "border-primary ring-1 ring-primary")}
-    >
-      <CardPreview>
-        {/* Out of flow: a tall image would otherwise stretch the preview past 16:10. */}
-        {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}
-        <button
-          type="button"
-          className="absolute inset-0 block size-full cursor-zoom-in p-5 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
-          onClick={onOpen}
-          disabled={!onOpen || Boolean(deletedMark)}
-          aria-label={intl.formatMessage(canManage ? messages.openEditMode : messages.openViewer, {
-            name,
-          })}
-        >
-          <img
-            src={screenshot.imageUrl}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="size-full object-contain"
-          />
-        </button>
-        <div className="absolute start-2 top-2 flex rounded-sm bg-background/90 p-1">
-          <Checkbox
-            checked={isSelected}
-            disabled={isBulkRunning || Boolean(deletedMark)}
-            onCheckedChange={(checked, { shiftKey }) =>
-              onSelectedChange(checked === true, shiftKey)
-            }
-            aria-label={intl.formatMessage(messages.selectScreenshot, { name })}
-          />
-        </div>
-      </CardPreview>
-      <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
-        <CardRow kind="name">
-          <Tooltip whenTruncated>
-            <TooltipTrigger render={<Text lineClamp={1} size="small" weight="medium" />}>
-              {name}
-            </TooltipTrigger>
-            <TooltipContent>{name}</TooltipContent>
-          </Tooltip>
-          {deletedMark ?? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={intl.formatMessage(messages.actionsFor, { name })}
-                  />
-                }
-              >
-                <DotsThreeIcon weight="bold" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => window.open(screenshot.imageUrl, "_blank", "noopener,noreferrer")}
-                >
-                  <FormattedMessage {...messages.openImage} />
-                </DropdownMenuItem>
-                {screenshot.figmaUrl ? (
-                  <DropdownMenuItem
-                    onClick={() =>
-                      window.open(screenshot.figmaUrl ?? "", "_blank", "noopener,noreferrer")
-                    }
-                  >
-                    <FormattedMessage {...messages.openInFigma} />
-                  </DropdownMenuItem>
-                ) : null}
-                {canManage ? (
-                  <>
-                    <DropdownMenuItem onClick={onRename}>
-                      <FormattedMessage {...messages.rename} />
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={onMatch}
-                      disabled={isBulkRunning || matchStatus !== null}
-                    >
-                      <FormattedMessage {...messages.matchOne} />
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={isBulkRunning}
-                      onClick={onDelete}
-                    >
-                      <FormattedMessage {...messages.deleteOne} />
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </CardRow>
-        <CardRow kind="strings">
-          {boundTotal === 0 ? (
-            <Badge variant="outline">
-              <FormattedMessage {...messages.noStrings} />
-            </Badge>
-          ) : null}
-          {screenshot.manualBindingsCount > 0 ? (
-            <Text tagName="span" flexSize="fixed" size="small">
-              <FormattedMessage
-                {...messages.manualCount}
-                values={{ count: screenshot.manualBindingsCount }}
-              />
-            </Text>
-          ) : null}
-          {screenshot.autoBindingsCount > 0 ? (
-            <Badge variant="warning">
-              <FormattedMessage
-                {...messages.autoCount}
-                values={{ count: screenshot.autoBindingsCount }}
-              />
-            </Badge>
-          ) : null}
-          {matchStatus ? (
-            <Tooltip whenTruncated>
-              <TooltipTrigger
-                render={
-                  <Row
-                    tagName="p"
-                    spacing="1u"
-                    pushToEnd
-                    alignY="center"
-                    textSize="xsmall"
-                    textWeight="medium"
-                    textTone="info"
-                    width="auto"
-                    minWidth="0"
-                    role="status"
-                  />
-                }
-              >
-                <Spinner size="sm" />
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {matchStatusLabel}
-                </Text>
-              </TooltipTrigger>
-              <TooltipContent>{matchStatusLabel}</TooltipContent>
-            </Tooltip>
-          ) : matchOutcome ? (
-            <MatchOutcome outcome={matchOutcome} />
-          ) : null}
-        </CardRow>
-        <CardRow kind="origin">
-          <Box tagName="span" flexSize="fixed">
-            {sourceLabel(screenshot.source, intl)}
-          </Box>
-          <Text tagName="span" size="inherit" aria-hidden="true">
-            ·
-          </Text>
-          <Tooltip whenTruncated>
-            <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
-              {added}
-            </TooltipTrigger>
-            <TooltipContent>{added}</TooltipContent>
-          </Tooltip>
-          {screenshot.branchName ? (
-            <Tooltip whenTruncated>
-              <TooltipTrigger render={<Badge variant="outline" />}>
-                <GitBranchIcon data-icon="inline-start" />
-                <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
-                  {screenshot.branchName}
-                </Text>
-              </TooltipTrigger>
-              <TooltipContent>{screenshot.branchName}</TooltipContent>
-            </Tooltip>
-          ) : null}
-        </CardRow>
-      </Box>
-    </li>
-  );
-}
-
-/** What the last match found, until the next one. */
-function MatchOutcome({ outcome }: { outcome: ProjectScreenshotMatchOutcome }) {
-  const matched = outcome.status === "matched";
-  return (
-    <Row
-      tagName="span"
-      spacing="0.5u"
-      pushToEnd
-      alignY="center"
-      textSize="xsmall"
-      textWeight="medium"
-      width="auto"
-      minWidth="0"
-    >
-      {matched ? (
-        <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-success" aria-hidden />
-      ) : (
-        <WarningCircleIcon weight="fill" className="size-4 shrink-0 text-destructive" aria-hidden />
-      )}
-      <Text tagName="span" lineClamp={1} size="inherit">
-        {matched ? (
-          <FormattedMessage {...messages.cardMatched} values={{ count: outcome.count }} />
-        ) : (
-          <FormattedMessage {...messages.cardMatchFailed} />
-        )}
-      </Text>
-    </Row>
-  );
-}
-
-function RenameDialog({
-  initialName,
-  isSaving,
-  onCancel,
-  onSave,
-}: {
-  initialName: string;
-  isSaving: boolean;
-  onCancel: () => void;
-  onSave: (name: string) => Promise<void>;
-}) {
-  const intl = useIntl();
-  const failure = useFailureNotice();
-  const [name, setName] = useState(initialName);
-  const [showErrors, setShowErrors] = useState(false);
-  const trimmed = name.trim();
-
-  return (
-    <FormDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onCancel();
-      }}
-      size="lg"
-      title={<FormattedMessage {...messages.renameTitle} />}
-      description={<FormattedMessage {...messages.renameDescription} />}
-      failure={failure.notice}
-      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
-      submitLabel={<FormattedMessage {...messages.renameSave} />}
-      pending={isSaving}
-      onSubmit={() => {
-        failure.clear();
-        if (!trimmed) {
-          setShowErrors(true);
-          return;
-        }
-        onSave(trimmed).catch((error: unknown) =>
-          failure.show(intl.formatMessage(messages.renameFailed), error),
-        );
-      }}
-    >
-      <FormDialogName
-        label={intl.formatMessage(messages.renameLabel)}
-        placeholder={intl.formatMessage(messages.renameLabel)}
-        value={name}
-        maxLength={256}
-        selectText
-        disabled={isSaving}
-        error={showErrors && !trimmed ? intl.formatMessage(messages.renameRequired) : undefined}
-        onValueChange={setName}
-      />
-    </FormDialog>
   );
 }

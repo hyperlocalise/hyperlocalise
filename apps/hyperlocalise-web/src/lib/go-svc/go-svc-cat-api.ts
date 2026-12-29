@@ -11,6 +11,10 @@
  * Version 2.0 or later.
  */
 import type {
+  ProjectGalleryListQuery,
+  ProjectGalleryListResponse,
+} from "@/lib/visual-context/project-gallery.types";
+import type {
   EditorExportBody,
   GoSvcRecord,
   GoSvcRequestOptions,
@@ -855,6 +859,19 @@ export class GoSvcCatApi {
   ) {
     return this.request.json<ProjectScreenshotListResponse>(
       catPath(organizationSlug, projectId, "visual-context", "screenshots"),
+      { ...options, query },
+    );
+  }
+
+  /** Screenshots, HTML previews and videos in one list, sorted and paged together. */
+  listVisualContextGallery(
+    organizationSlug: string,
+    projectId: string,
+    query: ProjectGalleryListQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<ProjectGalleryListResponse>(
+      catPath(organizationSlug, projectId, "visual-context", "library"),
       { ...options, query },
     );
   }

@@ -159,7 +159,7 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
   await button(dialog, editMessages.removeLabel, { key }).waitFor({ timeout: UI_TIMEOUT_MS });
   await closeEditMode(dialog);
   await card(page, name)
-    .getByText(uiText(messages.manualCount, { count: 1 }), { exact: true })
+    .getByText(uiText(messages.stringCount, { count: 1 }), { exact: true })
     .waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
@@ -564,7 +564,7 @@ describe("project Screenshots page", () => {
       await button(card(page, "Cart page"), messages.actionsFor, { name: "Cart page" }).click();
       const item = (message: MessageDescriptor) =>
         page.getByRole("menuitem", { name: uiText(message), exact: true });
-      await item(messages.openImage).waitFor({ timeout: UI_TIMEOUT_MS });
+      await item(messages.openDetails).waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await item(messages.rename).count()).toBe(0);
       expect(await item(messages.deleteOne).count()).toBe(0);
 
