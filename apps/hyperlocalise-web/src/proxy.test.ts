@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { APP_LOCALE_COOKIE_NAME, APP_LOCALE_HEADER_NAME } from "@/lib/app-i18n/locales";
 import { REQUEST_URL_HEADER } from "@/lib/workos/request-url-header";
@@ -222,7 +222,52 @@ describe("proxy", () => {
   });
 });
 
+describe("browser analytics", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    "/ingest/flags/?v=4",
+    "/ingest/e/",
+    "/ingest/array/phc_test/config",
+    "/ingest/static/a.js",
+  ])("lets %s through to the PostHog rewrite without AuthKit or our cookies", async (path) => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    authkitProxyMock.mockReset();
+    const request = createRequest(path);
+    request.headers.set("cookie", "wos-session=sealed");
+    request.headers.set("content-type", "text/plain");
+
+    const response = await proxy(request, {} as never);
+
+    expect(response?.status).toBe(200);
+    expect(response?.headers.get("x-middleware-next")).toBe("1");
+    expect(authkitProxyMock).not.toHaveBeenCalled();
+    const forwarded = response?.headers.get("x-middleware-override-headers")?.split(",");
+    expect(forwarded).toContain("content-type");
+    expect(forwarded).not.toContain("cookie");
+    expect(response?.headers.getSetCookie()).toEqual([]);
+  });
+
+  it("still returns 404 for them when PostHog is not set up, and for paths that only look alike", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "");
+    expect((await proxy(createRequest("/ingest/e/"), {} as never))?.status).toBe(404);
+
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    expect((await proxy(createRequest("/ingestion"), {} as never))?.status).toBe(404);
+  });
+});
+
 describe("proxy matcher", () => {
+  it("excludes the flag font, but no other path under /fonts", () => {
+    const regex = new RegExp(`^${config.matcher[0]}$`);
+
+    expect(regex.test("/fonts/twemoji-country-flags.woff2")).toBe(false);
+    expect(regex.test("/fonts/twemoji-country-flags.woff2/x")).toBe(true);
+    expect(regex.test("/fonts/missing.woff2")).toBe(true);
+  });
+
   it("excludes /auth.md from the locale AuthKit matcher", () => {
     const [localeMatcher] = config.matcher;
     const regex = new RegExp(`^${localeMatcher}$`);
