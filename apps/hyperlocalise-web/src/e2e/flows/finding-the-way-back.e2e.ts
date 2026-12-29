@@ -119,6 +119,7 @@ async function openGlossarySearch(page: Page) {
 describe("Finding the way back", () => {
   useE2eBrowser();
 
+  // @journey home.back
   it(
     "brings a list back with its search, its place and the row that was opened",
     async () => {
@@ -152,6 +153,7 @@ describe("Finding the way back", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.back
   it(
     "has a button back to My Jobs for a job that was opened there, also after a reload",
     async () => {
@@ -179,6 +181,7 @@ describe("Finding the way back", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.back
   it(
     "keeps the search of a list that does not write it to its address",
     async () => {

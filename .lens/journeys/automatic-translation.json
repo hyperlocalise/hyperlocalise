@@ -256,6 +256,12 @@
               "who": "System"
             },
             {
+              "id": "translate.file.answer",
+              "title": "An answer that is not a translation is refused, and AI is asked again",
+              "who": "System",
+              "missing": "No test yet."
+            },
+            {
               "id": "translate.file.glossary",
               "title": "A strict glossary leaves the string for people",
               "who": "System"

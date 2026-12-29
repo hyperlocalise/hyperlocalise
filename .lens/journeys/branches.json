@@ -21,6 +21,12 @@
               "who": "Developer"
             },
             {
+              "id": "branch.tree",
+              "title": "See which branch each one was copied from, as a tree",
+              "who": "Developer",
+              "missing": "No test yet."
+            },
+            {
               "id": "branch.create.large",
               "title": "A large branch is made while you wait, and the page says when it is ready",
               "who": "Developer",

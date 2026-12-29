@@ -85,6 +85,12 @@
                   "id": "editor.find.search.regex",
                   "title": "Search with a regular expression",
                   "who": "Translator"
+                },
+                {
+                  "id": "editor.find.search.marked",
+                  "title": "See the found words marked, also when they are in the context or key",
+                  "who": "Translator",
+                  "missing": "No test yet."
                 }
               ]
             },
@@ -430,6 +436,12 @@
               "id": "editor.limit.many",
               "title": "Set one character limit for several strings together",
               "who": "Manager"
+            },
+            {
+              "id": "editor.limit.left",
+              "title": "See how many characters are left, and which letters are over the limit",
+              "who": "Translator",
+              "missing": "No test yet."
             }
           ]
         },
