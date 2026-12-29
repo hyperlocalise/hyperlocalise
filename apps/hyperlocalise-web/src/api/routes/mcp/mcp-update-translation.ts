@@ -16,6 +16,7 @@ import {
   compareCatMessageFormats,
   type ContentEditorMessageParityIssue,
 } from "@/packages/strings/showing-messages/message-format";
+import { extractInternalMarkupSpans } from "@/packages/strings/showing-messages/internal-markup";
 import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentTranslationUpdatedActivity,
@@ -28,8 +29,9 @@ import {
   saveNativeProjectContentEditorTranslation,
   updateNativeProjectTranslationStatus,
 } from "@/lib/projects/content-editor/native-content-editor-service";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
-import { getRepositorySourceFileMessageFormat } from "@/lib/projects/files/source-file-message-format";
+import { getRepositorySourceFilePlaceholderSettings } from "@/lib/projects/files/source-file-message-format";
 import { taskRuleAllowsStringWrite } from "@/lib/projects/jobs/translator-task-strings";
 import {
   isAwaitingSourceReview,
@@ -37,13 +39,19 @@ import {
   SOURCE_REVIEW_PENDING_MESSAGE,
 } from "@/lib/projects/source-review/source-review";
 import { findTranslationMustFixViolation } from "@/lib/qa/translation-must-fix";
+import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
 
 const log = createLogger("mcp-update-translation");
+
+/** What an update that does not approve can leave the translation as. */
+export const MCP_SAVED_TRANSLATION_STATUSES = ["draft", "needs_review"] as const;
+
+export type McpSavedTranslationStatus = (typeof MCP_SAVED_TRANSLATION_STATUSES)[number];
 
 export type McpUpdateTranslationDetail = {
   id: string;
   targetText: string;
-  status: "draft" | "approved";
+  status: McpSavedTranslationStatus | "approved";
   updatedAt: string;
 };
 
@@ -64,6 +72,9 @@ type McpTranslationMutationError =
       ok: false;
       error: "invalid_translation";
       issues: McpTranslationValidationIssue[];
+      message: string;
+      /** The markers of the source text that the translation lacks, ready to copy. */
+      missingMarkers?: string[];
     }
   | {
       ok: false;
@@ -124,30 +135,134 @@ export function validateMcpTranslationTarget(input: {
   ).filter((issue) => issue.kind !== "extra-token");
 }
 
-async function collectMcpTranslationValidationIssues(input: {
+const MARKUP_CHECK_TIMEOUT_MS = 5_000;
+
+/** The markers of the source text that the translation lacks. */
+function missingMarkupSpans(sourceText: string, targetText: string) {
+  const left = extractInternalMarkupSpans(targetText).map((span) => span.literal);
+  return extractInternalMarkupSpans(sourceText).filter((span) => {
+    const index = left.indexOf(span.literal);
+    if (index === -1) return true;
+    left.splice(index, 1);
+    return false;
+  });
+}
+
+/**
+ * Whether only Markdown markers are missing, which the translation may hold as the Markdown they
+ * stand for. The markup can also make the text look like broken ICU, such as a brace in a code span.
+ */
+function mayHoldMarkdownAsText(
+  issues: McpTranslationValidationIssue[],
+  missing: ReturnType<typeof missingMarkupSpans>,
+) {
+  const labels = new Set(missing.map((span) => span.label));
+  return (
+    missing.length > 0 &&
+    missing.every((span) => span.family === "MD") &&
+    issues.every(
+      (issue) =>
+        (issue.kind === "missing-token" && issue.tokens?.every((token) => labels.has(token))) ||
+        (issue.kind === "parse-error" && issue.parseTarget === "target"),
+    )
+  );
+}
+
+function isMarkdownFile(sourcePath: string) {
+  const format = inferSupportedTranslationFileFormat(sourcePath);
+  return format === "markdown" || format === "mdx";
+}
+
+type McpTranslationTextProblem =
+  | Extract<McpTranslationMutationError, { error: "invalid_translation" }>
+  | { ok: false; error: "qa_check_unavailable"; message: string };
+
+/** Holds a translation to its source's placeholders, ICU structure and markup. Null when it fits. */
+async function findMcpTranslationTextProblem(input: {
   organizationId: string;
   projectId: string;
   sourcePath: string;
   sourceText: string;
   targetText: string;
+  targetLocale: string;
   requireNonEmpty: boolean;
-}): Promise<McpTranslationValidationIssue[]> {
+}): Promise<McpTranslationTextProblem | null> {
+  const invalid = { ok: false, error: "invalid_translation" } as const;
   if (input.requireNonEmpty && !input.targetText.trim()) {
-    return [{ kind: "empty-target" }];
+    return { ...invalid, issues: [{ kind: "empty-target" }], message: "The translation is empty" };
   }
 
-  const messageFormat = await getRepositorySourceFileMessageFormat({
+  const settings = await getRepositorySourceFilePlaceholderSettings({
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: input.sourcePath,
   });
-
-  return validateMcpTranslationTarget({
+  const messageFormat = settings?.messageFormat ?? null;
+  const issues = validateMcpTranslationTarget({
     sourceText: input.sourceText,
     targetText: input.targetText,
     messageFormat,
     requireNonEmpty: false,
   });
+  if (issues.length === 0) {
+    return null;
+  }
+
+  const missing = missingMarkupSpans(input.sourceText, input.targetText);
+  if (missing.length === 0) {
+    return {
+      ...invalid,
+      issues,
+      message: "Translation has invalid placeholders or ICU syntax",
+    };
+  }
+
+  // Stored translations often hold Markdown as text, as the lists return it. go-svc, which writes
+  // the file, says whether it is the source's. It compares Markdown in Markdown files only.
+  if (
+    input.targetText.trim() &&
+    isMarkdownFile(input.sourcePath) &&
+    mayHoldMarkdownAsText(issues, missing)
+  ) {
+    try {
+      const { checks } = await createGoSvcServerClient().qaReport.validateSegment(
+        {
+          sourceText: input.sourceText,
+          targetText: input.targetText,
+          sourcePath: input.sourcePath,
+          targetLocale: input.targetLocale,
+          ...(messageFormat ? { messageFormat } : {}),
+          ...(settings?.placeholderPatterns.length
+            ? { placeholderPatterns: settings.placeholderPatterns }
+            : {}),
+          modes: [],
+        },
+        { signal: AbortSignal.timeout(MARKUP_CHECK_TIMEOUT_MS) },
+      );
+      const passed = checks.some((check) => check.id === "format-parity");
+      if (passed && checks.every((check) => check.status !== "fail")) {
+        return null;
+      }
+    } catch (error) {
+      log.error(
+        { projectId: input.projectId, error: serializeErrorForLog(error) },
+        "markup check failed to run",
+      );
+      return {
+        ok: false,
+        error: "qa_check_unavailable",
+        message: "The formatting check could not run, so nothing was changed. Try again.",
+      };
+    }
+  }
+
+  return {
+    ...invalid,
+    issues,
+    message:
+      "The translation lacks formatting that the source text has, such as a link or inline code. Copy each of missingMarkers into the translation exactly, with its control characters, where that formatting belongs. In a Markdown file, the same Markdown as in the source also works.",
+    missingMarkers: missing.map((span) => span.literal),
+  };
 }
 
 /** Holds a translation to the project's must-fix QA checks, as the content editor does. */
@@ -177,6 +292,8 @@ export async function updateMcpTranslation(input: {
   targetLocale: string;
   targetText: string;
   approve?: boolean;
+  /** What a save without approval leaves the translation as. Defaults to a draft. */
+  status?: McpSavedTranslationStatus;
   /** Whether the person may approve in this language, which changing approved text needs. */
   canApprove: boolean;
   actorUserId: string;
@@ -230,21 +347,18 @@ export async function updateMcpTranslation(input: {
     return sourceReviewPending;
   }
 
-  const issues = await collectMcpTranslationValidationIssues({
+  const textProblem = await findMcpTranslationTextProblem({
     organizationId: input.organizationId,
     projectId: input.projectId,
     sourcePath: detail.segment.sourcePath,
     sourceText: detail.segment.sourceText,
     targetText: input.targetText,
+    targetLocale: input.targetLocale,
     requireNonEmpty: Boolean(input.approve),
   });
 
-  if (issues.length > 0) {
-    return {
-      ok: false,
-      error: "invalid_translation",
-      issues,
-    };
+  if (textProblem) {
+    return textProblem;
   }
 
   const mustFix = await checkMcpMustFix({
@@ -261,7 +375,7 @@ export async function updateMcpTranslation(input: {
     return mustFix;
   }
 
-  const status = input.approve ? "approved" : "draft";
+  const status = input.approve ? "approved" : (input.status ?? "draft");
   const saved = await saveNativeProjectContentEditorTranslation({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -270,6 +384,7 @@ export async function updateMcpTranslation(input: {
     targetLocale: input.targetLocale,
     text: input.targetText,
     approve: input.approve ?? false,
+    ...(input.status ? { status: input.status } : {}),
     keepApproved: !input.canApprove,
     actorUserId: input.actorUserId,
     provenance: "agent",
@@ -392,21 +507,18 @@ export async function setMcpTranslationStatus(input: {
       return sourceReviewPending;
     }
 
-    const issues = await collectMcpTranslationValidationIssues({
+    const textProblem = await findMcpTranslationTextProblem({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePath: detail.segment.sourcePath,
       sourceText: detail.segment.sourceText,
       targetText: detail.target.text,
+      targetLocale: input.targetLocale,
       requireNonEmpty: true,
     });
 
-    if (issues.length > 0) {
-      return {
-        ok: false,
-        error: "invalid_translation",
-        issues,
-      };
+    if (textProblem) {
+      return textProblem;
     }
 
     const mustFix = await checkMcpMustFix({

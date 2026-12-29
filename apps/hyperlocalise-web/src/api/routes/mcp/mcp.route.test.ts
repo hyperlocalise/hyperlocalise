@@ -113,6 +113,15 @@ vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
   }),
 }));
 
+const loadSourceFormatDownloadMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/projects/files/source-format-translation-download", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/projects/files/source-format-translation-download")
+  >()),
+  loadProjectSourceFormatTranslationDownload: loadSourceFormatDownloadMock,
+}));
+
 const loadUploadedGuidelinesContextMock = vi.hoisted(() =>
   vi.fn(async (): Promise<UploadedGuidelinesContext> => ({ text: "", documents: [] })),
 );
@@ -358,6 +367,7 @@ describe("mcpRoutes", () => {
     resolveWorkspaceKnowledgeFlagMock.mockReset();
     resolveWorkspaceKnowledgeFlagMock.mockResolvedValue(true);
     guidelineInternalCheckMock.mockReset();
+    loadSourceFormatDownloadMock.mockReset();
     loadUploadedGuidelinesContextMock.mockReset();
     loadUploadedGuidelinesContextMock.mockResolvedValue({ text: "", documents: [] });
   });
@@ -8935,7 +8945,7 @@ describe("mcpRoutes", () => {
     });
   });
 
-  it("downloads a reconstructed translation file with source fallbacks", async () => {
+  it("downloads a translation file as the app writes it, in the source structure", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
     const auth = globalThis.__testApiAuthContext;
@@ -8996,6 +9006,16 @@ describe("mcpRoutes", () => {
       status: "approved",
       provenance: "import",
     });
+    const written = {
+      greeting: { defaultMessage: "Bonjour" },
+      farewell: { defaultMessage: "Goodbye" },
+    };
+    loadSourceFormatDownloadMock.mockResolvedValue({
+      kind: "file",
+      content: new TextEncoder().encode(JSON.stringify(written)),
+      contentType: "application/json; charset=utf-8",
+      translatedKeyCount: 1,
+    });
 
     const response = await mcpClient.mcp.$post(
       {},
@@ -9049,10 +9069,7 @@ describe("mcpRoutes", () => {
       sourcePath,
     });
 
-    expect(JSON.parse(output.content ?? "{}")).toEqual({
-      greeting: "Bonjour",
-      farewell: "Goodbye",
-    });
+    expect(JSON.parse(output.content ?? "{}")).toEqual(written);
   });
 
   it("returns project_not_found for a cross-organization download", async () => {
@@ -10402,7 +10419,7 @@ describe("mcpRoutes", () => {
     });
   });
 
-  it("rejects source formats without a supported UTF-8 reconstruction", async () => {
+  it("says so when a gettext file has no strings yet", async () => {
     const stored = await fixture.createStoredProjectFixture();
     const headers = await authenticatedMcpHeaders(stored.identity);
     const auth = globalThis.__testApiAuthContext;
@@ -10456,7 +10473,7 @@ describe("mcpRoutes", () => {
 
     expect(body.result?.isError).toBe(true);
     expect(JSON.parse(body.result?.content?.[0]?.text ?? "{}")).toMatchObject({
-      error: "unsupported_binary_download",
+      error: "translations_not_found",
     });
   });
 

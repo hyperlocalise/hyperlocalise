@@ -15,7 +15,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
-import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { loadMcpProjectStatus } from "@/api/routes/mcp/mcp-project-status";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -135,6 +135,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 0,
         hidden: 0,
+        removed: 0,
       },
       {
         locale: "de-DE",
@@ -144,6 +145,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 0,
         hidden: 0,
+        removed: 0,
       },
     ]);
   });
@@ -189,6 +191,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 2,
         hidden: 0,
+        removed: 0,
       },
       {
         locale: "de-DE",
@@ -198,6 +201,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 0,
         hidden: 0,
+        removed: 0,
       },
     ]);
   });
@@ -276,6 +280,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview,
         approved,
         hidden: hiddenCount,
+        removed: 0,
       },
     ]);
     expect(status.locales[0]).toEqual({
@@ -286,10 +291,101 @@ describe("loadMcpProjectStatus", () => {
       needsReview: 1,
       approved: 1,
       hidden: 1,
+      removed: 0,
     });
     expect(
       status.locales[0]!.translated + status.locales[0]!.untranslated + status.locales[0]!.hidden,
     ).toBe(status.locales[0]!.total);
+  });
+
+  it("counts strings that left their source file apart from the total", async () => {
+    const { organization, project } = await seedNativeProject();
+    const { keys } = await seedFileKeys({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourcePath: "locales/en-US.json",
+      entries: [
+        { key: "kept", text: "Kept" },
+        { key: "dropped", text: "Dropped" },
+        { key: "rejected", text: "Rejected" },
+      ],
+    });
+    const keyId = (name: string) => keys.find((row) => row.key === name)!.id;
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ isHidden: true, hiddenBySyncAt: new Date() })
+      .where(eq(schema.projectTranslationKeys.id, keyId("dropped")));
+    for (const [name, status] of [
+      ["dropped", "approved"],
+      ["rejected", "rejected"],
+    ] as const) {
+      await insertTranslation({
+        organizationId: organization.id,
+        projectId: project.id,
+        translationKeyId: keyId(name),
+        targetLocale: "fr-FR",
+        text: "Texte",
+        status,
+      });
+    }
+
+    const scope = {
+      organizationId: organization.id,
+      projectId: project.id,
+      targetLocale: "fr-FR",
+    };
+    const countOf = (queueFilter?: "untranslated" | "needs_review" | "reviewed" | "hidden") =>
+      countProjectTranslationKeysForProject({ ...scope, queueFilter });
+    const status = await loadMcpProjectStatus({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: project.sourceLocale,
+      targetLocales: project.targetLocales,
+    });
+
+    // The same numbers as the Content Editor's filters, where a rejected string is in two of them.
+    expect(status.locales).toEqual([
+      {
+        locale: "fr-FR",
+        total: 2,
+        translated: 1,
+        untranslated: 2,
+        needsReview: 1,
+        approved: 0,
+        hidden: 1,
+        removed: 1,
+      },
+    ]);
+    expect(status.locales[0]).toMatchObject({
+      total: await countOf(),
+      untranslated: await countOf("untranslated"),
+      needsReview: await countOf("needs_review"),
+      approved: await countOf("reviewed"),
+      hidden: await countOf("hidden"),
+    });
+  });
+
+  it("runs as many queries for many languages as for one", async () => {
+    const { organization, project } = await seedNativeProject();
+    const query = vi.spyOn(db.$client, "query");
+    const queriesFor = async (targetLocales: string[]) => {
+      query.mockClear();
+      await loadMcpProjectStatus({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourceLocale: project.sourceLocale,
+        targetLocales,
+      });
+      return query.mock.calls.length;
+    };
+
+    try {
+      const one = await queriesFor(["fr-FR"]);
+      expect(one).toBeGreaterThan(0);
+      expect(await queriesFor(["fr-FR", "de-DE", "th-TH", "vi-VN", "ja-JP"])).toBe(one);
+    } finally {
+      query.mockRestore();
+    }
   });
 
   it("scopes optional file rows to the requested source path", async () => {
@@ -338,6 +434,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 2,
         hidden: 0,
+        removed: 0,
       },
     ]);
     expect(status.files).toEqual([
@@ -352,6 +449,7 @@ describe("loadMcpProjectStatus", () => {
             needsReview: 0,
             approved: 2,
             hidden: 0,
+            removed: 0,
           },
         ],
       },
@@ -381,6 +479,7 @@ describe("loadMcpProjectStatus", () => {
         needsReview: 0,
         approved: 0,
         hidden: 0,
+        removed: 0,
       },
     ]);
   });

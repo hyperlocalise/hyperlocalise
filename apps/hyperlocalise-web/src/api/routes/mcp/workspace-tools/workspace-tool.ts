@@ -21,10 +21,8 @@ import {
   mcpToolError,
   mcpToolJson,
 } from "@/api/routes/mcp/mcp-tool-result";
+import { mcpUnexpectedToolError } from "@/api/routes/mcp/mcp-tool-failure";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import { createLogger, serializeErrorForLog } from "@/lib/log";
-
-const log = createLogger("mcp-workspace-tools");
 
 /** Every hint is set: the ChatGPT and Claude directories read them from each tool. */
 export const READ_TOOL = {
@@ -194,8 +192,7 @@ function toolFailure(tool: string, error: unknown) {
   if (failure) {
     return mcpToolError(failure.code, failure.message);
   }
-  log.error({ tool, error: serializeErrorForLog(error) }, "mcp workspace tool failed");
-  return mcpToolError("internal_error", "Something went wrong. Try again.");
+  return mcpUnexpectedToolError(tool, error);
 }
 
 /** How many items of one bulk call go to go-svc at a time. */
