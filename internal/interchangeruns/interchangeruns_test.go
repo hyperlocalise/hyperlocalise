@@ -87,7 +87,7 @@ func TestSweep(t *testing.T) {
 			fresh := f.run(kind, "queued", `{}`, SetQueued)
 			working := f.run(kind, "queued", `{}`, SetClaimed)
 			before := f.run(kind, "queued", `{}`, `attempts=0`)
-			old := f.run(kind, "queued", `{}`, `queued_at=now() - interval '3 hours', send_after=now()`)
+			old := f.run(kind, "queued", `{}`, `queued_at=now() - interval '25 hours', send_after=now()`)
 			hopeless := f.run(kind, "running", `{}`, `attempts=5, send_after=now(), `+tables[kind].message+`='Bad row 7'`)
 
 			_, err := f.queues.Sweep(t.Context(), f.scope.Pool)
@@ -117,6 +117,21 @@ func TestSweep(t *testing.T) {
 	}
 }
 
+func TestSweepAsksLessOftenForARunInABusyQueue(t *testing.T) {
+	f := newFixture(t)
+	for waited, want := range map[string]string{"1 minute": "00:10:00", "40 minutes": "00:40:00", "5 hours": "01:00:00"} {
+		id := f.run(Memory, "queued", `{}`, `queued_at=now() - interval '`+waited+`', send_after=now()`)
+		_, err := f.queues.Sweep(t.Context(), f.scope.Pool)
+		require.NoError(t, err)
+		require.Len(t, f.memories.sent(t, id), 1)
+		var status, next string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select status, date_trunc('minute', send_after - queued_at - $2::interval + interval '30 seconds')::text
+			from memory_import_attempts where id=$1`, id, waited).Scan(&status, &next))
+		require.Equal(t, []string{"queued", want}, []string{status, next}, waited)
+	}
+}
+
 func TestSweepSendsASelectionWithItsVersion(t *testing.T) {
 	f := newFixture(t)
 	id := f.run(Memory, "queued", `{"entryIds":["a"]}`, `queued_at=now(), send_after=now()`)
@@ -137,9 +152,19 @@ func TestSweepLeavesKindsWithoutAQueue(t *testing.T) {
 func TestSweepReportsAQueueThatIsDown(t *testing.T) {
 	f := newFixture(t)
 	f.run(Memory, "queued", `{}`, `queued_at=now(), send_after=now()`)
+	other := f.run(Glossary, "queued", `{}`, `queued_at=now(), send_after=now()`)
 	f.memories.err = errors.New("down")
 	_, err := f.queues.Sweep(t.Context(), f.scope.Pool)
 	require.ErrorContains(t, err, "down")
+	require.Len(t, f.glossaries.sent(t, other), 1)
+
+	// Nor does the first kind stop the second.
+	f.memories.err, f.glossaries.err = nil, errors.New("down")
+	f.run(Glossary, "queued", `{}`, `queued_at=now(), send_after=now()`)
+	waiting := f.run(Memory, "queued", `{}`, `queued_at=now(), send_after=now()`)
+	_, err = f.queues.Sweep(t.Context(), f.scope.Pool)
+	require.ErrorContains(t, err, "down")
+	require.Len(t, f.memories.sent(t, waiting), 1)
 }
 
 func TestFail(t *testing.T) {

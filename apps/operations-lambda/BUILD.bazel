@@ -55,6 +55,7 @@ go_integration_test(
         "//internal/secretsmanager",
         "//internal/testenv",
         "@com_github_aws_aws_sdk_go_v2_service_secretsmanager//:secretsmanager",
+        "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
     ],

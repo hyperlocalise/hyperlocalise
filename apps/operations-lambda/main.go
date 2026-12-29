@@ -109,14 +109,12 @@ func main() {
 
 // sweepRuns looks after the import and export runs of glossaries and translation memories, which
 // have workers of their own.
-func sweepRuns(ctx context.Context, pool *pgxpool.Pool, runs interchangeruns.Queues) (interchangeruns.Swept, error) {
-	ended, err := tmsimport.SweepRuns(ctx, pool)
-	if err != nil {
-		return interchangeruns.Swept{Failed: ended}, err
-	}
-	swept, err := runs.Sweep(ctx, pool)
+func sweepRuns(ctx context.Context, db interchangeruns.DB, runs interchangeruns.Queues) (interchangeruns.Swept, error) {
+	ended, importsErr := tmsimport.SweepRuns(ctx, db)
+	// Also when the first one failed: lost runs would wait for as long as it does.
+	swept, runsErr := runs.Sweep(ctx, db)
 	swept.Failed += ended
-	return swept, err
+	return swept, errors.Join(importsErr, runsErr)
 }
 
 // loadCookiePassword reads the secret with which the web app gives out TMS tokens. Without it, TMS
