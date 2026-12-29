@@ -30,6 +30,12 @@
               "title": "Spaces around tags match the source",
               "who": "Translator"
             },
+            {
+              "id": "qa.check.stray",
+              "title": "Stray text, such as letters of another script or notes of an AI model",
+              "who": "Translator",
+              "missing": "No test yet."
+            },
             { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" },
             {
               "id": "qa.check.grammar",
