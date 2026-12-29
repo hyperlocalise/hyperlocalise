@@ -27,6 +27,11 @@ type UseCaseArticleInput = {
   keywords?: readonly string[];
 };
 
+/** Served by `src/app/[lang]/use-cases/[slug]/opengraph-image.tsx`. */
+export function getUseCaseOgImageUrl(slug: string, locale: AppLocale): string {
+  return `${SITE_URL}/${locale}/use-cases/${slug}/opengraph-image`;
+}
+
 /**
  * Use-case pages are guides, so they describe themselves as an Article with
  * the Hyperlocalise organization as author and publisher.
@@ -39,7 +44,7 @@ export function buildUseCaseArticleJsonLd({
   keywords,
 }: UseCaseArticleInput): WithContext<Article> {
   const canonicalUrl = `${SITE_URL}/${locale}/use-cases/${slug}`;
-  const imageUrl = `${canonicalUrl}/opengraph-image`;
+  const imageUrl = getUseCaseOgImageUrl(slug, locale);
   const organization = {
     "@type": "Organization",
     "@id": ORGANIZATION_JSON_LD_ID,
