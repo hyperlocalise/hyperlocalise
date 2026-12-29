@@ -767,7 +767,7 @@ Start from these helpers:
 | `helpers/offline-review-files.ts` | Read and change the targets of a downloaded CSV, Word or TMX file, and save it as Excel or Word does, also with tracked changes. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
 | `helpers/file-round-trip.ts` | Upload a file of one format, check its strings, approve translations and check the files that come back. It lists which flow covers each format. |
-| `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
+| `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. `branch-large.e2e.ts` pauses the worker that does it. |
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |

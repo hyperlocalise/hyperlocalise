@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
@@ -43,6 +43,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import {
   branchRow,
+  confirmMerge,
   createBranch,
   createBranchButton,
   newBranchButton,
@@ -52,6 +53,7 @@ import {
   fillBranchForm,
   mergeButton,
   openBranchesPage,
+  openMergeDialog,
   openDeleteDialog,
   readBranchContent,
   readBranches,
@@ -143,6 +145,24 @@ async function expectDeleteRefused(
   expect(await call("DELETE", [branchName])).toEqual({ status: 409, error });
   expect(await readBranches(project.projectId)).toEqual(before);
   return branchesPage;
+}
+
+type BranchNode = { name: string; children: BranchTree };
+type BranchTree = BranchNode[];
+
+/** The first branch of the list with the ones shown under it, or null while it loads. */
+async function readBranchTree(tree: Locator): Promise<BranchNode | null> {
+  if ((await tree.count()) === 0) return null;
+  return tree.evaluate((root) => {
+    const read = (item: Element): BranchNode => ({
+      // Only the name, without a badge such as Default beside it.
+      name: item.querySelector("[data-slot=tree-list-name] > *")?.textContent?.trim() ?? "",
+      children: [...item.querySelectorAll("[data-slot=tree-list-item]")]
+        .filter((other) => other.parentElement?.closest("[data-slot=tree-list-item]") === item)
+        .map(read),
+    });
+    return root.firstElementChild ? read(root.firstElementChild) : null;
+  });
 }
 
 /** Opens the Branches page and returns a function that calls its routes as the signed-in person. */
@@ -251,6 +271,60 @@ describe("creating version branches", () => {
       await submitBranch(page, branchesPage, { name: "patch" });
       expect((await readBranches(projectId)).patch).toMatchObject({ parent: "main" });
       expect(await readBranchContent(projectId, "patch")).toEqual(main);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey branch.tree
+  it(
+    "shows each branch under the one it was copied from, also in a search and once it is merged",
+    async () => {
+      const { page, project } = await signInWithProject();
+      await createBranch(page, project, "release");
+      await createBranch(page, project, "hotfix", { copyFrom: "release" });
+      const branchesPage = await createBranch(page, project, "docs");
+      const tree = branchesPage.getByRole("list", {
+        name: uiText(messages.tableLabel),
+        exact: true,
+      });
+      const expectTree = (expected: BranchTree) =>
+        expect
+          .poll(() => readBranchTree(tree), { timeout: UI_TIMEOUT_MS })
+          .toEqual({ name: "main", children: expected });
+
+      await vi.waitFor(async () => {
+        const main = await readBranchTree(tree);
+        expect(main?.name).toBe("main");
+        expect(main?.children.toSorted((a, b) => a.name.localeCompare(b.name))).toEqual([
+          { name: "docs", children: [] },
+          { name: "release", children: [{ name: "hotfix", children: [] }] },
+        ]);
+      }, SAVED);
+      await branchRow(branchesPage, "release")
+        .getByText(uiText(messages.openBranches, { count: 1 }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The ones above a match stay, so people see where it came from.
+      const search = branchesPage.getByRole("searchbox", { name: uiText(messages.searchLabel) });
+      await search.fill("hotfix");
+      const hotfixOnly = [{ name: "release", children: [{ name: "hotfix", children: [] }] }];
+      await expectTree(hotfixOnly);
+      await search.fill("");
+
+      // Merged branches go last, still under the one they came from.
+      const dialog = await openMergeDialog(page, branchesPage, "hotfix", {
+        added: 0,
+        changed: 0,
+        conflicted: 0,
+      });
+      await confirmMerge(page, dialog, "hotfix", "use_base");
+      const docsDialog = await openMergeDialog(page, branchesPage, "docs", {
+        added: 0,
+        changed: 0,
+        conflicted: 0,
+      });
+      await confirmMerge(page, docsDialog, "docs", "use_base");
+      await expectTree([...hotfixOnly, { name: "docs", children: [] }]);
     },
     TEST_TIMEOUT_MS,
   );
