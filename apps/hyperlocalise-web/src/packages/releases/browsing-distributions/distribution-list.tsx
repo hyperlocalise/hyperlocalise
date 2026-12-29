@@ -240,8 +240,9 @@ export function DistributionList({
       id: "apps-get",
       label: intl.formatMessage(distributionsMessages.columnAppsGet),
       kind: "date",
-      width: "wide",
-      minRem: 12,
+      width: "text",
+      // "Release 124 Yesterday, 12:48 PM" stays whole.
+      minRem: 14.5,
       sortValue: ({ latestRelease }) =>
         latestRelease ? Date.parse(latestRelease.releasedAt) : null,
       cell: (distribution) => {

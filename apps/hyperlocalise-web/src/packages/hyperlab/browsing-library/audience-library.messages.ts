@@ -98,11 +98,6 @@ export const audienceLibraryMessages = defineMessages({
     id: "ZWhliAwTkR",
     description: "Shown for a shared audience that no experiment uses",
   },
-  audienceCount: {
-    defaultMessage: "{count, plural, one {# audience} other {# audiences}}",
-    id: "5Q1yvjJHBC",
-    description: "Number of audiences in the library",
-  },
   audienceNote: {
     defaultMessage: "Editing a shared audience changes targeting in every experiment that uses it.",
     id: "YxCP/IAiuh",
